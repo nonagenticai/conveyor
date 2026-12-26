@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-02 — Programme, tranche and cadence · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-02-programme-tranche-cadence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-02--programme-tranche-and-cadence">AS-02 — Programme, tranche and cadence</h1>
+<p>Layer: application · Capability: <strong>C-01</strong> Portfolio and programme management · Business service: <strong>BS-01</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>programmes.create</code>, <code>programmes.get</code>, <code>programmes.list</code>, <code>programmes.update</code>, <code>programmes.refresh</code></td>
+<td>the programme row and its refresh</td>
+</tr>
+<tr>
+<td><code>programmes.stream_create</code>, <code>programmes.stream_list</code>, <code>programmes.stream_matrix</code>, <code>programmes.stream_retire</code>, <code>programmes.project_assign</code>, <code>programmes.project_unassign</code></td>
+<td>value streams, the stream × tranche matrix and project membership</td>
+</tr>
+<tr>
+<td><code>programmes.baseline</code>, <code>programmes.baseline_approve</code>, <code>programmes.baselines_list</code></td>
+<td>the programme baseline trio and its distinct approver</td>
+</tr>
+<tr>
+<td><code>tranches.create</code>, <code>tranches.update</code>, <code>tranches.delete</code>, <code>tranches.list</code>, <code>tranches.authorise</code>, <code>tranches.review</code>, <code>tranches.review_list</code>, <code>tranches.resume</code>, <code>tranches.retire</code></td>
+<td>the tranche plan, authorisation, review and governed retirement</td>
+</tr>
+<tr>
+<td><code>programme_config.get</code>, <code>programme_config.set</code></td>
+<td>the shared programme configuration document</td>
+</tr>
+<tr>
+<td><code>cadences.create</code>, <code>cadences.update</code>, <code>cadences.delete</code>, <code>cadences.list</code>, <code>cadences.plan</code>, <code>cadences.approve_plan</code>, <code>cadences.materialise</code>, <code>cadences.demo</code>, <code>cadences.credit_demo</code>, <code>cadences.credit_list</code>, <code>cadences.retro</code>, <code>cadences.refine</code></td>
+<td>PI/backlog cadences, materialisation, demo credit, retro and refinement</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>programme manager</strong>, I want <strong>one programme with its tranche plan, shared configuration and cadence cycle</strong>, so that <strong>tranches are governed by typed actions, projects carry an explicit stream and tranche membership, and cadence ceremonies write their evidence rather than a second schedule</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Programme, tranche and cadence
+  # source: capability-model.md §5 (AS-02); action family programmes.*, tranches.*, programme_config.*, cadences.*
+
+  @verify=svc-02.1
+  Scenario: a stream is created, assigned and read back on the stream × tranche matrix
+    Given an authorised programme manager in a tenant scope
+    When programmes.stream_create and programmes.project_assign are invoked
+    Then a duplicate stream code is refused with a 409
+    And a stream from another programme is refused with a 422 naming programme_id
+    And programmes.stream_matrix reports every stream × tranche cell and the unassigned projects
+
+  @verify=svc-02.2
+  Scenario: a tranche retires only with a reason and never while under review
+    Given a planned tranche in a programme
+    When tranches.retire is invoked while the tranche is under review
+    Then the call is refused with a 409 tranche_under_review and the state is unchanged
+    And once the review ends the same call sets state retired with its reason and leaves the plan view
+
+  @verify=svc-02.3
+  Scenario: the shared programme configuration is written under its version precondition
+    Given a programme at version 1
+    When programme_config.set is invoked with an If-Match, then again with a stale version or a malformed document
+    Then the write advances the version once and a stale If-Match is refused with a 412
+    And a malformed document is refused with a 422 shared_config_invalid
+    And programme_config.get returns the document to its own tenant only
+
+  @verify=svc-02.4
+  Scenario: a cadence demo writes one approval record and a retro writes evidenced lessons
+    Given a cadence with an accepted, evidenced deliverable
+    When cadences.demo is invoked twice and cadences.retro is invoked with findings
+    Then the repeat demo returns the same approval_id and exactly one approval row exists
+    And an evidenceless deliverable or finding is refused with a 422
+    And cadences.refine rescores WSJF and records the prior score</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-02.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration programme_streams</code></td>
+</tr>
+<tr>
+<td><code>svc-02.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration tranche_retire</code></td>
+</tr>
+<tr>
+<td><code>svc-02.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration named_verbs</code></td>
+</tr>
+<tr>
+<td><code>svc-02.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration cadence_execution</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>programme, tranche, stream, config and cadence rows are owned here; the stream matrix joins project rows by pinned id without changing them</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a governed tranche lifecycle and an evidenced cadence cycle) is fixed; cadence timebox fields settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-01 and gives AS-01, AS-03 and AS-08 the programme, tranche and cadence rows they read</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the four families are in <code>actions.json</code>; programme, tranche, config and cadence integration tests already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one service, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing integration test modules</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-02.1</code></td>
+<td>duplicate stream 409, foreign stream 422 <code>stream_programme_mismatch</code>, four matrix cells and the unassigned list, one active membership row</td>
+<td><code>cargo test -p conveyor-actions --test integration programme_streams</code></td>
+</tr>
+<tr>
+<td><code>svc-02.2</code></td>
+<td>409 <code>tranche_under_review</code> leaves the state; <code>retired</code> with reason, listed only with <code>include_retired</code></td>
+<td><code>cargo test -p conveyor-actions --test integration tranche_retire</code></td>
+</tr>
+<tr>
+<td><code>svc-02.3</code></td>
+<td>version advances to 2, stale 412, malformed 422 <code>shared_config_invalid</code>, cross-tenant 404</td>
+<td><code>cargo test -p conveyor-actions --test integration named_verbs</code></td>
+</tr>
+<tr>
+<td><code>svc-02.4</code></td>
+<td>one <code>cadences.demo</code> approval row on repeat, 422 on evidenceless deliverable and finding, <code>prior_score</code> kept</td>
+<td><code>cargo test -p conveyor-actions --test integration cadence_execution</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-1</strong> (joined by pinned reference, never copied), <strong>INV-SVC-2</strong> (typed actions only) and <strong>INV-SVC-3</strong> (tenant scope).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-02-programme-tranche-cadence.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

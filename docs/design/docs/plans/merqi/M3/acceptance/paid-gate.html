@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M3 acceptance — paid generation is gated and metered (M3.3) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M3/acceptance/paid-gate.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m3-acceptance--paid-generation-is-gated-and-metered-m33">M3 acceptance — paid generation is gated and metered (M3.3)</h1>
+<p>Status: <strong>draft — prepared acceptance verify record</strong> authored from existing repository evidence. This document is the local verify target for M3.3 (<code>acceptance/programme/M3.toml</code>). Its presence satisfies the M3.3 presence check only; it does not prove a paid generation ran, was refused, or was metered live. No live spend, refusal or usage row is claimed; every live clause is live-pending. No approval or owner row is written here (separation of duties).</p>
+<h2 id="scenario-m33">Scenario (M3.3)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code>:</p>
+<blockquote>
+<p><strong>M3.3 — paid generation is gated and metered.</strong> Given a step that generates a paid asset, when the step runs, then the licence gate allows or refuses before the spend, and the usage is recorded against the tenant.</p>
+</blockquote>
+<h2 id="what-exists-in-the-repository">What exists in the repository</h2>
+<ul>
+<li><strong>The licence gate and spend budget are enforced at the invoke boundary.</strong> <code>crates/actions/src/invoke.rs</code> defines <code>licence_refused</code> and the run spend gate <code>enforce_run_budget</code> / <code>ensure_binding_budget</code>: a <code>captures_usage</code> action adds a gate before dispatch, a spend-class call with no declared budget is refused before any network call or usage write, and a call that would exceed the budget is refused before dispatch. The capability census records the same: every <code>captures_usage</code> action adds the run budget gate before dispatch, and a capturing action is refused without a declared budget (<code>docs/plans/merqi/M1/capability-inventory.md</code> §4).</li>
+<li><strong>The paid actions are declared.</strong> <code>crates/actions/src/integrations/audio.rs</code> declares <code>produce.speech</code> and <code>media.transcribe</code> (<code>effect: Spend</code>, <code>captures_usage: true</code>) with the tenant's sealed <code>licence.token</code> credential (<code>LICENCE_TOKEN_SECRET</code>) and maps a host licence refusal to a typed conveyor refusal. <code>crates/actions/src/integrations/imagegen.rs</code> declares <code>media.generate_image</code> (<code>effect: Spend</code>, <code>captures_usage: true</code>, stored PNG artefact), and <code>crates/actions/src/media.rs</code> carries <code>media.generate_svg</code> metering and the directly served media capabilities. <code>crates/actions/src/produce/script.rs</code> registers <code>produce.script</code>.</li>
+<li><strong>Usage is recorded against the tenant and read back.</strong> <code>crates/actions/src/inference/usage.rs</code> registers <code>inference_usage.report</code>; the metering read surfaces <code>billing.rollup</code>, <code>billing.summary</code> and <code>metrics.usage</code> are cited in <code>docs/plans/merqi/M1/capability-inventory.md</code> §4 and the M2 architecture design (<code>docs/plans/merqi/M2/architecture-design.md</code> §5); <code>docs/plans/merqi/M1/benefit-baselines.md</code> §3 cites only <code>inference_usage.report</code> and <code>billing.rollup</code>. The M2 architecture design (<code>docs/plans/merqi/M2/architecture-design.md</code> §5) fixes the licence gates on the paid actions and adds no second meter.</li>
+<li><strong>The gate is pinned by repository tests.</strong> <code>crates/actions/tests/tool_budget.rs</code> proves the run spend budget is read from the declared sources, refusal happens before the upstream hit and the ledger carries cost; <code>crates/actions/tests/tool_spend_budget.rs</code>, <code>crates/actions/tests/project_start_budget.rs</code> and <code>crates/actions/tests/image_budgets.rs</code> pin the spend/rate and shared-host budgets; <code>crates/actions/tests/tool_ledger.rs</code> and <code>crates/actions/tests/speech_transcribe.rs</code> cover the usage/ledger path and the audio/transcript licence-gated calls. <code>docs/plans/merqi/M5A/acceptance/budget.md</code> records the same enforcement point and its own gap honestly.</li>
+<li><strong>The sales-specific paid step is locally built; the programme-level budget is not evidenced.</strong> The local WP-E1 build-out adds <code>opportunity.paid_step</code> (migration <code>0247_sales_pipeline.sql</code>, <code>crates/actions/src/sales_pipeline.rs</code>): it gates a paid M3 stage on the tenant's licence row (<code>licence_get</code>) before any write, records the metered unit once in the tenant's <code>usage_event</code> ledger under the widened <code>sales_paid_step</code> kind, and refuses with <code>sales_licence_refused</code> / <code>403 licence_required</code> before any spend; <code>crates/actions/tests/sales_pipeline.rs</code> (WVE.2.3) covers the licence gate and the metered row. The earlier statement that no sales paid step was built is corrected: the step is locally built source, wired into <code>docs/design/data/actions.json</code> (1412 actions / 221 families) and the compiled registry by the integration pass, runtime/preflight pending and not live. WP-CB closes that stated gap in local source: migration <code>migrations/0258_campaign_budget.sql</code> adds the campaign-programme USD budget (<code>campaign_budget</code>) and the append-only crossing link (<code>campaign_budget_approval</code>) to the existing <code>approval</code> gate row; <code>crates/store/src/campaign_budget.rs</code> and <code>crates/actions/src/campaign_budget.rs</code> add <code>campaign.budget_set</code>, <code>campaign.budget_get</code>, <code>campaign.budget_list</code>, <code>campaign.usage_get</code> (closed input, read-time roll-up from the existing <code>inference_call</code>, <code>tool_call</code> and <code>usage_event</code> ledgers — no second meter) and <code>campaign.budget_approval_request</code> (opens the existing <code>approvals.*</code> gate; a person decides through <code>approvals.decide</code>, the requester cannot decide); the invoke/broker run budget gate (<code>enforce_run_budget</code> and <code>check_spend_budget</code>) enforces the campaign budget before dispatch, and a campaign with no budget keeps the existing behaviour. Tests <code>crates/actions/tests/campaign_budget.rs</code> and offline harness <code>scripts/ci/tests/merqi_campaign_budget.sh</code> (CBUDGET.1–3) pin the claims; the design note is <code>docs/plans/merqi/wave-e/campaign-budget.md</code>. This is <strong>locally built source, preflight pending, live-pending</strong>: no live budget, spend, refusal or approval is claimed. The M3 paid step remains <strong>designed to call an existing capturing action, not a live shipped sales capability</strong>.</li>
+<li><strong>Deck collateral is gated by the local D3 approval policy.</strong> <code>produce.deck</code> and <code>decks.render</code> (<code>crates/actions/src/deck.rs</code>) declare <code>approval_target</code> (<code>target_produce_deck</code> / <code>target_decks_render</code>); <code>approval_policies.get</code> returns the tenant policy or the strict human-only default and <code>approval_policies.set</code> records it. The handler requires an approved approval for the computed <code>deck/&lt;format&gt;/&lt;sha256&gt;</code> target or an in-force earned waiver, otherwise it refuses <code>403 approval_required</code>. This gate is locally built source at HEAD; live-pending and preflight pending.</li>
+</ul>
+<h2 id="design-and-verify-plan-prepared">Design and verify plan (prepared)</h2>
+<ol type="1">
+<li>A sales step that generates a paid asset calls an existing registered capturing action (<code>media.generate_image</code>, <code>media.generate_svg</code>, <code>produce.speech</code> or the M5A production actions) rather than a new transport, so the licence gate, spend-class budget check and usage ledger apply unchanged. The local <code>opportunity.paid_step</code> is the built sales-side gate and meter for that step (<code>licence_get</code> before the <code>usage_event</code> write, kind <code>sales_paid_step</code>).</li>
+<li>The tenant's sealed <code>licence.token</code> or BYO service endpoint resolves the destination; an unconfigured or refused destination returns the typed refusal before any spend.</li>
+<li>Verify with repository tests that the refusal precedes the upstream call, the usage/cost row is written against the tenant, and no action bypasses the gate; then record the live proof only after a deployed tenant run.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code></li>
+<li><code>docs/plans/merqi/M1/capability-inventory.md</code></li>
+<li><code>docs/plans/merqi/M1/benefit-baselines.md</code></li>
+<li><code>docs/plans/merqi/M2/architecture-design.md</code></li>
+<li><code>docs/plans/merqi/M3/acceptance/proposal-contract.md</code></li>
+<li><code>docs/plans/merqi/M5A/acceptance/budget.md</code></li>
+<li><code>crates/actions/src/invoke.rs</code></li>
+<li><code>crates/actions/src/integrations/audio.rs</code></li>
+<li><code>crates/actions/src/integrations/imagegen.rs</code></li>
+<li><code>crates/actions/src/media.rs</code></li>
+<li><code>crates/actions/src/produce/script.rs</code></li>
+<li><code>crates/actions/src/inference/usage.rs</code></li>
+<li><code>crates/actions/src/sales.rs</code></li>
+<li><code>crates/actions/tests/tool_budget.rs</code></li>
+<li><code>crates/actions/tests/tool_spend_budget.rs</code></li>
+<li><code>crates/actions/tests/project_start_budget.rs</code></li>
+<li><code>crates/actions/tests/image_budgets.rs</code></li>
+<li><code>crates/actions/tests/tool_ledger.rs</code></li>
+<li><code>crates/actions/tests/speech_transcribe.rs</code></li>
+<li><code>migrations/0247_sales_pipeline.sql</code></li>
+<li><code>crates/actions/src/sales_pipeline.rs</code></li>
+<li><code>crates/actions/src/deck.rs</code></li>
+<li><code>crates/actions/tests/sales_pipeline.rs</code></li>
+<li><code>docs/plans/merqi/wave-e/sales-pipeline.md</code></li>
+<li><code>migrations/0258_campaign_budget.sql</code></li>
+<li><code>crates/store/src/campaign_budget.rs</code></li>
+<li><code>crates/actions/src/campaign_budget.rs</code></li>
+<li><code>crates/actions/tests/campaign_budget.rs</code></li>
+<li><code>scripts/ci/tests/merqi_campaign_budget.sh</code></li>
+<li><code>docs/plans/merqi/wave-e/campaign-budget.md</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The invoke-boundary licence/spend gates, the capturing action declarations, the usage read surfaces and the budget tests exist in the repository. The sales paid step (<code>opportunity.paid_step</code>, migration 0247) is locally built source (WP-E1), registered in <code>docs/design/data/actions.json</code>: it checks the tenant licence before writing and meters the unit as <code>sales_paid_step</code>. WP-CB adds the local campaign-programme budget, read-time usage roll-up and crossing approval path (migration 0258, <code>campaign.budget_*</code>/<code>campaign.usage_get</code>, invoke/broker gate, tests and offline harness), which is locally built source, preflight pending, live-pending. All runtime verdicts belong to preflight/CI and are not claimed here. No live spend, refusal, budget or usage ledger row was produced for this record, and neither the paid step nor the budget path is claimed shipped or live.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A sales step in a deployed tenant calls a paid generation action whose tenant licence gate allows or refuses before any spend</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The usage and cost of that paid step are recorded against the tenant and read back through the metering surfaces</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A licence-refused or budget-exceeding sales step is refused before the upstream call on a deployed tenant</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The per-programme budget, roll-up and person-approval path required by the M3 brief and M5A design exist and are read back in the live record</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M3/acceptance/paid-gate.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

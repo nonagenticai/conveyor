@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M4 acceptance — a campaign engages through governed runs (M4.2) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M4/acceptance/campaign-run.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m4-acceptance--a-campaign-engages-through-governed-runs-m42">M4 acceptance — a campaign engages through governed runs (M4.2)</h1>
+<p>Status: acceptance verify record authored from existing repository evidence, plus the local WP-M4 demand-generation sequence build-out (source-complete; compile/runtime verdict belongs to preflight/CI and is not claimed here). No live engagement is claimed; every live clause is marked live-pending.</p>
+<h2 id="scenario-m42">Scenario (M4.2)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M4-marketing-capability.md</code>:</p>
+<blockquote>
+<p><strong>M4.2 — a campaign engages through governed runs.</strong> Given a campaign and its target set, when the sequence runs, then each engagement step is a recorded action with its outcome, and a refusal or suppression is recorded, not silently skipped.</p>
+</blockquote>
+<h2 id="design-grounded-in-the-repository">Design grounded in the repository</h2>
+<ul>
+<li><strong>Campaign creation is a governed record on the programme.</strong> <code>crates/actions/src/campaign.rs</code> registers <code>campaign.create</code>, <code>campaign.get</code>, <code>campaign.list</code> and <code>lead.intake</code>. A campaign is created from a reviewed brief with an accountable seat, a published campaign contract, an anchored strategy set and a <code>realises</code> trace link; <code>crates/actions/tests/campaign_join.rs</code> (CU4.5–CU4.7, CADR.1–CADR.4) pins the anchored creation and the derived lead counts, and <code>crates/actions/src/campaign.rs</code> fails closed before any model call when the contract is not published. <code>migrations/0208_campaign_lead_sales.sql</code> adds the <code>campaign</code>, <code>lead</code> and <code>sales_transition</code> rows with tenant-isolation RLS; <code>crates/store/src/campaign.rs</code> is the store.</li>
+<li><strong>Local demand sequences are built over the same primitives (WP-M4).</strong> <code>crates/actions/src/sequence.rs</code> registers the local family <code>sequence.create</code>, <code>sequence.get</code>, <code>sequence.list</code>, <code>sequence.add_step</code>, <code>sequence.enroll</code>, <code>sequence.run_step</code> and <code>sequence.status</code> over <code>crates/store/src/sequence.rs</code> and <code>migrations/0254_demand_sequences.sql</code> (<code>demand_sequence</code>, <code>demand_sequence_step</code>, <code>demand_sequence_enrollment</code>, <code>demand_sequence_step_execution</code>, each with ENABLE + FORCE RLS and tenant-composite FKs). The family is registered in <code>docs/design/data/actions.json</code> (1412 actions / 221 families) and wired into the compiled registry locally; the source is complete, and its compile/runtime verdict belongs to preflight/CI (<code>crates/actions/tests/sequences.rs</code>), not to this record.</li>
+<li><strong>Every engagement step is the existing run/action record.</strong> A sequence step is dispatched through the existing action invocation seam (<code>invoke_with_build</code>, one depth deeper): an <code>email</code> step dispatches <code>email.send</code> and an <code>action</code> step dispatches its named registered action; the nested <code>action_invocation</code> id (and the <code>email_send</code> id for an email step) is recorded on <code>demand_sequence_step_execution</code>. No second scheduler, queue, runner, transport or store is introduced (M2 <code>docs/plans/merqi/M2/architecture-design.md</code> §5; <code>D5</code>).</li>
+<li><strong>Consent, suppression and caps are enforced and named.</strong> <code>sequence.enroll</code> refuses a lead without recorded consent as <code>422 lead_consent_required</code> and writes no enrollment row; <code>sequence.run_step</code> re-checks live consent before any step (<code>422 lead_consent_required</code>), checks <code>email_suppression</code> server-side (<code>422 recipient_suppressed</code>, zero transport calls, zero <code>email_send</code> rows) and enforces the sequence caps with named refusals (<code>429 sequence_max_steps_exceeded</code>, <code>429 sequence_enrollment_send_cap</code>, <code>429 sequence_daily_send_cap</code>, <code>429 sequence_step_frequency_cap</code>, <code>429 sequence_step_delay_pending</code>). <code>email.send</code> keeps its own server-side suppression check and governed sender/alignment/usage contract. Every refused step records its named outcome (<code>outcome = 'refused'</code>, <code>outcome_code</code>) in <code>demand_sequence_step_execution</code> before returning the typed refusal, and the action invocation ledger records the refused invocation; nothing is silently skipped. <code>crates/actions/tests/campaign_lead.rs</code> (PBI-31.1–PBI-31.4) remains the campaign/lead intake acceptance, and <code>crates/actions/tests/email_send.rs</code> (U3-EMAIL.2) pins the <code>email.send</code> suppression refusal.</li>
+<li><strong>Refusals and suppression are typed and recorded.</strong> <code>crates/actions/src/campaign.rs</code> refuses a lead without recorded consent or an accountable seat with <code>422</code> and writes no row (<code>crates/actions/tests/campaign_lead.rs</code> PBI-31.1–PBI-31.4), and refuses an unconsented outbound step with no message row. <code>crates/actions/src/email.rs</code> checks <code>email_suppression</code> server-side before any transport call and refuses a suppressed recipient as <code>422 recipient_suppressed</code> with zero network calls and zero usage rows; <code>migrations/0194_email_suppression.sql</code> is the table and <code>migrations/0195_email_send.sql</code> the send record. These refusals are outcomes of the step, not silent skips.</li>
+<li><strong>Lead qualification and handover continue the governed record.</strong> <code>lead.qualify</code> and <code>lead.handover</code> (<code>crates/actions/src/lead_handover.rs</code>, <code>crates/actions/tests/lead_qualification_handover.rs</code>, <code>migrations/0212_lead_qualification_handover.sql</code>) append qualification and handover records that sales starts from (see <code>docs/plans/merqi/M4/acceptance/handover.md</code>).</li>
+<li><strong>Boundary:</strong> engagement output is recorded work, documents and cards; external publishing is out of v1 (<code>D7</code>), and no conversational SDR, pricing, proposal or CRM sync is claimed live (the Wave E.1 <code>sdr.*</code> and Wave E.3 <code>pricing.*</code>/<code>proposal.*</code>/<code>contract.*</code> families are registered locally and live-pending).</li>
+</ul>
+<h2 id="local-implementation--demand-sequences-wp-m4">Local implementation — demand sequences (WP-M4)</h2>
+<p>Status: local build-out only, registered in <code>docs/design/data/actions.json</code> and wired into the compiled registry locally. Runtime/preflight pending — no compile or test run is claimed here, no live run is claimed and no live writes were made.</p>
+<ul>
+<li><strong>Action family</strong> (<code>crates/actions/src/sequence.rs</code>), all <code>kind = "internal"</code>, <code>tenancy = "tenant"</code>:
+<ul>
+<li><code>sequence.create</code> — creates a sequence with cap settings (<code>max_steps</code> 1–50 default 10, <code>max_sends_per_enrollment</code> 1–50 default 3, <code>max_sends_per_day</code> 1–100000 default 100, <code>min_hours_between_steps</code> 0–8760 default 0); status <code>draft</code> default; duplicate name refused <code>409 sequence_name_conflict</code>.</li>
+<li><code>sequence.get</code> — returns the sequence and its ordered steps; unknown/cross-tenant id is <code>404 not_found</code>.</li>
+<li><code>sequence.list</code> — paginated sequences newest first (<code>cursor</code>, <code>limit</code>).</li>
+<li><code>sequence.add_step</code> — ordered step (<code>position</code> auto-append or explicit, <code>delay_hours</code>), <code>step_kind = "email"</code> with <code>email_template_ref</code> resolving an active governed <code>document</code> (<code>meta.kind = 'email_template'</code>, <code>meta.key</code>, non-blank <code>meta.subject</code>/<code>meta.body</code>) or <code>step_kind = "action"</code> with a registered <code>action_name</code> and JSON <code>step_input</code>. The step cap refuses <code>429 sequence_max_steps_exceeded</code>, duplicate position <code>409 sequence_step_position_taken</code>, unknown action <code>422 action_unknown</code>, and <code>sequence.*</code> recursion <code>422</code> (<code>action_not_allowed</code>); an archived sequence refuses <code>409 sequence_archived</code>.</li>
+<li><code>sequence.enroll</code> — enrolls exactly one of <code>lead_id</code> or <code>card_id</code> (a <code>lead</code>/<code>crm_lead</code> card) into an active sequence; consent is required (<code>422 lead_consent_required</code>, no row written), the email is normalised and required (<code>422 lead_email_required</code> / <code>422 invalid_address</code>), one enrollment per (sequence, card) (<code>409 sequence_already_enrolled</code>).</li>
+<li><code>sequence.run_step</code> — executes the next pending step under the transaction advisory lock for the enrollment. Enforces the step delay, <code>min_hours_between_steps</code>, per-enrollment cap and rolling 24-hour daily cap; re-checks live consent; checks <code>email_suppression</code> for an <code>email</code> step; dispatches <code>email.send</code> or the named action through <code>invoke_with_build</code> at <code>depth + 1</code>; records <code>succeeded</code> with the nested <code>action_invocation</code> and <code>email_send</code> ids and advances the enrollment (<code>next_step_position</code>, <code>step_count</code>, <code>last_step_at</code>, <code>active</code> or <code>completed</code>). A refused step records <code>outcome = 'refused'</code> + <code>outcome_code</code> in its own short transaction before the typed refusal returns, and the invocation ledger records the refused invocation. Effect is <code>send</code>, scopes <code>cards:write</code> + <code>messages:write</code>.</li>
+<li><code>sequence.status</code> — closed transitions <code>draft -&gt; active|archived</code>, <code>active -&gt; paused|archived</code>, <code>paused -&gt; active|archived</code>; <code>archived</code> is terminal (<code>409 sequence_archived</code>), other refusals are <code>409 sequence_status_transition_refused</code>.</li>
+</ul></li>
+<li><strong>Store</strong> (<code>crates/store/src/sequence.rs</code>): sequence insert/get/by-name/list/status, step insert/get/list/count/max-position/next/after, enrollment insert/get/by-card/advance, lead lookup, email-template lookup, step-execution insert and recent-success count, advisory lock; every query binds <code>tenant_id</code>.</li>
+<li><strong>Migration</strong> <code>migrations/0254_demand_sequences.sql</code>: expand-only, four new tables with ENABLE + FORCE RLS and one <code>tenant_isolation</code> policy each, tenant-composite FKs/uniques, shape CHECKs for email/action steps and refusal outcome codes, cap CHECKs matching the action bounds. No existing table is altered.</li>
+<li><strong>Tests</strong> <code>crates/actions/tests/sequences.rs</code>: source-complete scenarios for create/add_step/ enroll/run_step happy paths (email step through a local Graph stub + action step through <code>tenants.get</code>), unconsented enrollment and withdrawn consent refusal, suppressed-address refusal (zero transport calls, zero send/usage rows), step/delay/enrollment/daily caps, unknown and cross-tenant ids, lead-row enrollment and duplicate card refusal, and FORCE RLS owner reads. Compile/runtime verdict belongs to preflight/CI.</li>
+<li><strong>Harness</strong> <code>scripts/ci/tests/merqi_demand_sequences.sh</code> (scenarios <code>SEQ.1</code>–<code>SEQ.4</code> and negative fixtures).</li>
+<li><strong>Local build note</strong> <code>docs/plans/merqi/M4/demand-sequences.md</code>.</li>
+</ul>
+<h2 id="bdd-delivery-item">BDD delivery item</h2>
+<h3 id="user-story">User story</h3>
+<p>As a marketing operator, I want a consented lead to receive an ordered sequence of governed email/action steps with caps and recorded outcomes, so that demand generation runs inside conveyor's existing capture, email and invocation primitives without silent skips or unconsented outbound.</p>
+<h3 id="gherkin-acceptance-criteria">Gherkin acceptance criteria</h3>
+<pre class="gherkin"><code>Feature: demand-generation sequences engage consented leads through governed steps
+
+  @verify=SEQ.1
+  Scenario: demand-sequence records are tenant-isolated
+    Given a tenant with a sequence, step, enrollment and executed step
+    When the schema owner reads the four demand-sequence tables without a tenant scope
+    And another tenant reads or acts on the first tenant&#39;s sequence and enrollment ids
+    Then FORCE RLS hides every row from the unscoped owner
+    And the other tenant&#39;s reads and actions are refused 404
+
+  @verify=SEQ.2
+  Scenario: a sequence creates, enrolls and runs governed email and action steps
+    Given an active sequence with an email template step and a registered action step
+    And a consented lead captured with lead.capture
+    When the lead is enrolled and sequence.run_step runs each step
+    Then the email step dispatches email.send and records its email_send and action_invocation ids
+    And the action step dispatches the named action and records its action_invocation id
+    And the enrollment advances to completed
+
+  @verify=SEQ.3
+  Scenario: consent, suppression, caps and unknown ids are refused and recorded
+    Given an unconsented lead, a withdrawn consent, a suppressed address and exceeded caps
+    When sequence.enroll or sequence.run_step is called
+    Then consent refusal returns 422 lead_consent_required with no enrollment or send
+    And suppression returns 422 recipient_suppressed with zero transport calls and zero send rows
+    And caps refuse 429 with sequence_max_steps_exceeded, sequence_enrollment_send_cap,
+      sequence_daily_send_cap, sequence_step_frequency_cap or sequence_step_delay_pending
+    And each refused step records outcome refused with its outcome code
+    And unknown sequences, enrollments and actions are refused 404 or 422 action_unknown
+
+  @verify=SEQ.4
+  Scenario: the local acceptance record stays honest and its harness refuses tampering
+    Given the local demand-sequence build and the acceptance record
+    When the harness runs its scenarios and tampers with migration, action, store, test and doc
+    Then every scenario passes on the committed files
+    And every tampered fixture is refused
+    And every live clause stays live-pending with no live run claimed</code></pre>
+<h3 id="invest-definition-of-ready">INVEST Definition of Ready</h3>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>The demand-sequence family only adds <code>migrations/0254_demand_sequences.sql</code>, <code>crates/store/src/sequence.rs</code>, <code>crates/actions/src/sequence.rs</code>, <code>crates/actions/tests/sequences.rs</code>, the harness and this record; it reuses existing lead, email, suppression and invocation seams without changing them.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>The action names (<code>sequence.*</code>), step kinds (<code>email</code>/<code>action</code>) and cap levels are settled in this design; the dispatch seam and table shape can be revisited at review before a live build.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>M4.2 requires each engagement step to be a recorded action with its outcome and every refusal/suppression recorded; the sequence family closes the roadmap's "newsletter/nurture procedures absent" gap locally.</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>The scope is four tables, seven actions, one store module, one test module and one harness; the existing <code>email.send</code>, <code>lead.capture</code>, <code>lead_suppression</code> and <code>invoke_with_build</code> seams bound the work.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One migration, one store/action pair, one test file, one harness and one acceptance record; no existing table or action is modified.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td><code>scripts/ci/tests/merqi_demand_sequences.sh</code> checks the migration, source, tests and record offline and self-tests negative fixtures; <code>crates/actions/tests/sequences.rs</code> binds the Postgres-backed scenarios (preflight pending).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-done">Definition of Done</h3>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SEQ.1</td>
+<td><code>bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.1</code></td>
+<td>pass locally; <code>crates/actions/tests/sequences.rs</code> <code>seq_1_*</code> runtime/preflight pending</td>
+</tr>
+<tr>
+<td>SEQ.2</td>
+<td><code>bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.2</code></td>
+<td>pass locally; <code>crates/actions/tests/sequences.rs</code> <code>seq_2_*</code> runtime/preflight pending</td>
+</tr>
+<tr>
+<td>SEQ.3</td>
+<td><code>bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.3</code></td>
+<td>pass locally; record live clauses remain live-pending</td>
+</tr>
+<tr>
+<td>SEQ.4</td>
+<td><code>bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.4</code></td>
+<td>pass locally; negative fixtures refused</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M4-marketing-capability.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code></li>
+<li><code>docs/plans/merqi/M2/architecture-design.md</code></li>
+<li><code>crates/actions/src/campaign.rs</code></li>
+<li><code>crates/store/src/campaign.rs</code></li>
+<li><code>crates/actions/src/email.rs</code></li>
+<li><code>crates/actions/src/lead.rs</code></li>
+<li><code>crates/actions/src/lead_handover.rs</code></li>
+<li><code>crates/actions/src/sequence.rs</code></li>
+<li><code>crates/store/src/sequence.rs</code></li>
+<li><code>crates/actions/tests/campaign_lead.rs</code></li>
+<li><code>crates/actions/tests/campaign_join.rs</code></li>
+<li><code>crates/actions/tests/lead_capture.rs</code></li>
+<li><code>crates/actions/tests/lead_qualification_handover.rs</code></li>
+<li><code>crates/actions/tests/email_send.rs</code></li>
+<li><code>crates/actions/tests/m4.rs</code></li>
+<li><code>crates/actions/tests/sequences.rs</code></li>
+<li><code>migrations/0208_campaign_lead_sales.sql</code></li>
+<li><code>migrations/0212_lead_qualification_handover.sql</code></li>
+<li><code>migrations/0194_email_suppression.sql</code></li>
+<li><code>migrations/0195_email_send.sql</code></li>
+<li><code>migrations/0254_demand_sequences.sql</code></li>
+<li><code>scripts/ci/tests/merqi_demand_sequences.sh</code></li>
+<li><code>docs/plans/merqi/M4/acceptance/handover.md</code></li>
+<li><code>docs/plans/merqi/M4/demand-sequences.md</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The cited existing actions, migrations, store modules and tests exist in the repository. The local WP-M4 demand-sequence migration, store module, action module, test module, harness and local build note are source-complete in this worktree and wired into <code>docs/design/data/actions.json</code> and the compiled registry locally; their compile and runtime results are the preflight/CI gate's and are not claimed here. A live multi-step engagement sequence has not been executed for this record.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A live campaign sequence runs its engagement steps as recorded action invocations with outcomes on a deployed build</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A live refusal (unconsented lead, missing contract, budget gate) or suppression is recorded as a typed outcome and never silently skipped</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>Sequence outcomes and suppression records are visible on the deployed campaign/card records</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+<h2 id="campaign-management-lifecycle-wp-igc-local-build-out">Campaign management lifecycle (WP-IGC, local build-out)</h2>
+<p>Status: local source only — <strong>preflight pending</strong>; <strong>live-pending</strong>. No live campaign transition, schedule window, target or member assignment is written or claimed. The existing <code>campaign.create</code>, <code>campaign.get</code>, <code>campaign.list</code>, <code>lead.intake</code> and diagnostics actions are unchanged.</p>
+<ul>
+<li><strong>Actions</strong> (<code>crates/actions/src/campaign.rs</code>), all <code>kind = "internal"</code>, <code>tenancy = "tenant"</code>: <code>campaign.update</code>, <code>campaign.pause</code>, <code>campaign.resume</code>, <code>campaign.close</code>, <code>campaign.archive</code>, <code>campaign.schedule_set</code>, <code>campaign.target_add</code>, <code>campaign.target_list</code>, <code>campaign.member_add</code>, <code>campaign.member_list</code>, <code>campaign.transition_list</code> and <code>campaign.lifecycle_get</code>. The lifecycle is a closed state machine in <code>campaign.lifecycle_status</code> (<code>draft | active | paused | closed | archived</code>): pause <code>active -&gt; paused</code>; resume <code>paused -&gt; active</code>; close <code>active|paused -&gt; closed</code>; archive any non-archived state <code>-&gt; archived</code> (terminal); every other transition is refused 409 <code>campaign_status_transition_refused</code> and any edit or transition on an archived campaign is refused 409 <code>campaign_archived</code> (closed refuses edits 409 <code>campaign_closed</code>). <code>campaign.update</code> changes name, reviewed brief, accountable seat, the forward-compatible <code>budget_id</code> reference and the tenant-scoped <code>icp_profile_id</code>; <code>campaign.schedule_set</code> sets or clears the schedule window with <code>ends_at &gt;= starts_at</code>; targets are a closed typed vocabulary (<code>icp_profile | persona | segment | company | contact | lead | card | custom</code>) with exactly one of a tenant-validated <code>target_id</code> or <code>target_ref</code>, and members must be active members of the tenant; duplicates refuse 409 <code>campaign_target_exists</code> / <code>campaign_member_exists</code>.</li>
+<li><strong>Store</strong> (<code>crates/store/src/campaign.rs</code>): <code>get_campaign_management_tx</code>, <code>update_campaign_management_tx</code>, <code>set_campaign_lifecycle_tx</code>, <code>set_campaign_schedule_tx</code>, <code>insert_campaign_transition_tx</code>, <code>list_campaign_transitions_tx</code>, <code>insert_campaign_target_tx</code>, <code>list_campaign_targets_tx</code>, <code>insert_campaign_member_tx</code>, <code>list_campaign_members_tx</code> and <code>campaign_target_exists_tx</code>, with typed <code>CampaignManagementStoreError</code>; every query binds <code>tenant_id</code>.</li>
+<li><strong>Migration</strong> <code>migrations/0259_icp_gtm_campaign_management.sql</code>: additive <code>campaign</code> columns (<code>lifecycle_status</code> with CHECK, default <code>active</code>, backfilled from the legacy <code>status</code>; <code>schedule_start_at</code>/<code>schedule_end_at</code> with window CHECK; <code>budget_id</code> as a nullable forward-compatible reference for the campaign budget work package — no second budget table is created; <code>icp_profile_id</code> tenant-composite FK; <code>lifecycle_updated_at</code>), plus the tenant-scoped ENABLE + FORCE RLS tables <code>campaign_transition</code> (append-only trigger refusing UPDATE/DELETE), <code>campaign_target</code> and <code>campaign_member</code>, all with tenant-composite FKs. Campaigns are programme work; this extends the existing campaign row and does not introduce a second CRM or store.</li>
+<li><strong>Tests</strong> <code>crates/actions/tests/campaign_management.rs</code> (CAMGMT.1–CAMGMT.3; source-complete, runtime verdict belongs to preflight/CI).</li>
+<li><strong>Harness</strong> <code>scripts/ci/tests/merqi_campaign_management.sh</code> (CAMGMT.1–CAMGMT.3 + fail-closed negative fixtures; offline, no network/clock/database).</li>
+</ul>
+<h3 id="bdd-delivery-item-wp-igc-campaign-management">BDD delivery item (WP-IGC campaign management)</h3>
+<p>As a campaign operator, I want to update, pause, resume, close and archive a campaign, set its schedule window, and assign typed targets and tenant members with a recorded transition log, so that campaign management runs as a governed, tenant-isolated lifecycle over the existing campaign row without silent state skips or an invented budget store.</p>
+<pre class="gherkin"><code>Feature: campaign management runs a governed lifecycle over the existing campaign row
+
+  @verify=CAMGMT.1
+  Scenario: lifecycle transitions are valid, recorded append-only and tenant-scoped
+    Given an active campaign
+    When campaign.pause, campaign.resume, campaign.close and campaign.archive run
+    Then each valid transition records from_status, to_status, action and reason in campaign_transition
+    And invalid transitions refuse 409 campaign_status_transition_refused or campaign_archived
+    And UPDATE/DELETE on campaign_transition is refused 23514 and another tenant&#39;s campaign is 404
+
+  @verify=CAMGMT.2
+  Scenario: campaign metadata, schedule, targets and members are managed tenant-scoped
+    Given an active campaign and an ICP profile in the tenant
+    When campaign.update, campaign.schedule_set, campaign.target_add/list and campaign.member_add/list run
+    Then the reviewed brief, seat, budget reference and ICP link update with a bumping version
+    And an inverted schedule window is refused 422 and a valid window can be set and cleared
+    And duplicate targets and members refuse 409 and archived campaigns refuse edits 409 campaign_archived
+
+  @verify=CAMGMT.3
+  Scenario: campaign management inputs are closed and the database constraints fail closed
+    Given the campaign management action schemas and migration 0259
+    When a caller supplies an unknown field or the database receives an invalid status, window or shape
+    Then the actions refuse 422 unknown_field
+    And the database refuses invalid lifecycle, window, shape and cross-tenant rows with 23514 or 23503
+    And campaign_transition, campaign_target and campaign_member carry ENABLE + FORCE RLS</code></pre>
+<h4 id="invest-definition-of-ready-1">INVEST Definition of Ready</h4>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>Lands as migration 0259 campaign-management additions, <code>crates/store/src/campaign.rs</code> additions, <code>crates/actions/src/campaign.rs</code> additions, <code>crates/actions/tests/campaign_management.rs</code> and the harness; existing campaign actions are untouched.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>The outcomes are fixed by CAMGMT.1–CAMGMT.3; the lifecycle vocabulary, action names and table shapes are settled here and may be revisited at review.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>Completes campaign management in the M4.2 acceptance record: lifecycle, schedule, targets and members over the existing campaign row, forward-compatible with the campaign budget work package and with no second CRM.</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>One migration section (four additive columns + three tables), eleven store functions, twelve actions, one test module and one offline harness; bounded by the existing campaign row and board/ICP primitives.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One work package on the lane; no new service, no second budget table, no change to <code>campaign.create</code>/<code>campaign.get</code>/<code>campaign.list</code>/<code>lead.intake</code>.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td><code>scripts/ci/tests/merqi_campaign_management.sh</code> checks migration, actions, store, tests and docs offline with negative fixtures; <code>crates/actions/tests/campaign_management.rs</code> binds CAMGMT.1–CAMGMT.3 (preflight pending).</td>
+</tr>
+</tbody>
+</table>
+<h4 id="definition-of-done-per-scenario">Definition of Done (per scenario)</h4>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CAMGMT.1</td>
+<td><code>bash scripts/ci/tests/merqi_campaign_management.sh CAMGMT.1</code></td>
+<td>pass locally; <code>crates/actions/tests/campaign_management.rs</code> runtime/preflight pending</td>
+</tr>
+<tr>
+<td>CAMGMT.2</td>
+<td><code>bash scripts/ci/tests/merqi_campaign_management.sh CAMGMT.2</code></td>
+<td>pass locally; <code>crates/actions/tests/campaign_management.rs</code> runtime/preflight pending</td>
+</tr>
+<tr>
+<td>CAMGMT.3</td>
+<td><code>bash scripts/ci/tests/merqi_campaign_management.sh CAMGMT.3</code></td>
+<td>pass locally; negative fixtures refused; live clauses live-pending</td>
+</tr>
+</tbody>
+</table>
+<h2 id="live-clauses--campaign-management-wp-igc-local-source-only">Live clauses — campaign management (WP-IGC, local source only)</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A live campaign transitions through pause, resume, close and archive on a deployed build with its transition log visible</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A live campaign schedule, typed target and member assignment are recorded and visible on the deployed campaign record</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The campaign budget work package binds the forward-compatible <code>campaign.budget_id</code> reference on a deployed build</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M4/acceptance/campaign-run.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

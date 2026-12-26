@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave E.5 — The remaining seven locales (local definition) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/wave-e/locales.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-e5--the-remaining-seven-locales-local-definition">Wave E.5 — The remaining seven locales (local definition)</h1>
+<h2 id="ruling-26-status">Ruling 26 status</h2>
+<p>Deferred by ruling 26; the owner lifted ruling 26 on 2026-12-22 for <strong>local Wave E definitions and local source build-out only</strong>. This is local build-out only: <strong>no live writes</strong>, no live state claimed; published pages and the external <code>websites</code> repository remain <code>live-pending</code>.</p>
+<h2 id="what-exists-at-head">What exists at HEAD</h2>
+<p>Baseline at the start of WP-M3 (HEAD <code>1de64312a5</code>; all paths and actions below remain present):</p>
+<ul>
+<li><code>site.plan</code> locale rows: each page declares <code>locales</code> (<code>locale</code>, <code>title</code>); a locale is a lower-case language tag validated as letters, digits and <code>-</code>; the deterministic target path is <code>&lt;locale&gt;/&lt;route&gt;/index.html</code> or <code>&lt;locale&gt;/index.html</code> for the root route (<code>crates/actions/src/site/plan.rs</code>).</li>
+<li><code>site.publish</code> renders one file per planned locale target carrying <code>&lt;html lang&gt;</code>, the <code>conveyor-locale</code> meta, <code>conveyor-route</code> and <code>conveyor-plan-sha</code> markers (<code>crates/actions/src/site/publish.rs</code>; ledger <code>migrations/0191_site_publish.sql</code>). At that baseline it emitted only <code>&lt;html lang&gt;</code>; the local build-out adds <code>dir="rtl"</code> for <code>ar</code>/<code>he</code> (see Local implementation).</li>
+<li><code>site.verify</code> fetches the live URL and checks the caller-supplied markers recorded for the page (it does not itself derive or assert a <code>conveyor-locale</code> marker from the response; <code>crates/actions/src/site/verify.rs</code> lines 45, 349-359).</li>
+<li><code>site.page_spec</code> / <code>site.page_spec/2</code> carries a <code>locale</code> and the i18n policy <code>en_only</code> or <code>catalogs</code> (<code>CONTENT_I18N_POLICIES</code> in <code>crates/actions/src/site/page_spec.rs</code>); <code>content_brief</code> requires an i18n policy (<code>crates/actions/src/site/content_brief.rs</code>); content channels are <code>website</code>, <code>newsletter</code>, <code>video_input</code>, <code>multimedia</code> (<code>crates/actions/src/site/page_spec.rs</code>).</li>
+<li><code>lead.capture</code> accepts an optional <code>locale</code> (<code>crates/actions/src/lead.rs</code>); the signup locale check admits <code>ar</code>, <code>de</code>, <code>en</code>, <code>es</code>, <code>fr</code>, <code>he</code>, <code>nl</code>, <code>pl</code> (<code>migrations/0214_signup_approvals.sql</code>).</li>
+<li>merqi.nl inventory (measured 2026-12-12): 8 locales <code>ar de en es fr he nl pl</code>, 4 pages per locale, 32 <code>dist/</code> HTML files, 6 source HTML pages, no hreflang, repo HEAD <code>edb061a</code>; served by <code>services-istio/merqi-site</code> (<code>docs/plans/web-presence/site-parity-inventory.md</code> §1, §2.3, §4). For comparison, raisemytickets.com carries 1 locale (<code>en</code>) and nonagentic.ai carries 10 (<code>docs/plans/web-presence/site-parity-inventory.md</code> §4).</li>
+<li>Book editions carry the same eight languages (<code>migrations/0196_book_catalog.sql</code>, <code>crates/actions/src/book.rs</code>) — the book product is separate (ruling 29); cited only as the existing locale set, not as Wave E locale delivery.</li>
+</ul>
+<h2 id="what-is-absent-or-designed">What is absent or designed</h2>
+<ul>
+<li>At the pre-WP baseline HEAD: no i18n catalog table or action in <code>migrations/</code> or <code>docs/design/data/actions.json</code> (0 <code>locale.*</code>, <code>i18n.*</code> or <code>translation.*</code> actions); <code>catalogs</code> was accepted only as a page-spec policy value with no catalog store or key-complete gating; no translated page in the seven remaining locales authored or published through conveyor; no <code>dir</code> / <code>rtl</code> attribute emitted by <code>site.publish</code> (<code>&lt;html lang&gt;</code> only); no per-locale re-author status for merqi.nl beyond the inventory counts.</li>
+<li>Built locally in this work package (source and registry wiring landed locally; live state pending): migration <code>migrations/0257_locale_catalog.sql</code> with <code>i18n_locale</code>, <code>i18n_catalogue</code> and <code>i18n_catalogue_entry</code>; <code>crates/store/src/i18n.rs</code>; <code>crates/actions/src/i18n.rs</code> with <code>i18n.catalog_set</code>, <code>i18n.catalog_get</code>, <code>i18n.catalog_list</code> and <code>i18n.locale_list</code>; <code>crates/actions/src/site/locale.rs</code> plus <code>site.plan</code> closed-set validation and <code>site.publish</code> <code>dir="rtl"</code> emission for <code>ar</code>/<code>he</code>; tests <code>crates/actions/tests/locales_i18n.rs</code>; harness <code>scripts/ci/tests/merqi_wave_e_locales.sh</code>.</li>
+<li>Still absent: any translated page in the seven remaining locales authored or published through conveyor; any live locale catalogue row; the external shared <code>websites</code> repository harness (<code>sites/merqi</code>); and any live per-locale re-author status for merqi.nl. Published pages and the <code>websites</code> repository stay <code>live-pending</code>.</li>
+<li>Designed locally: the seven remaining locales are <code>ar</code>, <code>de</code>, <code>es</code>, <code>fr</code>, <code>he</code>, <code>nl</code> and <code>pl</code> (English <code>en</code> is first at the root — D12 ruling 10 English-first cutover; owner ruling 20 of 2026-12-14 — all eight locales re-authored eventually; D12 records rulings 1–16). Each locale is one locale row per page planned by <code>site.plan</code>, rendered by <code>site.publish</code> and verified by <code>site.verify</code>, authored through the W1 page spec with an explicit i18n policy (<code>en_only</code> or <code>catalogs</code>); no locale is deleted, only re-homed (D12 ruling 10); <code>merqi-site</code> retires only after all eight locales are re-authored (<a href="u7-merqi-site-retirement.html"><code>u7-merqi-site-retirement.md</code></a>).</li>
+</ul>
+<h2 id="local-definition">Local definition</h2>
+<ul>
+<li><strong>Owner:</strong> W1 (web presence); U7 owns the merqi.nl retirement once locales are re-authored.</li>
+<li><strong>Locales:</strong> the remaining seven are <code>ar</code>, <code>de</code>, <code>es</code>, <code>fr</code>, <code>he</code>, <code>nl</code>, <code>pl</code>; with <code>en</code> they form the eight merqi.nl locales in <code>docs/plans/web-presence/site-parity-inventory.md</code> §4. <code>ar</code> and <code>he</code> are right-to-left (<code>rtl = true</code>, <code>dir="rtl"</code> on the rendered <code>&lt;html&gt;</code>).</li>
+<li><strong>Boundary:</strong> no locale is deleted (D12 ruling 10); no book edition work (ruling 29); no <code>merqi-site</code> deletion here (WVE.6); published pages and the external <code>websites</code> repository remain <code>live-pending</code> (no live write).</li>
+<li><strong>Path:</strong> page spec (<code>site.page_spec</code> locale + i18n policy) → <code>site.plan</code> locale rows → <code>site.publish</code> per-locale files (with <code>dir="rtl"</code> for <code>ar</code>/<code>he</code>) → <code>site.verify</code> locale marker, with locale catalogues stored key-complete in <code>i18n_locale</code> / <code>i18n_catalogue</code> / <code>i18n_catalogue_entry</code> through <code>i18n.catalog_set|get|list</code> and <code>i18n.locale_list</code>, reusing the W1 publish seam into the shared website harness (<code>docs/plans/web-presence.md</code>).</li>
+</ul>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: the remaining seven locales are planned, catalogued and published with rtl through the site and i18n actions
+
+  @verify=WVE.5.1
+  Scenario: each of the seven remaining locales is declared as a locale row on the planned page
+    Given a page with locale rows for ar, de, en, es, fr, he, nl and pl
+    When site.plan validates the snapshot
+    Then each locale is accepted as a lower-case language tag
+    And each locale target is deterministic as &lt;locale&gt;/&lt;route&gt;/index.html or &lt;locale&gt;/index.html
+
+  @verify=WVE.5.2
+  Scenario: a locale catalogue is key-complete gated and publishes with its rtl flag
+    Given a locale catalogue for ar declaring a required key set
+    When i18n.catalog_set is given entries missing a required key and then the complete entries
+    Then the incomplete set fails named catalogue_incomplete and writes no row
+    And the complete set publishes complete with rtl true and reads back through i18n.catalog_get, i18n.catalog_list and i18n.locale_list
+
+  @verify=WVE.5.3
+  Scenario: a published locale page carries lang and the rtl dir attribute
+    Given a plan with one locale row per locale including ar and he
+    When site.publish renders the page
+    Then the page carries lang, conveyor-locale, conveyor-route and conveyor-plan-sha
+    And ar and he carry dir=&quot;rtl&quot; while en carries no rtl dir attribute
+
+  @verify=WVE.5.4
+  Scenario: an unknown locale is refused and live publication stays pending
+    Given the eight merqi.nl locales ar, de, en, es, fr, he, nl and pl with en first
+    When site.plan or i18n.catalog_set names an unknown or upper-case locale
+    Then the request is refused naming the supported locale set and writes no catalogue row
+    And published pages and the external websites repository remain live-pending with no live state claimed</code></pre>
+<p>Verify: <code>bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.5</code> Verify (local build-out harness): <code>bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5</code></p>
+<h2 id="dependencies-and-blockers">Dependencies and blockers</h2>
+<ul>
+<li><strong>W1</strong> (<code>docs/plans/web-presence.md</code>), <code>site.plan</code>, <code>site.publish</code>, <code>site.verify</code>, the <code>site.page_spec</code> i18n policy (<code>en_only</code> / <code>catalogs</code>) and <code>content_brief</code>.</li>
+<li><strong>Remaining seven locales:</strong> <code>ar</code>, <code>de</code>, <code>es</code>, <code>fr</code>, <code>he</code>, <code>nl</code> and <code>pl</code> (with <code>en</code> first).</li>
+<li><strong>External:</strong> the shared website harness repository <code>websites</code> (<code>sites/merqi</code>, D12 rulings 13 and 14), which is not in this repository.</li>
+<li><strong>U7:</strong> <code>merqi-site</code> retirement depends on all eight locales being re-authored; <strong>D12</strong> ruling 10 (English-first; no locale deleted) and owner ruling 20 of 2026-12-14 (all eight locales eventually; D12 itself records rulings 1–16).</li>
+<li><strong>Live blockers:</strong> <strong>#3164</strong>, <strong>#3337</strong> and owner approval; Wave D/B page publishing proof; the external <code>websites</code> harness.</li>
+<li><strong>Book product is separate (ruling 29):</strong> its editions are not Wave E locales.</li>
+</ul>
+<h2 id="live-pending">Live-pending</h2>
+<p>Status: <code>live-pending</code>. No page in the seven remaining locales has been authored, published or verified live; no locale has been re-homed from merqi.nl; no live locale catalogue row was written; no live writes were made and no live state claimed. The i18n catalogue and <code>dir</code>/<code>rtl</code> source exists locally only; published pages and the external <code>websites</code> repository remain <code>live-pending</code>. Blocked by owner approval, #3164, #3337 and the <code>websites</code> harness.</p>
+<h2 id="non-claims">Non-claims</h2>
+<ul>
+<li>No localized page is authored or published live by this build-out; no locale is live through conveyor; no merqi.nl locale is re-homed; published pages and the external <code>websites</code> repository remain <code>live-pending</code>.</li>
+<li>The i18n locale catalogue tables and actions exist as local source (<code>migrations/0257_locale_catalog.sql</code>, <code>crates/store/src/i18n.rs</code>, <code>crates/actions/src/i18n.rs</code>) and are wired into <code>lib.rs</code>, <code>actions.json</code> (1412 actions / 221 families) and the compiled registry at HEAD; no live catalogue row or live action invocation is claimed.</li>
+<li>No locale is deleted; book editions are not Wave E locales; no live publish is claimed; no local Rust compilation or runtime verdict is claimed (preflight pending).</li>
+</ul>
+<h2 id="local-implementation-landed-locally-preflight-pending">Local implementation (landed locally; preflight pending)</h2>
+<p>Landed locally in the shared worktree (branch <code>lane/architecture-buildout</code>) — local source and shared wiring landed locally, per owner lifting ruling 26 on 2026-12-22. Live clauses stay pending: no live write and no live state claimed.</p>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Local source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Migration <code>0257_locale_catalog.sql</code></td>
+<td><code>migrations/0257_locale_catalog.sql</code> — <code>i18n_locale</code> (eight-locale CHECK, <code>rtl = (code IN ('ar', 'he'))</code>, direction CHECK), <code>i18n_catalogue</code> (required keys JSON, `draft</td>
+</tr>
+<tr>
+<td>Store</td>
+<td><code>crates/store/src/i18n.rs</code> — <code>upsert_locale_tx</code>, <code>get_locale_tx</code>, <code>list_locales_tx</code>, <code>upsert_catalogue_tx</code>, <code>get_catalogue_tx</code>, <code>list_catalogues_tx</code>, <code>list_entries_tx</code>; every query binds <code>tenant.as_uuid()</code></td>
+</tr>
+<tr>
+<td>Actions</td>
+<td><code>crates/actions/src/i18n.rs</code> — <code>i18n.catalog_set</code> (key-complete gating, missing keys fail 422 <code>catalogue_incomplete</code> named before any write; <code>publish</code> flag), <code>i18n.catalog_get</code>, <code>i18n.catalog_list</code>, <code>i18n.locale_list</code> (the closed valid set <code>ar, de, en, es, fr, he, nl, pl</code> with <code>rtl</code> for <code>ar</code>/<code>he</code>)</td>
+</tr>
+<tr>
+<td>Site locale seam</td>
+<td><code>crates/actions/src/site/locale.rs</code> — <code>SUPPORTED_LOCALES</code>, <code>RTL_LOCALES</code>, <code>valid_locale</code>, <code>is_rtl</code>, <code>direction</code>, <code>target_path</code>; <code>crates/actions/src/site/plan.rs</code> validates locale rows against the closed set and keeps deterministic <code>&lt;locale&gt;/&lt;route&gt;/index.html</code> / <code>&lt;locale&gt;/index.html</code> targets</td>
+</tr>
+<tr>
+<td>Publish rtl emission</td>
+<td><code>crates/actions/src/site/publish.rs</code> — <code>&lt;html lang="&lt;locale&gt;"&gt;</code> plus <code>dir="rtl"</code> for <code>ar</code> and <code>he</code>; ltr locales carry only <code>lang</code></td>
+</tr>
+<tr>
+<td>Tests</td>
+<td><code>crates/actions/tests/locales_i18n.rs</code> — WVE.5.1 declared locale rows, WVE.5.2 key-complete catalog gating, WVE.5.3 <code>lang</code> + <code>dir="rtl"</code> emission, WVE.5.4 unknown/upper-case locale refusal (source-complete; runtime pending preflight)</td>
+</tr>
+<tr>
+<td>Harness</td>
+<td><code>scripts/ci/tests/merqi_wave_e_locales.sh</code> — offline static checks + negative fixtures, <code>ok: WVE.5.1</code>–<code>WVE.5.4</code></td>
+</tr>
+<tr>
+<td>Shared wiring (landed in the integration pass)</td>
+<td><code>pub mod i18n;</code> in <code>crates/actions/src/lib.rs</code> and <code>crates/store/src/lib.rs</code>; <code>(257, "locale catalog".to_owned())</code> in <code>crates/store/src/migrate.rs</code>; <code>locales_i18n.rs</code> module in <code>crates/actions/tests/all.rs</code>; the four <code>i18n.*</code> actions in <code>docs/design/data/actions.json</code> (1412 actions / 221 families) and parity samples; registry mirrors/count pins</td>
+</tr>
+</tbody>
+</table>
+<p>Runtime/preflight status: <strong>pending</strong> — no Rust compilation was run locally (owner direction 2026-11-20); the action/store modules are wired into <code>lib.rs</code> at HEAD, so the tests are compiled and executed by the repository preflight, whose verdict is pending. The offline harness and <code>rustfmt --check</code> are the only local checks run.</p>
+<h2 id="pending-ownerpeer-coordination">Pending owner/peer coordination</h2>
+<ul>
+<li><strong>Peer integration (landed):</strong> <code>pub mod i18n;</code> in both <code>crates/actions/src/lib.rs</code> and <code>crates/store/src/lib.rs</code>; migration ledger row <code>(257, "locale catalog".to_owned())</code> in <code>crates/store/src/migrate.rs</code>; <code>locales_i18n.rs</code> declared in <code>crates/actions/tests/all.rs</code>; <code>i18n.catalog_set</code>, <code>i18n.catalog_get</code>, <code>i18n.catalog_list</code> and <code>i18n.locale_list</code> in <code>docs/design/data/actions.json</code> with parity samples and count pins.</li>
+<li><strong>Live publication:</strong> published localized pages and the shared <code>websites</code> repository (<code>sites/merqi</code>) remain <code>live-pending</code>; no live write is made here.</li>
+</ul>
+<h2 id="delivery-item-bdd">Delivery item (BDD)</h2>
+<p><strong>Story.</strong> As a web presence owner, I want the remaining seven merqi.nl locales to be planned from a closed locale set, catalogued with key-complete gating and published with the right <code>lang</code> and <code>dir</code> attributes, so that every locale page carries the markers verification asserts without any locale being deleted and while live publication stays pending.</p>
+<p><strong>Gherkin acceptance criteria.</strong> The <code>## Acceptance criteria</code> block above carries one <code>@verify=WVE.5.&lt;n&gt;</code> Scenario per criterion (WVE.5.1–WVE.5.4), each with Given/When/Then.</p>
+<h4 id="invest-definition-of-ready">INVEST Definition of Ready</h4>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>Self-contained: migration <code>0257_locale_catalog.sql</code>, <code>crates/store/src/i18n.rs</code>, <code>crates/actions/src/i18n.rs</code>, <code>crates/actions/src/site/locale.rs</code>, the <code>site.plan</code>/<code>site.publish</code> edits, <code>crates/actions/tests/locales_i18n.rs</code>, <code>scripts/ci/tests/merqi_wave_e_locales.sh</code> and this document; shared wiring (<code>lib.rs</code>, <code>migrate.rs</code>, <code>all.rs</code>, <code>actions.json</code>, parity) landed in the integration pass</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>Outcome fixed by WVE.5.1–WVE.5.4; implementation settled as a closed eight-locale set, a tenant-scoped catalogue store with <code>catalogue_incomplete</code> gating and <code>dir="rtl"</code> for <code>ar</code>/<code>he</code></td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>Enables all eight merqi.nl locales (English first, no locale deleted) to be planned, catalogued and rendered consistently with correct RTL direction, while live publication remains explicitly pending</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>Baseline is the shipped <code>site.plan</code>/<code>site.publish</code>/<code>site.verify</code> seam and the signup locale set; files, tables, actions and local acceptance commands are named in Local implementation</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One work package (WP-M3), local source build-out only; one migration number 0257 and one action/store/test module pair; no live writes, no GitHub writes, no seed edits</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>Each scenario carries <code>@verify=WVE.5.&lt;n&gt;</code>; source-complete tests in <code>crates/actions/tests/locales_i18n.rs</code>; offline harness <code>scripts/ci/tests/merqi_wave_e_locales.sh</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="definition-of-done-per-scenario">Definition of Done (per scenario)</h4>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Local evidence</th>
+<th>Verify command</th>
+<th>Result at completion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WVE.5.1</td>
+<td>Closed locale set and deterministic targets in <code>site::locale</code>/<code>site.plan</code>; test <code>wve_5_1_declared_locale_rows_plan_deterministic_targets</code></td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.1</code></td>
+<td>exit 0 (local static harness); Rust runtime/preflight pending</td>
+</tr>
+<tr>
+<td>WVE.5.2</td>
+<td>`i18n.catalog_set</td>
+<td>get</td>
+<td>list<code>+</code>i18n.locale_list<code>and</code>i18n_catalogue<code>/</code>i18n_catalogue_entry<code>key-complete gating; test</code>wve_5_2_key_complete_catalog_gating`</td>
+</tr>
+<tr>
+<td>WVE.5.3</td>
+<td><code>site.publish</code> emits <code>&lt;html lang&gt;</code> plus <code>dir="rtl"</code> for <code>ar</code>/<code>he</code>; test <code>wve_5_3_publish_emits_lang_and_rtl_dir</code></td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.3</code></td>
+<td>exit 0 (local static harness); Rust runtime/preflight pending</td>
+</tr>
+<tr>
+<td>WVE.5.4</td>
+<td><code>site.plan</code> and <code>i18n.catalog_set</code> refuse unknown/upper-case locales naming the supported set; test <code>wve_5_4_unknown_and_uppercase_locales_refused</code>; live-pending honesty</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.4</code></td>
+<td>exit 0 (local static harness); Rust runtime/preflight pending</td>
+</tr>
+</tbody>
+</table>
+<p>The live acceptance (authored and published localized pages through the shared <code>websites</code> repository and a locale re-home from merqi.nl) remains <code>live-pending</code>; no scenario's live clause is marked done here.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/wave-e/locales.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

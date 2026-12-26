@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave E — deferred capabilities: local definitions (ruling 26 lifted, local only) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/wave-e/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-e--deferred-capabilities-local-definitions-ruling-26-lifted-local-only">Wave E — deferred capabilities: local definitions (ruling 26 lifted, local only)</h1>
+<h2 id="ruling-26-lift-note">Ruling 26 lift note</h2>
+<ul>
+<li><strong>Ruling 26</strong> (<code>docs/plans/merqi/V2-ROADMAP.md</code>) set the V1 sales boundary: V1 stops at lead capture + scoring/qualification + a handover record to a manual sales process; conversational SDR, proposals/pricing/contracts and the M3 pipeline are deferred; <code>sales_crm</code> stays in the nine-domain seed with no V1 unit.</li>
+<li><strong>Owner lift (2026-12-22):</strong> the owner lifted ruling 26 for <strong>local Wave E definitions only</strong>. This directory is <strong>local build-out only</strong>: definitions written in the shared worktree; there are <strong>no live writes</strong>, no GitHub writes and <strong>no live state claimed</strong>.</li>
+<li>Every definition carries <code>live_status: live-pending</code>; every live clause is marked <code>live-pending</code>; <strong>no live writes</strong> were performed.</li>
+</ul>
+<h2 id="scope">Scope</h2>
+<p>Wave E is the deferred wave of <code>docs/plans/merqi/V2-ROADMAP.md</code> ("Wave E — Deferred (later)"): conversational SDR, the sales pipeline (M3), proposals/pricing/contracts, client-tenant (B/C) campaigns, the remaining seven locales, <code>merqi-site</code> retirement (U7), w2v retirement (M7), the GTM engine (U8), and the book product's own separate plan and GTM (ruling 29).</p>
+<p>This directory defines each Wave E item locally, grounded in what exists at HEAD and what is absent or designed. It is a definition set, not a delivery: nothing here is shipped or live.</p>
+<h3 id="wave-e-items">Wave E items</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Wave E item</th>
+<th>Definition file</th>
+<th>Owning row(s)</th>
+<th>@verify ids</th>
+<th>Live state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Conversational SDR</td>
+<td><a href="conversational-sdr.html"><code>conversational-sdr.md</code></a></td>
+<td>M4 (deferred, ruling 26)</td>
+<td>WVE.1.1–WVE.1.7</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Sales pipeline (M3)</td>
+<td><a href="sales-pipeline.html"><code>sales-pipeline.md</code></a></td>
+<td>M3 (deferred, ruling 26)</td>
+<td>WVE.2.1–WVE.2.9</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Proposals / pricing / contracts</td>
+<td><a href="proposals-pricing-contracts.html"><code>proposals-pricing-contracts.md</code></a></td>
+<td>M3</td>
+<td>WVE.3.1–WVE.3.3</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Client-tenant (B/C) campaigns</td>
+<td><a href="client-tenant-campaigns.html"><code>client-tenant-campaigns.md</code></a></td>
+<td>M4, M8</td>
+<td>WVE.4.1–WVE.4.4</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Remaining seven locales</td>
+<td><a href="locales.html"><code>locales.md</code></a></td>
+<td>W1</td>
+<td>WVE.5.1–WVE.5.4</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>merqi-site</code> retirement (U7)</td>
+<td><a href="u7-merqi-site-retirement.html"><code>u7-merqi-site-retirement.md</code></a></td>
+<td>W1, U7</td>
+<td>WVE.6.1–WVE.6.4</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>7</td>
+<td>GTM engine (U8)</td>
+<td><a href="u8-gtm-engine.html"><code>u8-gtm-engine.md</code></a></td>
+<td>M4, M8 (U8)</td>
+<td>WVE.7.1–WVE.7.8</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+<h3 id="local-build-out-state-at-head">Local build-out state at HEAD</h3>
+<p>Local Wave E work landed on the shared worktree under the owner ruling of 2026-12-22 (local build-out only; every live clause remains <code>live-pending</code>):</p>
+<ul>
+<li><strong>E.1 conversational SDR</strong> — <code>sdr.*</code> (5 actions), migration <code>migrations/0248_sdr_conversation.sql</code>, store/action modules, tests and harness built locally and registered in <code>docs/design/data/actions.json</code>.</li>
+<li><strong>E.2 sales pipeline (M3)</strong> — <code>opportunity.*</code>, <code>pipeline.*</code>, <code>company.*</code>, <code>contact.*</code> and <code>deal.*</code> (16 actions), migration <code>migrations/0247_sales_pipeline.sql</code>, store/action modules, tests and harness built locally and registered in <code>docs/design/data/actions.json</code> beside the shipped #2719 <code>sales.advance</code>/<code>sales.approve</code>/<code>campaign.*</code>/<code>lead.*</code>.</li>
+<li><strong>E.3 proposals / pricing / contracts</strong> — the <code>pricing.*</code>, <code>proposal.*</code> and <code>contract.*</code> (13 actions) family built locally as source (<code>migrations/0253_proposals_pricing_contracts.sql</code>, <code>crates/actions/src/proposals.rs</code>, tests and harness) and registered in <code>docs/design/data/actions.json</code> (1412 actions / 221 families) with the compiled-registry wiring landed locally.</li>
+<li><strong>E.4 client-tenant (B/C) campaigns</strong> — local tenant B and tenant C strategy + brand content packages, cross-tenant tests and offline harness (local packages only).</li>
+<li><strong>E.5 remaining seven locales</strong> — i18n catalogue and locale/RTL source built locally (<code>migrations/0257_locale_catalog.sql</code>, <code>crates/actions/src/i18n.rs</code>, tests and harness), with the four <code>i18n.*</code> actions registered in <code>docs/design/data/actions.json</code> and wired into the compiled registry locally.</li>
+<li><strong>E.6 merqi-site retirement (U7)</strong> — local parity checklist <code>docs/plans/merqi/wave-e/u7-retirement-parity.json</code>, guard <code>scripts/check-merqi-site-retirement.py</code> and offline harness <code>scripts/ci/tests/merqi_u7_retirement.sh</code> built locally (the guard adds no action to <code>docs/design/data/actions.json</code>); retirement is refused until all eight locales are re-authored and replacement-path live verify and release-receipt evidence exist.</li>
+<li><strong>E.7 GTM engine (U8)</strong> — <code>gtm.*</code> (14 actions), migration <code>migrations/0249_gtm_engine.sql</code>, store/action modules, tests and harness built locally and registered in <code>docs/design/data/actions.json</code>.</li>
+</ul>
+<p>All of the above are local source or local definitions only: no live invocation, live publish, live retirement or live state is claimed.</p>
+<h3 id="wave-e-items-defined-outside-this-directory">Wave E items defined outside this directory</h3>
+<ul>
+<li><strong>w2v retirement (M7)</strong> is named in the roadmap's Wave E row (<code>docs/plans/merqi/V2-ROADMAP.md</code>), but its definitions are authored by its owning session under <code>docs/plans/merqi/M7/</code> (the M7 brief is <code>docs/plans/merqi/M0/briefs/M7-cutover-decommission.md</code>, scenarios M7.1–M7.3). This directory does <strong>not</strong> define M7 and no M7 file is touched.</li>
+<li>The book product is <strong>out of scope</strong> — see below.</li>
+</ul>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li><strong>The book product is a separate product (ruling 29)</strong> with its own platform and its own GTM. It is taken out of the merqi v2 strategy/marketing roadmap and out of U9. The <code>book.*</code> actions (21 in <code>docs/design/data/actions.json</code>) and migrations <code>migrations/0196_book_catalog.sql</code>, <code>migrations/0197_book_requests_downloads.sql</code>, <code>migrations/0198_book_followup.sql</code>, <code>migrations/0199_book_coaching.sql</code> stay as shipped. <strong>No book plan and no book GTM are authored here</strong>; the boundary/exclusion is recorded only. commonpractice remains the second strategy subject (ruling 31) through the same <code>strategy.*</code> actions.</li>
+<li><strong>M7 / w2v retirement files</strong> under <code>docs/plans/merqi/M7/</code> — owned by another author; not touched.</li>
+<li><strong>Wave D</strong> under <code>docs/plans/merqi/wave-d/</code> — owned by another session; not touched.</li>
+<li><strong><code>docs/plans/merqi/V2-ROADMAP.md</code></strong> and <code>docs/plans/merqi/00-INDEX.md</code> — read-only here, not edited.</li>
+<li>Any live action, publish, send, deployment, DNS/tunnel change, GitHub write, commit, push or database write — none is performed by this definition set.</li>
+</ul>
+<h2 id="live-pending">Live-pending</h2>
+<p>Status: <code>live-pending</code>. Every Wave E item's live clause is blocked by owner approval and, where applicable, by <strong>#3164</strong> (C-U6 published-model bindings), <strong>#3337</strong> (tenant A strategy + brand content package, <code>docs/plans/merqi/M8/tenant-a/README.md</code>) and the Wave D live run. No live state claimed; no live writes were made.</p>
+<h2 id="non-claims">Non-claims</h2>
+<ul>
+<li>No Wave E item is shipped, delivered, live or verified by a live run.</li>
+<li>The local source families exist locally at HEAD but remain live-pending: E.1 <code>sdr.*</code> (5 actions, registered in <code>docs/design/data/actions.json</code>), E.2 M3 sales pipeline (16 actions, registered), E.3 <code>pricing.*</code>/<code>proposal.*</code>/<code>contract.*</code> (13 actions, registered) and E.5 <code>i18n.*</code>/locale source (4 <code>i18n.*</code> actions registered) — all wired into the compiled registry locally at 1412 actions / 221 families — plus E.7 <code>gtm.*</code> (14 actions, registered); E.4 client-tenant packages, E.6 retirement guard and parity checklist are local only; no <code>website.*</code> action exists at HEAD; no book plan or book GTM is authored here.</li>
+<li>No M7, Wave D, <code>docs/plans/merqi/V2-ROADMAP.md</code> or <code>docs/plans/merqi/00-INDEX.md</code> file is edited; no live state is claimed.</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<pre class="bash"><code>bash scripts/ci/tests/merqi_wave_e_definitions.sh
+bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.1
+# ... WVE.2 … WVE.8</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/wave-e/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-17 — RACI · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-17-raci.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-17--raci">AS-17 — RACI</h1>
+<p>Layer: application · Capability: <strong>C-06</strong> Accountability assignment (RACI) · Business service: <strong>BS-06</strong> Accountability (RACI) · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.1, <a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.2.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>raci.assign</code></td>
+<td>assign an A, R, C or I letter to a seat on a subject</td>
+</tr>
+<tr>
+<td><code>raci.list</code></td>
+<td>list a subject's assignments</td>
+</tr>
+<tr>
+<td><code>raci.matrix</code></td>
+<td>report completeness over a scope and its descendants</td>
+</tr>
+<tr>
+<td><code>raci.revoke</code></td>
+<td>revoke an assignment by id and version</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>raci.*</code> family is 4 actions in <code>docs/design/data/actions.json</code> (1413 actions, version 1).</p>
+<h2 id="user-story">User story</h2>
+<p>As an <strong>accountable seat holder</strong>, I want <strong>one RACI assignment per subject with one accountable and at least one responsible seat, a same-holder check and a completeness matrix</strong>, so that <strong>accountability is a row the solver and every gate reads rather than a role name</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: RACI
+  # source: capability-model.md §5.1 (AS-17); action family raci.*
+
+  @verify=svc-17.1
+  Scenario: the four RACI letters round-trip and the matrix reports completeness
+    Given an authorised administrator in a tenant scope and a project subject
+    When raci.assign is invoked for the A, R, C and I letters
+    And raci.list and raci.matrix are invoked for that project
+    Then four assignment rows are listed and the matrix row is complete with four cells
+    And raci.revoke removes a row with its version and a replayed revoke is not found
+
+  @verify=svc-17.2
+  Scenario: a second accountable is refused
+    Given a project subject with one accountable seat
+    When raci.assign is invoked with letter A for a second seat
+    Then the call is refused with 409 accountable_exists
+    And no second accountable row is written
+
+  @verify=svc-17.3
+  Scenario: a responsible seat without an accountable is refused
+    Given a project subject with no accountable seat
+    When raci.assign is invoked with letter R
+    Then the call is refused with 422 responsible_required
+    And no assignment row is written
+
+  @verify=svc-17.4
+  Scenario: one holder cannot be both accountable and responsible
+    Given a project subject whose accountable seat is held by a member
+    When raci.assign is invoked with letter R on another seat held by the same member
+    Then the call is refused with 422 dual_control_same_holder
+    And no responsible assignment row is written</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-17.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration raci::raci_letters_round_trip_and_matrix_reports_completeness</code></td>
+</tr>
+<tr>
+<td><code>svc-17.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration raci::a_second_accountable_is_refused</code></td>
+</tr>
+<tr>
+<td><code>svc-17.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration raci::a_responsible_without_an_accountable_is_refused</code></td>
+</tr>
+<tr>
+<td><code>svc-17.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration raci::one_holder_as_accountable_and_responsible_is_refused</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td><code>raci_assignment</code> rows are owned here; a position is referenced by pinned id and no other service's row is copied or edited</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (one accountable, at least one responsible, a complete matrix) is fixed; matrix presentation settles at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-06 and closes BS-06's RACI obligation; queues, collaboration and every gate resolve the accountable seat from it</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>raci.*</code> family (4 actions) is in <code>actions.json</code>; <code>crates/actions/tests/raci.rs</code> and <code>crates/store/tests/raci_graph.rs</code> already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands in <code>crates/actions/tests/raci.rs</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-17.1</code></td>
+<td>four rows listed; matrix row complete with four cells; revoke 204 and replay 404</td>
+<td><code>cargo test -p conveyor-actions --test integration raci::raci_letters_round_trip_and_matrix_reports_completeness</code></td>
+</tr>
+<tr>
+<td><code>svc-17.2</code></td>
+<td>409 <code>accountable_exists</code>, no second accountable row</td>
+<td><code>cargo test -p conveyor-actions --test integration raci::a_second_accountable_is_refused</code></td>
+</tr>
+<tr>
+<td><code>svc-17.3</code></td>
+<td>422 <code>responsible_required</code>, no row written</td>
+<td><code>cargo test -p conveyor-actions --test integration raci::a_responsible_without_an_accountable_is_refused</code></td>
+</tr>
+<tr>
+<td><code>svc-17.4</code></td>
+<td>422 <code>dual_control_same_holder</code>; the sole-holder D77 exception is cited only for a one-human tenant on distinct seats</td>
+<td><code>cargo test -p conveyor-actions --test integration raci::one_holder_as_accountable_and_responsible_is_refused</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-2</strong> (typed actions only), <strong>INV-SVC-3</strong> (tenant scope) and <strong>INV-SVC-7</strong> (the executor never approves its own work; the D77 sole-holder exception only).</p>
+<h2 id="source-references">Source references</h2>
+<ul>
+<li><a href="../capability-model.html"><code>capability-model.md</code></a> §5.1 and §6 (INV-SVC-1–8).</li>
+<li><a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.2 and §5 (rules A1, A2, D2, D6).</li>
+<li><code>docs/design/data/actions.json</code>: <code>raci.*</code> (4 actions).</li>
+<li><code>crates/actions/tests/raci.rs</code>: round-trip, matrix, duplicate-accountable, responsible-required, same-holder and one-human D77 exception tests.</li>
+<li><code>crates/store/tests/raci_graph.rs</code>: store refusals, revoked/version contract, descendant matrix, tenant isolation and FORCE RLS on <code>raci_assignment</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-17-raci.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

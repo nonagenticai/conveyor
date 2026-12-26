@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M3 — Inception analysis · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/M3/01-inception-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m3--inception-analysis">M3 — Inception analysis</h1>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1.0</li>
+<li><strong>Author / date:</strong> conveyor programme session (business-analyst role) / 2026-12-13</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15</li>
+<li><strong>Related project:</strong> M3 — sales capability · merqi programme row · brief <code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code></li>
+<li><strong>Rationale:</strong> establish the measured current state and the reuse/build split for M3 before the architecture design.</li>
+<li><strong>Published document:</strong> not yet published — the live document id is recorded at publication.</li>
+<li><strong>Contract:</strong> pending — blocked by M2's live architecture contract.</li>
+<li><strong>ADM phase / plateau:</strong> A / PSA for the artefact.</li>
+<li><strong>Entries:</strong> current state, reuse sources, build vs reuse, risks.</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from the M0 brief and D4/D5; evidence rows cite an existing path and symbol; every unverified item is labelled "to measure in the first unit".</li>
+<li><strong>Links:</strong> <code>00-project-brief.md</code>; <code>02-architecture-design.md</code>; <code>docs/plans/merqi/M0/governance.md</code> §5.</li>
+</ul>
+<h2 id="current-state">Current state</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Evidence</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A card, card type, board and list model exists.</td>
+<td><code>migrations/0002_domain.sql:card</code>; <code>crates/actions/src/board/cards.rs:cards.create</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>Card-type authoring is not an action surface; only listing exists.</td>
+<td><code>crates/actions/src/board/card_types.rs:card_types.list</code></td>
+<td>measured (D5 records seed/import-only as a gap)</td>
+</tr>
+<tr>
+<td>Custom fields are board-scoped.</td>
+<td><code>migrations/0004_board.sql:custom_field</code>; <code>crates/actions/src/board/custom_fields.rs:custom_fields.set_value</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>A card has one same-board parent or a generic trace link; there is no contact or company entity.</td>
+<td><code>migrations/0002_domain.sql:card</code> (<code>parent_card_id</code>); <code>migrations/0002_domain.sql:trace_link</code></td>
+<td>measured; absence of contact/company confirmed by schema and action search</td>
+</tr>
+<tr>
+<td>Procedures, runs, steps, approvals and documents exist.</td>
+<td><code>migrations/0015_s11_procedure.sql:procedure</code>; <code>crates/actions/src/procedure/procedures.rs:procedures.publish</code>; <code>migrations/0002_domain.sql:approval</code>; <code>crates/actions/src/control/approvals.rs:approvals.request</code>; <code>migrations/0013_documents.sql:document</code>; <code>crates/actions/src/documents/actions.rs:documents.create</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>A licence gate and usage ledger exist for paid destinations.</td>
+<td><code>crates/actions/src/invoke.rs:licence_refused</code>; <code>crates/actions/src/inference/usage.rs:inference_usage.report</code>; spend-class example <code>crates/actions/src/produce/script.rs:produce.script</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>A spend budget is enforced per run/binding.</td>
+<td><code>crates/actions/src/invoke.rs:ensure_binding_budget</code></td>
+<td>measured; a per-programme budget is to measure in the first unit</td>
+</tr>
+<tr>
+<td>The operator app has Portfolio &amp; plan routes.</td>
+<td><code>apps/web/src/app.rs</code> (<code>/portfolio</code>, <code>/portfolio/:programme_id</code>, <code>/plan</code>)</td>
+<td>measured; whether they render sales is to measure in the first unit</td>
+</tr>
+<tr>
+<td>The walk has a portfolio/organisation room route.</td>
+<td><code>apps/walk/src/router/routes/portfolio-organisation.js</code></td>
+<td>measured; sales content on that route is to measure in the first unit</td>
+</tr>
+<tr>
+<td>The legacy sales application is an input only, with no runtime dependency.</td>
+<td><code>docs/plans/merqi/M0/decisions/D4-fresh-build-posture.md</code>; disposition record <code>docs/plans/merqi/M1/disposition-register.md</code></td>
+<td>decided; the kept/refactored pipeline rows are to measure in the first unit</td>
+</tr>
+<tr>
+<td>M2's contract document exists.</td>
+<td><code>docs/plans/merqi/M2/architecture-design.md</code></td>
+<td>path exists; its live/approved status is to measure in the first unit</td>
+</tr>
+<tr>
+<td>Sales-domain actions and procedures do not exist yet.</td>
+<td>action search: no sales family in <code>docs/design/data/actions.json</code></td>
+<td>measured absent; scope is the M3 brief</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reuse-sources">Reuse sources</h2>
+<ul>
+<li><code>crates/actions/src/board/cards.rs:cards.create</code> and the card/card-type/custom-field tables — the work item, its typed values and its lifecycle.</li>
+<li><code>migrations/0004_board.sql:custom_field</code> and <code>crates/actions/src/board/custom_fields.rs</code> — the typed-field mechanism the lead card consumes.</li>
+<li><code>migrations/0002_domain.sql:trace_link</code> — the only generic link edge today; the typed contact/company link is M2's design item (D5).</li>
+<li><code>crates/actions/src/procedure/procedures.rs</code>; <code>migrations/0015_s11_procedure.sql:procedure</code> — the sales procedure set.</li>
+<li><code>migrations/0002_domain.sql:approval</code>; <code>crates/actions/src/control/approvals.rs</code> — the proposal and contract gates.</li>
+<li><code>migrations/0013_documents.sql:document</code>; <code>crates/actions/src/documents/actions.rs</code> — the proposal, pricing and contract documents and their versions.</li>
+<li><code>crates/actions/src/invoke.rs:licence_refused</code> and <code>ensure_binding_budget</code>; <code>crates/actions/src/inference/usage.rs:inference_usage.report</code> — the paid-step gate and metering.</li>
+<li><code>crates/actions/src/analysis/actions.rs</code>; <code>crates/actions/src/produce/mod.rs</code>; <code>crates/actions/src/deck.rs</code> — the sales-asset generation the paid steps may invoke.</li>
+<li><code>apps/web/src/app.rs</code>; <code>apps/walk/src/router/routes/portfolio-organisation.js</code> — the destinations D5 keeps; no new room.</li>
+<li>The legacy sales application and M1's disposition register — input rows only (D4).</li>
+</ul>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<p><strong>Reuse as-is.</strong> Cards, card types, custom fields, boards, lists, the card ledger, procedures and runs, approvals and their typed evidence, documents and revisions, the licence gate, the usage ledger and the existing Portfolio &amp; plan destinations. The M3 design composes these; it does not fork them.</p>
+<p><strong>Build (plan).</strong> The sales procedure set (demo, pricing, proposal, contract, onboarding), the sales card type's typed field values, the accepted-lead receiver, and the destination read rows that show the pipeline. The exact <code>sales.*</code> action family and its names are fixed in the first unit against M2's contract.</p>
+<p><strong>Not built.</strong> A CRM system of record, any CRM import or data migration, a second board, approval store, document store or procedure engine, the production actions themselves (M5A), and new walk rooms (D5). The typed contact/company cards and their links are M2's design items; this record does not claim a new table for them.</p>
+<p><strong>No new table is claimed by this analysis.</strong> Persistence for a typed link, contact or company, if M2's contract requires it, is M2's decision and is measured in the first M3 unit.</p>
+<h2 id="risks">Risks</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Source</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M2's contract is not live, so the design has no approved shape.</td>
+<td>M3 brief dependency <code>blocked-by M2</code></td>
+<td>The first unit refuses until the Board-approved contract is recorded.</td>
+</tr>
+<tr>
+<td>D5's measured gap (no contact/company entity, seed-only card type) is larger than the brief.</td>
+<td><code>D5-marketing-sales-operating-model.md</code></td>
+<td>The first unit measures the gap against M2's design and re-scopes rather than inventing a CRM record.</td>
+</tr>
+<tr>
+<td>Existing pipeline data cannot be carried because D4 forbids a migration.</td>
+<td>D4</td>
+<td>Acceptance starts from an accepted lead; no import path is built or claimed.</td>
+</tr>
+<tr>
+<td>A client rule masquerades as the approval.</td>
+<td>M3 brief M3.2</td>
+<td>The gate is exercised through the server-side approval action; separation of duties holds.</td>
+</tr>
+<tr>
+<td>Paid spend occurs before the licence/budget decision.</td>
+<td>M3 brief M3.3; D9</td>
+<td>The refusal is exercised before the spend and the usage row is checked.</td>
+</tr>
+<tr>
+<td>A per-programme budget is assumed to exist.</td>
+<td>D9</td>
+<td>The existing budget is per run/binding (<code>ensure_binding_budget</code>); a per-programme budget is to measure in the first unit.</td>
+</tr>
+<tr>
+<td>The destination reuse map shows a sales screen is not reachable.</td>
+<td>M2 client-surface work; D5</td>
+<td>The destination rows are measured in the first unit; if a route is missing, the gap is recorded, not filled with a new room.</td>
+</tr>
+<tr>
+<td>The M4 handover is not built, so M3.1 has no live producer.</td>
+<td>M4 sibling dependency</td>
+<td>The first unit accepts a fixture or recorded handover card; it does not claim M4 is live.</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/M3/01-inception-analysis.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

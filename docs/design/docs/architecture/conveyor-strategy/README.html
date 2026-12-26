@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>CONVEYOR-STRATEGY — DRAFT Phase B business architecture · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/architecture/conveyor-strategy/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conveyor-strategy--draft-phase-b-business-architecture">CONVEYOR-STRATEGY — DRAFT Phase B business architecture</h1>
+<p><strong>Status:</strong> DRAFT model, <strong>owner-decided 2026-12-19</strong> (<code>P-BA-01</code>, <code>P-BA-08</code>; <code>DECISION-REGISTER.md</code> §2a), with <strong>BA1.3 landed locally in WP-14 (#3164)</strong>: the three missing <code>artifact_type</code> rows are created by DB migration 0243 and all 5 views are bound (manifest lists 5 artefact bindings). Still not a published <code>architecture_artifact</code>: no <code>content_hash</code>, no <code>model_id</code>, no <code>view_id</code>, no <code>graph_hash</code>, no <code>render_sha256</code>, no live database row. No live <code>models.*</code> / <code>architecture.artifacts_*</code> apply was run.</p>
+<p>This directory is the conveyor-tool source of record for the Phase B business model (<code>scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY</code>, offline). It contains:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>manifest.json</code></td>
+<td><code>model-artefacts/v1</code> manifest (model, bindings, sources); no live <code>project_id</code> (offline draft)</td>
+</tr>
+<tr>
+<td><code>models/business_hld.archimate.json</code></td>
+<td>DRAFT ArchiMate 3.2 Phase B model (<code>phase_code: b</code>, <code>plateau: hld</code>): 164 elements (21 active capabilities, 3 value streams, 14 stages; 11 business actors; 40 business roles; 14 business functions; 19 business processes; 21 business services; 21 business objects) and 318 relationships; 5 <code>archimate_view</code> objects</td>
+</tr>
+<tr>
+<td><code>artefacts/business_capability_map.json</code></td>
+<td>Binding: <code>view-business-capability-map</code> (<code>business_capability_map</code>, viewpoint "Capability Map")</td>
+</tr>
+<tr>
+<td><code>artefacts/business_footprint.json</code></td>
+<td>Binding: <code>view-business-footprint</code> (<code>business_footprint</code>, viewpoint "Business Footprint")</td>
+</tr>
+<tr>
+<td><code>artefacts/functional_decomposition.json</code></td>
+<td>Binding: <code>view-functional-decomposition</code> (<code>functional_decomposition</code>, viewpoint "Functional Decomposition")</td>
+</tr>
+<tr>
+<td><code>artefacts/actor_role_process.json</code></td>
+<td>Binding: <code>view-actor-role-process</code> (<code>business_footprint</code>, viewpoint "Business Footprint")</td>
+</tr>
+<tr>
+<td><code>artefacts/value_stream_stages.json</code></td>
+<td>Binding: <code>view-value-stream-process</code> (<code>value_stream_stages</code>, viewpoint "Value Stream")</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Bound views (5):</strong> all five model views are bound, one binding each. The three former missing <code>artifact_type</code> rows (<code>business_footprint</code>, <code>functional_decomposition</code>, <code>value_stream_stages</code>) are created by DB migration <code>migrations/0282_phase_b_business_artifact_types.sql</code> and seeded for new tenants by <code>crates/store/src/architecture.rs</code> <code>seed_standard_tx</code> (P-BA-08, BA1.3 WP-14 #3164). The model remains an offline draft until a live publish (live-pending).</p>
+<p><strong>Rules applied.</strong> Profile <code>conveyor-archimate-3.2-v1</code> (61 element kinds / 11 relationship kinds; Business kinds: <code>business_actor</code>, <code>business_role</code>, <code>business_process</code>, <code>business_function</code>, <code>business_service</code>, <code>business_object</code>). <code>C-11</code> Sales is DEFERRED and absent; <code>ST-14</code> is deferred and no active process realizes it. Structural relationships (<code>composition</code>, <code>flow</code> from the reference slice) join same-layer elements only. Relationship direction is semantic: realizer → realized (<code>realization</code>), provider → consumer (<code>serving</code>), holder → held (<code>assignment</code>), user → object (<code>access</code>), predecessor → successor (<code>triggering</code>). Every relationship carries <code>meta.source</code>.</p>
+<p><strong>Strategy reference slice.</strong> The model carries the 21 active canonical capability elements (<code>c-01…c-10</code>, <code>c-12…c-22</code>), <code>vs-01…vs-03</code> and <code>st-01…st-14</code> copied from <code>docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json</code> with <code>meta.reference_model</code> so cross-layer business→strategy realization edges are legal. The canonical Strategy definitions remain in the programme target model; this is a Phase B slice, not a second definition (<code>AP-11</code>). Reconciliation into the programme model is <code>P-BA-01</code>/<code>P-BA-08</code> in <code>docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md</code> §13.</p>
+<p><strong>External systems are not business actors.</strong> The agent platform (R-E01) and shared website harness (R-E02) are external systems at the envelope edge (<code>capability-model.md</code> §3.5), not Business-layer actors; the consumer boundary is recorded in <code>BUSINESS-ARCHITECTURE.md</code> §2 and <code>BS-17</code> carries no <code>serving</code> edge to an external actor.</p>
+<p><strong>Not claimed.</strong> No rendering/SVG/PNG/PDF, no content hash, no live publish or approval, no full ArchiMate 3.2 certification, no TOGAF conformance, no second store, no new table. The business architecture document (<code>BUSINESS-ARCHITECTURE.md</code>) and Mermaid viewpoints (<code>05-model/BUSINESS-VIEWPOINTS.md</code>) are the human-readable companion.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/architecture/conveyor-strategy/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

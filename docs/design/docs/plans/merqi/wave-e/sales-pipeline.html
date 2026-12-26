@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave E.2 — Sales pipeline (M3, local definition and WP-E1 build-out) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/wave-e/sales-pipeline.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-e2--sales-pipeline-m3-local-definition-and-wp-e1-build-out">Wave E.2 — Sales pipeline (M3, local definition and WP-E1 build-out)</h1>
+<h2 id="ruling-26-status">Ruling 26 status</h2>
+<p>Deferred by ruling 26; the owner lifted ruling 26 on 2026-12-22 for <strong>local Wave E definitions only</strong>. This is local build-out only: <strong>no live writes</strong>, no live state claimed; status <code>live-pending</code>. M3 remains a seed row marked deferred; its closure is deferred to tranche 15. WP-E1 landed the sales-pipeline source locally (migration, store, actions, tests, harness) and its shared wiring landed in <code>d89a876a4b</code> (module lines, migration ledger, action dump and registry); compile and runtime verdicts are still pending the repository preflight and no live pipeline exists.</p>
+<h2 id="what-exists-at-head">What exists at HEAD</h2>
+<ul>
+<li>Sales and campaign surfaces from #2719: <code>sales.advance</code> and <code>sales.approve</code> (2 actions; <code>crates/actions/src/sales.rs</code>; AS-33). <code>sales.advance</code> moves a lead card along a published sales procedure (default <code>crm_lead.READY</code>), records the procedure step and its evidence and fails closed naming the missing procedure when none is published; <code>sales.approve</code> opens the approval that closes a sale and refuses the bound job that carried the card.</li>
+<li>Campaign and lead intake: <code>campaign.create</code>, <code>campaign.get</code>, <code>campaign.list</code> (3 actions; <code>crates/actions/src/campaign.rs</code>) and 7 <code>lead.*</code> actions (<code>lead.capture</code>, <code>lead.intake</code>, <code>lead.qualify</code>, <code>lead.qualification_get</code>, <code>lead.handover</code>, <code>lead.handover_get</code>, <code>lead.handover_list</code>; <code>crates/actions/src/lead.rs</code>, <code>crates/actions/src/lead_handover.rs</code>).</li>
+<li>Tables: <code>campaign</code>, <code>lead</code>, <code>sales_transition</code> (<code>migrations/0208_campaign_lead_sales.sql</code>); <code>lead_qualification</code>, <code>lead_handover</code> (<code>migrations/0212_lead_qualification_handover.sql</code>); <code>lead_capture</code> (<code>migrations/0192_lead_capture.sql</code>). All carry <code>tenant_id</code> with ENABLE + FORCE row-level security (<code>tenant_isolation</code>).</li>
+<li>Document and approval primitives the pipeline steps reuse: <code>documents.compose</code>, <code>documents.create</code>, <code>documents.request_publish</code>, <code>documents.publish</code>, <code>documents.get</code>, <code>documents.list</code> (17 <code>documents.*</code> actions; <code>docs/design/data/actions.json</code>, <code>crates/actions/src/documents/actions.rs</code>) and <code>approvals.request</code>, <code>approvals.decide</code>, <code>approvals.list</code>, <code>approvals.escalate</code> (4 actions).</li>
+<li>The M3 brief and its acceptance: <code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code> carries M3.1–M3.4; the local verify documents exist under <code>docs/plans/merqi/M3/</code> (prepared, live-pending); the M2 architecture design exists at <code>docs/plans/merqi/M2/architecture-design.md</code> (00-INDEX records M2 paused by ADR 0037).</li>
+<li>WP-E1 local build-out at this head: migration <code>migrations/0247_sales_pipeline.sql</code> (tables <code>sales_pipeline</code>, <code>company</code>, <code>contact</code>, <code>contact_company_link</code>, <code>opportunity</code>, <code>deal</code>, <code>sales_step</code>, RLS ENABLE + FORCE with <code>tenant_isolation</code>, and the <code>usage_event</code> kind widening); store <code>crates/store/src/sales_pipeline.rs</code>; action module <code>crates/actions/src/sales_pipeline.rs</code>; acceptance tests <code>crates/actions/tests/sales_pipeline.rs</code>; offline harness <code>scripts/ci/tests/merqi_wave_e_sales_pipeline.sh</code>. The shared wiring landed in commit <code>d89a876a4b</code>: the module declaration in <code>crates/actions/src/lib.rs</code> and <code>crates/store/src/lib.rs</code>, the <code>(247, "sales pipeline")</code> migration ledger entry in <code>crates/store/src/migrate.rs</code>, the test module in <code>crates/actions/tests/all.rs</code>, and the 16 actions in <code>docs/design/data/actions.json</code> and the compiled registry (1412 actions / 221 families at HEAD after the session 21 integration; 1243 with the parity samples when that wiring landed). The destinations acceptance record is <code>docs/plans/merqi/M3/acceptance/destinations.md</code>.</li>
+<li>Step ledger behaviour: a document-bearing step moves <code>active</code> -&gt; <code>pending_approval</code> when <code>opportunity.step_document</code> attaches its document and approval gate, and records <code>completed</code> when the gate is approved and the stage is left (<code>opportunity.advance</code>) or a won deal closes (<code>deal.close</code>); <code>approved</code> and <code>refused</code> remain valid recorded schema states.</li>
+<li><code>deal.open</code> opens only at the <code>contract</code> stage with the contract step's governed document and approval gate already in place (a pending gate is enough to open; <code>deal.close</code> won still needs the approved gate); an opportunity at an earlier stage, <code>onboarding</code>, <code>won</code> or <code>lost</code> is refused <code>409 sales_deal_not_ready</code>.</li>
+<li>Seeded M3 procedure template (local source): <code>seed/content-produce-procedures.json</code> carries one <code>procedures</code> row keyed sales.m3 with five steps in the M3 stage order (demo, pricing, proposal, contract, onboarding) naming registered actions (<code>opportunity.paid_step</code>, <code>pricing.quote_compute</code>, <code>opportunity.step_document</code>, <code>opportunity.advance</code>), bound to <code>store::sales_pipeline::M3_PROCEDURE_KEY</code>; the content-procedure seed (<code>crates/store/src/process_seed.rs</code>) installs it per tenant as a published SOP and matching published process.</li>
+</ul>
+<h2 id="what-is-absent-or-designed">What is absent or designed</h2>
+<ul>
+<li>Registered locally at HEAD but absent as live capability: the <code>opportunity.*</code>, <code>deal.*</code>, <code>pipeline.*</code>, <code>contact.*</code> and <code>company.*</code> namespaces (16 actions) are in <code>docs/design/data/actions.json</code> and the compiled registry since <code>d89a876a4b</code>, but no live invocation has run. There is no live published M3 procedure set on a deployed tenant (the M3 procedure template is seeded locally in <code>seed/content-produce-procedures.json</code> and the <code>crm_lead</code> seed procedure is types data only), no live M3 sales run, and no live contact/company relation in any deployed database.</li>
+<li>Locally built in WP-E1 (source landed, runtime pending): the typed <code>contact_company_link</code> relation closing gap G5; the typed company/contact/opportunity/deal records beside the existing cards (D5: no second CRM store); the M3 procedure set (<code>sales.m3</code>: demo, pricing, proposal, contract, onboarding) seeded as the <code>sales.m3</code> procedure template in <code>seed/content-produce-procedures.json</code> and bound to <code>M3_PROCEDURE_KEY</code>; governed proposal/contract documents behind server-side approval gates; and the licence-gated, metered paid demo step (<code>sales_paid_step</code> usage kind).</li>
+<li>Designed locally from the M3 brief: a qualified lead from the marketing handover becomes a governed typed sales card (<code>crm_lead</code> + <code>opportunity</code>), the demo, pricing, proposal, contract and onboarding steps are governed procedures with documents and approvals, and every step is the same auditable record the rest of the programme uses. The pipeline is a project board; the work rides the existing Portfolio &amp; plan destinations (D5), with no new walk room and no external CRM (D4).</li>
+<li>Seams still not built: a live deployed M3 procedure run, live publication of the M3 procedure set, and live proposal/pricing/contract templates (the M3 template is seeded locally and the default templates are seeded from <code>seed/sales-templates.json</code>; the document generation is a governed store write in the local action, not a live run; proposals/pricing/contracts detail is <a href="proposals-pricing-contracts.html"><code>proposals-pricing-contracts.md</code></a>).</li>
+</ul>
+<h2 id="local-definition">Local definition</h2>
+<ul>
+<li><strong>Owner:</strong> M3 (<code>merqi</code>, tranche 15; deferred by ruling 26). <strong>Activation:</strong> owner approval.</li>
+<li><strong>In scope locally:</strong> the sales-domain actions and procedures, their tables and RLS, the documents and templates, the approval gates, the metering of paid steps, and destinations in the operator app on existing Portfolio &amp; plan routes.</li>
+<li><strong>Out of scope:</strong> marketing acquisition (M4); any external CRM system of record (D4); the production actions themselves (M5A); a second board, approval store or document store; new walk rooms (D5); conversational SDR and proposals/pricing/contracts detail are their own Wave E definitions.</li>
+<li><strong>Sequence:</strong> <code>lead.handover</code> record → typed <code>crm_lead</code> card → <code>sales.advance</code> along a published procedure (<code>crm_lead.READY</code> default) → governed opportunity stages <code>sales.m3</code> (demo, pricing, proposal, contract, onboarding) → <code>opportunity.step_document</code> documents behind approval gates (<code>sales.proposal</code>, <code>sales.contract</code>) → <code>sales.approve</code> approval at the closing step → documents/approvals for proposal and contract steps → <code>deal.open</code> at the contract step with its document gate and <code>deal.close</code> won/lost behind the approved contract gate.</li>
+</ul>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: a qualified lead can be sold through conveyor without leaving the record
+
+  @verify=WVE.2.1
+  Scenario: a qualified lead becomes a governed typed sales card
+    Given an accepted lead from the marketing handover
+    When the sales procedure starts with sales.advance along a published procedure
+    Then the card carries the typed fields, the linked contact/company cards and the owner
+    And the run is visible in the manifest and both clients
+    And the advance fails closed naming the missing procedure when none is published
+
+  @verify=WVE.2.2
+  Scenario: proposal and contract steps produce documents behind approvals
+    Given a card at the proposal step
+    When the proposal is generated as a governed document and sent for approval
+    Then the document is stored and versioned in conveyor
+    And the approval is the gate, never a client rule
+
+  @verify=WVE.2.3
+  Scenario: paid generation is gated and metered
+    Given a step that generates a paid asset
+    When the step runs
+    Then the licence gate allows or refuses before the spend
+    And the usage is recorded against the tenant
+
+  @verify=WVE.2.4
+  Scenario: the sales work is reachable on the existing destinations
+    Given M2&#39;s client-surface reuse map
+    When the capability is delivered
+    Then the operator app renders it on the existing Portfolio &amp; plan routes
+    And no new walk room is required
+
+  @verify=WVE.2.5
+  Scenario: contact and company cards are linked through the typed card relation
+    Given a crm_contact card and a crm_company card in tenant A
+    When contact.link_company links the contact card to the company card
+    Then the typed contact_company_link row is stored and read back by contact.links
+    And a wrong card type, a self link and a duplicate link are refused with no row written
+
+  @verify=WVE.2.6
+  Scenario: the M3 procedure set declares its stages and advances in order
+    Given a sales pipeline bound to a board
+    When pipeline.create and pipeline.get return the procedure
+    Then the stages are demo, pricing, proposal, contract and onboarding in order
+    And proposal and contract declare a document and an approval and demo declares a paid step
+    And an out-of-order stage advance is refused with no card change
+
+  @verify=WVE.2.7
+  Scenario: a deal opens at contract and closes behind the contract approval
+    Given an opportunity at the contract step with a contract document gate
+    When deal.open opens the deal and deal.close requests won before approval
+    Then the open deal carries the value snapshot and the contract document
+    And the won close is refused until a distinct approver approves the contract gate
+    And after approval the deal closes won and the opportunity stage becomes won
+
+  @verify=WVE.2.8
+  Scenario: sales records never cross a tenant boundary
+    Given a company and a contact created in tenant A
+    When tenant B reads the company or the contact by id
+    Then both reads answer not-found and no tenant B row is written
+
+  @verify=WVE.2.9
+  Scenario: the local implementation and delivery item are recorded while live stays pending
+    Given the local WP-E1 implementation and BDD delivery item in this document
+    When the offline Wave E sales pipeline harness and the Wave E definitions harness run
+    Then the implementation record names the migration, store, actions, tests and harness
+    And every live clause stays live-pending with no live state claimed
+    And the BDD story, Gherkin @verify scenarios, INVEST DoR and per-scenario DoD are present</code></pre>
+<p>Verify: <code>bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.2</code> Verify: <code>bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh</code></p>
+<h2 id="dependencies-and-blockers">Dependencies and blockers</h2>
+<ul>
+<li><strong>blocked-by M2:</strong> a live architecture contract; the M2 design is at <code>docs/plans/merqi/M2/architecture-design.md</code> and M2 is paused by ADR 0037 (<code>docs/plans/merqi/00-INDEX.md</code>).</li>
+<li><strong>acceptance-blocked-by M5A:</strong> paid asset generation must be gated and metered.</li>
+<li><strong>related M6:</strong> only if M1 confirms an autonomy-governance gap; <strong>related M4:</strong> the lead handover contract; <strong>ruling 26</strong> defers the M3 pipeline and needs <strong>owner approval</strong> to build.</li>
+<li><strong>Sales surface at HEAD:</strong> <code>sales.advance</code> and <code>sales.approve</code> (#2719) are the existing steps this pipeline extends; the M3 procedure template is seeded locally in <code>seed/content-produce-procedures.json</code> (key <code>sales.m3</code>) while the live M3 procedure set is not published on a deployed tenant.</li>
+<li><strong>Live blockers:</strong> <strong>#3164</strong> (C-U6 published-model bindings), <strong>#3337</strong> (tenant A package), the Wave D live run and owner approval.</li>
+</ul>
+<h2 id="live-pending">Live-pending</h2>
+<p>Status: <code>live-pending</code>. No <code>sales.advance</code> or <code>sales.approve</code> invocation, no M3 sales procedure run, no new <code>opportunity.*</code>/<code>deal.*</code>/<code>pipeline.*</code>/<code>contact.*</code>/<code>company.*</code> invocation and no M3 acceptance document has run live; no live writes were made and no live state claimed. Blocked by ruling 26 / owner approval, #3164, #3337 and the M2 contract.</p>
+<h2 id="non-claims">Non-claims</h2>
+<ul>
+<li>The M3 sales pipeline is <strong>not shipped and not live</strong>; the #2719 surface (<code>sales.advance</code>, <code>sales.approve</code>, <code>campaign.*</code>, <code>lead.*</code> and their tables) plus the WP-E1 local source (registered in <code>docs/design/data/actions.json</code> and the compiled registry in <code>d89a876a4b</code>; compile and runtime verdicts pending the repository preflight) is all that exists at this head.</li>
+<li>No live typed contact/company card link, no live published M3 procedure set and no live sales step exist or are claimed (the <code>crm_lead</code>/<code>crm_contact</code>/<code>crm_company</code> seed types and the <code>crm_lead</code> seed procedure exist as seed data only; the M3 procedure template is seeded locally in <code>seed/content-produce-procedures.json</code> as source, not a live published procedure).</li>
+<li>The dedicated <code>pricing.*</code>/<code>proposal.*</code>/<code>contract.*</code> family is defined and registered locally in <a href="proposals-pricing-contracts.html"><code>proposals-pricing-contracts.md</code></a> and remains live-pending; beyond the local <code>opportunity.step_document</code> governed document write no live proposal/pricing/contract action is claimed here; no external CRM (D4).</li>
+<li>Compile and runtime verdicts belong to the repository preflight/CI gate and are not claimed by this record; no local Rust compilation was run.</li>
+</ul>
+<h2 id="local-implementation-status">Local implementation status</h2>
+<p>Landed locally in the shared worktree (branch <code>lane/architecture-buildout</code>) — the local build-out only; live clauses above and below stay <code>live-pending</code>, and runtime/preflight verdicts are pending.</p>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Local source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Migration <code>0247_sales_pipeline.sql</code></td>
+<td><code>migrations/0247_sales_pipeline.sql</code> — <code>sales_pipeline</code>, <code>company</code>, <code>contact</code>, <code>contact_company_link</code> (G5 typed card relation), <code>opportunity</code>, <code>deal</code>, <code>sales_step</code>; every table ENABLE + FORCE RLS with <code>tenant_isolation</code>; tenant-composite FKs and CHECK constraints; <code>usage_event.kind</code> widened to <code>sales_paid_step</code></td>
+</tr>
+<tr>
+<td>Store</td>
+<td><code>crates/store/src/sales_pipeline.rs</code> — <code>_tx</code> helpers bound to <code>tenant.as_uuid()</code>, typed card insert, M3 procedure constants (<code>sales.m3</code>; demo, pricing, proposal, contract, onboarding)</td>
+</tr>
+<tr>
+<td>Procedure seed template</td>
+<td><code>seed/content-produce-procedures.json</code> — <code>procedures</code> row <code>sales.m3</code> (title "M3 sales procedure"; five steps in M3 stage order demo, pricing, proposal, contract, onboarding bound to <code>opportunity.paid_step</code>, <code>pricing.quote_compute</code>, <code>opportunity.step_document</code> with <code>proposal.default</code>/<code>contract.default</code>, and <code>opportunity.advance</code>), key bound to <code>store::sales_pipeline::M3_PROCEDURE_KEY</code>, installed per tenant as a published SOP and matching published process by the look-up-first content-procedure seed (<code>crates/store/src/process_seed.rs</code>)</td>
+</tr>
+<tr>
+<td>Actions</td>
+<td><code>crates/actions/src/sales_pipeline.rs</code> — <code>pipeline.create</code>, <code>pipeline.get</code>, <code>company.create</code>, <code>company.get</code>, <code>contact.create</code>, <code>contact.get</code>, <code>contact.link_company</code>, <code>contact.links</code>, <code>opportunity.create</code>, <code>opportunity.get</code>, <code>opportunity.advance</code>, <code>opportunity.step_document</code>, <code>opportunity.paid_step</code>, <code>deal.open</code>, <code>deal.close</code>, <code>deal.get</code> (all internal, tenant-scoped)</td>
+</tr>
+<tr>
+<td>Tests</td>
+<td><code>crates/actions/tests/sales_pipeline.rs</code> — WVE.2.1–WVE.2.8 acceptance tests plus the seeded M3 procedure template tests (<code>m3_procedure_template_is_seeded_in_the_content_seed</code>, <code>seeded_m3_procedure_template_publishes_for_a_tenant</code>; source-complete; runtime pending preflight)</td>
+</tr>
+<tr>
+<td>Harness</td>
+<td><code>scripts/ci/tests/merqi_wave_e_sales_pipeline.sh</code> — offline static checks and negative fixtures, prints <code>ok: WVE.2.x</code></td>
+</tr>
+<tr>
+<td>Shared wiring (landed in <code>d89a876a4b</code>)</td>
+<td><code>pub mod sales_pipeline;</code> in <code>crates/actions/src/lib.rs</code> and <code>crates/store/src/lib.rs</code>; <code>(247, "sales pipeline".to_owned())</code> in <code>crates/store/src/migrate.rs</code>; test module in <code>crates/actions/tests/all.rs</code>; <code>docs/design/data/actions.json</code> regenerated with the 16 actions; compiled registry at 1243 actions with parity samples at that landing (1412 actions / 221 families at HEAD after the session 21 integration)</td>
+</tr>
+<tr>
+<td>Step ledger and deal readiness</td>
+<td>Document-bearing steps move <code>active</code> -&gt; <code>pending_approval</code> -&gt; <code>completed</code> when the approval gate is approved and the stage is left or a won deal closes (<code>approved</code> and <code>refused</code> stay valid recorded states); <code>deal.open</code> only at the <code>contract</code> stage with the contract document and approval gate in place, refusing earlier stages, <code>onboarding</code>, <code>won</code> and <code>lost</code></td>
+</tr>
+<tr>
+<td>Bound-job self-approval guard</td>
+<td><code>opportunity.step_document</code> and <code>deal.close</code> compare the card's <code>job_binding_id</code> with the caller-supplied <code>job_binding_id</code> (and treat an unnamed non-user caller as the card's own bound job), refusing <code>409 sales_self_approval</code>; tests cover both paths against an active binding. Limitation: the engine's <code>HandlerCtx</code> carries no verified caller job binding, so a bound caller that supplies a different binding id or claims <code>actor_kind = "user"</code> is not cryptographically tied to the card's binding; the approval store's requester/decider separation remains the authoritative gate</td>
+</tr>
+</tbody>
+</table>
+<p>Runtime/preflight status: <strong>pending</strong> — no Rust compilation was run locally (owner direction 2026-11-20); the action modules are wired into <code>lib.rs</code> at HEAD (<code>d89a876a4b</code>), so the tests are compiled and executed by the repository preflight, whose verdict is pending. The offline harness and <code>rustfmt --check</code> are the only local checks run.</p>
+<h2 id="delivery-item-bdd">Delivery item (BDD)</h2>
+<p><strong>Story.</strong> As a tenant sales operator, I want a qualified marketing handover to become a typed opportunity that advances through the M3 procedure (demo, pricing, proposal, contract, onboarding) with governed documents, approvals, licensed metered steps and a deal close, so that a lead can be sold through conveyor without leaving the auditable record.</p>
+<p><strong>Gherkin acceptance criteria.</strong> The <code>## Acceptance criteria</code> block above carries one <code>@verify=WVE.2.&lt;n&gt;</code> Scenario per criterion (WVE.2.1–WVE.2.9), each with Given/When/Then.</p>
+<p><strong>Definition of Ready (INVEST).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Question</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>Lands without another unit's files?</td>
+<td>Self-contained: migration <code>0247</code>, <code>crates/store/src/sales_pipeline.rs</code>, <code>crates/actions/src/sales_pipeline.rs</code>, <code>crates/actions/tests/sales_pipeline.rs</code>, the harness and this doc. Shared wiring (<code>lib.rs</code>, <code>migrate.rs</code>, <code>actions.json</code>, registry, parity) landed in <code>d89a876a4b</code>.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>Outcome fixed, implementation settled at delivery?</td>
+<td>The observable outcome is the M3 brief's lead-to-deal flow and the Gherkin scenarios; table/action names are documented in <code>## Local implementation status</code>.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>Does <code>so that</code> name a benefit or gap?</td>
+<td>Closes M3 gaps G2 (sales capability) and G5 (typed contact/company card link) over the existing record, with no external CRM (D4) or new walk room (D5).</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>Baseline, files and acceptance command named?</td>
+<td>Baseline is the #2719 surface (<code>sales.advance</code>, <code>sales.approve</code>, <code>lead.*</code>, <code>campaign.*</code>); files are listed above; commands are the harness and <code>merqi_wave_e_definitions.sh WVE.2</code>.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One unit, one branch, one PR?</td>
+<td>One work package (WP-E1) on <code>lane/architecture-buildout</code>; one migration number 0247 and one action/store/test module pair.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>Does every scenario carry <code>@verify</code>?</td>
+<td>Every Scenario above carries <code>@verify=WVE.2.1</code>–<code>@verify=WVE.2.9</code> and the harness asserts each id offline.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Definition of Done (one row per scenario).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WVE.2.1</td>
+<td>Local static harness green; <code>sales.advance</code>/<code>sales.approve</code> and the handler source are asserted; runtime pending preflight</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.1</code></td>
+</tr>
+<tr>
+<td>WVE.2.2</td>
+<td>Local static harness green (document + revision + approval store calls and the approved-status gate asserted); runtime pending preflight</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.2</code></td>
+</tr>
+<tr>
+<td>WVE.2.3</td>
+<td>Local static harness green (licence check ordered before usage write, <code>sales_paid_step</code> kind widened and metered; test asserts the HTTP <code>403 licence_required</code> boundary and the handler's own <code>403 sales_licence_refused</code> gate via the internal invoke path); runtime pending preflight</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.3</code></td>
+</tr>
+<tr>
+<td>WVE.2.4</td>
+<td>Local static harness green (existing destinations reused, no new route); runtime pending preflight</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.4</code></td>
+</tr>
+<tr>
+<td>WVE.2.5</td>
+<td>Local static harness green (typed link table, card-type verification, refusal codes); runtime pending preflight</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.5</code></td>
+</tr>
+<tr>
+<td>WVE.2.6</td>
+<td>Local static harness green (procedure constants, ordered advance, the seeded <code>sales.m3</code> template bound to <code>M3_PROCEDURE_KEY</code> and its stage/template bindings; negative seed fixtures refused); runtime pending preflight</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.6</code></td>
+</tr>
+<tr>
+<td>WVE.2.7</td>
+<td>Local static harness green (deal open only at contract with its document gate, won close and contract approval gate, contract step completed on win, bound-job self-approval refused); runtime pending preflight</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.7</code></td>
+</tr>
+<tr>
+<td>WVE.2.8</td>
+<td>Local static harness green (RLS policies and tenant bindings); runtime pending preflight</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.8</code></td>
+</tr>
+<tr>
+<td>WVE.2.9</td>
+<td>Local static harness green (implementation record, BDD delivery item, live-pending honesty, negative fixtures); <code>merqi_wave_e_definitions.sh WVE.2</code> green; runtime pending preflight</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.9</code></td>
+</tr>
+</tbody>
+</table>
+<p>The live acceptance (a deployed tenant running the procedure end to end) remains <code>live-pending</code>; no scenario's live clause is marked done here.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/wave-e/sales-pipeline.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

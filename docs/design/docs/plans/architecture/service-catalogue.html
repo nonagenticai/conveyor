@@ -1,0 +1,1915 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Service catalogue — service-oriented architecture · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/service-catalogue.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="service-catalogue--service-oriented-architecture">Service catalogue — service-oriented architecture</h1>
+<p>This catalogue turns the layered service map in <a href="capability-model.html"><code>capability-model.md</code></a> §5 into a service-oriented architecture: business, application and technology services, the rules that compose them, the contract each service honours, and the delivery project that builds it. It is a derivation of that model and <a href="programme-architecture.html"><code>programme-architecture.md</code></a>, not a second model: the capabilities are <code>C-01</code>–<code>C-17</code> (§2 of the capability model), the resources are <code>R-A*</code>/<code>R-T*</code> (§3), and the action families are those in <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/actions.json"><code>docs/design/data/actions.json</code></a> (1413 actions, version 1) or §10.4/§12 of <code>docs/SPEC_V2.md</code>.</p>
+<p><strong>Status is not here.</strong> A service's built state is <code>docs/design/data/coverage.json</code>, never this page (<code>docs/SPEC_V2.md</code> §0.2, §0.7). A project key below is a delivery mapping, not a claim that the project is built.</p>
+<p><strong>What changed from the model.</strong> The model names 44 application-service rows, most of them a single action family. This catalogue keeps that map intact and defines the <strong>delivery service set</strong> — the services that carry a service-level BDD now — as 44 rows: every business service from BS-01 to BS-17 and every application-service id AS-01 to AS-44 is covered, and all five services the model §6 marks "BDD first" are included. The 26 ids that were deferred in the first delivery now carry their BDDs in <code>docs/plans/architecture/services/</code> (the four passes are recorded in §7.3), so no application-service id is deferred: §3.2 is empty (0 deferred ids). This is the complete catalogue, stated, not a silent omission.</p>
+<h2 id="1-layers-and-reading-rules">1. Layers and reading rules</h2>
+<table>
+<thead>
+<tr>
+<th>ArchiMate layer</th>
+<th>This catalogue's rows</th>
+<th>Provider of the row</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Business</td>
+<td><code>BS-01</code>–<code>BS-17</code> — what a seat or job can invoke</td>
+<td>an application service, never a technology service</td>
+</tr>
+<tr>
+<td>Application</td>
+<td><code>AS-nn</code> — one capability slice exposed by one action family</td>
+<td><code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05), <code>apps/web</code>/<code>apps/walk</code> (R-A02/R-A03)</td>
+</tr>
+<tr>
+<td>Technology</td>
+<td><code>TS-01</code>–<code>TS-09</code> — infrastructure capabilities</td>
+<td>a node or external technology service (R-T*)</td>
+</tr>
+</tbody>
+</table>
+<p>A row is <strong>exposed</strong> when its action family is in <code>actions.json</code>; it is <strong><code>ABSENT</code></strong> when the spec names an intent the registry does not serve. An ABSENT row is a design target with an observable BDD, never a callable service. At HEAD every listed application service has a family (<code>capability-model.md</code> §5); AS-31 and AS-33 have served families while their delivery projects M3/M4 remain unmeasured (§7.2).</p>
+<h2 id="2-business-layer--business-service-catalogue">2. Business layer — business service catalogue</h2>
+<p>A business service is what a seat or job invokes to get a capability outcome. It is realised by one or more application services; it never calls a technology service directly (§5, rule B2).</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Business service</th>
+<th>Capability</th>
+<th>Realising application services</th>
+<th>Consumer</th>
+<th>SLA / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BS-01</strong></td>
+<td>Portfolio and programme</td>
+<td>C-01</td>
+<td>AS-01–AS-05</td>
+<td>operator UI, PM (AS-08)</td>
+<td>synchronous read/write; in-flight set recomputes from rows — <code>crates/actions/tests/portfolio.rs</code></td>
+</tr>
+<tr>
+<td><strong>BS-02</strong></td>
+<td>Architecture management (ADM)</td>
+<td>C-02</td>
+<td>AS-06, AS-07</td>
+<td>AS-08 design gate, AS-15</td>
+<td>artefact/contract writes are gated; every phase advance names its mandatory artefacts — <code>crates/actions/tests/togaf_phase_g.rs</code></td>
+</tr>
+<tr>
+<td><strong>BS-03</strong></td>
+<td>Project delivery</td>
+<td>C-03</td>
+<td>AS-08, AS-09</td>
+<td>AS-10, AS-14</td>
+<td>one row per lifecycle transition; self-approval refused — <code>crates/actions/tests/project_types.rs</code></td>
+</tr>
+<tr>
+<td><strong>BS-04</strong></td>
+<td>Work-package completion</td>
+<td>C-04</td>
+<td>AS-10–AS-13</td>
+<td>AS-14, AS-29</td>
+<td>no transition without an action; no completion without evidence — <code>crates/actions/tests/board.rs</code></td>
+</tr>
+<tr>
+<td><strong>BS-05</strong></td>
+<td>Decision forums</td>
+<td>C-05</td>
+<td>AS-14, AS-15</td>
+<td>AS-12, AS-10</td>
+<td>quorum and decision rule recompute per item; one decision row per qualifying seat — <code>crates/api/tests/meetings_decision.rs</code></td>
+</tr>
+<tr>
+<td><strong>BS-06</strong></td>
+<td>Accountability (RACI)</td>
+<td>C-06</td>
+<td>AS-16–AS-19</td>
+<td>AS-12, AS-14, AS-08</td>
+<td>one accountable seat per subject; <code>R ≠ A</code> unless the D77 exception holds — <code>crates/actions/tests/raci.rs</code></td>
+</tr>
+<tr>
+<td><strong>BS-07</strong></td>
+<td>Measurement and improvement</td>
+<td>C-07</td>
+<td>AS-20–AS-24</td>
+<td>AS-23, AS-08</td>
+<td>every metric recomputes from rows; adoption needs an instrument — <code>crates/actions/tests/metrics.rs</code></td>
+</tr>
+<tr>
+<td><strong>BS-08</strong></td>
+<td>Tool governance</td>
+<td>C-08</td>
+<td>AS-25–AS-28</td>
+<td>AS-29, AS-30</td>
+<td>every call is one <code>tool_call</code> row; schema-invalid input refused before the backend — <code>crates/actions/tests/tool_platform.rs</code></td>
+</tr>
+<tr>
+<td><strong>BS-09</strong></td>
+<td>Software delivery</td>
+<td>C-09</td>
+<td>AS-29, AS-30</td>
+<td>AS-13, AS-08</td>
+<td>lane → PR → CI → merge → deploy → verify; rollback tested — <code>crates/actions/tests/dev_family.rs</code></td>
+</tr>
+<tr>
+<td><strong>BS-10</strong></td>
+<td>Marketing</td>
+<td>C-10</td>
+<td>AS-31, AS-32</td>
+<td>AS-33</td>
+<td><code>campaign.*</code> (27), <code>lead.*</code> (7) served; service BDD tested by <code>crates/actions/tests/campaign_lead.rs</code>; M4 delivery project row <code>proposed</code> (§7.2)</td>
+</tr>
+<tr>
+<td><strong>BS-11</strong></td>
+<td>Sales</td>
+<td>C-11</td>
+<td>AS-33</td>
+<td>AS-10</td>
+<td><code>sales.*</code> (2: <code>sales.advance</code>, <code>sales.approve</code>) served; C-11 <code>DEFERRED</code>; service BDD tested by <code>crates/actions/tests/sales_lead_order.rs</code>; M3 delivery project row <code>proposed</code> (§7.2)</td>
+</tr>
+<tr>
+<td><strong>BS-12</strong></td>
+<td>Content production</td>
+<td>C-12</td>
+<td>AS-34–AS-37</td>
+<td>AS-40, AS-13</td>
+<td>produced artefact + content hash; QC evidence — <code>crates/produce/tests/qc.rs</code></td>
+</tr>
+<tr>
+<td><strong>BS-13</strong></td>
+<td>Content analysis</td>
+<td>C-13</td>
+<td>AS-38</td>
+<td>AS-34, AS-10 gate</td>
+<td>an analysis result is evidence for a gate, not a score of our process — <code>crates/analysis/tests/content.rs</code></td>
+</tr>
+<tr>
+<td><strong>BS-14</strong></td>
+<td>Website review and redesign</td>
+<td>C-14</td>
+<td>AS-39</td>
+<td>AS-40</td>
+<td>redesign is produced, the runtime stays external — <code>crates/actions/tests/webdesign.rs</code></td>
+</tr>
+<tr>
+<td><strong>BS-15</strong></td>
+<td>Web presence</td>
+<td>C-15</td>
+<td>AS-40</td>
+<td>AS-32, AS-36</td>
+<td>publish is versioned and gated; the harness is external — <code>crates/api/tests/publish_action.rs</code></td>
+</tr>
+<tr>
+<td><strong>BS-16</strong></td>
+<td>Knowledge and memory</td>
+<td>C-16</td>
+<td>AS-41, AS-42</td>
+<td>AS-34, AS-38, AS-28</td>
+<td>a hit carries its pack and layer; a lesson needs two evidence refs — <code>crates/actions/tests/knowledge_binding.rs</code></td>
+</tr>
+<tr>
+<td><strong>BS-17</strong></td>
+<td>Agent integration</td>
+<td>C-17</td>
+<td>AS-43, AS-44</td>
+<td>external agent platform (R-E01)</td>
+<td>task-level <code>projects.execute</code>; approvals as task input requests — <code>crates/actions/tests/mcp_tasks_contract.rs</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-application-layer--service-catalogue">3. Application layer — service catalogue</h2>
+<h3 id="31-delivery-service-set-44-services">3.1 Delivery service set (44 services)</h3>
+<p>Each row is one capability slice, exposed by exactly one action family (§5, rule A1), with a BDD file in <code>docs/plans/architecture/services/</code>.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Service</th>
+<th>Capability</th>
+<th>Provider resource</th>
+<th>Exposed action family / rows</th>
+<th>Consumer services</th>
+<th>SLA / evidence</th>
+<th>BDD</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>AS-01</strong></td>
+<td>Portfolio and in-flight read</td>
+<td>C-01</td>
+<td>R-A01, R-A05</td>
+<td><code>portfolios.*</code>, <code>portfolio.in_flight</code></td>
+<td>AS-02–AS-05, AS-08</td>
+<td>sync read/write; in-flight is one scoped read</td>
+<td><a href="services/AS-01-portfolio-and-in-flight.html"><code>AS-01</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-02</strong></td>
+<td>Programme, tranche and cadence</td>
+<td>C-01</td>
+<td>R-A01, R-A05</td>
+<td><code>programmes.*</code>, <code>tranches.*</code>, <code>programme_config.*</code>, <code>cadences.*</code></td>
+<td>AS-01, AS-03, AS-08, AS-20</td>
+<td>stream × tranche matrix; tranche retire needs a reason and refuses under review; config versioned; cadence demo writes one approval row</td>
+<td><a href="services/AS-02-programme-tranche-cadence.html"><code>AS-02</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-03</strong></td>
+<td>WBS, baseline, register and dependency</td>
+<td>C-01</td>
+<td>R-A01, R-A05</td>
+<td><code>wbs.*</code>, <code>baselines.*</code>, <code>registers.*</code>, <code>project_dependencies.*</code></td>
+<td>AS-08, AS-10, AS-29</td>
+<td>WBS edit after baseline needs an approved change; second baseline via change request; register change cannot be born approved; dependency cycle refused</td>
+<td><a href="services/AS-03-wbs-baseline-register.html"><code>AS-03</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-04</strong></td>
+<td>Benefits</td>
+<td>C-01</td>
+<td>R-A01, R-A05</td>
+<td><code>benefits.*</code></td>
+<td>AS-01, AS-08</td>
+<td>baselines, transition readings and evidence gate realization; read-only trace over the model graph and campaigns</td>
+<td><a href="services/AS-04-benefits.html"><code>AS-04</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-05</strong></td>
+<td>Capability register</td>
+<td>C-01</td>
+<td>R-A01, R-A05</td>
+<td><code>capabilities.*</code>, <code>capability_domains.*</code></td>
+<td>AS-04, AS-06, AS-07</td>
+<td>seven default domains; human-gated publish; portfolio roll-up by C-ID</td>
+<td><a href="services/AS-05-capability-register.html"><code>AS-05</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-06</strong></td>
+<td>Architecture repository and ADM</td>
+<td>C-02</td>
+<td>R-A01, R-A05</td>
+<td><code>architecture.*</code></td>
+<td>AS-07, AS-15, AS-08</td>
+<td>artefact/contract writes gated; phase advance checks mandatory artefacts</td>
+<td><a href="services/AS-06-architecture-repository-and-adm.html"><code>AS-06</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-07</strong></td>
+<td>Models, elements and views</td>
+<td>C-02</td>
+<td>R-A01, R-A05</td>
+<td><code>models.*</code>, <code>model_elements.*</code>, <code>model_relationships.*</code>, <code>model_views.*</code>, <code>view_objects.*</code>, <code>view_connections.*</code></td>
+<td>AS-06, AS-15</td>
+<td>canonical element keys and traces bindings; published content_hash anchors consumers</td>
+<td><a href="services/AS-07-models-and-views.html"><code>AS-07</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-08</strong></td>
+<td>Project lifecycle and PM</td>
+<td>C-03</td>
+<td>R-A01, R-A05</td>
+<td><code>projects.*</code>, <code>pm.*</code></td>
+<td>AS-09, AS-10, AS-03</td>
+<td>one row per transition; PM cannot approve its own gate</td>
+<td><a href="services/AS-08-project-lifecycle-and-pm.html"><code>AS-08</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-09</strong></td>
+<td>Delivery project record</td>
+<td>C-03</td>
+<td>R-A01, R-A05</td>
+<td><code>development_projects.*</code></td>
+<td>AS-08, AS-13, AS-29</td>
+<td>every step recorded in order, skipped step refused; red CI refuses the merge gate; implementer cannot decide; closure resolves CI run and merge sha</td>
+<td><a href="services/AS-09-delivery-project-record.html"><code>AS-09</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-10</strong></td>
+<td>Board and card</td>
+<td>C-04</td>
+<td>R-A01, R-A05</td>
+<td><code>cards.*</code>, <code>boards.*</code></td>
+<td>AS-11, AS-14, AS-17</td>
+<td>no transition without an action; spec get/put is the §5.8 contract</td>
+<td><a href="services/AS-10-board-and-card.html"><code>AS-10</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-11</strong></td>
+<td>Run</td>
+<td>C-04</td>
+<td>R-A01, R-A05</td>
+<td><code>runs.*</code></td>
+<td>AS-10, AS-13, AS-29</td>
+<td>executor and binding pinned at create; finished run refuses nudge; get names the driving job or null; stale edit writes nothing</td>
+<td><a href="services/AS-11-run.html"><code>AS-11</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-12</strong></td>
+<td>Approval</td>
+<td>C-04</td>
+<td>R-A01, R-A05</td>
+<td><code>approvals.*</code>, <code>approval_policies.*</code></td>
+<td>AS-09, AS-10, AS-29, AS-30</td>
+<td>gate names its computed target; requester cannot decide; destructive gate needs evidence or a recorded waiver; policy is tenant data with a strict default</td>
+<td><a href="services/AS-12-approval.html"><code>AS-12</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-13</strong></td>
+<td>Proof and evidence</td>
+<td>C-04</td>
+<td>R-A01, R-A05</td>
+<td><code>proofs.*</code></td>
+<td>AS-08, AS-09, AS-29, AS-30</td>
+<td>caller verdict ignored; attest derives facts and writes no certificate; tampered source refused; catalogue lists only tenant rows and names a missing index</td>
+<td><a href="services/AS-13-proof-and-evidence.html"><code>AS-13</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-14</strong></td>
+<td>Meeting</td>
+<td>C-05</td>
+<td>R-A01, R-A05</td>
+<td><code>meetings.*</code></td>
+<td>AS-15, AS-12, AS-10</td>
+<td>quorum/rule recompute; <code>close_item</code> writes one decision row per seat</td>
+<td><a href="services/AS-14-meeting.html"><code>AS-14</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-15</strong></td>
+<td>Architecture Board sitting</td>
+<td>C-05</td>
+<td>R-A01, R-A05</td>
+<td><code>architecture.board_*</code></td>
+<td>AS-06, AS-14</td>
+<td>draft body convenes only through its own decision; a sitting opens a meeting and approval, one decision per qualifying seat</td>
+<td><a href="services/AS-15-architecture-board-sitting.html"><code>AS-15</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-16</strong></td>
+<td>Position and authority</td>
+<td>C-06</td>
+<td>R-A01, R-A05</td>
+<td><code>positions.*</code>, <code>authority.*</code></td>
+<td>AS-17, AS-12, AS-18</td>
+<td>authority resolves to the lowest ancestor; <code>409 no_authority_in_chain</code></td>
+<td><a href="services/AS-16-position-and-authority.html"><code>AS-16</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-17</strong></td>
+<td>RACI</td>
+<td>C-06</td>
+<td>R-A01, R-A05</td>
+<td><code>raci.*</code></td>
+<td>AS-14, AS-16, AS-18</td>
+<td>one accountable per subject; R without A refused; same holder A+R refused (D77 sole-holder exception); matrix reports completeness</td>
+<td><a href="services/AS-17-raci.html"><code>AS-17</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-18</strong></td>
+<td>Collaboration and messaging</td>
+<td>C-06</td>
+<td>R-A01, R-A05</td>
+<td><code>collaboration.*</code>, <code>messages.*</code></td>
+<td>AS-14, AS-17, AS-19</td>
+<td>review request records one verdict; consultation writes the addressee's C row; thread resolves into its card; vacant seat refused</td>
+<td><a href="services/AS-18-collaboration-and-messaging.html"><code>AS-18</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-19</strong></td>
+<td>Queues</td>
+<td>C-06</td>
+<td>R-A01, R-A05</td>
+<td><code>queues.*</code></td>
+<td>AS-07, AS-10, AS-14</td>
+<td>three computed queues over one predicate; working set is leased or running only; team queue reaches descendants plus R/A overlay; unknown seat 404</td>
+<td><a href="services/AS-19-queues.html"><code>AS-19</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-20</strong></td>
+<td>Metrics and metering</td>
+<td>C-07</td>
+<td>R-A01, R-A05</td>
+<td><code>metrics.*</code>, <code>billing.*</code></td>
+<td>AS-21, AS-23, AS-24</td>
+<td>every figure recomputes from rows; reconciliation exact or incident</td>
+<td><a href="services/AS-20-metrics-and-metering.html"><code>AS-20</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-21</strong></td>
+<td>Eval and benchmark</td>
+<td>C-07</td>
+<td>R-A01, R-A05</td>
+<td><code>evals.*</code>, <code>eval_*</code>, <code>benchmark_*</code></td>
+<td>AS-20, AS-22, AS-23</td>
+<td>eval draft tenant-scoped, one event per transition; case never returns the answer key; ready needs two sign-offs, metric and locked split; sandbox path jail</td>
+<td><a href="services/AS-21-eval-and-benchmark.html"><code>AS-21</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-22</strong></td>
+<td>Coach</td>
+<td>C-07</td>
+<td>R-A01, R-A05</td>
+<td><code>coach.*</code></td>
+<td>AS-10, AS-20, AS-23</td>
+<td>interruption yields one coach card, one triage, one remedy; low confidence opens a human gate; repeat signature escalates; systemic class opens one measured kata</td>
+<td><a href="services/AS-22-coach.html"><code>AS-22</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-23</strong></td>
+<td>Kata</td>
+<td>C-07</td>
+<td>R-A01, R-A05</td>
+<td><code>kata.*</code></td>
+<td>AS-20, AS-24, AS-30</td>
+<td>unmeasurable kata not opened; prediction recorded before measurement; procedure change measured on held-out split; cannot approve its own adoption</td>
+<td><a href="services/AS-23-kata.html"><code>AS-23</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-24</strong></td>
+<td>Lessons</td>
+<td>C-07</td>
+<td>R-A01, R-A05</td>
+<td><code>lessons.*</code>, <code>programme_lessons.*</code></td>
+<td>AS-13, AS-20, AS-28</td>
+<td>two independent evidence refs required; human review promotes a source draft; proposing job cannot review; rejected lesson needs new evidence</td>
+<td><a href="services/AS-24-lessons.html"><code>AS-24</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-25</strong></td>
+<td>Tool estate and broker</td>
+<td>C-08</td>
+<td>R-A01, R-A05</td>
+<td><code>tools.*</code>, <code>toolkits.*</code>, <code>tool_bindings.*</code>, <code>tool_calls.*</code></td>
+<td>AS-26, AS-29, AS-30</td>
+<td>one <code>tool_call</code> row per call; invalid input refused pre-backend</td>
+<td><a href="services/AS-25-tool-estate-and-broker.html"><code>AS-25</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-26</strong></td>
+<td>Tool authoring</td>
+<td>C-08</td>
+<td>R-A01, R-A05</td>
+<td><code>tool_authoring.*</code></td>
+<td>AS-25, AS-27</td>
+<td>draft validated and replayed before publication; no passing replay refuses publication; write-bound job cannot publish a destructive tool; tenant toolkit promotion needs platform review</td>
+<td><a href="services/AS-26-tool-authoring.html"><code>AS-26</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-27</strong></td>
+<td>Credentials and endpoints</td>
+<td>C-08</td>
+<td>R-A01, R-A05</td>
+<td><code>secrets.*</code>, <code>service_endpoint.*</code></td>
+<td>AS-25, AS-26, AS-28, AS-30</td>
+<td>secret write-only, never returned; only tenant admin registers a service endpoint; unset model endpoint is a typed refusal; probe refuses unsafe destinations</td>
+<td><a href="services/AS-27-credentials-and-endpoints.html"><code>AS-27</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-28</strong></td>
+<td>Procedures and asset authoring</td>
+<td>C-08</td>
+<td>R-A01, R-A05</td>
+<td><code>procedures.*</code>, <code>authoring.*</code></td>
+<td>AS-25, AS-29, AS-36</td>
+<td>procedure versioned with If-Match, published and retired; one published and one draft per key; authoring job cannot review or publish; blocking question refuses review</td>
+<td><a href="services/AS-28-procedures-and-authoring.html"><code>AS-28</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-29</strong></td>
+<td>Development execution</td>
+<td>C-09</td>
+<td>R-A01, R-A05</td>
+<td><code>dev.*</code></td>
+<td>AS-30, AS-13, AS-08</td>
+<td>lane → PR → CI → merge → deploy → verify; rollback</td>
+<td><a href="services/AS-29-development-execution.html"><code>AS-29</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-30</strong></td>
+<td>Operations</td>
+<td>C-09</td>
+<td>R-A01, R-A05</td>
+<td><code>ops.*</code></td>
+<td>AS-13, AS-23, AS-29</td>
+<td>triage writes nothing; destructive cluster write needs approval; resolve links one postmortem and a systemic finding opens one kata; reads broker-only and fail closed</td>
+<td><a href="services/AS-30-operations.html"><code>AS-30</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-31</strong></td>
+<td>Marketing campaign and lead intake</td>
+<td>C-10</td>
+<td>R-A01, R-A05</td>
+<td><code>campaign.*</code> (27), <code>lead.*</code> (7)</td>
+<td>AS-32, AS-33</td>
+<td>served families tested by <code>crates/actions/tests/campaign_lead.rs</code>; M4 delivery project row remains <code>proposed</code> (§7.2)</td>
+<td><a href="services/AS-31-marketing-campaign-and-lead-intake.html"><code>AS-31</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-32</strong></td>
+<td>Blog</td>
+<td>C-10</td>
+<td>R-A01, R-A05</td>
+<td><code>blog.*</code></td>
+<td>AS-31, AS-40</td>
+<td>start writes one brief idempotently; draft renders and refuses an unregistered citation; publish opens one branch, one commit and one PR, never a merge; retrieval verify refuses an unmerged PR</td>
+<td><a href="services/AS-32-blog.html"><code>AS-32</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-33</strong></td>
+<td>Sales lead-to-order</td>
+<td>C-11</td>
+<td>R-A01, R-A05</td>
+<td><code>sales.*</code> (2: <code>sales.advance</code>, <code>sales.approve</code>)</td>
+<td>AS-10, AS-31</td>
+<td>served family tested by <code>crates/actions/tests/sales_lead_order.rs</code>; C-11 <code>DEFERRED</code>; M3 delivery project row remains <code>proposed</code> (§7.2)</td>
+<td><a href="services/AS-33-sales-lead-to-order.html"><code>AS-33</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-34</strong></td>
+<td>Production</td>
+<td>C-12</td>
+<td>R-A01, R-A05</td>
+<td><code>produce.*</code></td>
+<td>AS-35, AS-36, AS-37, AS-38, AS-40</td>
+<td>blueprint run follows its plan; QC fail fails step and run; drifted or secret-bearing package refused; still enqueues PNG render, non-image background refused</td>
+<td><a href="services/AS-34-production.html"><code>AS-34</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-35</strong></td>
+<td>Media and studio</td>
+<td>C-12</td>
+<td>R-A01, R-A05</td>
+<td><code>media.*</code>, <code>studio.*</code></td>
+<td>AS-34, AS-37, AS-40</td>
+<td>captions map transcript segments to shot-local cues; inspect enqueues one browser job; video project opens at revision 1, tenant-isolated; stale or locked timeline patch refused</td>
+<td><a href="services/AS-35-media-and-studio.html"><code>AS-35</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-36</strong></td>
+<td>Documents</td>
+<td>C-12</td>
+<td>R-A01, R-A05</td>
+<td><code>documents.*</code></td>
+<td>AS-34, AS-40</td>
+<td>publish records the deciding approval; bodyless publish refused; generated draft cannot compose to a card; HTML round-trips, binary body refused</td>
+<td><a href="services/AS-36-documents.html"><code>AS-36</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-37</strong></td>
+<td>Decks, sheets, music and speech</td>
+<td>C-12</td>
+<td>R-A01, R-A05</td>
+<td><code>decks.*</code>, <code>sheets.*</code>, <code>music.*</code>, <code>speech.*</code></td>
+<td>AS-34, AS-35, AS-36</td>
+<td>animated deck renders per-slide clips, failed clip degrades to still; workbook export/import round-trips; music needs attestation; voices read closed schema</td>
+<td><a href="services/AS-37-decks-sheets-music-speech.html"><code>AS-37</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-38</strong></td>
+<td>Analysis</td>
+<td>C-13</td>
+<td>R-A01, R-A05</td>
+<td><code>analyse.*</code></td>
+<td>AS-34, AS-36, AS-40</td>
+<td>page-reading runs on stored evidence, writes no row; two stored analyses compare, incomparable refused; critique exports PDF; unknown stage action refused</td>
+<td><a href="services/AS-38-analysis.html"><code>AS-38</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-39</strong></td>
+<td>Web design and scrape</td>
+<td>C-14</td>
+<td>R-A01, R-A05</td>
+<td><code>webdesign.*</code>, <code>webscraper.*</code></td>
+<td>AS-36, AS-40</td>
+<td>redesign stores a new HTML document, unusable answer refused; scraper paths and closed fields; unset destination is a typed refusal</td>
+<td><a href="services/AS-39-web-design-and-scrape.html"><code>AS-39</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-40</strong></td>
+<td>Publication seam</td>
+<td>C-15</td>
+<td>R-A01, R-A05</td>
+<td><code>publish.start</code>, <code>publish.status</code></td>
+<td>AS-32, AS-36, AS-39</td>
+<td>versioned, gated publish; harness external (R-E02)</td>
+<td><a href="services/AS-40-publication-seam.html"><code>AS-40</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-41</strong></td>
+<td>Knowledge query</td>
+<td>C-16</td>
+<td>R-A01, R-A05</td>
+<td><code>knowledge.query</code>, <code>retrieval.query</code></td>
+<td>AS-34, AS-38, AS-28</td>
+<td>a hit carries <code>pack</code> and <code>layer</code>; conveyor owns the binding, strata the bytes</td>
+<td><a href="services/AS-41-knowledge-query.html"><code>AS-41</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-42</strong></td>
+<td>Memory</td>
+<td>C-16</td>
+<td>R-A01, R-A05</td>
+<td><code>memory.*</code></td>
+<td>AS-10, AS-22, AS-41</td>
+<td>superseded memory keeps history, recall honours exclusion; expired hidden from recall; digest rebuild dry-run until confirmed; supersede same-card only</td>
+<td><a href="services/AS-42-memory.html"><code>AS-42</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-43</strong></td>
+<td>MCP task surface</td>
+<td>C-17</td>
+<td>R-A01, R-A05</td>
+<td><code>projects.execute</code></td>
+<td>external agent platform, AS-44</td>
+<td>task-level contract; approvals as task input requests; no fourth surface</td>
+<td><a href="services/AS-43-mcp-task-surface.html"><code>AS-43</code></a></td>
+</tr>
+<tr>
+<td><strong>AS-44</strong></td>
+<td>Channels and agent capability</td>
+<td>C-17</td>
+<td>R-A01, R-A05</td>
+<td><code>channels.*</code>, <code>capability_agents.*</code></td>
+<td>AS-16, AS-18, AS-43</td>
+<td>channel binding refuses a missing secret; inbound reply is the mapped principal's decision; policy matrix never grants eval sign-off; capability agent within spec behind If-Match</td>
+<td><a href="services/AS-44-channels-and-agent-capability.html"><code>AS-44</code></a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="32-deferred-application-service-ids-0">3.2 Deferred application-service ids (0)</h3>
+<p>No application-service id is deferred. Every model row AS-01–AS-44 is delivered in §3.1; the four BDD passes that closed this section are recorded in §7.3.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Service</th>
+<th>Action family</th>
+<th>Delivering project</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-technology-layer--technology-service-catalogue">4. Technology layer — technology service catalogue</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Technology service</th>
+<th>Supports capabilities</th>
+<th>Provider resource</th>
+<th>Exposed action family / mediation</th>
+<th>Consumer application services</th>
+<th>SLA / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>TS-01</strong></td>
+<td>Application database</td>
+<td>C-01–C-17</td>
+<td>R-T01 PostgreSQL 19</td>
+<td>mediated — no public family; one schema</td>
+<td>all AS</td>
+<td>durable system of record; a down database refuses all writes — <code>crates/store/tests/</code></td>
+</tr>
+<tr>
+<td><strong>TS-02</strong></td>
+<td>Object storage</td>
+<td>C-02, C-12, C-15</td>
+<td>R-T02 MinIO</td>
+<td><code>storage.get</code>, <code>storage.put</code></td>
+<td>AS-06, AS-13, AS-34, AS-36, AS-40</td>
+<td>content hash and size cap; tenant-prefixed key — <code>crates/actions/tests/storage_actions.rs</code></td>
+</tr>
+<tr>
+<td><strong>TS-03</strong></td>
+<td>Event bus</td>
+<td>C-04, C-09</td>
+<td>R-T03 Redis</td>
+<td>mediated — a nudge, never the record</td>
+<td>AS-10, AS-11, AS-29</td>
+<td>at-least-once nudge; the row is the truth — <code>crates/actions/tests/bus_delivery.rs</code></td>
+</tr>
+<tr>
+<td><strong>TS-04</strong></td>
+<td>Text generation</td>
+<td>C-07, C-10–C-13</td>
+<td>R-T04 inference-router</td>
+<td><code>inference.chat</code></td>
+<td>AS-21, AS-31, AS-32, AS-34, AS-38, AS-39</td>
+<td>every call ledgered and budgeted; refuse on missing budget — <code>crates/actions/tests/inference_refusal.rs</code></td>
+</tr>
+<tr>
+<td><strong>TS-05</strong></td>
+<td>System-1 choice/score</td>
+<td>C-07, C-05</td>
+<td>R-T05 laya</td>
+<td><code>laya.classify</code>, <code>laya.judge</code></td>
+<td>AS-14, AS-21</td>
+<td>a System-1 result has no state transition — <code>crates/actions/tests/decision_ladder.rs</code></td>
+</tr>
+<tr>
+<td><strong>TS-06</strong></td>
+<td>Domain knowledge</td>
+<td>C-16, C-13</td>
+<td>R-T06 strata</td>
+<td><code>knowledge.query</code>, <code>retrieval.query</code></td>
+<td>AS-41, AS-42, AS-38</td>
+<td>strata owns bytes/embeddings; conveyor pins the pack ref — <code>crates/actions/tests/knowledge_binding.rs</code></td>
+</tr>
+<tr>
+<td><strong>TS-07</strong></td>
+<td>Identity</td>
+<td>C-06, C-17</td>
+<td>R-T07 Keycloak</td>
+<td>mediated — session and scopes</td>
+<td>AS-16, AS-43, AS-44</td>
+<td>tenant scope on every action; unauthenticated call refused — <code>crates/actions/tests/browser_auth.rs</code></td>
+</tr>
+<tr>
+<td><strong>TS-08</strong></td>
+<td>Workload / operations</td>
+<td>C-09</td>
+<td>R-T08 Kubernetes</td>
+<td><code>ops.*</code></td>
+<td>AS-29, AS-30</td>
+<td>namespaced authority; destructive effect gated — <code>crates/actions/tests/ops_write.rs</code></td>
+</tr>
+<tr>
+<td><strong>TS-09</strong></td>
+<td>Entitlement and metering</td>
+<td>C-01, C-07</td>
+<td>R-T09 licenses / billing_service</td>
+<td><code>billing.rollup</code>, <code>billing.summary</code>, <code>metrics.usage</code></td>
+<td>AS-20, AS-29</td>
+<td>reconciliation exact or opens an incident — <code>crates/actions/tests/metrics.rs</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-composition-rules">5. Composition rules</h2>
+<p>These are what make the catalogue a service architecture rather than a table of actions.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Rule</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A1</strong></td>
+<td>One service = one capability slice = one action family.</td>
+<td>A service's BDD names every row it exposes; a row appears in exactly one service.</td>
+</tr>
+<tr>
+<td><strong>A2</strong></td>
+<td>A service mutates only through the action registry.</td>
+<td>No handler, job or prompt writes a row directly; every transition is an <code>ActionSpec</code> (<code>docs/SPEC_V2.md</code> §10.4).</td>
+</tr>
+<tr>
+<td><strong>B1</strong></td>
+<td>A business service is realised by application services.</td>
+<td>A business service never names a technology node as its provider.</td>
+</tr>
+<tr>
+<td><strong>B2</strong></td>
+<td>A business service never bypasses the application layer.</td>
+<td>It cannot call a technology service directly; it invokes an action family.</td>
+</tr>
+<tr>
+<td><strong>T1</strong></td>
+<td>A technology service is reached only through an application service or the broker.</td>
+<td>No prompt holds a host, a bucket key or a raw credential.</td>
+</tr>
+<tr>
+<td><strong>D1</strong></td>
+<td>One record per fact; services join by pinned reference.</td>
+<td>A service never copies another service's row; it stores the id and the version.</td>
+</tr>
+<tr>
+<td><strong>D2</strong></td>
+<td>Every read and write is tenant-scoped.</td>
+<td>A cross-tenant read is a refusal, not an empty result.</td>
+</tr>
+<tr>
+<td><strong>D3</strong></td>
+<td>Fail closed on missing configuration.</td>
+<td>Refusal happens before the first backend or model call, naming the missing key.</td>
+</tr>
+<tr>
+<td><strong>D4</strong></td>
+<td>No second store, no second workflow engine.</td>
+<td>A service adds no table outside its capability slice and no engine beside the one run path.</td>
+</tr>
+<tr>
+<td><strong>D5</strong></td>
+<td>No completion without evidence.</td>
+<td>A service that can close work must record its proof and make it retrievable.</td>
+</tr>
+<tr>
+<td><strong>D6</strong></td>
+<td>The executor never approves its own work.</td>
+<td>Where one human is the only member, the D77 sole-holder exception is cited explicitly.</td>
+</tr>
+<tr>
+<td><strong>D7</strong></td>
+<td>Every model call is ledgered and budgeted.</td>
+<td>A model-calling service refuses when its budget is exhausted.</td>
+</tr>
+<tr>
+<td><strong>D8</strong></td>
+<td>An ABSENT family is not callable.</td>
+<td>The service is a design target; its BDD describes intended behaviour and its Verify is <code>to create</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The eight model invariants <code>INV-SVC-1</code>–<code>INV-SVC-8</code> in <code>capability-model.md</code> §6 are the test oracle for these rules; a service BDD cites the invariant each scenario proves.</p>
+<h2 id="6-service-contract">6. Service contract</h2>
+<p>Every service honours the same four-part contract. A service that cannot state all four is not ready to be a delivery unit.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it states</th>
+<th>Test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Input</strong></td>
+<td>the caller's seat, the tenant scope, the action name and the closed input schema</td>
+<td>a schema-invalid input is <code>422</code> before any handler runs</td>
+</tr>
+<tr>
+<td><strong>Output</strong></td>
+<td>the typed row(s) written or read, the event recorded, and the pinned references returned</td>
+<td>exactly one row per fact; the response carries ids, never copies</td>
+</tr>
+<tr>
+<td><strong>Refusal</strong></td>
+<td>the typed error for missing authority, missing configuration, stale binding or an invalid transition</td>
+<td>the refusal writes no row and emits no success event</td>
+</tr>
+<tr>
+<td><strong>Evidence</strong></td>
+<td>the row, event or proof the call leaves, retrievable by id</td>
+<td>the evidence is what the DoD row checks, not a log line</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Per-service refusal vocabulary.</strong> <code>403 forbidden</code> (authority), <code>409 &lt;reason&gt;</code> (state or precondition, e.g. <code>job_binding_stale</code>, <code>accountable_exists</code>, <code>no_authority_in_chain</code>), <code>422 &lt;reason&gt;</code> (schema or policy), <code>503</code>/config refusal (missing configuration). A service may add a reason only if its BDD names it and a test asserts it.</p>
+<h2 id="7-delivery-mapping">7. Delivery mapping</h2>
+<h3 id="71-which-project-delivers-which-service">7.1 Which project delivers which service</h3>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Delivering project(s)</th>
+<th>Prerequisite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AS-01 Portfolio and in-flight</td>
+<td>T1, T10</td>
+<td>T0 spine</td>
+</tr>
+<tr>
+<td>AS-02 Programme, tranche and cadence</td>
+<td>T1, T10</td>
+<td>T0 spine</td>
+</tr>
+<tr>
+<td>AS-03 WBS, baseline, register and dependency</td>
+<td>T1</td>
+<td>T0 spine; T1 programme rows</td>
+</tr>
+<tr>
+<td>AS-04 Benefits</td>
+<td>T1, T10</td>
+<td>T0 spine; T1 programme rows</td>
+</tr>
+<tr>
+<td>AS-05 Capability register</td>
+<td>T1, T16</td>
+<td>T1, T2</td>
+</tr>
+<tr>
+<td>AS-06 Architecture repository and ADM</td>
+<td>T9</td>
+<td>T1, T3</td>
+</tr>
+<tr>
+<td>AS-07 Models, elements and views</td>
+<td>T9</td>
+<td>T1, T2; TS-02 object storage</td>
+</tr>
+<tr>
+<td>AS-08 Project lifecycle and PM</td>
+<td>T3, T6</td>
+<td>T0, T1, T2</td>
+</tr>
+<tr>
+<td>AS-09 Delivery project record</td>
+<td>T6</td>
+<td>T0, T1</td>
+</tr>
+<tr>
+<td>AS-10 Board and card</td>
+<td>T0, T1</td>
+<td>the run/approval primitives</td>
+</tr>
+<tr>
+<td>AS-11 Run</td>
+<td>T0</td>
+<td>the run/approval primitives</td>
+</tr>
+<tr>
+<td>AS-12 Approval</td>
+<td>T0</td>
+<td>T0 spine</td>
+</tr>
+<tr>
+<td>AS-13 Proof and evidence</td>
+<td>T1</td>
+<td>T0, T1</td>
+</tr>
+<tr>
+<td>AS-14 Meeting</td>
+<td>T19, T19F</td>
+<td>T1, T2, T3</td>
+</tr>
+<tr>
+<td>AS-15 Architecture Board sitting</td>
+<td>T9, T19F</td>
+<td>T1, T3, T19</td>
+</tr>
+<tr>
+<td>AS-16 Position and authority</td>
+<td>T20</td>
+<td>T0, T1, T2</td>
+</tr>
+<tr>
+<td>AS-17 RACI</td>
+<td>T20</td>
+<td>AS-16 authority</td>
+</tr>
+<tr>
+<td>AS-18 Collaboration and messaging</td>
+<td>T20</td>
+<td>T0, T1; AS-16</td>
+</tr>
+<tr>
+<td>AS-19 Queues</td>
+<td>T20</td>
+<td>T0, T1; AS-16</td>
+</tr>
+<tr>
+<td>AS-20 Metrics and metering</td>
+<td>T11</td>
+<td>the run/approval ledger</td>
+</tr>
+<tr>
+<td>AS-21 Eval and benchmark</td>
+<td>S17–S20, T11</td>
+<td>T11 ledger</td>
+</tr>
+<tr>
+<td>AS-22 Coach</td>
+<td>T4</td>
+<td>T10; AS-20</td>
+</tr>
+<tr>
+<td>AS-23 Kata</td>
+<td>T5</td>
+<td>T11; AS-20</td>
+</tr>
+<tr>
+<td>AS-24 Lessons</td>
+<td>T8</td>
+<td>T1; AS-20</td>
+</tr>
+<tr>
+<td>AS-25 Tool estate and broker</td>
+<td>T13, T14, T15</td>
+<td>T2</td>
+</tr>
+<tr>
+<td>AS-26 Tool authoring</td>
+<td>T15</td>
+<td>T13, T14; AS-25</td>
+</tr>
+<tr>
+<td>AS-27 Credentials and endpoints</td>
+<td>T13, T15</td>
+<td>T2; AS-25</td>
+</tr>
+<tr>
+<td>AS-28 Procedures and asset authoring</td>
+<td>T16, T17</td>
+<td>T2; AS-25</td>
+</tr>
+<tr>
+<td>AS-29 Development execution</td>
+<td>T6, T13, T16</td>
+<td>T5, T13</td>
+</tr>
+<tr>
+<td>AS-30 Operations</td>
+<td>T7</td>
+<td>T13; TS-08</td>
+</tr>
+<tr>
+<td>AS-31 Marketing campaign and lead intake</td>
+<td>M1–M4 (definition M0)</td>
+<td>families served; service BDD tests exist; M4 delivery project row <code>proposed</code> — see §7.2</td>
+</tr>
+<tr>
+<td>AS-32 Blog</td>
+<td>BLOG-PROGRAMME</td>
+<td>T17; AS-40</td>
+</tr>
+<tr>
+<td>AS-33 Sales lead-to-order</td>
+<td>M3, M6</td>
+<td>family served (<code>sales.*</code> 2); C-11 <code>DEFERRED</code>; service BDD tests exist; M3 delivery project row <code>proposed</code> — see §7.2</td>
+</tr>
+<tr>
+<td>AS-34 Production</td>
+<td>M5A, M5T</td>
+<td>M1/M2; TS-04, TS-08</td>
+</tr>
+<tr>
+<td>AS-35 Media and studio</td>
+<td>M5V, ASSET</td>
+<td>T2; TS-02</td>
+</tr>
+<tr>
+<td>AS-36 Documents</td>
+<td>S09, T17</td>
+<td>T17; TS-02</td>
+</tr>
+<tr>
+<td>AS-37 Decks, sheets, music and speech</td>
+<td>M5T</td>
+<td>M5A; TS-02</td>
+</tr>
+<tr>
+<td>AS-38 Analysis</td>
+<td>M5B</td>
+<td>TS-04, TS-06</td>
+</tr>
+<tr>
+<td>AS-39 Web design and scrape</td>
+<td>M5C, W1</td>
+<td>TS-04, TS-08</td>
+</tr>
+<tr>
+<td>AS-40 Publication seam</td>
+<td>W1 (unit #2457)</td>
+<td>T17, M1/M2 definition increment; external harness R-E02</td>
+</tr>
+<tr>
+<td>AS-41 Knowledge query</td>
+<td>T8, T16</td>
+<td>T2, T13; strata R-T06</td>
+</tr>
+<tr>
+<td>AS-42 Memory</td>
+<td>T8, T16</td>
+<td>T8; TS-06</td>
+</tr>
+<tr>
+<td>AS-43 MCP task surface</td>
+<td>A1</td>
+<td>T0, T19; Keycloak R-T07</td>
+</tr>
+<tr>
+<td>AS-44 Channels and agent capability</td>
+<td>A1, T19</td>
+<td>T0, T19; TS-07</td>
+</tr>
+</tbody>
+</table>
+<h3 id="72-marketing-and-sales-services-families-served-acceptance-tests-exist-delivery-projects-still-proposed">7.2 Marketing and sales services: families served, acceptance tests exist, delivery projects still proposed</h3>
+<ul>
+<li><strong>AS-31 Marketing campaign and lead intake.</strong> <code>campaign.*</code> (27, including <code>campaign.create</code>, <code>campaign.get</code>, <code>campaign.list</code>) and <code>lead.*</code> (7) exist in <code>actions.json</code> (1413 actions, version 1). The target is a pull-based campaign service whose leads are typed rows. The service BDD in <code>services/AS-31-marketing-campaign-and-lead-intake.md</code> now names real tests in <code>crates/actions/tests/campaign_lead.rs</code> (module <code>campaign_lead</code> of the <code>integration</code> target); no Verify line is <code>to create</code>. The delivery project row M4 in <code>programme.json</code> remains <code>proposed</code> (deferred, adm_phase A, issue #2454), so the M4 delivery has not delivered or measured a service. The interim contract is a typed card: <code>cards.create</code> plus <code>custom_fields.set_value</code>, with no outbound message.</li>
+<li><strong>AS-33 Sales lead-to-order.</strong> <code>sales.*</code> (2: <code>sales.advance</code>, <code>sales.approve</code>) exists in <code>actions.json</code>. The target is a governed lead-to-order service that moves a qualified lead through a published sales procedure. C-11 is <code>DEFERRED</code>. The service BDD in <code>services/AS-33-sales-lead-to-order.md</code> now names real tests in <code>crates/actions/tests/sales_lead_order.rs</code> (module <code>sales_lead_order</code> of the <code>integration</code> target); no Verify line is <code>to create</code>. The delivery project row M3 in <code>programme.json</code> remains <code>proposed</code> (deferred, adm_phase A, issue #2453). The typed-card substitution (<code>cards.*</code> + <code>custom_fields.*</code> + a card type) is still to be decided (M3/M6).</li>
+<li>Both remain prerequisites for BS-10/BS-11 acceptance: the action families exist in the census and the service BDD tests exist, but the M3 and M4 delivery project rows remain <code>proposed</code> and have not delivered a measured service (<code>future-state.md</code> §3.4), so no delivery unit can claim a proven service until the M3/M4 measured triple is non-zero.</li>
+</ul>
+<h3 id="73-deferred-bdd-split-closed">7.3 Deferred BDD split (closed)</h3>
+<p>The 0 deferred ids in §3.2 are closed: all 44 application-service ids now carry a BDD in §3.1. The four passes that delivered the former 26 deferred ids, each one issue, are retained as the record:</p>
+<ol type="1">
+<li><strong>Organisation and delivery spine</strong> — AS-02, AS-03, AS-09, AS-11, AS-12, AS-13, AS-17, AS-18, AS-19.</li>
+<li><strong>Improvement and tooling</strong> — AS-21, AS-22, AS-23, AS-24, AS-26, AS-27, AS-28, AS-30, AS-42.</li>
+<li><strong>Content and web</strong> — AS-32, AS-34, AS-35, AS-36, AS-37, AS-38, AS-39 (BS-12–BS-14).</li>
+<li><strong>Agent integration remainder</strong> — AS-44.</li>
+</ol>
+<h2 id="8-what-this-catalogue-does-not-claim">8. What this catalogue does not claim</h2>
+<ul>
+<li><strong>Not a new store or model.</strong> It is a view over the capability model and <code>actions.json</code>; no table, endpoint or action is added (AP-11, AP-09).</li>
+<li><strong>Not delivery status.</strong> Built state is <code>coverage.json</code>; a project key is a mapping.</li>
+<li><strong>Not a full BDD corpus.</strong> Forty-four services carry a BDD here; the other 0 application-service ids remain deferred (§3.2, §7.3).</li>
+<li><strong>Not the product runtimes, the website harness or the agent platform.</strong> The conveyor authors and publishes; it owns none of them (<code>docs/SPEC_V2.md</code> §0.4, §0.6, D81, D82).</li>
+</ul>
+<h2 id="9-canonical-owner-map-a2-2026-12-26">9. Canonical owner map (A2, 2026-12-26)</h2>
+<p>The delivering sets in §7.1 name supporting and historical projects; the single canonical owner project of every application service, business service, component, technology node, data object, data context, interface and technology standard is recorded in <code>a2-trace-matrix.json</code> <code>owners</code> (138 entries; checked by <code>scripts/check-architecture-trace.py</code>). Where §7.1 names more than one delivering project, the first column below is the one canonical owner; the rest are supporting.</p>
+<table>
+<thead>
+<tr>
+<th>Application service</th>
+<th>Canonical owner project</th>
+<th>Supporting projects</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AS-01</td>
+<td>T1</td>
+<td>T10</td>
+</tr>
+<tr>
+<td>AS-02</td>
+<td>T10</td>
+<td>T1</td>
+</tr>
+<tr>
+<td>AS-03</td>
+<td>T1</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-04</td>
+<td>T10</td>
+<td>T1</td>
+</tr>
+<tr>
+<td>AS-05</td>
+<td>T1</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-06</td>
+<td>T9</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-07</td>
+<td>T9</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-08</td>
+<td>T3</td>
+<td>T6</td>
+</tr>
+<tr>
+<td>AS-09</td>
+<td>T6</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-10</td>
+<td>T0</td>
+<td>T1</td>
+</tr>
+<tr>
+<td>AS-11</td>
+<td>T0</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-12</td>
+<td>T0</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-13</td>
+<td>T1</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-14</td>
+<td>T19</td>
+<td>T19F</td>
+</tr>
+<tr>
+<td>AS-15</td>
+<td>T9</td>
+<td>T19F</td>
+</tr>
+<tr>
+<td>AS-16</td>
+<td>T20</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-17</td>
+<td>T20</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-18</td>
+<td>T20</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-19</td>
+<td>T20</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-20</td>
+<td>T11</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-21</td>
+<td>S17</td>
+<td>S19, S20, T11</td>
+</tr>
+<tr>
+<td>AS-22</td>
+<td>T4</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-23</td>
+<td>T5</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-24</td>
+<td>T8</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-25</td>
+<td>T13</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-26</td>
+<td>T15</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-27</td>
+<td>T13</td>
+<td>T15</td>
+</tr>
+<tr>
+<td>AS-28</td>
+<td>T17</td>
+<td>T16</td>
+</tr>
+<tr>
+<td>AS-29</td>
+<td>T6</td>
+<td>T13, T16</td>
+</tr>
+<tr>
+<td>AS-30</td>
+<td>T7</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-31</td>
+<td>M4</td>
+<td>M1, M0</td>
+</tr>
+<tr>
+<td>AS-32</td>
+<td>BLOG-PROGRAMME</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-33</td>
+<td>M3</td>
+<td>M6</td>
+</tr>
+<tr>
+<td>AS-34</td>
+<td>M5A</td>
+<td>M5T</td>
+</tr>
+<tr>
+<td>AS-35</td>
+<td>M5V</td>
+<td>ASSET</td>
+</tr>
+<tr>
+<td>AS-36</td>
+<td>S09</td>
+<td>T17</td>
+</tr>
+<tr>
+<td>AS-37</td>
+<td>M5T</td>
+<td>M5A</td>
+</tr>
+<tr>
+<td>AS-38</td>
+<td>M5B</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-39</td>
+<td>M5C</td>
+<td>W1</td>
+</tr>
+<tr>
+<td>AS-40</td>
+<td>W1</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-41</td>
+<td>T8</td>
+<td>T16</td>
+</tr>
+<tr>
+<td>AS-42</td>
+<td>T8</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-43</td>
+<td>A1</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AS-44</td>
+<td>A1</td>
+<td>S06d, T19</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Business service</th>
+<th>Canonical owner project</th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BS-01</td>
+<td>T10</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>BS-02</td>
+<td>T9</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>BS-03</td>
+<td>T3</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>BS-04</td>
+<td>T0</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>BS-05</td>
+<td>T19</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>BS-06</td>
+<td>T20</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>BS-07</td>
+<td>T5</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>BS-08</td>
+<td>T13</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>BS-09</td>
+<td>T6</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>BS-10</td>
+<td>M4</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>BS-11</td>
+<td>M3</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>BS-12</td>
+<td>M5A</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>BS-13</td>
+<td>M5B</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>BS-14</td>
+<td>M5C</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>BS-15</td>
+<td>W1</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>BS-16</td>
+<td>T8</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>BS-17</td>
+<td>A1</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Kind</th>
+<th>Canonical owner project</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R-A01</td>
+<td>application-component</td>
+<td>T0</td>
+</tr>
+<tr>
+<td>R-A02</td>
+<td>application-component</td>
+<td>T18</td>
+</tr>
+<tr>
+<td>R-A03</td>
+<td>application-component</td>
+<td>GEMBA-WALK</td>
+</tr>
+<tr>
+<td>R-A04</td>
+<td>application-component</td>
+<td>M5V</td>
+</tr>
+<tr>
+<td>R-A05</td>
+<td>application-component</td>
+<td>T0</td>
+</tr>
+<tr>
+<td>R-A06</td>
+<td>application-component</td>
+<td>T0</td>
+</tr>
+<tr>
+<td>R-T01</td>
+<td>technology-node-service</td>
+<td>PLATFORM</td>
+</tr>
+<tr>
+<td>R-T02</td>
+<td>technology-node-service</td>
+<td>T0</td>
+</tr>
+<tr>
+<td>R-T03</td>
+<td>technology-node-service</td>
+<td>PLATFORM</td>
+</tr>
+<tr>
+<td>R-T04</td>
+<td>technology-node-service</td>
+<td>T13</td>
+</tr>
+<tr>
+<td>R-T05</td>
+<td>technology-node-service</td>
+<td>T2</td>
+</tr>
+<tr>
+<td>R-T06</td>
+<td>technology-node-service</td>
+<td>T8</td>
+</tr>
+<tr>
+<td>R-T07</td>
+<td>technology-node-service</td>
+<td>PLATFORM</td>
+</tr>
+<tr>
+<td>R-T08</td>
+<td>technology-node-service</td>
+<td>PLATFORM</td>
+</tr>
+<tr>
+<td>R-T09</td>
+<td>technology-node-service</td>
+<td>T11</td>
+</tr>
+<tr>
+<td>R-D01</td>
+<td>data-object</td>
+<td>T0</td>
+</tr>
+<tr>
+<td>R-D02</td>
+<td>data-object</td>
+<td>T0</td>
+</tr>
+<tr>
+<td>R-D03</td>
+<td>data-object</td>
+<td>T0</td>
+</tr>
+<tr>
+<td>R-D04</td>
+<td>data-object</td>
+<td>T1</td>
+</tr>
+<tr>
+<td>R-D05</td>
+<td>data-object</td>
+<td>T10</td>
+</tr>
+<tr>
+<td>R-D06</td>
+<td>data-object</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>R-D07</td>
+<td>data-object</td>
+<td>T20</td>
+</tr>
+<tr>
+<td>R-D08</td>
+<td>data-object</td>
+<td>T2</td>
+</tr>
+<tr>
+<td>R-D09</td>
+<td>data-object</td>
+<td>T1</td>
+</tr>
+<tr>
+<td>R-D10</td>
+<td>data-object</td>
+<td>S09</td>
+</tr>
+<tr>
+<td>R-D11</td>
+<td>data-object</td>
+<td>T13</td>
+</tr>
+<tr>
+<td>R-D12</td>
+<td>data-object</td>
+<td>T8</td>
+</tr>
+<tr>
+<td>R-E01</td>
+<td>external-system</td>
+<td>A1</td>
+</tr>
+<tr>
+<td>R-E02</td>
+<td>external-system</td>
+<td>W1</td>
+</tr>
+<tr>
+<td>R-E03</td>
+<td>external-system</td>
+<td>T13</td>
+</tr>
+<tr>
+<td>R-E04</td>
+<td>external-system</td>
+<td>none (reference only)</td>
+</tr>
+<tr>
+<td>R-E05</td>
+<td>external-system</td>
+<td>M0</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>Kind</th>
+<th>Canonical owner project</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>context:architecture</td>
+<td>data-context</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>context:benchmark</td>
+<td>data-context</td>
+<td>S17</td>
+</tr>
+<tr>
+<td>context:benefits</td>
+<td>data-context</td>
+<td>T10</td>
+</tr>
+<tr>
+<td>context:delivery</td>
+<td>data-context</td>
+<td>T1</td>
+</tr>
+<tr>
+<td>context:eval</td>
+<td>data-context</td>
+<td>S19</td>
+</tr>
+<tr>
+<td>context:inference</td>
+<td>data-context</td>
+<td>T13</td>
+</tr>
+<tr>
+<td>context:kata</td>
+<td>data-context</td>
+<td>T5</td>
+</tr>
+<tr>
+<td>context:knowledge</td>
+<td>data-context</td>
+<td>T8</td>
+</tr>
+<tr>
+<td>context:licensing</td>
+<td>data-context</td>
+<td>T11</td>
+</tr>
+<tr>
+<td>context:operations</td>
+<td>data-context</td>
+<td>T7</td>
+</tr>
+<tr>
+<td>context:organisation</td>
+<td>data-context</td>
+<td>T0</td>
+</tr>
+<tr>
+<td>context:spine</td>
+<td>data-context</td>
+<td>T0</td>
+</tr>
+<tr>
+<td>context:work</td>
+<td>data-context</td>
+<td>T0</td>
+</tr>
+<tr>
+<td>TECH-STD-01</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-02</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-03</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-04</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-05</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-06</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-07</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-08</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-09</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-10</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-11</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-12</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-13</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-14</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-15</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-16</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-17</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-18</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-19</td>
+<td>technology-standard</td>
+<td>T9</td>
+</tr>
+<tr>
+<td>TECH-STD-20</td>
+<td>technology-standard</td>
+<td>PLATFORM</td>
+</tr>
+<tr>
+<td>IF-web-ui</td>
+<td>interface</td>
+<td>T18</td>
+</tr>
+<tr>
+<td>IF-walk</td>
+<td>interface</td>
+<td>GEMBA-WALK</td>
+</tr>
+<tr>
+<td>IF-mcp</td>
+<td>interface</td>
+<td>A1</td>
+</tr>
+<tr>
+<td>IF-publish</td>
+<td>interface</td>
+<td>W1</td>
+</tr>
+<tr>
+<td>IF-inference</td>
+<td>interface</td>
+<td>T13</td>
+</tr>
+<tr>
+<td>IF-laya</td>
+<td>interface</td>
+<td>T2</td>
+</tr>
+<tr>
+<td>IF-strata</td>
+<td>interface</td>
+<td>T8</td>
+</tr>
+<tr>
+<td>IF-identity</td>
+<td>interface</td>
+<td>PLATFORM</td>
+</tr>
+<tr>
+<td>IF-licensing</td>
+<td>interface</td>
+<td>T11</td>
+</tr>
+<tr>
+<td>IF-storage</td>
+<td>interface</td>
+<td>T0</td>
+</tr>
+<tr>
+<td>IF-event-bus</td>
+<td>interface</td>
+<td>T0</td>
+</tr>
+<tr>
+<td>IF-k8s-ops</td>
+<td>interface</td>
+<td>PLATFORM</td>
+</tr>
+</tbody>
+</table>
+<h2 id="surfaces">Surfaces</h2>
+<p>The catalogue is consumed through the three interaction surfaces only (SPEC_V2 §0.3, D83): the Leptos web UI (<code>apps/web</code>), the Bevy Gemba Walk (<code>apps/walk</code>) and MCP (<code>/mcp</code>). A service is reached through a surface; no service is a fourth surface.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/service-catalogue.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

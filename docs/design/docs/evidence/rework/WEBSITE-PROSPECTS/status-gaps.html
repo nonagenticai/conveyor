@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>WEBSITE-PROSPECTS status and open gaps (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/WEBSITE-PROSPECTS/status-gaps.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="website-prospects-status-and-open-gaps-2026-12-16">WEBSITE-PROSPECTS status and open gaps (2026-12-16)</h1>
+<p>Project <code>WEBSITE-PROSPECTS</code> <code>01a260ea-fd7a-7009-ae83-c715ac36d787</code> · issue #2910.</p>
+<h2 id="p1--executable-capability-acceptance-delivered-locally-by-this-lane">P1 — executable capability acceptance: DELIVERED locally by this lane</h2>
+<ul>
+<li>Manifest: <code>acceptance/programme/WEBSITE-PROSPECTS.toml</code> (gate bound to <code>WEBSITE-PROSPECTS-capability-gate</code>).</li>
+<li>Check: <code>python3 -I scripts/check-website-prospects-gate.py --self-test</code>; binds the three gate clauses to five sha256-pinned non-ignored CRM capability tests in <code>crates/actions/tests/crm_write_path.rs</code> (pin in <code>test-pins.json</code>), six CRM action declarations, the <code>crm_lead</code> process type, the snapshot row/board cards, the epic output and ADR 0039.</li>
+<li>Receipt: <code>docs/evidence/rework/WEBSITE-PROSPECTS.json</code> — <code>python3 scripts/verify-project.py --project WEBSITE-PROSPECTS</code> reports green (exit 0) against the fresh snapshot.</li>
+</ul>
+<h2 id="p2--output-and-closure-provenance-open-not-closed-by-this-lane">P2 — output and closure provenance: OPEN (not closed by this lane)</h2>
+<ul>
+<li>Measured: 1 published output; <code>provenance.gate</code> recorded on 1/1; <code>provenance.commit</code> recorded on 0/1; 0 pages render <code>Gate unrecorded</code>, 0 placeholder, 0 thin.</li>
+<li>Evidence: <code>docs/evidence/rework/WEBSITE-PROSPECTS/output-provenance.json</code> and <code>p2-provenance-gap.json</code>.</li>
+<li>Owner: Lane A <strong>#2918</strong> (<code>issue/2918-output-provenance</code>, PR #2923) records commit provenance and makes <code>check-outputs.cjs</code> require gate and commit. This lane does not touch its files and does not claim P2 passed.</li>
+</ul>
+<h2 id="p3--live-status-matches-measured-truth-held-open-gaps-recorded-on-the-live-row">P3 — live status matches measured truth: HELD OPEN, gaps recorded on the live row</h2>
+<ul>
+<li>Governed action: <code>projects.update</code> via <code>scripts/programme-record.py</code> (<code>--if-match 4</code>) merged <code>meta.acceptance_audit_*</code> onto the live row; status stays <code>active</code> (version 5).</li>
+<li>Live <code>projects.get</code> readback: <code>docs/evidence/rework/WEBSITE-PROSPECTS/2026-12-16-projects-get.json</code> — status <code>active</code> (not closed), acceptance gaps recorded in <code>meta</code>.</li>
+<li>P3 closes only when P1 and P2 both pass; the row is held open with the remaining P2 shared-code gap recorded (see <code>2026-12-16-status-hold.md</code>).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/WEBSITE-PROSPECTS/status-gaps.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

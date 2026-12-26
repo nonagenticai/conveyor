@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-28 — Procedures and asset authoring · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-28-procedures-and-authoring.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-28--procedures-and-asset-authoring">AS-28 — Procedures and asset authoring</h1>
+<p>Layer: application · Capability: <strong>C-08</strong> Tool governance · Business service: <strong>BS-08</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5, §6.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>procedures.create</code>, <code>procedures.update</code>, <code>procedures.get</code>, <code>procedures.list</code>, <code>procedures.publish</code>, <code>procedures.retire</code></td>
+<td>the procedure/SOP lifecycle and versioned publication</td>
+</tr>
+<tr>
+<td><code>procedures.validate</code>, <code>procedures.review_source</code>, <code>procedures.convert_source</code>, <code>procedures.ingest_sop</code>, <code>procedures.ingest_batch</code>, <code>procedures.ingest_process</code>, <code>procedures.ingest_rdf</code></td>
+<td>source ingestion, conversion and validation of a procedure draft</td>
+</tr>
+<tr>
+<td><code>authoring.intake</code>, <code>authoring.intakes</code>, <code>authoring.draft</code>, <code>authoring.draft_catalogue</code>, <code>authoring.review</code>, <code>authoring.publish</code>, <code>authoring.retire</code>, <code>authoring.assets</code>, <code>authoring.asset_get</code></td>
+<td>the tenant-asset authoring lifecycle: intake → draft → review → publish</td>
+</tr>
+<tr>
+<td><code>authoring.ask</code>, <code>authoring.questions</code>, <code>authoring.answer</code>, <code>authoring.waive</code>, <code>authoring.classify</code>, <code>authoring.proposal_accept</code></td>
+<td>authoring questions, classification and proposal intake</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>procedure or asset author</strong>, I want <strong>versioned procedures with a judged inspection and tenant assets that pass a human review gate and answer their blocking questions</strong>, so that <strong>no draft goes live without a judge, a human decision and no self-approval by the authoring job</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Procedures and asset authoring
+  # source: capability-model.md §5.2 (AS-28); action families procedures.*, authoring.*
+
+  @verify=svc-28.1
+  Scenario: a procedure is created, updated with If-Match, published and retired over HTTP
+    Given an authorised caller and a judgeable procedure draft
+    When procedures.create, procedures.update with a matching If-Match, procedures.publish and procedures.retire are invoked
+    Then each transition writes its row and appends one event
+    And an update without a matching If-Match is refused with 412
+
+  @verify=svc-28.2
+  Scenario: one published procedure per key and only one draft per key
+    Given a published procedure key with version 1
+    When a version 2 draft is created and published
+    Then a second draft of the same key is refused with 409 procedure.draft_exists
+    And publishing version 2 retires version 1
+
+  @verify=svc-28.3
+  Scenario: the authoring job cannot review or publish its own asset
+    Given an authoring asset in draft
+    When a machine-only approval is offered to authoring.review and authoring.publish is invoked
+    Then authoring.review refuses the non-human decision
+    And authoring.publish is refused with 409 asset_not_reviewed and the asset stays draft
+
+  @verify=svc-28.4
+  Scenario: an open blocking question refuses asset review
+    Given an authoring asset with an open blocking question
+    When authoring.review is invoked with an approved review approval
+    Then the call is refused with 409 authoring_question_open naming the question
+    And the asset stays draft and the approval is not consumed</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-28.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration procedures</code></td>
+</tr>
+<tr>
+<td><code>svc-28.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration procedures</code></td>
+</tr>
+<tr>
+<td><code>svc-28.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration asset_review</code></td>
+</tr>
+<tr>
+<td><code>svc-28.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration authoring_assistant</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>procedure and authoring-asset rows are owned here; an asset publish hands its owning kind to that kind's own action without widening authority</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (judged, versioned procedures; human-reviewed assets) is fixed; the ingestion source adapters settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-08; AS-41's knowledge binding, AS-25's tool publishing and the programme outputs consume published procedures and assets</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>procedures.*</code> and <code>authoring.*</code> families are in <code>actions.json</code>; <code>procedures.rs</code>, <code>asset_review.rs</code> and <code>authoring_assistant.rs</code> exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>two adjacent families of the same capability, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-28.1</code></td>
+<td>draft → published with one event each; 412 without/stale If-Match</td>
+<td><code>cargo test -p conveyor-actions --test integration procedures</code></td>
+</tr>
+<tr>
+<td><code>svc-28.2</code></td>
+<td>409 <code>procedure.draft_exists</code>; v2 published and v1 retired</td>
+<td><code>cargo test -p conveyor-actions --test integration procedures</code></td>
+</tr>
+<tr>
+<td><code>svc-28.3</code></td>
+<td>non-human decision refused; 409 <code>asset_not_reviewed</code>; asset stays draft</td>
+<td><code>cargo test -p conveyor-actions --test integration asset_review</code></td>
+</tr>
+<tr>
+<td><code>svc-28.4</code></td>
+<td>409 <code>authoring_question_open</code> naming the question; approval unconsumed</td>
+<td><code>cargo test -p conveyor-actions --test integration authoring_assistant</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-2</strong> (typed actions only), <strong>INV-SVC-6</strong> (no completion without evidence — a judged inspection and a recorded human review) and <strong>INV-SVC-7</strong> (the authoring job never approves its own asset).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-28-procedures-and-authoring.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

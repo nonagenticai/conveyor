@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The coverage. read family — census, read and diff (WP-M6M2) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/coverage-family.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-coverage-read-family--census-read-and-diff-wp-m6m2">The <code>coverage.*</code> read family — census, read and diff (WP-M6M2)</h1>
+<p>Status: <strong>locally built source, preflight pending, live-pending</strong>. No live call, deployment, census or diff is claimed; every live clause stays live-pending. No new table and no migration are added; no owner or approval row is written here.</p>
+<h2 id="bdd-delivery-item">BDD delivery item</h2>
+<p><strong>User story.</strong> As an architecture or programme reviewer, I want the served action/table catalogue, a project's declared and recorded coverage state, and a tranche's declared-vs-recorded difference served as read-only actions, so that a baseline or tranche review cites measured data rather than a hand-copied figure.</p>
+<p><strong>Definition of Ready (INVEST).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>New modules only: <code>crates/actions/src/coverage.rs</code>, <code>crates/store/src/coverage.rs</code>, <code>crates/actions/tests/coverage_family.rs</code>, <code>scripts/ci/tests/merqi_coverage_family.sh</code> and this note; no peer-owned path and no migration are edited.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>The outcome is fixed (read-only census, project read and tranche diff over existing rows plus committed snapshots, never inventing a figure); transport and internal shapes are settled at delivery.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>Grounds the <code>to create</code> procedure steps in <code>docs/plans/procedures/architecture-and-pm-procedures.md</code> (PR-ARCH-03 step 2, PR-ARCH-05 steps 3–4) in a served read family instead of a design target.</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>Baseline reads named: tenant <code>project</code> / <code>programme</code> / <code>programme_tranche</code> / <code>programme_tranche_review</code> / <code>architecture_artifact</code> rows, the compiled action registry (<code>crate::registry()</code>), and committed snapshots <code>docs/plans/merqi/M5T/programme-coverage-snapshot-2026-12-22.json</code>, <code>docs/plans/merqi/M5T/coverage-register.json</code> and <code>docs/design/architecture/data-entities.json</code> embedded at compile time like <code>data.catalog_get</code>.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One read-only action module, one store read module, one test file, one offline harness and this note.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>Every scenario carries a unique <code>@verify=COVR.&lt;n&gt;</code> tag; <code>scripts/ci/tests/merqi_coverage_family.sh</code> verifies COVR.1–3 offline with fail-closed negative fixtures; <code>crates/actions/tests/coverage_family.rs</code> carries the runtime tests (preflight pending).</td>
+</tr>
+</tbody>
+</table>
+<pre class="gherkin"><code>Feature: coverage reads are served, read-only and honest about what is unmeasured
+
+  @verify=COVR.1
+  Scenario: the coverage census reports the served catalogue and tenant rows
+    Given a tenant with projects and a tranche
+    When coverage.census is called
+    Then the served actions are counted from the compiled registry at read time
+    And the table catalogue and M5T coverage register are reported from compile-time embedded snapshots with SHA-256 hashes
+    And the tenant project and tranche counts are read from the tenant rows
+    And a tenant with no rows reports empty explicitly and a foreign programme is refused 404
+
+  @verify=COVR.2
+  Scenario: a project&#39;s declared state is read beside the embedded coverage record
+    Given a tenant project whose key matches an embedded coverage-record entry
+    When coverage.read is called with its project id
+    Then the declared project row, the recorded entry, architecture counts and latest tranche review are returned
+    And a project absent from the record, or lacking a measured status or evidence, lists those sources as unmeasured
+    And an unknown or foreign project is refused 404 and undeclared input fields are refused 422
+
+  @verify=COVR.3
+  Scenario: a tranche diff compares declared and recorded state without inventing a figure
+    Given a programme tranche with declared projects and an embedded coverage record
+    When coverage.diff is called for the programme or one tranche
+    Then projects are classified match, differs, unrecorded or recorded-only from observed rows
+    And counts equal the observed classifications and criteria evaluation is explicitly unmeasured
+    And a programme with no tranches returns an explicit empty result with its unmeasured dimension</code></pre>
+<h2 id="local-design">Local design</h2>
+<ul>
+<li><strong>Scope and honesty.</strong> The family is read-only (<code>effect = "read"</code>, idempotent, <code>tenancy = "tenant"</code>, scope <code>portfolio:read</code>). It reads tenant rows through <code>crates/store/src/coverage.rs</code> and the compiled action registry plus three <strong>compile-time</strong> embedded snapshots (<code>include_str!</code>, never a runtime filesystem read). <code>coverage.diff</code> compares declared tenant state with the embedded record and reports only observed classifications; a project missing from the record is <code>unrecorded</code>, a record project missing from the tenant is <code>missing_in_tenant</code>, and entry/exit criteria are declared data plus an explicit <code>unmeasured</code> evaluation because no criterion evaluator exists on the served record. No figure is invented, and empty scopes carry explicit <code>empty</code>/<code>unmeasured</code> fields.</li>
+<li><strong><code>coverage.census</code>.</strong> Input <code>{programme_id?}</code> (closed). Output: served-action census (total, families), canonical table-catalogue census, M5T coverage-register summary (schema, row count, by kind/owner kind), tenant census (project status counts, tranche state counts, measured-status declaration counts) and the three embedded snapshot hashes. An unknown or foreign programme is 404.</li>
+<li><strong><code>coverage.read</code>.</strong> Input <code>{project_id}</code> (closed). Reads one non-hidden project row with its tranche/programme placement, the embedded coverage-record entry for its key (found flag, recorded statuses, plan, gap, proof, evidence, measured counts), architecture-artefact status counts for the project and the latest recorded review of its tranche. Every absent source is listed in <code>unmeasured</code>.</li>
+<li><strong><code>coverage.diff</code>.</strong> Input <code>{programme_id, tranche_id?}</code> (closed). Reads the programme and its tranche rows, compares each tranche's tenant projects against the embedded coverage-record entries with the same <code>tranche</code> number, classifies each declared project (<code>match</code>, <code>differs</code>, <code>unrecorded</code>), lists record entries absent from the tenant (<code>recorded_only</code>), and reports observed counts whose sum equals the declared/recorded counts. Projects with no tranche placement are listed separately. Criteria evaluation is explicitly <code>unmeasured</code>.</li>
+<li><strong>Store <code>crates/store/src/coverage.rs</code>.</strong> Tenant-bound reads over <code>project</code>, <code>programme</code>, <code>programme_tranche</code>, <code>architecture_artifact</code> and <code>programme_tranche_review</code>, excluding hidden test-residue projects; no write and no table.</li>
+<li><strong>Tests and harness.</strong> <code>crates/actions/tests/coverage_family.rs</code> binds COVR.1–COVR.3 (source-complete; runtime/preflight pending). <code>scripts/ci/tests/merqi_coverage_family.sh</code> checks the source, store, tests, closed schemas, registration/wiring expectations and honest docs offline, with negative fixtures that must be refused for the intended reason.</li>
+</ul>
+<h2 id="integration-main-thread-wiring-landed-measured-at-head-1412-actions--221-families-preflight-pending">Integration (main-thread wiring landed; measured at HEAD 1412 actions / 221 families, preflight pending)</h2>
+<ul>
+<li><code>pub mod coverage;</code> in <code>crates/actions/src/lib.rs</code> and <code>crates/store/src/lib.rs</code>.</li>
+<li><code>#[path = "coverage_family.rs"] mod coverage_family;</code> (and <code>m6_m2_reads.rs</code>) in <code>crates/actions/tests/all.rs</code>.</li>
+<li>Action registry dump <code>docs/design/data/actions.json</code> carries the six new actions (<code>coverage.census</code>, <code>coverage.read</code>, <code>coverage.diff</code>, <code>governance.agent_raci</code>, <code>governance.capability_matrix</code>, <code>governance.policy_history</code>) and the three M2 actions (<code>runs.pause</code>, <code>runs.resume</code>, <code>runs.regenerate</code>).</li>
+<li>No migration: migration 0262 is not created; derived reads over existing rows and compile-time embedded snapshots need no schema change.</li>
+</ul>
+<h2 id="procedure-lines-now-name-the-served-coverage-actions-measured-at-head">Procedure lines now name the served <code>coverage.*</code> actions (measured at HEAD)</h2>
+<p><code>docs/plans/procedures/architecture-and-pm-procedures.md</code> is peer-owned and already names the served <code>coverage.*</code> family; no <code>to create</code> placeholder remains on these lines:</p>
+<ul>
+<li>PR-ARCH-03 step 2 (line 257): <code>coverage.census</code> and <code>coverage.read</code> collect the coverage census, action census and project rows beside <code>projects.get</code>, <code>architecture.repository_search</code>.</li>
+<li>PR-ARCH-05 step 3 (line 398): <code>coverage.read</code> reads each project's measured status beside <code>projects.get</code>, <code>proofs.list</code>.</li>
+<li>PR-ARCH-05 step 4 (line 400): <code>coverage.diff</code> computes the entry/exit state and the declared/computed tranche difference.</li>
+<li>§5 "The run path and the action families are targets" (lines 1358–1361): states that the coverage census/read/diff in PR-ARCH-03 and PR-ARCH-05 are served by <code>coverage.census</code>, <code>coverage.read</code> and <code>coverage.diff</code>, and that every action name in the document resolves in <code>docs/design/data/actions.json</code> (1412 actions).</li>
+</ul>
+<p>The three actions are built locally (<code>crates/actions/src/coverage.rs</code>, <code>crates/store/src/coverage.rs</code>), registered in <code>docs/design/data/actions.json</code> and checked by <code>scripts/ci/tests/merqi_coverage_family.sh</code>; preflight pending and live-pending remain: registration in the deployed action manifest and a live call are still live-pending.</p>
+<h2 id="definition-of-done">Definition of Done</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>COVR.1</td>
+<td>Offline harness accepted the action/store/test/closed-schema/registration expectations and tampered fixtures refused. Rust runtime/preflight pending.</td>
+<td><code>bash scripts/ci/tests/merqi_coverage_family.sh COVR.1</code></td>
+</tr>
+<tr>
+<td>COVR.2</td>
+<td>Offline harness accepted the declared/recorded read, explicit unmeasured list and tenant refusal expectations; tampered fixtures refused. Rust runtime/preflight pending.</td>
+<td><code>bash scripts/ci/tests/merqi_coverage_family.sh COVR.2</code></td>
+</tr>
+<tr>
+<td>COVR.3</td>
+<td>Offline harness accepted the diff honesty rules (observed counts, criteria unmeasured, no invented figure), docs and live-pending clauses; tampered fixtures refused. Rust runtime/preflight pending.</td>
+<td><code>bash scripts/ci/tests/merqi_coverage_family.sh COVR.3</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="live-clauses-live-pending">Live clauses (live-pending)</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A deployed tenant calls <code>coverage.census</code> and reads the served catalogue and its own project/tranche census</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A deployed tenant calls <code>coverage.read</code> for a project and reads declared state beside the recorded state and evidence</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A deployed tenant calls <code>coverage.diff</code> for a tranche and sees the observed declared-vs-recorded difference</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The <code>coverage.*</code> actions are registered in the deployed action manifest and the served procedure lines resolve in the deployed tenant</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/procedures/architecture-and-pm-procedures.md</code> (PR-ARCH-03, PR-ARCH-05)</li>
+<li><code>scripts/ci/tests/coverage_register.sh</code></li>
+<li><code>docs/plans/merqi/M5T/coverage-register.json</code></li>
+<li><code>docs/plans/merqi/M5T/programme-coverage-snapshot-2026-12-22.json</code> (committed snapshot of the gitignored build product <code>docs/design/data/coverage.json</code>)</li>
+<li><code>docs/design/data/actions.json</code></li>
+<li><code>docs/design/architecture/data-entities.json</code></li>
+<li><code>crates/actions/src/data_metadata.rs</code> (<code>data.catalog_get</code> embedded-catalogue pattern)</li>
+<li><code>crates/store/src/coverage.rs</code>, <code>crates/actions/src/coverage.rs</code></li>
+<li><code>crates/actions/tests/coverage_family.rs</code></li>
+<li><code>scripts/ci/tests/merqi_coverage_family.sh</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/coverage-family.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>D100 prepared live act (conveyor#3183) — LIVE-PENDING · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/d100-register/prepared-live-act.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="d100-prepared-live-act-conveyor3183--live-pending">D100 prepared live act (conveyor#3183) — LIVE-PENDING</h1>
+<p><strong>Status: prepared, not executed.</strong> Every command below is the prepared live step; none ran in this local-only session. No live row and no published-pack change exist yet. No approval or owner row is written: D100 is already decided 2026-12-19 (owner decisions R-01/R-02) and the <code>decisions.*</code> actions have no approval gate.</p>
+<p>Prepared row: <code>spec-d100</code>, title <code>D100 — PF-1 v5 principles catalogue — AP-01…AP-33</code>, status <code>approved</code>, <code>meta.content_sha256</code> <code>880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8</code> (derived from SPEC §15.1 D100). Full content: <code>evidence.json</code> <code>d100_source_row</code>.</p>
+<h2 id="0-preconditions-read-only-before-any-write">0. Preconditions (read-only, before any write)</h2>
+<pre class="bash"><code>python3 -I scripts/seed-adr-register.py --check
+# expected: ADR sources: 42 · rows: 111 (42 adr + 69 spec) ·
+#           dispositions: approved=106, draft=4, in_review=0, superseded=1, archived=0 · check: OK
+
+# read the live register (actions.decisions.list, paged limit 200):
+# expected baseline: 118 rows, spec-d99 the last spec row, no spec-d100 and no adr-0042</code></pre>
+<h2 id="1-seed-the-live-row--live-pending">1. Seed the live row — LIVE-PENDING</h2>
+<p>Transport choice (issue #3183 open question 1, default): the transport the seed script documents, with an actor id for <code>--local-bin</code>; no approval is invented.</p>
+<pre class="bash"><code># HTTP transport
+python3 -I scripts/seed-adr-register.py --apply \
+  --url &quot;$CONVEYOR_URL&quot; --token &quot;$CONVEYOR_TOKEN&quot; --tenant nonagentic
+
+# or branch-built binary against DATABASE_MIGRATE_URL (records --actor-id):
+python3 -I scripts/seed-adr-register.py --apply \
+  --local-bin &quot;$PROGRAMME_RECORD_LOCAL_BIN&quot; --actor-id &lt;uuid&gt; --tenant nonagentic</code></pre>
+<p>The seed script speaks <code>decisions.list</code>, then for the absent keys <code>decisions.create</code> and <code>decisions.transition</code> (<code>draft</code> -&gt; <code>in_review</code> -&gt; <code>approved</code>); <code>decisions.update</code> is the path for an unchanged-key row whose content hash differs. Expected first apply on the measured 118-row register with the 111-row seed (42 adr + 69 spec, ADR 0041/0042 and spec-d100 included):</p>
+<pre><code>apply: created=3 updated=7 unchanged=101 transitions=6</code></pre>
+<p>(Three created: <code>adr-0041</code>, <code>adr-0042</code> and <code>spec-d100</code>, each with two transitions to <code>approved</code>; seven seed rows whose live <code>meta.content_sha256</code> predates SPEC_V2 edits — <code>spec-d24</code>, <code>spec-d26</code>, <code>spec-d27</code>, <code>spec-d50</code>, <code>spec-d68</code>, <code>spec-d79</code>, <code>spec-d85</code> — are updated through <code>decisions.update</code> with <code>If-Match</code>; the other 101 seed rows are content-unchanged and the 10 extra live rows are never touched. On the measured 119-row bundle <code>bf709b61bf</code> (<code>adr-0041</code> already staged) the apply is <code>created=2 updated=7 unchanged=102 transitions=4</code>.)</p>
+<h2 id="2-read-back--live-pending">2. Read-back — LIVE-PENDING</h2>
+<p>Read <code>decisions.list</code> back and assert:</p>
+<ul>
+<li><code>spec-d100</code> exists, kind <code>adr</code>, status <code>approved</code>, title <code>D100 — PF-1 v5 principles catalogue — AP-01…AP-33</code>, <code>meta.content_sha256</code> <code>880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8</code>;</li>
+<li><code>adr-0042</code> exists, kind <code>adr</code>, status <code>approved</code>, version 3, title <code>C1-D1: improvement baseline decision record</code>, <code>meta.content_sha256</code> <code>77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811</code>;</li>
+<li>the register has 121 rows (118 baseline + adr-0041 + adr-0042 + spec-d100); every pre-existing row keeps its id, and every row outside the seven updated spec rows keeps its <code>meta.content_sha256</code>.</li>
+</ul>
+<h2 id="3-idempotent-re-run--live-pending">3. Idempotent re-run — LIVE-PENDING</h2>
+<p>Re-run the same <code>--apply</code> command. Expected:</p>
+<pre><code>apply: created=0 updated=0 unchanged=111 transitions=0</code></pre>
+<p><code>apply_register</code> skips <code>decisions.update</code> when <code>meta.content_sha256</code> is unchanged and <code>advance_to_approved</code> returns for a row already <code>approved</code>, so the second apply writes nothing.</p>
+<h2 id="4-pack-refresh-and-read-back--live-pending">4. Pack refresh and read-back — LIVE-PENDING</h2>
+<p>The published pack is generated from the live record; it is never fabricated or spec-edited.</p>
+<pre class="bash"><code># regenerate the data-only bundle from the live DB (read-only snapshot transaction):
+CONVEYOR_BIN=&lt;branch-built conveyor&gt; SNAPSHOT_DATABASE_URL=&lt;read-only url&gt; \
+  docs/design/scripts/publish-data.sh --data-only
+# install the bundle through the leased design-pack publisher (the workflow&#39;s one writer)</code></pre>
+<p>Then read back:</p>
+<pre class="bash"><code>python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr
+# expected: no adr_missing_row, no adr_content_mismatch
+# direct presence check over docs/design/data/artefacts.json governed_assets:
+#   spec-d100 present, approved, meta.content_sha256 880035c3...;
+#   adr-0042 present, approved, meta.content_sha256 77cc60d0...; adr rows 118 -&gt; 119 -&gt; 121
+bash scripts/ci/tests/seed_adr_register.sh docs/design/data
+# expected: 111 seed rows, no missing/mismatch</code></pre>
+<p>Today (2026-12-22, before the live apply and pack refresh) the published 118-row pack reports two P1 findings <code>adr_missing_row adr-0041</code> and <code>adr_missing_row adr-0042</code> from <code>check-registers --only adr</code>, and <code>seed_adr_register.sh docs/design/data</code> exits 1 for the same findings. That is recorded as <code>live-pending</code>; no harness was weakened and no pack file was edited beyond the harness accepting the measured intermediate 119-row state (<code>adr-0041</code> only, 1 P1 finding <code>adr_missing_row adr-0042</code>, as on <code>refs/heads/design-pack-data</code> at <code>bf709b61bf</code>) and the executed 121-row refreshed state (<code>d100_live_register.sh</code> accepts exactly the prepared 118-row, intermediate 119-row and executed 121-row shapes with exact pinned rows and refuses any other shape).</p>
+<p>Note: <code>check-registers.py --only adr</code> checks file-backed <code>docs/decisions/*.md</code> rows only, so its 0 findings must be paired with the direct <code>governed_assets</code> presence check for <code>spec-d100</code>.</p>
+<h2 id="what-is-not-done-here">What is not done here</h2>
+<ul>
+<li>No live write of any kind (no <code>decisions.create</code>, <code>decisions.update</code>, <code>decisions.transition</code>, <code>--apply</code>, or pack publish).</li>
+<li>No owner disposition, no <code>approved_by</code>, no SRO or approval row.</li>
+<li>No edit to <code>docs/design/data/**</code>; the pack is refreshed from the live record in step 4.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/d100-register/prepared-live-act.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

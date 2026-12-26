@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M3 acceptance — a qualified lead becomes a governed typed sales card (M3.1) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M3/architecture-design.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m3-acceptance--a-qualified-lead-becomes-a-governed-typed-sales-card-m31">M3 acceptance — a qualified lead becomes a governed typed sales card (M3.1)</h1>
+<p>Status: <strong>draft — prepared acceptance verify record</strong> authored from existing repository evidence. This document is the local verify target for M3.1 (<code>acceptance/programme/M3.toml</code>). Its presence satisfies the M3.1 presence check only; it does <strong>not</strong> prove the sales capability shipped or is live. Every live clause is marked live-pending. No owner, <code>approved_by</code>, SRO or Board approval row is written by this record — the owner/SRO and the Architecture Board sign their own gates (separation of duties).</p>
+<h2 id="scenario-m31">Scenario (M3.1)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code> (also <code>docs/plans/inception/M3/00-project-brief.md</code>):</p>
+<blockquote>
+<p><strong>M3.1 — a qualified lead becomes a governed typed sales card.</strong> Given an accepted lead from the marketing handover, when the sales procedure starts, then the card carries the typed fields, the linked contact/company cards and the owner, and the run is visible in the manifest and both clients.</p>
+</blockquote>
+<h2 id="design-grounded-in-the-repository">Design grounded in the repository</h2>
+<ul>
+<li><strong>The lead is one typed card on the existing board spine, not a new CRM record (D5).</strong> <code>migrations/0208_campaign_lead_sales.sql</code> adds <code>campaign</code>, <code>lead</code> and <code>sales_transition</code> with tenant-isolation RLS; <code>lead</code> carries <code>campaign_id</code>, <code>card_id</code>, <code>name</code>, <code>email</code>, <code>source</code>, <code>accountable_seat</code>, <code>consent_to_contact</code> and <code>qualification</code>, one lead per card. D5 (<code>docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md</code>) and the M3 inception design (<code>docs/plans/inception/M3/02-architecture-design.md</code>) fix the shape: a typed card, a project board whose lanes are the pipeline stages, and no second work-item store.</li>
+<li><strong>The CRM card types and pipeline type are seeded.</strong> <code>seed/catalogue.json</code> declares the card types <code>crm_company</code>, <code>crm_contact</code> and <code>crm_lead</code> and the <code>crm</code> project type ("A prospect pipeline: lead, contact and company cards") with the five lane kinds. Card types remain seed/import only (<code>card_types.list</code> is the only card-type action, per <code>docs/plans/merqi/M0/autonomy-governance-coverage.md</code>).</li>
+<li><strong>The accepted-lead receiver and typed intake exist.</strong> <code>crates/actions/src/lead.rs</code> registers <code>lead.capture</code>; <code>crates/actions/src/campaign.rs</code> registers <code>campaign.create</code>, <code>campaign.get</code>, <code>campaign.list</code> and <code>lead.intake</code>, writing a typed <code>crm_lead</code> card with ensured custom fields, consent and an accountable seat (<code>crates/store/src/campaign.rs</code>). Qualification and handover live in <code>crates/actions/src/lead_handover.rs</code> (<code>lead.qualify</code>, <code>lead.qualification_get</code>, <code>lead.handover</code>, <code>lead.handover_get</code>, <code>lead.handover_list</code>) over <code>migrations/0212_lead_qualification_handover.sql</code>; the capture record is <code>migrations/0192_lead_capture.sql</code>. This is the handover M3.1 starts from (M4's boundary is manual handover only — <code>docs/plans/merqi/M4/acceptance/handover.md</code>).</li>
+<li><strong>The typed fields, links and owner are existing primitives.</strong> Typed fields are the board's custom fields (<code>crates/actions/src/board/custom_fields.rs</code>; the CRM machine write path in <code>crates/actions/tests/crm_write_path.rs</code> shows the capture fields <code>source</code>, <code>email</code>, <code>company_name</code>). Links are typed card-to-card relations, not only generic trace edges: <code>migrations/0247_sales_pipeline.sql</code> builds <code>contact_company_link</code> (a <code>crm_contact</code> card works at a <code>crm_company</code> card) with <code>contact.link_company</code> / <code>contact.links</code>, and the local WP-M6 build-out adds <code>migrations/0256_crm_typed_links.sql</code> (<code>lead_link</code>: a <code>crm_lead</code> card linked to a <code>contact</code> or <code>company</code> record) with <code>contact.link_lead</code> / <code>contact.lead_links</code>; <code>opportunity.create</code> validates every supplied <code>company_id</code> / <code>contact_id</code> as a same-tenant record linked to the lead card (<code>409 lead_link_missing</code>) and the contact/company pair (<code>409 contact_company_link_missing</code>). Generic trace edges (<code>trace_links.create</code> / <code>trace_links.list</code> in <code>crates/actions/src/governance/trace.rs</code>, kind <code>traces</code>) remain for unrelated governance edges. The owner is the lead's <code>accountable_seat</code> (<code>migrations/0208_campaign_lead_sales.sql</code>).</li>
+<li><strong>The sales procedure is a published process over the existing engine.</strong> <code>seed/processes/types/crm_lead.yaml</code> defines <code>crm_lead.READY</code> (two computed <code>cards.comment</code> evidence steps, a <code>human_approval</code> gate, then <code>cards.move</code> to the active lane) plus minimal <code>DOING</code>, <code>QA</code> and <code>DONE</code> stages. <code>crates/actions/src/sales.rs</code> registers <code>sales.advance</code> (advances a qualified <code>crm_lead</code> card along the published procedure, records the step, lane, state and evidence in <code>sales_transition</code>, fails closed <code>409 sales_procedure_missing</code> when none is published) and <code>sales.approve</code> (opens the <code>sales.approve</code> approval gate on the card; the job bound to the card cannot approve its own sale — <code>409 sales_self_approval</code>). <code>crates/store/src/sales.rs</code> is the transition store.</li>
+<li><strong>What the repository tests state.</strong> <code>crates/actions/tests/m3.rs</code> carries the <code>M3-LEAD-CARD</code> (create <code>crm_lead</code> linked to <code>crm_contact</code>/<code>crm_company</code>, list, move), <code>M3-LEAD-TENANT</code>, <code>M3-UNKNOWN-LINK</code>, <code>M3-SALES-PROCEDURE</code> and <code>M3-SALES-GATE</code> tests; two advisory tests in the same file explicitly state their earlier <code>@verify</code> tags were removed until the surfaces exist. <code>crates/actions/tests/sales_lead_order.rs</code> covers <code>PBI-33.1</code>–<code>PBI-33.4</code> (qualified advance to the order step with evidence, unqualified refusal, self-approval refusal, missing-procedure fail-closed); <code>crates/actions/tests/campaign_lead.rs</code> covers intake refusals.</li>
+<li><strong>Designed vs built, stated plainly.</strong> Built in the repository: the card types, <code>lead</code> / <code>sales_transition</code> schema, <code>lead.capture</code>, <code>lead.intake</code>, qualification/handover, the <code>crm_lead</code> procedure rows, <code>sales.advance</code> and <code>sales.approve</code>, the tests above, and the typed CRM link relations — <code>contact_company_link</code> (migration 0247, <code>contact.link_company</code> / <code>contact.links</code>) and the local <code>lead_link</code> relation (migration 0256, <code>contact.link_lead</code> / <code>contact.lead_links</code>), the run ledger and <code>/runs/:id</code> (<code>apps/web/src/app.rs</code>), the walk runs destination (<code>apps/walk/src/destinations/runs.js</code>), and the local <code>/sales</code> screen (<code>apps/web/src/screens/sales.rs</code>) — see <code>docs/plans/merqi/M3/acceptance/destinations.md</code>. The local Playwright full suite was run in session 27: full suite pre-merge 640 passed / 2 failed / 1 skipped (both failed portfolio specs hardened) and the merged-bundle targeted board+tools+portfolio run passed 60 / 0. Not measured here: a live tenant end-to-end run and deployed rendering of the sales run in both deployed clients (live-pending). The earlier statement that no typed contact/company link relation existed is corrected: the typed relation is built locally and registered in <code>docs/design/data/actions.json</code> (migrations 0247 and 0256), runtime/preflight verdict pending.</li>
+<li><strong>Local WP-M1 build-out (owner ruling 2026-12-22).</strong> Besides the documents-only design, the owner ruling of 2026-12-22 authorised a dedicated local sales proposals/pricing/contracts family: migration <code>migrations/0253_proposals_pricing_contracts.sql</code>, store <code>crates/store/src/proposals.rs</code>, actions <code>crates/actions/src/proposals.rs</code>, tests <code>crates/actions/tests/proposals_pricing_contracts.rs</code> and offline harness <code>scripts/ci/tests/merqi_wave_e_proposals.sh</code> (definition: <code>docs/plans/merqi/wave-e/proposals-pricing-contracts.md</code>). It is locally built source, wired into <code>docs/design/data/actions.json</code> (13 actions; 1412 actions / 221 families at HEAD) and the compiled registry by the integration pass, no live writes, every live clause <code>live-pending</code>, runtime/preflight verdict pending.</li>
+<li><strong>Local WP-M6 build-out (C2 typed CRM links, owner ruling 2026-12-22).</strong> <code>migrations/0256_crm_typed_links.sql</code> adds the tenant-scoped <code>lead_link</code> table (ENABLE + FORCE RLS with <code>tenant_isolation</code>; tenant-composite FKs to <code>contact (tenant_id, id)</code> / <code>company (tenant_id, id)</code>; one target CHECK; unique active slots per lead card and partial unique primary indexes). <code>crates/store/src/sales_pipeline.rs</code> gains <code>insert_lead_link_tx</code>, <code>get_lead_link_tx</code>, <code>get_lead_link_by_lead_contact_tx</code>, <code>get_lead_link_by_lead_company_tx</code> and <code>list_lead_links_tx</code>; <code>crates/actions/src/sales_pipeline.rs</code> declares <code>contact.link_lead</code> and <code>contact.lead_links</code> and extends <code>opportunity.create</code> so supplied <code>company_id</code> / <code>contact_id</code> must be linked to the lead card (<code>lead_link_missing</code>) as well as the contact/company pair (<code>contact_company_link_missing</code>). Tests are <code>crates/actions/tests/crm_typed_links.rs</code> (CRML.1–CRML.2) and the updated <code>crates/actions/tests/sales_pipeline.rs</code>; the offline harness is <code>scripts/ci/tests/merqi_crm_links_d3.sh</code>. This is locally built source wired into <code>docs/design/data/actions.json</code> (<code>contact.link_lead</code>, <code>contact.lead_links</code>), the compiled registry and <code>tests/all.rs</code> by the integration pass; no live writes, every live clause stays <code>live-pending</code>, runtime/preflight verdict pending.</li>
+<li><strong>Local M3 read build-out (G1, 2026-12-24; live-pending).</strong> <code>crates/actions/src/sales_pipeline.rs</code> declares the tenant-scoped list reads <code>pipeline.list</code>, <code>opportunity.list</code>, <code>deal.list</code>, <code>company.list</code> and <code>contact.list</code> over the 0247 tables and the 0256 <code>lead_link</code> / <code>contact_company_link</code> relations (<code>crates/store/src/sales_pipeline.rs</code> list queries; <code>crates/actions/tests/sales_pipeline.rs</code> covers paging, filters, closed inputs and tenant isolation). Locally built source only: no live writes, every live clause <code>live-pending</code>, runtime/preflight verdict pending.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code></li>
+<li><code>docs/plans/inception/M3/00-project-brief.md</code></li>
+<li><code>docs/plans/inception/M3/01-inception-analysis.md</code></li>
+<li><code>docs/plans/inception/M3/02-architecture-design.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D4-fresh-build-posture.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md</code></li>
+<li><code>docs/plans/merqi/M0/autonomy-governance-coverage.md</code></li>
+<li><code>docs/plans/merqi/M2/architecture-design.md</code></li>
+<li><code>migrations/0208_campaign_lead_sales.sql</code></li>
+<li><code>migrations/0192_lead_capture.sql</code></li>
+<li><code>migrations/0212_lead_qualification_handover.sql</code></li>
+<li><code>seed/catalogue.json</code></li>
+<li><code>seed/processes/types/crm_lead.yaml</code></li>
+<li><code>crates/actions/src/lead.rs</code></li>
+<li><code>crates/actions/src/campaign.rs</code></li>
+<li><code>crates/actions/src/lead_handover.rs</code></li>
+<li><code>crates/actions/src/sales.rs</code></li>
+<li><code>crates/store/src/sales.rs</code></li>
+<li><code>crates/store/src/campaign.rs</code></li>
+<li><code>crates/actions/src/board/custom_fields.rs</code></li>
+<li><code>crates/actions/src/governance/trace.rs</code></li>
+<li><code>apps/web/src/screens/sales.rs</code></li>
+<li><code>crates/actions/tests/m3.rs</code></li>
+<li><code>crates/actions/tests/sales_lead_order.rs</code></li>
+<li><code>crates/actions/tests/crm_write_path.rs</code></li>
+<li><code>crates/actions/tests/campaign_lead.rs</code></li>
+<li><code>docs/plans/merqi/M4/acceptance/handover.md</code></li>
+<li><code>migrations/0253_proposals_pricing_contracts.sql</code></li>
+<li><code>crates/store/src/proposals.rs</code></li>
+<li><code>crates/actions/src/proposals.rs</code></li>
+<li><code>crates/actions/tests/proposals_pricing_contracts.rs</code></li>
+<li><code>scripts/ci/tests/merqi_wave_e_proposals.sh</code></li>
+<li><code>docs/plans/merqi/wave-e/proposals-pricing-contracts.md</code></li>
+<li><code>migrations/0256_crm_typed_links.sql</code></li>
+<li><code>crates/actions/tests/crm_typed_links.rs</code></li>
+<li><code>scripts/ci/tests/merqi_crm_links_d3.sh</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The schema, seed rows, actions, procedure file and tests exist in the repository at this revision, including the local WP-M6 <code>lead_link</code> relation (migration 0256) and its registered actions and tests. Their compile and runtime verdict belongs to the repository's preflight/CI gate and is not claimed by this document; no local Rust compilation is run (owner direction 2026-11-20). No live tenant executed the sales procedure for this record.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An accepted lead from a live marketing handover starts the sales procedure on a deployed tenant and records a <code>crm_lead</code> card with its typed fields, linked contact/company cards and accountable owner</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The M3 lead-card, tenant-isolation, link and sales-procedure tests pass at the candidate head in CI</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The sales run is visible in the manifest and in both deployed clients (operator app and walk)</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The deployed customer run starts from a real M4 handover record rather than a test fixture</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M3/architecture-design.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

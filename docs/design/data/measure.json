@@ -1,0 +1,1267 @@
+{
+  "generated_at": "2026-12-25T18:25:06.822182+00:00",
+  "inference": {
+    "by_caller": [
+      {
+        "caller_kind": "agent_run",
+        "calls": 4045,
+        "total_tokens": 50574672
+      },
+      {
+        "caller_kind": "other",
+        "calls": 157,
+        "total_tokens": 3159
+      }
+    ],
+    "by_card": [
+      {
+        "calls": 8,
+        "card_id": "01a1d4db-5153-7528-9a34-f826c99359c4",
+        "completion_tokens": 1607,
+        "cost_usd": "0.016149",
+        "priced_calls": 8,
+        "prompt_tokens": 112137,
+        "total_tokens": 113744,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 7,
+        "card_id": "01a1e24b-3e5c-78f5-8629-d71afa10edee",
+        "completion_tokens": 987,
+        "cost_usd": "0.000616",
+        "priced_calls": 7,
+        "prompt_tokens": 2427,
+        "total_tokens": 3414,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1,
+        "card_id": "01a1e3ed-fe68-78cf-9fc8-fbbf1a6abfa1",
+        "completion_tokens": 53,
+        "cost_usd": "0.000232",
+        "priced_calls": 1,
+        "prompt_tokens": 1551,
+        "total_tokens": 1604,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a21bab-7756-766b-a55e-4d8059825076",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 15,
+        "card_id": "01a21d45-03b9-7f59-a878-1ac06399d7d5",
+        "completion_tokens": 0,
+        "cost_usd": "0.123515",
+        "priced_calls": 12,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 3
+      },
+      {
+        "calls": 8,
+        "card_id": "01a226cf-c833-7156-84a7-216b4a062c3b",
+        "completion_tokens": 2321,
+        "cost_usd": "0.014420",
+        "priced_calls": 8,
+        "prompt_tokens": 98355,
+        "total_tokens": 100676,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 16,
+        "card_id": "01a249bd-76d7-7a51-a4a7-3ab16d720ebb",
+        "completion_tokens": 2961,
+        "cost_usd": "0.044396",
+        "priced_calls": 16,
+        "prompt_tokens": 311190,
+        "total_tokens": 314151,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 9,
+        "card_id": "01a249cc-489a-7256-8230-74e48fb74932",
+        "completion_tokens": 1953,
+        "cost_usd": "0.034554",
+        "priced_calls": 9,
+        "prompt_tokens": 242908,
+        "total_tokens": 244861,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 3,
+        "card_id": "01a249cd-41e1-7ae3-a24e-2d2c9b39f107",
+        "completion_tokens": 1131,
+        "cost_usd": "0.002396",
+        "priced_calls": 3,
+        "prompt_tokens": 14854,
+        "total_tokens": 15985,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 7,
+        "card_id": "01a249d0-6ac7-75f2-9270-f0e5a88c1913",
+        "completion_tokens": 2100,
+        "cost_usd": "0.005505",
+        "priced_calls": 7,
+        "prompt_tokens": 35121,
+        "total_tokens": 37221,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 3,
+        "card_id": "01a249d3-3837-7562-8e2a-1568a2cff8fd",
+        "completion_tokens": 946,
+        "cost_usd": "0.002316",
+        "priced_calls": 3,
+        "prompt_tokens": 14651,
+        "total_tokens": 15597,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 3,
+        "card_id": "01a249d4-d225-75f0-8ac0-b88200306a0d",
+        "completion_tokens": 526,
+        "cost_usd": "0.004089",
+        "priced_calls": 3,
+        "prompt_tokens": 28158,
+        "total_tokens": 28684,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 3,
+        "card_id": "01a249db-1991-78c2-a196-a7a2b0cc7fe3",
+        "completion_tokens": 1060,
+        "cost_usd": "0.002418",
+        "priced_calls": 3,
+        "prompt_tokens": 15148,
+        "total_tokens": 16208,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 5,
+        "card_id": "01a24d29-059c-7316-87a8-450e2d2ef77f",
+        "completion_tokens": 396,
+        "cost_usd": "0.009225",
+        "priced_calls": 5,
+        "prompt_tokens": 65099,
+        "total_tokens": 65495,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a24d29-90b8-72db-b8c9-fecdac297d65",
+        "completion_tokens": 730,
+        "cost_usd": "0.001851",
+        "priced_calls": 4,
+        "prompt_tokens": 11760,
+        "total_tokens": 12490,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a24d2c-4eef-7f7a-8c52-f37d66b8ad17",
+        "completion_tokens": 605,
+        "cost_usd": "0.001885",
+        "priced_calls": 4,
+        "prompt_tokens": 12251,
+        "total_tokens": 12856,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a260eb-3c08-7aa2-97dc-f4db50c36d89",
+        "completion_tokens": 842,
+        "cost_usd": "0.001894",
+        "priced_calls": 4,
+        "prompt_tokens": 11841,
+        "total_tokens": 12683,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 6,
+        "card_id": "01a260f9-6cb2-792b-837f-26e8c0205b08",
+        "completion_tokens": 819,
+        "cost_usd": "0.002844",
+        "priced_calls": 6,
+        "prompt_tokens": 18677,
+        "total_tokens": 19496,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a264dd-e3ac-7d96-aba8-006116088b57",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a266e6-5507-7c3f-a320-98f6930b6125",
+        "completion_tokens": 912,
+        "cost_usd": "0.002140",
+        "priced_calls": 4,
+        "prompt_tokens": 13463,
+        "total_tokens": 14375,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 110,
+        "card_id": "01a266e6-beeb-7637-9622-c48fc2cf976f",
+        "completion_tokens": 10430,
+        "cost_usd": "0.101271",
+        "priced_calls": 110,
+        "prompt_tokens": 702502,
+        "total_tokens": 712932,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 3,
+        "card_id": "01a27a9d-edbd-796a-b43d-7afd42915b39",
+        "completion_tokens": 679,
+        "cost_usd": "0.001534",
+        "priced_calls": 3,
+        "prompt_tokens": 9598,
+        "total_tokens": 10277,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a281c5-2f87-75a5-b479-abf9f832f4a9",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a281c7-47d6-710f-b68c-b2ebd832ca26",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a281c8-cabd-776e-9879-8454b6354073",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a281eb-8f17-78d5-ab65-022c7dd47cf5",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a281fa-ffd6-7d7a-a4d9-38abb0ab1b24",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a28204-c6e5-73a3-949c-ab04f27c17ef",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a28485-0d4f-7b07-bf43-dc7b7d1a03af",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a28493-c524-78b2-8b06-f38ffff7083e",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a289d9-3d9c-74c8-aa81-a6998463ba42",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a289e3-bd8f-7943-8151-d1cc029c40f8",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1373,
+        "card_id": "01a289fa-c421-73e8-91f8-4ee622ea7d49",
+        "completion_tokens": 276472,
+        "cost_usd": "0.636558",
+        "priced_calls": 1373,
+        "prompt_tokens": 3993901,
+        "total_tokens": 4270373,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a289fe-8fff-7788-a951-1fb76e4a1bc0",
+        "completion_tokens": 750,
+        "cost_usd": "0.002324",
+        "priced_calls": 4,
+        "prompt_tokens": 15102,
+        "total_tokens": 15852,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 12,
+        "card_id": "01a28b61-564f-78d6-9796-3d6710c11926",
+        "completion_tokens": 2164,
+        "cost_usd": "0.007371",
+        "priced_calls": 12,
+        "prompt_tokens": 48319,
+        "total_tokens": 50483,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a28b61-7402-7d22-8ae8-9d2c73b1270f",
+        "completion_tokens": 1063,
+        "cost_usd": "0.002252",
+        "priced_calls": 4,
+        "prompt_tokens": 13960,
+        "total_tokens": 15023,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 3,
+        "card_id": "01a28b65-24d2-7d12-b14b-d55e21ecb512",
+        "completion_tokens": 436,
+        "cost_usd": "0.001554",
+        "priced_calls": 3,
+        "prompt_tokens": 10226,
+        "total_tokens": 10662,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 8,
+        "card_id": "01a28b6a-397a-7a14-acea-a9eb49993ad9",
+        "completion_tokens": 1510,
+        "cost_usd": "0.003041",
+        "priced_calls": 8,
+        "prompt_tokens": 18700,
+        "total_tokens": 20210,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 5,
+        "card_id": "01a28b6a-5563-70b7-96ae-98ce0fa8fb07",
+        "completion_tokens": 829,
+        "cost_usd": "0.002638",
+        "priced_calls": 5,
+        "prompt_tokens": 17188,
+        "total_tokens": 18017,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a28b6c-9d9e-7ff6-ba7d-052cbb434c33",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 5,
+        "card_id": "01a28b6c-bafd-780e-a040-146fd22a31f1",
+        "completion_tokens": 979,
+        "cost_usd": "0.002716",
+        "priced_calls": 5,
+        "prompt_tokens": 17443,
+        "total_tokens": 18422,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a28cb0-b591-7bcc-aac8-3361b9b033c6",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a28cb0-d088-7db2-ae89-ea4dd101c4b0",
+        "completion_tokens": 949,
+        "cost_usd": "0.002184",
+        "priced_calls": 4,
+        "prompt_tokens": 13704,
+        "total_tokens": 14653,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 18,
+        "card_id": "01a28cb1-aff1-794c-9a08-fd740cc43a93",
+        "completion_tokens": 2666,
+        "cost_usd": "0.015093",
+        "priced_calls": 18,
+        "prompt_tokens": 102477,
+        "total_tokens": 105143,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a28cb1-c80f-7ab3-9164-2593ac6955d9",
+        "completion_tokens": 606,
+        "cost_usd": "0.002036",
+        "priced_calls": 4,
+        "prompt_tokens": 13334,
+        "total_tokens": 13940,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 10,
+        "card_id": "01a28cb2-da9f-7f0f-a38a-b0f11226276e",
+        "completion_tokens": 1688,
+        "cost_usd": "0.005100",
+        "priced_calls": 10,
+        "prompt_tokens": 33054,
+        "total_tokens": 34742,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 5,
+        "card_id": "01a28cb3-268b-7ca2-aa31-c7612a9ca543",
+        "completion_tokens": 1001,
+        "cost_usd": "0.002742",
+        "priced_calls": 5,
+        "prompt_tokens": 17582,
+        "total_tokens": 18583,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a28cb3-5e24-7b83-b7c9-d9b906d483da",
+        "completion_tokens": 977,
+        "cost_usd": "0.002269",
+        "priced_calls": 4,
+        "prompt_tokens": 14256,
+        "total_tokens": 15233,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 23,
+        "card_id": "01a28cb5-d79b-7687-8029-9a9376aa18ca",
+        "completion_tokens": 6219,
+        "cost_usd": "0.017569",
+        "priced_calls": 23,
+        "prompt_tokens": 113056,
+        "total_tokens": 119275,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 6,
+        "card_id": "01a28cb7-782f-7149-a0e1-d58c3718af3a",
+        "completion_tokens": 1148,
+        "cost_usd": "0.003323",
+        "priced_calls": 6,
+        "prompt_tokens": 21440,
+        "total_tokens": 22588,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a28cb9-0b1a-7e8d-9a24-cba11bd66c65",
+        "completion_tokens": 750,
+        "cost_usd": "0.002187",
+        "priced_calls": 4,
+        "prompt_tokens": 14122,
+        "total_tokens": 14872,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 12,
+        "card_id": "01a28cb9-f001-7dd3-862c-fe42d25c8b16",
+        "completion_tokens": 1844,
+        "cost_usd": "0.009611",
+        "priced_calls": 12,
+        "prompt_tokens": 64963,
+        "total_tokens": 66807,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a28cba-39be-72ad-a5a3-6283553456e5",
+        "completion_tokens": 928,
+        "cost_usd": "0.002193",
+        "priced_calls": 4,
+        "prompt_tokens": 13805,
+        "total_tokens": 14733,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 11,
+        "card_id": "01a28cbb-2c14-703e-9b50-a2768cbaca3d",
+        "completion_tokens": 5294,
+        "cost_usd": "0.006735",
+        "priced_calls": 11,
+        "prompt_tokens": 37518,
+        "total_tokens": 42812,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 5,
+        "card_id": "01a28cbc-6266-7058-a03f-0ebde2333f8f",
+        "completion_tokens": 818,
+        "cost_usd": "0.002641",
+        "priced_calls": 5,
+        "prompt_tokens": 17228,
+        "total_tokens": 18046,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a28cbd-aa00-7c97-8715-886eae4346a5",
+        "completion_tokens": 591,
+        "cost_usd": "0.002120",
+        "priced_calls": 4,
+        "prompt_tokens": 13962,
+        "total_tokens": 14553,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 9,
+        "card_id": "01a28cbe-3364-79cc-a18e-d19ccd65d0d7",
+        "completion_tokens": 3169,
+        "cost_usd": "0.007517",
+        "priced_calls": 9,
+        "prompt_tokens": 47357,
+        "total_tokens": 50526,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a28cbe-ff1a-7930-85f8-100841808fc1",
+        "completion_tokens": 1012,
+        "cost_usd": "0.002956",
+        "priced_calls": 4,
+        "prompt_tokens": 19088,
+        "total_tokens": 20100,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1,
+        "card_id": "01a28cc0-f56d-734f-9a96-a08a85155906",
+        "completion_tokens": 1539,
+        "cost_usd": "0.000702",
+        "priced_calls": 1,
+        "prompt_tokens": 1936,
+        "total_tokens": 3475,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a28cc1-b721-78de-9be8-e717619b4e5f",
+        "completion_tokens": 821,
+        "cost_usd": "0.002830",
+        "priced_calls": 4,
+        "prompt_tokens": 18574,
+        "total_tokens": 19395,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1,
+        "card_id": "01a28cc3-3263-70fb-9593-eb88ce55fa3c",
+        "completion_tokens": 1479,
+        "cost_usd": "0.000685",
+        "priced_calls": 1,
+        "prompt_tokens": 1933,
+        "total_tokens": 3412,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a28cc3-f0ef-7641-839c-9be19fa22d04",
+        "completion_tokens": 835,
+        "cost_usd": "0.002829",
+        "priced_calls": 4,
+        "prompt_tokens": 18535,
+        "total_tokens": 19370,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a28cda-673e-7316-ac53-7c7f28a8e78c",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a28cda-8164-788a-a0fb-2ef489633c09",
+        "completion_tokens": 976,
+        "cost_usd": "0.002206",
+        "priced_calls": 4,
+        "prompt_tokens": 13808,
+        "total_tokens": 14784,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 15,
+        "card_id": "01a28ce5-84d9-7c2d-bb2d-0493bef574f3",
+        "completion_tokens": 2080,
+        "cost_usd": "0.013762",
+        "priced_calls": 15,
+        "prompt_tokens": 94142,
+        "total_tokens": 96222,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a28ce5-a2fa-73f2-b53e-f17ceda711cb",
+        "completion_tokens": 1005,
+        "cost_usd": "0.002205",
+        "priced_calls": 4,
+        "prompt_tokens": 13737,
+        "total_tokens": 14742,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a28ce6-9973-7f44-803b-be1a970959ba",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 5,
+        "card_id": "01a28ce6-b4f0-7fef-8c37-52d7e6da39cb",
+        "completion_tokens": 946,
+        "cost_usd": "0.002680",
+        "priced_calls": 5,
+        "prompt_tokens": 17254,
+        "total_tokens": 18200,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a28ce7-4742-74cb-a810-de5503aacf19",
+        "completion_tokens": 951,
+        "cost_usd": "0.002279",
+        "priced_calls": 4,
+        "prompt_tokens": 14373,
+        "total_tokens": 15324,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 5,
+        "card_id": "01a29009-51cd-7ef9-ba25-7cdb48fa887d",
+        "completion_tokens": 1059,
+        "cost_usd": "0.004063",
+        "priced_calls": 5,
+        "prompt_tokens": 26904,
+        "total_tokens": 27963,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a290c0-e135-72ec-96c7-ebab15d7607a",
+        "completion_tokens": 826,
+        "cost_usd": "0.002944",
+        "priced_calls": 4,
+        "prompt_tokens": 19378,
+        "total_tokens": 20204,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a2921c-e940-755b-8fc6-27c7a6dbe40c",
+        "completion_tokens": 825,
+        "cost_usd": "0.003190",
+        "priced_calls": 4,
+        "prompt_tokens": 21139,
+        "total_tokens": 21964,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a29244-322f-79a0-b4fa-ac29fefb8be0",
+        "completion_tokens": 953,
+        "cost_usd": "0.003422",
+        "priced_calls": 4,
+        "prompt_tokens": 22540,
+        "total_tokens": 23493,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1,
+        "card_id": "01a29281-ee24-7db9-b683-a1255ce30b12",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 1,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1,
+        "card_id": "01a29282-46e3-7a77-b5d6-580a9e8d77e9",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 1,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1,
+        "card_id": "01a29282-67a8-7478-9ca7-85bbac919ee7",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 1,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1,
+        "card_id": "01a29282-8c49-7b9b-ad8c-4f402f45d2de",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 1,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1,
+        "card_id": "01a29282-ae27-775c-b125-de9099717574",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 1,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a2954c-3ceb-7ee9-ba6d-54063f2435a2",
+        "completion_tokens": 805,
+        "cost_usd": "0.003616",
+        "priced_calls": 4,
+        "prompt_tokens": 24217,
+        "total_tokens": 25022,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a29780-25dc-75d5-bc1b-e8ea9765cf5f",
+        "completion_tokens": 839,
+        "cost_usd": "0.003872",
+        "priced_calls": 4,
+        "prompt_tokens": 25976,
+        "total_tokens": 26815,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 5,
+        "card_id": "01a297b7-f406-77e4-874e-043828a179ce",
+        "completion_tokens": 892,
+        "cost_usd": "0.006526",
+        "priced_calls": 5,
+        "prompt_tokens": 44832,
+        "total_tokens": 45724,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a29808-c15c-74f3-9f43-18b6f338df34",
+        "completion_tokens": 736,
+        "cost_usd": "0.004012",
+        "priced_calls": 4,
+        "prompt_tokens": 27185,
+        "total_tokens": 27921,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1,
+        "card_id": "01a29a57-fcc9-7791-9750-c0c551fd9f51",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 1,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1,
+        "card_id": "01a29a58-36c2-7a0c-85a7-b56688caecd1",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 1,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1,
+        "card_id": "01a29a58-9081-7548-bcdc-3a63d9c652a4",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 1,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1,
+        "card_id": "01a29a58-90d0-71a1-b9df-85a03f0714cf",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 1,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1,
+        "card_id": "01a29a58-9136-73c9-bfbc-e992f94358fa",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 1,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1,
+        "card_id": "01a29d6c-0115-7ba7-a851-334d682c986a",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 1,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a29f24-2c00-7187-aac5-2151cdeb898c",
+        "completion_tokens": 750,
+        "cost_usd": "0.004021",
+        "priced_calls": 4,
+        "prompt_tokens": 27219,
+        "total_tokens": 27969,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a2a384-4a58-7084-a672-379193f6ed52",
+        "completion_tokens": 979,
+        "cost_usd": "0.004068",
+        "priced_calls": 4,
+        "prompt_tokens": 27097,
+        "total_tokens": 28076,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 2,
+        "card_id": "01a2a547-ada7-79cc-a74d-5b679b87a5d6",
+        "completion_tokens": 131,
+        "cost_usd": "0.000141",
+        "priced_calls": 2,
+        "prompt_tokens": 748,
+        "total_tokens": 879,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a2a548-bdc9-70d3-9473-fd107e153265",
+        "completion_tokens": 685,
+        "cost_usd": "0.001984",
+        "priced_calls": 4,
+        "prompt_tokens": 12798,
+        "total_tokens": 13483,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a2a75c-2589-77b3-b16a-a251f66851b1",
+        "completion_tokens": 770,
+        "cost_usd": "0.004042",
+        "priced_calls": 4,
+        "prompt_tokens": 27334,
+        "total_tokens": 28104,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 3,
+        "card_id": "01a2a7a0-59df-7ef6-bc24-4829c031f330",
+        "completion_tokens": 483,
+        "cost_usd": "0.002615",
+        "priced_calls": 3,
+        "prompt_tokens": 17715,
+        "total_tokens": 18198,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a2a9f9-2b80-7de3-a4a3-02fb725a0ecd",
+        "completion_tokens": 909,
+        "cost_usd": "0.004049",
+        "priced_calls": 4,
+        "prompt_tokens": 27100,
+        "total_tokens": 28009,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 5,
+        "card_id": "01a2ac72-34ff-7681-b8e2-8bf3693766bc",
+        "completion_tokens": 1079,
+        "cost_usd": "0.006619",
+        "priced_calls": 5,
+        "prompt_tokens": 45120,
+        "total_tokens": 46199,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 2,
+        "card_id": "01a2aca0-71ea-7611-b63e-096fe3d44c8d",
+        "completion_tokens": 138,
+        "cost_usd": "0.000144",
+        "priced_calls": 2,
+        "prompt_tokens": 750,
+        "total_tokens": 888,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "card_id": "01a2aca1-760c-7def-ac15-7c99a5d68dd0",
+        "completion_tokens": 874,
+        "cost_usd": "0.002047",
+        "priced_calls": 4,
+        "prompt_tokens": 12873,
+        "total_tokens": 13747,
+        "unpriced_calls": 0
+      }
+    ],
+    "by_model": [
+      {
+        "cache_hits": 0,
+        "calls": 8,
+        "completion_tokens": 0,
+        "model": "asr",
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      },
+      {
+        "cache_hits": 0,
+        "calls": 81,
+        "completion_tokens": 9429,
+        "model": "claude-sonnet-5-5",
+        "prompt_tokens": 961089,
+        "total_tokens": 970518
+      },
+      {
+        "cache_hits": 0,
+        "calls": 4,
+        "completion_tokens": 31,
+        "model": "gemma",
+        "prompt_tokens": 98,
+        "total_tokens": 129
+      },
+      {
+        "cache_hits": 0,
+        "calls": 10,
+        "completion_tokens": 0,
+        "model": "image_gen",
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      },
+      {
+        "cache_hits": 0,
+        "calls": 7,
+        "completion_tokens": 0,
+        "model": "jeveration",
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      },
+      {
+        "cache_hits": 0,
+        "calls": 3980,
+        "completion_tokens": 1174128,
+        "model": "local-llm",
+        "prompt_tokens": 48432595,
+        "total_tokens": 49606723
+      },
+      {
+        "cache_hits": 0,
+        "calls": 2,
+        "completion_tokens": 42,
+        "model": "router/medium",
+        "prompt_tokens": 16,
+        "total_tokens": 58
+      },
+      {
+        "cache_hits": 0,
+        "calls": 2,
+        "completion_tokens": 122,
+        "model": "tier-medium",
+        "prompt_tokens": 281,
+        "total_tokens": 403
+      },
+      {
+        "cache_hits": 0,
+        "calls": 93,
+        "completion_tokens": 0,
+        "model": "tts",
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      },
+      {
+        "cache_hits": 0,
+        "calls": 6,
+        "completion_tokens": 0,
+        "model": "unlimited_svg",
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      },
+      {
+        "cache_hits": 0,
+        "calls": 9,
+        "completion_tokens": 0,
+        "model": "unrouted",
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    ],
+    "by_project": [
+      {
+        "calls": 11,
+        "completion_tokens": 2133,
+        "cost_usd": "0.020239",
+        "priced_calls": 11,
+        "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+        "prompt_tokens": 140295,
+        "total_tokens": 142428,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 8,
+        "completion_tokens": 2321,
+        "cost_usd": "0.014420",
+        "priced_calls": 8,
+        "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+        "prompt_tokens": 98355,
+        "total_tokens": 100676,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 8,
+        "completion_tokens": 1040,
+        "cost_usd": "0.000848",
+        "priced_calls": 8,
+        "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+        "prompt_tokens": 3978,
+        "total_tokens": 5018,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 41,
+        "completion_tokens": 10151,
+        "cost_usd": "0.091584",
+        "priced_calls": 41,
+        "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+        "prompt_tokens": 633872,
+        "total_tokens": 644023,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 13,
+        "completion_tokens": 1731,
+        "cost_usd": "0.012960",
+        "priced_calls": 13,
+        "project_id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+        "prompt_tokens": 89110,
+        "total_tokens": 90841,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 4,
+        "completion_tokens": 842,
+        "cost_usd": "0.001894",
+        "priced_calls": 4,
+        "project_id": "01a260ea-fd7a-7009-ae83-c715ac36d787",
+        "prompt_tokens": 11841,
+        "total_tokens": 12683,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 6,
+        "completion_tokens": 819,
+        "cost_usd": "0.002844",
+        "priced_calls": 6,
+        "project_id": "01a260f9-567f-7bf9-a803-d62df315f434",
+        "prompt_tokens": 18677,
+        "total_tokens": 19496,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 323,
+        "completion_tokens": 59294,
+        "cost_usd": "0.240972",
+        "priced_calls": 323,
+        "project_id": "01a266e5-f94a-7efa-ac45-bea03042b9b0",
+        "prompt_tokens": 1602637,
+        "total_tokens": 1661931,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1436,
+        "completion_tokens": 289127,
+        "cost_usd": "0.695942",
+        "priced_calls": 1436,
+        "project_id": "01a289fa-bfcd-7993-b813-6b3737433ae9",
+        "prompt_tokens": 4392759,
+        "total_tokens": 4681886,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 2,
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 2,
+        "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 2,
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 2,
+        "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 2,
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 2,
+        "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 2,
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 2,
+        "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 2,
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 2,
+        "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 6,
+        "completion_tokens": 816,
+        "cost_usd": "0.002125",
+        "priced_calls": 6,
+        "project_id": "01a2a547-a99a-763f-a2d9-bb6c7374b275",
+        "prompt_tokens": 13546,
+        "total_tokens": 14362,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 6,
+        "completion_tokens": 1012,
+        "cost_usd": "0.002191",
+        "priced_calls": 6,
+        "project_id": "01a2aca0-6dd2-71de-acf8-02d8d2a4f528",
+        "prompt_tokens": 13623,
+        "total_tokens": 14635,
+        "unpriced_calls": 0
+      }
+    ],
+    "totals": {
+      "cache_hit_calls": 0,
+      "cache_miss_calls": 4028,
+      "cache_write_calls": 0,
+      "calls": 4202,
+      "completion_tokens": 1183752,
+      "cost_usd": 7.931277,
+      "non_ok_calls": 52,
+      "prompt_tokens": 49394079,
+      "tool_cost_usd": 0.123516,
+      "total_tokens": 50577831,
+      "unknown_cache_calls": 174,
+      "unpriced_calls": 104
+    }
+  },
+  "note": "tokens are stored; cost is derived by the app from the pinned price version and is not stored in the ledger. `totals`, `by_model` and `by_caller` are tenant-wide; `by_project` and `by_card` cover only the rows this snapshot publishes, so the differences are the boundary, not a missing call",
+  "schema": "design-snapshot/v1"
+}

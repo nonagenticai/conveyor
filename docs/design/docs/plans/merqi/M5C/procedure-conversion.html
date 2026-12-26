@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5C — the website procedures are database-resident and document-only (M5C.4) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5C/procedure-conversion.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5c--the-website-procedures-are-database-resident-and-document-only-m5c4">M5C — the website procedures are database-resident and document-only (M5C.4)</h1>
+<p>Status: conversion design and acceptance verify record authored from existing repository evidence. No live database row load or run is claimed; every live clause is marked live-pending.</p>
+<h2 id="scenario-m5c4">Scenario (M5C.4)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md</code>:</p>
+<blockquote>
+<p><strong>M5C.4 — the website procedures are database-resident and document-only.</strong> Given the orchestrator website inventory, when the conversion is complete, then each stage and step is a procedure or knowledge row, and the procedures declare document effects with no deployment action.</p>
+</blockquote>
+<h2 id="design-grounded-in-the-repository">Design grounded in the repository</h2>
+<ul>
+<li><strong>The website inventory and conversion targets are recorded.</strong> <code>docs/plans/merqi/M1/procedure-inventory.md</code> records the orchestrator website project types (<code>cro_audit</code> PR-P06, <code>seo_audit</code> PR-P13, <code>web_design</code> PR-P15, <code>web_design_v2</code> PR-P16 and <code>website_review</code> PR-P17) and their stages (PR-P50–PR-P56 for <code>cro_audit</code>, PR-P116–PR-P122 for <code>seo_audit</code>, PR-P141–PR-P157 for <code>web_design</code>, <code>web_design_v2</code> and <code>website_review</code>), each with its conveyor conversion target. <code>D2</code> (<code>docs/plans/merqi/M0/decisions/D2-w2v-scope.md</code>) fixes the conversion to database-resident procedures and knowledge; <code>docs/plans/merqi/M2/procedure-conversion-design.md</code> is the design.</li>
+<li><strong>The converted website rows are committed as data.</strong> <code>seed/content-stages.json</code> carries the folded stage rows for <code>website_review</code>, <code>cro_audit</code>, <code>seo_audit</code>, <code>web_design</code> and <code>web_design_v2</code> (for example <code>website_critique</code> → <code>analyse.assess</code>, <code>website_redesign</code>/<code>web_design</code>/<code>design</code> → <code>produce.redesign</code>, <code>web_design_v2</code> <code>brand_extract</code> → <code>analyse.brand_extract</code>, <code>verify</code> → <code>produce.qc</code>, <code>assemble</code> → <code>produce.deliver</code>); <code>seed/content-produce-procedures.json</code> carries the procedure and stage bindings; <code>seed/content-knowledge.json</code> carries the presets/templates; <code>seed/catalogue.json</code> carries the project types. Every website blueprint in <code>crates/produce/blueprints/</code> is data with an empty <code>unresolved</code> list (<code>website_review</code>, <code>web_design</code>, <code>web_design_v2</code>, <code>cro_audit</code>, <code>seo_audit</code>).</li>
+<li><strong>Document-only effects; no deployment action.</strong> The website blueprint phases call only analysis, creation, render and document actions (<code>analyse.site</code>, <code>analyse.assess</code>, <code>analyse.report</code>, <code>analyse.brand_extract</code>, <code>produce.redesign</code>, <code>produce.script</code>, <code>produce.speech</code>, <code>decks.render</code>, <code>decks.animate</code>, <code>media.render_html</code>, <code>media.record_browser</code>, <code>media.compile_video</code>, <code>produce.qc</code>, <code>produce.deliver</code> and <code>documents.compose</code>); no phase names a deploy, publish-site or cutover action. <code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code> fixes the document-only deliverable; the M5C brief's amended boundary keeps live website publication in the separate W1 scope, not this project.</li>
+<li><strong>Executable bindings exist in the repository.</strong> <code>crates/actions/tests/audit_family.rs</code> (AUD.P7.1) asserts every website/audit blueprint resolves and stores its report; <code>crates/actions/tests/analysis_scan_run.rs</code> (ANA.P3.1) drives the committed <code>website_review</code> blueprint through the real workflow executor and stores the findings document; <code>crates/actions/tests/webdesign.rs</code> pins the redesign actions storing a new HTML document; <code>crates/actions/tests/produce_blueprints.rs</code> pins the sixteen committed blueprints loading with every phase naming a registered action; <code>crates/produce/tests/procedure_rows.rs</code> (FAB.P1.1) pins the project-type catalogue rows and ordered phases; <code>crates/actions/tests/produce_procedures.rs</code> exercises the database-resident procedures through the one run engine. The resolution lives in <code>crates/actions/src/produce/run.rs</code>, <code>crates/actions/src/produce/blueprint.rs</code> and <code>crates/produce/src/manifest.rs</code>; no website definition is hardcoded in an application.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D2-w2v-scope.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code></li>
+<li><code>docs/plans/merqi/M1/procedure-inventory.md</code></li>
+<li><code>docs/plans/merqi/M2/procedure-conversion-design.md</code></li>
+<li><code>docs/plans/merqi/M2/architecture-design.md</code></li>
+<li><code>seed/content-stages.json</code></li>
+<li><code>seed/content-produce-procedures.json</code></li>
+<li><code>seed/content-knowledge.json</code></li>
+<li><code>seed/catalogue.json</code></li>
+<li><code>crates/produce/blueprints/website_review.json</code></li>
+<li><code>crates/produce/blueprints/web_design.json</code></li>
+<li><code>crates/produce/blueprints/web_design_v2.json</code></li>
+<li><code>crates/produce/blueprints/cro_audit.json</code></li>
+<li><code>crates/produce/blueprints/seo_audit.json</code></li>
+<li><code>crates/actions/src/produce/run.rs</code></li>
+<li><code>crates/actions/src/produce/blueprint.rs</code></li>
+<li><code>crates/produce/src/manifest.rs</code></li>
+<li><code>crates/actions/tests/audit_family.rs</code></li>
+<li><code>crates/actions/tests/analysis_scan_run.rs</code></li>
+<li><code>crates/actions/tests/webdesign.rs</code></li>
+<li><code>crates/actions/tests/produce_blueprints.rs</code></li>
+<li><code>crates/actions/tests/produce_procedures.rs</code></li>
+<li><code>crates/produce/tests/procedure_rows.rs</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The inventory, seed row sets, blueprints, actions and tests exist in the repository. Their compile and runtime verdict belongs to preflight/CI and is not claimed here; the live database rows of a deployed tenant are not inspected.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every converted website stage and step is loaded as a procedure or knowledge row in a deployed tenant database</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>Each live website procedure declares document effects with no deployment action</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A live website review/redesign run changes no live website and stores only documents</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5C/procedure-conversion.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

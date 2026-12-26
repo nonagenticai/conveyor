@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5A acceptance — the audio path produces its asset (M5A.3) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5A/acceptance/audio.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5a-acceptance--the-audio-path-produces-its-asset-m5a3">M5A acceptance — the audio path produces its asset (M5A.3)</h1>
+<p>Status: acceptance verify record authored from existing repository evidence. No live synthesis or cost claim is made here; every live clause is marked live-pending.</p>
+<h2 id="scenario-m5a3">Scenario (M5A.3)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M5A-content-creation.md</code>:</p>
+<blockquote>
+<p><strong>M5A.3 — the audio path produces its asset.</strong> Given a content brief that needs narration, when the audio procedure runs, then the speech asset is produced through the registered audio action, and the asset is recorded as a conveyor artefact with its cost.</p>
+</blockquote>
+<h2 id="design-grounded-in-the-repository">Design grounded in the repository</h2>
+<ul>
+<li><strong><code>produce.speech</code> is a registered external action with a declared artefact and cost.</strong> <code>crates/actions/src/integrations/audio.rs</code> declares <code>produce.speech</code> (<code>kind: External</code>, service key <code>tts</code>, <code>POST /api/tts/synthesize</code>, <code>effect: Spend</code>, <code>captures_usage: true</code>, idempotent, timeout 1,200,000 ms) and an <code>Artefact</code> mapping the response field <code>audio_base64</code> (base64, <code>audio/wav</code>, title <code>Narration</code>). Its auth is the tenant's sealed <code>licence.token</code>, never a platform token; the host licence gate refusal becomes a typed conveyor refusal. The same module declares <code>media.transcribe</code> (<code>asr</code>, <code>POST /v1/audio/transcriptions</code>, <code>text/plain</code> transcript artefact, <code>effect: Spend</code>, <code>captures_usage: true</code>).</li>
+<li><strong>The asset is stored as a conveyor document and metered.</strong> The invocation engine stores the declared artefact as the tenant document and records the usage/ledger row; <code>crates/actions/tests/speech_transcribe.rs</code> carries the acceptance properties: a synthesis stores one WAV document and one ledger row, an unconfigured endpoint refuses before any call, transcription uploads the stored document as one multipart part and stores a second document, and an unknown document is refused before anything leaves the process. The licence-gated path presents the tenant's sealed credential and maps a gate refusal to a typed conveyor refusal.</li>
+<li><strong>A procedure reaches the audio action.</strong> <code>seed/content-produce-procedures.json</code> carries the narrative procedure <code>merqi.process.narrative</code> (steps <code>produce.script</code> then <code>produce.speech</code>), and <code>crates/actions/tests/produce_procedures.rs</code> P6.4.2 (<code>the_narrative_row_calls_produce_speech</code>) proves the database-resident row calls it; <code>seed/content-stages.json</code> carries the production stage rows whose action is <code>produce.speech</code>. <code>crates/actions/src/narration.rs</code> holds the narration direction shape (<code>voice</code>, <code>voice_acting</code>, <code>lexicon</code>) and <code>crates/actions/tests/speech_voices.rs</code> pins the <code>speech.voices</code> catalogue (nine Qwen3-TTS speakers, one default) registered in <code>crates/actions/src/produce/speech_voices.rs</code> and its pure catalogue in <code>crates/produce/src/speech.rs</code>. <code>crates/actions/src/media_mux.rs</code> consumes the speech document together with a narration in the mux path.</li>
+<li><strong>Boundary:</strong> video/render is deferred to M5V under <code>D7</code>/<code>CR-M5T-004</code> and is not an audio acceptance claim.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M5A-content-creation.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D9-autonomous-content-and-budget.md</code></li>
+<li><code>docs/plans/merqi/M2/architecture-design.md</code></li>
+<li><code>crates/actions/src/integrations/audio.rs</code></li>
+<li><code>crates/actions/src/produce/speech_voices.rs</code></li>
+<li><code>crates/produce/src/speech.rs</code></li>
+<li><code>crates/actions/src/narration.rs</code></li>
+<li><code>crates/actions/src/media_mux.rs</code></li>
+<li><code>crates/actions/tests/speech_transcribe.rs</code></li>
+<li><code>crates/actions/tests/speech_voices.rs</code></li>
+<li><code>crates/actions/tests/produce_procedures.rs</code></li>
+<li><code>seed/content-produce-procedures.json</code></li>
+<li><code>seed/content-stages.json</code></li>
+<li><code>crates/actions/tests/produce_phases.rs</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The registered actions, seed rows, pure catalogue and tests exist in the repository. Their runtime verdict belongs to the preflight/CI gate and is not claimed here; no live TTS call or usage ledger row was produced for this record.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A live narration procedure on a deployed tenant calls the registered <code>produce.speech</code> action against the tenant's sealed endpoint and stores the WAV asset as a conveyor document</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The cost is recorded against the tenant's usage ledger and reconciles to the programme budget</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The speech asset and its cost are read back on the live campaign record</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5A/acceptance/audio.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

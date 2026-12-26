@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Diagram development procedures and authoring matrix — drafts · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/procedures/diagram-development-procedures.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="diagram-development-procedures-and-authoring-matrix--drafts">Diagram development procedures and authoring matrix — drafts</h1>
+<p>This pack binds the seeded diagram types and the BDD acceptance artefacts to their authoring lifecycle. It sits beside the two architecture capability packs — <a href="line-management-architecture-procedures.html"><code>line-management-architecture-procedures.md</code></a> (LMA-AS-1) and <a href="change-management-architecture-procedures.html"><code>change-management-architecture-procedures.md</code></a> (CMA-AS-1) — and the fourteen <code>PR-ARCH-01…14</code> procedure drafts in <a href="architecture-and-pm-procedures.html"><code>architecture-and-pm-procedures.md</code></a>. The roles are defined in <a href="../architecture/architecture-roles-and-capabilities.html"><code>../architecture/architecture-roles-and-capabilities.md</code></a> and the mandatory artefact metadata in <a href="../architecture/preliminary/artifact-taxonomy-and-metadata.html"><code>../architecture/preliminary/artifact-taxonomy-and-metadata.md</code></a>. It adds four diagram/BDD procedures <code>PR-DIAG-01…04</code>; none is a published procedure row.</p>
+<p><strong>Authority.</strong> The seeded standard is <code>seed_standard_tx</code> in <code>crates/store/src/architecture.rs</code> (64 <code>artifact_type</code> rows; 39 <code>diagram</code> rows). The modelling skills are <code>.claude/skills/archimate-modeller/SKILL.md</code>, <code>.claude/skills/uml-modeller/SKILL.md</code>, <code>.claude/skills/bpmn-modeller/SKILL.md</code> and <code>.claude/skills/bdd-delivery/SKILL.md</code>; the profiles are <code>crates/domain/src/profile/archimate.rs</code>, <code>uml.rs</code> and <code>bpmn.rs</code>; the actions are declared in <code>crates/actions/src/</code>.</p>
+<p><strong>Namespace note.</strong> The categories listed in LMA-AS-1 / CMA-AS-1 (<code>seed/output-standard.json</code>, 93 document categories such as <code>phase-b</code>, <code>work-package-spec</code>, <code>definition-of-done</code>) are the <strong>output-standard document-category namespace</strong>. They are a different namespace from the seeded <code>artifact_type</code> rows (<code>seed_standard_tx</code>, 64 rows: <code>catalog</code>, <code>matrix</code>, <code>diagram</code>, <code>principles_catalog</code>). A diagram row's <code>Seeded key</code> is an <code>artifact_type.key</code>, not an output-standard category; no new <code>artifact_type</code> row is created by this pack.</p>
+<h2 id="1-diagram-and-bdd-authoring-matrix">1. Diagram and BDD authoring matrix</h2>
+<p>One row per seeded <code>diagram</code> key (all 39 from <code>seed_standard_tx</code>) and one row per BDD artefact family. <code>Lead role</code> names the accountable role key from <code>seed/organisation.json</code>; the skills are the four modelling/BDD skills; the procedures are <code>PR-DIAG-01…04</code> below.</p>
+<table>
+<thead>
+<tr>
+<th>Family</th>
+<th>Seeded key</th>
+<th>Name</th>
+<th>Seeded phase/plateau + mandatory?</th>
+<th>When (trigger)</th>
+<th>Lead role</th>
+<th>Skill</th>
+<th>Procedure</th>
+<th>Gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>principle_derivation</code></td>
+<td>Principle Derivation Diagram</td>
+<td>preliminary/psa, mandatory</td>
+<td>Preliminary phase-advance mandatory set (PR-ARCH-13) or a tenant profile requirement</td>
+<td><code>enterprise_architect</code> (handoff to <code>strategic_architect</code> for Motivation/Strategy views)</td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>mandatory key blocks <code>architecture.phases_advance</code>; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>principle_realization</code></td>
+<td>Principle Realization Diagram</td>
+<td>preliminary/psa, mandatory</td>
+<td>Preliminary phase-advance mandatory set (PR-ARCH-13) or a tenant profile requirement</td>
+<td><code>enterprise_architect</code> (handoff to <code>strategic_architect</code> for Motivation/Strategy views)</td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>mandatory key blocks <code>architecture.phases_advance</code>; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>solution_concept</code></td>
+<td>Solution Concept Diagram</td>
+<td>a/psa, mandatory</td>
+<td>Phase A phase-advance mandatory set (PR-ARCH-13) or a tenant profile requirement</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>mandatory key blocks <code>architecture.phases_advance</code>; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>business_capability_map</code></td>
+<td>Business Capability Map</td>
+<td>b/hld, mandatory</td>
+<td>Phase B phase-advance mandatory set (PR-ARCH-13) or a tenant profile requirement</td>
+<td><code>enterprise_architect</code> (handoff to <code>strategic_architect</code> for Strategy views)</td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>mandatory key blocks <code>architecture.phases_advance</code>; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>business_footprint</code></td>
+<td>Business Footprint Diagram</td>
+<td>b/hld, optional</td>
+<td>tenant profile names the key at b/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>functional_decomposition</code></td>
+<td>Functional Decomposition Diagram</td>
+<td>b/hld, optional</td>
+<td>tenant profile names the key at b/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>value_stream_stages</code></td>
+<td>Value Stream Stages Diagram</td>
+<td>b/hld, optional</td>
+<td>tenant profile names the key at b/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code> (handoff to <code>strategic_architect</code> for Strategy views)</td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>conceptual_data</code></td>
+<td>Conceptual Data Diagram</td>
+<td>c/hld, optional</td>
+<td>tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>logical_data</code></td>
+<td>Logical Data Diagram</td>
+<td>c/hld, optional</td>
+<td>tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>data_dissemination</code></td>
+<td>Data Dissemination Diagram</td>
+<td>c/hld, optional</td>
+<td>tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>application_communication</code></td>
+<td>Application Communication Diagram</td>
+<td>c/hld, optional</td>
+<td>tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>process_application_realization</code></td>
+<td>Process/Application Realization Diagram</td>
+<td>c/hld, optional</td>
+<td>tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>application_migration</code></td>
+<td>Application Migration Diagram</td>
+<td>c/hld, optional</td>
+<td>tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>software_distribution</code></td>
+<td>Software Distribution Diagram</td>
+<td>c/hld, optional</td>
+<td>tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>platform_decomposition</code></td>
+<td>Platform Decomposition Diagram</td>
+<td>d/hld, optional</td>
+<td>tenant profile names the key at d/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>processing</code></td>
+<td>Processing Diagram</td>
+<td>d/hld, optional</td>
+<td>tenant profile names the key at d/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>environments_locations</code></td>
+<td>Environments and Locations Diagram</td>
+<td>d/hld, optional</td>
+<td>tenant profile names the key at d/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>project_context_diagram</code></td>
+<td>Project Context Diagram</td>
+<td>e/hld, mandatory</td>
+<td>Phase E phase-advance mandatory set (PR-ARCH-13) or a tenant profile requirement</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>mandatory key blocks <code>architecture.phases_advance</code>; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>benefits_diagram</code></td>
+<td>Benefits Diagram</td>
+<td>e/hld, mandatory</td>
+<td>Phase E phase-advance mandatory set (PR-ARCH-13) or a tenant profile requirement</td>
+<td><code>enterprise_architect</code> (handoff to <code>strategic_architect</code> for Strategy views)</td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>mandatory key blocks <code>architecture.phases_advance</code>; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>organization</code></td>
+<td>Organization</td>
+<td>b/hld, optional</td>
+<td>tenant profile names the key at b/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>business_process_cooperation</code></td>
+<td>Business Process Cooperation</td>
+<td>b/hld, optional</td>
+<td>tenant profile names the key at b/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>product</code></td>
+<td>Product</td>
+<td>b/hld, optional</td>
+<td>tenant profile names the key at b/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>application_cooperation</code></td>
+<td>Application Cooperation</td>
+<td>c/hld, optional</td>
+<td>tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>application_structure</code></td>
+<td>Application Structure</td>
+<td>c/hld, optional</td>
+<td>tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>application_usage</code></td>
+<td>Application Usage</td>
+<td>c/hld, optional</td>
+<td>tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>service_realization</code></td>
+<td>Service Realization</td>
+<td>c/hld, optional</td>
+<td>tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>physical</code></td>
+<td>Physical</td>
+<td>d/hld, optional</td>
+<td>tenant profile names the key at d/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>requirements_realization</code></td>
+<td>Requirements Realization</td>
+<td>a/psa, optional</td>
+<td>tenant profile names the key at a/psa, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code> (handoff to <code>strategic_architect</code> for Motivation/Strategy views)</td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>strategy</code></td>
+<td>Strategy</td>
+<td>a/psa, optional</td>
+<td>tenant profile names the key at a/psa, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code> (handoff to <code>strategic_architect</code> for Strategy views)</td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>outcome_realization</code></td>
+<td>Outcome Realization</td>
+<td>a/psa, optional</td>
+<td>tenant profile names the key at a/psa, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code> (handoff to <code>strategic_architect</code> for Strategy views)</td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>resource</code></td>
+<td>Resource Map</td>
+<td>a/psa, optional</td>
+<td>tenant profile names the key at a/psa, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code> (handoff to <code>strategic_architect</code> for Strategy views)</td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2</td>
+<td><code>layered</code></td>
+<td>Layered</td>
+<td>preliminary/psa, optional</td>
+<td>tenant profile names the key at preliminary/psa, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>archimate-modeller</code></td>
+<td>PR-DIAG-01</td>
+<td>gates only when the tenant profile names it; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; profile/matrix legality; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>UML 2.5.1</td>
+<td><code>business_use_case</code></td>
+<td>Business Use Case Diagram</td>
+<td>b/hld, optional</td>
+<td>tenant profile names the key at b/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>enterprise_architect</code></td>
+<td><code>uml-modeller</code></td>
+<td>PR-DIAG-02</td>
+<td>gates only when the tenant profile names it; <code>uml_diagram</code> <code>meta.diagram_kind</code> one of eight families; endpoint rules; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>UML 2.5.1</td>
+<td><code>application_use_case</code></td>
+<td>Application Use Case Diagram</td>
+<td>c/hld, optional</td>
+<td>tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>solution_architect</code> (with <code>system_architect</code> where a system's architecture)</td>
+<td><code>uml-modeller</code></td>
+<td>PR-DIAG-02</td>
+<td>gates only when the tenant profile names it; <code>uml_diagram</code> <code>meta.diagram_kind</code> one of eight families; endpoint rules; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>UML 2.5.1</td>
+<td><code>class_diagram</code></td>
+<td>Class Diagram</td>
+<td>c/hld, optional</td>
+<td>tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>solution_architect</code> (with <code>system_architect</code> where a system's architecture)</td>
+<td><code>uml-modeller</code></td>
+<td>PR-DIAG-02</td>
+<td>gates only when the tenant profile names it; <code>uml_diagram</code> <code>meta.diagram_kind</code> one of eight families; endpoint rules; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>UML 2.5.1</td>
+<td><code>sequence_diagram</code></td>
+<td>Sequence Diagram</td>
+<td>c/hld, optional</td>
+<td>tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>solution_architect</code> (with <code>system_architect</code> where a system's architecture)</td>
+<td><code>uml-modeller</code></td>
+<td>PR-DIAG-02</td>
+<td>gates only when the tenant profile names it; <code>uml_diagram</code> <code>meta.diagram_kind</code> one of eight families; endpoint rules; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>UML 2.5.1</td>
+<td><code>component_diagram</code></td>
+<td>Component Diagram</td>
+<td>c/hld, optional</td>
+<td>tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>solution_architect</code> (with <code>system_architect</code> where a system's architecture)</td>
+<td><code>uml-modeller</code></td>
+<td>PR-DIAG-02</td>
+<td>gates only when the tenant profile names it; <code>uml_diagram</code> <code>meta.diagram_kind</code> one of eight families; endpoint rules; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>UML 2.5.1</td>
+<td><code>package_diagram</code></td>
+<td>Package Diagram</td>
+<td>c/hld, optional</td>
+<td>tenant profile names the key at c/hld, or the project register unit notation determination requires it (gates only when named)</td>
+<td><code>solution_architect</code> (with <code>system_architect</code> where a system's architecture)</td>
+<td><code>uml-modeller</code></td>
+<td>PR-DIAG-02</td>
+<td>gates only when the tenant profile names it; <code>uml_diagram</code> <code>meta.diagram_kind</code> one of eight families; endpoint rules; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>BPMN 2.0</td>
+<td><code>process_flow</code></td>
+<td>Process Flow Diagram</td>
+<td>b/hld, optional</td>
+<td>tenant profile names the key at b/hld, or a programme/tranche or project delivery process needs its procedure route (gates only when named)</td>
+<td><code>programme_architect</code> (programme/tranche; <code>solution_architect</code> for a project delivery process)</td>
+<td><code>bpmn-modeller</code></td>
+<td>PR-DIAG-03</td>
+<td>gates only when the tenant profile names it; human review gate (<code>procedures.review_source</code> / <code>approvals.decide</code> on the procedure route); BPMN flow legality rules and XSD/semantic validation; <code>architecture_artifact_model_stale</code>; approval <code>architecture.artifacts_approve</code> (a distinct approver is enforced: the author is refused as approver with <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); <code>document_id</code> + <code>meta.viewpoint</code>; render <code>graph_hash</code> = publish <code>content_hash</code></td>
+</tr>
+<tr>
+<td>BDD</td>
+<td>— (not a seeded artifact_type; document categories in <code>seed/output-standard.json</code>)</td>
+<td>Service BDD — service work-package spec</td>
+<td>n/a (BDD)</td>
+<td>a capability has no service contract, or a service needs its BDD before delivery (PR-ARCH-07 step 4), after the capability/service model is approved</td>
+<td><code>enterprise_architect</code></td>
+<td><code>bdd-delivery</code></td>
+<td>PR-DIAG-04</td>
+<td><code>cards.spec_put</code> / <code>cards.spec_get</code>; <code>422 work_package_scenarios_missing</code> / <code>422 work_package_dor_unmet</code>; PR contract and scenario-attest; contract approval (PR-ARCH-07)</td>
+</tr>
+<tr>
+<td>BDD</td>
+<td>— (not a seeded artifact_type; document categories in <code>seed/output-standard.json</code>)</td>
+<td>Delivery-item BDD — unit issue / card work-package spec</td>
+<td>n/a (BDD)</td>
+<td>every delivery unit issue and card work-package spec; an artefact/diagram is reviewable only with its BDD acceptance scenarios authored (ordering rule)</td>
+<td>authoring role of the unit/card (a seeded job key; e.g. <code>solution_architect</code>)</td>
+<td><code>bdd-delivery</code></td>
+<td>PR-DIAG-04</td>
+<td><code>cards.spec_put</code> / <code>cards.spec_get</code>; <code>422 work_package_scenarios_missing</code> / <code>422 work_package_dor_unmet</code> / <code>422 work_package_evidence_unmet</code>; PR contract and scenario-attest</td>
+</tr>
+</tbody>
+</table>
+<h3 id="unseeded-strategy-architect-keys--not-diagrams">Unseeded strategy-architect keys — not diagrams</h3>
+<p>The <code>archimate-modeller</code> skill's "Viewpoints — strategy-architect keys" table names three keys that are <strong>not</strong> seeded diagram types. They are recorded here as Matrix/Catalog facts; no <code>artifact_type</code> row is invented for them.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Seeded fact</th>
+<th>Kind</th>
+<th>Authoring route</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stakeholder_map</code></td>
+<td>seeded at a/psa, mandatory</td>
+<td><strong>matrix</strong> (not diagram)</td>
+<td><code>standards-author</code> entries route (<code>architecture.artifacts_create</code> with entries, two axes, <code>document_id</code> or <code>contract_id</code>)</td>
+</tr>
+<tr>
+<td><code>driver_goal_objective</code></td>
+<td>seeded at a/psa, mandatory</td>
+<td><strong>catalog</strong> (not diagram)</td>
+<td><code>standards-author</code> entries route (<code>architecture.artifacts_create</code> with entries, <code>document_id</code> or <code>contract_id</code>)</td>
+</tr>
+<tr>
+<td><code>value_stream_map</code></td>
+<td><strong>not seeded</strong> — no <code>artifact_type</code> row exists</td>
+<td>none</td>
+<td>no artifact_type is invented; the seeded value-stream diagram key is <code>value_stream_stages</code> (ArchiMate 3.2, b/hld, optional) in the matrix above</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-diagram-authoring-procedures">2. Diagram authoring procedures</h2>
+<h3 id="pr-diag-01--archimate-32-diagram-authoring">PR-DIAG-01 — ArchiMate 3.2 diagram authoring</h3>
+<ul>
+<li><strong>Lead seat:</strong> <code>enterprise_architect</code> (Motivation/Strategy views may be handed to <code>strategic_architect</code>; see Handoffs). <strong>Approver:</strong> a distinct approver / the Architecture Board.</li>
+<li><strong>Skill:</strong> <code>archimate-modeller</code>.</li>
+<li><strong>Trigger:</strong> a seeded ArchiMate 3.2 diagram key is required by the phase-advance mandatory set (<code>architecture.phases_advance</code>, PR-ARCH-13), by the tenant profile's <code>artifact_requirements</code>, or by the project register unit notation determination.</li>
+<li><strong>Seeded keys covered (32):</strong> <code>principle_derivation</code>, <code>principle_realization</code>, <code>solution_concept</code>, <code>business_capability_map</code>, <code>business_footprint</code>, <code>functional_decomposition</code>, <code>value_stream_stages</code>, <code>conceptual_data</code>, <code>logical_data</code>, <code>data_dissemination</code>, <code>application_communication</code>, <code>process_application_realization</code>, <code>application_migration</code>, <code>software_distribution</code>, <code>platform_decomposition</code>, <code>processing</code>, <code>environments_locations</code>, <code>project_context_diagram</code>, <code>benefits_diagram</code>, <code>organization</code>, <code>business_process_cooperation</code>, <code>product</code>, <code>application_cooperation</code>, <code>application_structure</code>, <code>application_usage</code>, <code>service_realization</code>, <code>physical</code>, <code>requirements_realization</code>, <code>strategy</code>, <code>outcome_realization</code>, <code>resource</code>, <code>layered</code>.</li>
+</ul>
+<p><strong>Steps — the one authoritative lifecycle.</strong></p>
+<ol type="1">
+<li><strong>Resolve the demand.</strong> <code>architecture.profile_get</code>; choose the <code>standard[]</code> row for the project's phase and plateau whose <code>key</code> is the diagram key; copy its <code>artifact_type_id</code>, <code>phase_code</code>, <code>plateau</code> and <code>artifact_kind="diagram"</code>. The profile's <code>artifact_requirements</code> is the mandatory set, not the allowed set: a non-mandatory row is usable, a row at another phase/plateau is not. Refuse a key absent from the standard, a phase mismatch, or a <code>catalog</code>/<code>matrix</code> kind.</li>
+<li><strong>Reuse or create the model.</strong> <code>models.list</code> for the project; reuse the ArchiMate model whose <code>meta.phase_code</code>/<code>meta.plateau</code> match, else <code>models.create</code> with <code>language="archimate"</code>, <code>language_version="3.2"</code>, <code>project_id</code> and <code>meta={artifact_type_key, phase_code, plateau}</code>.</li>
+<li><strong>Author the graph.</strong> <code>model_elements.create</code> and <code>model_relationships.create</code> with only the profile's 61 element kinds and 11 relationship kinds; every edge must be legal under the <code>conveyor-archimate-3.2-v1</code> registry matrix (direction is the edge's meaning: realizer → realized).</li>
+<li><strong>Create the view.</strong> <code>model_views.create</code> with <code>kind="archimate_view"</code>, <code>meta.viewpoint</code> and <code>meta.metamodel="ArchiMate 3.2"</code>. <code>model_views.generate</code> lays out every element (overview only); a viewpoint places its subset with <code>view_objects.create</code> and draws its edges with <code>view_connections.create</code>.</li>
+<li><strong>Validate, then wait.</strong> <code>models.validate</code> returns the graph's <code>content_hash</code>; poll <code>models.get</code> (bounded, ≤60 s) until <code>latest_validation_run.content_hash</code> equals it. Stop on a timeout, a newer hash, or any <code>severity="error"</code> finding; never publish around a finding.</li>
+<li><strong>Publish.</strong> <code>models.publish</code> freezes the revision and returns <code>revision_id</code> and <code>content_hash</code>. A graph over the 256 KiB revision cap is split or trimmed by a deliberate design change, never truncated silently.</li>
+<li><strong>Render.</strong> <code>models.render</code> with the <code>view_id</code> and <code>format</code> <code>svg</code>/<code>png</code>/<code>pdf</code>; assert the returned <code>graph_hash</code> equals the publish <code>content_hash</code>. A mismatch is a post-publish edit: re-publish or restore, never ship the older document.</li>
+<li><strong>Document.</strong> <code>documents.create</code> (<code>category="architecture-artifact-instance"</code>, the matching content type and bytes, <code>meta={model_id, view_id, graph_hash, renderer_version}</code>), then <code>documents.request_publish</code> and <code>documents.publish</code> (If-Match each version); record the published <code>document_id</code>.</li>
+<li><strong>Type it.</strong> <code>architecture.artifacts_create</code> with the <code>artifact_type_id</code> for the seeded key, <code>artifact_kind="diagram"</code>, the published <code>document_id</code>, <code>entries</code> (one row per drawn element; non-empty entries is enforced at approval for <code>catalog</code>, <code>principles_catalog</code> and <code>matrix</code>, not for a diagram at HEAD) and <code>meta</code> carrying <code>meta.viewpoint</code>, <code>meta.metamodel</code>, <code>meta.model_id</code>, <code>meta.view_id</code>, <code>meta.graph_hash</code>, <code>meta.render_sha256</code>, <code>meta.ruleset="conveyor-archimate-3.2-v1"</code>. The metadata fields the action accepts are <code>project_id</code>, <code>artifact_type_id</code>, <code>phase_code</code>, <code>plateau</code>, <code>title</code>, <code>change_initiative</code>, <code>purpose</code>, <code>stakeholders</code>, <code>scope</code>, <code>document_id</code>, <code>contract_id</code>, <code>meta</code> and <code>entries</code>; <code>author_id</code> is recorded from the acting principal, and <code>reviewer_id</code>, <code>reviewed_at</code> and the artefact version are set at approval.</li>
+<li><strong>Relate.</strong> <code>architecture.artifacts_link</code> the derivation, realization, reuse and dependency edges, and <code>trace_links.create</code> to the model_element (a goal is a <code>model_element</code> of kind <code>goal</code>) / capability / strategy ends the diagram serves.</li>
+<li><strong>Approve (distinct approver).</strong> <code>architecture.artifacts_approve</code> — the procedure requires a distinct approver (never the author; the Architecture Board or its delegated approver, AP-03 dual control). The action records <code>ctx.actor_id</code> as <code>reviewer_id</code> and refuses the artefact's author as approver (<code>409 requester_is_approver</code>); a legacy row with no recorded author is allowed through, mirroring <code>architecture.contracts_approve</code>. An approved artefact is immutable; change it only by <code>architecture.artifacts_supersede</code> and re-approve.</li>
+</ol>
+<p><strong>Gates.</strong> The six mandatory seeded keys (<code>principle_derivation</code>, <code>principle_realization</code>, <code>solution_concept</code>, <code>business_capability_map</code>, <code>project_context_diagram</code>, <code>benefits_diagram</code>) block <code>architecture.phases_advance</code> (PR-ARCH-13) until approved; a model-bound artefact whose model is stale refuses with <code>architecture_artifact_model_stale</code>; approval refuses a diagram missing <code>document_id</code> or <code>meta.viewpoint</code> (and blank <code>change_initiative</code>/<code>purpose</code>/<code>stakeholders</code>/<code>scope</code>); non-empty <code>entries</code> is required for <code>catalog</code>, <code>principles_catalog</code> and <code>matrix</code>, not for a diagram; profile/matrix legality; render <code>graph_hash</code> equals publish <code>content_hash</code>; a distinct approver is enforced by <code>architecture.artifacts_approve</code> (<code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through).</p>
+<p><strong>Failure branches.</strong></p>
+<ul>
+<li>An out-of-profile element/relationship kind, or an edge illegal under the registry matrix: <code>models.validate</code> reports an error finding; no publication; return to step 3.</li>
+<li>A catalog/matrix key or a key absent at the project's phase/plateau: refused at step 1; never invent <code>artifact_type_id</code>; hand the missing type to <code>programme_architect</code>.</li>
+<li>A validation timeout, newer hash or error finding: stop, do not publish; fix and re-validate.</li>
+<li>A render <code>graph_hash</code> different from publish <code>content_hash</code>: re-publish or restore; never ship.</li>
+<li>A diagram without <code>document_id</code> or <code>meta.viewpoint</code> (or blank common metadata): approval refuses (<code>architecture_artifact_incomplete</code>). A diagram with empty <code>entries</code> is not refused at HEAD; non-empty entries is enforced only for <code>catalog</code>, <code>principles_catalog</code> and <code>matrix</code>.</li>
+<li>Self-approval: refused by <code>architecture.artifacts_approve</code> (<code>409 requester_is_approver</code>) with the row's status, version and reviewer unchanged (the author prepares and the distinct approver signs, AP-03); a legacy row with no recorded author is allowed through.</li>
+<li>A stale model-bound artefact: refused with <code>architecture_artifact_model_stale</code>; re-publish the model and refresh the artefact.</li>
+</ul>
+<p><strong>Handoffs.</strong> | When | Hand to | |---|---| | Motivation/Strategy views (principle derivation/realization, capability map, value-stream stages, benefits) and strategy-set/campaign/benefit traces | <code>strategic_architect</code> | | A bounded domain's baseline/target views and standards conformance | <code>domain_architect</code> | | One system's architecture inside a delivery | <code>system_architect</code> | | A delivery-level design option | <code>solution_architect</code> | | Software structure/behaviour or a process flow | <code>uml-modeller</code> / <code>bpmn-modeller</code> | | A catalog or matrix | <code>standards-author</code> | | A decision | the distinct approver / Architecture Board |</p>
+<h3 id="pr-diag-02--uml-251-diagram-authoring">PR-DIAG-02 — UML 2.5.1 diagram authoring</h3>
+<ul>
+<li><strong>Lead seats:</strong> <code>enterprise_architect</code> for <code>business_use_case</code>; <code>solution_architect</code> for <code>application_use_case</code>, <code>class_diagram</code>, <code>sequence_diagram</code>, <code>component_diagram</code> and <code>package_diagram</code>, with <code>system_architect</code> where the diagram is a system's architecture.</li>
+<li><strong>Skill:</strong> <code>uml-modeller</code>.</li>
+<li><strong>Trigger:</strong> the tenant profile names a seeded UML diagram key at the project's phase/plateau, or the project register unit notation determination requires one.</li>
+<li><strong>Seeded keys covered (6):</strong> <code>business_use_case</code> (b/hld, <code>use_case</code> family), <code>application_use_case</code> (c/hld, <code>use_case</code>), <code>class_diagram</code> (c/hld, <code>class</code>), <code>sequence_diagram</code> (c/hld, <code>sequence</code>), <code>component_diagram</code> (c/hld, <code>component</code>), <code>package_diagram</code> (c/hld, <code>package</code>).</li>
+<li><strong>Eight diagram families:</strong> <code>class</code>, <code>package</code>, <code>component</code>, <code>use_case</code>, <code>sequence</code>, <code>activity</code>, <code>state_machine</code>, <code>deployment</code>. The view is <code>model_views.create</code> with <code>kind="uml_diagram"</code> and <code>meta.diagram_kind</code> one of the eight families. Timing is outside <code>conveyor-uml-2.5.1-v1</code> and is refused, not renamed.</li>
+</ul>
+<p><strong>Steps — the same eleven-step lifecycle as PR-DIAG-01, with the UML language and family.</strong></p>
+<ol type="1">
+<li><strong>Resolve the demand.</strong> <code>architecture.profile_get</code>; choose the seeded UML row for the project's phase/plateau; never invent an <code>artifact_type_id</code>.</li>
+<li><strong>Reuse or create the model.</strong> <code>models.list</code>; else <code>models.create</code> with <code>language="uml"</code>, <code>language_version="2.5.1"</code>, <code>project_id</code> and <code>meta={artifact_type_key, phase_code, plateau}</code>.</li>
+<li><strong>Author the graph.</strong> <code>model_elements.create</code> and <code>model_relationships.create</code> with the 25 profile kinds and 9 relationship kinds; endpoint rules: <code>include</code>/<code>extend</code> connect <code>use_case</code> → <code>use_case</code>; <code>message</code> connects <code>lifeline</code> → <code>lifeline</code>; <code>realization</code> targets <code>interface</code> or <code>component</code>; <code>association</code>, <code>aggregation</code>, <code>composition</code>, <code>generalization</code> and <code>dependency</code> connect any legal pair.</li>
+<li><strong>Create the view.</strong> <code>model_views.create</code> with <code>kind="uml_diagram"</code> and <code>meta.diagram_kind</code> one of <code>class</code>, <code>package</code>, <code>component</code>, <code>use_case</code>, <code>sequence</code>, <code>activity</code>, <code>state_machine</code>, <code>deployment</code>; <code>model_views.generate</code> or <code>view_objects.create</code> / <code>view_connections.create</code> place the subset.</li>
+<li><strong>Validate, then wait.</strong> <code>models.validate</code>; poll <code>models.get</code> (bounded ≤60 s) for the matching <code>content_hash</code>; stop on timeout, newer hash or error finding.</li>
+<li><strong>Publish.</strong> <code>models.publish</code> (256 KiB revision cap; split or trim, never truncate).</li>
+<li><strong>Render.</strong> <code>models.render</code> (<code>svg</code>/<code>png</code>/<code>pdf</code>); assert <code>graph_hash == content_hash</code>.</li>
+<li><strong>Document.</strong> <code>documents.create</code>, <code>documents.request_publish</code>, <code>documents.publish</code>; record the published <code>document_id</code>.</li>
+<li><strong>Type it.</strong> <code>architecture.artifacts_create</code> with <code>artifact_type_id</code> for the seeded key, <code>document_id</code>, <code>entries</code> (one row per drawn element; non-empty entries is enforced at approval for catalogs and matrices, not for a diagram at HEAD), <code>meta.viewpoint</code>, <code>meta.diagram_kind</code>, <code>meta.building_block="UML 2.5.1"</code>, <code>meta.ruleset="conveyor-uml-2.5.1-v1"</code>, <code>meta.model_id</code>, <code>meta.view_id</code>, <code>meta.graph_hash</code>, <code>meta.render_sha256</code>, and the metadata fields the action accepts (<code>project_id</code>, <code>phase_code</code>, <code>plateau</code>, <code>title</code>, <code>change_initiative</code>, <code>purpose</code>, <code>stakeholders</code>, <code>scope</code>, <code>contract_id</code>, <code>meta</code>, <code>entries</code>); <code>author_id</code> is recorded from the acting principal, and <code>reviewer_id</code>, <code>reviewed_at</code> and the version are set at approval.</li>
+<li><strong>Relate.</strong> <code>architecture.artifacts_link</code> and <code>trace_links.create</code> to the model_element / capability / strategy ends (a goal is a <code>model_element</code> of kind <code>goal</code>).</li>
+<li><strong>Approve (distinct approver).</strong> <code>architecture.artifacts_approve</code> — a distinct approver approves (AP-03 dual control; never self-approve): the action refuses the artefact's author (<code>409 requester_is_approver</code>); a legacy NULL-author row is allowed through.</li>
+</ol>
+<p><strong>XMI interchange.</strong> Where interchange with a UML tool is needed, <code>models.export_xmi</code> exports the model and <code>models.import_xmi</code> (≤1 MiB) writes a <strong>draft</strong> revision; compare it with <code>models.compare</code>, validate, and publish only after review.</p>
+<p><strong>Gates.</strong> The same as PR-DIAG-01: phased mandatory set via <code>architecture.phases_advance</code> when a tenant profile names the key; <code>architecture_artifact_model_stale</code>; a distinct approver is an AP-03 rule enforced by <code>architecture.artifacts_approve</code> (<code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); approval refuses missing <code>document_id</code> or <code>meta.viewpoint</code>; <code>meta.diagram_kind</code> legal family; endpoint rules; non-empty entries only for catalogs/matrices (not a diagram at HEAD); render hash equality.</p>
+<p><strong>Failure branches.</strong></p>
+<ul>
+<li><code>meta.diagram_kind</code> not one of the eight families, or an out-of-profile subject: 422 refusal.</li>
+<li>An <code>include</code>/<code>extend</code>, <code>message</code> or <code>realization</code> edge breaking an endpoint rule: refused.</li>
+<li>Missing <code>meta.viewpoint</code>/<code>document_id</code> or a stale model-bound artefact: refused as in PR-DIAG-01. Empty entries is not refused for a diagram at HEAD; self-approval is refused by <code>architecture.artifacts_approve</code> (<code>409 requester_is_approver</code>).</li>
+</ul>
+<h3 id="pr-diag-03--bpmn-20-process_flow-authoring-and-procedure-route">PR-DIAG-03 — BPMN 2.0 process_flow authoring and procedure route</h3>
+<ul>
+<li><strong>Lead seats:</strong> <code>programme_architect</code> for the programme/tranche procedure route; <code>solution_architect</code> for a project delivery process (with <code>system_architect</code> where a system's architecture is in scope).</li>
+<li><strong>Skill:</strong> <code>bpmn-modeller</code>.</li>
+<li><strong>Seeded key covered:</strong> <code>process_flow</code> (b/hld, optional; gates only when the tenant profile names it).</li>
+<li><strong>Trigger:</strong> the tenant profile names <code>process_flow</code>, a programme/tranche needs its governed procedure, or a project delivery needs a BPMN process route.</li>
+</ul>
+<p><strong>Two routes — use the one the demand names; when both are needed, Route B supplies the source asset and procedure and Route A links the typed artefact to it.</strong> Use Route A when the demand is a typed <code>process_flow</code> diagram artefact; use Route B when a BPMN 2.0 XML process must become a governed procedure.</p>
+<h4 id="route-a--model-graph-typed-process_flow-artefact">Route A — model graph (typed <code>process_flow</code> artefact)</h4>
+<ol type="1">
+<li><strong>Resolve the demand.</strong> <code>architecture.profile_get</code>; find <code>process_flow</code> at the project's phase/plateau; never invent <code>artifact_type_id</code>.</li>
+<li><strong>Reuse or create the model.</strong> <code>models.list</code>; else <code>models.create</code> with <code>language="bpmn"</code>, <code>language_version="2.0"</code>, <code>project_id</code> and <code>meta={artifact_type_key, phase_code, plateau}</code>.</li>
+<li><strong>Author the graph.</strong> <code>model_elements.create</code> and <code>model_relationships.create</code> with the 12 BPMN profile kinds (<code>task</code>, <code>sub_process</code>, <code>exclusive_gateway</code>, <code>inclusive_gateway</code>, <code>parallel_gateway</code>, <code>event_based_gateway</code>, <code>start_event</code>, <code>end_event</code>, <code>intermediate_catch_event</code>, <code>intermediate_throw_event</code>, <code>pool</code>, <code>lane</code>) and the 3 relationship kinds (<code>sequence_flow</code>, <code>message_flow</code>, <code>association</code>).</li>
+<li><strong>Create the view.</strong> <code>model_views.create</code> with <code>kind="diagram"</code> and <code>meta.diagram_kind</code> <code>process</code> or <code>collaboration</code>.</li>
+<li><strong>Validate, then wait.</strong> <code>models.validate</code> enforces the BPMN flow legality rules (<code>unresolved_endpoint</code>, <code>flow_endpoint_not_flow_node</code>, <code>dead_end_event</code>, <code>unreachable_node</code>, <code>unbounded_loop</code>, <code>duplicate_outcome_name</code>); poll <code>models.get</code> (bounded ≤60 s) for the matching <code>content_hash</code>; stop on timeout, newer hash or error finding. Where a BPMN 2.0 XML source is supplied, validate it with <code>scripts/ci/bpmn-validate.py</code> (official OMG BPMN 2.0 XSD under <code>vendor/bpmn20/xsd/</code> plus semantic rules; exit 0 clean / 1 findings / 2 unreadable input).</li>
+<li><strong>Publish.</strong> <code>models.publish</code> (256 KiB revision cap).</li>
+<li><strong>Render.</strong> <code>models.render</code> (<code>svg</code>/<code>png</code>/<code>pdf</code>); assert <code>graph_hash == content_hash</code>. The model route renders through <code>models.render</code>; the renderer draws BPMN shapes per <code>crates/render/src/svg.rs</code> and <code>crates/render/tests/bpmn.rs</code> (the older <code>bpmn-modeller</code> skill prose's renderer statement is reconciled with the renderer, 2026-12-22). Use <code>models.export_bpmn</code> when BPMN XML interchange is needed.</li>
+<li><strong>Document.</strong> <code>documents.create</code>, <code>documents.request_publish</code>, <code>documents.publish</code>; record the published <code>document_id</code>.</li>
+<li><strong>Type it.</strong> <code>architecture.artifacts_create</code> with <code>artifact_type_id</code> for <code>process_flow</code>, <code>document_id</code>, <code>entries</code> (one per element/step; non-empty entries is enforced at approval for catalogs and matrices, not for a diagram at HEAD), <code>meta.viewpoint</code>, <code>meta.diagram_kind</code>, <code>meta.model_id</code>, <code>meta.view_id</code>, <code>meta.graph_hash</code>, <code>meta.render_sha256</code>, <code>meta.ruleset="conveyor-bpmn-2.0-v1"</code>, and the metadata fields the action accepts (<code>project_id</code>, <code>phase_code</code>, <code>plateau</code>, <code>title</code>, <code>change_initiative</code>, <code>purpose</code>, <code>stakeholders</code>, <code>scope</code>, <code>contract_id</code>, <code>meta</code>, <code>entries</code>); <code>author_id</code> is recorded from the acting principal, and <code>reviewer_id</code>, <code>reviewed_at</code> and the version are set at approval.</li>
+<li><strong>Relate.</strong> <code>architecture.artifacts_link</code> and <code>trace_links.create</code>.</li>
+<li><strong>Approve (distinct approver).</strong> <code>architecture.artifacts_approve</code> — a distinct approver approves (AP-03): the author is refused as approver (<code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through).</li>
+</ol>
+<h4 id="route-b--procedure-ingestion-t16-conversion">Route B — procedure ingestion (T16 conversion)</h4>
+<ol type="1">
+<li><strong>Ingest the draft.</strong> <code>procedures.ingest_process</code> with the BPMN 2.0 XML source; the source lands as a <code>governed_asset(kind='sop_source')</code> and the procedure draft is returned.</li>
+<li><strong>Validate the draft.</strong> <code>procedures.validate</code> with the process id; a non-valid result is a stop.</li>
+<li><strong>Human review gate.</strong> <code>procedures.review_source</code> with the source asset id, approve or reject and a note — a person decides; the author never reviews their own source.</li>
+<li><strong>Publish the procedure.</strong> <code>procedures.publish</code> only after the source is approved and the validation is green; a converted SOP also needs the human <code>procedures.publish</code> approval via <code>approvals.request</code> and <code>approvals.decide</code> (the user-token/approver route), then <code>procedures.publish</code> with that approval. Publication freezes the procedure version; a change is the next draft version.</li>
+<li><strong>Bridge to the artefact (conditional).</strong> When the standard names <code>process_flow</code>, compose the Markdown step table (<code>documents.compose</code>, <code>documents.request_publish</code>, <code>documents.publish</code>) and create the typed <code>process_flow</code> artefact with its own procedure-route metadata, not the Route A model-bound metadata: <code>architecture.artifacts_create</code> with the standard row's ids, <code>artifact_kind="diagram"</code>, the published <code>document_id</code>, <code>meta={building_block:"BPMN 2.0", viewpoint:"process flow", renderer:"none", process_id, source_asset_id, converter_version, process_key}</code> and <code>entries</code> (one row per step, <code>axis_a="step:&lt;ordinal&gt;"</code>) — then <code>architecture.artifacts_link</code>, <code>trace_links.create</code> and approval of the artefact by a distinct approver (enforced: the author is refused <code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through).</li>
+</ol>
+<p>See <a href="architecture-and-pm-procedures.html"><code>architecture-and-pm-procedures.md</code></a> §4.1 for the T16 conversion route and §4.3 for the gate that stops an unreviewed procedure binding.</p>
+<p><strong>Gates.</strong> The human review gate is mandatory on Route B (<code>procedures.review_source</code> by a person; no self-review — the action refuses <code>source.self_review_forbidden</code>; the <code>procedures.publish</code> approval where a converted SOP is published); XSD and semantic validation via <code>scripts/ci/bpmn-validate.py</code> where a BPMN XML source is supplied; BPMN flow legality rules in <code>models.validate</code> on Route A; <code>architecture_artifact_model_stale</code>; a distinct approver is enforced by <code>architecture.artifacts_approve</code> (<code>409 requester_is_approver</code>; a legacy NULL-author row is allowed through); approval refuses missing <code>document_id</code> or <code>meta.viewpoint</code>; the phase mandatory gate applies only if the tenant profile names <code>process_flow</code>.</p>
+<p><strong>Failure branches.</strong></p>
+<ul>
+<li>No <code>&lt;process&gt;</code>, no start event or no activity/gateway: refused by the ingest, not repaired.</li>
+<li>A source still in <code>draft</code> or a failed <code>procedures.validate</code>: no publish.</li>
+<li>Self-review or an unreviewed procedure binding: refused.</li>
+<li>A non-valid BPMN graph (unresolved endpoint, flow endpoint not a flow node, dead-end event, unreachable node, unbounded loop, duplicate outcome name): <code>models.validate</code> error; no publication.</li>
+<li>Missing <code>meta.viewpoint</code>/<code>document_id</code>: refused. Empty entries is not refused for a diagram at HEAD (enforced for catalogs/matrices).</li>
+</ul>
+<h3 id="pr-diag-04--bdd-acceptance-artefacts">PR-DIAG-04 — BDD acceptance artefacts</h3>
+<ul>
+<li><strong>Skill:</strong> <code>bdd-delivery</code>.</li>
+<li><strong>Lead seats:</strong> <code>enterprise_architect</code> for the service BDD (PR-ARCH-07 step 4); for a delivery-item BDD, the authoring role of the unit/card (a seeded job key named on the card, e.g. <code>solution_architect</code>).</li>
+<li><strong>When:</strong> every delivery unit issue and every card work-package spec; the service BDD after the capability/service model is approved (PR-ARCH-07 step 4).</li>
+</ul>
+<p><strong>The artefact.</strong> One BDD user story (<code>As a &lt;role&gt;, I want &lt;capability&gt;, so that &lt;value&gt;</code>); Gherkin <code>Feature</code>/<code>Scenario</code>/<code>Given</code>/<code>When</code>/<code>Then</code> per part; a unique space-free <code>@verify=&lt;id&gt;</code> above each scenario, unique across the repository's harnesses; the six INVEST Definition-of-Ready rows with unit-specific evidence; and a Definition of Done <strong>derived</strong> per scenario (one row per scenario key with command → result → sha at the PR head). The <code>bdd-delivery</code> skill is the canonical overlay; the authority is <code>docs/SPEC_V2.md</code> §5.8 and <code>docs/plans/03-DELIVERY.md</code>.</p>
+<p><strong>Ordering rule.</strong> An artefact or diagram is reviewable only with its BDD acceptance scenarios authored and its <code>@verify</code> ids bound to a <code>Verify</code> command. BDD scenarios <strong>never replace</strong> the architecture artefact's own gates (profile/matrix legality, model validation, render hash, distinct-approver approval by procedure (AP-03), phase gate).</p>
+<p><strong>Steps.</strong></p>
+<ol type="1">
+<li><strong>Write the story</strong> — one <code>As a …, I want …, so that …</code> story for the unit or service.</li>
+<li><strong>Write the Gherkin</strong> — one <code>Feature:</code> block per part with <code>Scenario:</code> Given/When/Then and a unique <code>@verify=&lt;id&gt;</code> on every scenario.</li>
+<li><strong>Write the INVEST DoR</strong> — six rows with this unit's own evidence, not the template's restatement.</li>
+<li><strong>Bind the acceptance</strong> — every <code>@verify</code> id has a <code>Verify:</code> command or <code>path::test</code>, and the derived Definition of Done has one row per scenario.</li>
+<li><strong>Persist the spec</strong> — <code>cards.spec_put</code> for a card work-package spec, then read it back with <code>cards.spec_get</code> to check the Definition of Ready; for a unit issue, the issue body is the work package (<code>board.py --contract/--dor</code>).</li>
+<li><strong>Relate to architecture</strong> — <code>trace_links.create</code> card → <code>model_element</code> / <code>architecture_artifact</code> where a diagram or artefact implements or is accepted by the card.</li>
+<li><strong>Prove at the PR head</strong> — the PR contract gate (<code>pr_contract.py</code>) and the scenario-attest gate (<code>scenario_attest.py</code>) verify the <code>@verify</code> ids were executed at the PR head; an unfilled, skipped or absent node refuses.</li>
+</ol>
+<p><strong>Gates and refusal codes.</strong> <code>cards.spec_put</code> / <code>cards.spec_get</code>; <code>422 work_package_scenarios_missing</code> (a scenario has no <code>@verify</code>); <code>422 work_package_dor_unmet</code> (the INVEST Definition of Ready is unmet); <code>422 work_package_evidence_unmet</code> (a card is not done while any scenario is unverified); the PR contract gate (<code>pr_contract.py</code>) and the scenario-attest gate (<code>scenario_attest.py</code>); PR-ARCH-07 contract approval for the service BDD.</p>
+<p><strong>Failure branches.</strong></p>
+<ul>
+<li>No story, a missing scenario or an unbound <code>@verify</code>: <code>cards.spec_put</code> refuses <code>422 work_package_scenarios_missing</code>.</li>
+<li>INVEST rows restating the template or lacking evidence: <code>422 work_package_dor_unmet</code>.</li>
+<li>A done claim with an unverified scenario: <code>422 work_package_evidence_unmet</code>.</li>
+<li>A DoD row whose <code>Verify:</code> differs from the issue's declared command: refused as <code>unit_scenario_rewritten</code>; an unexecuted id is refused as <code>unit_scenario_unverified</code>.</li>
+</ul>
+<h2 id="3-gherkin-acceptance">3. Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Diagram and BDD authoring procedures assign every artefact to a family, role, skill and gate
+
+  @verify=DIAG.1
+  Scenario: Every seeded diagram key is assigned once in the authoring matrix
+    Given the 64 seeded artifact_type rows and their 39 diagram keys
+    When the diagram and BDD authoring matrix is read
+    Then each of the 39 seeded diagram keys appears exactly once with its family and one of the three modeller skills, and no key is missing or extra
+
+  @verify=DIAG.2
+  Scenario: Every matrix row names a trigger, a seeded lead role, a procedure and a skill
+    Given the matrix rows and the seeded organisation jobs
+    When each row and the PR-DIAG-01 lifecycle are read
+    Then every row has a non-empty trigger, a lead role in seed/organisation.json, a PR-DIAG procedure and a skill, and PR-DIAG-01 names the 11 ordered lifecycle actions and gates
+
+  @verify=DIAG.3
+  Scenario: PR-DIAG-02 covers the six seeded UML keys and eight diagram families
+    Given the UML 2.5.1 diagram procedure and the UML profile
+    When its keys, families and actions are read
+    Then it names business_use_case, application_use_case, class_diagram, sequence_diagram, component_diagram and package_diagram, all eight families and the validate, publish, export_xmi and import_xmi actions
+
+  @verify=DIAG.4
+  Scenario: PR-DIAG-03 names both BPMN routes and the human review gate
+    Given the BPMN 2.0 process_flow procedure
+    When the model route and the procedure ingestion route are read
+    Then process_flow, models.create, models.validate, procedures.ingest_process, procedures.publish and the human review gate are named
+
+  @verify=DIAG.5
+  Scenario: PR-DIAG-04 binds BDD acceptance artefacts and their ordering rule
+    Given the BDD acceptance procedure
+    When its skill, artefacts, actions and ordering rule are read
+    Then bdd-delivery, the @verify and DoD pieces, cards.spec_put, cards.spec_get, trace_links.create and the ordering rule that BDD never replaces the artefact&#39;s own gates are named
+
+  @verify=DIAG.6
+  Scenario: A tampered matrix or acceptance block is refused
+    Given a tampered copy of the procedure document
+    When a key row is removed, a role is blanked, a verify id is dropped or duplicated, or a skill is unknown
+    Then each check fails closed with a named error</code></pre>
+<p>Verify: <code>bash scripts/ci/tests/diagram_development_process.sh DIAG.1</code> — DIAG.1 every seeded diagram key assigned once. Verify: <code>bash scripts/ci/tests/diagram_development_process.sh DIAG.2</code> — DIAG.2 matrix rows and PR-DIAG-01 lifecycle. Verify: <code>bash scripts/ci/tests/diagram_development_process.sh DIAG.3</code> — DIAG.3 PR-DIAG-02 UML keys, families and XMI actions. Verify: <code>bash scripts/ci/tests/diagram_development_process.sh DIAG.4</code> — DIAG.4 PR-DIAG-03 both BPMN routes and human review gate. Verify: <code>bash scripts/ci/tests/diagram_development_process.sh DIAG.5</code> — DIAG.5 PR-DIAG-04 BDD artefacts, gates and ordering rule. Verify: <code>bash scripts/ci/tests/diagram_development_process.sh DIAG.6</code> — DIAG.6 tampered matrix/acceptance refused.</p>
+<h2 id="4-what-this-does-not-claim">4. What this does not claim</h2>
+<ul>
+<li><strong>Drafts, not published procedure rows.</strong> <code>PR-DIAG-01…04</code> are drafts; no <code>procedures.publish</code> row, owner row or approval row is written, and no live artefact, model publication, BDD execution or approval is claimed.</li>
+<li><strong>No new <code>artifact_type</code> rows.</strong> The 64 seeded rows (39 diagrams) are existing <code>seed_standard_tx</code> rows; this pack adds none. <code>stakeholder_map</code> and <code>driver_goal_objective</code> are seeded matrix and catalog rows, and <code>value_stream_map</code> is not seeded — no type is invented for it.</li>
+<li><strong>Namespace.</strong> The LMA-AS-1 / CMA-AS-1 <code>output-standard</code> categories are document categories, a different namespace from the seeded <code>artifact_type</code> rows.</li>
+<li><strong>BPMN renderer.</strong> The model route renders through <code>models.render</code>; the older <code>bpmn-modeller</code> skill text with the renderer was reconciled on 2026-12-22 (the skill now states the shared renderer and no stale "missing renderer" claim remains).</li>
+<li><strong>No live database or network.</strong> All gates and lifecycles are described as they are declared in the code and skills; no live invocation, database row or CI run is claimed by this document.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/procedures/diagram-development-procedures.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave E.6 — merqi-site retirement (U7, local definition) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/wave-e/u7-merqi-site-retirement.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-e6--merqi-site-retirement-u7-local-definition">Wave E.6 — merqi-site retirement (U7, local definition)</h1>
+<h2 id="ruling-26-status">Ruling 26 status</h2>
+<p>Deferred by ruling 26; the owner lifted ruling 26 on 2026-12-22 for <strong>local Wave E definitions only</strong>. This is local build-out only: <strong>no live writes</strong>, no live state claimed; status <code>live-pending</code>.</p>
+<h2 id="what-exists-at-head">What exists at HEAD</h2>
+<ul>
+<li>Measured estate inventory (<code>docs/plans/web-presence/site-parity-inventory.md</code>, 2026-12-12):
+<ul>
+<li>§1 hosts: merqi.nl / <a href="http://www.merqi.nl">www.merqi.nl</a> → tunnel merqi <code>1b5c0ff2</code> → <code>services-istio/merqi-site</code> → <code>merqi-site:80</code>, path-routed <code>merqi-edge:80</code>; <code>api.merqi.nl</code> → <code>services-istio/merqi-edge</code>; <code>chat.merqi.nl</code> → <code>chat-bridge-merqi:8080</code>; <code>merqi-edge</code> and <code>chat-bridge-merqi</code> are archived; live image <code>&lt;registry&gt;/merqi-site:latest@sha256:7cf7ef7b…</code>.</li>
+<li>§2.3 probes: <code>https://merqi.nl/</code> returns 200; <code>https://chat.merqi.nl/</code> 302 → merqi.nl; chat bridge health 200; edge health 200; newsletter 503; the site-local <code>/chat-widget.js</code> is a fork with no chat-bridge widget asset.</li>
+<li>§4 checklist: repo HEAD <code>edb061a</code>; 6 source HTML pages; 32 <code>dist/</code> HTML files; 8 locales (<code>ar de en es fr he nl pl</code>); 4 pages per locale; 32 sitemap <code>&lt;loc&gt;</code>; no hreflang; 1 nginx <code>location</code> block; 1 <code>http</code>→<code>https</code> 301; security headers CSP allows <code>api</code>/<code>chat.merqi.nl</code> with no HSTS; 3,040 Python LOC / 14 files to remove.</li>
+</ul></li>
+<li>D12 rulings (<code>docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md</code>, rulings 1–16): ruling 10 English-first cutover, no locale deleted, only re-homed; owner ruling 20 of 2026-12-14 (not in D12): all eight locales re-authored eventually and <code>merqi-site</code> retires completely, not partially; archived <code>merqi-edge</code> / <code>chat-bridge-merqi</code> keep no live reference and stay archived.</li>
+<li>Replacement seams at HEAD: <code>site.plan</code>, <code>site.publish</code>, <code>site.publish_page</code>, <code>site.verify</code>, <code>site.inventory_list</code> (5 <code>site.*</code> actions; <code>crates/actions/src/site/plan.rs</code>, <code>crates/actions/src/site/publish.rs</code>, <code>crates/actions/src/site/verify.rs</code>); <code>lead.capture</code> (<code>crates/actions/src/lead.rs</code>); <code>conversations.upsert</code>, <code>conversations.import_turns</code> (2 actions; <code>crates/actions/src/conversations.rs</code>); <code>email.send</code> (+ <code>email_suppression</code>; <code>crates/actions/src/email.rs</code>).</li>
+<li>W1 boundary (<code>docs/plans/web-presence.md</code>): conveyor authors, reviews and versions page specs and publishes through one seam; the shared <code>websites</code> repository renders and serves; the conveyor owns neither the harness nor any product runtime.</li>
+<li>This repository holds no <code>merqi-site</code> source; the only <code>merqi-site</code> strings are test lead source labels in <code>crates/actions/tests/lead_capture.rs</code> and <code>crates/actions/tests/lead_qualification_handover.rs</code>. Deployment manifests live outside this repository (<code>gitops-production</code>) and are not modified here.</li>
+<li>Local retirement guard built in this work package (local only, not live): the machine-readable parity checklist <code>docs/plans/merqi/wave-e/u7-retirement-parity.json</code> records all eight locales (<code>ar</code>, <code>de</code>, <code>en</code>, <code>es</code>, <code>fr</code>, <code>he</code>, <code>nl</code>, <code>pl</code>) as <code>re_authored: false</code> with status <code>live-pending</code>, the replacement <code>site.verify</code> and release receipt <code>live-pending</code>, archived helpers <code>merqi-edge</code> and <code>chat-bridge-merqi</code> archived, old apps sales/marketing/growth/Twenty untouched (D4), and <code>live_retirement_act.performed: false</code>. The guard <code>scripts/check-merqi-site-retirement.py</code> validates that checklist and refuses a retirement proposal with fewer than all eight locales re-authored, without replacement-path live <code>site.verify</code> evidence and a release receipt naming the deployed revision, with a live reference to an archived helper, or with a touched old application; it performs no live write and no live retirement act. The offline harness <code>scripts/ci/tests/merqi_u7_retirement.sh</code> runs scenarios WVE.6.1–WVE.6.4 with positive and negative fixtures.</li>
+</ul>
+<h2 id="what-is-absent-or-designed">What is absent or designed</h2>
+<ul>
+<li>Local parity checklist only: <code>docs/plans/merqi/wave-e/u7-retirement-parity.json</code> records the eight-locale, replacement-path, archived-helper and old-app parity rows locally, all <code>live-pending</code> (no locale marked re-authored, no live verify evidence, no release receipt). Absent at HEAD: replacement pages authored for the eight locales (English-first); live per-route/per-locale re-author status; live <code>site.verify</code> evidence or a release receipt naming a deployed revision; any live retirement evidence. D12's evidence records that <code>nonagenticai/websites</code> did not exist at 2026-12-13 and the repository is not in this checkout; <code>merqi-site</code> code and manifests are outside this repository.</li>
+<li>Designed locally: the retirement sequence — (1) re-author all eight locales through conveyor page specs and <code>websites</code> <code>sites/merqi</code> (English first per D12 ruling 10); (2) move the chat widget to the agent site channel and capture leads via <code>lead.capture</code>; (3) verify no live reference to the archived <code>merqi-edge</code> and <code>chat-bridge-merqi</code>; (4) only after full eight-locale parity retire <code>merqi-site</code> (deployment, VirtualService, tunnel/DNS) as a live change-controlled act with a release receipt and a live probe; (5) the old sales, marketing, growth and Twenty applications stay untouched (D4).</li>
+</ul>
+<h2 id="local-definition">Local definition</h2>
+<ul>
+<li><strong>Owner:</strong> U7 (merqi joins, stage 9), with W1 for the publishing seam; <code>merqi-site</code> retirement is a live, change-controlled act outside this repository.</li>
+<li><strong>Boundary:</strong> no locale is deleted (D12 ruling 10); no partial retirement (owner ruling 20 of 2026-12-14); the four old applications stay untouched (D4); no cluster, DNS, tunnel or traffic change is made from this repository or definition set.</li>
+<li><strong>Gate:</strong> retirement completes only when all eight locales (<code>ar</code>, <code>de</code>, <code>en</code>, <code>es</code>, <code>fr</code>, <code>he</code>, <code>nl</code>, <code>pl</code>) are re-authored and verified through the replacement path, and a live probe and release receipt prove the replacement revision. Locally, <code>scripts/check-merqi-site-retirement.py</code> enforces this gate statically: <code>--propose</code> refuses a proposal missing any of the eight locales, missing replacement-path live <code>site.verify</code> evidence (plan, route and locale markers) or a release receipt naming the deployed revision, or claiming a live reference to <code>merqi-edge</code>/<code>chat-bridge-merqi</code>, a touched old application, or a live retirement act; <code>--check</code> asserts the committed parity checklist is <code>live-pending</code> with no live retirement act and no deployment, DNS, tunnel or traffic change from this repository.</li>
+</ul>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: merqi-site retires completely only after every locale is re-authored and probed
+
+  @verify=WVE.6.1
+  Scenario: a partial locale set refuses retirement
+    Given the eight merqi.nl locales ar, de, en, es, fr, he, nl and pl
+    When a retirement is proposed with fewer than all eight locales re-authored
+    Then the retirement is refused
+    And merqi-site retires completely only after all eight locales are re-authored
+
+  @verify=WVE.6.2
+  Scenario: the replacement path is proven live before retirement
+    Given re-authored pages for the locales served by the replacement path
+    When site.verify checks the live markers and the release receipt is recorded
+    Then site.verify is green on the plan, route and locale markers
+    And the release receipt names the deployed revision
+
+  @verify=WVE.6.3
+  Scenario: no live reference to the archived helpers remains and old apps stay untouched
+    Given the archived merqi-edge and chat-bridge-merqi repositories
+    When the retirement check runs
+    Then no live reference to either remains and both stay archived
+    And the old sales, marketing, growth and Twenty applications are unchanged (D4)
+
+  @verify=WVE.6.4
+  Scenario: this definition set performs no live retirement act
+    Given the local Wave E definition set at HEAD
+    When the retirement definition is checked
+    Then the retirement is marked live-pending
+    And no deployment, DNS, tunnel or traffic change is made from this repository</code></pre>
+<p>Verify: <code>bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.6</code> Verify: <code>bash scripts/ci/tests/merqi_u7_retirement.sh</code></p>
+<h2 id="dependencies-and-blockers">Dependencies and blockers</h2>
+<ul>
+<li><strong>U7:</strong> merqi joins (stage 9); <code>merqi-site</code> retirement is the U7 retirement act.</li>
+<li><strong>U1:</strong> the site-parity inventory (#2383, merged per the owner plan); <strong>U2:</strong> provisioning and campaign scope; <strong>U3:</strong> <code>site.*</code> and <code>lead.capture</code>.</li>
+<li><strong>U4:</strong> the agent site channel and webchat (external <code>agent</code> platform); <strong>U5:</strong> the <code>websites</code> repository (external; W1 #2652 / PR #2707 per <code>docs/plans/merqi/V2-ROADMAP.md</code>).</li>
+<li><strong>W1</strong> (<code>docs/plans/web-presence.md</code>), <strong>locales</strong> (<a href="locales.html"><code>locales.md</code></a>) — the seven remaining locales must be re-authored first.</li>
+<li><strong>D12</strong> ruling 10 (<code>docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md</code>) and owner ruling 20 of 2026-12-14 (D12 records rulings 1–16).</li>
+<li><strong>Live blockers:</strong> the external <code>websites</code> repository, the agent site channel, live page proof (#3164, #3337), a live probe and owner approval.</li>
+</ul>
+<h2 id="live-pending">Live-pending</h2>
+<p>Status: <code>live-pending</code>. <code>merqi-site</code> is not retired, no deployment/VirtualService/tunnel/DNS change has been made, no replacement locale parity has been verified live and no live probe has been re-run (the inventory measurement is dated 2026-12-12); no live writes were made and no live state claimed. The local parity checklist, guard and harness are built locally only; every live clause (replacement pages, live <code>site.verify</code>, release receipt, live reference check, retirement act) remains <code>live-pending</code>.</p>
+<h2 id="non-claims">Non-claims</h2>
+<ul>
+<li>No retirement is executed; no cluster, DNS, tunnel or traffic change; <code>merqi-site</code> is not claimed offline; no parity pass or live probe is claimed; the local guard performs no live retirement act.</li>
+<li>No locale is deleted; no <code>merqi-site</code> code or manifest exists in this repository; no live run is claimed.</li>
+<li>The local guard and parity checklist are not live evidence: no replacement locale page is published, no live <code>site.verify</code> is green, no release receipt names a deployed revision and the live reference check of <code>merqi-edge</code>/<code>chat-bridge-merqi</code> remains <code>live-pending</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/wave-e/u7-merqi-site-retirement.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

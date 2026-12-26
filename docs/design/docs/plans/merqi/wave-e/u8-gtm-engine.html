@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave E.7 — GTM engine (U8, local definition) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/wave-e/u8-gtm-engine.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-e7--gtm-engine-u8-local-definition">Wave E.7 — GTM engine (U8, local definition)</h1>
+<h2 id="ruling-26-status">Ruling 26 status</h2>
+<p>Deferred by ruling 26; the owner lifted ruling 26 on 2026-12-22 for <strong>local Wave E definitions only</strong>. This is local build-out only: <strong>no live writes</strong>, no live state claimed; status <code>live-pending</code>.</p>
+<h2 id="what-exists-at-head">What exists at HEAD</h2>
+<ul>
+<li>Strategy capability (shipped, #2779 / PR #2849): <code>strategy.set_create</code>, <code>strategy.set_get</code>, <code>strategy.claim_add</code>, <code>strategy.claim_use</code>, <code>strategy.brand_identity_set</code> (5 actions; <code>crates/actions/src/strategy.rs</code>; <code>migrations/0200_strategy_capability.sql</code>, <code>migrations/0281_strategy_architecture_join.sql</code>); plan <code>docs/plans/merqi/M8/strategy-capability.md</code>; tenant A subject package <code>docs/plans/merqi/M8/tenant-a/README.md</code>.</li>
+<li>GTM building-block action families at HEAD (<code>docs/design/data/actions.json</code>): <code>research.*</code> (8 actions: <code>research.web_capture</code>, <code>research.media_search</code>, <code>research.media_transcript</code>, <code>research.papers_search</code>, <code>research.repo_read</code>, <code>research.repo_snapshot</code>, <code>research.artifact_lookup</code>, <code>research.book_query</code>), <code>webscraper.scrape_url</code>, <code>webscraper.scrape_bulk</code> (2), <code>analyse.*</code> (18 actions, including <code>analyse.site</code>, <code>analyse.content</code>, <code>analyse.app</code>, <code>analyse.brand</code>, <code>analyse.icp</code>, <code>analyse.assess</code>, <code>analyse.report</code>, <code>analyse.fixes_rank</code>), <code>produce.*</code> (22), <code>decks.render</code>, <code>blog.*</code> (38), <code>site.plan</code>, <code>site.publish</code>, <code>site.publish_page</code>, <code>site.verify</code>, <code>site.inventory_list</code> (5), <code>lead.*</code> (7), <code>campaign.create</code>, <code>campaign.get</code>, <code>campaign.list</code>, <code>campaign.diagnose</code>, <code>campaign.diagnostics_get</code>, <code>campaign.diagnostics_list</code> (6), <code>email.send</code>, <code>conversations.*</code> (2), <code>webdesign.redesign</code>, <code>webdesign.refine</code> (2).</li>
+<li>Orchestration primitives at HEAD (<code>docs/design/data/actions.json</code>): <code>procedures.*</code> (13 actions, including <code>procedures.create</code>, <code>procedures.publish</code>, <code>procedures.validate</code>, <code>procedures.list</code>) and <code>runs.*</code> (12 actions, including <code>runs.create</code>, <code>runs.start</code>, <code>runs.get</code>, <code>runs.list</code>).</li>
+<li>Strict <code>campaign.create</code>: requires a reviewed brief, an accountable seat, <code>strategy_set_id</code>, a published <code>course_of_action_element_id</code> and programme/project anchors (<code>crates/actions/src/campaign.rs</code>; R-07; <code>migrations/0281_strategy_architecture_join.sql</code>).</li>
+<li>Wave D local campaign definitions: <code>docs/plans/merqi/wave-d/campaigns.json</code> (rows D1/D2/D3/D5/D6, local, live-pending on #3164 / #3337 / owner approval); lead qualification and handover shipped in #2916 (<code>lead.capture</code>, <code>lead.qualify</code>, <code>lead.handover</code>; <code>crates/actions/src/lead_handover.rs</code>, <code>migrations/0212_lead_qualification_handover.sql</code>).</li>
+<li>Local GTM engine build-out (actions registered locally at HEAD; live-pending; preflight pending): migration <code>migrations/0249_gtm_engine.sql</code>, store <code>crates/store/src/gtm.rs</code>, action module <code>crates/actions/src/gtm.rs</code>, tests <code>crates/actions/tests/gtm.rs</code>, harness <code>scripts/ci/tests/merqi_wave_e_gtm.sh</code>, and the 14 <code>gtm.*</code> actions (<code>gtm.plan_create</code>, <code>gtm.plan_get</code>, <code>gtm.plan_list</code>, <code>gtm.cadence_set</code>, <code>gtm.cadence_get</code>, <code>gtm.cadence_list</code>, <code>gtm.run_start</code>, <code>gtm.run_get</code>, <code>gtm.run_list</code>, <code>gtm.run_step</code>, <code>gtm.run_complete</code>, <code>gtm.run_fail</code>, <code>gtm.campaign_create</code>, <code>gtm.measurement_record</code>) in <code>docs/design/data/actions.json</code>; wiring in <code>crates/actions/src/lib.rs</code>, <code>crates/store/src/lib.rs</code>, <code>crates/store/src/migrate.rs</code> and <code>crates/actions/tests/all.rs</code>. The local G1 read build-out adds the tenant-scoped read actions <code>gtm.run_step_get</code>, <code>gtm.run_step_list</code>, <code>gtm.measurement_get</code> and <code>gtm.measurement_list</code> over the same <code>gtm_run_step</code> / <code>gtm_measurement</code> tables (store getters and paged list queries in <code>crates/store/src/gtm.rs</code>, exercised in <code>crates/actions/tests/gtm.rs</code>). The engine is local source only: no live run is claimed.</li>
+</ul>
+<h2 id="what-is-absent-or-designed">What is absent or designed</h2>
+<p>Still absent or designed after the local build-out below:</p>
+<ul>
+<li><code>go-to-market</code>, BMC and operating-model categories were absent from <code>seed/output-standard.json</code> until 2026-12-22 (recorded gap in <code>docs/plans/procedures/line-management-architecture-procedures.md</code> §4, now closed; the seven strategic templates were added, <code>due: false</code>); the local web console route <code>/strategy/go-to-market</code> was built by WP-M8/C3 (<code>apps/web/src/screens/strategy.rs</code>, <code>apps/web/e2e/strategy-rooms.spec.ts</code>); the Gemba Walk census was re-frozen at 87 routes / 1273 actions (<code>d3a44baca4</code>) and registers the go-to-market governance room (level 8; <code>apps/walk/src/destinations/strategy-rooms.js</code> + feature scenario + game catalogs); no live automated strategy → campaign → measurement loop, live procedure row or live engine cadence. The 14 <code>gtm.*</code> actions, migration, store, action module, tests and harness landed locally (see <code>## Local implementation</code> below) and are registered in <code>docs/design/data/actions.json</code>; they remain live-pending and preflight pending.</li>
+<li>Archived Python marketing/sales/growth is reference only and nothing ports (D12 ruling 4 / D4 read-only inputs; the owner delivery plan's motion table records "nothing ports; GTM rebuilds research/claims").</li>
+<li>Designed locally (not built at shipped HEAD): the GTM engine (U8, stage 10 of the owner delivery plan) is a governed <code>procedures.*</code> / <code>runs.*</code> loop over existing capability actions — read the approved strategy (<code>strategy.set_get</code>), research and reconnaissance (<code>research.*</code>, <code>webscraper.*</code>, <code>analyse.*</code>), content plan (<code>produce.*</code>, <code>blog.*</code>), placement (<code>site.*</code>, <code>blog.*</code>), demand generation (<code>lead.*</code>, <code>campaign.*</code>, <code>email.send</code>) and diagnostics (<code>analyse.*</code>, <code>campaign.diagnose</code>) — with each step an <code>action_invocation</code> row; it stops at qualification + handover (ruling 26).</li>
+</ul>
+<p><strong>Landed locally in this worktree (not shipped; preflight pending):</strong> migration <code>migrations/0249_gtm_engine.sql</code> creates the tenant-scoped, FORCE-RLS tables <code>gtm_plan</code>, <code>gtm_cadence</code>, <code>gtm_run</code>, <code>gtm_run_step</code> and <code>gtm_measurement</code>; store <code>crates/store/src/gtm.rs</code> holds the tenant-bound queries; action module <code>crates/actions/src/gtm.rs</code> implements <code>gtm.plan_create</code>, <code>gtm.plan_get</code>, <code>gtm.plan_list</code>, <code>gtm.cadence_set</code>, <code>gtm.cadence_get</code>, <code>gtm.cadence_list</code>, <code>gtm.run_start</code>, <code>gtm.run_get</code>, <code>gtm.run_list</code>, <code>gtm.run_step</code>, <code>gtm.run_complete</code>, <code>gtm.run_fail</code>, <code>gtm.campaign_create</code> and <code>gtm.measurement_record</code>; source-complete integration tests are in <code>crates/actions/tests/gtm.rs</code> and the offline harness is <code>scripts/ci/tests/merqi_wave_e_gtm.sh</code>. The engine pins the one canonical published procedure key <code>gtm.loop</code> (tenant A runs first; client tenants reuse the same key and template seeded in <code>seed/content-produce-procedures.json</code> — each tenant materialises its own RLS-scoped <code>procedure</code> row and matching process row from that template, no per-tenant fork), records steps only from real successful <code>action_invocation</code> rows whose action the stage accepts, requires an approved strategy set (its governed document active and published, and every claim and the brand identity satisfying the canonical approval holds: approved version, canonical gate target and deciding approval, and a still-published claim source document) and published <code>course_of_action</code> element for every campaign with the <code>realises</code> trace link, records an <code>analyse.*</code> invocation as the diagnostics measurement closing publish → proof (one measurement per invocation per tenant), stops at qualification and handover with no sales stage (ruling 26), and never writes an approval row or decides a gate (no self-approval). Wiring landed in <code>d89a876a4b</code>: <code>pub mod gtm;</code> in <code>crates/actions/src/lib.rs</code> and <code>crates/store/src/lib.rs</code>, the <code>crates/store/src/migrate.rs</code> ledger entry <code>(249, "gtm engine".to_owned())</code> for <code>0249_gtm_engine.sql</code>, the <code>crates/actions/tests/all.rs</code> module line <code>#[path = "gtm.rs"] mod gtm;</code>, and the registry mirrors (<code>docs/design/data/actions.json</code>, <code>crates/actions/tests/registry.rs</code>, <code>crates/actions/tests/parity_http_mcp.rs</code>, <code>crates/api/src/lib.rs</code>). Preflight/compile verification remains pending; no live run is claimed.</p>
+<h2 id="local-definition">Local definition</h2>
+<ul>
+<li><strong>Owner:</strong> M4 (demand generation/leads/campaigns) with M8 (strategy input).</li>
+<li><strong>Boundary:</strong> the GTM engine orchestrates existing actions through governed procedures and runs; it owns no second action registry, no second procedure store, no external CRM (D4) and no sales pipeline (ruling 26); the book product's own GTM is separate (ruling 29).</li>
+<li><strong>Sequence:</strong> approved strategy set (<code>strategy.set_get</code>) → research/analysis (<code>research.*</code>, <code>analyse.*</code>) → content plan (<code>produce.*</code>, <code>blog.*</code>) → placement (<code>site.*</code>, <code>blog.*</code>) → campaign/lead capture, qualification and handover (<code>campaign.create</code>, <code>lead.capture</code>, <code>lead.qualify</code>, <code>lead.handover</code>, <code>email.send</code>) → diagnostics (<code>analyse.*</code>).</li>
+<li><strong>Order:</strong> tenant A (conveyor) is the first proving ground (ruling 27); client tenants reuse the same procedure afterwards; U8 follows the Wave D proof.</li>
+<li><strong>Canonical procedure and stages (local build-out):</strong> one canonical procedure key <code>gtm.loop</code> and one canonical procedure template seeded in <code>seed/content-produce-procedures.json</code> (<code>procedures</code> row <code>gtm.loop</code>, seven steps, one per stage: <code>strategy.set_get</code>, <code>research.web_capture</code>, <code>produce.brief</code>, <code>site.plan</code>, <code>lead.capture</code>, <code>lead.handover</code>, <code>analyse.site</code>; tenant A first; every client tenant materialises its own tenant-scoped <code>procedure</code> row under RLS from the same key and template; no per-tenant forked procedure) with stages <code>strategy → research → content_plan → placement → demand → handover → diagnostics</code>; the stage vocabulary has no sales stage.</li>
+</ul>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: the GTM engine runs a governed strategy-to-proof loop on existing conveyor actions
+
+  @verify=WVE.7.1
+  Scenario: one GTM loop runs as a governed procedure from an approved strategy set to a measured outcome
+    Given an approved strategy set and the existing research, analysis, content, placement and lead actions
+    When the GTM engine procedure runs
+    Then every step is an action invocation recorded as an action_invocation row
+    And the loop closes publish to proof with a diagnostics measurement
+
+  @verify=WVE.7.2
+  Scenario: every campaign created by the engine requires an approved strategy set and published course of action
+    Given a campaign requested by the engine
+    When campaign.create is invoked
+    Then it fails closed without an approved strategy set or published course_of_action element
+    And the realises trace link is written with the campaign
+
+  @verify=WVE.7.3
+  Scenario: the engine stops at qualification and handover
+    Given a qualified, consented lead produced by the engine
+    When the handover runs
+    Then one handover record is written for a manual sales process
+    And no sales pipeline step is part of the engine (ruling 26)
+
+  @verify=WVE.7.4
+  Scenario: tenant A is the first subject and client tenants reuse the procedure
+    Given conveyor (tenant A) as the first proving ground
+    When the engine procedure is proven
+    Then tenant A runs first and client tenants reuse the same procedure afterwards
+    And no per-tenant forked procedure exists
+
+  @verify=WVE.7.5
+  Scenario: archived Python marketing, sales and growth are not ported
+    Given the archived Python marketing, sales and growth repositories as read-only inputs
+    When the GTM engine is designed
+    Then no runtime dependency on them exists and nothing is ported
+    And the engine rebuilds research and claims on conveyor actions
+
+  @verify=WVE.7.6
+  Scenario: the engine fails closed on unanchored or unapproved anchors and never self-approves
+    Given an unanchored strategy set, a project outside the programme, or an unapproved strategy set
+    When a GTM plan or loop start is requested
+    Then it is refused before any row is written
+    And the engine writes no approval row or approval decision
+
+  @verify=WVE.7.7
+  Scenario: the engine cadence and loop steps are governed by real invocations
+    Given a GTM plan and a published gtm.loop procedure
+    When a cadence is set and a loop step is recorded
+    Then an invalid cron is refused and the next occurrence comes from the existing cron parser
+    And a step is refused unless it names a real, successful, stage-accepted action invocation
+
+  @verify=WVE.7.8
+  Scenario: a measurement records a real diagnostics invocation&#39;s provenance
+    Given a successful analyse.site invocation and an engine campaign matching the loop anchors
+    When the measurement is recorded
+    Then its action and input hash are copied from the action_invocation row
+    And a non-diagnostics invocation or a duplicate measurement is refused</code></pre>
+<p>Verify: <code>bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.7</code> Verify: <code>bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7</code></p>
+<h2 id="dependencies-and-blockers">Dependencies and blockers</h2>
+<ul>
+<li><p><strong>M8 strategy capability:</strong> shipped (#2779 / PR #2849); tenant A subject package <code>docs/plans/merqi/M8/tenant-a/README.md</code> (#3337) is live-pending.</p></li>
+<li><p><strong>Wave D:</strong> local definitions at <code>docs/plans/merqi/wave-d/campaigns.json</code> (#3345), live-pending on <strong>#3164</strong>, <strong>#3337</strong> and owner approval.</p></li>
+<li><p><strong>M4:</strong> lead capture, qualification, handover and campaigns (#2916); W1, BLOG-PROGRAMME, M5A/M5B/M5C and C1 supply the content and measurement actions; <code>procedures.*</code> / <code>runs.*</code> supply orchestration.</p></li>
+<li><p><strong>GTM actions at HEAD:</strong> <code>strategy.*</code> (approved strategy set), <code>research.*</code> (reconnaissance), <code>analyse.*</code> (diagnostics), <code>produce.*</code>/<code>site.*</code>/<code>blog.*</code>/<code>lead.*</code>/<code>campaign.*</code>/<code>email.send</code>; the local engine family <code>gtm.*</code> (14 actions: <code>gtm.plan_create</code>, <code>gtm.plan_get</code>, <code>gtm.plan_list</code>, <code>gtm.cadence_set</code>, <code>gtm.cadence_get</code>, <code>gtm.cadence_list</code>, <code>gtm.run_start</code>, <code>gtm.run_get</code>, <code>gtm.run_list</code>, <code>gtm.run_step</code>, <code>gtm.run_complete</code>, <code>gtm.run_fail</code>, <code>gtm.campaign_create</code>, <code>gtm.measurement_record</code>) is registered locally in <code>docs/design/data/actions.json</code> and remains live-pending with compile/runtime verdict pending preflight.</p></li>
+<li><p><strong>Rulings:</strong> ruling 26 (stop at handover), ruling 27 (tenant A first), ruling 29 (book product separate, no book GTM here), D12 ruling 4 (no Python port). The owner delivery plan records U8 stage 10 depends on U2 (book parity rows); the book is a separate product, so this definition consumes only the shared primitives.</p></li>
+<li><p><strong>Live blockers:</strong> <strong>#3164</strong>, <strong>#3337</strong>, the Wave D live run and owner approval.</p></li>
+<li><p><strong>Local build-out wiring (landed in <code>d89a876a4b</code>):</strong> <code>pub mod gtm;</code> in <code>crates/actions/src/lib.rs</code> and <code>crates/store/src/lib.rs</code>; the <code>crates/store/src/migrate.rs</code> ledger entry <code>(249, "gtm engine".to_owned())</code> for <code>0249_gtm_engine.sql</code>; the <code>crates/actions/tests/all.rs</code> module line <code>#[path = "gtm.rs"] mod gtm;</code>; and the registry mirrors (<code>docs/design/data/actions.json</code>, <code>crates/actions/tests/registry.rs</code>, <code>crates/actions/tests/parity_http_mcp.rs</code>, <code>crates/api/src/lib.rs</code>). Preflight/compile verification remains pending.</p></li>
+<li><p><strong>Seed output-standard gap (closed 2026-12-22):</strong> <code>seed/output-standard.json</code> carries the <code>go-to-market</code>, BMC and operating-model categories since 2026-12-22 (grounded templates, <code>due: false</code>, no live rows); this build-out edited only its own <code>gtm.loop</code> procedure template row in <code>seed/content-produce-procedures.json</code> (see Pending owner/peer coordination below).</p></li>
+</ul>
+<h2 id="live-pending">Live-pending</h2>
+<p>Status: <code>live-pending</code>. No GTM engine procedure or run has been executed; no strategy-to-proof loop has run live; no live writes were made and no live state claimed. Blocked by owner approval, #3164, #3337 and the Wave D live run.</p>
+<p>The local implementation is source-only: migration 0249, the store/action modules, the source-complete Rust tests and the offline harness landed locally with live clauses <code>live-pending</code> and preflight pending; no live GTM loop, cadence or measurement ran and no database row was written.</p>
+<h2 id="non-claims">Non-claims</h2>
+<ul>
+<li>No live <code>gtm.*</code> action, GTM engine procedure row or engine run is shipped or claimed; the 14 local <code>gtm.*</code> actions exist in <code>docs/design/data/actions.json</code>, <code>crates/actions/src/gtm.rs</code> and <code>crates/actions/tests/gtm.rs</code> at HEAD as local source only, live-pending and preflight pending.</li>
+<li>No live <code>go-to-market</code> / BMC / operating-model output-standard document is claimed (the categories were added 2026-12-22 as templates only, <code>due: false</code>), and no deployed/live Gemba Walk room rendering is claimed (the local <code>/strategy/go-to-market</code> web route and the re-frozen walk census/destination at 87 routes / 1273 actions, <code>d3a44baca4</code>, are local source only; deployed rendering remains live-pending/preflight pending).</li>
+<li>No sales pipeline (ruling 26), no book plan or book GTM (ruling 29), no Python port and no live state is claimed.</li>
+<li>The local build-out is not compiled or runtime-verified yet (preflight pending); no live <code>gtm.*</code> invocation, procedure row, cadence or measurement exists.</li>
+<li><code>seed/output-standard.json</code> was not edited by this build-out; the <code>go-to-market</code>/BMC/operating-model categories landed separately on 2026-12-22 as templates only, and no live output is claimed. The only seed edit is the canonical <code>gtm.loop</code> procedure template row in <code>seed/content-produce-procedures.json</code>; no live procedure or process row is claimed from it.</li>
+</ul>
+<h2 id="local-implementation-landed-locally-preflight-pending">Local implementation (landed locally; preflight pending)</h2>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Local artefact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Migration</td>
+<td><code>migrations/0249_gtm_engine.sql</code> — <code>gtm_plan</code>, <code>gtm_cadence</code>, <code>gtm_run</code>, <code>gtm_run_step</code>, <code>gtm_measurement</code>; ENABLE + FORCE RLS and <code>tenant_isolation</code> on every table; tenant-composite plan anchors and <code>gtm_run</code> cadence/run FKs; canonical <code>procedure_key = 'gtm.loop'</code>; one measurement per <code>(tenant_id, action_invocation_id)</code>; no sales stage; expand-only / forward-only</td>
+</tr>
+<tr>
+<td>Seed template</td>
+<td><code>seed/content-produce-procedures.json</code> — <code>procedures</code> row <code>gtm.loop</code>, seven computed steps in canonical stage order (<code>strategy</code>, <code>research</code>, <code>content_plan</code>, <code>placement</code>, <code>demand</code>, <code>handover</code>, <code>diagnostics</code>), installed per tenant as a published SOP and matching published process by the look-up-first content-procedure seed</td>
+</tr>
+<tr>
+<td>Store</td>
+<td><code>crates/store/src/gtm.rs</code> — tenant-bound plan, cadence, run, step, invocation-proof and measurement queries; <code>strategy_set_approval_tx</code> mirrors the canonical strategy approval holds</td>
+</tr>
+<tr>
+<td>Actions</td>
+<td><code>crates/actions/src/gtm.rs</code> — <code>gtm.plan_create</code>, <code>gtm.plan_get</code>, <code>gtm.plan_list</code>, <code>gtm.cadence_set</code>, <code>gtm.cadence_get</code>, <code>gtm.cadence_list</code>, <code>gtm.run_start</code>, <code>gtm.run_get</code>, <code>gtm.run_list</code>, <code>gtm.run_step</code>, <code>gtm.run_complete</code>, <code>gtm.run_fail</code>, <code>gtm.campaign_create</code>, <code>gtm.measurement_record</code>, plus the tenant-scoped read actions <code>gtm.run_step_get</code>, <code>gtm.run_step_list</code>, <code>gtm.measurement_get</code>, <code>gtm.measurement_list</code>; <code>gtm.plan_create</code> and <code>gtm.run_start</code> refuse an unapproved set before any write</td>
+</tr>
+<tr>
+<td>Tests</td>
+<td><code>crates/actions/tests/gtm.rs</code> — source-complete WVE.7.1–WVE.7.8 tests including approval-holds drift and cross-run duplicate measurement (runtime pending preflight)</td>
+</tr>
+<tr>
+<td>Harness</td>
+<td><code>scripts/ci/tests/merqi_wave_e_gtm.sh</code> — offline static checks + negative fixtures, <code>ok: WVE.7.&lt;n&gt;</code></td>
+</tr>
+<tr>
+<td>Wiring (landed <code>d89a876a4b</code>)</td>
+<td><code>pub mod gtm;</code> in actions and store <code>lib.rs</code>; <code>migrate.rs</code> ledger <code>(249, "gtm engine")</code>; <code>tests/all.rs</code> <code>#[path = "gtm.rs"] mod gtm;</code>; registry mirrors (<code>actions.json</code>, <code>registry.rs</code>, <code>parity_http_mcp.rs</code>, <code>crates/api/src/lib.rs</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Behaviour guaranteed in source:</p>
+<ul>
+<li>the one canonical published procedure key and template is <code>gtm.loop</code>, seeded in <code>seed/content-produce-procedures.json</code>; each tenant materialises its own RLS-scoped <code>procedure</code> row (and matching process row) from the same key and template (no per-tenant fork); <code>gtm.plan_create</code> and <code>gtm.run_start</code> refuse without an approved strategy set (published governed document, and claims and brand identity satisfying the canonical approval holds: matching <code>approved_version</code>, canonical gate target and deciding approval, and a still-active published claim source document) before any row is written, and <code>gtm.run_start</code> also refuses without the tenant's published <code>gtm.loop</code> procedure and creates one governed <code>run</code> row;</li>
+<li><code>gtm.run_step</code> accepts only a real, successful <code>action_invocation</code> row whose action the stage accepts, in non-decreasing stage order; the stage vocabulary ends at handover (ruling 26);</li>
+<li><code>gtm.campaign_create</code> fails closed without an approved strategy set, published <code>course_of_action</code> element, anchor agreement or published campaign contract, and writes the campaign → model_element <code>realises</code> trace link with its lead;</li>
+<li><code>gtm.measurement_record</code> requires a successful <code>analyse.*</code> action invocation and copies the action name and input hash from the invocation row; one measurement per invocation per tenant (<code>uq_gtm_measurement_invocation (tenant_id, action_invocation_id)</code>), so the same invocation on a later run is refused as a duplicate;</li>
+<li><code>gtm.run_complete</code> requires a recorded step in every required stage and a diagnostics measurement naming the campaign, then succeeds the governed <code>run</code> row;</li>
+<li>the engine writes no approval row or approval decision (no self-approval).</li>
+</ul>
+<h2 id="pending-ownerpeer-coordination">Pending owner/peer coordination</h2>
+<ul>
+<li><strong>Output-standard categories (closed 2026-12-22):</strong> <code>seed/output-standard.json</code> now carries <code>go-to-market</code>, BMC (business model canvas) and operating-model categories (<code>business-model-canvas</code>, <code>target-operating-model</code>, <code>go-to-market</code>) added on 2026-12-22 as grounded templates (<code>due: false</code>, no live rows); this file was not edited by that change, and no pending owner/peer coordination remains for the categories. WP-M8/C3 landed the local <code>/strategy/go-to-market</code> web route (<code>apps/web/src/screens/strategy.rs</code>); the Gemba Walk census was re-frozen at 87 routes / 1273 actions (<code>d3a44baca4</code>) with the go-to-market governance room registered (<code>apps/walk/src/destinations/strategy-rooms.js</code>); deployed walk rendering remains live-pending/preflight pending (the owner-vision-coverage gate is now the deployed rendering/verification, not the route's existence).</li>
+<li><strong>Registry/migration mirrors (landed <code>d89a876a4b</code>):</strong> the <code>pub mod gtm;</code> lines, the migration ledger entry, the merged-test module line and the served-spec/action registry mirrors landed in <code>d89a876a4b</code>; preflight/compile verification remains pending.</li>
+<li><strong>Seed template (closed):</strong> the canonical <code>gtm.loop</code> procedure template now lives in <code>seed/content-produce-procedures.json</code> (<code>procedures</code> row <code>gtm.loop</code>, seven steps in canonical stage order); the look-up-first content-procedure seed installs it as a published SOP and matching published process per tenant with no new migration. The tests assert the template's stages/actions and that a fresh tenant publishes it.</li>
+</ul>
+<h2 id="delivery-item-bdd">Delivery item (BDD)</h2>
+<p><strong>Story:</strong> As a programme owner of conveyor's own go-to-market (tenant A), I want one governed GTM engine loop that runs from an approved strategy set to a recorded diagnostics measurement and stops at qualification and handover, so that strategy, campaign, lead and measurement steps are all real, auditable conveyors actions rather than a forked process, with no sales pipeline and no Python port.</p>
+<pre class="gherkin"><code>Feature: the GTM engine runs a governed strategy-to-proof loop on existing conveyor actions
+
+  @verify=WVE.7.1
+  Scenario: one GTM loop runs as a governed procedure from an approved strategy set to a measured outcome
+    Given an approved strategy set and the existing research, analysis, content, placement and lead actions
+    When the GTM engine procedure runs
+    Then every step is an action invocation recorded as an action_invocation row
+    And the loop closes publish to proof with a diagnostics measurement
+
+  @verify=WVE.7.2
+  Scenario: every campaign created by the engine requires an approved strategy set and published course of action
+    Given a campaign requested by the engine
+    When campaign.create is invoked
+    Then it fails closed without an approved strategy set or published course_of_action element
+    And the realises trace link is written with the campaign
+
+  @verify=WVE.7.3
+  Scenario: the engine stops at qualification and handover
+    Given a qualified, consented lead produced by the engine
+    When the handover runs
+    Then one handover record is written for a manual sales process
+    And no sales pipeline step is part of the engine (ruling 26)
+
+  @verify=WVE.7.4
+  Scenario: tenant A is the first subject and client tenants reuse the procedure
+    Given conveyor (tenant A) as the first proving ground
+    When the engine procedure is proven
+    Then tenant A runs first and client tenants reuse the same procedure afterwards
+    And no per-tenant forked procedure exists
+
+  @verify=WVE.7.5
+  Scenario: archived Python marketing, sales and growth are not ported
+    Given the archived Python marketing, sales and growth repositories as read-only inputs
+    When the GTM engine is designed
+    Then no runtime dependency on them exists and nothing is ported
+    And the engine rebuilds research and claims on conveyor actions
+
+  @verify=WVE.7.6
+  Scenario: the engine fails closed on unanchored or unapproved anchors and never self-approves
+    Given an unanchored strategy set, a project outside the programme, or an unapproved strategy set
+    When a GTM plan or loop start is requested
+    Then it is refused before any row is written
+    And the engine writes no approval row or approval decision
+
+  @verify=WVE.7.7
+  Scenario: the engine cadence and loop steps are governed by real invocations
+    Given a GTM plan and a published gtm.loop procedure
+    When a cadence is set and a loop step is recorded
+    Then an invalid cron is refused and the next occurrence comes from the existing cron parser
+    And a step is refused unless it names a real, successful, stage-accepted action invocation
+
+  @verify=WVE.7.8
+  Scenario: a measurement records a real diagnostics invocation&#39;s provenance
+    Given a successful analyse.site invocation and an engine campaign matching the loop anchors
+    When the measurement is recorded
+    Then its action and input hash are copied from the action_invocation row
+    And a non-diagnostics invocation or a duplicate measurement is refused</code></pre>
+<h3 id="invest-definition-of-ready">INVEST Definition of Ready</h3>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>Lands as its own migration 0249, store/action modules, tests and harness; the <code>pub mod gtm;</code> wiring and mirrors are landed (session 21 integration; local build only, live clauses live-pending)</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>Outcome fixed by WVE.7.1–WVE.7.8; implementation settled as a governed loop over existing strategy/research/analyse/produce/site/blog/lead/campaign actions with no second registry, procedure store or CRM</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>One governed strategy → campaign → measurement loop for conveyor's own GTM (tenant A), reusable by client tenants, with ruling 26 boundary and no Python port</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>Baseline is the shipped strategy/campaign/lead/procedure/run primitives; files, tables, actions and local acceptance commands are named above</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One work package (WP-E3), local source build-out only; no live writes, no GitHub writes; one seed row (the <code>gtm.loop</code> procedure template in <code>seed/content-produce-procedures.json</code>)</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>Each scenario carries <code>@verify=WVE.7.&lt;n&gt;</code>; source-complete tests in <code>crates/actions/tests/gtm.rs</code>; offline harness <code>scripts/ci/tests/merqi_wave_e_gtm.sh</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-done-per-scenario">Definition of Done (per scenario)</h3>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Local evidence</th>
+<th>Verify command</th>
+<th>Result at completion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WVE.7.1</td>
+<td>Loop start/step/complete + measurement actions and gtm_run/gtm_run_step/gtm_measurement tables; source test <code>gtm_loop_closes_strategy_to_measurement</code></td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.1</code></td>
+<td>exit 0 (local static harness); Rust runtime pending preflight</td>
+</tr>
+<tr>
+<td>WVE.7.2</td>
+<td>Approved strategy set + published COA gate + <code>realises</code> trace link in <code>gtm.campaign_create</code>; source test <code>gtm_campaign_requires_approved_strategy_and_published_coa</code></td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.2</code></td>
+<td>exit 0 (local static harness); Rust runtime pending preflight</td>
+</tr>
+<tr>
+<td>WVE.7.3</td>
+<td>Handover stage accepts only <code>lead.handover</code>; no sales stage/action in migration or actions; source test <code>gtm_handover_stops_at_manual_sales</code></td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.3</code></td>
+<td>exit 0 (local static harness); Rust runtime pending preflight</td>
+</tr>
+<tr>
+<td>WVE.7.4</td>
+<td>One canonical <code>GTM_LOOP_PROCEDURE_KEY = "gtm.loop"</code> + DB CHECK; seeded <code>gtm.loop</code> template in <code>seed/content-produce-procedures.json</code>; source tests <code>tenant_a_first_and_client_tenant_reuses_procedure</code>, <code>gtm_loop_procedure_template_is_seeded_in_the_content_seed</code>, <code>seeded_gtm_loop_template_publishes_for_a_tenant</code></td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.4</code></td>
+<td>exit 0 (local static harness); Rust runtime pending preflight</td>
+</tr>
+<tr>
+<td>WVE.7.5</td>
+<td>No python/legacy reference; research/claim actions in the stage map; source test <code>gtm_engine_has_no_python_marketing_port_dependency</code></td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.5</code></td>
+<td>exit 0 (local static harness); Rust runtime pending preflight</td>
+</tr>
+<tr>
+<td>WVE.7.6</td>
+<td>Unanchored/unanchored-mismatch/unapproved refusals; no approval writes; source test <code>gtm_fails_closed_and_never_self_approves</code></td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.6</code></td>
+<td>exit 0 (local static harness); Rust runtime pending preflight</td>
+</tr>
+<tr>
+<td>WVE.7.7</td>
+<td><code>Cron::parse</code>/<code>next_after</code> cadence; invocation-backed step checks + stage order; source test <code>gtm_cadence_and_step_are_governed</code></td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.7</code></td>
+<td>exit 0 (local static harness); Rust runtime pending preflight</td>
+</tr>
+<tr>
+<td>WVE.7.8</td>
+<td><code>analyse.*</code> invocation provenance (action + input hash); duplicate refusal; source test <code>gtm_measurement_requires_analyse_invocation_provenance</code></td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.8</code></td>
+<td>exit 0 (local static harness); Rust runtime pending preflight</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/wave-e/u8-gtm-engine.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

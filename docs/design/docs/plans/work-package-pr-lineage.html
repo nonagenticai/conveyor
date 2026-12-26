@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Work-package PR lineage — programme → tranche → project (GitHub Project) → work package (PR) → task (issue/commit) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/work-package-pr-lineage.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="work-package-pr-lineage--programme--tranche--project-github-project--work-package-pr--task-issuecommit">Work-package PR lineage — programme → tranche → project (GitHub Project) → work package (PR) → task (issue/commit)</h1>
+<p><strong>Status:</strong> proposed design supporting ADR <code>0043-work-package-pr-lineage.md</code> · Date: 2026-12-26 · Issue: #3800 · Owner direction: 2026-12-26 (programme remediation).</p>
+<p>This document is the design evidence for ADR 0043. It measures the current mechanics, defines the target mapping, lists the gap between the current gates/contracts and the target, records the migration/compatibility rule for in-flight work, and names what is implemented in this unit and what is deferred to the contested R2 sequencing unit (#3788) or to an owner decision.</p>
+<h2 id="1-measured-evidence-2026-12-26-originmainf25214670a">1. Measured evidence (2026-12-26, <code>origin/main@f25214670a</code>)</h2>
+<h3 id="11-ci-runner-time-and-waiting">1.1 CI runner time and waiting</h3>
+<p>Source: GitHub REST <code>repos/nonagenticai/conveyor/actions/workflows/&lt;wf&gt;/runs</code> (pages of 100) and <code>repos/nonagenticai/conveyor/pulls?state=closed</code>, window 2026-12-22..2026-12-26.</p>
+<table>
+<thead>
+<tr>
+<th>Workflow</th>
+<th style="text-align: right;">Runs since 2026-12-22</th>
+<th>Events</th>
+<th style="text-align: right;">Run-minutes</th>
+<th style="text-align: right;">Median run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ci-public.yml</code></td>
+<td style="text-align: right;">1,138</td>
+<td>682 <code>pull_request</code>, 288 <code>merge_group</code>, 156 <code>push</code>, 12 dispatch</td>
+<td style="text-align: right;">35,557</td>
+<td style="text-align: right;">28.5 m</td>
+</tr>
+<tr>
+<td><code>web.yml</code></td>
+<td style="text-align: right;">886</td>
+<td>592 <code>pull_request</code>, 288 <code>merge_group</code>, 6 <code>push</code></td>
+<td style="text-align: right;">6,090</td>
+<td style="text-align: right;">0.9 m</td>
+</tr>
+<tr>
+<td><code>walk.yml</code></td>
+<td style="text-align: right;">927</td>
+<td>593 <code>pull_request</code>, 288 <code>merge_group</code>, 44 <code>push</code>, 2 dispatch</td>
+<td style="text-align: right;">6,347</td>
+<td style="text-align: right;">1.3 m</td>
+</tr>
+<tr>
+<td><code>preflight.yml</code></td>
+<td style="text-align: right;">1,051</td>
+<td>1,050 <code>push</code>, 1 dispatch</td>
+<td style="text-align: right;">14,079</td>
+<td style="text-align: right;">7.5 m</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td style="text-align: right;"><strong>4,002</strong></td>
+<td>—</td>
+<td style="text-align: right;"><strong>62,073</strong></td>
+<td style="text-align: right;">—</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>62,073 workflow-minutes for 182 merged PRs</strong> in the window (≈ 341 workflow-minutes per merged PR; <code>ci-public</code> alone 195 minutes per merge).</li>
+<li><strong><code>ci-public</code> <code>pull_request</code> runs per branch:</strong> 262 distinct PR head branches carried 683 runs (2.6 per branch); <strong>129 of 262 (49.2%) ran more than once</strong>; the distribution starts <code>{1:133, 2:55, 3:26, 4:21, 5:9, 6:3, 7:3, 8:1, 9:2, 10:1, 12:2, 14:1, 15:2, 21:1, 34:1, 35:1}</code>.</li>
+<li><strong>Merge queue:</strong> 288 <code>merge_group</code> runs validated 182 merges (1.58 per merge) under the live ALLGREEN / <code>max_entries_to_build: 3</code> queue, where each queued entry chains a cumulative build.</li>
+<li><strong>Waiting:</strong> PR created → merged median <strong>3.0 h</strong>, p90 <strong>12.2 h</strong>, max <strong>52.1 h</strong>; only 28 of 182 merged within one hour of opening.</li>
+<li>The written budget is 2 full runs per issue (PR + merge), plus at most one fix run after a red; the branch data shows the budget is exceeded in practice.</li>
+</ul>
+<h3 id="12-multiple-prs-per-issue-and-batch-heads">1.2 Multiple PRs per issue and batch heads</h3>
+<p>Source: <code>repos/nonagenticai/conveyor/pulls?state=closed</code> (1,660 merged PRs), bodies parsed for <code>Closes #&lt;n&gt;</code>.</p>
+<ul>
+<li>1,437 merged PRs carry at least one <code>Closes #N</code>; 223 carry none (35 automation registry refreshes, 11 dependabot, 2 lane, 1 renovate, etc.).</li>
+<li><strong>40 issues were closed by more than one merged PR</strong> (39 by two PRs, 1 by three: #1978 with PRs 1983, 2009, 3673); 41 extra PRs. 29 issues reused the same <code>issue/&lt;n&gt;-*</code> branch prefix for a second PR.</li>
+<li>The recurring cause is rework/re-audit PRs on a reopened issue (#2167/PR #2212 then #3705; #2441/PR #2640 then #3652) and split deliveries; each PR pays its own full CI run.</li>
+<li>In flight on 2026-12-26: PR <strong>#3780</strong> (head <code>issue/3330-rework-pin-refresh</code>, batch 3) closes 27 issues in one body and absorbs batch-2/batch-1/batch-0 heads; 51 remote <code>issue/*</code> branches; 5 open PRs (#3780, #3796, #3798, #3799, #3720). The batch PR is a de-facto work-package PR in the current shape.</li>
+</ul>
+<h3 id="13-record--github-lineage-drift">1.3 Record ↔︎ GitHub lineage drift</h3>
+<p>Source: <code>python3 scripts/ci/programme_hierarchy.py --record docs/design/data</code> over the committed <code>docs/design/data/issues.json</code> at <code>f25214670a</code> (1,910 issues, 1,797 <code>unit</code>) and the <code>docs/design/data</code> snapshot.</p>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th style="text-align: right;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Programme projects / tranches</td>
+<td style="text-align: right;">82 / 18</td>
+</tr>
+<tr>
+<td>WBS <code>work_package</code> nodes</td>
+<td style="text-align: right;">54 (4 accepted, 50 open)</td>
+</tr>
+<tr>
+<td>Work packages with a linked issue</td>
+<td style="text-align: right;">9 of 54 (45 with no issue)</td>
+</tr>
+<tr>
+<td>Unit issues carrying <code>wp:&lt;uuid&gt;</code></td>
+<td style="text-align: right;">1 of 1,797 (issue #3)</td>
+</tr>
+<tr>
+<td>Projects with no WBS work package</td>
+<td style="text-align: right;">70 of 82</td>
+</tr>
+<tr>
+<td>Unit issues with a project-key label</td>
+<td style="text-align: right;">1,253 of 1,797 (544 with none)</td>
+</tr>
+<tr>
+<td>Registry issues resolving to no project</td>
+<td style="text-align: right;">637 of 1,910</td>
+</tr>
+<tr>
+<td>Projects with tranche membership disagreement</td>
+<td style="text-align: right;">2 (<code>BLOG-PROGRAMME</code>, <code>CODING-DRILL</code>; 64 hierarchy gap rows: 2 projects, 62 issues)</td>
+</tr>
+<tr>
+<td>Open unit issues with a <code>wp:</code> label</td>
+<td style="text-align: right;">0 of 160 open units</td>
+</tr>
+</tbody>
+</table>
+<p>The WBS work package — the node the programme record calls a work package — is not the object the delivery protocol uses. The 2026-12-01 "delivery work package" rule (one issue absorbing 2–10 former units) lives in <code>docs/plans/03-DELIVERY.md</code> § The unit and <code>issue_contract.py</code> (<code>Package:</code> guard) and is explicitly <em>not</em> a WBS <code>wp:&lt;uuid&gt;</code> node. There is no GitHub Project object: <code>grep -rn 'projectV2\|GitHub Project'</code> over <code>*.py</code>/<code>*.rs</code> returns nothing, and <code>docs/plans/delivery-system-rework.md</code> (2026-11-26) lists Projects V2 as out of scope.</p>
+<h3 id="14-current-mechanics-what-exists">1.4 Current mechanics (what exists)</h3>
+<ul>
+<li><strong>Record:</strong> <code>seed/programme.json</code> (75 projects), <code>seed/programme-definition.json</code> (12 benefits, 4 jobs, 16 links, 17 tranches), <code>docs/design/data/programme.json</code> + <code>msp.json</code> (82 projects, 18 tranches, 177 WBS nodes of which 54 <code>work_package</code>, 203 <code>project_dependencies</code> edges — 28 untyped), <code>scripts/programme-record.py</code> (governed action writes with read-back).</li>
+<li><strong>GitHub linkage:</strong> <code>scripts/ci/programme_hierarchy.py</code> resolves an issue to project key label → <code>project</code>, its <code>## Programme</code> Tranche and milestone <code>T&lt;n&gt;</code> → tranche, and <code>wp:&lt;uuid&gt;</code> labels → WBS work packages. <code>scripts/ci/issue_integrity.py</code> enforces the hierarchy binding on new <code>unit</code> issues (forward-only from 2026-12-22) and closure evidence on <code>unit</code> issues.</li>
+<li><strong>Delivery protocol:</strong> <code>docs/plans/03-DELIVERY.md</code> — one issue = one branch <code>issue/&lt;n&gt;-&lt;slug&gt;</code> = exactly one PR <code>Closes #&lt;n&gt;</code>; slices are commits; hooks <code>block-unready-claim.py</code> (<code>issue/&lt;n&gt;-*</code> branch creation needs <code>board.py --contract N</code> ready), <code>block-unissued-pr.py</code> (head <code>issue/&lt;n&gt;-&lt;slug&gt;</code>, a <code>Closes</code> line, the four delivery headings), <code>block-ungated-pr.py</code> (<code>gate-affected.sh</code> stamp), <code>block-over-cap-lane.py</code> (WIP cap 50), <code>block-unmerged-close.py</code> (unit closure needs a merged PR).</li>
+<li><strong>Contracts:</strong> <code>scripts/ci/issue_contract.py</code> (issue body: story, Gherkin <code>@verify</code>, INVEST, per-scenario DoD, <code>Package:</code> queue guard, Programme tranche resolution, hierarchy binding) and <code>scripts/ci/pr_contract.py</code> (PR body compared with the linked issue body: <code>Closes #N</code>, story, scenarios, INVEST, DoD evidence rows, verify-command consistency, <code>@verify</code> binding to changed test files). <code>scripts/ci/board.py</code> is the readiness/claim instrument; <code>scenario_attest.py</code> proves every <code>@verify</code> id on an executed result at the PR head.</li>
+<li><strong>WBS status:</strong> <code>crates/actions/src/spine/mod.rs:wbs_update@1007cd4853</code> accepts <code>status</code> in <code>open | accepted | cancelled</code>; <code>accepted</code> requires only a non-empty <code>evidence</code> value (<code>carries_evidence</code>) with an <code>If-Match</code> version precondition; it does not require a merged PR, a merge SHA or per-scenario receipts.</li>
+<li><strong>CI:</strong> <code>.github/workflows/ci-public.yml</code> runs on <code>pull_request</code>, <code>merge_group</code>, <code>push: main</code>; <code>preflight.yml</code> runs on pushes to <code>issue/**</code>, <code>lane/**</code>, <code>slice/**</code>; <code>.github/workflows/ issue-integrity.yml</code> and <code>board.yml</code> maintain the issue records; <code>scripts/ci/pr_state.py</code> is the one bounded wait tool.</li>
+</ul>
+<h2 id="2-target-model">2. Target model</h2>
+<h3 id="21-level-mapping-and-source-of-truth">2.1 Level mapping and source of truth</h3>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Conveyor record (canonical programme truth)</th>
+<th>GitHub object (canonical execution facts)</th>
+<th>Source of truth</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Programme</td>
+<td><code>programme</code> row + <code>seed/programme-definition.json</code> (benefits, jobs, links, tranches)</td>
+<td>none — the repository</td>
+<td>conveyor record</td>
+</tr>
+<tr>
+<td>Tranche</td>
+<td><code>programme_tranche</code> row: number, state, <code>authorised_at</code>, review</td>
+<td>Milestone <code>T&lt;n&gt;</code> on anchor and task issues (mirror)</td>
+<td>conveyor record; milestone mirrors</td>
+</tr>
+<tr>
+<td>Project</td>
+<td><code>project</code> row: key, charter, tranche membership, architecture contract, accepted scope baseline</td>
+<td><strong>GitHub Project (Projects v2)</strong> — one board per project; fields and views below</td>
+<td>conveyor record for state/baseline; GitHub Project is an observable derived board, never closure authority</td>
+</tr>
+<tr>
+<td>Work package</td>
+<td><code>wbs_node(kind='work_package')</code>: id, <code>project_id</code>, <code>status</code> <code>open→accepted</code>, <code>card_id</code> → <code>work_package_spec</code></td>
+<td><strong>One PR</strong> (one branch, many commits); anchor issue labelled <code>work-package</code> + <code>wp:&lt;uuid&gt;</code> carries claim, discussion and task nesting, closed by the PR</td>
+<td>WBS row = plan identity and acceptance state; PR = delivery diff, CI conclusion and merge SHA</td>
+</tr>
+<tr>
+<td>Task</td>
+<td>task issue (label <code>task</code> + <code>wp:&lt;uuid&gt;</code>) and commits on the work-package branch</td>
+<td>task issue nested under the anchor (native sub-issue) + commit; <code>Closes #&lt;task&gt;</code> in the PR body</td>
+<td>issue/commit; a task never gets its own branch or PR</td>
+</tr>
+</tbody>
+</table>
+<p>GitHub labels, issue state and PR state are <strong>never</strong> programme status; the record plus the evidence ledger is the one status authority. The board mirrors the record: a field edit on the board does not write programme state.</p>
+<h3 id="22-work-package-pr-shape">2.2 Work-package PR shape</h3>
+<ul>
+<li><strong>Branch:</strong> <code>wp/&lt;project-key&gt;-&lt;wp8&gt;-&lt;slug&gt;</code> where <code>wp8</code> is the first 8 hex characters of the WBS node UUID (e.g. <code>wp/T0-01a20255-the-16-internal-actions</code>). Transitional form: a legacy <code>issue/&lt;anchor&gt;-&lt;slug&gt;</code> branch whose anchor issue carries <code>wp:&lt;uuid&gt;</code> on the same project is accepted until the anchor migrates.</li>
+<li><strong>One branch, many commits:</strong> one commit per task/slice/defect; commits are pushed to the branch while the PR is not yet open (branch pushes run only the free <code>preflight.yml</code> compile/lint loop). The PR opens once, non-draft, when the local <code>gate-affected.sh</code> gate is green and the acceptance is ready. Fixes are commits on the same branch (at most one fix run).</li>
+<li><strong>PR body:</strong> <code>Closes #&lt;anchor&gt;</code> + one <code>Closes #&lt;task&gt;</code> per task; <code>## Programme</code> table with <code>Project</code>, <code>Tranche</code>, <code>Work package</code> (<code>wp:&lt;uuid&gt;</code>), <code>Benefits</code>, <code>ADM phase/plateau</code>; the four delivery artefacts: <code>## User story</code>, <code>## Acceptance criteria</code> Gherkin with a unique <code>@verify=&lt;id&gt;</code> per scenario, <code>## Definition of ready</code> (six INVEST rows with this work package's evidence), <code>## Definition of done</code> (one row per scenario with command, result, SHA, <code>Verify:</code>).</li>
+<li><strong>One PR per work package:</strong> a second PR naming the same <code>wp:&lt;uuid&gt;</code> is refused with <code>duplicate_work_package_pr</code>; a task issue with its own branch/PR is refused with <code>task_pr_forbidden</code>.</li>
+</ul>
+<h3 id="23-bdd-spec-verify-and-acceptance-receipts">2.3 BDD spec, <code>@verify</code> and acceptance receipts</h3>
+<ul>
+<li>The spec has one record-side home: the WBS work package's <code>card_id</code> → <code>work_package_spec</code> (story, Gherkin scenarios, INVEST DoR, derived DoD; SPEC_V2 §5.8). For a repo-only work package with no card, the work-package PR body is the instance carrying the same four artefacts.</li>
+<li>Every scenario carries a repository-unique <code>@verify=&lt;id&gt;</code> tag; the id binds to a tagged test changed by the work-package PR (or a cited successful recorded run). <code>scenario_attest</code> proves each id on an executed result at the PR head; the DoD row carries the command, result and SHA.</li>
+<li>The <strong>acceptance receipt</strong> is typed <code>work_package_acceptance/v1</code>: <code>{work_package_id, status: accepted, evidence: {pr_number, merge_sha, scenarios: {&lt;verify_id&gt;: {result: pass, sha: merge_sha}}}}</code>. A scenario receipt is valid only at the result SHA; a missing, failed or stale-SHA receipt refuses acceptance. <code>wbs.update status=accepted</code> must require this record, and a work package may be accepted only once, after its PR is merged.</li>
+</ul>
+<h3 id="24-sequencing">2.4 Sequencing</h3>
+<ul>
+<li>R2 (<code>#3788</code>) defines the sequencing record: <code>tranches</code> (active state <code>authorised</code> or <code>in_review</code>), <code>projects</code> (<code>meta.tranche</code>), <code>wbs_nodes</code>, <code>project_baselines</code> (kind <code>scope</code>, approved by a distinct approver, frozen snapshot listing WBS ids), and typed <code>needs</code> edges (<code>wbs_dependencies</code> kind <code>needs</code>, or <code>meta.needs</code> / <code>meta.depends_on</code> entries of kind <code>needs</code>).</li>
+<li>The gate is in force only when <strong>exactly one</strong> tranche is active. A work-package PR is admissible only when its work package belongs to a project in that active tranche, is listed in that project's accepted scope baseline, and every <code>needs</code> prerequisite work package is <code>accepted</code>. Zero or several active tranches leave the gate not in force (so the queue is not frozen before the A4 re-baseline).</li>
+<li>The gate applies at the work-package (PR/branch) level, not per task: a task commit inherits its work package's sequence slot. An out-of-sequence claim/PR is refused naming the tranche, baseline or prerequisite gap.</li>
+</ul>
+<h3 id="25-ci-once-per-work-package">2.5 CI once per work package</h3>
+<p>Budget per work package: <strong>one full <code>ci-public</code> <code>pull_request</code> run + one <code>merge_group</code> run + at most one fix run after a red</strong>.</p>
+<ol type="1">
+<li>Tasks are commits on the work-package branch before the PR opens; a branch push runs only <code>preflight.yml</code> (fmt + clippy, no tests, no service images; free compile/lint loop), not <code>ci-public</code>.</li>
+<li>The PR opens once, non-draft, after <code>bash scripts/ci/gate-affected.sh</code> exits 0 at the head and the acceptance table is complete → one <code>ci-public</code> PR run.</li>
+<li>Further commits are fixes (one fix run budget); red twice → blocked + handoff, not CI probes.</li>
+<li>Merge queue: target ruleset HEADGREEN with <code>max_entries_to_build: 1</code> so a group validates once (currently ALLGREEN/build-3: 288 <code>merge_group</code> runs for 182 merges). Changing the live ruleset is an owner/ops decision recorded in ADR 0043; the PR budget rule is unchanged in-flight.</li>
+<li>No task-level PRs/slices (each such PR is a full PR run) and no push to probe CI.</li>
+</ol>
+<h2 id="3-github-project-board-projection">3. GitHub Project board (projection)</h2>
+<p>One Projects v2 board per conveyor project, named <code>&lt;project key&gt; — &lt;project name&gt;</code>, with:</p>
+<ul>
+<li><strong>Fields:</strong> <code>Project</code> (key), <code>Tranche</code> (number), <code>Work package</code> (WBS uuid / short title), <code>State</code> (<code>Ready | In delivery | Accepted | Blocked | Cancelled</code> from the WBS node and PR state), <code>Delivery PR</code> (number), <code>Merge SHA</code>, <code>Scenarios</code> (<code>evidenced/total</code>), <code>Tasks</code>.</li>
+<li><strong>Items:</strong> the project's WBS work packages; each work package item carries its delivery PR (<code>state</code>, <code>merged</code>, <code>merge_sha</code>), its anchor issue, and its task issues nested under the anchor (native sub-issue parent = anchor number). Items of another project are excluded.</li>
+<li><strong>Projection:</strong> <code>scripts/ci/work_package_lineage.py:project_board</code> is the pure function from the record + issues + PRs to the desired board JSON. A live sync action (GraphQL Projects v2) is deferred; it needs the GitHub App organisation Projects permission or a human PAT (owner decision 4). Board writes never write the record.</li>
+</ul>
+<h2 id="4-gap-list--current-gatescontracts-vs-target-model">4. Gap list — current gates/contracts vs target model</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Area</th>
+<th>Current requirement (file)</th>
+<th>Target requirement</th>
+<th>Change required</th>
+<th>Status in this unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G1</td>
+<td>Claim</td>
+<td>Branch <code>issue/&lt;n&gt;-&lt;slug&gt;</code> created from a <code>unit</code> issue whose DoR passes; claim = branch push + <code>status:claimed</code> + comment (<code>block-unready-claim.py</code>, <code>block-over-cap-lane.py</code>, <code>scripts/ci/board.py:readiness_verdict</code>)</td>
+<td>Claim is a work-package anchor (<code>wp:&lt;uuid&gt;</code>) or work-package branch <code>wp/&lt;project-key&gt;-&lt;wp8&gt;-&lt;slug&gt;</code>; readiness = work-package BDD + sequencing; WIP cap per work package, not per task</td>
+<td>Extend <code>board.py</code> readiness/claim and the two hooks to resolve the WBS work package and enforce sequencing; keep <code>issue/&lt;n&gt;-*</code> for legacy/in-flight only</td>
+<td>Deferred — <code>board.py</code> and hooks are contested by #3788 / claim gate</td>
+</tr>
+<tr>
+<td>G2</td>
+<td>PR contract</td>
+<td><code>Closes #N</code> links one unit issue; PR body compared to that issue body (<code>scripts/ci/pr_contract.py:contract_gaps</code>), <code>unit_dor_unmet</code>, <code>unit_scenario_rewritten</code></td>
+<td>Work-package PR body carries the four artefacts and <code>## Programme</code> (<code>Project</code>, <code>Tranche</code>, <code>Work package</code>); <code>Closes</code> list anchor + tasks; no issue body needed for a new work-package PR</td>
+<td>Add work-package branch to <code>pr_contract.py</code> (<code>work_package_lineage.lineage_verdict</code>); keep issue-linked check for legacy</td>
+<td>Deferred — <code>pr_contract.py</code> contested by #3788</td>
+</tr>
+<tr>
+<td>G3</td>
+<td>Branch naming</td>
+<td><code>block-unissued-pr.py</code> requires head <code>^issue/[0-9]+-.+</code>; <code>preflight.yml</code> triggers on <code>issue/**</code>, <code>lane/**</code>, <code>slice/**</code>; <code>claim-before-branch.py</code> matches unit id</td>
+<td>Accept <code>wp/&lt;project-key&gt;-&lt;wp8&gt;-&lt;slug&gt;</code>; add <code>wp/**</code> to the preflight trigger; one PR per <code>wp:&lt;uuid&gt;</code></td>
+<td><code>block-unissued-pr.py</code> + <code>preflight.yml</code> trigger + duplicate-PR overlap review</td>
+<td>Deferred — hooks/CI workflow; ADR open decision 3</td>
+</tr>
+<tr>
+<td>G4</td>
+<td>WBS status / acceptance</td>
+<td><code>wbs.update</code> admits `open</td>
+<td>accepted</td>
+<td>cancelled<code>; </code>accepted<code>needs only non-empty</code>evidence<code>; no PR/merge-SHA/scenario binding (</code>crates/actions/src/spine/mod.rs:1878`)</td>
+<td><code>accepted</code> requires typed <code>work_package_acceptance/v1</code>: merged work-package PR, merge SHA, passing receipt per scenario at that SHA; one transition; no open PR</td>
+</tr>
+<tr>
+<td>G5</td>
+<td>WBS <code>needs</code> edges</td>
+<td><code>project_dependencies</code> (203, 28 untyped); no WBS-level <code>needs</code> on main; R2 adds <code>wbs_dependencies</code>/<code>meta.needs</code> semantics</td>
+<td>Every work package carries typed <code>needs</code> edges; topological order = tranche order (A3)</td>
+<td>A3 re-baseline fills WP edges; R2 sequencing functions + <code>work_package_lineage</code> resolve them</td>
+<td>Pure resolver implements the same <code>needs</code> semantics; record data is A3</td>
+</tr>
+<tr>
+<td>G6</td>
+<td>Closure</td>
+<td><code>block-unmerged-close.py</code> + <code>issue_integrity.py</code> protect <code>unit</code> issue closure with a merged PR; task/anchor objects do not exist</td>
+<td>Anchor closes via the work-package PR; tasks close via <code>Closes #&lt;task&gt;</code> in the same PR; a task may not own a branch/PR; project closure still on the closure-review gate</td>
+<td>Extend <code>block-unmerged-close.py</code>/<code>issue_integrity.py</code> to <code>work-package</code> and <code>task</code> labels; forbid task PRs</td>
+<td>Deferred — contested scripts; pure rule in <code>lineage_verdict</code> (<code>task_pr_forbidden</code>, <code>anchor_not_closed</code>)</td>
+</tr>
+<tr>
+<td>G7</td>
+<td>Issue content contract</td>
+<td>Every new <code>unit</code> issue carries story/Gherkin/INVEST/DoD; <code>Package:</code> guard; hierarchy binding project key + tranche + <code>wp:</code> + milestone (<code>issue_contract.py</code>)</td>
+<td>Anchor issue carries the work-package hierarchy binding; task issues are light (<code>task</code> + <code>wp:&lt;uuid&gt;</code> + title/scope) and are not delivery units; the four artefacts live on the work-package PR</td>
+<td>Make <code>issue_contract.py</code> skip the full DoR for <code>task</code> issues; require <code>wp:&lt;uuid&gt;</code> on anchor; keep binding for new units</td>
+<td>Deferred — <code>issue_contract.py</code> contested by #3788</td>
+</tr>
+<tr>
+<td>G8</td>
+<td>GitHub Project</td>
+<td>None; <code>delivery-system-rework.md</code> declared Projects V2 out of scope (2026-11-26)</td>
+<td>One GitHub Project per conveyor project, fields/items in §3</td>
+<td>Projection function + live sync action + GitHub App Projects permission; supersede the out-of-scope line</td>
+<td>Pure projection implemented; live sync deferred (owner decision 4)</td>
+</tr>
+<tr>
+<td>G9</td>
+<td>CI budget</td>
+<td>2 full runs per issue (+1 fix); preflight on push to <code>issue/**</code>/<code>lane/**</code>/<code>slice/**</code>; ALLGREEN/build-3 queue (288 <code>merge_group</code> runs / 182 merges)</td>
+<td>1 PR run + 1 merge run (+1 fix) per work package; <code>wp/**</code> pushes run preflight only; HEADGREEN/build-1 target</td>
+<td>Trigger update, budget text in <code>03-DELIVERY.md</code>, queue ruleset change; forward-only for new work packages</td>
+<td>Design + evidence recorded; changes deferred (workflow/ruleset/owner decision 5)</td>
+</tr>
+<tr>
+<td>G10</td>
+<td>Conformance / drift</td>
+<td>R2/U3.2 rules operate on unit issues and claim gate (<code>governance/conformance.json</code>, <code>audit-programme-conformance.py</code>)</td>
+<td>Rules also cover duplicate work-package PR, task PR, acceptance without merged PR, WP sequencing; one status source</td>
+<td>Add rule entries once R2/U3.2 land</td>
+<td>Deferred — contested governance files</td>
+</tr>
+<tr>
+<td>G11</td>
+<td>Design record</td>
+<td>No lineage ADR; <code>docs/plans/delivery-system-rework.md</code> says issue=claim, PR=code+CI evidence, Projects V2 out of scope</td>
+<td>ADR 0043 + this design doc</td>
+<td>New ADR 0043 and this document</td>
+<td><strong>Implemented in this unit</strong></td>
+</tr>
+<tr>
+<td>G12</td>
+<td>Implementation &amp; harness</td>
+<td>No pure work-package lineage module or harness</td>
+<td><code>scripts/ci/work_package_lineage.py</code> + <code>scripts/ci/tests/work_package_lineage.sh</code> (WPPR.1–WPPR.8), offline, red-before/green-after</td>
+<td>New files</td>
+<td><strong>Implemented in this unit</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-migration-and-compatibility-note-in-flight-work-2026-12-26">5. Migration and compatibility note (in-flight work, 2026-12-26)</h2>
+<p>The rule is <strong>forward-only</strong>: work that exists before the adoption date merges under the protocol it was claimed under; it is never reopened or re-branched for the new model.</p>
+<ul>
+<li><strong>Effective date:</strong> enforcement of the work-package identity on new work starts 2026-12-27T00:00:00Z (<code>work_package_lineage.EFFECTIVE_SINCE</code> / <code>EFFECTIVE_SINCE_TS</code>). A PR created before that date (or flagged legacy by its caller) is reported <code>status: legacy</code> with no target-model gaps. The adoption decision (A4 / owner) sets the date at merge; the resolver takes the date as a parameter.</li>
+<li><strong>In-flight PRs:</strong> #3780 (batch 3, closes 27 issues from <code>issue/3330-rework-pin-refresh</code>), #3798 (R2 sequencing), #3799 (A2 follow-up), #3720 (research capability), #3796 (registry refresh) keep the current protocol. #3798 and #3799 are single-unit PRs; let them land — the required changes in §4 compose with R2's gates rather than replacing them.</li>
+<li><strong>Batch heads (<code>batch0-registry</code> 930bf49820, <code>batch1-bevy-walk</code> 37ae6b8337, <code>batch2-misc</code> 3b76622bfb and the PR #3780 head):</strong> each is a de-facto work package PR — one branch, many commits, many <code>Closes #N</code> lines. Do not split it into per-issue PRs. When it merges, record its closure set against the WBS work packages it delivers (A3 maps many legacy issues to one work package); no <code>wp:</code> label is fabricated for legacy issues.</li>
+<li><strong>Current lanes:</strong> 51 remote <code>issue/*</code> branches and their worktrees are grandfathered. A new branch for an already-open legacy unit continues <code>issue/&lt;n&gt;-&lt;slug&gt;</code>. No force-push, no rebase under an in-flight batch.</li>
+<li><strong>Legacy record gaps are not backfilled automatically:</strong> 45 work packages without an issue, 70 projects with no work package, 544 unit issues with no project label, 2 projects (62 issues) with a membership disagreement. A3's WBS skeleton assigns work packages; legacy issues without <code>wp:</code> labels stay informational (the 2026-12-22 hierarchy binding is already forward-only). Never invent a node id.</li>
+<li><strong>Labels and milestones:</strong> keep the project-key label, <code>T&lt;n&gt;</code> tranche label and <code>T&lt;n&gt;</code> milestone. New objects add <code>work-package</code> (anchor) and <code>task</code> labels and carry <code>wp:&lt;uuid&gt;</code>; the <code>unit</code> label stays for legacy delivery units. The <code>T&lt;n&gt;</code> label serves both tranche and project key when they coincide (e.g. <code>T0</code>).</li>
+<li><strong>Tranche state:</strong> only tranches 15 and 17 are <code>authorised</code> in the 2026-12-25 snapshot; the sequencing gate stays not in force until A4 sets exactly one active tranche (same rule as R2 SEQ.8). Phase R remediation units in closed legacy tranche 0 remain exempt.</li>
+<li><strong>CI/queue:</strong> no live queue or ruleset change is made by this unit. The HEADGREEN/build-1 change is applied once by ops at the A4 boundary; PRs already opened keep the current budget.</li>
+<li><strong>Existing <code>work-package</code> wording:</strong> the 2026-12-01 "delivery work package" (one issue closing 2–10 absorbed units) is the same idea in issue form; it is preserved for in-flight work and superseded for new work by the work-package PR. No existing issue is rewritten.</li>
+</ul>
+<h2 id="6-implemented-in-this-unit-vs-deferred">6. Implemented in this unit vs deferred</h2>
+<p><strong>Implemented (safe, uncontested files):</strong></p>
+<ul>
+<li><code>docs/decisions/0043-work-package-pr-lineage.md</code> — decision record (this unit).</li>
+<li><code>docs/plans/work-package-pr-lineage.md</code> — this design, evidence, gap list and migration note.</li>
+<li><code>scripts/ci/work_package_lineage.py</code> — pure resolver and contract: <code>parse_branch</code>, <code>normalize_record</code>, <code>resolve_work_package</code>, <code>bdd_gaps</code>, <code>sequencing_gaps</code>, <code>lineage_verdict</code> (duplicate/task PR, anchor/task closure, receipts, legacy grandfather), <code>acceptance_gaps</code>, <code>project_board</code>; CLI <code>--record/--pr/--issues/--prs/--receipts/--acceptance/ --board/--json</code>.</li>
+<li><code>scripts/ci/tests/work_package_lineage.sh</code> — offline red-before/green-after harness, scenarios <code>WPPR.1</code>–<code>WPPR.8</code>, prints <code>ok: &lt;id&gt;</code> and exits 0; unknown scenario exits 2.</li>
+</ul>
+<p><strong>Deferred (contested or out of scope; required changes named in §4):</strong></p>
+<ul>
+<li><code>scripts/ci/issue_contract.py</code>, <code>scripts/ci/pr_contract.py</code>, <code>scripts/ci/board.py</code>, <code>scripts/ci/sequencing.py</code>, <code>scripts/ci/early-gate.sh</code>, <code>.github/workflows/ci-public.yml</code>, <code>scripts/audit-programme-conformance.py</code>, <code>governance/conformance.json</code>, <code>governance/standards-coverage.json</code> — owned by the in-flight R2 unit #3788; wire <code>work_package_lineage</code> into the claim gate, PR contract, conformance audit and CI fixture list after #3788 merges.</li>
+<li><code>.claude/hooks/block-unready-claim.py</code>, <code>block-unissued-pr.py</code>, <code>block-over-cap-lane.py</code>, <code>block-unmerged-close.py</code>, <code>scripts/ci/issue_integrity.py</code> — branch/label/closure rules for <code>wp/**</code>, <code>work-package</code>, <code>task</code>.</li>
+<li><code>.github/workflows/preflight.yml</code> — add <code>wp/**</code> to the push trigger.</li>
+<li><code>crates/actions/src/spine/mod.rs:wbs_update</code> + store — typed acceptance evidence for <code>status=accepted</code>; <code>wbs_dependencies</code> typed <code>needs</code> edges.</li>
+<li>Live GitHub Project creation/sync and the merge-queue ruleset change (owner decisions 1, 4, 5).</li>
+<li><code>docs/plans/03-DELIVERY.md</code> contract text update (after owner adoption of ADR 0043).</li>
+</ul>
+<h2 id="7-open-owner-decisions">7. Open owner decisions</h2>
+<p>See ADR 0043 § Open owner decisions (board topology, anchor issue, branch convention, Projects v2 write route, merge-queue ruleset change and adoption signer).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/work-package-pr-lineage.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

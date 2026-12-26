@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave E.3 — Proposals, pricing and contracts (local definition and WP-M1 build-out) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/wave-e/proposals-pricing-contracts.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-e3--proposals-pricing-and-contracts-local-definition-and-wp-m1-build-out">Wave E.3 — Proposals, pricing and contracts (local definition and WP-M1 build-out)</h1>
+<h2 id="ruling-26-status">Ruling 26 status</h2>
+<p>Deferred by ruling 26; the owner lifted ruling 26 on 2026-12-22 for <strong>local Wave E definitions only</strong>, and by the owner ruling of 2026-12-22 WP-M1 adds the dedicated sales proposal, pricing and contract action family locally (migration 0253, store, actions, tests and offline harness). This is local build-out only: <strong>no live writes</strong>, no live state claimed; status <code>live-pending</code>. WP-M1 did not edit shared wiring; the integration pass wired the module lines, migration ledger entry, test module, action catalog dump, compiled registry and parity samples. By the same local owner ruling the local WP-PRICE build-out adds migration <code>0260_pricing_acceptance.sql</code>, store <code>crates/store/src/pricing.rs</code> and actions <code>crates/actions/src/pricing.rs</code> for deterministic quote computation, versioned proposal/contract document templates and non-electronic-signature acceptance events (local source only, preflight pending, live-pending; see <a href="pricing-acceptance.html"><code>pricing-acceptance.md</code></a>).</p>
+<h2 id="what-exists-at-head">What exists at HEAD</h2>
+<ul>
+<li>Governed documents: <code>documents.compose</code>, <code>documents.create</code>, <code>documents.request_publish</code>, <code>documents.publish</code>, <code>documents.get</code>, <code>documents.list</code>, <code>documents.revision_list</code> (17 <code>documents.*</code> actions in <code>docs/design/data/actions.json</code>; <code>crates/actions/src/documents/actions.rs</code>, <code>crates/actions/src/documents/revisions.rs</code>).</li>
+<li>Approvals: <code>approvals.request</code>, <code>approvals.decide</code>, <code>approvals.list</code>, <code>approvals.escalate</code> (4 actions; <code>docs/design/data/actions.json</code>; <code>crates/actions/src/control/approvals.rs</code>).</li>
+<li>Approved strategy claims: <code>strategy.set_create</code>, <code>strategy.set_get</code>, <code>strategy.claim_add</code>, <code>strategy.claim_use</code>, <code>strategy.brand_identity_set</code> (5 actions; <code>crates/actions/src/strategy.rs</code>; <code>migrations/0200_strategy_capability.sql</code>, <code>migrations/0281_strategy_architecture_join.sql</code>). Per <code>docs/plans/merqi/M8/strategy-capability.md</code>, every claim cites an approved source, a person approves every claim and the brand identity, and an unapproved claim cannot be used or published.</li>
+<li>Sending and suppression: <code>email.send</code> (<code>crates/actions/src/email.rs</code>) with <code>email_suppression</code> (<code>migrations/0193_email_sender.sql</code>, <code>migrations/0194_email_suppression.sql</code>, <code>migrations/0195_email_send.sql</code>); collateral render: <code>decks.render</code>, <code>produce.deck</code>.</li>
+<li>Name-collision facts at HEAD: <code>studio.proposal_decide</code> exists (<code>crates/actions/src/studio/proposal.rs</code>) and decides a video-editor timeline proposal (human-only, <code>proposal_decide_requires_human</code>); it is <strong>not</strong> a sales proposal action. <code>architecture.contracts_request</code>, <code>architecture.contracts_approve</code>, <code>architecture.contracts_get</code>, <code>architecture.contracts_list</code>, <code>architecture.contracts_supersede</code> are architecture contracts; <code>blog.contract_build</code>, <code>blog.contract_check</code>, <code>tools.contract_check</code> are content/spec contracts. None is a sales contract and none is reused.</li>
+<li>WP-M1 local source in this shared worktree (wired into the implemented registry): <code>migrations/0253_proposals_pricing_contracts.sql</code>, <code>crates/store/src/proposals.rs</code>, <code>crates/actions/src/proposals.rs</code>, <code>crates/actions/tests/proposals_pricing_contracts.rs</code> and <code>scripts/ci/tests/merqi_wave_e_proposals.sh</code>; see <code>## Local implementation status</code>.</li>
+<li>Local catalog facts: the registered action catalog in <code>docs/design/data/actions.json</code> carries the 13 sales pricing, proposal and contract actions (1412 actions / 221 families at HEAD), with the compiled-registry wiring (module lines, migration ledger entry, test module and parity samples) landed by the integration pass.</li>
+<li>Existing governance ERP invoice actions (the invoice target at HEAD): <code>erp.invoice_create</code>, <code>erp.invoice_get</code>, <code>erp.invoice_list</code>, <code>erp.invoice_update</code>, <code>erp.invoice_issue</code>, <code>erp.invoice_pay</code>, <code>erp.invoice_void</code> (7 actions; <code>crates/actions/src/erp/invoice.rs</code>; <code>migrations/0243_erp_register.sql</code>). They invoice against <code>erp_contract</code> / <code>erp_commitment</code> with a caller-owned <code>extra</code> JSON document and have no link to <code>sales_contract</code> or <code>sales_contract_acceptance</code>.</li>
+</ul>
+<h2 id="what-is-absent-or-designed">What is absent or designed</h2>
+<ul>
+<li>Absent as live capability: the WP-M1 family (<code>pricing.basis_create|basis_get|basis_list</code>, <code>proposal.create|get|list|submit|send</code>, <code>contract.create|get|list|submit|send</code>) is registered in <code>docs/design/data/actions.json</code> and the compiled registry, but no live invocation, tenant row, published template or live send exists.</li>
+<li>Locally built in WP-M1 (source and registry wiring complete locally, runtime pending preflight): migration 0253 with the typed <code>pricing_basis</code>, <code>sales_proposal</code>, <code>sales_proposal_claim</code>, <code>sales_proposal_line</code> and <code>sales_contract</code> tables (ENABLE + FORCE RLS, tenant-composite FKs, <code>e_signature_claimed</code> pinned false); the store and action module; the acceptance tests and the offline harness. The governed documents themselves remain in the existing <code>document</code> + <code>revision</code> store and the approval rows remain in the existing <code>approval</code> + <code>approval_decision</code> store.</li>
+<li>Locally built in WP-PRICE (locally built source, preflight pending, live-pending): migration <code>0260_pricing_acceptance.sql</code> adds the pricing engine quote snapshot records (<code>sales_quote</code>, <code>sales_quote_line</code>) with deterministic integer minor-unit math and explicit totals pinned by CHECK, versioned proposal/contract document templates (<code>sales_document_template</code>: template key, kind, version, inline body template or governed document id + version, sha256 content hash) and non-electronic-signature acceptance events (<code>sales_proposal_acceptance</code>, <code>sales_contract_acceptance</code>: person actor + membership role, terms snapshot + content hash, approval/decision reference, <code>e_signature_claimed</code> pinned false, append-only triggers). Store <code>crates/store/src/pricing.rs</code>, actions <code>crates/actions/src/pricing.rs</code> (<code>pricing.quote_compute</code>, <code>pricing.quote_get</code>, <code>pricing.quote_list</code>, <code>pricing.template_set</code>, <code>pricing.template_get</code>, <code>pricing.template_list</code>, <code>proposal.accept</code>, <code>proposal.acceptance_get</code>, <code>proposal.acceptance_list</code>, <code>contract.accept</code>, <code>contract.acceptance_get</code>, <code>contract.acceptance_list</code>), tests <code>crates/actions/tests/proposals_acceptance.rs</code> and harness <code>scripts/ci/tests/merqi_pricing_acceptance.sh</code>.</li>
+<li>Still designed and not built: an e-signature integration (explicitly not claimed: the local acceptance flow is a person-recorded non-electronic-signature acceptance event with <code>e_signature_claimed</code> pinned false), an invoice workflow, and any live deployment of the family. <strong>Invoice disposition (designed, not built):</strong> the existing <code>erp.invoice_*</code> actions (<code>crates/actions/src/erp/invoice.rs</code>; migration <code>0243_erp_register.sql</code>) are the target; no sales-acceptance to invoice bridge is wired. Wiring one needs an owner decision on the policy and mapping because <code>erp_invoice.contract_id</code> references <code>erp_contract</code> (not <code>sales_contract</code>), <code>erp_invoice</code> has no schema link to <code>sales_contract_acceptance</code> (only the caller-owned <code>extra</code> document), and the amount/currency/due-date source is undecided (<code>sales_contract.amount_cents</code> allows 0 while <code>erp_invoice.amount_minor</code> requires &gt; 0, and <code>sales_quote.total_cents</code> is a separate record); owner decision pending, and no schema or action is invented here. The WP-PRICE action catalog/registry wiring is landed. The default templates <code>proposal.default</code> and <code>contract.default</code> are seeded from <code>seed/sales-templates.json</code> by <code>seed_catalogue</code>, the M3 procedure descriptor binds the proposal/contract steps to them, and <code>opportunity.step_document</code> composes a governed document from an explicit <code>template_key</code> / <code>template_version</code>; <code>seed/processes/types/crm_lead.yaml</code> is unchanged because the process seed schema carries no M3 template field.</li>
+<li>Designed seams reused: claims obey the <code>strategy.claim_use</code> person-approval contract; pricing bases pin an approved governed document + version; approvals open through the approval store and are decided through <code>approvals.decide</code>; sending dispatches <code>email.send</code> after the <code>email_suppression</code> check.</li>
+</ul>
+<h2 id="local-definition">Local definition</h2>
+<ul>
+<li><strong>Owner:</strong> M3 (deferred by ruling 26; local build-out authorised by the owner ruling of 2026-12-22); M8 supplies approved claims/identity.</li>
+<li><strong>Boundary:</strong> proposals, pricing bases and contracts are document-backed sales steps behind the same approval gate as the rest of conveyor, backed locally by the dedicated migration 0253 tables and the WP-M1 action family. The dedicated <code>pricing.*</code>, <code>proposal.*</code> and <code>contract.*</code> families now exist locally (owner ruling 2026-12-22) and are registered in <code>docs/design/data/actions.json</code> at HEAD. The local WP-PRICE build-out adds a deterministic quote computation engine, versioned proposal/contract document templates and a person-recorded non-electronic-signature acceptance flow; there is no e-signature integration, no sales-acceptance invoice bridge (the existing <code>erp.invoice_*</code> actions are the target; owner decision pending), no second document or approval store, and no live run claimed. The sales pipeline that advances the steps is M3 (<a href="sales-pipeline.html"><code>sales-pipeline.md</code></a>); the handover that starts it is Wave D D4.</li>
+<li><strong>Seams:</strong> claims → <code>strategy.claim_use</code> (the same <code>strategy.claim.approve</code> gate contract); proposal/pricing/contract documents → the governed document store (<code>documents.*</code>); approval gate → <code>approvals.*</code> (distinct human approver, self-approval refused); delivery → <code>email.send</code> honouring <code>email_suppression</code>; collateral → <code>produce.deck</code> / <code>decks.render</code>; pipeline step → <code>sales.advance</code>.</li>
+</ul>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: sales proposals, pricing and contracts are governed documents behind person approvals
+
+  @verify=WVE.3.1
+  Scenario: a proposal cites only approved strategy claims
+    Given an approved strategy claim and an unapproved claim draft
+    When proposal.create records a sales proposal and its governed document
+    Then strategy.claim_use accepts the approved claim and refuses the unapproved one
+    And proposal.create refuses the unapproved claim with no row written
+    And the proposal is stored and versioned as a governed document
+
+  @verify=WVE.3.2
+  Scenario: pricing is recorded from an approved pricing basis
+    Given an approved, published pricing-basis governed document and an unapproved draft
+    When pricing.basis_create records the basis and the priced proposal is created
+    Then pricing.basis_create accepts only the approved document and pins its id and version
+    And the priced proposal lines reference that basis and governed document version
+    And an unapproved or stale pricing basis is refused
+    And the pricing.* family is registered locally while the live capability remains pending
+
+  @verify=WVE.3.3
+  Scenario: a contract step is a governed document behind a person approval
+    Given a contract at the contract step
+    When the contract is submitted for approval and a person decides it
+    Then contract.submit opens an approvals.* gate with a distinct human approver
+    And the requester cannot approve its own contract
+    And no electronic signature is claimed
+    And sending goes through email.send and refuses a suppressed recipient</code></pre>
+<p>Verify: <code>bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3</code> Verify: <code>bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.3</code></p>
+<h2 id="dependencies-and-blockers">Dependencies and blockers</h2>
+<ul>
+<li><strong>blocked-by M3:</strong> the pipeline steps and card state; <strong>blocked-by M2:</strong> the architecture contract (<code>docs/plans/merqi/M2/architecture-design.md</code>).</li>
+<li><strong>M8:</strong> approved strategy claims through <code>strategy.*</code> and the claim approval contract (<code>docs/plans/merqi/M8/strategy-capability.md</code>); the pricing-basis governed document reuses the <code>documents.publish</code> approval gate.</li>
+<li><strong>Reused primitives:</strong> <code>documents.*</code>, <code>approvals.*</code>, <code>email.send</code> (+ <code>email_suppression</code>), <code>produce.deck</code> / <code>decks.render</code>; M5A metering for paid asset generation.</li>
+<li><strong>Ruling 26 / owner ruling 2026-12-22:</strong> local build-out only; live activation needs <strong>owner approval</strong>.</li>
+<li><strong>Live blockers:</strong> <strong>#3164</strong> (C-U6 published-model bindings), <strong>#3337</strong> (tenant A package), owner approval; the WP-M1 modules, migration ledger, catalog and parity samples are wired locally, while live activation remains pending.</li>
+</ul>
+<h2 id="live-pending">Live-pending</h2>
+<p>Status: <code>live-pending</code>. No sales proposal, pricing basis or contract document has been composed, approved or sent live; no live writes were made and no live state claimed. Blocked by ruling 26 / owner approval, #3164 and #3337.</p>
+<h2 id="non-claims">Non-claims</h2>
+<ul>
+<li>The 13 sales pricing, proposal and contract actions are registered in <code>docs/design/data/actions.json</code> and the compiled-registry wiring at this head (WP-PRICE's 12 actions are wired there too), but none is shipped or live; the local source is not a deployed capability.</li>
+<li><code>studio.proposal_decide</code> is the video-editor timeline decision, not a sales proposal; architecture, blog and tools contracts are not sales contracts.</li>
+<li>No electronic signature is claimed: the local acceptance flow records a person's non-electronic-signature acceptance event with <code>e_signature_claimed</code> pinned false, and no e-signature integration exists. No live document, live acceptance or live deployment is claimed.</li>
+<li>The local WP-PRICE pricing engine, document templates and acceptance actions are locally built source (preflight pending, live-pending); their action catalog/registry wiring is landed. The default templates are seeded from <code>seed/sales-templates.json</code>, the M3 step template reference is on the code-declared procedure descriptor, and <code>opportunity.step_document</code> consumes an explicit template binding; an invoice workflow is not built (designed, not built: the existing <code>erp.invoice_*</code> actions are the target, no sales-acceptance to invoice bridge exists, and the owner decision is pending).</li>
+</ul>
+<h2 id="local-implementation-status">Local implementation status</h2>
+<p>Landed locally in the shared worktree (branch <code>lane/architecture-buildout</code>) under the owner ruling of 2026-12-22 adding the dedicated action family; live clauses above and below stay <code>live-pending</code>, and runtime/preflight verdicts are pending.</p>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Local source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Migration <code>0253_proposals_pricing_contracts.sql</code></td>
+<td><code>migrations/0253_proposals_pricing_contracts.sql</code> — <code>pricing_basis</code>, <code>sales_proposal</code>, <code>sales_proposal_claim</code>, <code>sales_proposal_line</code>, <code>sales_contract</code>; every table ENABLE + FORCE RLS with <code>tenant_isolation</code>; tenant-composite FKs; <code>status &lt;&gt; 'approved'</code> approval shape; <code>line_total_cents = quantity::bigint * unit_amount_cents</code>; <code>e_signature_claimed</code> pinned false</td>
+</tr>
+<tr>
+<td>Store</td>
+<td><code>crates/store/src/proposals.rs</code> — <code>_tx</code> helpers bound to <code>tenant.as_uuid()</code> for pricing bases, proposals, cited claims, priced lines and contracts</td>
+</tr>
+<tr>
+<td>Actions</td>
+<td><code>crates/actions/src/proposals.rs</code> — <code>pricing.basis_create</code>, <code>pricing.basis_get</code>, <code>pricing.basis_list</code>, <code>proposal.create</code>, <code>proposal.get</code>, <code>proposal.list</code>, <code>proposal.submit</code>, <code>proposal.send</code>, <code>contract.create</code>, <code>contract.get</code>, <code>contract.list</code>, <code>contract.submit</code>, <code>contract.send</code> (all internal, tenant-scoped)</td>
+</tr>
+<tr>
+<td>Tests</td>
+<td><code>crates/actions/tests/proposals_pricing_contracts.rs</code> — WVE.3.1–WVE.3.3 acceptance tests and negatives (source-complete; runtime pending preflight)</td>
+</tr>
+<tr>
+<td>Harness</td>
+<td><code>scripts/ci/tests/merqi_wave_e_proposals.sh</code> — offline static checks and negative fixtures, prints <code>ok: WVE.3.x</code></td>
+</tr>
+<tr>
+<td>Approval rules</td>
+<td>claims enforce the <code>strategy.claim_use</code> person-approval contract (<code>strategy.claim.approve</code> gate, target <code>strategy_claim/&lt;id&gt;</code>, refusal <code>claim_unapproved</code>); a pricing basis requires an active, published governed document at its pinned version with a human-approved <code>documents.publish</code> gate (<code>pricing_basis_unapproved</code> otherwise); <code>proposal.submit</code> opens <code>proposal.approve</code> for <code>proposal/&lt;id&gt;</code> and <code>contract.submit</code> opens <code>contract.approve</code> for <code>contract/&lt;id&gt;</code> through the approval store, decided by a distinct human (requester and machine decisions refused); <code>e_signature_claimed</code> stays false</td>
+</tr>
+<tr>
+<td>Sending rule</td>
+<td><code>proposal.send</code> and <code>contract.send</code> require a human-approved gate for the current governed document, normalise the recipient, check <code>email_suppression</code> and refuse <code>422 recipient_suppressed</code> before dispatching the existing <code>email.send</code> action; no new transport is added</td>
+</tr>
+<tr>
+<td>Integration wiring (landed in the integration pass)</td>
+<td><code>pub mod proposals;</code> in <code>crates/actions/src/lib.rs</code> and <code>crates/store/src/lib.rs</code>; the <code>(253, ...)</code> migration ledger entry in <code>crates/store/src/migrate.rs</code>; the <code>proposals_pricing_contracts</code> test module in <code>crates/actions/tests/all.rs</code>; <code>docs/design/data/actions.json</code> (1273 actions / 219 families), compiled registry and parity samples for the 13 actions</td>
+</tr>
+<tr>
+<td>M3 docs updated</td>
+<td><code>docs/plans/merqi/M3/acceptance/proposal-contract.md</code>, <code>docs/plans/merqi/M3/architecture-design.md</code></td>
+</tr>
+<tr>
+<td>WP-PRICE migration</td>
+<td><code>migrations/0260_pricing_acceptance.sql</code> — <code>sales_quote</code>, <code>sales_quote_line</code>, <code>sales_document_template</code>, <code>sales_proposal_acceptance</code>, <code>sales_contract_acceptance</code>; every table ENABLE + FORCE RLS with <code>tenant_isolation</code>; tenant-composite FKs; additive <code>approval_decision_tenant_id_key</code>; deterministic discount/tax/total CHECK math; template version uniqueness and one-source CHECK; <code>e_signature_claimed = false</code> and <code>accepted_by_kind = 'human'</code> pins; append-only triggers</td>
+</tr>
+<tr>
+<td>WP-PRICE store</td>
+<td><code>crates/store/src/pricing.rs</code> — pure integer pricing math (<code>line_total_cents</code>, <code>sum_line_totals_cents</code>, <code>compute_quote_totals</code>, no float), quote snapshot helpers, versioned template helpers, membership/decision helpers and version-pinned acceptance inserts (<code>insert_proposal_acceptance_tx</code>, <code>insert_contract_acceptance_tx</code>)</td>
+</tr>
+<tr>
+<td>WP-PRICE actions</td>
+<td><code>crates/actions/src/pricing.rs</code> — <code>pricing.quote_compute</code>, <code>pricing.quote_get</code>, <code>pricing.quote_list</code>, <code>pricing.template_set</code>, <code>pricing.template_get</code>, <code>pricing.template_list</code>, <code>proposal.accept</code>, <code>proposal.acceptance_get</code>, <code>proposal.acceptance_list</code>, <code>contract.accept</code>, <code>contract.acceptance_get</code>, <code>contract.acceptance_list</code> (all internal, tenant-scoped; locally built source, preflight pending, live-pending)</td>
+</tr>
+<tr>
+<td>WP-PRICE tests and harness</td>
+<td><code>crates/actions/tests/proposals_acceptance.rs</code> (PRICING.2, source-complete; runtime pending preflight) and <code>scripts/ci/tests/merqi_pricing_acceptance.sh</code> (PRICING.1–PRICING.3 offline with fail-closed negative fixtures)</td>
+</tr>
+<tr>
+<td>WP-PRICE rules</td>
+<td>A quote needs an approved pricing basis at its pinned version; lines must be positive (quantity &gt;= 1, unit_amount_cents &gt; 0); discount/tax basis points are 0..=10000 with integer half-up rounding. An acceptance requires a person actor with active tenant membership (<code>acceptance_requires_person</code>), the current subject row version (<code>proposal_version_superseded</code> / <code>contract_version_superseded</code>), the approved distinct-human gate (<code>proposal_not_approved</code> / <code>contract_not_approved</code>), no earlier acceptance (<code>proposal_already_accepted</code> / <code>contract_already_accepted</code>), and pins <code>e_signature_claimed</code> false. Template versions append immutably by <code>(template_kind, template_key, version)</code> with <code>template_version_conflict</code> on a stale base version</td>
+</tr>
+<tr>
+<td>WP-PRICE seed/template binding status</td>
+<td>Applied locally: <code>seed/sales-templates.json</code> carries <code>proposal.default</code> and <code>contract.default</code>, <code>seed_catalogue</code> installs them idempotently at version 1, the M3 procedure descriptor binds proposal/contract <code>template_key</code>/<code>template_version</code>, and <code>opportunity.step_document</code> composes a governed document from an explicit <code>template_key</code>/<code>template_version</code> via <code>pricing.template_get</code>'s <code>get_template_version_tx</code>; <code>seed/processes/types/crm_lead.yaml</code> is unchanged (no M3 template field in the seed schema)</td>
+</tr>
+<tr>
+<td>WP-PRICE integration wiring</td>
+<td>Landed: <code>pub mod pricing</code> in <code>crates/store/src/lib.rs</code> and <code>crates/actions/src/lib.rs</code>, the <code>(260, "pricing acceptance")</code> migration ledger entry, the <code>proposals_acceptance</code> test module entry in <code>crates/actions/tests/all.rs</code>, and the 12 actions in <code>docs/design/data/actions.json</code>, compiled registry and parity samples. Live clauses stay <code>live-pending</code>.</td>
+</tr>
+<tr>
+<td>Invoice disposition</td>
+<td>Designed, not built: the existing <code>erp.invoice_create</code> and the other <code>erp.invoice_*</code> actions (<code>crates/actions/src/erp/invoice.rs</code>, migration <code>0243_erp_register.sql</code>) are the target; no sales-acceptance to invoice bridge is wired and the owner decision is pending on the policy/mapping (<code>erp_invoice.contract_id</code> references <code>erp_contract</code>/<code>erp_commitment</code>, not <code>sales_contract</code>; no schema link to <code>sales_contract_acceptance</code>; amount/currency/due-date source undecided). No schema or action was invented.</td>
+</tr>
+</tbody>
+</table>
+<p>Runtime/preflight status: <strong>pending</strong> — no Rust compilation was run locally (owner direction 2026-11-20); the offline harness and <code>rustfmt --check</code> are the only local checks run. WP-PRICE is locally built source, preflight pending, live-pending: no Rust compilation was run and no live write, acceptance or deployment is claimed.</p>
+<h2 id="delivery-item-bdd">Delivery item (BDD)</h2>
+<p><strong>Story.</strong> As a tenant sales operator, I want sales proposals, pricing bases and contracts to be governed documents backed by approved strategy claims, an approved pricing basis and a distinct human approval gate, so that selling through conveyor cites only approved evidence and no contract is approved or sent without a person's decision.</p>
+<p><strong>Gherkin acceptance criteria.</strong> The <code>## Acceptance criteria</code> block above carries one <code>@verify=WVE.3.&lt;n&gt;</code> Scenario per criterion (WVE.3.1–WVE.3.3), each with Given/When/Then.</p>
+<p><strong>Definition of Ready (INVEST).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Question</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>Lands without another unit's files?</td>
+<td>Self-contained: migration <code>0253</code>, <code>crates/store/src/proposals.rs</code>, <code>crates/actions/src/proposals.rs</code>, <code>crates/actions/tests/proposals_pricing_contracts.rs</code>, the harness, the Wave E doc and the M3 docs. Shared wiring (<code>lib.rs</code>, <code>migrate.rs</code>, <code>all.rs</code>, <code>actions.json</code>, registry, parity) landed in the integration pass.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>Outcome fixed, implementation settled at delivery?</td>
+<td>The observable outcome is the Gherkin scenarios and the owner ruling of 2026-12-22; table/action names are documented in <code>## Local implementation status</code>.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>Does <code>so that</code> name a benefit or gap?</td>
+<td>Closes the Wave E.3 sales pricing/proposal/contract gap over existing governed documents, approvals, approved claims and email suppression, with no e-signature claim and no live write.</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>Baseline, files and acceptance command named?</td>
+<td>Baseline is the existing documents/approvals/strategy/email surfaces at HEAD; files are listed above; commands are <code>merqi_wave_e_proposals.sh WVE.3</code> and <code>merqi_wave_e_definitions.sh WVE.3</code>.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One unit, one branch, one PR?</td>
+<td>One work package (WP-M1) on <code>lane/architecture-buildout</code>; one migration number 0253 and one action/store/test module triple.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>Does every scenario carry <code>@verify</code>?</td>
+<td>Every Scenario above carries <code>@verify=WVE.3.1</code>–<code>@verify=WVE.3.3</code> and the harness asserts each id offline with negative fixtures.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Definition of Done (one row per scenario).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WVE.3.1</td>
+<td>Local static harness green (proposal document + revision, claim approval contract and <code>claim_unapproved</code> refusal asserted; tests source-complete); runtime pending preflight</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.1</code></td>
+</tr>
+<tr>
+<td>WVE.3.2</td>
+<td>Local static harness green (approved pricing-basis governed document + version, priced line basis/version reference, <code>pricing_basis_unapproved</code> and <code>pricing_basis_version_mismatch</code> refusals asserted); runtime pending preflight</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.2</code></td>
+</tr>
+<tr>
+<td>WVE.3.3</td>
+<td>Local static harness green (contract governed document, <code>contract.approve</code> gate, distinct human approver, self-approval and machine decision refusals, <code>e_signature_claimed</code> false, <code>email.send</code> + <code>email_suppression</code> refusal, cross-tenant isolation asserted); runtime pending preflight</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.3</code></td>
+</tr>
+</tbody>
+</table>
+<p>The live acceptance (a deployed tenant composing, approving and sending a proposal or contract) remains <code>live-pending</code>; no scenario's live clause is marked done here. The sibling local WP-PRICE build-out (pricing engine, versioned proposal/contract document templates and non-electronic-signature acceptance) is recorded with its own PRICING.1–PRICING.3 BDD delivery item in <code>docs/plans/merqi/wave-e/pricing-acceptance.md</code>, all live clauses <code>live-pending</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/wave-e/proposals-pricing-contracts.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

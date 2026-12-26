@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-24 — Lessons · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-24-lessons.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-24--lessons">AS-24 — Lessons</h1>
+<p>Layer: application · Capability: <strong>C-07</strong> Measurement and improvement · Business service: <strong>BS-07</strong> Measurement and improvement · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.2, <a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.2.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lessons.propose</code></td>
+<td>propose a lesson with independent evidence references</td>
+</tr>
+<tr>
+<td><code>lessons.review</code></td>
+<td>a person reviews a proposed lesson as approve or reject</td>
+</tr>
+<tr>
+<td><code>lessons.promote</code></td>
+<td>promote a reviewed lesson into a governed source draft</td>
+</tr>
+<tr>
+<td><code>lessons.get</code></td>
+<td>read one lesson with its evidence and version</td>
+</tr>
+<tr>
+<td><code>lessons.list</code></td>
+<td>list the tenant's lessons filtered by state</td>
+</tr>
+<tr>
+<td><code>programme_lessons.propose</code></td>
+<td>propose a programme-scoped lesson</td>
+</tr>
+<tr>
+<td><code>programme_lessons.list</code></td>
+<td>list programme lessons, hiding excluded rows</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>lessons.*</code> family is 5 actions and <code>programme_lessons.*</code> is 2 actions in <code>docs/design/data/actions.json</code> (1413 actions, version 1).</p>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>knowledge owner</strong>, I want <strong>a lesson proposed with at least two independent evidence references, reviewed by a person other than the proposer and promoted into a reviewed source draft, with a rejection reopened only by new evidence</strong>, so that <strong>organisational memory is evidenced doctrine rather than a failed run's opinion</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Lessons
+  # source: capability-model.md §5.2 (AS-24); action families lessons.*, programme_lessons.*
+
+  @verify=svc-24.1
+  Scenario: a lesson needs two independent evidence references
+    Given an authorised proposer in a tenant scope
+    When lessons.propose is invoked with one evidence reference
+    Then the call is refused with 422 lesson_evidence_insufficient
+    And no lesson row is stored
+
+  @verify=svc-24.2
+  Scenario: two independent references and a human review promote a source draft
+    Given a proposed lesson with two independent evidence references
+    When lessons.review approves it and lessons.promote runs
+    Then the lesson state is promoted and it projects as a reviewed source draft
+    And no capability_knowledge pin moves and promotion calls no model
+
+  @verify=svc-24.3
+  Scenario: the proposing job cannot review its own lesson
+    Given a lesson proposed by a machine executor principal
+    When lessons.review is invoked by that same principal
+    Then the call is refused with 403 action-forbidden
+    And a person may still review the lesson and promote it
+
+  @verify=svc-24.4
+  Scenario: a rejected lesson needs new independent evidence to reopen
+    Given a lesson rejected after proposal
+    When lessons.propose is invoked again with the same evidence
+    Then the call is refused with 409 lesson_rejected and no second row is written
+    And one new independent reference reopens the same lesson row as proposed</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-24.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration lessons::one_evidence_ref_is_refused</code></td>
+</tr>
+<tr>
+<td><code>svc-24.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration lessons::two_independent_refs_and_a_human_review_promote_a_source_draft</code></td>
+</tr>
+<tr>
+<td><code>svc-24.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration lessons::the_proposing_job_cannot_review_its_own_lesson</code></td>
+</tr>
+<tr>
+<td><code>svc-24.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration lessons::a_rejected_lesson_needs_new_independent_evidence</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>lesson rows, evidence references and source-draft promotion are owned here; a card, run, programme or governed asset is referenced by pinned id and no knowledge pin is copied or moved</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (two independent references, a human review, a reviewed source draft, no model call) is fixed; statement wording and review note settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-07 and BS-07's improvement memory; a failed run records a proposal that cannot become doctrine without independent evidence and a person's review</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>lessons.*</code> (5) and <code>programme_lessons.*</code> (2) families are in <code>actions.json</code>; <code>crates/actions/tests/lessons.rs</code>, <code>crates/actions/tests/lessons_read.rs</code> and <code>crates/store/tests/lesson.rs</code> already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>two action families in one service slice, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands in <code>crates/actions/tests/lessons.rs</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-24.1</code></td>
+<td>422 <code>lesson_evidence_insufficient</code> naming the counted total, zero lesson rows; two refs to one run still count as one</td>
+<td><code>cargo test -p conveyor-actions --test integration lessons::one_evidence_ref_is_refused</code></td>
+</tr>
+<tr>
+<td><code>svc-24.2</code></td>
+<td>state <code>promoted</code>, source draft status draft, capability knowledge pins unchanged, zero model calls and no embedding</td>
+<td><code>cargo test -p conveyor-actions --test integration lessons::two_independent_refs_and_a_human_review_promote_a_source_draft</code></td>
+</tr>
+<tr>
+<td><code>svc-24.3</code></td>
+<td>403 <code>action-forbidden</code> for the proposing machine principal, row stays proposed, a person's review promotes it</td>
+<td><code>cargo test -p conveyor-actions --test integration lessons::the_proposing_job_cannot_review_its_own_lesson</code></td>
+</tr>
+<tr>
+<td><code>svc-24.4</code></td>
+<td>identical re-proposal 409 <code>lesson_rejected</code>, still one row; one new independent ref reopens the same row</td>
+<td><code>cargo test -p conveyor-actions --test integration lessons::a_rejected_lesson_needs_new_independent_evidence</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-1</strong> (pinned evidence references, no copied run), <strong>INV-SVC-3</strong> (tenant scope), <strong>INV-SVC-5</strong> (one lesson table, no second store), <strong>INV-SVC-6</strong> (no promotion without evidence) and <strong>INV-SVC-7</strong> (the proposer never reviews its own lesson).</p>
+<h2 id="source-references">Source references</h2>
+<ul>
+<li><a href="../capability-model.html"><code>capability-model.md</code></a> §5.2 and §6 (INV-SVC-1–8).</li>
+<li><a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.2 and §5 (rules A1, A2, D2, D4, D5, D6).</li>
+<li><code>docs/design/data/actions.json</code>: <code>lessons.*</code> (5 actions), <code>programme_lessons.*</code> (2 actions).</li>
+<li><code>crates/actions/tests/lessons.rs</code>: independent-evidence refusal, promotion, self-review refusal, failed-run proposal and rejected-lesson reopen tests.</li>
+<li><code>crates/actions/tests/lessons_read.rs</code>: state-filtered list/get and cross-tenant/scope refusals.</li>
+<li><code>crates/store/tests/lesson.rs</code>: database-level two-independent-ref constraint, fingerprint uniqueness, idempotent promotion and rollback tests.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-24-lessons.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

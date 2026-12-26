@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Prepared architecture skills assessment — bound architecture roles and architecture harness skills (2026-12-22) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/skills-assessment-2026-12-22/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="prepared-architecture-skills-assessment--bound-architecture-roles-and-architecture-harness-skills-2026-12-22">Prepared architecture skills assessment — bound architecture roles and architecture harness skills (2026-12-22)</h1>
+<p><strong>Prepared evidence pack only — not a live assessment.</strong> No <code>architecture_skill_assessment</code> row is written by this pack, no approval or owner row is written, and no proficiency is claimed as measured. Live adoption through <code>architecture.skills_assess</code> is <strong>pending</strong> and the decision is <strong>Board/owner-pending</strong>. The machine-readable rows are in <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/skills-assessment-2026-12-22/assessment.json"><code>assessment.json</code></a>; the static harness is <a href="https://github.com/nonagenticai/conveyor/blob/main/scripts/ci/tests/arch_skills_assessment.sh"><code>scripts/ci/tests/arch_skills_assessment.sh</code></a> (<code>@verify=SKLAS.1</code>, <code>@verify=SKLAS.2</code>).</p>
+<h2 id="1-gap-statement-and-scope">1. Gap statement and scope</h2>
+<p>The gap this pack prepares evidence for is recorded in the Architecture Skills Framework §5 (<code>docs/plans/architecture/preliminary/architecture-skills-framework.md:100-105</code>, "Gaps recorded, not concealed"):</p>
+<ul>
+<li>gap (1) (<code>:100</code>): "the harness skills are not assessed and are not <code>job_catalogue</code> positions";</li>
+<li>gap (3) (<code>:103</code>): "no dated skills assessment has been adopted for the bound runtime roles".</li>
+</ul>
+<p>The six active bound runtime architecture roles are defined in <code>docs/plans/architecture/architecture-roles-and-capabilities.md:42-52</code> and disposed <code>bound</code> in <code>seed/role-dispositions.json</code>:</p>
+<p><code>strategic_architect</code>, <code>enterprise_architect</code>, <code>domain_architect</code>, <code>programme_architect</code>, <code>system_architect</code>, <code>solution_architect</code>.</p>
+<p>The harness surface assessed here is the 15 architecture harness skill playbooks (repo <code>.claude/skills/</code>): the six role playbooks (<code>strategic-architect</code>, <code>enterprise-architect</code>, <code>domain-architect</code>, <code>programme-architect</code>, <code>system-architect</code>, <code>solution-architect</code>), the three modelling playbooks (<code>archimate-modeller</code>, <code>uml-modeller</code>, <code>bpmn-modeller</code>), <code>strategy-architect</code>, and the five Preliminary harness skills (<code>architecture-maturity</code>, <code>architecture-rcda</code>, <code>architecture-board-operation</code>, <code>artifact-taxonomy</code>, <code>principles-author</code>, #3156). They are harness-only and make no <code>job_catalogue</code> claim (<code>docs/plans/inception/agent-layer/harness-role-skills.md:49-52</code>). Other harness role playbooks (e.g. <code>programme-manager</code>, <code>pmo-lead</code>, <code>quality-manager</code>) are outside this pack and remain under gap (1).</p>
+<h2 id="2-what-is-prepared">2. What is prepared</h2>
+<p><code>assessment.json</code> carries <strong>21 rows × 7 categories = 147 cells</strong> (<code>6</code> bound roles + <code>15</code> harness skills). The seven category keys are taken from the domain vocabulary (<code>crates/domain/src/architecture.rs:58-66</code>, <code>SKILL_CATEGORIES</code>) and the schema (<code>migrations/0054_architecture.sql:344-347</code>): <code>general</code>, <code>business</code>, <code>architecture</code>, <code>programme_management</code>, <code>it_knowledge</code>, <code>technical</code>, <code>legal</code>. The scale is 0–5 (<code>migrations/0054_architecture.sql:347</code>; labels <code>none, initial, under development, defined, managed, measured</code>, <code>docs/plans/architecture/preliminary/architecture-maturity-model.md:56</code>).</p>
+<p>Every cell is one of:</p>
+<ul>
+<li><strong>proposed</strong> — an integer 0–5 with a committed <code>citation</code> (<code>file:line</code>) and a <code>basis</code> string; a <em>proposed draft level for Board/owner adoption</em>, derived from the role's committed charter, allowlist, skill or procedure ownership under the rubric below. It is <strong>not</strong> a measured proficiency and must not be recorded as one;</li>
+<li><strong>GAP</strong> (or <code>unmeasured</code>) — <code>level: null</code>, a committed <code>citation</code> and a <code>reason</code>: no committed scope evidence exists for that category; it is not guessed.</li>
+</ul>
+<p>The rubric (also in <code>assessment.json</code> <code>rubric</code>) is a draft for adoption: <code>1</code> awareness (named input/constraint), <code>2</code> contributes under a named seat/procedure with bounded read/input duties, <code>3</code> owns a procedure or artefact in the category with write grants, <code>4</code> owns the category's standard or several procedures/gates, <code>5</code> category anchor (not proposed here; requires measured evidence).</p>
+<p>Counts: <strong>114 proposed cells, 33 GAP cells</strong>. No cell is marked live or measured. Every row carries the committed role/skill citation (<code>seed/organisation.json</code>, <code>seed/role-dispositions.json</code>, <code>.claude/skills/&lt;skill&gt;/SKILL.md</code>, <code>docs/plans/inception/agent-layer/harness-role-skills.md</code>).</p>
+<h3 id="proposed-levels-draft-gap--explicit-unmeasured">Proposed levels (draft; <code>GAP</code> = explicit unmeasured)</h3>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Kind</th>
+<th style="text-align: right;">general</th>
+<th style="text-align: right;">business</th>
+<th style="text-align: right;">architecture</th>
+<th style="text-align: right;">programme_management</th>
+<th style="text-align: right;">it_knowledge</th>
+<th style="text-align: right;">technical</th>
+<th style="text-align: right;">legal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>strategic_architect</code></td>
+<td>bound_role</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">GAP</td>
+</tr>
+<tr>
+<td><code>enterprise_architect</code></td>
+<td>bound_role</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>domain_architect</code></td>
+<td>bound_role</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">GAP</td>
+</tr>
+<tr>
+<td><code>programme_architect</code></td>
+<td>bound_role</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>system_architect</code></td>
+<td>bound_role</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">GAP</td>
+</tr>
+<tr>
+<td><code>solution_architect</code></td>
+<td>bound_role</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>programme-architect</code></td>
+<td>harness_skill</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>solution-architect</code></td>
+<td>harness_skill</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>strategic-architect</code></td>
+<td>harness_skill</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">GAP</td>
+</tr>
+<tr>
+<td><code>enterprise-architect</code></td>
+<td>harness_skill</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>domain-architect</code></td>
+<td>harness_skill</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">GAP</td>
+</tr>
+<tr>
+<td><code>system-architect</code></td>
+<td>harness_skill</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">GAP</td>
+</tr>
+<tr>
+<td><code>archimate-modeller</code></td>
+<td>harness_skill</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">GAP</td>
+</tr>
+<tr>
+<td><code>uml-modeller</code></td>
+<td>harness_skill</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">GAP</td>
+</tr>
+<tr>
+<td><code>bpmn-modeller</code></td>
+<td>harness_skill</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">GAP</td>
+</tr>
+<tr>
+<td><code>strategy-architect</code></td>
+<td>harness_skill</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">GAP</td>
+</tr>
+<tr>
+<td><code>architecture-maturity</code></td>
+<td>harness_skill</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">GAP</td>
+</tr>
+<tr>
+<td><code>architecture-rcda</code></td>
+<td>harness_skill</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">GAP</td>
+</tr>
+<tr>
+<td><code>architecture-board-operation</code></td>
+<td>harness_skill</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>artifact-taxonomy</code></td>
+<td>harness_skill</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">GAP</td>
+</tr>
+<tr>
+<td><code>principles-author</code></td>
+<td>harness_skill</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">GAP</td>
+<td style="text-align: right;">GAP</td>
+</tr>
+</tbody>
+</table>
+<h3 id="gaps-explicitly-unmeasured-never-guessed">GAPs (explicitly unmeasured, never guessed)</h3>
+<ul>
+<li><code>technical</code> is GAP for the line-management roles (<code>strategic_architect</code>, <code>enterprise_architect</code>, <code>domain_architect</code>) and for the topic playbooks without engineering/security/data-exchange scope (<code>archimate-modeller</code> is bounded to XMI/render, <code>architecture-maturity</code>, <code>architecture-board-operation</code>, <code>artifact-taxonomy</code>, <code>principles-author</code>, <code>strategy-architect</code>).</li>
+<li><code>legal</code> is GAP where no contract/compliance/data-protection scope is evidenced (<code>strategic_architect</code>, <code>domain_architect</code>, <code>system_architect</code>, modellers, <code>strategy-architect</code>, <code>architecture-maturity</code>, <code>architecture-rcda</code>, <code>artifact-taxonomy</code>, <code>principles-author</code>); it is proposed <code>2</code> only where contract/waiver/compliance duties are committed (<code>enterprise_architect</code>, <code>programme_architect</code>, <code>solution_architect</code>, <code>architecture-board-operation</code>).</li>
+<li><code>business</code> is GAP for <code>system_architect</code>/<code>system-architect</code> and the three modellers (<code>archimate-modeller</code>, <code>uml-modeller</code>, <code>bpmn-modeller</code> is proposed <code>3</code> for business process flows); <code>programme_management</code> is GAP for modellers and <code>bpmn-modeller</code>.</li>
+</ul>
+<h2 id="3-live-adoption--what-is-not-claimed">3. Live adoption — what is NOT claimed</h2>
+<ul>
+<li><strong>No live assessment row.</strong> The recorded <code>architecture.skills_assess</code> write action (<code>crates/actions/src/architecture.rs</code>, <code>name = "architecture.skills_assess"</code>) requires a non-empty <code>job_key</code> present in <code>job_catalogue</code> and a <code>role</code> matching the catalogue <code>job_key</code> or title, plus all seven categories (<code>crates/store/src/architecture.rs</code> <code>assess_skills_tx</code>; tests <code>crates/api/tests/architecture_capability.rs:316,358</code>). None has been invoked by this pack.</li>
+<li><strong>Bound roles await a dated adoption.</strong> Five of the six bound role texts carry <code>agent_id: null</code> (live-pending) in <code>docs/evidence/agent-wiring/role-text.json</code> (<code>:766</code>, <code>:829</code>, <code>:909</code>, <code>:979</code>, <code>:1055</code>); <code>solution_architect</code> is bound (<code>:705</code>). No skills assessment exists for any of the six (framework gap (3), <code>architecture-skills-framework.md:103</code>).</li>
+<li><strong>Harness skills cannot be recorded by the current instrument.</strong> They are harness-only and not <code>job_catalogue</code> positions (framework gap (1), <code>architecture-skills-framework.md:100</code>; <code>harness-role-skills.md:49-52</code>), so <code>architecture.skills_assess</code> cannot record them today; a Board/owner decision on the instrument is pending.</li>
+<li><strong>Prepared, not adopted.</strong> The proposed levels are draft targets for the Board/owner; the runtime owner is <code>architect</code> (<code>ASSESSMENT_OWNER_ROLE</code>, <code>migrations/0287_skill_assessment_links.sql:19</code>); no approval, owner or decision row is written here. Live adoption via <code>architecture.skills_assess</code> stays <strong>live-pending</strong>.</li>
+</ul>
+<h2 id="4-harness">4. Harness</h2>
+<p><code>bash scripts/ci/tests/arch_skills_assessment.sh SKLAS.1</code> and <code>SKLAS.2</code> (static, no network, no clock, no database; reads committed source only; unknown scenario exits 2):</p>
+<ul>
+<li><strong>SKLAS.1</strong> checks the pack shape: README frontmatter (<code>status: live-pending</code>), JSON schema and status, the six bound roles (present in seed dispositions as <code>bound</code>, active in <code>seed/organisation.json</code>, in <code>seed/role-agents.json</code>, with their <code>.claude/skills/</code> playbook), the fifteen harness skills (with playbooks and harness-role-skills rows), all seven categories from <code>SKILL_CATEGORIES</code> per row, every citation resolving to a committed file and a non-empty line, and no live or approval claim.</li>
+<li><strong>SKLAS.2</strong> checks the honesty rules: GAP/unmeasured cells exist and carry <code>level: null</code> with a reason, live-pending wording in README and JSON, and fail-closed negative fixtures tampering the pack in memory — dropped citation, live-verified upgrade, invented approval row, missing role, missing category — each refused for the intended reason.</li>
+</ul>
+<p>Gherkin acceptance (the harness scenarios):</p>
+<pre class="gherkin"><code>Feature: Prepared architecture skills assessment evidence pack
+
+  @verify=SKLAS.1
+  Scenario: The prepared pack has the required shape and grounded citations
+    Given the skills-assessment-2026-12-22 pack under docs/evidence/architecture-buildout
+    When the harness checks frontmatter, roles, harness skills, categories and citations
+    Then the six bound roles and fifteen harness skills each carry all seven categories
+    And every citation resolves to a committed file and line and no live or approval claim is present
+
+  @verify=SKLAS.2
+  Scenario: The pack marks GAPs and stays live-pending under tampering
+    Given the prepared pack marked live-pending
+    When the harness checks honesty rules and tampers dropped-citation, live-verified,
+    invented-approval and missing-role-or-category copies in memory
+    Then GAP cells carry no guessed level and live-pending wording is present
+    And each tampered copy is refused for its intended reason</code></pre>
+<h2 id="5-peer-doc-update-for-the-owner-of-the-skills-framework--not-applied-here">5. Peer doc update (for the owner of the skills framework — not applied here)</h2>
+<p><code>docs/plans/architecture/preliminary/architecture-skills-framework.md</code> is peer-owned and was not edited. The exact line the peer can update is §5 <code>Gaps recorded, not concealed</code> (<code>:100-105</code>), specifically after gap (3) at line <code>:103-104</code> ("no dated skills assessment has been adopted for the bound runtime roles"). Proposed replacement sentence:</p>
+<blockquote>
+<p>(3) no dated skills assessment has been adopted for the bound runtime roles — a prepared evidence pack (not adopted, live-pending, Board/owner-pending) is at <code>docs/evidence/architecture-buildout/skills-assessment-2026-12-22/</code> (harness <code>scripts/ci/tests/arch_skills_assessment.sh</code>, <code>@verify=SKLAS.1</code>/<code>SKLAS.2</code>); live adoption via <code>architecture.skills_assess</code> remains pending;</p>
+</blockquote>
+<h2 id="6-files-in-this-pack">6. Files in this pack</h2>
+<ul>
+<li><code>docs/evidence/architecture-buildout/skills-assessment-2026-12-22/README.md</code> — this design note.</li>
+<li><code>docs/evidence/architecture-buildout/skills-assessment-2026-12-22/assessment.json</code> — 21 rows × 7 categories, status <code>live-pending</code>, proposed levels with committed citations and explicit GAPs; no approval/owner row.</li>
+<li><code>scripts/ci/tests/arch_skills_assessment.sh</code> — static harness scenarios <code>SKLAS.1</code>, <code>SKLAS.2</code>.</li>
+</ul>
+<h2 id="7-commands-run">7. Commands run</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th style="text-align: right;">Exit code</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bash scripts/ci/tests/arch_skills_assessment.sh SKLAS.1</code></td>
+<td style="text-align: right;">0</td>
+<td><code>ok: SKLAS.1 arch skills assessment scenario passed</code></td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/arch_skills_assessment.sh SKLAS.2</code></td>
+<td style="text-align: right;">0</td>
+<td><code>ok: SKLAS.2 arch skills assessment scenario passed</code></td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/early-gate.sh</code></td>
+<td style="text-align: right;">0</td>
+<td>early-gate passed</td>
+</tr>
+<tr>
+<td><code>git diff --check</code></td>
+<td style="text-align: right;">0</td>
+<td>clean</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/skills-assessment-2026-12-22/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

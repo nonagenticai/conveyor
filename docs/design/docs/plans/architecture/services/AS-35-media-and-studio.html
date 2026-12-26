@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-35 — Media and studio · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-35-media-and-studio.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-35--media-and-studio">AS-35 — Media and studio</h1>
+<p>Layer: application · Capability: <strong>C-12</strong> Content production · Business service: <strong>BS-12</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5, §6.</p>
+<blockquote>
+<p><strong>Catalogue status.</strong> Delivered service id in <code>service-catalogue.md</code> §3.1 (44 delivered, 0 deferred in §3.2); its <code>media.*</code> (29 actions) and <code>studio.*</code> (24 actions) families are served in <code>docs/design/data/actions.json</code> (version 1), and the acceptance tests named below exist in <code>crates/actions/tests/</code>. Delivery projects: M5V, ASSET.</p>
+</blockquote>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>media.analyze_audio</code>, <code>media.analyze_video</code>, <code>media.capabilities</code>, <code>media.captions</code>, <code>media.export_captions</code>, <code>media.ocr</code>, <code>media.transcribe</code></td>
+<td>media reads, captions and transcription</td>
+</tr>
+<tr>
+<td><code>media.compile_video</code>, <code>media.concat_audio</code>, <code>media.mux_video</code>, <code>media.probe_video</code>, <code>media.produce_video</code>, <code>media.render_html</code>, <code>media.render_segment</code>, <code>media.render_timeline</code>, <code>media.thumbnail</code>, <code>media.capture_static_insert</code>, <code>media.render_static_insert</code></td>
+<td>render, probe, compile and mux jobs</td>
+</tr>
+<tr>
+<td><code>media.generate_image</code>, <code>media.generate_svg</code>, <code>media.generate_video</code>, <code>media.generate_deck</code>, <code>media.prepare_image</code>, <code>media.jeveration_text_to_image</code></td>
+<td>generated media artefacts</td>
+</tr>
+<tr>
+<td><code>media.inspect_app</code>, <code>media.record_browser</code>, <code>media.run_gherkin</code>, <code>media.verify_recording</code>, <code>media.verify_selectors</code></td>
+<td>browser inspection, recording and verification</td>
+</tr>
+<tr>
+<td><code>studio.project_create</code>, <code>studio.project_get</code>, <code>studio.media_import</code>, <code>studio.media_list</code>, <code>studio.media_generate</code></td>
+<td>studio project and media bin</td>
+</tr>
+<tr>
+<td><code>studio.timeline_create</code>, <code>studio.timeline_get</code>, <code>studio.timeline_apply</code>, <code>studio.timeline_restore</code>, <code>studio.timeline_revert</code>, <code>studio.timeline_revisions</code></td>
+<td>revisioned timeline editing and history</td>
+</tr>
+<tr>
+<td><code>studio.clip_regenerate</code>, <code>studio.clip_renarrate</code>, <code>studio.clip_voiceover</code>, <code>studio.caption_transcribe</code>, <code>studio.caption_update</code></td>
+<td>clip and caption operations</td>
+</tr>
+<tr>
+<td><code>studio.propose</code>, <code>studio.proposal_decide</code>, <code>studio.presence_report</code>, <code>studio.presence_list</code></td>
+<td>proposals, presence and collaboration</td>
+</tr>
+<tr>
+<td><code>studio.preview_render</code>, <code>studio.render_start</code>, <code>studio.render_status</code>, <code>studio.render_finalize</code></td>
+<td>preview and final render lifecycle</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>video editor (M5V accountable seat)</strong>, I want <strong>media jobs and a revisioned studio timeline to import, probe, caption, edit and render tenant-scoped media</strong>, so that <strong>media production and editing share one durable studio without leaking across tenants</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Media and studio
+  # source: capability-model.md §5.3 (AS-35); action families media.*, studio.*
+
+  @verify=svc-35.1
+  Scenario: captions map transcript segments to shot-local cues
+    Given a stored audio document, shot windows and the tenant ASR destination
+    When media.captions is invoked for SRT or VTT output
+    Then the transcript segments become shot-local cues and an export document is stored
+    And a transcript with no segment text is refused with a 422 and writes no document
+
+  @verify=svc-35.2
+  Scenario: inspect_app enqueues one browser job and refuses bad input
+    Given an absolute http or https application URL
+    When media.inspect_app is invoked with a page budget
+    Then one browser job is enqueued carrying the URL and budget and declaring the screenshot archive
+    And an unknown member or non-http URL is refused with a 422 and enqueues no job
+
+  @verify=svc-35.3
+  Scenario: a video project opens with one revision-1 timeline and is tenant isolated
+    Given a board lane and a project name
+    When studio.project_create is invoked
+    Then one video_project card and one revision-1 studio.timeline/1 document are written
+    And a second timeline create is a 409 timeline_exists and another tenant reads neither row
+
+  @verify=svc-35.4
+  Scenario: timeline edits write revisions and refuse stale or locked patches
+    Given a revisioned studio timeline with media clips
+    When studio.timeline_apply applies a multi-track patch at the expected version
+    Then one new revision is written and undo and redo reproduce exact bodies
+    And a stale version, locked track or failed test is refused writing nothing</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-35.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration media_captions</code></td>
+</tr>
+<tr>
+<td><code>svc-35.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration media_inspect</code></td>
+</tr>
+<tr>
+<td><code>svc-35.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration studio_media</code></td>
+</tr>
+<tr>
+<td><code>svc-35.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration studio_timeline</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>the media executor actions and the studio timeline rows are owned here; document bytes and storage stay AS-36/TS-02 references</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (tenant-scoped media jobs and a revisioned timeline) is fixed; editor UI and render settings settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-12's media and studio half (BS-12) and carries M5V's multi-track editor</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>29 <code>media.*</code> and 24 <code>studio.*</code> actions are in <code>docs/design/data/actions.json</code>; <code>crates/actions/tests/media_captions.rs</code>, <code>media_inspect.rs</code>, <code>studio_media.rs</code> and <code>studio_timeline.rs</code> already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>two action families, one service document, one issue</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios, each with an existing integration module</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-35.1</code></td>
+<td>shot-local cues and SRT/VTT export; empty transcript 422 writes nothing</td>
+<td><code>cargo test -p conveyor-actions --test integration media_captions</code></td>
+</tr>
+<tr>
+<td><code>svc-35.2</code></td>
+<td>one <code>media.inspect_app</code> job with URL, budget and screenshots output; bad input 422 enqueues nothing</td>
+<td><code>cargo test -p conveyor-actions --test integration media_inspect</code></td>
+</tr>
+<tr>
+<td><code>svc-35.3</code></td>
+<td>one video_project card and revision-1 timeline; second timeline 409; cross-tenant 404</td>
+<td><code>cargo test -p conveyor-actions --test integration studio_media</code></td>
+</tr>
+<tr>
+<td><code>svc-35.4</code></td>
+<td>one revision per patch, undo/redo exact body; stale/locked/failed test refused with no write</td>
+<td><code>cargo test -p conveyor-actions --test integration studio_timeline</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-3</strong> (tenant scope), <strong>INV-SVC-2</strong> (typed actions only) and <strong>INV-SVC-1</strong> (revisioned documents joined by pinned id).</p>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="../capability-model.html"><code>capability-model.md</code></a> §5.3 (AS-35), §6</li>
+<li><a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.1 (delivered service id AS-35; §3.2 defers 0)</li>
+<li><code>docs/design/data/actions.json</code> (29 <code>media.*</code>, 24 <code>studio.*</code> actions)</li>
+<li><code>crates/actions/tests/media_captions.rs</code>, <code>media_inspect.rs</code>, <code>studio_media.rs</code>, <code>studio_timeline.rs</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-35-media-and-studio.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

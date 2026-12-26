@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>DRAFT — Architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (#3121) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="draft--architecture-kpi-set-capability-heat-map-criteria-and-goalobjectiveservice-view-3121">DRAFT — Architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (#3121)</h1>
+<p><strong>Package:</strong> <code>docs/conveyor-strategy-architecture-2026-12-19/</code> · <strong>Issue:</strong> #3121 · <strong>Status:</strong> <strong>DRAFT package content, authored 2026-12-21</strong> from the owner decisions recorded 2026-12-19 (<code>DECISION-REGISTER.md</code> §2a <code>P-BA-05</code>; §2b Table B #8/#9; decision date and adoption date 2026-12-19; <code>03-sources/06-framework-application.md</code> Table B #8/#9; <code>BUSINESS-ARCHITECTURE.md</code> §10, §12, §13). This is <strong>not a published <code>architecture_artifact</code></strong>: no <code>content_hash</code>, no <code>model_id</code>, no <code>view_id</code>, no <code>graph_hash</code>, no <code>render_sha256</code>, no database row, no new table, no new migration, no new <code>artifact_type</code> row and no live <code>models.*</code> / <code>architecture.artifacts_*</code> call. The schema and the profile are unchanged, and neither ArchiMate model changes: <code>05-model/conveyor-target.archimate.json</code> stays 143 elements / 270 relationships / 4 views and <code>docs/architecture/conveyor-strategy/models/business_hld.archimate.json</code> stays 164 elements / 318 relationships / 5 views.</p>
+<p><strong>Scope boundary.</strong> The KPI set, the heat-map criteria and the Goal/Objective/Service view are authored as package content under <code>C-07</code> Measurement and improvement, <code>C-19</code> Architecture governance and compliance and <code>C-20</code> Capability-based planning, as the owner decision <code>P-BA-05</code> directs. The owner rule is <strong>no target is invented</strong>: a frequency, method or target is recorded only where a cited package source states it, and every absent value stays an explicit <strong>GAP</strong> (issue #3121 open question 2). The <code>C-01…C-22</code> capability vocabulary and the <code>BS-01…BS-22</code> business-service catalogue are unchanged. The page also does not govern the TOGAF standard's own evolution (The Open Group Architecture Forum and how TOGAF's own artefacts change): conveyor implements the ADM and governance for the enterprise's own architecture records only — the absence of a standard-evolution mechanism is expected scope, not a gap.</p>
+<p><strong>Tags.</strong> <strong><code>[S]</code></strong> = stated in a cited package source; <strong><code>[T]</code></strong> = standard framework template slot, where the package source names the technique only; <strong><code>GAP</code></strong> = not evidenced in the package sources (never filled by guesswork).</p>
+<p><strong>Sources.</strong> <code>03-sources/01-deck-togaf-adm-non-agentic.md</code> and <code>03-sources/02-deck-adm-applied-architecture-capability.md</code> slide 49 (identical text in both decks); <code>03-sources/03-articles-digest.md</code> §4 and §5; <code>DECISION-REGISTER.md</code> §2a (<code>P-BA-05</code>) and §2b; <code>03-sources/06-framework-application.md</code> Table B #8/#9; <code>BUSINESS-ARCHITECTURE.md</code> §5, §6, §10, §12, §13; <code>00-decisions/02-capability-catalogue-decision.md</code> §3a, §3b; <code>00-decisions/03-data-architecture-evolution.md</code> §3.3; <code>01-prior/02-strategy-motivation-analysis.md</code> §3.4, §5; <code>05-model/OUT-CATALOGUE.md</code>; <code>05-model/STRATEGY-ARTEFACTS.md</code> §4.3; the two model files named above and <code>05-model/README.md</code>.</p>
+<h2 id="0-authored-artefacts--counts">0. Authored artefacts — counts</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Scenario</th>
+<th>Authored artefact</th>
+<th>Counts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Part 1</td>
+<td><code>KPI.1</code></td>
+<td>Architecture KPI/measure set (§1)</td>
+<td>1 objective; 8 critical success factors; 7 example indicators (<code>KPI-01…KPI-07</code>); 5 grounded measures; 0 targets filled (all GAP)</td>
+</tr>
+<tr>
+<td>Part 2</td>
+<td><code>KPI.2</code></td>
+<td>Capability heat-map criteria (§2)</td>
+<td>3 heat-map criteria (cost, strategic importance, maturity); 7 assessment criteria; 9 required-data items; 5-step method referenced</td>
+</tr>
+<tr>
+<td>Part 3</td>
+<td><code>KPI.3</code></td>
+<td>Goal/Objective/Service view (§3)</td>
+<td>1 objective statement; 12 goals <code>GO-01…GO-12</code>; 21 active business services <code>BS-01…BS-22</code> (<code>BS-11</code> deferred); 37 derived goal↔︎service links; service metric per goal GAP</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Remaining gaps:</strong> 8 (<code>KPI-GAP-01…KPI-GAP-08</code>, §4). No target, frequency, method, cost, weight or metric is filled without a source.</p>
+<hr />
+<h2 id="1-architecture-kpimeasure-set-part-1--kpi1">1. Architecture KPI/measure set (Part 1 — <code>KPI.1</code>)</h2>
+<p><strong>Owner decision.</strong> Table B #8 "Architecture KPI set (D1 S49; D2 S49)": <strong>ADOPTED</strong> — follow-up under <code>C-07</code>/<code>C-19</code>/<code>C-20</code> (<code>P-BA-05</code>; <code>DECISION-REGISTER.md</code> §2a, §2b; <code>03-sources/06-framework-application.md</code> Table B #8). <strong>No targets invented in this pack.</strong></p>
+<p><strong>Source.</strong> Deck 1 slide 49 and deck 2 slide 49 "Architecture performance measures" (both decks carry the same text); <code>BUSINESS-ARCHITECTURE.md</code> §10 "Measures and KPIs"; <code>00-decisions/02</code> §3b (per-capability consumer procedure / metric column).</p>
+<h3 id="11-objective-s">1.1 Objective <code>[S]</code></h3>
+<blockquote>
+<p><strong>Objective:</strong> Business and IT configurations that support current and future strategies.</p>
+</blockquote>
+<p>Verbatim from deck 1 slide 49 and deck 2 slide 49. It is the single architecture objective the KPI set serves. The package sources define no separate objective ID family: the Driver/Goal/Objective catalog in this package is the goals <code>GO-01…GO-12</code> (§3; <code>01-prior/02</code> §3.4), so separate objective ids stay GAP (<code>KPI-GAP-07</code>).</p>
+<h3 id="12-critical-success-factors-8-s">1.2 Critical success factors (8) <code>[S]</code></h3>
+<p>Deck 1/2 slide 49 names eight critical success factors; the slide note cites the ResearchGate review "A Review of Critical Success Factors of Enterprise Architecture Implementation", which emphasises planning, governance, management, communication and support as key factors.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Critical success factor (slide 49)</th>
+<th>Area</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td>Planning: schedule architecture work and runway</td>
+<td>Planning</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td>Governance: apply principles and waiver controls</td>
+<td>Governance</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td>Management: identify IT opportunities using ROI</td>
+<td>Management</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td>Communication and support across ADM and RCDA</td>
+<td>Communication and support</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td>Documentation and reuse of patterns and blocks</td>
+<td>Documentation and reuse</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td>Stakeholder participation in the process</td>
+<td>Stakeholder participation</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td>Process adoption and continuous improvement</td>
+<td>Process adoption</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td>Architect skills aligned with business needs</td>
+<td>Architect skills</td>
+</tr>
+</tbody>
+</table>
+<h3 id="13-example-indicators--kpi-register-7-s">1.3 Example indicators — KPI register (7) <code>[S]</code></h3>
+<p>Slide 49 states the required fields: <strong>"For each KPI: indicator, measurement frequency, measurement method and target."</strong> It supplies the seven example indicator names only; no package source states a measurement frequency, a measurement method or a target for any of them, so every such cell is an explicit <strong>GAP</strong> and no value is invented (<code>DECISION-REGISTER.md</code> §2a <code>P-BA-05</code>; issue #3121 open question 2). The register carries all four fields for every KPI.</p>
+<table>
+<thead>
+<tr>
+<th>KPI</th>
+<th>Indicator <code>[S]</code></th>
+<th>Frequency</th>
+<th>Method</th>
+<th>Target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>KPI-01</code></td>
+<td>Application compliance with standards</td>
+<td>GAP — no measurement frequency stated</td>
+<td>GAP — no measurement method stated</td>
+<td>GAP — no target stated in any source</td>
+</tr>
+<tr>
+<td><code>KPI-02</code></td>
+<td>Application total cost of ownership</td>
+<td>GAP — no measurement frequency stated</td>
+<td>GAP — no measurement method stated</td>
+<td>GAP — no target stated in any source</td>
+</tr>
+<tr>
+<td><code>KPI-03</code></td>
+<td>Application strategic fit</td>
+<td>GAP — no measurement frequency stated</td>
+<td>GAP — no measurement method stated</td>
+<td>GAP — no target stated in any source</td>
+</tr>
+<tr>
+<td><code>KPI-04</code></td>
+<td>Application value contribution</td>
+<td>GAP — no measurement frequency stated</td>
+<td>GAP — no measurement method stated</td>
+<td>GAP — no target stated in any source</td>
+</tr>
+<tr>
+<td><code>KPI-05</code></td>
+<td>Degree of standardization</td>
+<td>GAP — no measurement frequency stated</td>
+<td>GAP — no measurement method stated</td>
+<td>GAP — no target stated in any source</td>
+</tr>
+<tr>
+<td><code>KPI-06</code></td>
+<td>Functional redundancy</td>
+<td>GAP — no measurement frequency stated</td>
+<td>GAP — no measurement method stated</td>
+<td>GAP — no target stated in any source</td>
+</tr>
+<tr>
+<td><code>KPI-07</code></td>
+<td>Total number of applications</td>
+<td>GAP — no measurement frequency stated</td>
+<td>GAP — no measurement method stated</td>
+<td>GAP — no target stated in any source</td>
+</tr>
+</tbody>
+</table>
+<h3 id="14-grounded-measures-present-today-s">1.4 Grounded measures present today <code>[S]</code></h3>
+<p><code>BUSINESS-ARCHITECTURE.md</code> §10 names the measures grounded in the package today; <code>00-decisions/02</code> §3b also carries a per-capability consumer procedure / metric column. They are recorded here in the same four-field register without inventing a frequency or a target.</p>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Indicator / reading <code>[S]</code></th>
+<th>Frequency</th>
+<th>Method (source-stated)</th>
+<th>Target</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Benefit-profile measurements</td>
+<td>benefit profile six mandatory field groups: identification &amp; purpose; performance/baseline/target/method/value; cost; conditions; uncertainty &amp; dependencies; responsibility &amp; attribution</td>
+<td>GAP — no measurement frequency stated</td>
+<td>benefit-profile measurement fields (performance, baseline, target, method, value)</td>
+<td>GAP — no architecture KPI target invented; per-benefit targets live in <code>benefit_profile</code> rows</td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §10; <code>SPEC V2</code> §8.3</td>
+</tr>
+<tr>
+<td>Coverage/evidence rows</td>
+<td>coverage and evidence rows (the coverage record is a gitignored build product checked by <code>scripts/build-coverage.py --check</code>)</td>
+<td>GAP — no measurement frequency stated</td>
+<td>coverage and evidence rows recorded per row</td>
+<td>GAP — no target stated in any source</td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §10; <code>DECISION-REGISTER.md</code> §1a R-16</td>
+</tr>
+<tr>
+<td>Compliance-review coverage</td>
+<td>100 of 151 live delivery contracts lack a compliance review (measured 2026-12-16; G-07)</td>
+<td>GAP — no measurement frequency stated</td>
+<td>count of live delivery contracts lacking a compliance review over live delivery contracts</td>
+<td>GAP — no target stated in any source</td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §10; <code>01-prior/02</code> §5 G-07; <code>00-decisions/02</code> §3b C-19</td>
+</tr>
+<tr>
+<td>Refusal counts</td>
+<td>gate refusal counts</td>
+<td>GAP — no measurement frequency stated</td>
+<td>count of gate refusals (<code>00-decisions/02</code> §3b C-19)</td>
+<td>GAP — no target stated in any source</td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §10; <code>00-decisions/02</code> §3b C-19</td>
+</tr>
+<tr>
+<td>Metering/billing rows</td>
+<td>metering and billing rows (RES-05, TS-09)</td>
+<td>GAP — no measurement frequency stated</td>
+<td>metering and billing rows</td>
+<td>GAP — no target stated in any source</td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §10, §2</td>
+</tr>
+</tbody>
+</table>
+<h3 id="15-capability-frame-c-07--c-19--c-20-s">1.5 Capability frame (<code>C-07</code> / <code>C-19</code> / <code>C-20</code>) <code>[S]</code></h3>
+<p>The owner adopted the KPI set as a follow-up under <code>C-07</code>, <code>C-19</code> and <code>C-20</code> (<code>DECISION-REGISTER.md</code> §2a <code>P-BA-05</code>; <code>BUSINESS-ARCHITECTURE.md</code> §13). Each capability's consumer procedure / metric is named in <code>00-decisions/02</code> §3b.</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Role in the KPI set</th>
+<th>Consumer procedure / metric (<code>00-decisions/02</code> §3b)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>C-07</code> Measurement and improvement</td>
+<td>Owns the measurement loop that baselines activity, measures deviation and records the adoption decision (CMMI-5 loop)</td>
+<td><code>metrics.*</code>, <code>evals.*</code>, <code>kata.*</code>, <code>coach.*</code>; B11 measurement-before-adoption</td>
+</tr>
+<tr>
+<td><code>C-19</code> Architecture governance and compliance</td>
+<td>Owns governance readings: compliance-review coverage and refusal counts</td>
+<td><code>architecture.reviews_record</code>, <code>architecture.waivers_*</code>, <code>board_decide</code>, <code>phases_advance</code>; compliance-review coverage (100 of 151 live contracts lack one — G-07) + refusal counts</td>
+</tr>
+<tr>
+<td><code>C-20</code> Capability-based planning</td>
+<td>Owns the planning-unit readings (capability catalogue, value streams, courses of action) and the capability→project/benefit read</td>
+<td><code>capabilities.list</code>, <code>capabilities.get</code>, <code>capability_domains.list</code>, <code>value_streams.*</code>, <code>portfolio.in_flight</code>; <code>capabilities.portfolio</code> (NEW)</td>
+</tr>
+</tbody>
+</table>
+<p>No target is invented for any KPI; every frequency, method and target cell without a source is an explicit <strong>GAP</strong> (<code>KPI-GAP-01</code>, <code>KPI-GAP-02</code>).</p>
+<hr />
+<h2 id="2-capability-heat-map-criteria-part-2--kpi2">2. Capability heat-map criteria (Part 2 — <code>KPI.2</code>)</h2>
+<p><strong>Owner decision.</strong> Table B #9 "Capability heat-map assessment (articles §4, §5)": <strong>ADOPTED</strong> — follow-up under <code>C-07</code>/<code>C-19</code>/<code>C-20</code> (<code>P-BA-05</code>; <code>DECISION-REGISTER.md</code> §2a, §2b; <code>03-sources/06-framework-application.md</code> Table B #9). Note: fund cost/importance data; author criteria in the follow-up unit.</p>
+<p><strong>Source.</strong> <code>03-sources/03-articles-digest.md</code> §4 "Relating Capabilities to Strategy and Business Model" and §5 "Business Capabilities Guide: What They Are and How to Map Them"; <code>BUSINESS-ARCHITECTURE.md</code> §4, §5; <code>00-decisions/02</code> §3a, §3b; <code>00-decisions/03-data-architecture-evolution.md</code> §3.3; <code>05-model/STRATEGY-ARTEFACTS.md</code> §4.3 (five-step method).</p>
+<h3 id="21-heat-map-channels-articles-4-s">2.1 Heat-map channels (articles §4) <code>[S]</code></h3>
+<table>
+<thead>
+<tr>
+<th>Channel</th>
+<th>Source-stated rule (articles §4)</th>
+<th>Required data</th>
+<th>Conveyor status today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fill colour</td>
+<td>Total IT cost per capability (dark blue high, light blue low): a roll-up of operational cost of existing systems (run) plus investment in new IT (change), allocated across capabilities according to how much the customer uses those systems</td>
+<td>operational cost of existing systems (run); investment in new IT (change); system → capability allocation; customer-usage allocation factor</td>
+<td>GAP — no IT run/change cost per capability in any source; existing cost measures are benefit-profile cost groups, metering/billing rows and <code>B10 BL-04 cost per deliverable</code> (<code>00-decisions/02</code> §3b C-12); the Application and Technology layers are an open gap (<code>05-model/README.md</code> gap 4) (<code>KPI-GAP-03</code>)</td>
+</tr>
+<tr>
+<td>Line width</td>
+<td>Strategic importance = a weighted average of a capability's relevance against the company's five strategic, long-term goals</td>
+<td>the company's strategic long-term goals; a relevance weight per capability and goal; weighted-average method</td>
+<td>PARTIAL — goals <code>GO-01…GO-12</code> exist and capability→goal traces are stored as <code>capability.meta.goals</code> (<code>00-decisions/02</code> §3b); the article's five-goal selection and any relevance weights are not in any source — GAP (<code>KPI-GAP-04</code>)</td>
+</tr>
+<tr>
+<td>Use</td>
+<td>Used by the company's program portfolio board in IT investment planning</td>
+<td>portfolio-board review consumer</td>
+<td>GAP — no conveyor heat map or portfolio-board review is authored; this page is package content only (<code>KPI-GAP-06</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="22-assessment-criteria-articles-4-5-s">2.2 Assessment criteria (articles §4, §5) <code>[S]</code></h3>
+<p>Articles §5: capabilities are assessed using criteria such as <strong>efficiency, priority, complexity, maturity, strategic importance, and adaptability</strong>. The articles §5 heat-map approach: colour scores capabilities against a criterion such as maturity or strategic importance; comparing views finds capabilities critical to a goal with the largest gaps. Suggested approach: (i) ask how important each capability is to a specific business goal; (ii) compare current maturity with the required level across people, processes, technology, and information; (iii) assess how readily the capability adapts to changes in demand, regulation, or customer needs. Airport baggage-delay example: a maturity gap identifies a concrete issue before investing.</p>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Source-stated definition / approach</th>
+<th>Required data</th>
+<th>Conveyor status today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cost</td>
+<td>articles §4 fill colour: total IT cost per capability = operational cost of existing systems (run) + investment in new IT (change), allocated by how much the customer uses those systems</td>
+<td>run cost per existing system; change investment per new IT; system → capability allocation; customer-usage allocation factor</td>
+<td>GAP — no IT cost per capability in any source (<code>KPI-GAP-03</code>)</td>
+</tr>
+<tr>
+<td>Strategic importance</td>
+<td>articles §4 line width: weighted average of a capability's relevance against the company's five strategic, long-term goals; articles §5: ask how important each capability is to a specific business goal</td>
+<td>goal set; relevance weight per capability and goal; weighted-average method</td>
+<td>PARTIAL — goals <code>GO-01…GO-12</code> and capability→goal traces exist (<code>capability.meta.goals</code>, <code>00-decisions/02</code> §3b); no five-goal selection or relevance weights — GAP (<code>KPI-GAP-04</code>)</td>
+</tr>
+<tr>
+<td>Maturity</td>
+<td>articles §5: compare current maturity with the required level across people, processes, technology, and information</td>
+<td>as-is maturity; required (to-be) level; four-dimension evidence (people, processes, technology, information)</td>
+<td>PARTIAL — per-capability <code>meta.maturity:{as_is,to_be}</code> 0–5 (<code>00-decisions/03</code> §3.3) and the as-is→to-be column in <code>00-decisions/02</code> §3a (target 3, 4 or 5 per active capability); the four-dimension breakdown is GAP (<code>KPI-GAP-05</code>)</td>
+</tr>
+<tr>
+<td>Efficiency</td>
+<td>named in articles §5 (criteria list; step 5: assess capabilities by priority, complexity, and efficiency); no definition stated</td>
+<td>assessment data</td>
+<td>GAP — no definition or data in any source (<code>KPI-GAP-05</code>)</td>
+</tr>
+<tr>
+<td>Priority</td>
+<td>named in articles §5 (criteria list; step 5); no definition stated</td>
+<td>assessment data</td>
+<td>GAP — no definition or data in any source (<code>KPI-GAP-05</code>)</td>
+</tr>
+<tr>
+<td>Complexity</td>
+<td>named in articles §5 (criteria list; step 5); no definition stated</td>
+<td>assessment data</td>
+<td>GAP — no definition or data in any source (<code>KPI-GAP-05</code>)</td>
+</tr>
+<tr>
+<td>Adaptability</td>
+<td>articles §5: assess how readily the capability adapts to changes in demand, regulation, or customer needs</td>
+<td>changes in demand, regulation, or customer needs</td>
+<td>GAP — approach named only; no data in any source (<code>KPI-GAP-05</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="23-required-data-named">2.3 Required data named</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Required data item</th>
+<th>Required for</th>
+<th>Source stating it</th>
+<th>Status in conveyor today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td>Operational cost of existing systems (run) per system</td>
+<td>cost / fill colour</td>
+<td>articles §4</td>
+<td>GAP — no IT run cost per capability in any source (<code>KPI-GAP-03</code>)</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td>Investment in new IT (change) per system</td>
+<td>cost / fill colour</td>
+<td>articles §4</td>
+<td>GAP — no change investment per capability in any source (<code>KPI-GAP-03</code>)</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td>System → capability allocation and customer-usage allocation factor</td>
+<td>cost / fill colour</td>
+<td>articles §4</td>
+<td>GAP — Application layer is an open gap; no system-usage allocation exists (<code>KPI-GAP-03</code>)</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td>The company's strategic long-term goals (the article's five-goal example)</td>
+<td>strategic importance / line width</td>
+<td>articles §4</td>
+<td>PARTIAL — goals <code>GO-01…GO-12</code> exist (<code>01-prior/02</code> §3.4); a five-goal subset for conveyor is not stated in any source — GAP (<code>KPI-GAP-04</code>)</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td>Capability → goal relevance weights</td>
+<td>strategic importance / line width</td>
+<td>articles §4</td>
+<td>GAP — capability→goal trace exists as a list (<code>capability.meta.goals</code>, <code>00-decisions/02</code> §3b); no relevance weight is stated (<code>KPI-GAP-04</code>)</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td>As-is maturity and required (to-be) level per capability</td>
+<td>maturity</td>
+<td>articles §5; <code>00-decisions/02</code> §3a; <code>00-decisions/03</code> §3.3</td>
+<td>PRESENT at capability level — as-is→to-be column in <code>00-decisions/02</code> §3a; <code>meta.maturity:{as_is,to_be}</code> 0–5 in <code>00-decisions/03</code> §3.3 (21 active capabilities)</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td>Maturity evidence across people, processes, technology, and information</td>
+<td>maturity</td>
+<td>articles §5</td>
+<td>GAP — not in any source (<code>KPI-GAP-05</code>)</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td>Efficiency, priority and complexity assessments</td>
+<td>efficiency / priority / complexity</td>
+<td>articles §5 (criterion list; step 5)</td>
+<td>GAP — criteria named only; no measure or data (<code>KPI-GAP-05</code>)</td>
+</tr>
+<tr>
+<td style="text-align: right;">9</td>
+<td>Adaptability inputs — changes in demand, regulation, or customer needs</td>
+<td>adaptability</td>
+<td>articles §5</td>
+<td>GAP — approach named only; no data (<code>KPI-GAP-05</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="24-five-step-method-s">2.4 Five-step method <code>[S]</code></h3>
+<p>Articles §5 gives the five-step capability identification method (define the scope; identify capabilities; organize into levels; validate with business owners; link supporting applications), authored in <code>05-model/STRATEGY-ARTEFACTS.md</code> §4.3 and not duplicated here. Heat-map assessment applies at steps 3–5: connect applications to capabilities and analyse, with indicators such as application lifecycle and business criticality supporting portfolio decisions; validate with business owners; link supporting applications — assess capabilities by priority, complexity and efficiency, identify projects that create or transform capabilities, and place them on a strategic roadmap. Articles §5 FAQ describes the heat map as "a visual tool showing relationships between capabilities and factors such as goals, processes, and organizational structures, highlighting high- and low-performance areas for resource focus". No heat-map render, colour scale or published artefact is authored here — GAP (<code>KPI-GAP-06</code>).</p>
+<hr />
+<h2 id="3-goalobjectiveservice-view-part-3--kpi3">3. Goal/Objective/Service view (Part 3 — <code>KPI.3</code>)</h2>
+<p><strong>Owner decision.</strong> <code>P-BA-05</code> — adopt the Goal/Objective/Service view as a follow-up under <code>C-07</code>/<code>C-19</code>/<code>C-20</code> (<code>DECISION-REGISTER.md</code> §2a; <code>BUSINESS-ARCHITECTURE.md</code> §13). <code>BUSINESS-ARCHITECTURE.md</code> §12 records the TOGAF Phase B Diagram Goal/Objective/Service as <strong>DECIDED 2026-12-19</strong> — adopt as follow-up; <strong>service metric per goal not yet authored</strong>.</p>
+<p><strong>Source.</strong> <code>05-model/conveyor-target.archimate.json</code> goal elements <code>GO-01…GO-12</code> (<code>01-prior/02</code> §3.4); <code>docs/architecture/conveyor-strategy/models/business_hld.archimate.json</code> business-service elements <code>BS-01…BS-22</code> (21 active; <code>BS-11</code> deferred) and their 21 <code>business_service -[realization]-&gt; capability</code> edges (<code>BUSINESS-ARCHITECTURE.md</code> §6; <code>TRACEABILITY.md</code> (h.1)); <code>00-decisions/02-capability-catalogue-decision.md</code> §3b capability→goal trace (<code>capability.meta.goals</code>); deck 1/2 slide 49 objective; <code>05-model/VIEWPOINTS.md</code> (h).</p>
+<h3 id="31-objective-s">3.1 Objective <code>[S]</code></h3>
+<p>The objective is the slide 49 statement "Business and IT configurations that support current and future strategies" (§1.1). No separate Objective ID family is defined in the package sources; the Driver/Goal/Objective catalog in this package is the goals <code>GO-01…GO-12</code> plus drivers, and separate objective ids stay GAP (<code>KPI-GAP-07</code>).</p>
+<h3 id="32-trace-rule--derived-only-never-an-invented-edge-s">3.2 Trace rule — derived only, never an invented edge <code>[S]</code></h3>
+<ul>
+<li><strong>Service → capability:</strong> each active business service <code>BS-nn</code> realizes its capability <code>C-nn</code> (<code>BUSINESS-ARCHITECTURE.md</code> §6; the business model carries 21 <code>realization</code> edges; <code>TRACEABILITY.md</code> (h.1)). <code>BS-11</code> Sales and <code>C-11</code> are DEFERRED and excluded.</li>
+<li><strong>Capability → goal:</strong> each active capability traces to the goals in <code>00-decisions/02</code> §3b (<code>Motivation (GO / OUT)</code> column, the GO list before the semicolon; stored as <code>capability.meta.goals</code> on each capability element in both models).</li>
+<li><strong>View link:</strong> a goal is linked to a service in this view <strong>when the service realizes a capability whose <code>meta.goals</code> names the goal</strong>. The view states no direct <code>business_service → goal</code> edge in any source, and none is invented. The view is a derivation over the two stated links. It adds no ArchiMate element, relationship or view to either model (<code>KPI-GAP-08</code>).</li>
+</ul>
+<p>The derivation links all 12 goals and all 21 active services — 37 goal↔︎service links.</p>
+<h3 id="33-goal--services-matrix-s">3.3 Goal → services matrix <code>[S]</code></h3>
+<table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Goal name (<code>01-prior/02</code> §3.4)</th>
+<th>Serving business services (via capability)</th>
+<th>Capabilities</th>
+<th>Service metric per goal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GO-01</code></td>
+<td>GO-01 Auditable decisions (B1)</td>
+<td><code>BS-02</code>, <code>BS-04</code>, <code>BS-05</code>, <code>BS-06</code>, <code>BS-16</code>, <code>BS-18</code>, <code>BS-19</code>, <code>BS-21</code>, <code>BS-22</code></td>
+<td><code>C-02</code>, <code>C-04</code>, <code>C-05</code>, <code>C-06</code>, <code>C-16</code>, <code>C-18</code>, <code>C-19</code>, <code>C-21</code>, <code>C-22</code></td>
+<td>GAP — service metric per goal not yet authored</td>
+</tr>
+<tr>
+<td><code>GO-02</code></td>
+<td>GO-02 One model, one store; jobs not code paths (B5, B6)</td>
+<td><code>BS-22</code></td>
+<td><code>C-22</code></td>
+<td>GAP — service metric per goal not yet authored</td>
+</tr>
+<tr>
+<td><code>GO-03</code></td>
+<td>GO-03 Governed delivery-item completion</td>
+<td><code>BS-04</code>, <code>BS-09</code></td>
+<td><code>C-04</code>, <code>C-09</code></td>
+<td>GAP — service metric per goal not yet authored</td>
+</tr>
+<tr>
+<td><code>GO-04</code></td>
+<td>GO-04 Benefits realised against frozen baselines</td>
+<td><code>BS-03</code>, <code>BS-20</code>, <code>BS-21</code></td>
+<td><code>C-03</code>, <code>C-20</code>, <code>C-21</code></td>
+<td>GAP — service metric per goal not yet authored</td>
+</tr>
+<tr>
+<td><code>GO-05</code></td>
+<td>GO-05 Self-development under own gates (B3)</td>
+<td><code>BS-07</code>, <code>BS-09</code></td>
+<td><code>C-07</code>, <code>C-09</code></td>
+<td>GAP — service metric per goal not yet authored</td>
+</tr>
+<tr>
+<td><code>GO-06</code></td>
+<td>GO-06 CMMI-5 loop standing (B11)</td>
+<td><code>BS-07</code>, <code>BS-16</code></td>
+<td><code>C-07</code>, <code>C-16</code></td>
+<td>GAP — service metric per goal not yet authored</td>
+</tr>
+<tr>
+<td><code>GO-07</code></td>
+<td>GO-07 Tool estate governed through one broker (B2)</td>
+<td><code>BS-08</code></td>
+<td><code>C-08</code></td>
+<td>GAP — service metric per goal not yet authored</td>
+</tr>
+<tr>
+<td><code>GO-08</code></td>
+<td>GO-08 Pull-based marketing and sales on governed runs (B8)</td>
+<td><code>BS-10</code>, <code>BS-12</code>, <code>BS-13</code>, <code>BS-14</code>, <code>BS-15</code></td>
+<td><code>C-10</code>, <code>C-12</code>, <code>C-13</code>, <code>C-14</code>, <code>C-15</code></td>
+<td>GAP — service metric per goal not yet authored</td>
+</tr>
+<tr>
+<td><code>GO-09</code></td>
+<td>GO-09 Strategy-to-completed-work-package outcome chain</td>
+<td><code>BS-01</code>, <code>BS-02</code>, <code>BS-03</code>, <code>BS-05</code>, <code>BS-06</code>, <code>BS-18</code>, <code>BS-20</code></td>
+<td><code>C-01</code>, <code>C-02</code>, <code>C-03</code>, <code>C-05</code>, <code>C-06</code>, <code>C-18</code>, <code>C-20</code></td>
+<td>GAP — service metric per goal not yet authored</td>
+</tr>
+<tr>
+<td><code>GO-10</code></td>
+<td>GO-10 Public, reviewable design record (B4)</td>
+<td><code>BS-15</code></td>
+<td><code>C-15</code></td>
+<td>GAP — service metric per goal not yet authored</td>
+</tr>
+<tr>
+<td><code>GO-11</code></td>
+<td>GO-11 Tenant-owned model and three surfaces; agent platform MCP-only (B12)</td>
+<td><code>BS-17</code></td>
+<td><code>C-17</code></td>
+<td>GAP — service metric per goal not yet authored</td>
+</tr>
+<tr>
+<td><code>GO-12</code></td>
+<td>GO-12 Predictable delivery (B6)</td>
+<td><code>BS-01</code>, <code>BS-17</code>, <code>BS-22</code></td>
+<td><code>C-01</code>, <code>C-17</code>, <code>C-22</code></td>
+<td>GAP — service metric per goal not yet authored</td>
+</tr>
+</tbody>
+</table>
+<h3 id="34-service--goal-matrix-s">3.4 Service → goal matrix <code>[S]</code></h3>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Business service (<code>BUSINESS-ARCHITECTURE.md</code> §6)</th>
+<th>Capability</th>
+<th>Goals served</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BS-01</code></td>
+<td>Portfolio and programme management</td>
+<td><code>C-01</code></td>
+<td><code>GO-09</code>, <code>GO-12</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-02</code></td>
+<td>Enterprise architecture design (ADM)</td>
+<td><code>C-02</code></td>
+<td><code>GO-01</code>, <code>GO-09</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-03</code></td>
+<td>Project delivery</td>
+<td><code>C-03</code></td>
+<td><code>GO-04</code>, <code>GO-09</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-04</code></td>
+<td>Work-package completion</td>
+<td><code>C-04</code></td>
+<td><code>GO-01</code>, <code>GO-03</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-05</code></td>
+<td>Decision forums</td>
+<td><code>C-05</code></td>
+<td><code>GO-01</code>, <code>GO-09</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-06</code></td>
+<td>Accountability assignment (RACI)</td>
+<td><code>C-06</code></td>
+<td><code>GO-01</code>, <code>GO-09</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-07</code></td>
+<td>Measurement and improvement</td>
+<td><code>C-07</code></td>
+<td><code>GO-05</code>, <code>GO-06</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-08</code></td>
+<td>Tool governance</td>
+<td><code>C-08</code></td>
+<td><code>GO-07</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-09</code></td>
+<td>Software delivery and operations</td>
+<td><code>C-09</code></td>
+<td><code>GO-03</code>, <code>GO-05</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-10</code></td>
+<td>Marketing</td>
+<td><code>C-10</code></td>
+<td><code>GO-08</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-12</code></td>
+<td>Content production</td>
+<td><code>C-12</code></td>
+<td><code>GO-08</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-13</code></td>
+<td>Content analysis</td>
+<td><code>C-13</code></td>
+<td><code>GO-08</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-14</code></td>
+<td>Website review and redesign</td>
+<td><code>C-14</code></td>
+<td><code>GO-08</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-15</code></td>
+<td>Web presence</td>
+<td><code>C-15</code></td>
+<td><code>GO-08</code>, <code>GO-10</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-16</code></td>
+<td>Knowledge and memory</td>
+<td><code>C-16</code></td>
+<td><code>GO-01</code>, <code>GO-06</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-17</code></td>
+<td>Agent integration</td>
+<td><code>C-17</code></td>
+<td><code>GO-11</code>, <code>GO-12</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-18</code></td>
+<td>Strategy and motivation modelling</td>
+<td><code>C-18</code></td>
+<td><code>GO-01</code>, <code>GO-09</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-19</code></td>
+<td>Architecture governance and compliance</td>
+<td><code>C-19</code></td>
+<td><code>GO-01</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-20</code></td>
+<td>Capability-based planning</td>
+<td><code>C-20</code></td>
+<td><code>GO-04</code>, <code>GO-09</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-21</code></td>
+<td>Benefits realisation management</td>
+<td><code>C-21</code></td>
+<td><code>GO-01</code>, <code>GO-04</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+<tr>
+<td><code>BS-22</code></td>
+<td>Data architecture and ownership</td>
+<td><code>C-22</code></td>
+<td><code>GO-01</code>, <code>GO-02</code>, <code>GO-12</code></td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §6; <code>00-decisions/02</code> §3b</td>
+</tr>
+</tbody>
+</table>
+<h3 id="35-boundaries-deferred-elements-and-gaps">3.5 Boundaries, deferred elements and gaps</h3>
+<ul>
+<li><strong>Deferred, excluded:</strong> <code>BS-11</code> Sales / <code>C-11</code> Sales / <code>ST-14</code> Sales are DEFERRED and absent from the active model (<code>DECISION-REGISTER.md</code> R-11; <code>BUSINESS-ARCHITECTURE.md</code> §6); no service or goal link exists for them.</li>
+<li><strong>Coverage:</strong> all 12 goals <code>GO-01…GO-12</code> have at least one serving business service and all 21 active business services serve at least one goal — 37 goal↔︎service links (§3.3–§3.4).</li>
+<li><strong>Service metric per goal:</strong> GAP — <code>BUSINESS-ARCHITECTURE.md</code> §12 records "service metric per goal not yet authored"; no metric is invented (<code>KPI-GAP-07</code>).</li>
+<li><strong>Model boundary:</strong> the Phase B business model carries no <code>goal</code> elements and the Motivation/Strategy model carries no Business-layer elements (<code>05-model/README.md</code> gap 4), so the view is package content — no new model element, edge, view, hash or database row (<code>KPI-GAP-08</code>).</li>
+</ul>
+<hr />
+<h2 id="4-gap-register-and-verification">4. Gap register and verification</h2>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Artefact</th>
+<th>What is missing</th>
+<th>Why it stays a gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KPI-GAP-01</td>
+<td><code>KPI.1</code></td>
+<td>frequency, method and target for the 7 slide-49 example indicators <code>KPI-01…KPI-07</code></td>
+<td>slide 49 names the four required fields but supplies the indicator names only; no source states the rest; owner decision: no target invented</td>
+</tr>
+<tr>
+<td>KPI-GAP-02</td>
+<td><code>KPI.1</code></td>
+<td>frequency and target for the 5 grounded measures present today (compliance-review coverage has one measured reading, 100 of 151 on 2026-12-16)</td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §10 names the measures only; no source states a measurement frequency or target</td>
+</tr>
+<tr>
+<td>KPI-GAP-03</td>
+<td><code>KPI.2</code></td>
+<td>cost data: operational cost of existing systems (run), investment in new IT (change), and customer-usage allocation per capability</td>
+<td>articles §4 states the roll-up method; conveyor has no IT cost per capability and the Application/Technology layers are an open gap</td>
+</tr>
+<tr>
+<td>KPI-GAP-04</td>
+<td><code>KPI.2</code></td>
+<td>strategic-importance data: the company's five strategic long-term goals and capability→goal relevance weights</td>
+<td>articles §4 describes a weighted average; conveyor has goals <code>GO-01…GO-12</code> and capability→goal traces but no five-goal selection or weights</td>
+</tr>
+<tr>
+<td>KPI-GAP-05</td>
+<td><code>KPI.2</code></td>
+<td>maturity evidence across people, processes, technology, and information; efficiency, priority, complexity and adaptability assessments</td>
+<td>articles §5 names the criteria and approach only; no data exists in any source</td>
+</tr>
+<tr>
+<td>KPI-GAP-06</td>
+<td><code>KPI.2</code></td>
+<td>a rendered/published heat map and portfolio-board review</td>
+<td>package content only; no heat-map view, render, hash, database row or live <code>models.*</code> / <code>architecture.artifacts_*</code> call</td>
+</tr>
+<tr>
+<td>KPI-GAP-07</td>
+<td><code>KPI.3</code></td>
+<td>separate Objective ID family; service metric per goal</td>
+<td>no objective inventory outside <code>GO-01…GO-12</code>; <code>BUSINESS-ARCHITECTURE.md</code> §12 records "service metric per goal not yet authored"</td>
+</tr>
+<tr>
+<td>KPI-GAP-08</td>
+<td><code>KPI.3</code></td>
+<td>a live model-backed Goal/Objective/Service view (new ArchiMate elements/edges/view)</td>
+<td>the Phase B model has no goal elements and the Motivation/Strategy model has no Business-layer elements; the view is a package derivation only — no model or schema change</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Verification (offline, no network, no database, no cargo compile):</strong></p>
+<pre class="sh"><code>python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_kpi_heatmap_view.py
+python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py
+python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py
+python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_business_model.py
+bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1
+bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.2
+bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.3</code></pre>
+<p><code>05-model/check_kpi_heatmap_view.py</code> checks this page's structure, counts, source citations, the no-invented-target rule, the required-data names, the derived Goal↔︎Service matrix recomputed from the two models, and that no legacy principle id appears; <code>arch_kpi_heatmap_view.sh</code> checks each scenario id and runs a negative fixture that proves the checker refuses a tampered copy.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

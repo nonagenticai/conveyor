@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Model anchor surface — C-U6 residual (#3164) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/architecture/programme/model-anchor-surface.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="model-anchor-surface--c-u6-residual-3164">Model anchor surface — C-U6 residual (#3164)</h1>
+<p>Status: source-complete locally; Rust runtime tests pending <code>preflight.yml</code>/CI (no local compile or live DB/API call was made). No new migration: <code>model.programme_id</code> / <code>model.portfolio_id</code>, the tenant-composite FKs and <code>model_scope_anchor_check</code> already exist in <code>migrations/0281_strategy_architecture_join.sql</code>.</p>
+<h2 id="user-story">User story</h2>
+<p>As a programme architect, I want the programme model to carry its <code>programme_id</code> or <code>portfolio_id</code> anchor through <code>models.create</code>, <code>models.update</code>, <code>models.get</code> and <code>models.list</code>, so that the C-U6 binding check reads the anchor from the model record itself rather than a legacy <code>meta.programme_id</code> fallback and the model can be at most one of project, programme or portfolio.</p>
+<h2 id="acceptance-criteria-gherkin">Acceptance criteria (Gherkin)</h2>
+<pre class="gherkin"><code>@verify=CU6.10
+Scenario: the model store carries programme and portfolio anchors
+  Given migration 0242 provides model.programme_id, model.portfolio_id and model_scope_anchor_check
+  When a model is created or updated through the store with a programme or portfolio anchor
+  Then the anchor is stored and read back on ModelRecord
+  And an update may set, clear or switch an anchor
+  And more than one anchor is refused with ModelStoreError::MultipleAnchors before the statement runs
+  And anchor_database_error defensively maps a model_scope_anchor_check database error to the same named error
+    (validation refuses first, so the mapping is not reached through the store; direct SQL hits SQLSTATE 23514)
+
+@verify=CU6.11
+Scenario: the models action surface creates and returns anchors
+  Given a tenant programme and a tenant portfolio exist
+  When models.create is called with programme_id or portfolio_id
+  Then the response carries the anchor and the other anchors are absent
+  And models.get and models.list return the same anchors on ModelOut
+
+@verify=CU6.12
+Scenario: more than one anchor is refused and updates set or clear an anchor
+  Given a model, a programme, a portfolio and a project in one tenant
+  When models.create or models.update is called with more than one anchor
+  Then the call is refused 422 with the named model-anchor-conflict error
+  And errors[] names only the anchor fields actually set (for example project_id and programme_id)
+  And no model row is written or changed
+  When models.create or models.update names a foreign tenant&#39;s programme_id or portfolio_id
+  Then the call is refused 404 and no row is written or changed
+  When models.update sends programme_id null or clears one anchor while setting another
+  Then the anchor is cleared or switched atomically
+  And a direct SQL insert with two anchors still fails with SQLSTATE 23514</code></pre>
+<h2 id="definition-of-ready-invest">Definition of Ready (INVEST)</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>Touches the model store/action family only; no new migration; no shared <code>lib.rs</code>/registry change.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>Outcome is anchor carriage and at-most-one enforcement; internal representation (double-option patch, named error) is settled at delivery.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>Removes the C-U6 residual where <code>model.programme_id</code>/<code>portfolio_id</code> were readable only by raw SQL and had no action writer.</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>Baseline: <code>crates/store/src/model.rs</code>, <code>crates/actions/src/model/{documents,models,mod}.rs</code>; harness <code>scripts/ci/tests/arch_programme_model_bindings.sh</code>.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One work package (WP-A2); eight Rust files changed in <code>1ef8bedaa6</code> (store: <code>model.rs</code>, <code>parent.rs</code>, <code>tests/s08_models.rs</code>; actions: <code>model/{mod,models,documents,exchange}.rs</code> and <code>tests/arch_model_bindings.rs</code>), one harness file and this note.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>Every scenario has <code>@verify=CU6.10..12</code>, a Rust test in <code>crates/actions/tests/arch_model_bindings.rs</code>, and a static harness check.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of Done</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CU6.10</td>
+<td>Static harness exit 0 (<code>ok: CU6.10</code>) with function-body assertions and a negative fixture; store fields/validation present in <code>crates/store/src/model.rs</code>; store test <code>cu6_store_carries_model_anchors_and_enforces_at_most_one</code> source-complete. Runtime test pending preflight/CI.</td>
+<td><code>bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.10</code></td>
+</tr>
+<tr>
+<td>CU6.11</td>
+<td>Static harness exit 0 (<code>ok: CU6.11</code>) with function-body assertions (absent anchors omitted, not null) and a negative fixture; action fields/outputs present in <code>crates/actions/src/model/documents.rs</code> and <code>models.rs</code>; test <code>cu6_models_surface_create_and_output_carry_anchors</code> source-complete. Runtime test pending preflight/CI.</td>
+<td><code>bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.11</code></td>
+</tr>
+<tr>
+<td>CU6.12</td>
+<td>Static harness exit 0 (<code>ok: CU6.12</code>) with function-body assertions (conflicting field names, create and update foreign-anchor refusals) and a negative fixture; named <code>model-anchor-conflict</code> validation in <code>crates/actions/src/model/mod.rs</code>; test <code>cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear</code> source-complete. Runtime test pending preflight/CI.</td>
+<td><code>bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.12</code></td>
+</tr>
+</tbody>
+</table>
+<p>CU6.1–CU6.9 remain green under the same harness.</p>
+<h2 id="notes">Notes</h2>
+<ul>
+<li><code>models.update</code> uses absent-unchanged, <code>null</code>-clear and UUID-set for all three anchors (<code>project_id</code>, <code>programme_id</code>, <code>portfolio_id</code>), matching the repository's <code>deserialize_present</code> pattern.</li>
+<li><code>store::Parent::Portfolio</code> was added to the tenant-scoped parent resolver; <code>Parent::Programme</code> already existed.</li>
+<li><code>ModelOut</code> adds <code>programme_id</code> and <code>portfolio_id</code> (omitted when absent, like <code>project_id</code>); <code>served-spec.lock.json</code> refresh remains pending a built binary (documented staleness for this lane; not attempted here, and the file is intentionally untouched).</li>
+<li><code>model-anchor-conflict</code>'s <code>errors[]</code> names the anchor fields actually set in schema order (<code>project_id</code>, <code>programme_id</code>, <code>portfolio_id</code>), not a fixed field; field code is <code>at_most_one_anchor</code>. The store-level <code>ModelStoreError::MultipleAnchors</code> map (where the store does not know which anchors collided) reports all three anchor fields.</li>
+<li><code>anchor_database_error</code> maps a <code>model_scope_anchor_check</code> database error to <code>ModelStoreError::MultipleAnchors</code>, but <code>validate_model_anchors</code> runs before every store write, so no store path reaches that mapping; the Rust tests assert the database CHECK directly as SQLSTATE <code>23514</code> on a raw insert.</li>
+<li>The <code>crates/actions/tests/parity_http_mcp.rs</code> <code>seed_model</code> compile fix (literal <code>NewModel</code> needed <code>programme_id: None, portfolio_id: None</code>) landed in integration commit <code>d89a876a4b</code> (bisect note: it is not part of WP-A2's changed-file set).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/architecture/programme/model-anchor-surface.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

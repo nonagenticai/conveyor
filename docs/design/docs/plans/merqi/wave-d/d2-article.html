@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave D D2 — one article through the blog pipeline · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/wave-d/d2-article.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-d-d2--one-article-through-the-blog-pipeline">Wave D D2 — one article through the blog pipeline</h1>
+<p><strong>Issue:</strong> #3345 (Wave D pull-demand) · <strong>Row:</strong> D2 · <strong>Status:</strong> local definition, live-pending · <strong>Subject:</strong> conveyor (tenant A, <code>nonagentic</code>).</p>
+<p>The D2 acceptance row in <a href="../V2-ROADMAP.html"><code>V2-ROADMAP.md</code></a> § Wave D is <strong>one article through the blog pipeline (research → authoring → review → publish PR → merge-SHA verification)</strong>. The owner lifted the earlier deferral on 2026-12-22; the four blog blockers recorded in <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/wave-d/campaigns.json"><code>campaigns.json</code></a> — #3250, #3273, #3274 and #3275 — are <strong>CLOSED</strong> (measured 2026-12-22; fix commits reachable from HEAD). This page is the local definition of the one article row: the exact actions, workflows and sources that already exist in this repository, what is absent, the closed blockers and the live clauses that remain <strong>live-pending</strong>. No live blog run, publish PR, merge SHA, article URL, resync or citation is claimed here.</p>
+<h2 id="what-exists-vs-absent">What exists vs absent</h2>
+<p><strong>Exists (committed, offline):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Blog action registry (38 <code>blog.*</code> actions)</td>
+<td><a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/actions.json"><code>docs/design/data/actions.json</code></a></td>
+</tr>
+<tr>
+<td>Commissioning and claim</td>
+<td><code>crates/actions/src/blog_start.rs</code> (<code>blog.start</code>), <code>crates/actions/src/blog_commission.rs</code> (<code>blog.commission_check</code>)</td>
+</tr>
+<tr>
+<td>Dossier, authoring and review actions</td>
+<td><code>crates/actions/src/blog/mod.rs</code> (<code>blog.dossier_*</code>, <code>blog.beat_slices</code>, <code>blog.framings_plan</code>, <code>blog.cores_compose</code>, <code>blog.check_merge_plan</code>, <code>blog.check_shape</code>, <code>blog.check</code>, <code>blog.claim_map</code>, <code>blog.review_*</code>)</td>
+</tr>
+<tr>
+<td>Render, OG card, publish, PR status, retrieval verify</td>
+<td><code>crates/actions/src/blog/render.rs</code>, <code>og.rs</code>, <code>publish.rs</code>, <code>pr_status.rs</code>, <code>verify.rs</code>, <code>verify_start.rs</code></td>
+</tr>
+<tr>
+<td>Seeded article workflows</td>
+<td><a href="https://github.com/nonagenticai/conveyor/blob/main/seed/processes/workflows/catalogue.yaml"><code>seed/processes/workflows/catalogue.yaml</code></a> — <code>blog.research</code>, <code>blog.divergent_authoring</code>, <code>blog.review</code></td>
+</tr>
+<tr>
+<td>Workflow builders</td>
+<td><code>crates/workflow/src/blog_research.rs</code>, <code>crates/workflow/src/blog.rs</code>, <code>crates/workflow/src/blog_review.rs</code></td>
+</tr>
+<tr>
+<td>Blog plan corpus</td>
+<td><a href="../../blog/00-INDEX.html"><code>docs/plans/blog/00-INDEX.md</code></a> — <code>B02</code> commissioning, <code>B03</code> research, <code>B05</code> authoring, <code>B06</code> review, <code>B07</code> publish and retrieval, <code>R05</code>/<code>R11</code> integration runs</td>
+</tr>
+<tr>
+<td>Offline tests</td>
+<td><code>crates/actions/tests/blog_seam.rs</code> (<code>seam_runs_end_to_end</code>, <code>replay_is_byte_identical</code>), <code>blog_seam_variable.rs</code> (<code>research_lane_drives_eight_items_through_real_actions</code>, <code>review_lane_drives_six_verifiers_through_real_actions</code>), <code>blog_publish.rs</code> (<code>one_pr_no_merge</code>, <code>second_publish_adopts_pr</code>), <code>blog_pr_status.rs</code> (<code>pending_check_not_success</code>), <code>blog_verify_retrieval.rs</code> (<code>reads_merge_sha</code>, <code>retrieval_confirmed_after_merge</code>), <code>blog_review.rs</code>, <code>blog_review_fix.rs</code>, <code>blog_review_converge.rs</code>, <code>blog_og_render.rs</code></td>
+</tr>
+<tr>
+<td>Programme manifest</td>
+<td><a href="https://github.com/nonagenticai/conveyor/blob/main/acceptance/programme/BLOG-PROGRAMME.toml"><code>acceptance/programme/BLOG-PROGRAMME.toml</code></a> with sha256 test pins in <code>docs/evidence/rework/BLOG-PROGRAMME/test-pins.json</code></td>
+</tr>
+</tbody>
+</table>
+<p>Measured pre-existing defect at HEAD (2026-12-22, outside this definition's scope — blog code and its pins are not edited here): <code>python3 scripts/check-blog-programme-gate.py --self-test</code> exits 1 because <code>crates/actions/tests/blog_seam.rs</code> changed since the recorded pin (<code>3dee95504cd9</code> vs <code>a2d5e2f93cd9</code>). This definition does not claim that self-test green.</p>
+<p><strong>Absent / live-pending:</strong></p>
+<ul>
+<li>No live <code>blog.start</code>, <code>blog.research</code>, <code>blog.divergent_authoring</code>, <code>blog.review</code>, <code>blog.publish</code> or <code>blog.verify_retrieval</code> run has been started for this D2 article.</li>
+<li>No publish PR is opened or merged; no merge SHA, no page URL, no published article, no resync run id and no chat citation exist or are invented.</li>
+<li>No homepage <code>repository</code> row with a sealed write credential is configured by this local definition; <code>blog.start</code> leaves the run unconfigured and <code>blog.publish</code> refuses <code>publish_not_configured</code> without one.</li>
+<li>No live model-provider credential or spend authorisation is claimed for the authoring and review agents; no live care-bus site secret (<code>site.token</code>), knowledge source id, knowledge tenant id or chat widget key is claimed for <code>blog.verify_start</code> / <code>blog.verify_retrieval</code>.</li>
+<li>No person has approved the article's claims or merged its PR.</li>
+</ul>
+<h2 id="pipeline-stages">Pipeline stages</h2>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Id</th>
+<th>Actions</th>
+<th>Workflow</th>
+<th>Sources</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Research</td>
+<td>D2.1</td>
+<td><code>blog.start</code>, <code>blog.research_plan</code>, <code>blog.research_compose</code>, <code>blog.dossier_merge</code>, <code>blog.beat_slices</code></td>
+<td><code>blog.research</code></td>
+<td><code>crates/actions/src/blog_start.rs</code>, <code>crates/actions/src/blog/mod.rs</code>, <code>crates/workflow/src/blog_research.rs</code></td>
+</tr>
+<tr>
+<td>Authoring</td>
+<td>D2.2</td>
+<td><code>blog.framings_plan</code>, <code>blog.cores_compose</code>, <code>blog.check_merge_plan</code>, <code>blog.check_shape</code>, <code>blog.render</code>, <code>blog.og_render</code></td>
+<td><code>blog.divergent_authoring</code></td>
+<td><code>crates/actions/src/blog/mod.rs</code>, <code>crates/actions/src/blog/render.rs</code>, <code>crates/actions/src/blog/og.rs</code>, <code>crates/workflow/src/blog.rs</code></td>
+</tr>
+<tr>
+<td>Review</td>
+<td>D2.3</td>
+<td><code>blog.check</code>, <code>blog.claim_map</code>, <code>blog.review_plan</code>, <code>blog.review_converge</code>, <code>blog.review_target</code>, <code>blog.review_fix</code>, <code>blog.review_recheck</code>, <code>blog.review_certify</code></td>
+<td><code>blog.review</code></td>
+<td><code>crates/actions/src/blog/mod.rs</code>, <code>crates/workflow/src/blog_review.rs</code></td>
+</tr>
+<tr>
+<td>Publish PR</td>
+<td>D2.4</td>
+<td><code>blog.publish</code>, <code>blog.pr_status</code></td>
+<td>—</td>
+<td><code>crates/actions/src/blog/publish.rs</code>, <code>crates/actions/src/blog/pr_status.rs</code></td>
+</tr>
+<tr>
+<td>Merge-SHA verification</td>
+<td>D2.5</td>
+<td><code>blog.verify_start</code>, <code>blog.verify_retrieval</code></td>
+<td>—</td>
+<td><code>crates/actions/src/blog/verify_start.rs</code>, <code>crates/actions/src/blog/verify.rs</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="d21-research">D2.1 Research</h3>
+<p><code>blog.start</code> (<code>crates/actions/src/blog_start.rs</code>) commissions one <code>docs/blog/BACKLOG.md</code> row: it validates the brief (<code>claim</code>, <code>audience</code>, <code>word_target</code>, <code>rqs</code> pairs; refusal codes include <code>brief_required</code>, <code>claim_empty</code>, <code>audience_required</code>, <code>word_target_required</code>, <code>pair_format</code>, <code>vocab_unknown_audience</code>, <code>series_not_in_taxonomy</code>, <code>word_target_out_of_band</code>, <code>vocab_unknown_stance</code>), freezes the pinned homepage <code>source_ref</code>, the publication date and the cost budget, creates the article project (<code>BLOG-&lt;ROW&gt;-&lt;SLUG&gt;</code>), card and run, and stores the <code>blog.brief</code> document; a non-seven-beat shape or over-cap claim batches returns <code>NEEDS-SPLIT</code> instead of a run. The seeded <code>blog.research</code> workflow (<a href="../../blog/B02-commissioning-and-claim.html"><code>B02</code></a>, <a href="../../blog/B03-research-and-evidence.html"><code>B03</code></a>, <a href="../../blog/R07-research-fanout.html"><code>R07</code></a>) runs <code>blog.research_plan</code>, one researcher per item, <code>blog.research_compose</code>, <code>blog.dossier_merge</code> and <code>blog.beat_slices</code>, using the research actions (<code>research.repo_snapshot</code>, <code>research.repo_read</code>, <code>research.web_capture</code>, <code>research.artifact_lookup</code>, <code>research.media_search</code>) as tools; a typed unavailable is an open question, never a substituted source.</p>
+<h3 id="d22-authoring">D2.2 Authoring</h3>
+<p>The seeded <code>blog.divergent_authoring</code> workflow (<a href="../../blog/B05-divergent-authoring.html"><code>B05</code></a>, <a href="../../blog/R06-framings-fanout.html"><code>R06</code></a>) runs <code>blog.framings_plan</code> (1..=5 framing seeds; a sixth is <code>NEEDS-SPLIT</code> at the cap five), one writer per framing producing only <code>claim</code>, <code>transfer</code>, <code>mechanism</code> and <code>frontier</code> argument cores, <code>blog.cores_compose</code> (the N-core judge prompt budget), <code>blog.check_merge_plan</code> (refuses <code>boundary_missing</code>, <code>falsifier_missing</code> or <code>no_qualifying_core</code>), <code>blog.check_shape</code> (the seven beats <code>claim</code>, <code>classical</code>, <code>transfer</code>, <code>mechanism</code>, <code>evidence</code>, <code>frontier</code>, <code>action</code> in order; 3..=5 questions with answers ≤60 words; claim equals the manifest claim), <code>blog.render</code> (stores the <code>blog-article</code> <code>text/html</code> document) and <code>blog.og_render</code> (stores the 1200×630 PNG card document).</p>
+<h3 id="d23-review">D2.3 Review</h3>
+<p>The seeded <code>blog.review</code> workflow (<a href="../../blog/B06-review-and-validation.html"><code>B06</code></a>, <a href="../../blog/R08-review-convergence.html"><code>R08</code></a>) runs <code>blog.check</code> (deterministic mechanical rows only; never tone), <code>blog.claim_map</code> (claim/artefact join), <code>blog.review_plan</code>, <code>blog.review_converge</code> (one fresh verifier per unresolved sentence), <code>blog.review_target</code>, <code>blog.review_fix</code> (touches only the failing section), <code>blog.render</code>, <code>blog.check</code>, <code>blog.review_recheck</code> (bounded three attempts) and <code>blog.review_certify</code>. The authoring run cannot certify its own article; <code>UNVERIFIABLE</code> is recorded and never converted to <code>PASS</code>.</p>
+<h3 id="d24-publish-pr">D2.4 Publish PR</h3>
+<p><code>blog.publish</code> (<code>crates/actions/src/blog/publish.rs</code>) turns the reviewed file plan into exactly one branch <code>blog/&lt;slug&gt;</code>, one commit and one pull request. <strong>It never merges</strong> — the PR is the human gate. The plan always carries the four artefacts <code>blog/&lt;slug&gt;.html</code>, <code>docs/blog/research/&lt;slug&gt;.toml</code>, <code>assets/og/blog-&lt;slug&gt;.png</code> and a row edit to <code>docs/blog/BACKLOG.md</code> (plus the figure set and the one <code>docs/blog/research-questions.md</code> register edit when carried). A re-publish with the same snapshot SHA adopts the open PR (<code>adopted=true</code>); a changed snapshot on an open PR is refused <code>409 adopted_plan_changed</code>, an existing branch without that snapshot <code>branch_exists</code>, and a missing repository credential <code>publish_not_configured</code>. <code>blog.pr_status</code> (<code>crates/actions/src/blog/pr_status.rs</code>) returns <code>state</code>, <code>merged</code>, <code>merged_sha</code>, <code>head_sha</code> and each check's <code>conclusion</code>; an unfinished check is <code>pending</code>, never <code>success</code>.</p>
+<h3 id="d25-merge-sha-verification">D2.5 Merge-SHA verification</h3>
+<p>Verification is a <strong>second run</strong> after a person merges the PR (<a href="../../blog/B07-publish-and-retrieval.html"><code>B07</code></a>, <a href="../../blog/R11-integration.html"><code>R11</code></a>). <code>blog.verify_start</code> (<code>crates/actions/src/blog/verify_start.rs</code>) reads the PR through <code>blog.pr_status</code>: any unfinished check yields <code>pending</code> and starts no verify; an unmerged PR refuses <code>409 pr_not_merged</code>; a merged PR with checks finished starts <code>blog.verify_retrieval</code> pinned to the GitHub-reported <code>merge_sha</code>. <code>blog.verify_retrieval</code> (<code>crates/actions/src/blog/verify.rs</code>) reads the merged tree at that merge SHA — never the branch head or the PR head — checks the four publish paths and <code>dist/sitemap.xml</code> at the canonical <code>page_url</code>, fires the care-bus knowledge resync (<code>POST /api/internal/knowledge/sources/{source_id}/resync</code>; 202 or 409 accepted) and stops fire-and-stop returning <code>UNVERIFIED</code> with the run id; a later bounded re-query reads the run to a terminal state and asks the site chat a question the article answers. Only a terminal-successful resync and an answer that states this article's argument and cites this page produce <code>verified</code> with <code>evidence_sha</code> equal to the merge SHA; a moved merge commit refuses <code>409 merge_sha_moved</code>. The live fields require the https site origin <code>cust.nonagentic.ai</code>, chat origin <code>chat.nonagentic.ai</code>, the sealed secret <code>site.token</code>, a <code>knowledge_source_id</code> UUID and a <code>knowledge_tenant_id</code>.</p>
+<h2 id="dependencies">Dependencies</h2>
+<p><strong>Closed blockers (recorded in <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/wave-d/campaigns.json"><code>campaigns.json</code></a>, fix commits reachable from HEAD on 2026-12-22):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>State</th>
+<th>Fix</th>
+<th>Commit</th>
+<th>PR</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#3250</td>
+<td>CLOSED</td>
+<td>B-023 review cites a listed book source and repairs citation findings</td>
+<td><code>9ec118af28</code></td>
+<td>#3296</td>
+</tr>
+<tr>
+<td>#3273</td>
+<td>CLOSED</td>
+<td>B-023 publication integrity — status/date grounding, process leaks and marker spacing</td>
+<td><code>ebc76a481f</code></td>
+<td>#3319</td>
+</tr>
+<tr>
+<td>#3274</td>
+<td>CLOSED</td>
+<td>B-023 source identity, capture preservation and artefact integrity</td>
+<td><code>3f0a1ae6c6</code></td>
+<td>#3287</td>
+</tr>
+<tr>
+<td>#3275</td>
+<td>CLOSED</td>
+<td>blog publish moves RQ status only on demonstrated or measured evidence</td>
+<td><code>79fceed790</code></td>
+<td>#3292</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Live-pending dependencies:</strong> <code>#3164</code> (C-U6 published-model bindings), <code>#3337</code> (M-A tenant A strategy + brand content package, the article's subject), and owner approval. At live switch-on the run also needs the homepage <code>repository</code> row with a sealed write credential, live model-provider credentials and spend, and the care-bus <code>site.token</code> secret, knowledge source id, knowledge tenant id and chat widget key. All are recorded pending in <code>campaigns.json</code> (<code>rows.D2.live_run</code>).</p>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: One article through the blog pipeline (Wave D D2)
+
+  @verify=WVD2.1
+  Scenario: The D2 local definition names one article through all five blog pipeline stages grounded in the repository
+    Given the Wave D D2 local definition docs/plans/merqi/wave-d/d2-article.md and docs/plans/merqi/wave-d/campaigns.json
+    When the offline harness checks the five stages, their actions, workflows, sources and closed blockers
+    Then research, authoring, review, publish PR and merge-SHA verification map to actions present in docs/design/data/actions.json and their source declarations
+    And the three seeded workflows blog.research, blog.divergent_authoring and blog.review exist
+    And #3250, #3273, #3274 and #3275 are recorded CLOSED with their fix commits
+    And every live clause is live-pending with no invented merge SHA
+    Verify: `bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.1`
+
+  @verify=WVD2.2
+  Scenario: The D2 local definition is registered in campaigns.json, the README and the Roadmap D2 row without claiming a live run
+    Given the D2 row in docs/plans/merqi/wave-d/campaigns.json, docs/plans/merqi/wave-d/README.md and docs/plans/merqi/V2-ROADMAP.md
+    When the offline harness checks the registration and the live-pending fields
+    Then campaigns.json records rows.D2 and the four closed blockers
+    And the README and the V2-ROADMAP D2 row link d2-article.md and the WVD2.1 and WVD2.2 scenarios
+    And live_run stays live-pending with claimed=false, owner approval pending and null merge SHA, PR number and published claims
+    Verify: `bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.2`</code></pre>
+<h2 id="live-pending">Live-pending</h2>
+<p>No live action, page, PR or merge exists for D2. Nothing here runs a live blog action, opens or merges a PR, records a merge SHA, publishes an article, fires a knowledge resync or claims a site-chat citation. Every live clause stays live-pending on <code>#3164</code>, <code>#3337</code> and owner approval.</p>
+<h2 id="verification">Verification</h2>
+<pre class="bash"><code>bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.1
+bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.2</code></pre>
+<p>The harness is deterministic, offline and source-reading only (no network, clock, database or compile); it prints <code>ok: WVD2.&lt;n&gt; ...</code> / <code>FAIL: WVD2.&lt;n&gt; ...</code> and exits 0/1/2.</p>
+<h2 id="see-also">See also</h2>
+<ul>
+<li><a href="README.html"><code>docs/plans/merqi/wave-d/README.md</code></a> — Wave D readable index (D1, D2, D3, D5, D6)</li>
+<li><a href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/wave-d/campaigns.json"><code>docs/plans/merqi/wave-d/campaigns.json</code></a> — machine-readable definitions</li>
+<li><a href="../V2-ROADMAP.html"><code>docs/plans/merqi/V2-ROADMAP.md</code></a> — Wave D acceptance rows</li>
+<li><a href="../M8/tenant-a/README.html"><code>docs/plans/merqi/M8/tenant-a/README.md</code></a> — M-A tenant A subject package (#3337)</li>
+<li><a href="../../blog/00-INDEX.html"><code>docs/plans/blog/00-INDEX.md</code></a> — blog programme plans B01–B10, R01–R11</li>
+<li><a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/actions.json"><code>docs/design/data/actions.json</code></a> — action registry</li>
+<li><a href="https://github.com/nonagenticai/conveyor/blob/main/seed/processes/workflows/catalogue.yaml"><code>seed/processes/workflows/catalogue.yaml</code></a> — seeded blog workflows</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/wave-d/d2-article.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>DRAFT — OUT catalogue authored from the package sources (#3119) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/05-model/OUT-CATALOGUE.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="draft--out-catalogue-authored-from-the-package-sources-3119">DRAFT — OUT catalogue authored from the package sources (#3119)</h1>
+<p><strong>Status:</strong> DRAFT machine-readable-input companion to <code>conveyor-target.archimate.json</code> (input to C-U9). It is <strong>not</strong> a published artefact and creates no <code>content_hash</code>, <code>model_id</code>, <code>view_id</code>, <code>graph_hash</code> or database row.</p>
+<p><strong>Owner decision (2026-12-19; <code>../DECISION-REGISTER.md</code> §2b, GAP-06):</strong> author the full OUT catalogue from the package sources now before C-U9 publishes; the four documented labels are confirmed; undefined ids stay explicit GAP.</p>
+<h2 id="rule">Rule</h2>
+<p>The catalogue is authored only from the package sources:</p>
+<ul>
+<li><code>01-prior/02-strategy-motivation-analysis.md</code> §4 chains 1–4 (the four chain diagrams and their text);</li>
+<li><code>00-decisions/02-capability-catalogue-decision.md</code> §3b (the capability trace table's <code>Motivation (GO / OUT)</code> column);</li>
+<li><code>00-decisions/03-data-architecture-evolution.md</code> §3.1 (the target graph's <code>outcome -[realization]-&gt; goal</code> pin);</li>
+<li><code>01-prior/01-strategy-motivation-report-plan.md</code> §4 inventory and key chains (the only place the wider <code>OUT-xx</code> range is named);</li>
+<li><code>seed/programme-definition.json</code> <code>links</code> (the 15 benefit links that carry operational-outcome labels <code>O1…O12</code>);</li>
+<li><code>../BUSINESS-ARCHITECTURE.md</code> §5 (the value-stream outcome column).</li>
+</ul>
+<p>No label, element or edge is invented. An id with no label or definition in a source is recorded below as an explicit <strong>GAP</strong>, not modelled, and gets no <code>out_*</code> element.</p>
+<h2 id="confirmed-out-catalogue-four-documented-labels">Confirmed OUT catalogue (four documented labels)</h2>
+<table>
+<thead>
+<tr>
+<th>OUT id</th>
+<th>Confirmed label</th>
+<th>Operational outcome label (<code>seed/programme-definition.json</code>)</th>
+<th>Goal edge(s) in the model</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OUT-04</code></td>
+<td>Every decision auditable</td>
+<td><code>O3 Every decision is auditable</code></td>
+<td><code>out-04 -[realization]-&gt; go-01</code> (chain 1) and <code>out-04 -[realization]-&gt; go-04</code> (chain 3) — both kept per <code>DECISION-REGISTER.md</code> §2b GAP-08</td>
+<td><code>01-prior/02</code> §4 chain 1 and chain 3; <code>00-decisions/02</code> §3b (C-01, C-02, C-03, C-18, C-19, C-21 <code>OUT-04 → GO-01</code>, C-21 conflict); <code>../BUSINESS-ARCHITECTURE.md</code> §5</td>
+</tr>
+<tr>
+<td><code>OUT-05</code></td>
+<td>Conveyor runs itself</td>
+<td><code>O5 The conveyor develops and operates itself</code></td>
+<td><code>out-05 -[realization]-&gt; go-05</code> (chain 2); no value stream realizes <code>OUT-05</code> (GAP-07)</td>
+<td><code>01-prior/02</code> §4 chain 2; <code>00-decisions/02</code> §3b (C-09 <code>OUT-05 → GO-05</code>)</td>
+</tr>
+<tr>
+<td><code>OUT-07</code></td>
+<td>Marketing and sales run on governed runs</td>
+<td><code>O8 Marketing and sales run on governed runs</code></td>
+<td><code>out-07 -[realization]-&gt; go-08</code> (chain 4)</td>
+<td><code>01-prior/02</code> §4 chain 4; <code>00-decisions/02</code> §3b (C-10, C-11, C-12 <code>OUT-07 → GO-08</code>); <code>../BUSINESS-ARCHITECTURE.md</code> §5</td>
+</tr>
+<tr>
+<td><code>OUT-10</code></td>
+<td>Configuration changes measured</td>
+<td><code>O11 Configuration changes are measured and adopted on evidence</code></td>
+<td><code>out-10 -[realization]-&gt; go-06</code> (chain 2)</td>
+<td><code>01-prior/02</code> §4 chain 2; <code>00-decisions/02</code> §3b (C-07 <code>OUT-10 → GO-06</code>); <code>../BUSINESS-ARCHITECTURE.md</code> §5</td>
+</tr>
+</tbody>
+</table>
+<p>Each confirmed element in <code>conveyor-target.archimate.json</code> carries <code>meta.catalogue_status</code> starting <code>CONFIRMED</code>, <code>meta.operational_outcome</code> with the exact <code>seed/programme-definition.json</code> label above, and <code>meta.source</code> citing the label source.</p>
+<h2 id="explicit-gap--out-ids-with-no-definition-in-any-source">Explicit GAP — OUT ids with no definition in any source</h2>
+<p><code>01-prior/01-strategy-motivation-report-plan.md</code> §4 lists <code>OUT-xx (in chains: OUT-02…05, 07…10)</code> and its key-chain sentence (same section) says <code>VS-03</code> "realizes <code>OUT-07…09</code> → <code>GO-08</code>". Those are range/narrative mentions only: no label, definition, value stream or goal binding is stated for the ids below anywhere in the package or in <code>seed/programme-definition.json</code>.</p>
+<table>
+<thead>
+<tr>
+<th>OUT id</th>
+<th>Why it stays GAP</th>
+<th>No element?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OUT-02</code></td>
+<td>Named only in the <code>OUT-02…05</code> inventory range (<code>01-prior/01</code> §4); no label or definition in any source</td>
+<td>yes — not modelled</td>
+</tr>
+<tr>
+<td><code>OUT-03</code></td>
+<td>Named only in the <code>OUT-02…05</code> inventory range (<code>01-prior/01</code> §4); no label or definition in any source</td>
+<td>yes — not modelled</td>
+</tr>
+<tr>
+<td><code>OUT-08</code></td>
+<td>Named only in the <code>OUT-07…09</code> narrative line (<code>01-prior/01</code> §4) "<code>OUT-07…09</code> → <code>GO-08</code>"; no label or definition in any source</td>
+<td>yes — not modelled</td>
+</tr>
+<tr>
+<td><code>OUT-09</code></td>
+<td>Named only in the <code>OUT-07…09</code> narrative line (<code>01-prior/01</code> §4) "<code>OUT-07…09</code> → <code>GO-08</code>"; no label or definition in any source</td>
+<td>yes — not modelled</td>
+</tr>
+</tbody>
+</table>
+<p><code>OUT-01</code>, <code>OUT-06</code>, <code>OUT-11</code> and higher are not named by any package source; they are undefined and excluded (also explicit GAP, with no element). <code>check_model.py</code> rejects any <code>out-*</code> element outside the four confirmed keys so an undefined id can never be added by guesswork.</p>
+<h2 id="operational-outcomes-in-seedprogramme-definitionjson-no-invented-out-mapping">Operational outcomes in <code>seed/programme-definition.json</code> (no invented OUT mapping)</h2>
+<p>The 15 <code>links</code> rows carry 12 distinct operational-outcome labels <code>O1…O12</code>. Only four have a documented <code>OUT-xx</code> id in the package sources (the confirmed table above). The other eight have no <code>OUT-xx</code> id assigned by any source; they are <strong>not</strong> mapped by guesswork:</p>
+<table>
+<thead>
+<tr>
+<th>Operational outcome label (source)</th>
+<th>Documented OUT id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>O1 One model, one store</code></td>
+<td>none in any source — GAP</td>
+</tr>
+<tr>
+<td><code>O2 Jobs, not code paths</code></td>
+<td>none in any source — GAP</td>
+</tr>
+<tr>
+<td><code>O3 Every decision is auditable</code></td>
+<td><code>OUT-04</code> (<code>01-prior/02</code> §4 chains 1 and 3)</td>
+</tr>
+<tr>
+<td><code>O4 Every tool is governed</code></td>
+<td>none in any source — GAP</td>
+</tr>
+<tr>
+<td><code>O5 The conveyor develops and operates itself</code></td>
+<td><code>OUT-05</code> (<code>01-prior/02</code> §4 chain 2)</td>
+</tr>
+<tr>
+<td><code>O6 The public can see and challenge the design</code></td>
+<td>none in any source — GAP</td>
+</tr>
+<tr>
+<td><code>O7 Meetings decide with the affected departments</code></td>
+<td>none in any source — GAP</td>
+</tr>
+<tr>
+<td><code>O8 Marketing and sales run on governed runs</code></td>
+<td><code>OUT-07</code> (<code>01-prior/02</code> §4 chain 4)</td>
+</tr>
+<tr>
+<td><code>O9 Website content is authored, reviewed and published through one governed path</code></td>
+<td>none in any source — GAP</td>
+</tr>
+<tr>
+<td><code>O10 Content production is registered, metered and budgeted</code></td>
+<td>none in any source — GAP</td>
+</tr>
+<tr>
+<td><code>O11 Configuration changes are measured and adopted on evidence</code></td>
+<td><code>OUT-10</code> (<code>01-prior/02</code> §4 chain 2)</td>
+</tr>
+<tr>
+<td><code>O12 The agent platform integrates through one governed boundary</code></td>
+<td>none in any source — GAP</td>
+</tr>
+</tbody>
+</table>
+<p><code>seed/programme-definition.json</code> stays frozen (<code>00-decisions/03-data-architecture-evolution.md</code> §3.3); <code>benefits.trace</code> resolves <code>operational_outcome</code> text to model element <code>meta.key</code>/<code>name</code> at read time and returns <code>unlinked[]</code> for an unresolved reference, never guessing (C-U5).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/05-model/OUT-CATALOGUE.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

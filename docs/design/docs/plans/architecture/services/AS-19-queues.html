@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-19 — Queues · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-19-queues.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-19--queues">AS-19 — Queues</h1>
+<p>Layer: application · Capability: <strong>C-06</strong> Accountability assignment (RACI) · Business service: <strong>BS-06</strong> Accountability (RACI) · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.1, <a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.2.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queues.position</code></td>
+<td>the seat's assigned cards in board order, with lease and run flags</td>
+</tr>
+<tr>
+<td><code>queues.working_set</code></td>
+<td>the position queue narrowed to leased-or-live-run cards</td>
+</tr>
+<tr>
+<td><code>queues.team</code></td>
+<td>the same predicate over command-chain descendants plus the R/A overlay</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>queues.*</code> family is 3 actions in <code>docs/design/data/actions.json</code> (1413 actions, version 1).</p>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>seat holder</strong>, I want <strong>three computed queues — position, working set and team — that are reads of one predicate over live cards with lease and RACI overlay</strong>, so that <strong>what I hold, what is active and what my team owns come from card, run and position rows rather than a second ordered store</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Queues
+  # source: capability-model.md §5.1 (AS-19); action family queues.*
+
+  @verify=svc-19.1
+  Scenario: the position queue lists the seat&#39;s assigned live cards in board order
+    Given a root seat holding assigned cards, one leased card, one card with a live run, an archived card and a done card
+    When queues.position is invoked for the root seat
+    Then the queue returns the assigned cards in board order with lease and run status
+    And archived cards and done lanes are excluded
+
+  @verify=svc-19.2
+  Scenario: the working set narrows the queue to leased or running cards
+    Given the same root seat and assigned cards including a leased card and a live-run card
+    When queues.working_set is invoked for the root seat
+    Then only the leased and live-run cards are returned
+    And the queue leads with the leased card
+
+  @verify=svc-19.3
+  Scenario: the team queue reaches command-chain descendants and the R/A overlay
+    Given a root seat whose command-chain descendants hold and are accountable for project cards
+    When queues.team is invoked for the team root
+    Then descendant cards and the R/A overlay appear depth first
+    And vacant-seat rows appear only when include_vacant is requested
+
+  @verify=svc-19.4
+  Scenario: a queue for an unknown seat or team root is not found
+    Given a position id and a team-root id that do not exist
+    When queues.position, queues.working_set or queues.team is invoked with them
+    Then each call is refused with 404
+    And no queue row is returned</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-19.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration queues::the_three_queues_follow_one_predicate</code></td>
+</tr>
+<tr>
+<td><code>svc-19.2</code></td>
+<td><code>cargo test -p conveyor-store --test integration collaboration_graph::the_queues_are_three_reads_of_one_predicate</code></td>
+</tr>
+<tr>
+<td><code>svc-19.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration queues::the_three_queues_follow_one_predicate</code></td>
+</tr>
+<tr>
+<td><code>svc-19.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration queues::a_queue_for_an_unknown_seat_is_not_found</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>the three queues are read-only views over card, run, position and RACI rows; no queue table is owned and no writer's row is changed</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (one predicate across three scopes, live cards only) is fixed; row payload fields settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-06 and gives a seat the computed view of its work, the active working set and its team's reach without duplicating card state</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>queues.*</code> family (3 actions) is in <code>actions.json</code>; <code>crates/actions/tests/queues.rs</code> and <code>crates/store/tests/collaboration_graph.rs</code> already prove the reads</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands in the action and store test suites</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-19.1</code></td>
+<td>assigned cards in board order with <code>leased</code>/<code>run_status</code>, archived and done excluded, each row resolving to a real card</td>
+<td><code>cargo test -p conveyor-actions --test integration queues::the_three_queues_follow_one_predicate</code></td>
+</tr>
+<tr>
+<td><code>svc-19.2</code></td>
+<td>working set contains only leased-or-live-run cards, lease leading</td>
+<td><code>cargo test -p conveyor-store --test integration collaboration_graph::the_queues_are_three_reads_of_one_predicate</code></td>
+</tr>
+<tr>
+<td><code>svc-19.3</code></td>
+<td>descendant cards plus R/A overlay depth first; vacant rows only with <code>include_vacant</code></td>
+<td><code>cargo test -p conveyor-actions --test integration queues::the_three_queues_follow_one_predicate</code></td>
+</tr>
+<tr>
+<td><code>svc-19.4</code></td>
+<td>404 for an unknown position or team root on all three actions</td>
+<td><code>cargo test -p conveyor-actions --test integration queues::a_queue_for_an_unknown_seat_is_not_found</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-1</strong> (reads join by pinned id, no copied card), <strong>INV-SVC-3</strong> (tenant scope) and <strong>INV-SVC-5</strong> (no second store). Refusal vocabulary: <code>404</code> for an unknown seat.</p>
+<h2 id="source-references">Source references</h2>
+<ul>
+<li><a href="../capability-model.html"><code>capability-model.md</code></a> §5.1 and §6 (INV-SVC-1–8).</li>
+<li><a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.2 and §5 (rules A1, A2, D1, D2, D4).</li>
+<li><code>docs/design/data/actions.json</code>: <code>queues.*</code> (3 actions).</li>
+<li><code>crates/actions/tests/queues.rs</code>: the one-predicate queue test and the unknown-seat 404 test.</li>
+<li><code>crates/store/tests/collaboration_graph.rs</code>: <code>the_queues_are_three_reads_of_one_predicate</code> store proof of position, working-set and team membership.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-19-queues.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

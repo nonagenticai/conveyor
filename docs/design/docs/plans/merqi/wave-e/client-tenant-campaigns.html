@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave E.4 — Client-tenant (B/C) campaigns (local definition) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/wave-e/client-tenant-campaigns.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-e4--client-tenant-bc-campaigns-local-definition">Wave E.4 — Client-tenant (B/C) campaigns (local definition)</h1>
+<h2 id="ruling-26-status">Ruling 26 status</h2>
+<p>Deferred by ruling 26; the owner lifted ruling 26 on 2026-12-22 for <strong>local Wave E definitions only</strong>. This is local build-out only: <strong>no live writes</strong>, no live state claimed; status <code>live-pending</code>.</p>
+<h2 id="what-exists-at-head">What exists at HEAD</h2>
+<ul>
+<li>Tenant-isolated action families: <code>campaign.create</code>, <code>campaign.get</code>, <code>campaign.list</code> (3 actions; <code>crates/actions/src/campaign.rs</code>), 7 <code>lead.*</code> actions, 2 <code>conversations.*</code> actions, 5 <code>strategy.*</code> actions (<code>crates/actions/src/strategy.rs</code>), <code>email.send</code> (1) and 5 <code>site.*</code> actions (<code>docs/design/data/actions.json</code>).</li>
+<li>Tenant row-level security: <code>campaign</code>, <code>lead</code>, <code>sales_transition</code> with ENABLE + FORCE <code>tenant_isolation</code> (<code>migrations/0208_campaign_lead_sales.sql</code>); <code>lead_qualification</code>, <code>lead_handover</code> (<code>migrations/0212_lead_qualification_handover.sql</code>); <code>strategy_set</code> and related tables (<code>migrations/0200_strategy_capability.sql</code>, <code>migrations/0281_strategy_architecture_join.sql</code>); <code>conversation</code> / <code>conversation_turn</code> (<code>migrations/0018_copilot.sql</code>).</li>
+<li>Strict <code>campaign.create</code>: requires a reviewed brief, an accountable seat, <code>strategy_set_id</code>, a published <code>course_of_action_element_id</code>, programme/project and a CRM board/list (<code>crates/actions/src/campaign.rs</code>; R-07/C-U4; <code>migrations/0281_strategy_architecture_join.sql</code> tenant-composite anchors).</li>
+<li>Three-tenant provisioning routine: <code>crates/store/src/provisioning.rs</code> documents the canonical tenant slugs <code>commonpractice</code>, <code>merqi</code> and <code>raisemyticket</code>, and the site slugs <code>commonpractice</code>, <code>merqi</code> and <code>raisemytickets</code>, written for tenant C first and reused (D12 ruling 8 records the three tenants A/B/C; owner ruling 23 of 2026-12-14 extends the same three-tenant provisioning — D12 itself records rulings 1–16 of 2026-12-12).</li>
+<li>Strategy capability and tenant A package: <code>docs/plans/merqi/M8/strategy-capability.md</code> (M8 shipped, #2779 / PR #2849); first subject conveyor tenant A <code>docs/plans/merqi/M8/tenant-a/README.md</code> (#3337); commonpractice remains the second strategy subject (ruling 31).</li>
+<li>Wave D local definitions are tenant A only: <code>docs/plans/merqi/wave-d/campaigns.json</code> names subject tenant A <code>nonagentic</code> (#3337), status local definitions, live-pending.</li>
+<li>Client-tenant strategy + brand content packages authored locally (not live; local definitions — live-pending): tenant B <code>docs/plans/merqi/M8/tenant-b/README.md</code> (raisemytickets; tenant slug <code>raisemyticket</code>, site slug <code>raisemytickets</code>) and tenant C <code>docs/plans/merqi/M8/tenant-c/README.md</code> (commonpractice; tenant and site slug <code>commonpractice</code>), each with manifest.json, strategy-set.json, strategy.md, brand-facts.json, evidence.md and evidence.json; every claim cites a published repository document section and quote, and unavailable brand facts are recorded as GAPs.</li>
+<li>Local cross-tenant proof and harness: <code>scripts/ci/tests/merqi_tenant_bc_content.sh</code> (scenarios <code>WVE.4.1</code>–<code>WVE.4.4</code>, static offline checks with negative fixtures) and <code>crates/actions/tests/merqi_tenant_bc.rs</code> (source-complete Postgres-backed test file for the runtime-testable anchors, RLS isolation, strategy action reuse and no live claim; compile and runtime pending preflight; module line in <code>crates/actions/tests/all.rs</code> landed in the integration pass).</li>
+</ul>
+<h2 id="what-is-absent-or-designed">What is absent or designed</h2>
+<ul>
+<li>Absent live at HEAD: no client-tenant (B or C) campaign live run, no live tenant B or C strategy set, claim, brand identity, campaign, lead, conversation, measurement or approval row; no live cross-tenant campaign state and no separate client procedure. The local definitions exist as recorded above; the live run remains live-pending on the Wave D tenant A proof, #3164, #3337 and owner approval.</li>
+<li>Designed locally (not built): client tenants reuse the same procedures and actions as tenant A (ruling 27) — each tenant first authors and approves its own strategy + brand set through <code>strategy.*</code> (M8, ruling 31/32), then runs the Wave D rows D1–D6 through the same actions under its own tenant RLS; <code>campaign.create</code> requires that tenant's own approved strategy set and a published course-of-action element; there is no forked procedure and no cross-tenant sharing. Tenant C (<code>commonpractice</code>) is the second strategy subject; tenant B is <code>raisemytickets</code> (D12 ruling 8).</li>
+</ul>
+<h2 id="local-definition">Local definition</h2>
+<ul>
+<li><strong>Owner:</strong> M4 (campaigns/leads) with M8 (strategy + brand set per tenant).</li>
+<li><strong>Boundary:</strong> client-tenant campaigns are the same pull-demand procedures proven first in tenant A (ruling 27), run per tenant; no new actions per client, no shared data across tenants, no external CRM (D4), and no sales pipeline (ruling 26).</li>
+<li><strong>Per-tenant sequence:</strong> approved strategy + brand set (<code>strategy.*</code>) → campaign created with <code>campaign.create</code> (strategy set + published course of action) → Wave D rows D1/D3/D5/D6 and the shipped D4 lead capture/qualification/handover → diagnostics measurement; every step tenant-scoped.</li>
+<li><strong>Gate:</strong> client campaigns activate only after the Wave D tenant A proof is live and the owner approves.</li>
+<li><strong>Local packages and proof:</strong> tenant B (<code>docs/plans/merqi/M8/tenant-b/</code>) and tenant C (<code>docs/plans/merqi/M8/tenant-c/</code>) packages are authored locally as local definitions — live-pending; <code>scripts/ci/tests/merqi_tenant_bc_content.sh</code> runs the offline static checks and <code>crates/actions/tests/merqi_tenant_bc.rs</code> is the source-complete runtime test (compile pending preflight). No live write or live state is claimed.</li>
+</ul>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: client tenants B and C run the same campaign procedures as tenant A
+
+  @verify=WVE.4.1
+  Scenario: a client tenant runs the same campaign procedure as tenant A
+    Given a client tenant with its own approved strategy set and published course-of-action element
+    When campaign.create is invoked for that tenant
+    Then the campaign is created under that tenant with its realises trace link
+    And campaign.create fails closed when the tenant has no approved strategy set or published element
+
+  @verify=WVE.4.2
+  Scenario: one tenant cannot read another tenant&#39;s campaign, lead or conversation rows
+    Given campaigns, leads and conversations stored in tenant A and in a client tenant
+    When a caller in one tenant reads the other tenant&#39;s rows
+    Then the read is refused by row-level security
+    And no row crosses the tenant boundary
+
+  @verify=WVE.4.3
+  Scenario: commonpractice is the second strategy subject through the same actions
+    Given commonpractice (tenant C) as the second strategy subject
+    When its strategy + brand set is authored
+    Then the same strategy.* actions serve it with tenant isolation
+    And no separate strategy capability or forked procedure exists
+
+  @verify=WVE.4.4
+  Scenario: no client-tenant campaign is claimed live before the tenant A proof
+    Given the local Wave E definition set at HEAD
+    When the live clause is checked
+    Then no tenant B or C campaign live run is claimed
+    And the clause is marked live-pending pending the Wave D tenant A proof and owner approval</code></pre>
+<p>Verify: <code>bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.4</code></p>
+<p>Verify: <code>bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.1</code> / <code>WVE.4.2</code> / <code>WVE.4.3</code> / <code>WVE.4.4</code></p>
+<h2 id="dependencies-and-blockers">Dependencies and blockers</h2>
+<ul>
+<li><strong>Wave D (tenant A proof):</strong> local definitions in <code>docs/plans/merqi/wave-d/campaigns.json</code> (#3345), live-pending on <strong>#3164</strong>, <strong>#3337</strong> and owner approval.</li>
+<li><strong>M8 strategy capability:</strong> shipped (#2849); tenant C <code>commonpractice</code> is the second strategy subject (ruling 31); first proving ground is tenant A (<code>nonagentic</code>) (ruling 27).</li>
+<li><strong>M4:</strong> lead capture, qualification and handover (#2916); W1 and BLOG-PROGRAMME for content; D12 three-tenant provisioning (<code>crates/store/src/provisioning.rs</code>, rulings 8 and 23).</li>
+<li><strong>Strict campaign creation:</strong> <code>campaign.create</code> requires each tenant's own approved strategy set and published course-of-action element (<code>crates/actions/src/campaign.rs</code>).</li>
+<li><strong>ruling 26:</strong> sales stays deferred for every tenant; <strong>owner approval</strong> is required to build and run client campaigns.</li>
+</ul>
+<h2 id="live-pending">Live-pending</h2>
+<p>Status: <code>live-pending</code>. The tenant B and tenant C strategy + brand content packages and the offline harness are authored locally as local definitions only; the live campaign run is still live-pending pending the Wave D tenant-A proof, #3164, #3337 and owner approval. No tenant B or C strategy set, campaign, lead, conversation or measurement has run live; no live writes were made and no live state claimed.</p>
+<h2 id="non-claims">Non-claims</h2>
+<ul>
+<li>No client-tenant campaign is shipped or live; the tenant B and tenant C packages are local definitions only and no live tenant B or C strategy set, content, campaign, lead or conversation exists.</li>
+<li>No separate client procedure, no cross-tenant data sharing and no external CRM (D4).</li>
+<li>No sales pipeline for any tenant (ruling 26); no live state is claimed.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/wave-e/client-tenant-campaigns.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

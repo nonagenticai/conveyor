@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>WP-PRARCH — architecture procedure acceptance tests · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/pr-arch-acceptance/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wp-prarch--architecture-procedure-acceptance-tests">WP-PRARCH — architecture procedure acceptance tests</h1>
+<p>Evidence directory: docs/evidence/architecture-buildout/pr-arch-acceptance.</p>
+<p>Status: locally authored source; preflight pending; live-pending.</p>
+<p>This note is authored source evidence only. No approval row, no owner row, no publish, and no live verification is claimed. The procedure document docs/plans/procedures/architecture-and-pm-procedures.md is not edited by this work package; the peer owns the procedure bodies and every mismatch found is reported below instead.</p>
+<p>The tests are source-complete integration tests in <code>crates/actions/tests/pr-arch-01.rs</code> … <code>pr-arch-14.rs</code>, exercising the served action surface against an ephemeral Postgres database (<code>support::Pg::fresh</code> through <code>arch::fixture</code>). Runtime execution is pending preflight (<code>cargo test -p conveyor-actions --test integration pr_arch_01</code> etc.; the module entries are in <code>crates/actions/tests/all.rs</code>).</p>
+<h2 id="procedure-to-test-mapping">Procedure to test mapping</h2>
+<table>
+<thead>
+<tr>
+<th>Procedure</th>
+<th>Test file</th>
+<th>Verify-named functions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR-ARCH-01</td>
+<td><code>crates/actions/tests/pr-arch-01.rs</code></td>
+<td><code>request_and_baseline</code>, <code>capability_and_resources</code>, <code>validate_and_publish</code>, <code>approval_records_the_approver</code></td>
+</tr>
+<tr>
+<td>PR-ARCH-02</td>
+<td><code>crates/actions/tests/pr-arch-02.rs</code></td>
+<td><code>capability_and_register</code>, <code>gaps_measured_and_classified</code>, <code>gap_maps_or_escalates</code>, <code>board_decides_and_approves</code></td>
+</tr>
+<tr>
+<td>PR-ARCH-03</td>
+<td><code>crates/actions/tests/pr-arch-03.rs</code></td>
+<td><code>scope_and_evidence</code>, <code>domains_and_gaps</code>, <code>validate_approve_publish</code></td>
+</tr>
+<tr>
+<td>PR-ARCH-04</td>
+<td><code>crates/actions/tests/pr-arch-04.rs</code></td>
+<td><code>load_gaps_and_target</code>, <code>write_target_and_links</code>, <code>layering_and_contract</code>, <code>approval_records_the_approver</code></td>
+</tr>
+<tr>
+<td>PR-ARCH-05</td>
+<td><code>crates/actions/tests/pr-arch-05.rs</code></td>
+<td><code>declared_set_and_exit</code>, <code>measured_and_tranche_diff</code>, <code>state_table_artefact</code>, <code>review_and_record</code></td>
+</tr>
+<tr>
+<td>PR-ARCH-06</td>
+<td><code>crates/actions/tests/pr-arch-06.rs</code></td>
+<td><code>three_state_records</code>, <code>plateaus_and_exit_evidence</code>, <code>ratify_and_baseline</code>, <code>link_and_publish</code></td>
+</tr>
+<tr>
+<td>PR-ARCH-07</td>
+<td><code>crates/actions/tests/pr-arch-07.rs</code></td>
+<td><code>service_rows</code>, <code>one_family_per_service</code>, <code>spec_and_readiness</code>, <code>contract_and_approval</code></td>
+</tr>
+<tr>
+<td>PR-ARCH-08</td>
+<td><code>crates/actions/tests/pr-arch-08.rs</code></td>
+<td><code>assemble_and_render</code>, <code>publish_behind_gate</code>, <code>fresh_verify_and_proof</code>, <code>close_on_readback</code></td>
+</tr>
+<tr>
+<td>PR-ARCH-09</td>
+<td><code>crates/actions/tests/pr-arch-09.rs</code></td>
+<td><code>concern_prioritised</code>, <code>solutions_and_tradeoffs</code>, <code>decision_with_evidence</code>, <code>board_gate</code></td>
+</tr>
+<tr>
+<td>PR-ARCH-10</td>
+<td><code>crates/actions/tests/pr-arch-10.rs</code></td>
+<td><code>enabler_beside_user_features</code>, <code>measurable_nfr</code>, <code>trace_to_artefact</code>, <code>refusals</code></td>
+</tr>
+<tr>
+<td>PR-ARCH-11</td>
+<td><code>crates/actions/tests/pr-arch-11.rs</code></td>
+<td><code>contract_and_artefacts</code>, <code>one_level_distinct_reviewer</code>, <code>waiver_owner_and_dates</code>, <code>phase_g_gate_checks</code></td>
+</tr>
+<tr>
+<td>PR-ARCH-12</td>
+<td><code>crates/actions/tests/pr-arch-12.rs</code></td>
+<td><code>plan_response_and_date</code>, <code>record_waiver_fields_and_owner</code>, <code>check_reassessment_and_risk</code>, <code>owner_renew_or_close</code></td>
+</tr>
+<tr>
+<td>PR-ARCH-13</td>
+<td><code>crates/actions/tests/pr-arch-13.rs</code></td>
+<td><code>phase_profile_and_contract</code>, <code>mandatory_artefacts_approved</code>, <code>phase_g_and_h_conditions</code>, <code>advance_or_refuse</code></td>
+</tr>
+<tr>
+<td>PR-ARCH-14</td>
+<td><code>crates/actions/tests/pr-arch-14.rs</code></td>
+<td><code>open_draft_with_charter</code>, <code>draft_cannot_govern</code>, <code>convene_and_sit</code>, <code>delegated_decision_and_edit_refusal</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="static-harness">Static harness</h2>
+<p><code>scripts/ci/tests/arch_procedure_acceptance.sh</code> runs three static scenarios with no network, clock, database or compile:</p>
+<ul>
+<li><code>PRARCH.1</code> — every PR-ARCH-01..14 procedure has its Verify-named test file and a non-empty real <code>#[tokio::test]</code> function for every verified name, with at least one asserted invocation; missing-function and empty-body negative fixtures are refused.</li>
+<li><code>PRARCH.2</code> — every action name referenced by the new tests is present in <code>docs/design/data/actions.json</code> (closed action set), and statically checkable direct <code>json!</code> inputs name real fields from the served request structs; fake-action, fake-field, missing-function and empty-body negative fixtures are refused.</li>
+<li><code>PRARCH.3</code> — this note is honest (locally authored source, preflight pending, live-pending; no approval row or owner row; procedure document not edited), maps every procedure and function, and the procedure document still carries its 14 Verify lines; negative fixtures are refused.</li>
+</ul>
+<h2 id="procedure-body-mismatches--resolved-in-the-procedure-document-session-23">Procedure-body mismatches — resolved in the procedure document (session 23)</h2>
+<p>All four mismatches below were reported to the procedure owner and are now fixed in <code>docs/plans/procedures/architecture-and-pm-procedures.md</code> (session 23, commit <code>46deefc30d</code>); the original note is kept for the record.</p>
+<ul>
+<li><strong><code>coverage.*</code> now exists at HEAD.</strong> PR-ARCH-03 step 2 and PR-ARCH-05 steps 3–4, and the procedure document's §5 "to create" sentence, still mark the coverage census/read/diff as <code>to create</code>. The tests use the served <code>coverage.census</code>, <code>coverage.read</code> and <code>coverage.diff</code> actions (1327 actions at HEAD) instead. <strong>Resolved:</strong> PR-ARCH-03 step 2, PR-ARCH-05 steps 3–4 and the §5 sentence now name the served <code>coverage.*</code> actions.</li>
+<li><strong>PR-ARCH-13 step 7 <code>projects.update</code> cannot record phase/plateau.</strong> <code>projects.update</code> refuses programme-owned <code>meta.adm_phase</code> and <code>meta.plateau</code> with <code>422 meta_key_protected</code> (<code>meta.plateau</code> is retired in favour of <code>project.programme_stage</code>; <code>projects.programme_meta</code> owns <code>adm_phase</code>). <code>advance_or_refuse</code> asserts that honest <code>422 meta_key_protected</code> refusal instead of changing the procedure body; the peer should route step 7 through the appropriate programme-owned read/write path. <strong>Resolved:</strong> PR-ARCH-13 step 7 now reads the advance back via <code>projects.get</code>, states the 422 <code>meta_key_protected</code> refusal on <code>projects.update</code>, and names <code>projects.programme_meta</code> (and <code>programme_stage</code> in place of the retired plateau key).</li>
+<li><strong>PR-ARCH-08 scenario wording.</strong> <code>publish.status</code> reports the publish job state, job id and PR URL, not a "served version" string; <code>publish_behind_gate</code> asserts the queued pending job and its id honestly. <strong>Resolved:</strong> PR-ARCH-08 step 4, outputs, failure branch and scenario 2 now describe <code>publish.status</code> as job id/state/PR URL with the served bytes evidenced by the read-back.</li>
+<li><strong>Generated HTML is stale.</strong> <code>docs/design/docs/plans/procedures/architecture-and-pm-procedures.html</code> names <code>distinct_approver</code> for PR-ARCH-01/04 while the source markdown (<code>approval_records_the_approver</code>) is authoritative. The generated file was not touched. <strong>Resolved:</strong> the docs pack was rebuilt after the session-23 procedure edits (<code>python3 docs/design/scripts/build-docs.py</code>; <code>check-docs</code> 13 checks, 0 failures) so the generated HTML matches the markdown.</li>
+</ul>
+<p>No approval row, no owner row and no live record are written by this work package. All tests remain preflight pending and live-pending until the main thread integrates them and a compiling preflight/test run reports their verdict.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/pr-arch-acceptance/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

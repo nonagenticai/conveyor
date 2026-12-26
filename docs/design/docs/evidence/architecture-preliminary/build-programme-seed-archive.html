@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Retired seed script — archive record (scripts/build-programme-seed.py) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/build-programme-seed-archive.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="retired-seed-script--archive-record-scriptsbuild-programme-seedpy">Retired seed script — archive record (<code>scripts/build-programme-seed.py</code>)</h1>
+<p><strong>Status: archived/retired record — retired by design; the file is absent at HEAD.</strong> This record archives the retirement of <code>scripts/build-programme-seed.py</code> per owner decision R-16 (<code>docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md</code> §1/§1a, 2026-12-19: "retired; if retired, archive the script and stop running scripts on retired artifacts"). No live database act is claimed; no script is restored.</p>
+<h2 id="retirement-facts-measured-at-head">Retirement facts (measured at HEAD)</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>File at HEAD</td>
+<td><strong>absent</strong> — <code>test ! -e scripts/build-programme-seed.py</code> passes (retired by design)</td>
+</tr>
+<tr>
+<td>Deletion commit</td>
+<td><code>5a7d02ddd5edf9af7a0381eb50b184be0ce4b4a1</code> (2026-11-27), "#782: the unit record on the public site, and the seed freeze (#841)"; 641 lines deleted</td>
+</tr>
+<tr>
+<td>Decision</td>
+<td><code>docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md</code> §1 R-16 and §1a R-16 (retired; archive the script; stop running scripts on retired artifacts)</td>
+</tr>
+<tr>
+<td>Architecture principle</td>
+<td><code>docs/SPEC_V2.md</code> §3 AP-16 enforcement: "<code>scripts/build-programme-seed.py</code> retired by design (not restored)"; re-pointed to <code>crates/store/src/seed_programme.rs</code>, <code>scripts/build-coverage.py --check</code>, <code>scripts/audit-programme-conformance.py</code>, <code>scripts/check-output-standard.py</code></td>
+</tr>
+<tr>
+<td>Code note</td>
+<td><code>crates/store/src/seed_programme.rs:7</code>: "<code>build-programme-seed.py</code> is retired"; <code>crates/actions/src/portfolio/programmes.rs:618</code> notes the seed path retired</td>
+</tr>
+<tr>
+<td>Data script note</td>
+<td><code>docs/design/scripts/publish-data.sh:413</code> records the programme seed freeze (#782 P4) and that <code>build-programme-seed.py</code> is retired; the mention is a comment, not an invocation</td>
+</tr>
+</tbody>
+</table>
+<h2 id="re-pointed-evidence-live-targets">Re-pointed evidence (live targets)</h2>
+<ul>
+<li><code>crates/store/src/seed_programme.rs</code> — the programme seed now compiled into the image.</li>
+<li><code>scripts/build-coverage.py --check</code> — the deterministic coverage check; <code>docs/design/data/coverage.json</code> is a gitignored build product (not committed), verified by <code>--check</code> (owner decision R-16).</li>
+<li><code>scripts/audit-programme-conformance.py</code> and <code>scripts/check-output-standard.py</code> — the remaining evidence paths named by AP-16.</li>
+</ul>
+<h2 id="no-script-runs-on-retired-artifacts-check-at-head">No script runs on retired artifacts (check at HEAD)</h2>
+<ul>
+<li>Scan of <code>scripts/**</code> (excluding the WP-5 acceptance harness <code>scripts/ci/tests/db_not_seed_refactor.sh</code>, whose check asserts this) for <code>build-programme-seed</code>: <strong>0 references</strong> — no script invokes or imports the retired path.</li>
+<li><code>docs/design/scripts/publish-data.sh</code> mentions the retired name only inside a <code>#</code> comment; it never invokes it.</li>
+<li>The retired build product <code>docs/design/data/coverage.json</code> is not committed (<code>git ls-files</code> empty); <code>scripts/build-coverage.py --check</code> is the check that reads it.</li>
+</ul>
+<h2 id="what-this-does-not-claim">What this does not claim</h2>
+<ul>
+<li>No live database or tenant state was read or changed; the archive record is documentary.</li>
+<li>The script is not restored and no seed import is re-introduced (DB is truth, C-U1 / R-12 / R-14).</li>
+<li>The <code>business_capability</code> drop is not performed here; it is gated on DU4 (#3165) — see <code>db-truth-remainder-prepared.md</code>.</li>
+</ul>
+<h2 id="verify">Verify</h2>
+<p><code>bash scripts/ci/tests/db_not_seed_refactor.sh DBT.2</code></p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/build-programme-seed-archive.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

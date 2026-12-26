@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>[ARCH] Adopt the full capability catalogue C-01…C-22 (22 defined, 21 active, C-11 DEFERRED until M3) — R-04 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/prepared-issues/r04-capability-catalogue-adoption.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><!-- opened on GitHub 2026-12-21 as conveyor#3298 (owner-approved) -->
+
+<hr />
+<h2 id="document-evidencearchitecture-preliminaryprepared-issuesr04-capability-catalogue-adoption-version-1-status-opened-held-opened-on-github-2026-12-21-as-conveyor3298-owner-approved-opened_issue-3298-category-issue-body-related_issue-3117-issue_title-arch-adopt-the-full-capability-catalogue-c-01c-22-22-defined-21-active-c-11-deferred-until-m3--r-04-rationale-prepared-github-issue-body-for-the-r-04-full-capability-catalogue-adoption-conveyor3117-dbt4-opened-on-github-2026-12-21-as-conveyor3298-with-owner-approval">document: evidence/architecture-preliminary/prepared-issues/r04-capability-catalogue-adoption version: 1 status: opened held: opened on GitHub 2026-12-21 as conveyor#3298 (owner-approved) opened_issue: 3298 category: issue-body related_issue: 3117 issue_title: "[ARCH] Adopt the full capability catalogue C-01…C-22 (22 defined, 21 active, C-11 DEFERRED until M3) — R-04" rationale: prepared GitHub issue body for the R-04 full capability catalogue adoption (conveyor#3117 DBT.4); opened on GitHub 2026-12-21 as conveyor#3298 with owner approval.</h2>
+<h1 id="arch-adopt-the-full-capability-catalogue-c-01c-22-22-defined-21-active-c-11-deferred-until-m3--r-04">[ARCH] Adopt the full capability catalogue C-01…C-22 (22 defined, 21 active, C-11 DEFERRED until M3) — R-04</h1>
+<blockquote>
+<p><strong>Status: opened on GitHub as this issue on 2026-12-21 (owner-approved architecture buildout session).</strong> Owner decision R-04 (2026-12-19) requires the full capability catalogue to be adopted through a dedicated GitHub issue; this is the prepared body. Duplicate check (read-only <code>gh issue list --state open --search 'capability catalogue adopt R-04'</code>, 2026-12-21): no existing open issue covers this adoption (#3117 is the parent unit, #3150 C-U0 is the capability reconciliation, #3151 C-U9 is the model core).</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>Adopt the full conveyor business capability catalogue <strong>C-01…C-22</strong> — <strong>22 defined</strong>, <strong>21 active</strong> (<strong>C-01…C-10</strong>, <strong>C-12…C-22</strong>; <strong>C-11 DEFERRED until M3 opens per R-11</strong>) — the 7 L1 default capability domains and the "one definition, two usages" rule, with adoption date <strong>2026-12-19</strong>.</p>
+<h2 id="source">Source</h2>
+<ul>
+<li><code>docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md</code> §1 R-04 and R-11; §1a (owner outcomes 2026-12-19: R-04 qualification — adoption proceeds with a dedicated GitHub issue, C-11 still excluded until M3; R-11 — exclude C-11 until M3 opens).</li>
+<li><code>docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md</code> §3a (C-01…C-22 definitions), §3b (trace links), §3d (three capability notions; one definition, two usages; 7 L1 default domains).</li>
+<li><code>docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md</code> (b) C-01…C-22 → domain, VS/stage, GO/OUT, AP, consumer.</li>
+<li><code>docs/conveyor-strategy-architecture-2026-12-19/03-sources/06-framework-application.md</code> Table B #9 (capability heat-map follow-up; catalogue vocabulary unchanged).</li>
+</ul>
+<h2 id="the-catalogue-22-defined-21-active-c-11-deferred-until-m3-per-r-11">The catalogue (22 defined; 21 active; C-11 DEFERRED until M3 per R-11)</h2>
+<table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Capability</th>
+<th>L1 domain</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C-01</td>
+<td>Portfolio and programme management</td>
+<td>programme_benefits</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-02</td>
+<td>Enterprise architecture design (ADM)</td>
+<td>strategy_architecture</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-03</td>
+<td>Project delivery</td>
+<td>delivery_operations</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-04</td>
+<td>Work-package completion</td>
+<td>delivery_operations</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-05</td>
+<td>Decision forums</td>
+<td>organisation_governance</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-06</td>
+<td>Accountability assignment (RACI)</td>
+<td>organisation_governance</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-07</td>
+<td>Measurement and improvement</td>
+<td>measurement_data</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-08</td>
+<td>Tool governance</td>
+<td>platform_tools</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-09</td>
+<td>Software delivery</td>
+<td>delivery_operations</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-10</td>
+<td>Marketing</td>
+<td>market_content</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-11</td>
+<td>Sales</td>
+<td>market_content</td>
+<td>DEFERRED until M3 (R-11)</td>
+</tr>
+<tr>
+<td>C-12</td>
+<td>Content production</td>
+<td>market_content</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-13</td>
+<td>Content analysis</td>
+<td>market_content</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-14</td>
+<td>Website review and redesign</td>
+<td>market_content</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-15</td>
+<td>Web presence</td>
+<td>market_content</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-16</td>
+<td>Knowledge and memory</td>
+<td>measurement_data</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-17</td>
+<td>Agent integration</td>
+<td>platform_tools</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-18</td>
+<td>Strategy and motivation modelling</td>
+<td>strategy_architecture</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-19</td>
+<td>Architecture governance and compliance</td>
+<td>strategy_architecture</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-20</td>
+<td>Capability-based planning</td>
+<td>strategy_architecture</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-21</td>
+<td>Benefits realisation management</td>
+<td>programme_benefits</td>
+<td>active</td>
+</tr>
+<tr>
+<td>C-22</td>
+<td>Data architecture and ownership</td>
+<td>measurement_data</td>
+<td>active</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Counts: <strong>22 defined</strong>, <strong>21 active</strong> (<code>C-01…C-10</code>, <code>C-12…C-22</code>), <strong>C-11 DEFERRED until M3 opens per R-11</strong> (not seeded active; excluded from the 21 active rows and planning reads).</li>
+<li>7 L1 default domains (tenant-editable defaults): <code>strategy_architecture</code>, <code>programme_benefits</code>, <code>organisation_governance</code>, <code>delivery_operations</code>, <code>market_content</code>, <code>measurement_data</code>, <code>platform_tools</code>.</li>
+<li>One definition (<code>capability</code>), two usages: business catalogue (domain/portfolio/owner) and run capability (<code>capability_agent</code>, readiness).</li>
+</ul>
+<h2 id="acceptance">Acceptance</h2>
+<ul>
+<li>The full catalogue C-01…C-22 is recorded with the 21 active ids (<code>C-01…C-10</code>, <code>C-12…C-22</code>) and <code>C-11</code> explicitly DEFERRED until M3 per R-11.</li>
+<li>The 7 L1 default domains and the one-definition/two-usages rule are adopted with adoption date 2026-12-19 (R-04).</li>
+<li>No <code>C-11</code> active row or planning read exists until M3 opens.</li>
+<li>The catalogue definition agrees with <code>02-capability-catalogue-decision.md</code> §3a/§3d and <code>TRACEABILITY.md</code> (b).</li>
+</ul>
+<h2 id="status-and-approval">Status and approval</h2>
+<ul>
+<li><strong>opened on GitHub 2026-12-21 as conveyor#3298</strong> — this body is the prepared body, opened with owner approval.</li>
+<li>The owner approves and opens the issue; the adoption record is not fabricated here.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/prepared-issues/r04-capability-catalogue-adoption.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

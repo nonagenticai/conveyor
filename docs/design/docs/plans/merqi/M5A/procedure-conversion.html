@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5A — orchestrator production procedures are database-resident (M5A.4) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5A/procedure-conversion.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5a--orchestrator-production-procedures-are-database-resident-m5a4">M5A — orchestrator production procedures are database-resident (M5A.4)</h1>
+<p>Status: conversion design and acceptance verify record authored from existing repository evidence. No live database migration or run is claimed; every live clause is marked live-pending.</p>
+<h2 id="scenario-m5a4">Scenario (M5A.4)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M5A-content-creation.md</code>:</p>
+<blockquote>
+<p><strong>M5A.4 — the orchestrator's production procedures are database-resident.</strong> Given the orchestrator procedure inventory, when the conversion is complete, then each stage, step, project type, template and blueprint binding is a procedure or knowledge row, and no production definition remains hardcoded in an application.</p>
+</blockquote>
+<h2 id="design-grounded-in-the-repository">Design grounded in the repository</h2>
+<ul>
+<li><strong>The inventory is the migration source.</strong> <code>docs/plans/merqi/M1/procedure-inventory.md</code> records 17 project-type rows — the 16 w2v orchestrator project types plus the conveyor-only <code>audit_video</code> blueprint — along with 140 stage/step definitions, 5 authoring presets and 21 prompt templates from the w2v orchestrator, each with its conveyor conversion target. <code>D2</code> (<code>docs/plans/merqi/M0/decisions/D2-w2v-scope.md</code>) fixes that every production definition converts to a database-resident procedure, knowledge or catalogue row and that no orchestrator service, scheduler or Studio SPA is a target. <code>docs/plans/merqi/M2/procedure-conversion-design.md</code> is the design of the conversion.</li>
+<li><strong>Production definitions are committed as data rows, not code branches.</strong> <code>seed/content-produce-procedures.json</code> holds the procedure and stage rows (each with its blueprint, stage, kind, action and parameters), <code>seed/content-knowledge.json</code> holds the authoring presets and prompt templates, <code>seed/content-stages.json</code> holds the folded stage rows, <code>seed/content-predecessors.json</code> holds the predecessor links, and <code>seed/catalogue.json</code> holds the content project types. The producing action family resolves these rows at run time (<code>crates/actions/src/produce/run.rs</code>, <code>crates/actions/src/produce/blueprint.rs</code>, <code>crates/produce/src/manifest.rs</code>).</li>
+<li><strong>Executable bindings exist in the repository.</strong> <code>crates/actions/tests/produce_procedures.rs</code> exercises the database-resident procedures through the one run engine (<code>processes.*</code>, <code>process_runs.start</code>, <code>process.step</code>) — including P6.1.1 (authoring procedure brief → script → storyboard), P6.2.2 (QC fail fails the run), P6.4.1 (growth-bundle stage stores its document), P6.4.2 (narrative row calls <code>produce.speech</code>) and P6.5.2 (every production family reaches an authoring procedure). <code>crates/produce/tests/procedure_rows.rs</code> (FAB.P1.1) pins every content blueprint key as an active project type with matching phases, and <code>crates/actions/tests/produce_run.rs</code> pins <code>produce.run</code> compiling a committed blueprint into a published workflow and run. <code>crates/actions/tests/produce_procedures.rs</code> explicitly states that nothing here is a second scheduler.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M5A-content-creation.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D2-w2v-scope.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D10-m5t-content-tool-estate.md</code></li>
+<li><code>docs/plans/merqi/M1/procedure-inventory.md</code></li>
+<li><code>docs/plans/merqi/M2/procedure-conversion-design.md</code></li>
+<li><code>docs/plans/merqi/M2/architecture-design.md</code></li>
+<li><code>seed/content-produce-procedures.json</code></li>
+<li><code>seed/content-stages.json</code></li>
+<li><code>seed/content-knowledge.json</code></li>
+<li><code>seed/content-predecessors.json</code></li>
+<li><code>seed/catalogue.json</code></li>
+<li><code>crates/actions/src/produce/run.rs</code></li>
+<li><code>crates/actions/src/produce/blueprint.rs</code></li>
+<li><code>crates/produce/src/manifest.rs</code></li>
+<li><code>crates/actions/tests/produce_procedures.rs</code></li>
+<li><code>crates/actions/tests/produce_run.rs</code></li>
+<li><code>crates/produce/tests/procedure_rows.rs</code></li>
+<li><code>crates/produce/tests/manifest.rs</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The inventory, seed row sets, run-engine actions and tests exist in the repository. Their compile and runtime verdict belongs to preflight/CI and is not claimed here; the live database rows of a deployed tenant and a live converted-procedure run are not inspected.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The converted production stage, step, project type, template and blueprint-binding rows are loaded in a deployed tenant database</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A live converted production procedure runs from its database rows with no hardcoded application definition</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A live read-back shows each production definition resolves to a procedure or knowledge row in the deployed record</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5A/procedure-conversion.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

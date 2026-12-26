@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-23 — Kata · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-23-kata.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-23--kata">AS-23 — Kata</h1>
+<p>Layer: application · Capability: <strong>C-07</strong> Measurement and improvement · Business service: <strong>BS-07</strong> Measurement and improvement · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.2, <a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.2.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kata.open</code></td>
+<td>open a measured kata with a named instrument, threshold and pinned target tenant</td>
+</tr>
+<tr>
+<td><code>kata.get</code></td>
+<td>read a kata, its Gets and its measurement</td>
+</tr>
+<tr>
+<td><code>kata.list</code></td>
+<td>list the tenant's katas</td>
+</tr>
+<tr>
+<td><code>kata.observe</code></td>
+<td>record the observe Get</td>
+</tr>
+<tr>
+<td><code>kata.analyse</code></td>
+<td>record the analyse Get</td>
+</tr>
+<tr>
+<td><code>kata.hypothesise</code></td>
+<td>pre-register the prediction and locked instrument version</td>
+</tr>
+<tr>
+<td><code>kata.propose</code></td>
+<td>propose the candidate version to measure</td>
+</tr>
+<tr>
+<td><code>kata.measure</code></td>
+<td>measure the candidate against the baseline on the held-out split</td>
+</tr>
+<tr>
+<td><code>kata.adopt</code></td>
+<td>adopt the measured change through a human approval decision</td>
+</tr>
+<tr>
+<td><code>kata.propagate</code></td>
+<td>record a pending propagation of the change to a target</td>
+</tr>
+<tr>
+<td><code>kata.standardise</code></td>
+<td>standardise an adopted change</td>
+</tr>
+<tr>
+<td><code>kata.stretch</code></td>
+<td>record a stretch target on the kata</td>
+</tr>
+<tr>
+<td><code>kata.sustain</code></td>
+<td>record the sustain Get</td>
+</tr>
+<tr>
+<td><code>kata.close</code></td>
+<td>close the kata with a kept or reverted outcome</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>kata.*</code> family is 14 actions in <code>docs/design/data/actions.json</code> (1413 actions, version 1).</p>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>kata owner</strong>, I want <strong>a systemic improvement opened only with a named instrument and success threshold, pre-registered in the six Gets, measured on the held-out split and adopted only by a human decision</strong>, so that <strong>a configuration change is an evidence-backed improvement rather than a patch or a self-approval</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Kata
+  # source: capability-model.md §5.2 (AS-23); action family kata.*
+
+  @verify=svc-23.1
+  Scenario: an unmeasurable kata is not opened and a second open signature is refused
+    Given a kata tenant and an instrument but no success threshold
+    When kata.open is invoked without an instrument or without a threshold
+    Then the call is refused with 422 kata_not_measurable and writes no kata
+    And a second kata for a signature that already owns an open kata is refused with 409 kata_signature_open
+
+  @verify=svc-23.2
+  Scenario: the prediction is recorded before the measurement
+    Given an open kata with a named instrument
+    When kata.measure is invoked before kata.observe, kata.analyse and kata.hypothesise
+    Then the measurement is refused with 409 prediction_missing and writes no row
+    And the hypothesise Get records the prediction and instrument version and a second hypothesis is refused with 409 get_out_of_order
+
+  @verify=svc-23.3
+  Scenario: a procedure change is measured on the held-out split
+    Given a proposed candidate and a pre-registered instrument version
+    When kata.measure is invoked with the candidate and baseline runs
+    Then the measurement names the test split and pre-registered instrument version
+    And the returned scores, cases and delta are the held-out numbers stored on the kata
+
+  @verify=svc-23.4
+  Scenario: the kata cannot approve its own adoption
+    Given a measured adoptable kata and a kata reviewer
+    When kata.adopt is invoked without an approval gate or with a decision made by the kata itself
+    Then the call is refused with 403 approval_required or 403 kata_self_approval
+    And the kata stays unadopted until a different human&#39;s approval decision adopts it</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-23.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration kata_open::a_kata_without_an_instrument_is_not_opened</code></td>
+</tr>
+<tr>
+<td><code>svc-23.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration kata_gets::the_prediction_is_recorded_before_the_measurement</code></td>
+</tr>
+<tr>
+<td><code>svc-23.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration kata_measure::a_procedure_change_is_measured_on_the_held_out_split</code></td>
+</tr>
+<tr>
+<td><code>svc-23.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration kata_adopt::the_kata_cannot_approve_its_own_adoption</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>kata, Gets, measurement, adoption, propagation and revert rows are owned here; a job binding, procedure version, eval instrument and approval gate are pinned by id</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (measured, pre-registered, human-adopted change) is fixed; Get narrative fields and propagation targets settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-07 and is the measured improvement path BS-07 names; a systemic coach finding and a lessons candidate both hand over to it</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>kata.*</code> family (14 actions) is in <code>actions.json</code>; the <code>kata_*.rs</code> action tests and <code>kata_role</code> API test already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands in the <code>kata_*</code> action test modules</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-23.1</code></td>
+<td>422 <code>kata_not_measurable</code> naming the missing instrument or threshold with zero katas; second open 409 <code>kata_signature_open</code> naming the existing kata</td>
+<td><code>cargo test -p conveyor-actions --test integration kata_open::a_kata_without_an_instrument_is_not_opened</code></td>
+</tr>
+<tr>
+<td><code>svc-23.2</code></td>
+<td>409 <code>prediction_missing</code>, zero measurements, Gets in observe/analyse/hypothesis order, second hypothesise 409 <code>get_out_of_order</code></td>
+<td><code>cargo test -p conveyor-actions --test integration kata_gets::the_prediction_is_recorded_before_the_measurement</code></td>
+</tr>
+<tr>
+<td><code>svc-23.3</code></td>
+<td>split <code>test</code>, pre-registered <code>instrument_version_id</code>, candidate 1.0, baseline 0.5, delta 0.5, stored measurement matches</td>
+<td><code>cargo test -p conveyor-actions --test integration kata_measure::a_procedure_change_is_measured_on_the_held_out_split</code></td>
+</tr>
+<tr>
+<td><code>svc-23.4</code></td>
+<td>403 <code>approval_required</code> without a gate; 403 <code>kata_self_approval</code> for the kata's own or a non-human decision; a different human's decision adopts</td>
+<td><code>cargo test -p conveyor-actions --test integration kata_adopt::the_kata_cannot_approve_its_own_adoption</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-3</strong> (tenant scope, kata row under the kata tenant), <strong>INV-SVC-5</strong> (no second measurement store), <strong>INV-SVC-6</strong> (no adoption without measurement evidence) and <strong>INV-SVC-7</strong> (the executor never approves its own adoption).</p>
+<h2 id="source-references">Source references</h2>
+<ul>
+<li><a href="../capability-model.html"><code>capability-model.md</code></a> §5.2 and §6 (INV-SVC-1–8).</li>
+<li><a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.2 and §5 (rules A1, A2, D2, D5, D6).</li>
+<li><code>docs/design/data/actions.json</code>: <code>kata.*</code> (14 actions).</li>
+<li><code>crates/actions/tests/kata_open.rs</code>, <code>kata_gets.rs</code>, <code>kata_measure.rs</code>, <code>kata_adopt.rs</code>: measurable-open, pre-registration, held-out measurement and adoption tests.</li>
+<li><code>crates/actions/tests/kata_revert.rs</code>, <code>kata_tenant.rs</code>, <code>kata_union.rs</code>, <code>kata_topic.rs</code>: revert on measured regression, kata tenant, propagation/close and event-topic tests; <code>kata_revert</code> proves a regression restores the baseline version.</li>
+<li><code>crates/api/tests/kata_role.rs</code>: <code>kata_executor</code> is a machine-only tenant-admin role.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-23-kata.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

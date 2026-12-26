@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Shard-disk re-audit — 2026-12-25 (conveyor#1907) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/shard-disk-reaudit/2026-12-25/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="shard-disk-re-audit--2026-12-25-conveyor1907">Shard-disk re-audit — 2026-12-25 (conveyor#1907)</h1>
+<p>#1907 was reopened 2026-12-22 by the #3410 verify-key disposition: key <code>shard-disk.1</code> had no literal <code>@verify</code> test carrying the tag. On current main the disk account is implemented and the key is bound and executed.</p>
+<h2 id="measured-at-main-b9b96f9849-2026-12-25">Measured at main b9b96f9849 (2026-12-25)</h2>
+<ul>
+<li><code>.github/workflows/ci-public.yml</code> <code>checks-shard</code> declares <code>DISK_ACCOUNT:</code> with <code>df -h / /tmp</code>, <code>docker system df</code>, <code>ci-pg</code> PGDATA and <code>pg_wal</code> sizes, database count/total size, the ten largest workspace directories, the best-effort <code>exit 0</code>, and the <code>::warning title=Low runner disk</code> under 8 GB; the job runs <code>disk account (before the suite)</code> after Postgres/Redis and <code>disk account (on failure)</code> with <code>if: failure()</code> after the suite.</li>
+<li><code>crates/actions/tests/keybind_gap_ci.rs</code> carries the literal <code>/// @verify=shard-disk.1</code> tag on <code>shard_disk_account_probes_before_suite_and_again_on_failure</code>; <code>scripts/ci/tests/keybind_gap_ci.sh</code> binds <code>KBR.CI.1907</code>.</li>
+<li>Executed receipt: merge_group run 51706624323 at merge head b9b96f9849 concluded success; checks-shard job 159845304671 (shard 5) printed at 2026-12-25T02:22:11Z:</li>
+</ul>
+<pre><code>PASS [   0.099s] ( 268/1172) conveyor-actions::integration keybind_gap_ci::shard_disk_account_probes_before_suite_and_again_on_failure</code></pre>
+<h2 id="local-harness-run-at-the-pr-head">Local harness run at the PR head</h2>
+<pre><code>$ bash scripts/ci/tests/shard_disk_reaudit_1907.sh
+ok: R1907.P1 the checks-shard job carries the disk account probes, the pre-suite step and the failure-time step
+ok: R1907.P2 shard-disk.1 is a literal @verify tag bound to the executed keybind_gap_ci test and its recorded CI receipt
+exit 0</code></pre>
+<h2 id="disposition">Disposition</h2>
+<p>Re-audited as new work per the owner decision 2026-12-25. The disk account and the bound, executed test satisfy <code>shard-disk.1</code>; the unit closes through this PR (<code>Closes #1907</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/shard-disk-reaudit/2026-12-25/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

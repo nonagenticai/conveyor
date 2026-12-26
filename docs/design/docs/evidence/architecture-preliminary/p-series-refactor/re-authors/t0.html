@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Prepared re-author payload — T0 (review 01a28012-6ec9-7b35-afcf-2e0b177a0ae8, issue #3312) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t0.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="prepared-re-author-payload--t0-review-01a28012-6ec9-7b35-afcf-2e0b177a0ae8-issue-3312">Prepared re-author payload — T0 (review <code>01a28012-6ec9-7b35-afcf-2e0b177a0ae8</code>, issue #3312)</h1>
+<p><strong>Status: prepared-live-pending.</strong> This offline payload rewrites the retired SPEC §3 principle citations in the reviewed record of live compliance review <code>01a28012-6ec9-7b35-afcf-2e0b177a0ae8</code> through <code>crosswalk.spec_v2_s3</code> (<code>docs/architecture/principles/catalogue.v5.json</code>; <code>docs/SPEC_V2.md</code> §15.1 D100, PF-1 v5 <code>AP-01…AP-33</code>). It is a <strong>prepared</strong> draft only: the live re-author is a governed live act through the <code>documents.*</code> / <code>architecture.*</code> action path and stays <strong>live-pending</strong>; no live database row was read or written and live DB verification is pending.</p>
+<p><strong>Immutable-record rule:</strong> the approved compliance review row and its reviewed record are immutable approved history and are never edited in place. The refactor records a <strong>new document/version</strong> through the governed action path. <strong>No review level change</strong> — the recorded level <code>compliant</code> is unchanged. <strong>No waiver is granted</strong> (owner decision R-03, <code>docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md</code> §1/§1a: no waiver; refactor from written reports that become GitHub issues).</p>
+<h2 id="mapping">Mapping</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project</td>
+<td><code>T0</code></td>
+</tr>
+<tr>
+<td>Review id</td>
+<td><code>01a28012-6ec9-7b35-afcf-2e0b177a0ae8</code></td>
+</tr>
+<tr>
+<td>Contract id</td>
+<td><code>01a28012-3ef3-7d95-a663-588323e082ce</code></td>
+</tr>
+<tr>
+<td>Recorded level</td>
+<td><code>compliant</code></td>
+</tr>
+<tr>
+<td>Related issue</td>
+<td>conveyor#3312 (<code>docs/evidence/architecture-preliminary/prepared-issues/refactor-t0.md</code>)</td>
+</tr>
+<tr>
+<td>Parent</td>
+<td>conveyor#3120 (R-03)</td>
+</tr>
+<tr>
+<td>Reviewed record type</td>
+<td>statement-of-architecture-work document and rework content pack (charter, SoAW, Phase A–D artefacts, project-brief/evidence outputs)</td>
+</tr>
+<tr>
+<td>Stale namespace</td>
+<td><code>spec_v2_s3</code></td>
+</tr>
+<tr>
+<td>Crosswalk</td>
+<td><code>docs/architecture/principles/catalogue.v5.json</code> <code>crosswalk.spec_v2_s3</code>; <code>docs/SPEC_V2.md</code> §15.1 D100</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>prepared-live-pending</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Retired id</th>
+<th>Replacement (AP-##)</th>
+<th>Entry short name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P1</code></td>
+<td><code>AP-11</code></td>
+<td>One record per fact; one model, store, registry</td>
+</tr>
+<tr>
+<td><code>P2</code></td>
+<td><code>AP-01</code></td>
+<td>Decision ladder</td>
+</tr>
+<tr>
+<td><code>P3</code></td>
+<td><code>AP-02</code></td>
+<td>Card, action and evidence</td>
+</tr>
+<tr>
+<td><code>P4</code></td>
+<td><code>AP-03</code></td>
+<td>Independent approval (dual control)</td>
+</tr>
+<tr>
+<td><code>P5</code></td>
+<td><code>AP-04</code></td>
+<td>Measurement before adoption</td>
+</tr>
+<tr>
+<td><code>P6</code></td>
+<td><code>AP-05</code></td>
+<td>Meta-jobs are ordinary jobs</td>
+</tr>
+<tr>
+<td><code>P7</code></td>
+<td><code>AP-06</code></td>
+<td>Builds itself under its own gates</td>
+</tr>
+<tr>
+<td><code>P8</code></td>
+<td><code>AP-07</code></td>
+<td>Fail closed on missing configuration</td>
+</tr>
+<tr>
+<td><code>P9</code></td>
+<td><code>AP-08</code></td>
+<td>Model calls ledgered and budgeted</td>
+</tr>
+<tr>
+<td><code>P10</code></td>
+<td><code>AP-09</code></td>
+<td>No speculative aggregates</td>
+</tr>
+<tr>
+<td><code>P11</code></td>
+<td><code>AP-10</code></td>
+<td>Tenant configuration over code</td>
+</tr>
+</tbody>
+</table>
+<h2 id="source-evidence">Source evidence</h2>
+<ul>
+<li><code>docs/evidence/rework/T0/reissue-live-contracts-before.json</code> — citation <code>SPEC_V2 §3 P1–P11</code></li>
+<li><code>docs/evidence/rework/tranche-0/rework-content-T0.json</code> — citation <code>SPEC_V2 §3 P1–P11</code></li>
+<li><code>docs/evidence/record-w4/replay.jsonl</code> — citation <code>SPEC_V2 §3 P1–P11</code> (<code>artefact:T0:statement-of-architecture-work:172078b397fa3acd</code>)</li>
+</ul>
+<h2 id="rewritten-record-draft">Rewritten record draft</h2>
+<p>Each block below is verbatim from the committed source except that each retired SPEC §3 principle citation is rewritten through <code>crosswalk.spec_v2_s3</code>, preserving sentence structure. All other record content is unchanged; the new version re-uses the source text verbatim elsewhere.</p>
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/T0/reissue-live-contracts-before.json</code> <code>items[1].body.scope</code> (live Statement of Architecture Work <code>01a23d06-7e49-7ee0-9b10-e2283af0f106</code>, v2) and <code>items[4].body.scope</code> (superseded <code>01a1ff45-b2ce-7276-8a88-cf3d744e7976</code>, v3) — identical text, rewritten once</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>the model and its invariants (PF-1 v5 AP-01–AP-11, §4.1–§4.6, §10.1, §10.3): the organisation spine — industry, ordered departments, job_catalogue, the immutable job_release and the tenant-scoped job_binding; the decision-ladder types; and the internal Executor contract. The action contracts are those the registry serves and served-spec.lock.json pins. Execution behaviour is T2; the plan spine is T1; the tool platform is T13.</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-0/rework-content-T0.json</code> field <code>charter</code> (verbatim except each retired citation rewritten through crosswalk.spec_v2_s3)</strong></p>
+<!-- rewritten-draft:start -->
+
+<h1 id="charter--t0-model-and-contracts-retrospective-2026-11-26">Charter — T0 Model and contracts (retrospective, 2026-11-26)</h1>
+<ul>
+<li><strong>Project:</strong> T0 'Model and contracts', track v2, ADM phase G, plateau capability, tranche 0, project <code>01a1d039-0d32-7734-98da-fb7f1e2386c7</code>, plan <code>docs/SPEC_V2.md#12</code> (draft). The row records <code>status: closed</code>, <code>meta.measured_status: built</code>, <code>meta.viability: rework</code>, <code>meta.expected_outputs: [project-brief, evidence]</code>, <code>meta.closure_outputs: [closure-review]</code>, <code>meta.tranche: 0</code>, <code>meta.track: v2</code>, <code>meta.adm_phase: G</code> and <code>meta.close_reason: the retrospective rework of tranche 0 (#526)</code>. It was reopened at 2026-11-21T20:59:32Z for 'the merged audit finds open P0 v1-w1a-2 after the retrospective closure; rework (#526)' under decision <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>.</li>
+<li><strong>Mandate:</strong> install the organisation spine and its contracts — industry → ordered departments → <code>job_catalogue</code>, the immutable <code>job_release</code>, the tenant-scoped <code>job_binding</code>; the decision-ladder types; and the internal <code>Executor</code> contract with two live kinds behind one trait and an extensible <code>executor_kind</code>. The gate is a job created in the conveyor, a release published, a binding pinning its hash, a run on a retired binding refused <code>409 job_binding_stale</code>, no concept in two stores, and a test-only third executor kind registered without editing the run path (SPEC_V2 §12).</li>
+<li><strong>Scope:</strong> the model and its invariants (PF-1 v5 AP-01–AP-11, §4.1–§4.6, §10.1, §10.3, §10.4) and the action contracts the registry serves, pinned by <code>served-spec.lock.json</code> (version 1, 650 operations). The seven Phase A–D artefacts, the live Statement of Architecture Work <code>01a1ff45-b2ce-7276-8a88-cf3d744e7976</code>, the board-approved delivery contract <code>01a1ff47-1159-707b-a737-582f894cc956</code>, the approved scope baseline <code>01a1ff47-5043-73f7-b18d-2fc03832c96a</code> and the compliant review <code>01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c</code> are the record this pack re-issues. Execution behaviour is T2, the plan spine T1 and the tool platform T13.</li>
+<li><strong>Provenance and residual:</strong> T0 first closed on 2026-11-14; its original charter, Statement of Architecture Work, delivery contract, Phase-G review and closure review were never authored. The contemporaneous record is the evidence document <code>01a1e688-678d-76fd-8ae7-6ca2712b64c2</code> and the git history. The lifecycle was reconstituted on 2026-11-21 under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>, and this pack records the rework rather than claiming contemporaneous intent.</li>
+<li><strong>Date:</strong> this charter is retrospective and authored on 2026-11-26; it records the lifecycle and does not authorise new work.</li>
+</ul>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-0/rework-content-T0.json</code> field <code>soaw.body.scope</code> (verbatim except each retired citation rewritten through crosswalk.spec_v2_s3)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>The model and its invariants (PF-1 v5 AP-01–AP-11, §4.1–§4.6, §10.1, §10.3, §10.4): the organisation spine — industry, ordered departments, job_catalogue, the immutable job_release and the tenant-scoped job_binding; the decision-ladder types; and the internal Executor contract. The action contracts are those the registry serves and served-spec.lock.json pins (version 1, 650 operations). Out of scope: execution behaviour (T2), the plan spine (T1), the tool platform (T13), and any external executor, which stays an explicit non-goal until the four §4.5 conditions hold.</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-0/rework-content-T0.json</code> field <code>artifacts[1].entries[2].axis_a</code> (verbatim except each retired citation rewritten through crosswalk.spec_v2_s3)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>D3 two stores for one fact make the record unauditable (AP-11)</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-0/rework-content-T0.json</code> field <code>artifacts[2].entries[3].value.acceptance</code> (verbatim except each retired citation rewritten through crosswalk.spec_v2_s3)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>SPEC_V2 §10.1 ownership matrix and AP-11</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-0/rework-content-T0.json</code> field <code>artifacts[2].entries[6].value.acceptance</code> (verbatim except each retired citation rewritten through crosswalk.spec_v2_s3)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>409 job_not_live, 409 release_not_ready and 409 job_binding_stale; AP-07</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-0/rework-content-T0.json</code> field <code>artifacts[2].entries[7].value.acceptance</code> (verbatim except each retired citation rewritten through crosswalk.spec_v2_s3)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>PF-1 v5 AP-10 and the *_policy tables in §10.3</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-0/rework-content-T0.json</code> field <code>artifacts[4].entries[5].value.carrier</code> (verbatim except each retired citation rewritten through crosswalk.spec_v2_s3)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>SPEC_V2 §10.1 ownership matrix; AP-11</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-0/rework-content-T0.json</code> field <code>artifacts[4].entries[6].value.carrier</code> (verbatim except each retired citation rewritten through crosswalk.spec_v2_s3)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>PF-1 v5 AP-10 and the policy tables of §10.3</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-0/rework-content-T0.json</code> field <code>artifacts[6].entries[5].value.enforcement</code> (verbatim except each retired citation rewritten through crosswalk.spec_v2_s3)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>AP-07 and §4.4; crates/actions/src/organisation.rs</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-0/rework-content-T0.json</code> field <code>artifacts[6].entries[6].value.enforcement</code> (verbatim except each retired citation rewritten through crosswalk.spec_v2_s3)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>AP-10; a hard-coded policy value is a review finding</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-0/rework-content-T0.json</code> field <code>project_brief_output</code> (verbatim except each retired citation rewritten through crosswalk.spec_v2_s3)</strong></p>
+<!-- rewritten-draft:start -->
+
+<h1 id="project-brief--t0-model-and-contracts-retrospective-2026-11-26">Project brief — T0 Model and contracts (retrospective, 2026-11-26)</h1>
+<h2 id="outcome">Outcome</h2>
+<p>T0 installs the conveyor's organisation spine and its contracts: industry → ordered departments → job_catalogue, the immutable job_release, and the tenant-scoped job_binding; the decision-ladder types; and the internal Executor contract with two live kinds behind one trait and an extensible executor_kind. The slice's gate is that a job is created in the conveyor, a release is published, a binding pins its hash, a run on a retired binding refuses 409 job_binding_stale before any model call, no concept has two stores, and a test-only third executor kind registers without editing the run path. The row records status closed, measured status built and viability rework, and is re-closed through the one gate on the record this pack re-issues.</p>
+<h2 id="boundary">Boundary</h2>
+<p>Out of scope: execution behaviour, which arrives with T2; the plan spine, which is T1; and the tool platform, which is T13. No external executor is in scope: SPEC_V2 §4.5 makes one an explicit non-goal until a generic work-packet ingress returns verifiable per-step evidence, governance sits at the boundary, owners and roadmaps are separate, and it beats the internal agent on the conveyor's own benchmark. Customer care is the agent platform's product, not conveyor work (D48). The agent platform is a front end over MCP, never a runtime for conveyor jobs.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<p>The content source is docs/SPEC_V2.md §3 crosswalked to PF-1 v5 AP-01–AP-11, §4.1–§4.6, §10.1, §10.3 and §10.4. The action contracts are served-spec.lock.json, version 1 with 650 operations, written and checked through crates/actions/src/lock.rs. The code carriers are crates/domain/src/executor.rs (the Executor trait, the open ExecutorKind slug and the registry), crates/actions/src/organisation.rs (the organisation actions and the 409 job_binding_stale refusal) and crates/actions/tests/executor_runtime.rs (including a_third_kind_registers_without_editing_the_run_loop). The seven approved A–D rows and their documents dated 2026-11-22 are re-versioned, not replaced.</p>
+<h2 id="inception-units">Inception units</h2>
+<p>This retrospective is the inception record. It carries the charter, the Statement of Architecture Work (live record 01a1ff45-b2ce-7276-8a88-cf3d744e7976), the seven A–D artefacts (Stakeholder Map 01a20235-b523-700a-93e5-cfe7331dd2fe, Driver/Goal/Objective Catalog 01a2020c-f6bc-7f62-917e-9d43f1873309, Requirements Catalog 01a20211-c0b6-7ec0-8104-90a52f26d58d, Solution Concept Diagram 01a2021b-0621-701c-bc44-cc7f3b80e429, Business Capability Map 01a2023d-3076-76e9-9d03-4e96cd16fbea, Data Entity/Data Component Catalog 01a20243-b153-728c-b4b8-5cb0f270a3dd and Technology Standards Catalog 01a20247-822f-74be-b5a6-0e0e160eb317), the delivery contract 01a1ff47-1159-707b-a737-582f894cc956 and one WBS deliverable whose WSJF inputs are 8, 8, 8 and 5.</p>
+<h2 id="dependencies">Dependencies</h2>
+<p>Typed dependencies from SPEC_V2 §12: T1 follows T0, T2 follows T1 and T3 follows T2; T4 follows T3; T9 and T10 run after T1 and T3; T13 follows T2. Within the slice, a job_binding depends on an immutable job_release, a card depends on a binding, and a run depends on the binding's pin and the resolved release. Governance dependencies are the compliant review 01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c, the approved baseline 01a1ff47-5043-73f7-b18d-2fc03832c96a and the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>SPEC_V2 §12's T0 gate in six clauses: a job created, a release published, a binding pinning its hash, a retired binding refusing 409 job_binding_stale, no concept in two stores, and a test-only third executor kind without an edit to the run path; the A–D set approved. The instrument is acceptance/programme/T0.toml. The rework note records scripts/verify-project.py green with 11 checks and 0 failures at d7293f96 on 2026-11-21; docs/evidence/rework/T0.json, generated 2026-11-25T10:37:53Z at 37f99108, is red on six mandatory packages, so the re-closure is claimed through the one gate only when a regenerated record passes.</p>
+<h2 id="capabilities">Capabilities</h2>
+<p>Seven capabilities are declared. Organisation catalogue authors industries, departments and positions. Release compilation produces an immutable release with a content hash and frozen snapshot. Binding and pinning joins a position to one release for one tenant and refuses a stale pin. Executor selection serves procedure and internal_agent behind one trait and registers a third kind without editing the run path. The action contract registry serves one declaration as HTTP, MCP, OpenAPI and a client and pins the surface. Ownership enforcement keeps one system of record per fact. Tenant configuration keeps policy values in versioned rows. Each is declared with a named carrier and none is claimed beyond what the record shows.</p>
+<h2 id="plan">Plan</h2>
+<p>The retrospective proceeds in the rework runner's order: author the charter and the Statement of Architecture Work, re-version the seven A–D artefacts by their exact existing titles with entries and links, record the delivery contract and the one WBS deliverable, record the Phase-G review at compliant, publish this brief and the evidence output, then record the closure review and the closure through the one gate. It keeps two residuals on the record: the 2026-11-25 acceptance record is red on six packages, and the original lifecycle records were never authored, leaving the evidence document and the git history as the contemporaneous record.</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-0/rework-content-T0.json</code> field <code>evidence_output</code> (verbatim except each retired citation rewritten through crosswalk.spec_v2_s3)</strong></p>
+<!-- rewritten-draft:start -->
+
+<h1 id="evidence--t0-model-and-contracts-retrospective-2026-11-26">Evidence — T0 Model and contracts (retrospective, 2026-11-26)</h1>
+<h2 id="claim">Claim</h2>
+<p>T0 installs the conveyor's organisation spine and its contracts: industry → ordered departments → job_catalogue, the immutable job_release, the tenant-scoped job_binding, the decision-ladder types and the internal Executor contract with two live kinds behind one trait and an extensible executor_kind. The action contracts are those the registry serves and served-spec.lock.json pins (version 1, 650 operations). The seven Phase A–D artefacts are approved and re-versioned by their exact titles. The lifecycle itself is reconstructed: the original charter, statement, delivery contract, Phase-G review and closure review were never authored, and this evidence does not present the reconstruction as contemporaneous intent.</p>
+<h2 id="evidence">Evidence</h2>
+<p>The project row 01a1d039-0d32-7734-98da-fb7f1e2386c7 records key T0, status closed, tranche 0, ADM phase G, track v2, plan docs/SPEC_V2.md#12 (draft), expected outputs project-brief and evidence, closure output closure-review, and a reopen at 2026-11-21T20:59:32Z for the retrospective rework (#526). The live Statement of Architecture Work 01a1ff45-b2ce-7276-8a88-cf3d744e7976 is approved by 01a1ff45-c6f7-7a7d-ab9f-0c9c8293147e; the delivery contract 01a1ff47-1159-707b-a737-582f894cc956 by 01a1ff47-24cb-7ffb-87a0-3097d55adb64; the scope baseline 01a1ff47-5043-73f7-b18d-2fc03832c96a was taken 2026-11-21T18:03:45Z. The Phase-G review 01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c records level compliant. The seven approved rows and documents are dated 2026-11-22; the project's one WBS deliverable is titled 'The model and contracts — organisation spine, decision-ladder types and the Executor seam' and carries WSJF inputs 8, 8, 8 and 5. The published evidence document is 01a1e688-678d-76fd-8ae7-6ca2712b64c2, the project brief 01a1ff47-af07-76e1-a28f-79397fc636cb and the closure review 01a1ff47-7d5c-7431-9a56-63b73c739d92.</p>
+<h2 id="verification">Verification</h2>
+<p>The governance instrument is python3 scripts/verify-project.py --project T0 against a fresh snapshot; the rework note records it green with 11 checks and 0 failures at d7293f96 on 2026-11-21, and the strict audit carries no P0/P1 entry. The current acceptance record docs/evidence/rework/T0.json, generated 2026-11-25T10:37:53Z at 37f99108, reports a red verdict: 12 of 16 checks pass and T0-artefact-standard, T0-rework, the gate aggregate and closed-on-red fail. The action contracts are verified by served-spec.lock.json and the --check-lock path in crates/actions/src/lock.rs. This content pack is verified offline by scripts/rework-content-check.py --project T0 with the facts snapshot and the recorded WSJF inputs; the Rust compile verdict is taken from the repository's GitHub-hosted preflight, never from a local cargo run.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>SPEC_V2 §3 crosswalked to PF-1 v5 AP-01–AP-11, §4.1–§4.6 (the organisation model and the executor seam), §10.1 (ownership matrix), §10.3 (data model additions) and §10.4 (action families); §12's T0 row and dependency line.</li>
+<li>served-spec.lock.json (version 1, 650 operations) and crates/actions/src/lock.rs.</li>
+<li>crates/domain/src/executor.rs, crates/actions/src/organisation.rs and crates/actions/tests/executor_runtime.rs.</li>
+<li>acceptance/programme/T0.toml, docs/evidence/rework/T0.md and docs/evidence/rework/T0.json.</li>
+<li>The seven approved A–D rows with their documents; the live statement, contract, baseline and review; the published evidence document 01a1e688-678d-76fd-8ae7-6ca2712b64c2, project brief 01a1ff47-af07-76e1-a28f-79397fc636cb and closure review 01a1ff47-7d5c-7431-9a56-63b73c739d92.</li>
+</ul>
+<h2 id="gap">Gap</h2>
+<p>The 2026-11-25 acceptance record is red on six mandatory artefact packages (mandatory_artefacts:T0, std-pmp-project-baseline-t0:T0, std-pmp-project-registers-t0:T0, std-togaf-architecture-artifact-t0:T0, std-togaf-delivery-contract-t0:T0 and std-togaf-phase-g-t0-g:T0), on the P1 package mandatory_artefacts:T0, on the gate aggregate and on closed-on-red; this pack supplies the content those packages read and does not claim the red is cleared. The original charter, Statement of Architecture Work, delivery contract, Phase-G review and closure review were never authored before T0 closed on 2026-11-14, so the contemporaneous record is the evidence document 01a1e688-678d-76fd-8ae7-6ca2712b64c2 and the git history. No fresh green verify-project run at the 2026-11-26 snapshot is claimed, and the execution behaviour behind the executor kinds remains T2's acceptance, not this slice's.</p>
+<!-- rewritten-draft:end -->
+
+<h2 id="gaps">GAPs</h2>
+<ul>
+<li>None — every cited source text for this record is committed; no section is missing.</li>
+</ul>
+<h2 id="what-this-does-not-claim">What this does not claim</h2>
+<ul>
+<li>The approved record is immutable; this payload prepares a new document/version for the governed action path and never edits an approved record in place.</li>
+<li>No live database row was read or changed; live DB verification is pending.</li>
+<li>No review level change: the recorded level stays <code>compliant</code>.</li>
+<li>No waiver is granted for the retired citations.</li>
+<li>The live re-author has not been performed; it remains live-pending.</li>
+<li>Non-principle P-number uses in the source are unchanged: priority labels <code>P0</code>/<code>P1</code> (for example “no P0/P1 entry”, “the P1 package mandatory_artefacts:T0”) and the programme project dependency <code>P0</code> are not retired principle citations.</li>
+</ul>
+<h2 id="verify">Verify</h2>
+<p><code>bash scripts/ci/tests/p_series_refactor_reports.sh REF.3</code></p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t0.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

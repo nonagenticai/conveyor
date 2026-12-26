@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Conformance-baseline re-audit — 2026-12-25 (conveyor#1795) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/conformance-baseline-reaudit/2026-12-25/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conformance-baseline-re-audit--2026-12-25-conveyor1795">Conformance-baseline re-audit — 2026-12-25 (conveyor#1795)</h1>
+<p>#1795 was closed as <code>completed</code> without protocol evidence and reopened by the issue-integrity gate (class <code>unknown</code>). Its premise — two closed T20 gaps carried in <code>docs/evidence/conformance-baseline.json</code> — was fixed on 2026-12-07 by #1794 (pruned the two closed T20 rows) and #1797, and the ledger was later emptied by #2518 ("the conformance baseline keeps only current gaps"). This re-audit measures the current main state and binds it with the offline harness <code>scripts/ci/tests/conformance_baseline_reaudit_1795.sh</code> (R1795.P1, R1795.P2).</p>
+<h2 id="measured-at-main-b9b96f9849-2026-12-25">Measured at main b9b96f9849 (2026-12-25)</h2>
+<ul>
+<li><code>docs/evidence/conformance-baseline.json</code>: <code>version: 1</code>, <code>standard: governance/conformance.json</code>, <code>entries: []</code> (0 entries), acceptance metadata intact (<code>accepted_at</code> <code>2026-12-07T13:44:11.252110+00:00</code>, <code>accepted_by</code> the owner's proxy session, <code>approver</code> the programme owner, <code>acceptance_ref</code> <code>#1725</code>, <code>delegation_ref</code> <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>, snapshot <code>af1468728b65b4f2cb915b8b1ef349dc0d6e1db9</code>). No closed T20 row (<code>contract_missing</code> or <code>mandatory_artefacts</code>) survives in any shape.</li>
+<li><code>python3 -I scripts/audit-programme-conformance.py --self-test</code> — exit 0.</li>
+<li><code>python3 -I scripts/audit-programme-conformance.py --check-standard</code> — exit 0.</li>
+<li>Against the installed design pack (bundle <code>17b17c4c6d</code>, pack ref <code>1635d215ed</code>): <code>python3 -I scripts/audit-programme-conformance.py --snapshot docs/design/data --stale-baseline-check --baseline docs/evidence/conformance-baseline.json</code> → <code>audit-programme-conformance: baseline current (0 entries)</code>, exit 0.</li>
+<li><code>scripts/ci/design-pack.sh</code> DATA still runs <code>bash scripts/ci/tests/conformance_instrument.sh</code> (BASE.1 stale check) and the stale-baseline command; <code>scripts/ci/tests/conformance_instrument.sh</code> carries the <code>--stale-baseline-check</code> binding.</li>
+</ul>
+<h2 id="local-harness-run-at-the-pr-head">Local harness run at the PR head</h2>
+<pre><code>$ bash scripts/ci/tests/conformance_baseline_reaudit_1795.sh
+ok: R1795.P1 the accepted-gap baseline carries no closed T20 rows and 0 entries, with its acceptance metadata intact
+ok: R1795.P1 the conformance audit self-test and standard check pass
+ok: R1795.P1 the stale-baseline check against the installed pack reports 0 entries current
+ok: R1795.P2 the design-pack data gate still runs the stale-baseline check and BASE.1
+exit 0</code></pre>
+<h2 id="disposition">Disposition</h2>
+<p>Re-audited as new work per the owner decision 2026-12-25. The two closed T20 rows are absent and the baseline is current against the 2026-12-24 bundle; the design-pack data gate still enforces the stale-baseline check. The unit closes through this PR (<code>Closes #1795</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/conformance-baseline-reaudit/2026-12-25/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

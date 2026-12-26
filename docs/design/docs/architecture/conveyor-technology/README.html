@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>CONVEYOR-TECHNOLOGY — DRAFT Phase D technology architecture model · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/architecture/conveyor-technology/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conveyor-technology--draft-phase-d-technology-architecture-model">CONVEYOR-TECHNOLOGY — DRAFT Phase D technology architecture model</h1>
+<p><strong>Status:</strong> DRAFT ArchiMate 3.2 Phase D / HLD model, <strong>offline</strong> — no live <code>models.validate</code> / <code>models.publish</code> / <code>models.render</code>, no <code>architecture_artifact</code> row, no <code>content_hash</code> / <code>model_id</code> / <code>view_id</code> / <code>graph_hash</code> / <code>render_sha256</code>. Source of record: <code>docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md</code> §1 (technology baseline TECH-B-01…18, technology target TECH-T-01…12) and <code>05-model/ADM-PHASE-ARTEFACTS.json</code> <code>phase_d</code>.</p>
+<p>This directory is the conveyor-tool source of record for the Phase D technology model (<code>scripts/model-artefacts.py --check --project CONVEYOR-TECHNOLOGY</code>, offline). It contains:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>manifest.json</code></td>
+<td><code>model-artefacts/v1</code> manifest (model, three bindings, sources); no live <code>project_id</code> (offline draft)</td>
+</tr>
+<tr>
+<td><code>models/technology_hld.archimate.json</code></td>
+<td>DRAFT ArchiMate 3.2 Phase D (<code>phase_code: d</code>, <code>plateau: hld</code>) model: <strong>37 elements</strong> — 18 technology baseline items (TECH-B-01…18), 12 technology target items (TECH-T-01…12), one <code>technology_function</code> and four <code>technology_process</code> elements and two <code>location</code> elements derived from them — and <strong>17 relationships</strong> (5 composition, 3 serving on the platform view; 2 assignment, 4 triggering and 1 access on the processing view; 2 aggregation on the environments/locations view), three <code>archimate_view</code>s</td>
+</tr>
+<tr>
+<td><code>artefacts/platform_decomposition.json</code></td>
+<td>Binding: <code>view-platform-decomposition</code> (<code>platform_decomposition</code>, viewpoint "Technology")</td>
+</tr>
+<tr>
+<td><code>artefacts/processing.json</code></td>
+<td>Binding: <code>view-processing</code> (<code>processing</code>, viewpoint "Technology Usage")</td>
+</tr>
+<tr>
+<td><code>artefacts/environments_locations.json</code></td>
+<td>Binding: <code>view-environments-locations</code> (<code>environments_locations</code>, viewpoint "Implementation and Deployment")</td>
+</tr>
+</tbody>
+</table>
+<p><strong>What it models.</strong> Each TECH-B/TECH-T row of <code>ADM-PHASES.md</code> §1 is one element of the kind the row names (<code>node</code>, <code>system_software</code>, <code>technology_service</code>, <code>artifact</code>), with its key (<code>tech-b-01</code> … <code>tech-b-18</code>, <code>tech-t-01</code> … <code>tech-t-12</code>), its source row and its documentation. The three Phase D diagram views draw only facts the baseline/target text states:</p>
+<ul>
+<li><strong>platform_decomposition</strong> — the local docker compose proof environment node (<code>tech-b-02</code>) composes PostgreSQL 19 + pgvector (<code>tech-b-03</code>), PgBouncer (<code>tech-b-04</code>), Redis (<code>tech-b-05</code>) and the conveyor-server binary (<code>tech-b-10</code>); the Kubernetes cluster node (<code>tech-b-01</code>) composes the conveyor-server binary (<code>tech-b-10</code>); the compose node serves the strata knowledge and memory service (<code>tech-b-09</code>); the binary serves the MCP surface <code>/mcp</code> (<code>tech-b-12</code>) and the in-process tool broker (<code>tech-b-16</code>).</li>
+<li><strong>processing</strong> — the conveyor-server runtime functions (<code>tf-01</code>: serve | migrate | worker | admin) trigger the database migration run (<code>tp-01</code>), the outbox relay publish (<code>tp-02</code>), the publish-time Markdown to HTML rendering (<code>tp-03</code>) and the deterministic diagram render (<code>tp-04</code>); both nodes assign the migration run; the migration run accesses the embedded migration set (<code>tech-b-18</code>).</li>
+<li><strong>environments_locations</strong> — the production runtime environment (<code>loc-01</code>, Kubernetes cluster, conveyor namespace) aggregates the cluster node (<code>tech-b-01</code>); the local docker compose proof environment (<code>loc-02</code>) aggregates the proof-environment node (<code>tech-b-02</code>).</li>
+</ul>
+<p><strong>The other three seeded Phase D artefact types.</strong> <code>technology_portfolio</code>, <code>application_technology_matrix</code> and <code>system_technology_matrix</code> (seeded with the three diagram types by <code>migrations/0285_phase_d_technology_artifact_types.sql</code>) are document-backed catalog/matrix artefacts, not model views; their prepared content is authored in <code>ADM-PHASES.md</code> §1 and <code>ADM-PHASE-ARTEFACTS.json</code> <code>phase_d</code> (entries from this model; explicit GAP where no source states a cell).</p>
+<p><strong>Rules applied.</strong> Profile <code>conveyor-archimate-3.2-v1</code> — 61 element kinds / 11 relationship kinds with the ArchiMate 3.2 registry relationship matrix (ruleset version 2; owner decision 2026-12-22). Every edge is legal under <code>relationship_allowed</code>; the three viewpoint edge rows are the ones <code>.claude/skills/archimate-modeller/SKILL.md</code> pins for the three Phase D keys.</p>
+<p><strong>Not claimed.</strong> No rendering/SVG/PNG/PDF, no content hash, no live publish or approval, no live artefact row, no full ArchiMate 3.2 certification, no new table, no second store.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/architecture/conveyor-technology/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

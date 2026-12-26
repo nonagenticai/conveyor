@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>DB-truth remainder — prepared record (DBT.2 / DBT.4) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/db-truth-remainder-prepared.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="db-truth-remainder--prepared-record-dbt2--dbt4">DB-truth remainder — prepared record (DBT.2 / DBT.4)</h1>
+<p><strong>Status: prepared — live-pending.</strong> This record covers the remaining #3117 scope (re-scoped 2026-12-20): the archive of the retired <code>scripts/build-programme-seed.py</code> (DBT.2a), the <code>business_capability</code> drop sequencing and <code>capability.code</code> uniqueness (DBT.2b), and the prepared R-04 full-capability-catalogue adoption issue body (DBT.4). No migration is added; no live DB or GitHub write occurs here.</p>
+<h2 id="1-archive-of-the-retired-seed-script-dbt2a">1. Archive of the retired seed script (DBT.2a)</h2>
+<p>The archive record is <code>docs/evidence/architecture-preliminary/build-programme-seed-archive.md</code>. <code>scripts/build-programme-seed.py</code> is absent at HEAD (deleted in <code>5a7d02ddd5</code>, #782/#841), retired by design (R-16); <code>scripts/**</code> contains 0 references to it and no script runs on retired artifacts.</p>
+<h2 id="2-business_capability--not-dropped-here-gated-on-du4-3165-dbt2b">2. <code>business_capability</code> — NOT dropped here; gated on DU4 #3165 (DBT.2b)</h2>
+<ul>
+<li><strong>Canonical drop contract:</strong> DU4 <strong>#3165</strong> (<code>docs/design/data/issues.json</code>, open; title "arch: DU4 contract migration (renumbered at pickup; next free ≥ 0234) drop business_capability"). This issue (#3117) carries only the overlapping archive/retire and adoption remainder; it does <strong>not</strong> implement the drop.</li>
+<li><strong>Sequencing constraint:</strong> the drop completes in step with DU4 #3165 after <strong>one full release</strong> in which no code reads <code>business_capability</code> (R-15; <code>UNITS.md</code> §1 DU4; <code>DECISION-REGISTER.md</code> §1 R-15: "drop <code>business_capability</code> only after ≥1 release in which no code reads it; keep <code>capability_tenant_code_key</code> tenant-unique"). DU4 was blocked on #3150 (C-U0), #3147 (C-U1) and #3159 (C-U4) plus that release. The owner lifted the blocker on 2026-12-22 to prepare DU4 locally; the drop migration is renumbered at pickup from the previously planned <code>0228_drop_business_capability.sql</code> (the 0228 migration at HEAD is <code>0228_tenant_memory_store.sql</code>) and is <code>0284_drop_business_capability.sql</code>. Session 18 added <code>0285_phase_d_technology_artifact_types.sql</code>, session 24 added <code>0286_architecture_standard_diagram_types.sql</code>; main added <code>0267</code>–<code>0272</code> (<code>0267_tenant_service_endpoint_contract_drop.sql</code>, <code>0268_dev_gate_set.sql</code>, <code>0269_tool_timeout_bound_1500.sql</code>, <code>0270_tool_row_timeout_backfill.sql</code>, <code>0271_tool_row_timeout_backfill_rls.sql</code>, <code>0272_slot_sync_secret_trigger.sql</code>), and at the 2026-12-24 third merge the architecture-buildout lane's block became <code>0280</code>–<code>0289</code>, and at the 2026-12-25 merge the research-capability lane's block became <code>0290</code>–<code>0328</code>. At HEAD the highest migration id is <code>0328_research_output_guard_publication_fix.sql</code> (323 migrations), so the next free migration id is <strong>0329</strong>.</li>
+<li><strong>Not executed here:</strong> the #3117 remainder did not drop the table (the drop is not dropped here; it lives in DU4 #3165's <code>migrations/0284_drop_business_capability.sql</code>, prepared locally and <strong>live-pending</strong> — no live migration, deploy or restore ran on this lane); <code>migrations/0145_safe_work_items.sql</code> creates the table and <code>migrations/0187_capability_merge.sql</code> retains it unchanged for one release as the prior release's rollback path (all rows copied into <code>capability</code> with ids preserved). The new store reads and writes only <code>capability</code> (<code>crates/store/src/safe_work_items.rs:15-18</code>); the schema test <code>crates/actions/tests/safe_work_items.rs::capability_table_comment_disambiguates</code> asserts the table is absent after 0284 and the capability comment stands. <code>business_capability_map</code> is an <code>artifact_type</code> (a rendered view), not the table.</li>
+<li><strong>Gate check:</strong> DU4's own harness is <code>scripts/ci/tests/arch_drop_business_capability.sh</code> (DU4.1–DU4.3, prepared-live-pending; rollback plan in <code>docs/evidence/architecture-buildout/du4-drop-business-capability/</code>).</li>
+</ul>
+<h2 id="3-capabilitycode-stays-tenant-unique-dbt2b">3. <code>capability.code</code> stays tenant-unique (DBT.2b)</h2>
+<ul>
+<li><code>migrations/0020_capability.sql</code> defines <code>CONSTRAINT capability_tenant_code_key UNIQUE (tenant_id, code)</code> (schema line 30) — the tenant-unique code constraint.</li>
+<li><code>migrations/0187_capability_merge.sql</code> keeps the code tenant-unique for the release (the prior release's seed import targets <code>ON CONFLICT (tenant_id, code)</code>; portfolio-scoped codes are only the DU4 contract migration's change, after the prior release no longer runs).</li>
+<li><code>migrations/0288_capability_domain_vocabulary.sql</code> (C-U1) changes only the capability-domain vocabulary (9→7 defaults, remap, fallback trigger); it does not drop or change <code>capability_tenant_code_key</code>. No migration drops the constraint.</li>
+</ul>
+<h2 id="4-r-04-full-capability-catalogue-adoption-issue-dbt4">4. R-04 full capability catalogue adoption issue (DBT.4)</h2>
+<ul>
+<li>Prepared GitHub issue body: <code>docs/evidence/architecture-preliminary/prepared-issues/r04-capability-catalogue-adoption.md</code>, <strong>opened on GitHub 2026-12-21 as conveyor#3298</strong> (owner-approved architecture buildout session; no live DB write).</li>
+<li>Content: the full catalogue <strong>C-01…C-22</strong> — <strong>22 defined</strong>, <strong>21 active</strong> (<code>C-01…C-10</code>, <code>C-12…C-22</code>), <strong>C-11 DEFERRED until M3 per R-11</strong> — the 7 L1 default domains, one definition / two usages, adoption date 2026-12-19 (R-04), with sources.</li>
+<li>Duplicate check (read-only <code>gh issue list --state open --search</code>, 2026-12-21): no existing open issue covers the R-04 full-catalogue adoption (#3117 is the parent, #3150 C-U0 is reconciliation, #3151 C-U9 is the model core).</li>
+</ul>
+<h2 id="verify">Verify</h2>
+<ul>
+<li><code>bash scripts/ci/tests/db_not_seed_refactor.sh DBT.2</code></li>
+<li><code>bash scripts/ci/tests/db_not_seed_refactor.sh DBT.4</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/db-truth-remainder-prepared.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-15 — Architecture Board sitting · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-15-architecture-board-sitting.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-15--architecture-board-sitting">AS-15 — Architecture Board sitting</h1>
+<p>Layer: application · Capability: <strong>C-05</strong> Decision forums · Business service: <strong>BS-05</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>architecture.board_open</code>, <code>architecture.board_get</code>, <code>architecture.board_list</code></td>
+<td>the governance body: charter, commissioning authority, decision limits and members</td>
+</tr>
+<tr>
+<td><code>architecture.board_decide</code></td>
+<td>one decision on a subject (board, contract, artefact, profile, waiver, compliance review or model)</td>
+</tr>
+<tr>
+<td><code>architecture.board_sit_open</code>, <code>architecture.board_sit_decide</code></td>
+<td>a sitting over a subject: opens a meeting, agenda item and pending approval, then closes it through T19's arithmetic</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>board secretary</strong>, I want <strong>a governance body whose sittings open a typed meeting and decide the subject's approval through the decision arithmetic</strong>, so that <strong>a board decision names the forum, its members and its authority without a second decision store</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Architecture Board sitting
+  # source: capability-model.md §5 (AS-15); action family architecture.board_*
+
+  @verify=svc-15.1
+  Scenario: a draft board cannot decide before its commissioning decision
+    Given a governance body opened as a draft with a charter
+    When architecture.board_decide is invoked before its commissioning decision
+    Then the call is refused with a 409
+    And no approval row is written
+
+  @verify=svc-15.2
+  Scenario: a board sitting opens a meeting and pending approval and decides the subject
+    Given a convened governance body and a pending subject approval
+    When architecture.board_sit_open is invoked for the subject
+    And architecture.board_sit_decide is invoked for the sitting item
+    Then one decision row is written per qualifying seat
+    And the subject approval is decided by the sitting&#39;s rule
+
+  @verify=svc-15.3
+  Scenario: a board decides a model subject by its published content hash
+    Given a published model and a draft model
+    When architecture.board_decide is invoked with subject_kind model
+    Then the decision evidence carries the published content_hash
+    And an unpublished model is refused
+
+  @verify=svc-15.4
+  Scenario: a delegated board decision records the delegation it cites
+    Given a standing delegation held by the deciding principal
+    When architecture.board_decide is invoked with a delegation_ref
+    Then one approval decision row is written naming the delegation
+    And a delegation cited only in evidence is refused</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-15.1</code></td>
+<td><code>cargo test -p conveyor-store --test integration architecture_board</code></td>
+</tr>
+<tr>
+<td><code>svc-15.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration pr_arch_14</code></td>
+</tr>
+<tr>
+<td><code>svc-15.3</code></td>
+<td><code>bash scripts/ci/tests/arch_model_artefacts.sh CU3.6</code></td>
+</tr>
+<tr>
+<td><code>svc-15.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration pr_arch_14</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>governance-body rows and board decisions are owned here; a sitting composes the AS-14 meeting and AS-12 approval primitives without changing them</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a convened body and a rule-derived sitting decision) is fixed; sitting presentation settles at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-05 and is the forum AS-06 contracts, artefacts and models are approved through</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>architecture.board_*</code> family is in <code>actions.json</code>; store, action and API board tests already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-15.1</code></td>
+<td>409 conflict, no approval row written</td>
+<td><code>cargo test -p conveyor-store --test integration architecture_board</code></td>
+</tr>
+<tr>
+<td><code>svc-15.2</code></td>
+<td>meeting and approval opened; decisions per qualifying seat; rule-derived status</td>
+<td><code>cargo test -p conveyor-actions --test integration pr_arch_14</code></td>
+</tr>
+<tr>
+<td><code>svc-15.3</code></td>
+<td>evidence carries published content_hash; draft refused</td>
+<td><code>bash scripts/ci/tests/arch_model_artefacts.sh CU3.6</code></td>
+</tr>
+<tr>
+<td><code>svc-15.4</code></td>
+<td>one approval_decision row naming the delegation; evidence-only delegation 409</td>
+<td><code>cargo test -p conveyor-actions --test integration pr_arch_14</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-1</strong> (no second decision store), <strong>INV-SVC-2</strong> (typed actions only) and <strong>INV-SVC-7</strong> (the deciding principal's authority is recorded).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-15-architecture-board-sitting.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

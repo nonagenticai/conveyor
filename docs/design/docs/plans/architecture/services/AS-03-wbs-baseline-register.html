@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-03 — WBS, baseline, register and dependency · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-03-wbs-baseline-register.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-03--wbs-baseline-register-and-dependency">AS-03 — WBS, baseline, register and dependency</h1>
+<p>Layer: application · Capability: <strong>C-01</strong> Portfolio and programme management · Business service: <strong>BS-01</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wbs.create</code>, <code>wbs.get</code>, <code>wbs.list</code>, <code>wbs.update</code>, <code>wbs.delete</code></td>
+<td>the WBS tree of deliverables, work packages and accepted items</td>
+</tr>
+<tr>
+<td><code>baselines.take</code>, <code>baselines.get</code>, <code>baselines.list</code></td>
+<td>frozen baseline snapshots</td>
+</tr>
+<tr>
+<td><code>registers.create</code>, <code>registers.get</code>, <code>registers.list</code>, <code>registers.update</code>, <code>registers.delete</code></td>
+<td>project register items (risk, issue and change)</td>
+</tr>
+<tr>
+<td><code>project_dependencies.create</code>, <code>project_dependencies.list</code>, <code>project_dependencies.delete</code></td>
+<td>typed dependency edges between projects</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>project manager</strong>, I want <strong>a WBS under a frozen baseline, a project register whose changes move through an approval gate, and typed dependency edges between projects</strong>, so that <strong>scope changes are governed by change control and the dependency graph cannot contain a cycle</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: WBS, baseline, register and dependency
+  # source: capability-model.md §5 (AS-03); action family wbs.*, baselines.*, registers.*, project_dependencies.*
+
+  @verify=svc-03.1
+  Scenario: a WBS edit after a baseline requires an approved change
+    Given a project with an approved scope baseline and one WBS node
+    When wbs.update is invoked without an approved change_id
+    Then the call is refused with a 409 rebaseline_requires_change
+    And the row keeps its version and title
+
+  @verify=svc-03.2
+  Scenario: a second baseline lands only through an approved change request
+    Given a project with one approved scope baseline
+    When baselines.take is invoked again without a change_id
+    Then the call is refused with a 409 change_request_required and the baseline row is unchanged
+    And an approved change request with its impact block lets baselines.take record the new baseline naming the change
+
+  @verify=svc-03.3
+  Scenario: a register change cannot be born approved or written approved
+    Given a project with an approved baseline and a valid open change item
+    When registers.create is invoked with status approved or registers.update writes status approved
+    Then each call is refused with a 422 approval_gate_only
+    And a change created without an impact analysis is refused with a 422 change_impact_missing
+
+  @verify=svc-03.4
+  Scenario: a project dependency cycle is refused and leaves no edge
+    Given two projects A and B with A blocks B
+    When project_dependencies.create is invoked to add B blocks A
+    Then the call is refused with a 409
+    And no dependency edge that closes the cycle is written</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-03.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration plan_spine</code></td>
+</tr>
+<tr>
+<td><code>svc-03.2</code></td>
+<td><code>cargo test -p conveyor-api --test integration pm_baseline_change</code></td>
+</tr>
+<tr>
+<td><code>svc-03.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration spine_gates</code></td>
+</tr>
+<tr>
+<td><code>svc-03.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration plan_spine</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>WBS, baseline, register and dependency rows are owned here; a baseline freezes the WBS snapshot and a change cites its <code>baseline_ref</code> without editing AS-02's programme rows</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a frozen baseline that moves only by an approved change) is fixed; the impact block fields settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-01 and is the plan spine AS-08's project lifecycle and AS-12's approvals act on</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the four families are in <code>actions.json</code>; <code>plan_spine</code>, <code>pm_baseline_change</code> and <code>spine_gates</code> tests already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one service, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing integration test modules</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-03.1</code></td>
+<td>409 <code>rebaseline_requires_change</code>; row unchanged at version 1; edit under an approved change succeeds</td>
+<td><code>cargo test -p conveyor-actions --test integration plan_spine</code></td>
+</tr>
+<tr>
+<td><code>svc-03.2</code></td>
+<td>409 <code>change_request_required</code> naming the protected baseline; approved change sets <code>change_id</code> on the baseline and <code>meta.baseline_id</code> on the change</td>
+<td><code>cargo test -p conveyor-api --test integration pm_baseline_change</code></td>
+</tr>
+<tr>
+<td><code>svc-03.3</code></td>
+<td>422 <code>approval_gate_only</code> on create and update; 422 <code>change_impact_missing</code> with no row written</td>
+<td><code>cargo test -p conveyor-actions --test integration spine_gates</code></td>
+</tr>
+<tr>
+<td><code>svc-03.4</code></td>
+<td>409 on the closing edge, dependency list unchanged</td>
+<td><code>cargo test -p conveyor-actions --test integration plan_spine</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-1</strong> (pinned snapshot and references, never copied), <strong>INV-SVC-2</strong> (typed actions only) and <strong>INV-SVC-6</strong> (no approval without evidence).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-03-wbs-baseline-register.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

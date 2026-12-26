@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave E.1 — Conversational SDR (local definition) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/wave-e/conversational-sdr.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-e1--conversational-sdr-local-definition">Wave E.1 — Conversational SDR (local definition)</h1>
+<h2 id="ruling-26-status">Ruling 26 status</h2>
+<p>Deferred by ruling 26; the owner lifted ruling 26 on 2026-12-22 for <strong>local Wave E definitions only</strong>. This is local build-out only: <strong>no live writes</strong>, no live state claimed; status <code>live-pending</code>.</p>
+<h2 id="what-exists-at-head">What exists at HEAD</h2>
+<ul>
+<li>Transcript store actions: <code>conversations.upsert</code> and <code>conversations.import_turns</code> (2 <code>conversations.*</code> actions in <code>docs/design/data/actions.json</code>; source <code>crates/actions/src/conversations.rs</code>). <code>conversations.upsert</code> creates or updates a conversation by tenant-unique <code>external_id</code> with a <code>channel</code> (<code>web_chat</code>, <code>chat</code>, …); <code>conversations.import_turns</code> imports turns idempotently on <code>(conversation_id, seq)</code> and refuses a colliding turn with 409.</li>
+<li>Transcript tables: <code>conversation</code> and <code>conversation_turn</code> (<code>migrations/0018_copilot.sql</code>); external columns <code>external_id</code>, <code>channel</code>, <code>external_customer_ref</code>, <code>meta</code> (<code>migrations/0186_conversation_external.sql</code>); subject/seat binding <code>subject_kind</code>, <code>subject_id</code>, <code>position_id</code> (<code>migrations/0223_conversation_surface.sql</code>).</li>
+<li>Existing capture, qualification and handover seams: <code>lead.capture</code>, <code>lead.qualify</code>, <code>lead.handover</code>, <code>lead.intake</code> and the reads <code>lead.qualification_get</code>, <code>lead.handover_get</code>, <code>lead.handover_list</code> (7 <code>lead.*</code> actions; <code>crates/actions/src/lead.rs</code>, <code>crates/actions/src/lead_handover.rs</code>; <code>migrations/0192_lead_capture.sql</code>, <code>migrations/0212_lead_qualification_handover.sql</code>).</li>
+<li>Site and placement surfaces: <code>site.plan</code>, <code>site.publish</code>, <code>site.publish_page</code>, <code>site.verify</code>, <code>site.inventory_list</code> (5 <code>site.*</code> actions; <code>crates/actions/src/site/plan.rs</code>, <code>crates/actions/src/site/publish.rs</code>, <code>crates/actions/src/site/verify.rs</code>) and <code>webdesign.redesign</code>, <code>webdesign.refine</code> (2 actions; <code>crates/actions/src/produce/webdesign.rs</code>).</li>
+<li>Agent execution: <code>agent.run</code> exists in <code>docs/design/data/actions.json</code>; the copilot chat transport exemption is recorded in <code>crates/actions/src/agent_surface.rs</code>; copilot routes live in <code>crates/api/src/copilot/mod.rs</code>.</li>
+<li>The agent site channel / webchat widget (agent #128/#131/#132 — website actions, conversation export, CSP-safe widget) is on the external <code>agent</code> platform, cited in <code>docs/plans/merqi/V2-ROADMAP.md</code> and measured in <code>docs/plans/web-presence/site-parity-inventory.md</code> (§1, §2.2, §3.1); it is not a conveyor action or crate in this repository.</li>
+<li>Local Wave E.1 build-out landed and is registered at HEAD (source-complete; local Rust tests runtime/preflight pending — never claimed compiled or run here; commit <code>d89a876a4b</code> wired the module, ledger and registry mirrors): <code>crates/store/src/sdr.rs</code>, <code>crates/actions/src/sdr.rs</code>, <code>crates/actions/tests/sdr.rs</code>, <code>migrations/0248_sdr_conversation.sql</code>, <code>scripts/ci/tests/merqi_wave_e_sdr.sh</code>. The five <code>sdr.*</code> actions (<code>sdr.policy_set</code>, <code>sdr.policy_get</code>, <code>sdr.conversation_export</code>, <code>sdr.qualify</code>, <code>sdr.handover</code>) are declared in <code>docs/design/data/actions.json</code>, local only and not live.</li>
+</ul>
+<h2 id="what-is-absent-or-designed">What is absent or designed</h2>
+<ul>
+<li>Absent or designed at HEAD: <code>website.*</code> action namespace (0 names in <code>docs/design/data/actions.json</code>), no webchat or widget route/asset in <code>crates/api/</code> or <code>apps/web/</code>, and the external <code>agent</code> platform owns the SDR runtime. Before this local build-out no <code>sdr.*</code> action existed (0 names); the local source family, migration <code>0248</code> and registration now exist at HEAD, runtime/preflight pending and not live.</li>
+<li>Designed locally (not built live): an SDR conversation is an external agent-platform session whose transcript is stored in conveyor via <code>conversations.upsert</code> + <code>conversations.import_turns</code>, with the conversation anchored to its subject (<code>migrations/0223_conversation_surface.sql</code>); a lead raised in conversation goes through <code>lead.capture</code> → <code>lead.qualify</code> → <code>lead.handover</code> with consent enforced; the agent platform owns the webchat runtime and conveyor owns the record.</li>
+</ul>
+<h2 id="local-definition">Local definition</h2>
+<ul>
+<li><strong>Owner:</strong> M4 (deferred by ruling 26). <strong>Activation:</strong> owner approval lifts ruling 26 for build.</li>
+<li><strong>Boundary:</strong> the SDR is a conversational front end that captures and qualifies a lead and produces one handover record; it is <strong>not</strong> a sales pipeline (ruling 26), issues no outbound send, syncs no external CRM (D4) and adds no second conversation store.</li>
+<li><strong>Seams:</strong> transcript → <code>conversations.*</code>; capture → <code>lead.capture</code>; score → <code>lead.qualify</code>; handover → <code>lead.handover</code>; placement → <code>site.*</code> / <code>webdesign.*</code>; runtime → external <code>agent</code> site channel.</li>
+</ul>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: a conversational SDR transcript becomes a qualified, consented lead handover
+
+  @verify=WVE.1.1
+  Scenario: a webchat conversation is stored as one tenant transcript
+    Given a tenant and an external conversation identifier from a web_chat channel
+    When conversations.upsert and conversations.import_turns store the conversation and its turns
+    Then one conversation and its ordered turns exist for that tenant
+    And an identical replay writes nothing
+
+  @verify=WVE.1.2
+  Scenario: a conversation-derived lead is qualified and handed over only with consent
+    Given a lead captured from the conversation with consent_to_contact recorded
+    When sdr.qualify scores it and sdr.handover runs with an active owner
+    Then one lead_handover record carries the score, evidence and source and card.updated is emitted
+    And an unanchored conversation resolves its card from the qualification and a lead without consent or a qualified band is refused
+
+  @verify=WVE.1.3
+  Scenario: the SDR is not claimed live and stays behind ruling 26
+    Given the local Wave E definition set at HEAD
+    When the definition is checked
+    Then no sdr.* or website.* action is claimed as shipped
+    And the live clause is marked live-pending with no live writes
+
+  @verify=WVE.1.4
+  Scenario: the SDR policy is stored, read back and validated fail-closed
+    Given a tenant with no SDR policy
+    When sdr.policy_get reads it, or sdr.qualify runs without one, or sdr.policy_set receives an invalid policy
+    Then sdr.policy_get refuses 404 and sdr.qualify refuses 409 with sdr_policy_missing before any row
+    And an invalid policy refuses 422 and a valid policy carries its threshold, channels, required criteria and true no_outbound_send
+
+  @verify=WVE.1.5
+  Scenario: the SDR qualification loop enforces policy, suppression and rule validation
+    Given a tenant SDR policy and a web_chat conversation anchored to a lead card
+    When sdr.qualify scores the criteria against the policy
+    Then both a lead_qualification row and an sdr_qualification snapshot exist
+    And a disallowed channel, missing required criterion, invalid rule or suppressed address is refused
+
+  @verify=WVE.1.6
+  Scenario: the conversation-to-handover procedure fails closed and never self-approves
+    Given an SDR-qualified conversation, an optional pre-existing lead_handover, and a lead without consent, an unqualified band or a suppressed address
+    When sdr.handover runs
+    Then every fail-closed check runs before the existing-record replay, the lead_handover link path and the create path
+    And the request is refused and no handover row or outbound send is written
+    And a machine principal naming itself as owner is refused with sdr_self_approval
+
+  @verify=WVE.1.7
+  Scenario: SDR records are tenant-isolated under FORCE RLS
+    Given two tenants, one with a policy, exported conversation, qualification and handover
+    When the second tenant reads or acts on the first tenant&#39;s ids and external ids
+    Then every read or write is refused or returns nothing
+    And FORCE RLS hides every SDR table from the schema owner without a tenant scope</code></pre>
+<p>Verify: <code>bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.1</code> Verify (local SDR harness): <code>bash scripts/ci/tests/merqi_wave_e_sdr.sh</code> Verify (local Rust tests, runtime/preflight pending — not run/compiled in this session): <code>crates/actions/tests/sdr.rs</code> binds the same WVE.1.1–WVE.1.7 ids; the crate merges its integration tests into the <code>integration</code> target (<code>crates/actions/Cargo.toml</code> sets <code>autotests = false</code>), so the preflight/CI command is <code>cargo test -p conveyor-actions --test integration sdr::wve_</code> — never a local gate.</p>
+<h2 id="dependencies-and-blockers">Dependencies and blockers</h2>
+<ul>
+<li><strong>Blocked by ruling 26</strong> (deferred) — activation needs <strong>owner approval</strong>; the 2026-12-22 lift covers local definitions only.</li>
+<li><strong>External:</strong> the agent site channel / webchat runtime and conversation export on the external <code>agent</code> platform (#128/#131/#132), per <code>docs/plans/merqi/V2-ROADMAP.md</code>.</li>
+<li><strong>Local seams:</strong> <code>conversations.*</code> (#2572; migration <code>migrations/0223_conversation_surface.sql</code>), <code>lead.*</code> (#2916 shipped Wave D D4), Wave D live proof, M4, M8 strategy and claims.</li>
+<li><strong>Live blockers:</strong> <strong>#3164</strong> (C-U6 published-model bindings), <strong>#3337</strong> (tenant A strategy + brand content package), the Wave D live run and owner approval.</li>
+<li><strong>Local build-out registration (landed at HEAD in <code>d89a876a4b</code>):</strong> <code>crates/actions/src/lib.rs</code> (<code>pub mod sdr;</code>), <code>crates/store/src/lib.rs</code> (<code>pub mod sdr;</code>), <code>crates/store/src/migrate.rs</code> ledger line <code>(248, "sdr conversation".to_owned()),</code>, <code>docs/design/data/actions.json</code>, <code>crates/actions/tests/registry.rs</code> expected set, <code>crates/actions/tests/parity_http_mcp.rs</code> samples and the guarded append-only block in <code>scripts/grants-runtime.sql</code> — all present at HEAD; the actions remain local, not live.</li>
+</ul>
+<h2 id="live-pending">Live-pending</h2>
+<p>Status: <code>live-pending</code>. The local source family is registered at HEAD (<code>d89a876a4b</code>), but no conversation upsert or import, no webchat session, no SDR qualification or handover has run live; no live writes were made and no live state claimed. Blocked by owner approval, #3164, #3337 and the Wave D live run.</p>
+<h2 id="non-claims">Non-claims</h2>
+<ul>
+<li>SDR is not live and not a V1 capability (ruling 26 deferred it); the local source family is registered at HEAD (module, ledger, <code>actions.json</code>, registry/parity tests, grants) but runtime/preflight pending and local only.</li>
+<li>No <code>sdr.*</code> or <code>website.*</code> action is claimed live or shipped; the agent site channel is on the external <code>agent</code> platform and is not claimed to run in conveyor.</li>
+<li>No live conversation, lead, qualification, export or handover row is claimed.</li>
+</ul>
+<h2 id="local-implementation-build-out--runtimepreflight-pending">Local implementation (build-out) — runtime/preflight pending</h2>
+<p>Landed in this worktree and registered at HEAD in <code>d89a876a4b</code>; compile/runtime verdict belongs to preflight/CI and is <strong>not claimed</strong> here.</p>
+<ul>
+<li><strong>Actions</strong> (<code>crates/actions/src/sdr.rs</code>): <code>sdr.policy_set</code>, <code>sdr.policy_get</code>, <code>sdr.conversation_export</code>, <code>sdr.qualify</code>, <code>sdr.handover</code> — all <code>kind = "internal"</code>, <code>tenancy = "tenant"</code>, <code>effect</code> read/write (never send), no approval row written or decided. <code>sdr.handover</code> runs every fail-closed check (policy, qualified band, consent, suppression, self-approval, active owner) before the existing-record replay, the existing-<code>lead_handover</code> link path and the create path; the link path requires the existing handover to reference the SDR qualification's <code>lead_qualification_id</code> (<code>sdr_handover_conflict</code> otherwise). The card is resolved from an explicit <code>card_id</code>, the conversation anchor, or the qualification's card.</li>
+<li><strong>Store</strong> (<code>crates/store/src/sdr.rs</code>): policy upsert/read, content-hashed export insert/replay, ordered conversation-turn read, append-only SDR qualification snapshots and the conversation handover link; every query binds <code>tenant_id</code>.</li>
+<li><strong>Migration</strong> <code>migrations/0248_sdr_conversation.sql</code>: <code>sdr_policy</code>, <code>sdr_conversation_export</code>, <code>sdr_qualification</code>, <code>sdr_handover</code>, each with RLS ENABLE + FORCE and a <code>tenant_isolation</code> policy; <code>no_outbound_send</code> pinned true by CHECK on the policy and handover tables; <code>sdr_conversation_export</code> unique on <code>(tenant_id, conversation_id, content_hash)</code>; <code>sdr_handover</code> unique on <code>(tenant_id, conversation_id)</code>.</li>
+<li><strong>Tests</strong> (<code>crates/actions/tests/sdr.rs</code>): source-complete scenarios WVE.1.1–WVE.1.7, including the <code>card.updated</code> event assertion, the unanchored-conversation qualification-card fallback and the pre-existing <code>lead_handover</code> link-path fail-closed cases; runtime pending preflight — never claimed compiled or run in this session.</li>
+<li><strong>Harness</strong> (<code>scripts/ci/tests/merqi_wave_e_sdr.sh</code>): offline static assertions for WVE.1.1–WVE.1.7 plus negative fixtures (tampered migration, action source, doc, test and store are refused), printing <code>ok: &lt;id&gt;</code> and exiting 0 on pass.</li>
+<li><strong>BDD delivery item</strong> (below): story, Gherkin <code>@verify</code>, INVEST Definition of Ready and per-scenario Definition of Done with local commands and observed exit codes.</li>
+</ul>
+<h2 id="bdd-delivery-item">BDD delivery item</h2>
+<p><strong>Story</strong></p>
+<p>As a tenant's marketing operator, I want a web_chat SDR conversation to export, qualify and hand over a consented lead through the existing lead seam, so that the deferred conversational SDR capability is locally ready to activate without a second conversation store, outbound send or live claim.</p>
+<p><strong>Gherkin acceptance criteria</strong></p>
+<pre class="gherkin"><code>Feature: a conversational SDR transcript becomes a qualified, consented lead handover
+
+  @verify=WVE.1.1
+  Scenario: a conversation exports as one ordered tenant transcript
+    Given a web_chat conversation with imported turns
+    When sdr.conversation_export runs and is replayed
+    Then the export carries the ordered turns and content hash
+    And the replay writes nothing and returns the same snapshot
+
+  @verify=WVE.1.2
+  Scenario: a conversation lead qualifies and hands over with consent
+    Given an SDR policy, a web_chat conversation and a consented lead card
+    When sdr.qualify and sdr.handover run with an active owner, with or without a conversation card anchor
+    Then one lead_qualification and one lead_handover row carry the score, evidence and source
+    And the existing lead.handover_get read returns the same handover and card.updated is emitted
+
+  @verify=WVE.1.3
+  Scenario: the SDR stays local and not live
+    Given the local Wave E.1 definition and source
+    When the definition and harness are checked
+    Then live_status remains live-pending with no live writes
+    And no website.* or send action is declared
+
+  @verify=WVE.1.4
+  Scenario: the SDR policy is validated fail-closed
+    Given a tenant with no SDR policy
+    When sdr.policy_get reads it, or sdr.qualify runs without one, or an invalid policy is set
+    Then sdr.policy_get refuses 404, sdr.qualify refuses 409 with sdr_policy_missing, and invalid settings refuse 422
+    And a valid policy is stored with version 1 and no_outbound_send true
+
+  @verify=WVE.1.5
+  Scenario: the qualification loop enforces policy and suppression
+    Given a policy with an allowed channel and required criteria
+    When sdr.qualify runs on a disallowed channel, missing criterion or suppressed lead
+    Then it refuses and writes no qualification row
+    And a valid run writes a lead_qualification row and an sdr_qualification snapshot
+
+  @verify=WVE.1.6
+  Scenario: handover refuses unsafe and self-approved handovers on every path
+    Given a qualified conversation with or without a pre-existing lead_handover whose lead lacks consent, is unqualified or suppressed
+    When sdr.handover runs, including as a machine principal naming itself
+    Then each request is refused before the replay, link and create paths with no sdr_handover row and no outbound send
+    And the machine self-approval refusal is sdr_self_approval and a mismatched pre-existing handover is sdr_handover_conflict
+
+  @verify=WVE.1.7
+  Scenario: SDR records are tenant-isolated
+    Given two tenants and SDR rows in the first
+    When the second tenant reads or acts on the first tenant&#39;s ids
+    Then every access is refused or empty
+    And FORCE RLS hides every SDR table from the schema owner without a tenant scope</code></pre>
+<p><strong>INVEST Definition of Ready</strong></p>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Question</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>Does it land without another unit's files?</td>
+<td>The six SDR files are self-contained; the shared registration lines (<code>lib.rs</code>, <code>migrate.rs</code>, <code>actions.json</code>, registry/parity tests, grants) landed at HEAD in <code>d89a876a4b</code>.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>Is the outcome fixed while the implementation is settled at delivery?</td>
+<td>Fixed outcomes are the WVE.1.1–WVE.1.7 scenarios; action/store internals remain implementation detail.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>Does the <code>so that</code> name a benefit or a named gap?</td>
+<td>Removes the deferred conversational SDR gap locally: export, policy/qualification loop and conversation-to-handover with no second store or outbound send.</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>Are the baseline, the files and the acceptance command named?</td>
+<td>Baseline: existing <code>conversations.*</code>/<code>lead.*</code> seams; files listed under Local implementation; harness <code>scripts/ci/tests/merqi_wave_e_sdr.sh</code>.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One unit, one branch, one PR.</td>
+<td>One Wave E.1 work package on lane <code>lane/architecture-buildout</code>; five actions, four tables, one migration, one test file, one harness.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>Does every scenario carry <code>@verify</code>?</td>
+<td>Every scenario above carries <code>@verify=WVE.1.1</code>–<code>@verify=WVE.1.7</code>, bound in <code>crates/actions/tests/sdr.rs</code> and the offline harness.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Definition of Done — one row per scenario</strong></p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WVE.1.1</td>
+<td><code>sdr_conversation_export</code> RLS + content-hash key, ordered turn read, idempotent replay; harness green</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.1</code> — exit 0</td>
+</tr>
+<tr>
+<td>WVE.1.2</td>
+<td>reused <code>lead_qualification</code>/<code>lead_handover</code> rows, card meta/comment with <code>card.updated</code> event assertion in the test, unanchored qualification-card fallback test, zero send rows; harness green</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.2</code> — exit 0</td>
+</tr>
+<tr>
+<td>WVE.1.3</td>
+<td><code>live_status: live-pending</code>, no live writes, no website.* or send action; definitions harness green</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.3</code> and <code>bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.1</code> — exit 0</td>
+</tr>
+<tr>
+<td>WVE.1.4</td>
+<td>policy upsert with version bump, threshold/channel/criteria validation, <code>sdr.policy_get</code> missing 404, <code>sdr.qualify</code> missing 409 (<code>sdr_policy_missing</code>); harness green</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.4</code> — exit 0</td>
+</tr>
+<tr>
+<td>WVE.1.5</td>
+<td>policy/suppression/rule refusals with no rows, dual qualification writes; harness green</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.5</code> — exit 0</td>
+</tr>
+<tr>
+<td>WVE.1.6</td>
+<td>pre-existing <code>lead_handover</code> link path fails closed (qualified links deduplicated; unqualified/consent-withdrawn/suppressed/self-owner refused; mismatch <code>sdr_handover_conflict</code>), advisory lock keys asserted statically in the harness, no approval/send; harness green</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.6</code> — exit 0</td>
+</tr>
+<tr>
+<td>WVE.1.7</td>
+<td>four tables RLS ENABLE+FORCE + tenant_isolation, tenant-bound queries, FORCE RLS owner test; harness green</td>
+<td><code>bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.7</code> — exit 0</td>
+</tr>
+</tbody>
+</table>
+<p>Rust source/test evidence (<code>crates/actions/tests/sdr.rs</code>) is source-complete and runtime/preflight pending: compile and runtime verdict belongs to the repository's GitHub-hosted preflight and CI, not to this local session; no compiled or runtime pass is claimed.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/wave-e/conversational-sdr.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

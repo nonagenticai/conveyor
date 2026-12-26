@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Maturity target plan — prepared input for ARCH-PRELIM (pending, live-pending) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="maturity-target-plan--prepared-input-for-arch-prelim-pending-live-pending">Maturity target plan — prepared input for ARCH-PRELIM (pending, live-pending)</h1>
+<p><strong>Status: pending (live-pending) — not recorded live; the Board decision is pending.</strong> This file is the prepared input for the dated target plan for the adopted nine-dimension maturity model (<a href="../../plans/architecture/preliminary/architecture-maturity-model.html"><code>../../plans/architecture/preliminary/architecture-maturity-model.md</code></a> §3, §4, §6) and the recorded baseline receipt (<code>docs/evidence/t9-live/architecture-reads-20261210T194140Z.json</code>, <code>maturity_list</code>). It records the <code>architecture.maturity_plan</code> input template and the dated milestones; it records no live <code>wbs_node</code> row, no Board approval and no adopted target score. The prepared input resolves the project id to the <strong>ARCH-PRELIM</strong> project (<code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code>, the Preliminary foundations project whose work package P1.M1.2 hardens the maturity and skills assessment surface; measured read-only from <code>docs/plans/architecture-buildout/PROGRAMME.md</code> §2 on 2026-12-21), and <code>assessment_id</code> names the retained baseline receipt group (<code>01a1f2c2-3e8c-730f-906d-cd2baf65722a</code>) resolved against <code>maturity_list</code> at the live call. The issue's live Then ("a dated target plan is recorded") is <strong>live-pending</strong>, not satisfied: recording it in the tenant requires the Board-gated <code>architecture.maturity_plan</code> call. No target score is adopted here: the baseline scores are the recorded receipt's and the milestone definitions are the owner deck's adopted descriptions in §4 read row-by-row against the measured baseline.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Action</td>
+<td><code>architecture.maturity_plan</code> (<code>POST /api/actions/architecture.maturity_plan/invocations</code>)</td>
+</tr>
+<tr>
+<td>Input shape</td>
+<td>project id resolved to ARCH-PRELIM <code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code>; <code>assessment_id</code> <code>01a1f2c2-3e8c-730f-906d-cd2baf65722a</code> (the retained baseline receipt group); Board decision pending</td>
+</tr>
+<tr>
+<td>Recorded baseline</td>
+<td><code>assessment_id</code> <code>01a1f2c2-3e8c-730f-906d-cd2baf65722a</code>, stage <code>under development (baseline 2026-11-19)</code>, assessed 2026-11-19 (the twin retained by the ART.16 duplicate-group removal; live removal pending deployment)</td>
+</tr>
+<tr>
+<td>Duplicate twin</td>
+<td><code>01a1f2ca-fdf6-7698-b685-e1e94dd454be</code> — measured identical in <code>docs/evidence/t9-live/duplicate-group-20261210T194219Z.json</code>; removed through <code>architecture.assessments_remove</code> (live-pending)</td>
+</tr>
+<tr>
+<td>Baseline scores (recorded, not re-typed)</td>
+<td><code>architecture_process</code> 3, <code>it_security</code> 3, <code>senior_management</code> 3, <code>architecture_development</code> 2, <code>business_linkage</code> 2, <code>architecture_communication</code> 2, <code>architecture_governance</code> 2, <code>investment_strategy</code> 2, <code>operating_unit_participation</code> 1</td>
+</tr>
+<tr>
+<td>Milestone definitions</td>
+<td><code>architecture-maturity-model.md</code> §4: Baseline, Stage 1 and Stage 2, read row-by-row against the measured baseline; the prepared targets are above the recorded baseline (the deck's illustrative 2 / 1 baseline is superseded by the measured receipt)</td>
+</tr>
+<tr>
+<td>Board decision</td>
+<td>pending — the Board records a dated target score per dimension through <code>architecture.maturity_plan</code>; the assessor prepares this template and never signs it</td>
+</tr>
+<tr>
+<td>Live status</td>
+<td><strong>live-pending</strong> — no dated target plan is recorded in the tenant; the Board-gated <code>architecture.maturity_plan</code> call is pending</td>
+</tr>
+<tr>
+<td>Source tests</td>
+<td><code>crates/api/tests/architecture_capability.rs::a_maturity_assessment_needs_every_dimension</code> (the behavioural <code>maturity_plan</code> path) and <code>a_duplicate_maturity_group_is_removed_against_its_identical_twin</code></td>
+</tr>
+<tr>
+<td>Local proof</td>
+<td><code>bash scripts/ci/tests/maturity_skills_hardening.sh MSH.1</code> (static: committed files only; prints the live-pending line)</td>
+</tr>
+<tr>
+<td>Trigger</td>
+<td>conveyor#3154 Part P1 (MSH.1); <code>docs/evidence/t9-live/README.md</code> ART.16</td>
+</tr>
+</tbody>
+</table>
+<h2 id="1-architecturematurity_plan-input-prepared-not-executed">1. <code>architecture.maturity_plan</code> input (prepared, not executed)</h2>
+<p>This is the <strong>prepared input</strong> for the live call; it is not executed and no live row is claimed. The project id is the ARCH-PRELIM project (<code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code>, read-only from <code>docs/plans/architecture-buildout/PROGRAMME.md</code> §2, the project whose P1.M1.2 work package owns the maturity and skills assessment surface). The <code>assessment_id</code> is the retained baseline receipt id (<code>01a1f2c2-3e8c-730f-906d-cd2baf65722a</code>) resolved against <code>maturity_list</code> at the live call. The milestone dates are the adopted/review dates and every Stage 1 / Stage 2 target is above the measured baseline (the recorded baseline is <code>architecture_process</code> 3, <code>it_security</code> 3, <code>senior_management</code> 3; <code>architecture_development</code>, <code>business_linkage</code>, <code>architecture_communication</code>, <code>architecture_governance</code>, <code>investment_strategy</code> 2; <code>operating_unit_participation</code> 1).</p>
+<pre class="json"><code>{
+  &quot;project_id&quot;: &quot;01a29281-ea0a-765f-8ef6-2b5f0d015b7e&quot;,
+  &quot;assessment_id&quot;: &quot;01a1f2c2-3e8c-730f-906d-cd2baf65722a&quot;,
+  &quot;milestones&quot;: [
+    &quot;2026-11-19 — Baseline recorded: nine dimensions scored in the receipt architecture-reads-20261210T194140Z.json (stage under development (baseline 2026-11-19)): architecture_process 3, it_security 3, senior_management 3, architecture_development 2, business_linkage 2, architecture_communication 2, architecture_governance 2, investment_strategy 2, operating_unit_participation 1&quot;,
+    &quot;2026-12-19 — Baseline adopted: the owner adopted the nine-dimension model and the Stage 1 / Stage 2 milestone definitions (Table B #2)&quot;,
+    &quot;2027-01-15 — Stage 1 target reviewed (Board decision pending; every target above the recorded baseline): architecture_process 3 → 4, it_security 3 → 4, senior_management 3 → 4, architecture_development 2 → 3, business_linkage 2 → 3, architecture_communication 2 → 3, architecture_governance 2 → 3, investment_strategy 2 → 3, operating_unit_participation 1 → 2, read row-by-row against the measured baseline receipt&quot;,
+    &quot;2027-01-15 — Stage 2 target reviewed (Board decision pending; every target above the recorded baseline): architecture_process 4 → 5, it_security 4 → 5, senior_management 4 → 5, architecture_development 3 → 4, business_linkage 3 → 4, architecture_communication 3 → 4, architecture_governance 3 → 4, investment_strategy 3 → 4, operating_unit_participation 2 → 3&quot;
+  ]
+}</code></pre>
+<p>The dates are the three dates the adopted model and its recorded baseline already carry (assessed 2026-11-19, adopted 2026-12-19, <code>review_date</code> 2027-01-15); no new target date is asserted by this file. The Board's decision records the dated target scores; the milestone strings above express the prepared targets relative to the measured baseline and above it.</p>
+<h2 id="2-effect-of-the-action-when-the-board-records-it">2. Effect of the action when the Board records it</h2>
+<ul>
+<li><code>architecture.maturity_plan</code> writes one <code>wbs_node(kind = 'milestone', status = 'open')</code> per milestone under the named capability project, in order, each with <code>meta.assessment_id</code> naming the retained baseline group, and returns the <code>node_ids</code>.</li>
+<li>An unknown <code>assessment_id</code> is refused <code>404</code> before any <code>wbs_node</code> is written.</li>
+<li>The behaviour is covered by <code>crates/api/tests/architecture_capability.rs::a_maturity_assessment_needs_every_dimension</code>.</li>
+</ul>
+<h2 id="3-status-and-what-is-not-claimed">3. Status and what is not claimed</h2>
+<ul>
+<li><p><strong>Pending (live-pending).</strong> No live <code>architecture.maturity_plan</code> invocation ran for this file; no <code>wbs_node</code> row and no Board approval exist; the Board decision is pending and the prepared input names the ARCH-PRELIM project id and the retained baseline assessment id. Recording the dated target plan in the tenant is live-pending and requires the Board-gated <code>architecture.maturity_plan</code> call; the issue's live Then is not satisfied.</p></li>
+<li><p><strong>Not a target decision.</strong> No dimension's target score is adopted here; the dates above are the model's own adopted/review dates, and the Board decides the dated target scores.</p></li>
+<li><p><strong>Live removal pending deployment.</strong> <code>architecture.assessments_remove</code> and its store check are in the code path with local tests, and <code>architect</code> holds the grant, but the ART.16 duplicate group in the live tenant is removed only after the image deploys and the governed live act runs (<code>scripts/ops-live-proof.sh --claim duplicate-group</code> is not yet supported by the offline script; no live receipt is claimed).</p></li>
+<li><p><strong>Completion row (to fill on the live act).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Project / assessment id</th>
+<th>Read-back</th>
+<th>Response</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prepared input resolved</td>
+<td><code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code> (ARCH-PRELIM) / <code>01a1f2c2-3e8c-730f-906d-cd2baf65722a</code></td>
+<td><code>maturity_list</code> baseline group + ARCH-PRELIM project id</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+<tr>
+<td>Duplicate group removed</td>
+<td>—</td>
+<td><code>maturity_list</code> returns one baseline group</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+<tr>
+<td>Target plan recorded</td>
+<td>—</td>
+<td><code>wbs_node</code> milestone rows with <code>meta.assessment_id</code></td>
+<td>—</td>
+<td>pending</td>
+</tr>
+<tr>
+<td>Board decision recorded</td>
+<td>—</td>
+<td>decision / approval id</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+</tbody>
+</table></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

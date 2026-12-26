@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>commonpractice (tenant C) — strategy + brand content package · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M8/tenant-c/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="commonpractice-tenant-c--strategy--brand-content-package">commonpractice (tenant C) — strategy + brand content package</h1>
+<p><strong>Issue:</strong> Wave E.4 / WP-M2 (client-tenant B/C campaigns; local definitions) · <strong>Status:</strong> local definitions — live-pending · <strong>Version:</strong> 1 · <strong>Subject:</strong> commonpractice · <strong>Tenant:</strong> tenant C (<code>commonpractice</code>, site slug <code>commonpractice</code>).</p>
+<p>This package is the versioned, evidence-backed strategy and brand content set for commonpractice — the second strategy subject, served as client tenant C (<code>docs/plans/merqi/wave-e/client-tenant-campaigns.md</code>; <code>docs/plans/merqi/M8/strategy-capability.md</code> § Tenant isolation and subjects; <code>docs/plans/merqi/V2-ROADMAP.md</code> § Rulings 25–36 rulings 27 and 31; <code>docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md</code> § Decision ruling 8, tenant C). It covers all six required elements: <strong>positioning, ICP, personas, evidence-backed claims, messaging</strong> and <strong>brand identity</strong> (name, voice, visuals, narrative and Perceived Value Index candidate identity).</p>
+<p><strong>What is live-pending.</strong> Live tenant-C authoring through <code>documents.*</code> and <code>strategy.*</code>, and person approval (<code>approvals.request</code> / <code>approvals.decide</code>) of every claim and the brand identity, are owner acts and are recorded as live-pending in <a href="evidence.html"><code>evidence.md</code></a> and <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M8/tenant-c/evidence.json"><code>evidence.json</code></a>. No approval row, live tenant row, campaign, lead, conversation or agent self-approval is claimed. The live campaign run is blocked by the Wave D tenant A proof (#3164, #3337), owner approval and the ruling 26 lift (local definitions only). The book product is a separate product with its own platform and separate GTM (ruling 29); no book plan and no book GTM are authored here.</p>
+<h2 id="package-files">Package files</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M8/tenant-c/manifest.json"><code>manifest.json</code></a></td>
+<td>Package manifest: schema, version, subject, tenant, files with SHA-256, live-pending pointers</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M8/tenant-c/strategy-set.json"><code>strategy-set.json</code></a></td>
+<td>Machine-readable versioned strategy set: positioning, ICP, personas, claims (40, each citing a published repository document and section + evidence quotes), messaging (hierarchy + 6 placements), brand identity and provenance</td>
+</tr>
+<tr>
+<td><a href="strategy.html"><code>strategy.md</code></a></td>
+<td>Human-readable rendering of the same strategy + brand set</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M8/tenant-c/brand-facts.json"><code>brand-facts.json</code></a></td>
+<td>Recorded brand facts and provenance, each traced to a published repository source, with unavailable fields recorded as GAPs</td>
+</tr>
+<tr>
+<td><a href="evidence.html"><code>evidence.md</code></a></td>
+<td>Evidence record: live-pending owner acts, per-claim and brand identity person approvals, live-pending decisions, what is not claimed</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M8/tenant-c/evidence.json"><code>evidence.json</code></a></td>
+<td>Machine-readable evidence record read by the local harness</td>
+</tr>
+</tbody>
+</table>
+<h2 id="grounding-rule">Grounding rule</h2>
+<p>Every claim in <code>strategy-set.json</code> cites an existing published repository Markdown document and a real section heading, with <code>evidence_quotes</code> that occur inside that section; the local harness resolves each path, heading and quote and refuses a missing path, missing section, missing quote, a copied sibling-tenant citation or an unrecorded brand fact. Brand facts trace to recorded repository sources: <code>docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md</code> (tenant C = <code>commonpractice</code>, Common Practice brand, one commonpractice site); <code>docs/plans/web-presence/site-parity-inventory.md</code> § 1 and § 2.4 (hosts and measured API probes); <code>docs/plans/merqi/V2-ROADMAP.md</code>; <code>docs/plans/merqi/M8/strategy-capability.md</code>; <code>docs/plans/merqi/wave-e/client-tenant-campaigns.md</code>; <code>docs/plans/merqi/M0/governance.md</code> § 1, § 5; <code>docs/plans/merqi/M0/mandate.md</code> § 4; and <code>docs/SPEC_V2.md</code> § 3.</p>
+<p>Facts with no published source are not invented: they are omitted or recorded as <strong>GAP / unavailable</strong> in the package and evidence record. In particular: no commonpractice tagline, light or dark palette, brand mark or typography is recorded in a published source (all unavailable GAPs); the canonical wordmark casing selection is live-pending; the Perceived Value Index definition and score are live-pending; external market sizing, firmographics and buyer titles are unavailable; and pricing, offers and the commercial model are GAP.</p>
+<h2 id="mapping-to-the-m8-actions-live-tenant-c-authoring-not-performed">Mapping to the M8 actions (live tenant-C authoring, not performed)</h2>
+<table>
+<thead>
+<tr>
+<th>Package element</th>
+<th>M8 action (<code>docs/plans/merqi/M8/strategy-capability.md</code> § Design; <code>crates/actions/src/strategy.rs</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Positioning, ICP, personas, messaging</td>
+<td><code>strategy.set_create</code> (input shape in <code>strategy-set.json</code>)</td>
+</tr>
+<tr>
+<td>Each claim C-01…C-40</td>
+<td><code>strategy.claim_add</code> with <code>source_id</code> + <code>source_ref</code>; consumes after person approval via <code>strategy.claim_use</code></td>
+</tr>
+<tr>
+<td>Brand identity + recorded brand facts</td>
+<td><code>strategy.brand_identity_set</code> with <code>brand_identity.brand_facts</code> and <code>brand_identity.brand_facts_provenance</code> (requires at least one recorded palette colour, typography family or voice term; none is recorded for commonpractice yet — an owner-recorded brand fact is live-pending before this act)</td>
+</tr>
+<tr>
+<td>Governed source and strategy documents</td>
+<td><code>documents.compose</code> → <code>documents.request_publish</code> → <code>documents.publish</code> (after person approval)</td>
+</tr>
+<tr>
+<td>Person approval of every claim</td>
+<td><code>approvals.request</code> / <code>approvals.decide</code>, gate <code>strategy.claim.approve</code>, target <code>strategy_claim/&lt;claim-id&gt;</code></td>
+</tr>
+<tr>
+<td>Person approval of brand identity</td>
+<td><code>approvals.request</code> / <code>approvals.decide</code>, gate <code>strategy.brand_identity.approve</code>, target <code>strategy_brand_identity/&lt;identity-id&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<p>The same five <code>strategy.*</code> actions serve tenant C as tenant A and tenant B; there is no forked procedure or client-specific action.</p>
+<h2 id="verify">Verify</h2>
+<pre class="bash"><code>bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.1
+bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.2
+bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.3
+bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.4</code></pre>
+<p>Each scenario prints one <code>ok: &lt;id&gt;</code> / <code>FAIL: &lt;id&gt;</code> line and exits non-zero on failure. The harness is offline, deterministic and source-reading only (no network, database, clock or compile); it uses negative fixtures to prove a missing cited section, missing path, fabricated quote, copied tenant citation, unrecorded brand colour and a claimed approval are refused.</p>
+<h2 id="see-also">See also</h2>
+<ul>
+<li><code>docs/plans/merqi/wave-e/client-tenant-campaigns.md</code> — Wave E.4 local definition (tenant B/C)</li>
+<li><code>docs/plans/merqi/M8/strategy-capability.md</code> — M8 strategy + brand capability brief/design</li>
+<li><code>docs/plans/merqi/V2-ROADMAP.md</code> — merqi v2 roadmap, rulings 25–36</li>
+<li><code>docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md</code> — tenant C (<code>commonpractice</code>) and tenant B (RMT)</li>
+<li><code>docs/plans/merqi/M8/tenant-a/README.md</code> — tenant A package (#3337)</li>
+<li><code>docs/plans/merqi/M8/tenant-b/README.md</code> — tenant B package</li>
+<li><code>crates/actions/src/strategy.rs</code> — <code>strategy.*</code> actions and approval gates</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M8/tenant-c/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

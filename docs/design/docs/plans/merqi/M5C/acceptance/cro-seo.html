@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5C acceptance — CRO and SEO analyses carry their evidence (M5C.3) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5C/acceptance/cro-seo.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5c-acceptance--cro-and-seo-analyses-carry-their-evidence-m5c3">M5C acceptance — CRO and SEO analyses carry their evidence (M5C.3)</h1>
+<p>Status: acceptance verify record authored from existing repository evidence. No live CRO/SEO audit is claimed; every live clause is marked live-pending.</p>
+<h2 id="scenario-m5c3">Scenario (M5C.3)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md</code>:</p>
+<blockquote>
+<p><strong>M5C.3 — the CRO and SEO analyses carry their evidence.</strong> Given the review findings, when the CRO and SEO procedures run, then each recommendation names the evidence it rests on, and an unmeasured claim is marked unmeasured.</p>
+</blockquote>
+<h2 id="design-grounded-in-the-repository">Design grounded in the repository</h2>
+<ul>
+<li><strong>The CRO and SEO blueprints are data with resolved phases.</strong> <code>crates/produce/blueprints/cro_audit.json</code> and <code>crates/produce/blueprints/seo_audit.json</code> carry the <code>cro_audit</code> and <code>seo_audit</code> blueprints (<code>family: analysis</code>): <code>crawl</code> (<code>analyse.site</code>), <code>analyse</code> (<code>analyse.assess</code>), <code>script</code> (<code>produce.script</code>), <code>slides</code> (<code>decks.render</code>), <code>narrate</code> (<code>produce.speech</code>), <code>record</code> (<code>media.record_browser</code>), <code>compile</code> (<code>media.compile_video</code>), <code>report</code> (<code>analyse.report</code>), <code>store</code> (<code>documents.compose</code>) and <code>deliver</code> (<code>produce.deliver</code>); optional phases carry <code>when</code> gates. Both have empty <code>unresolved</code> lists.</li>
+<li><strong>The audit family execution is pinned by tests.</strong> <code>crates/actions/tests/audit_family.rs</code> covers AUD.P1.1 (<code>seo_audit_runs_the_narrated_chain_and_stores_the_deliverable</code>), AUD.P2.1/P2.2 (<code>cro_audit_ai_intent_and_video_toggle</code>), AUD.P1.6 (<code>toggle_off_variants_are_scan_only</code>) and AUD.P7.1 (<code>every_audit_blueprint_resolves_and_stores_its_report</code>), driving the committed blueprints through <code>produce.run</code> and the real workflow node executor and asserting the stored report documents.</li>
+<li><strong>Evidence and unmeasured marking are explicit in the analysis actions.</strong> <code>crates/actions/tests/audit_variants.rs</code> pins that the intent reaches the report and every finding, that <code>include_llm</code> off makes no model call while on makes the call and degrades to a successful report when the model fails, and that sealed auth never leaks its plaintext into the response, findings or report. <code>crates/actions/src/analysis/critique.rs</code> registers <code>analyse.compare</code>, <code>analyse.report_pdf</code> and <code>analyse.fixes_rank</code>; <code>crates/actions/tests/analyse_actions.rs</code> ANA.P3.2 (<code>fixes_rank_marks_unmeasured_and_empty</code>) pins that a recommendation without a cost or source is marked unmeasured rather than filled with an invented figure. <code>crates/actions/src/analysis/assess.rs</code> and <code>crates/actions/src/analysis/report.rs</code> hold the rubric assessment and the report assembly; <code>crates/actions/tests/audit_report_artefacts.rs</code> pins the report artefacts.</li>
+<li><strong>Boundary:</strong> the CRO/SEO recommendations and evidence are stored as conveyor documents; no live website is modified, deployed or cut over and no external publishing occurs (<code>D7</code>).</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code></li>
+<li><code>docs/plans/merqi/M2/architecture-design.md</code></li>
+<li><code>crates/produce/blueprints/cro_audit.json</code></li>
+<li><code>crates/produce/blueprints/seo_audit.json</code></li>
+<li><code>crates/actions/tests/audit_family.rs</code></li>
+<li><code>crates/actions/tests/audit_variants.rs</code></li>
+<li><code>crates/actions/tests/analyse_actions.rs</code></li>
+<li><code>crates/actions/tests/audit_report_artefacts.rs</code></li>
+<li><code>crates/actions/src/analysis/critique.rs</code></li>
+<li><code>crates/actions/src/analysis/assess.rs</code></li>
+<li><code>crates/actions/src/analysis/report.rs</code></li>
+<li><code>crates/actions/src/analysis/actions.rs</code></li>
+<li><code>seed/content-stages.json</code></li>
+<li><code>docs/plans/merqi/M1/procedure-inventory.md</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The blueprints, actions and tests exist in the repository. Their compile and runtime verdict belongs to preflight/CI and is not claimed here. No live CRO or SEO audit was executed for this record.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A live CRO/SEO procedure run names the evidence each recommendation rests on</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>An unmeasured claim is marked unmeasured in the live CRO/SEO document, never invented</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The stored CRO/SEO report document is readable back on the deployed build</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5C/acceptance/cro-seo.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

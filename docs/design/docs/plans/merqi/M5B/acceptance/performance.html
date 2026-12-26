@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5B acceptance — campaign performance from recorded facts (M5B.3) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5B/acceptance/performance.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5b-acceptance--campaign-performance-from-recorded-facts-m5b3">M5B acceptance — campaign performance from recorded facts (M5B.3)</h1>
+<p>Status: local campaign-scoped diagnostics are built from the repository's recorded facts with a required <code>analyse.*</code> invocation provenance, and the local governed campaign-performance document generator composes them into a stored document over a named window (local source; compile/runtime verdict belongs to preflight/CI and live state is pending). No live performance analysis or live performance document is claimed; every live clause is marked live-pending.</p>
+<h2 id="user-story">User story</h2>
+<p>As a campaign owner, I want campaign-scoped diagnostics measured at read time from the recorded lead, qualification, handover and usage facts and tied to a real successful <code>analyse.*</code> action invocation, so that every reported figure names its source and window and no figure is invented.</p>
+<h2 id="gherkin-acceptance-criteria">Gherkin acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: Campaign performance is analysed from recorded facts
+
+  @verify=CDIAG.1
+  Scenario: a campaign diagnostic records measured facts with pinned analyse provenance
+    Given a campaign with recorded leads, a qualification, a handover and a successful
+      analyse.site invocation
+    When campaign.diagnose runs with the campaign and that invocation id
+    Then one append-only campaign_diagnostic row is recorded with period_start at the
+      campaign&#39;s creation, period_end at the invocation&#39;s instant, measured lead, consented,
+      qualified, handover, conversion, inference-call and cost figures, and the invocation&#39;s
+      action and input_hash copied as provenance
+    And campaign.diagnostics_get and campaign.diagnostics_list read the row back
+    And a second diagnostic for the same invocation is refused and UPDATE/DELETE on the row is
+      refused by the database
+
+  @verify=CDIAG.2
+  Scenario: a diagnostic fails closed on bad provenance or foreign rows
+    Given a campaign diagnostic request
+    When the analyse invocation is missing, belongs to another tenant, ended not ok, is not an
+      analyse.* action, or was recorded before the campaign
+    Then the request is refused with no campaign_diagnostic row written
+    And a foreign or absent campaign is refused and foreign campaign/diagnostic ids cannot be
+      read or linked across tenants
+
+  @verify=CDIAG.3
+  Scenario: measures are deterministic read-time facts and no metric comes from the caller
+    Given the campaign&#39;s source rows are unchanged
+    When campaign.diagnose runs against a second successful analyse.* invocation
+    Then the measured counts are identical and no stored metric can be overridden by the caller
+    And the campaign.diagnose input schema declares only campaign_id and
+      analyse_action_invocation_id, refusing unknown fields such as metric or summary
+
+  @verify=CPERF.1
+  Scenario: a governed performance document names its sources and window from diagnostics
+    Given a campaign with an append-only campaign_diagnostic row inside a requested period
+    When campaign.performance_generate runs with the campaign, period_start and period_end
+    Then a governed document is stored through create_document_tx with the Markdown report
+      naming every data source and the window, and an append-only
+      campaign_performance_report row links the document
+    And every figure carries its source (the diagnostic row, action, invocation and input_hash)
+    And the action returns the document id and measured payload, and
+      campaign.performance_report_get and campaign.performance_report_list read the report back
+    And UPDATE and DELETE on the report row are refused by the database
+
+  @verify=CPERF.2
+  Scenario: a performance document records absent sources unmeasured and refuses caller figures
+    Given a campaign with no campaign_diagnostic row inside the requested period
+    When campaign.performance_generate runs
+    Then every figure is recorded unmeasured with its reason and source table, never estimated
+    And the input schema declares only campaign_id, period_start and period_end and refuses
+      caller fields such as metric or summary
+    And an invalid window is refused, and absent or foreign campaigns and reports are refused
+      404 in the caller&#39;s tenant</code></pre>
+<h2 id="design-grounded-in-the-repository">Design grounded in the repository</h2>
+<ul>
+<li><strong>The recorded campaign facts already exist.</strong> <code>migrations/0208_campaign_lead_sales.sql</code> defines the <code>campaign</code>, <code>lead</code> and <code>sales_transition</code> rows with tenant-isolation RLS; <code>migrations/0212_lead_qualification_handover.sql</code> adds the append-only qualification and handover records; <code>crates/actions/src/campaign.rs</code>, <code>crates/actions/src/lead.rs</code> and <code>crates/actions/src/lead_handover.rs</code> write those rows, and <code>crates/store/src/campaign.rs</code> reads them (including the derived lead counts pinned by <code>crates/actions/tests/campaign_join.rs</code> CU4.7). Runs, cards and action-invocation usage records are the existing run/ledger records (<code>crates/actions/src/invoke.rs</code>).</li>
+<li><strong>Benefit readings are already a measured record.</strong> <code>crates/actions/tests/m4.rs</code> (<code>M4-MEASURE</code>, <code>m4_performance_measurement</code>) creates a benefit profile on a campaign programme, records a reading against it and reads the reading back; the <code>benefits.*</code> actions are registered in <code>crates/actions/src/spine/mod.rs</code> (<code>benefits.create</code>, <code>benefits.measure</code>, <code>benefits.measurement_list</code>). The usage/cost ledger is read through the budget gate (<code>crates/actions/src/invoke.rs</code>) and its tests (<code>crates/actions/tests/tool_budget.rs</code>).</li>
+<li><strong>Campaign-scoped diagnostics built locally (WP-M5, C2).</strong> <code>migrations/0255_campaign_diagnostics.sql</code> adds the tenant-scoped append-only <code>campaign_diagnostic</code> table (RLS ENABLE + FORCE, tenant-composite FKs to <code>campaign</code> and <code>action_invocation</code>, unique <code>(tenant_id, analyse_action_invocation_id)</code>, an append-only before-update/delete trigger, and <code>ON DELETE SET NULL (analyse_action_invocation_id)</code> so <code>action_invocation.prune</code> detaches provenance without erasing the row). <code>crates/actions/src/campaign.rs</code> extends the <code>campaign.*</code> family with <code>campaign.diagnose</code>, <code>campaign.diagnostics_get</code> and <code>campaign.diagnostics_list</code> (registered in <code>docs/design/data/actions.json</code>); <code>crates/store/src/campaign.rs</code> holds <code>measure_campaign_tx</code> and the diagnostic insert/read queries.</li>
+<li><strong>Measured figures, never invented.</strong> <code>campaign.diagnose</code> requires <code>analyse_action_invocation_id</code> pointing to an existing, successful <code>analyse.*</code> invocation in the caller's tenant (action, input_hash and outcome <code>ok</code> are copied from the invocation row), and refuses a missing/foreign/failed/non-<code>analyse.*</code> invocation or a predating invocation before writing any row. The window is <code>[campaign.created_at, invocation.created_at)</code>. The figures are read-time counts over the tenant's <code>lead</code>, <code>lead_qualification</code> (latest band), <code>lead_handover</code>, <code>sales_transition</code> (distinct campaign lead cards) and <code>inference_call</code> / <code>commercial_price</code> rows — <code>leads_count</code>, <code>consented_count</code>, <code>qualified_count</code>, <code>handovers_count</code>, <code>conversions</code>, <code>inference_calls</code> and <code>cost_usd</code> — and <code>summary</code> is the deterministic text derived from them. The input schema has only <code>campaign_id</code> and <code>analyse_action_invocation_id</code>; a caller-supplied <code>metric</code> or <code>summary</code> is refused as an unknown field, so no number is stored that was not measured from a recorded source.</li>
+<li><strong>The acceptance rule is explicit and evidence-bound.</strong> The performance analysis document must name its data sources and the time window, and every figure must carry its source; an absent source is recorded as <code>unmeasured</code>, never estimated (<code>docs/plans/merqi/M0/briefs/M5B-content-analysis.md</code>; <code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code>). <code>crates/actions/tests/analyse_actions.rs</code> already pins the <code>unmeasured</code> marking behaviour on the analysis <code>fixes_rank</code> read (<code>fixes_rank_marks_unmeasured_and_empty</code>), and <code>crates/actions/tests/audit_family.rs</code> pins the <code>marketing_scorecard</code> and <code>growth_bundle</code> analysis blueprints storing their reports as documents. <code>crates/actions/tests/campaign_diagnostics.rs</code> pins the campaign-scoped measures as read-time counts over the source rows and refuses any caller metric (<code>CDIAG.1</code>–<code>CDIAG.3</code>).</li>
+<li><strong>Gap stated honestly.</strong> The campaign-scoped diagnostic actions, migration, store and integration tests exist as local source and are wired into <code>docs/design/data/actions.json</code> (1412 actions / 221 families), the compiled registry, parity samples, migration ledger and <code>crates/actions/tests/all.rs</code>; their compile/runtime verdict belongs to preflight/CI. The dedicated campaign-performance document generator described below is locally built source, preflight pending, live-pending; no live performance run or live performance document is claimed. The clause that a live performance document names its sources and window is live-pending.</li>
+</ul>
+<h2 id="local-implementation--governed-performance-document-generator-wp-m5b-m4">Local implementation — governed performance document generator (WP-M5B-M4)</h2>
+<p>Status: locally built source, preflight pending, live-pending. Runtime/compile verdict belongs to preflight/CI and is not claimed here.</p>
+<ul>
+<li><strong>Action family</strong> (<code>crates/actions/src/campaign_performance.rs</code>), all <code>kind = "internal"</code>, <code>tenancy = "tenant"</code>, closed input schemas:
+<ul>
+<li><code>campaign.performance_generate</code> (write, <code>cards:write</code>) takes only <code>campaign_id</code>, <code>period_start</code> and <code>period_end</code>; no metric, count, cost or summary field exists. It reads the campaign's append-only <code>campaign_diagnostic</code> rows whose measured window is contained in <code>[period_start, period_end]</code> through the store, derives the fixed figure set (<code>leads_count</code>, <code>consented_count</code>, <code>qualified_count</code>, <code>handovers_count</code>, <code>conversions</code>, <code>inference_calls</code>, <code>cost_usd</code>), and composes a deterministic Markdown document plus governed meta (<code>meta.kind = 'campaign_performance_report'</code>, <code>version = 1</code>) naming the data sources (<code>campaign_diagnostic</code> rows, <code>action_invocation</code> provenance, <code>lead</code>, <code>lead_qualification</code>, <code>lead_handover</code>, <code>sales_transition</code>, <code>inference_call</code>, <code>commercial_price</code>) and the requested window explicitly. Every figure carries its source object (diagnostic id, column, measured table/basis, action, analyse invocation id, input_hash and measured window). When no diagnostic lies in the window every figure and source is recorded <code>unmeasured</code> with its reason (<code>no_estimation: true</code>); a detached provenance invocation is recorded as unmeasured provenance with the pinned action/input_hash still named. The document is stored through <code>create_document_tx</code> (kind <code>document</code>, <code>content_hash</code> of the body, linked to the campaign project when anchored) with <code>write_document_revision_tx</code> and a <code>document.created</code> event; an append-only <code>campaign_performance_report</code> row records the same payload, counts and document id in the same transaction. Returns the report id, document id, counts, figures, sources, unmeasured entries, summary and payload.</li>
+<li><code>campaign.performance_report_get</code> and <code>campaign.performance_report_list</code> (read, <code>cards:read</code>) read the append-only report rows back in the caller's tenant, newest first, refusing absent/foreign campaigns and reports 404.</li>
+</ul></li>
+<li><strong>Migration <code>migrations/0261_campaign_performance_discovery.sql</code>.</strong> Expand-only: additive <code>document_tenant_id_key</code> on <code>document</code> and the append-only <code>campaign_performance_report</code> table with tenant-composite FKs to <code>campaign</code> and <code>document</code>, ENABLE + FORCE RLS with a <code>tenant_isolation</code> policy on <code>app_current_tenant()</code>, shape CHECKs, a unique <code>(tenant_id, document_id)</code> key and an append-only trigger refusing UPDATE/DELETE with SQLSTATE 23514.</li>
+<li><strong>Store.</strong> <code>crates/store/src/campaign_performance.rs</code> holds <code>list_campaign_diagnostics_in_window_tx</code> and the insert/get/list report queries, every statement binding <code>tenant_id</code> explicitly.</li>
+<li><strong>Tests and harness.</strong> <code>crates/actions/tests/campaign_performance.rs</code> binds <code>@verify=CPERF.1</code>–<code>@verify=CPERF.3</code> (performance document sources/window/measured/unmeasured, closed schema and tenant scope, and the QC findings read model recorded in <code>docs/plans/merqi/M5B/acceptance/qc.md</code>). <code>scripts/ci/tests/merqi_campaign_performance.sh</code> is the offline static harness for <code>CPERF.1</code>–<code>CPERF.3</code> with negative fixtures.</li>
+</ul>
+<h2 id="definition-of-ready-invest">Definition of Ready (INVEST)</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>New modules <code>crates/actions/src/campaign_performance.rs</code>, <code>crates/store/src/campaign_performance.rs</code>, <code>crates/store/src/qc_read.rs</code>, migration 0261 and tests; no peer-owned campaign module edited</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>The outcome (governed document naming sources/window, sourced figures, unmeasured absences) is fixed; wording of the body and helper structure are settled at delivery</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>Removes the M5B.3 gap: the campaign performance analysis is a governed stored document with explicit sources and no estimated figure</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>Baseline, files and verify commands are named (<code>bash scripts/ci/tests/merqi_campaign_performance.sh</code>, preflight for runtime tests)</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One action family, two store modules, one migration file (shared with discovery), one test file, one harness, docs</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>Every scenario carries <code>@verify=CPERF.1</code>–<code>@verify=CPERF.3</code> and a harness scenario</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of Done</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPERF.1</td>
+<td>local source + static harness green (preflight pending)</td>
+<td><code>bash scripts/ci/tests/merqi_campaign_performance.sh CPERF.1</code></td>
+</tr>
+<tr>
+<td>CPERF.2</td>
+<td>local source + static harness green (preflight pending)</td>
+<td><code>bash scripts/ci/tests/merqi_campaign_performance.sh CPERF.2</code></td>
+</tr>
+<tr>
+<td>CPERF.3</td>
+<td>local source + static harness green (preflight pending)</td>
+<td><code>bash scripts/ci/tests/merqi_campaign_performance.sh CPERF.3</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M5B-content-analysis.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D9-autonomous-content-and-budget.md</code></li>
+<li><code>docs/plans/merqi/M2/architecture-design.md</code></li>
+<li><code>migrations/0255_campaign_diagnostics.sql</code></li>
+<li><code>crates/actions/src/campaign.rs</code></li>
+<li><code>crates/store/src/campaign.rs</code></li>
+<li><code>crates/actions/tests/campaign_diagnostics.rs</code></li>
+<li><code>scripts/ci/tests/merqi_campaign_diagnostics.sh</code></li>
+<li><code>crates/actions/src/lead.rs</code></li>
+<li><code>crates/actions/src/lead_handover.rs</code></li>
+<li><code>crates/actions/src/spine/mod.rs</code></li>
+<li><code>crates/actions/src/invoke.rs</code></li>
+<li><code>migrations/0208_campaign_lead_sales.sql</code></li>
+<li><code>migrations/0212_lead_qualification_handover.sql</code></li>
+<li><code>crates/actions/tests/campaign_join.rs</code></li>
+<li><code>crates/actions/tests/m4.rs</code></li>
+<li><code>crates/actions/tests/tool_budget.rs</code></li>
+<li><code>crates/actions/tests/analyse_actions.rs</code></li>
+<li><code>crates/actions/tests/audit_family.rs</code></li>
+<li><code>migrations/0261_campaign_performance_discovery.sql</code></li>
+<li><code>crates/actions/src/campaign_performance.rs</code></li>
+<li><code>crates/store/src/campaign_performance.rs</code></li>
+<li><code>crates/store/src/qc_read.rs</code></li>
+<li><code>crates/actions/tests/campaign_performance.rs</code></li>
+<li><code>scripts/ci/tests/merqi_campaign_performance.sh</code></li>
+<li><code>docs/plans/merqi/M5B/acceptance/qc.md</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The campaign records, benefit actions, migrations, campaign-scoped diagnostic source, governed performance document generator source and tests exist in the repository. Their compile and runtime verdict belongs to preflight/CI and is not claimed here. The campaign diagnostics harness (<code>bash scripts/ci/tests/merqi_campaign_diagnostics.sh</code>) and the campaign performance harness (<code>bash scripts/ci/tests/merqi_campaign_performance.sh</code>) are static source-reading only. No live performance document, diagnostic row, performance report or reading was produced for this record.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A live performance analysis document names its recorded campaign data sources and its time window</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>No live performance figure is reported without a source; an absent source is marked <code>unmeasured</code></td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>Benefit profile readings and usage ledger rows are read back from the live campaign programme</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A live <code>campaign.diagnose</code> invocation records a campaign diagnostic pinned to a real <code>analyse.*</code> invocation in the deployed build</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td><code>campaign.diagnostics_get</code> and <code>campaign.diagnostics_list</code> read the live diagnostic back in the caller's tenant</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A live <code>campaign.performance_generate</code> invocation stores a governed document and append-only <code>campaign_performance_report</code> row in the deployed build</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td><code>campaign.performance_report_get</code> and <code>campaign.performance_report_list</code> read the live report back in the caller's tenant</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5B/acceptance/performance.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

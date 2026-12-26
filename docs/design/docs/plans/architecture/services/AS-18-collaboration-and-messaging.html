@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-18 — Collaboration and messaging · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-18-collaboration-and-messaging.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-18--collaboration-and-messaging">AS-18 — Collaboration and messaging</h1>
+<p>Layer: application · Capability: <strong>C-06</strong> Accountability assignment (RACI) · Business service: <strong>BS-06</strong> Accountability (RACI) · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.1, <a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.2.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>collaboration.request</code></td>
+<td>open a structured review, consultation or handoff request between seats</td>
+</tr>
+<tr>
+<td><code>collaboration.answer</code></td>
+<td>record the addressee's one verdict on a request</td>
+</tr>
+<tr>
+<td><code>collaboration.list</code></td>
+<td>list requests filtered by seat or subject with a cursor</td>
+</tr>
+<tr>
+<td><code>messages.open_thread</code></td>
+<td>open a message thread on a card or approval</td>
+</tr>
+<tr>
+<td><code>messages.post</code></td>
+<td>post a note to a seat, user or thread</td>
+</tr>
+<tr>
+<td><code>messages.list</code></td>
+<td>read the thread list or one thread's notes with a cursor</td>
+</tr>
+<tr>
+<td><code>messages.resolve</code></td>
+<td>settle a thread into its card or approval</td>
+</tr>
+<tr>
+<td><code>messages.send</code></td>
+<td>send a note through the message surface</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>collaboration.*</code> family is 3 actions and <code>messages.*</code> is 5 actions in <code>docs/design/data/actions.json</code> (1413 actions, version 1).</p>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>seat holder</strong>, I want <strong>structured collaboration requests and message threads attached to a card or approval, with one recorded verdict and a resolution into the subject</strong>, so that <strong>collaboration leaves durable rows on the subject rather than a decision row or a private message</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Collaboration and messaging
+  # source: capability-model.md §5.1 (AS-18); action families collaboration.*, messages.*
+
+  @verify=svc-18.1
+  Scenario: a review request round-trips and records one verdict
+    Given two held seats and a card in a tenant scope
+    When collaboration.request is invoked for a review and collaboration.answer records accept
+    Then the request carries the verdict accept and no approval_decision row is written
+    And a replay returns the same version and a different verdict is refused with 409 collaboration_already_answered
+
+  @verify=svc-18.2
+  Scenario: a consultation writes the addressee&#39;s C row and a non-RACI subject is refused
+    Given two held seats and a RACI-capable project subject
+    When collaboration.request is invoked for a consultation
+    Then the addressee holds the C letter on the subject in raci.list
+    And a consultation on a card subject is refused with 422 and rolls the request back
+
+  @verify=svc-18.3
+  Scenario: a thread log lists its notes and resolves into its card
+    Given an open thread on a card and two posted notes
+    When messages.list is read for the thread and messages.resolve settles it
+    Then the notes are listed in posting order with no decision row written
+    And the thread resolves to its card and refuses a later note with 409 thread_closed
+
+  @verify=svc-18.4
+  Scenario: a note to a vacant seat and an invalid thread subject or resolution are refused
+    Given a vacant seat and a sender seat in a tenant scope
+    When messages.post is invoked to the vacant seat
+    And messages.open_thread is invoked with subject_kind decision
+    Then the vacant-seat note is refused with 409 position_vacant and writes no message
+    And the invalid subject is refused with 422 collaboration_invalid_subject</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-18.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration collaboration::a_request_round_trips_and_one_verdict_is_recorded</code></td>
+</tr>
+<tr>
+<td><code>svc-18.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration collaboration::a_consultation_writes_the_c_row_and_a_non_raci_subject_is_refused</code></td>
+</tr>
+<tr>
+<td><code>svc-18.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration messages::a_thread_log_lists_its_notes_and_resolves_into_its_card</code></td>
+</tr>
+<tr>
+<td><code>svc-18.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration messages::messages_refuse_a_vacant_seat_a_bad_subject_and_a_bad_resolution</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>collaboration requests, threads and notes are owned here; cards, approvals, positions and RACI letters are referenced by pinned id and composed without editing their files</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (one verdict per request, one thread per subject, no decision store) is fixed; intent labels and page sizes settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-06 and closes BS-06's collaboration obligation; a handoff or consultation stays on its card or approval and never becomes a second decision store</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>collaboration.*</code> (3) and <code>messages.*</code> (5) families are in <code>actions.json</code>; <code>crates/actions/tests/collaboration.rs</code>, <code>crates/actions/tests/messages.rs</code> and <code>crates/store/tests/collaboration_graph.rs</code> already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>two action families in one service slice, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands in the existing action test modules</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-18.1</code></td>
+<td>one verdict recorded, replay same version, conflicting verdict 409 <code>collaboration_already_answered</code>, zero <code>approval_decision</code> rows; a handoff names its card</td>
+<td><code>cargo test -p conveyor-actions --test integration collaboration::a_request_round_trips_and_one_verdict_is_recorded</code></td>
+</tr>
+<tr>
+<td><code>svc-18.2</code></td>
+<td>addressee's C row in <code>raci.list</code>; non-RACI subject 422 naming <code>subject_kind</code> and no request left</td>
+<td><code>cargo test -p conveyor-actions --test integration collaboration::a_consultation_writes_the_c_row_and_a_non_raci_subject_is_refused</code></td>
+</tr>
+<tr>
+<td><code>svc-18.3</code></td>
+<td>notes in posting order, zero decision rows, thread resolves to card, later note 409 <code>thread_closed</code>, card unchanged</td>
+<td><code>cargo test -p conveyor-actions --test integration messages::a_thread_log_lists_its_notes_and_resolves_into_its_card</code></td>
+</tr>
+<tr>
+<td><code>svc-18.4</code></td>
+<td>vacant seat 409 <code>position_vacant</code> with zero messages; <code>decision</code> subject 422 <code>collaboration_invalid_subject</code>; unpaired or missing resolution refused</td>
+<td><code>cargo test -p conveyor-actions --test integration messages::messages_refuse_a_vacant_seat_a_bad_subject_and_a_bad_resolution</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-1</strong> (joined by pinned reference, no decision copy), <strong>INV-SVC-2</strong> (typed actions only), <strong>INV-SVC-3</strong> (tenant scope) and <strong>INV-SVC-5</strong> (no second decision or message store).</p>
+<h2 id="source-references">Source references</h2>
+<ul>
+<li><a href="../capability-model.html"><code>capability-model.md</code></a> §5.1 and §6 (INV-SVC-1–8).</li>
+<li><a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.2 and §5 (rules A1, A2, D2, D5).</li>
+<li><code>docs/design/data/actions.json</code>: <code>collaboration.*</code> (3 actions), <code>messages.*</code> (5 actions).</li>
+<li><code>crates/actions/tests/collaboration.rs</code>: request/verdict, vacant-seat refusal, consultation C row and cursor paging tests.</li>
+<li><code>crates/actions/tests/messages.rs</code>: thread log/resolution, vacant-seat/bad-subject/bad-resolution refusals and paging tests.</li>
+<li><code>crates/store/tests/collaboration_graph.rs</code>: store refusals, one-predicate queues, cross-tenant isolation and FORCE RLS on <code>collaboration_request</code> and <code>message_thread</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-18-collaboration-and-messaging.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

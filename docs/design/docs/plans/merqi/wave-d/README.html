@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave D — pull-demand campaign definitions (D1, D2, D3, D5, D6) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/wave-d/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-d--pull-demand-campaign-definitions-d1-d2-d3-d5-d6">Wave D — pull-demand campaign definitions (D1, D2, D3, D5, D6)</h1>
+<p><strong>Issue:</strong> #3345 (marketing: Wave D pull-demand campaigns D1/D3/D5/D6; D2 deferral later lifted) · <strong>Status:</strong> local definitions, live runs live-pending · <strong>Subject:</strong> conveyor (tenant A, <code>nonagentic</code>), the committed M-A package <a href="../M8/tenant-a/README.html"><code>tenant-a</code></a>.</p>
+<p>This directory holds the machine-readable local campaign definitions for the Wave D pull-demand rows D1, D2, D3, D5 and D6. They name the exact conveyor actions, policy check and audit surface for each row so the live runs are a switch-on once the published-model bindings (#3164), the tenant A strategy + brand content set (#3337) and owner approval are in place. No live action has run and no live state is claimed. The D2 article definition is recorded in <a href="d2-article.html"><code>d2-article.md</code></a> and <code>campaigns.json</code> <code>rows.D2</code>.</p>
+<p>The machine-readable source is <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/wave-d/campaigns.json"><code>campaigns.json</code></a>; this page is its readable index. Every action named below exists in <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/actions.json"><code>docs/design/data/actions.json</code></a>; the audit table exists in <a href="https://github.com/nonagenticai/conveyor/blob/main/migrations/0001_platform.sql"><code>migrations/0001_platform.sql</code></a>.</p>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li><strong>D2 — article through the blog pipeline: local definition recorded; deferral lifted.</strong> Issue #3345 originally excluded D2 because the blog fixes blocked it: <strong>#3250</strong> (B-023 blog review fix), <strong>#3273</strong> (B-023 publication-integrity fix), <strong>#3274</strong> (B-023 source identity, capture preservation and artefact integrity) and <strong>#3275</strong> (blog publish moves RQ status only on demonstrated or measured evidence). Live state measured on 2026-12-22: all four are <strong>CLOSED</strong> (#3250 CLOSED 2026-12-22T08:12Z, #3273 CLOSED 2026-12-22T09:39Z; #3274 and #3275 merged via <code>3f0a1ae6c6</code> and <code>79fceed790</code>). The owner lifted the D2 deferral on 2026-12-22; D2's local definition is <a href="d2-article.html"><code>d2-article.md</code></a> and <code>campaigns.json</code> <code>rows.D2</code>, with scenarios <code>WVD2.1</code>–<code>WVD2.2</code>. No blog file, blog repository or blog action is touched, and no live blog run, PR, merge SHA or publication is claimed.</li>
+<li><strong>D4 — lead qualification and handover: SHIPPED in #2916.</strong> It is not redesigned or reopened here; its shipped steps (<code>lead.capture</code>, <code>lead.qualify</code>, <code>lead.handover</code>) are referenced by the D6 audit coverage only.</li>
+</ul>
+<h2 id="row-definitions">Row definitions</h2>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Definition</th>
+<th>Actions named</th>
+<th>Live run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>D1</strong></td>
+<td>One conveyor-owned page planned, published, verified and stored as a governed page document</td>
+<td><code>site.plan</code> → <code>site.publish</code> → <code>site.verify</code> → <code>documents.create</code></td>
+<td>live-pending: #3164, #3337, owner approval</td>
+</tr>
+<tr>
+<td><strong>D2</strong></td>
+<td>One article through the blog pipeline (research → authoring → review → publish PR → merge-SHA verification)</td>
+<td><code>blog.start</code>, <code>blog.research_plan</code>, <code>blog.research_compose</code>, <code>blog.dossier_merge</code>, <code>blog.beat_slices</code>; <code>blog.framings_plan</code>, <code>blog.cores_compose</code>, <code>blog.check_merge_plan</code>, <code>blog.check_shape</code>, <code>blog.render</code>, <code>blog.og_render</code>; <code>blog.check</code>, <code>blog.claim_map</code>, <code>blog.review_plan</code>, <code>blog.review_converge</code>, <code>blog.review_target</code>, <code>blog.review_fix</code>, <code>blog.review_recheck</code>, <code>blog.review_certify</code>; <code>blog.publish</code>, <code>blog.pr_status</code>; <code>blog.verify_start</code>, <code>blog.verify_retrieval</code></td>
+<td>live-pending: #3164, #3337, owner approval</td>
+</tr>
+<tr>
+<td><strong>D3</strong></td>
+<td>One asset produced and policy-checked</td>
+<td><code>produce.deck</code> (over <code>decks.render</code>), locally built approval-policy gate and invoke-boundary controls, <code>produce.qc</code> deck-output QC (D3.2 over the stored <code>DeckRenderOut.document_id</code> through <code>deck_documents</code>)</td>
+<td>live-pending: #3164, #3337, owner approval</td>
+</tr>
+<tr>
+<td><strong>D5</strong></td>
+<td>One diagnostics measurement tied to the campaign, closing publish → proof</td>
+<td><code>analyse.site</code> over the D1.4 <code>documents.create</code> document (supporting: <code>analyse.content</code>, <code>analyse.report</code>); campaign-scoped <code>campaign.diagnose</code> → <code>campaign.diagnostics_get</code>/<code>campaign.diagnostics_list</code> (<code>migrations/0255_campaign_diagnostics.sql</code>, local)</td>
+<td>live-pending: #3164, #3337, owner approval</td>
+</tr>
+<tr>
+<td><strong>D6</strong></td>
+<td>Every step leaves an <code>action_invocation</code> row visible in the console audit</td>
+<td><code>action_invocation</code> row per non-replay invocation; console read <code>audit.list</code> on <code>/audit</code> (reads co-written <code>audit_event</code>)</td>
+<td>live read-back live-pending: #3164, #3337, owner approval</td>
+</tr>
+</tbody>
+</table>
+<h3 id="d1--page-planning-publishing-and-verifying">D1 — page planning, publishing and verifying</h3>
+<ul>
+<li><code>site.plan</code> folds the canonical site snapshot into a deterministic plan and <code>plan_sha</code> (<code>crates/actions/src/site/plan.rs</code>).</li>
+<li><code>site.publish</code> renders the plan into one deterministic branch and one pull request for the conveyor-owned page; it <strong>never merges</strong> — the PR is the human gate — and stores no conveyor document (<code>crates/actions/src/site/publish.rs</code>).</li>
+<li><code>site.verify</code> fetches the live URL and asserts the rendered markers (<code>conveyor-plan-sha</code>, <code>conveyor-site</code>, <code>conveyor-route</code>, <code>conveyor-locale</code>, section <code>data-kind</code>); a missing marker fails (<code>crates/actions/src/site/verify.rs</code>).</li>
+<li><code>documents.create</code> stores the governed page HTML as an active bytes-backed conveyor document (<code>content_type: text/html</code>, <code>content_base64</code>), returning <code>DocumentOut.id</code> and <code>DocumentOut.content_hash</code>; <code>analyse.site</code> reads that <code>document_id</code> through <code>fetch_bytes</code>, which requires an active document with <code>object_key</code> and <code>content_hash</code> (<code>crates/actions/src/documents/actions.rs</code>, <code>crates/actions/src/documents/mod.rs</code>).</li>
+<li><strong>Live run clause:</strong> one conveyor-owned page planned with <code>site.plan</code>, published through <code>site.publish</code>, verified with <code>site.verify</code>, and stored as a governed HTML document through <code>documents.create</code> so D5 <code>analyse.site</code> reads its <code>document_id</code>. <strong>Status:</strong> live-pending #3164, #3337 and owner approval.</li>
+</ul>
+<h3 id="d2--one-article-through-the-blog-pipeline">D2 — one article through the blog pipeline</h3>
+<p>The full local definition is <a href="d2-article.html"><code>d2-article.md</code></a>; the machine-readable stages are <code>campaigns.json</code> <code>rows.D2</code>. One article (tenant A, conveyor) runs the five blog pipeline stages already built in this repository:</p>
+<ul>
+<li><strong>Research</strong> (<code>blog.research</code> workflow): <code>blog.start</code> commissions the row with a validated brief and frozen source ref, date and budget; <code>blog.research_plan</code>, one researcher per item, <code>blog.research_compose</code>, <code>blog.dossier_merge</code> and <code>blog.beat_slices</code> produce the dossier.</li>
+<li><strong>Authoring</strong> (<code>blog.divergent_authoring</code> workflow): <code>blog.framings_plan</code> (1..=5), <code>blog.cores_compose</code>, <code>blog.check_merge_plan</code>, <code>blog.check_shape</code>, <code>blog.render</code> (stores the <code>blog-article</code> HTML document) and <code>blog.og_render</code> (1200×630 PNG).</li>
+<li><strong>Review</strong> (<code>blog.review</code> workflow): <code>blog.check</code>, <code>blog.claim_map</code>, <code>blog.review_plan</code>, <code>blog.review_converge</code>, <code>blog.review_target</code>, <code>blog.review_fix</code>, <code>blog.review_recheck</code> and <code>blog.review_certify</code>; the writer cannot certify its own article.</li>
+<li><strong>Publish PR</strong>: <code>blog.publish</code> creates one branch <code>blog/&lt;slug&gt;</code>, one commit and one pull request carrying the article HTML, research TOML, OG PNG and <code>docs/blog/BACKLOG.md</code> row edit; <strong>it never merges</strong> — the PR is the human gate. <code>blog.pr_status</code> reports merge state and check runs (unfinished checks are <code>pending</code>, never success).</li>
+<li><strong>Merge-SHA verification</strong>: after a person merges, <code>blog.verify_start</code> reads the PR and refuses <code>409 pr_not_merged</code> until merged and checks finished; <code>blog.verify_retrieval</code> is the second run pinned to the merge SHA (never the branch or PR head), checks the four publish paths and <code>dist/sitemap.xml</code>, fires the knowledge resync fire-and-stop (<code>UNVERIFIED</code> until a terminal run and a site-chat citation of this page) and refuses <code>409 merge_sha_moved</code>.</li>
+<li><strong>Closed blockers:</strong> #3250, #3273, #3274 and #3275 are CLOSED (fix commits <code>9ec118af28</code>, <code>ebc76a481f</code>, <code>3f0a1ae6c6</code>, <code>79fceed790</code>).</li>
+<li><strong>Live run clause:</strong> one article through the full pipeline to a merged PR verified at its merge SHA. <strong>Status:</strong> live-pending #3164, #3337 and owner approval; no live run, PR, merge SHA or publication is claimed.</li>
+</ul>
+<h3 id="d3--asset-production-plus-its-policy-check">D3 — asset production plus its policy check</h3>
+<ul>
+<li><strong>Chosen asset action:</strong> <code>produce.deck</code> (a deck), the named deck primitive over <code>decks.render</code> (<code>crates/actions/src/deck.rs</code>). <code>produce.asset</code> is not chosen: M5T CR-M5T-004 retired it as an asset-search name (<code>docs/plans/merqi/M5T/tool-estate-spec.md</code> §3).</li>
+<li><strong>Policy check — locally built (WP-M6, owner ruling 2026-12-22; live-pending):</strong> <code>produce.deck</code> and <code>decks.render</code> now declare <code>approval_target</code> targets (<code>target_produce_deck</code> / <code>target_decks_render</code>, <code>crates/actions/src/deck.rs</code>) computing the canonical <code>deck/&lt;format&gt;/&lt;sha256&gt;</code> target from the typed input. <code>approval_policies.get</code> for either returns the tenant policy or the strict human-only default (<code>required</code>/<code>forbidden</code>/<code>human</code>), never <code>not_applicable</code>, and <code>approval_policies.set</code> records the tenant's decision (<code>crates/actions/src/control/policies.rs</code>). The handler enforces the gate before any output is returned or document stored: an approved approval for that exact target (distinct human approver) or an in-force earned <code>auto</code> waiver admits the call; otherwise it refuses with <code>403 approval_required</code>. This is locally built source only (no live approval row, decision or invocation is claimed); runtime/preflight verdict is pending and the live clause stays live-pending. <strong>Consequence for shipped deck callers:</strong> the blueprints and content stages whose steps invoke <code>decks.render</code> (e.g. <code>crates/produce/blueprints/*.json</code>, <code>seed/content-stages.json</code>, <code>crates/produce/src/film_plan.rs</code>) now need an approved approval for the computed target or an in-force earned waiver under the default human-only policy; tenant policy rows and the live runs remain live-pending, and the unit tests that exercise those workflows seed the earned waiver explicitly.</li>
+<li><strong>Real invoke-boundary controls:</strong> the call still passes the declared <code>capabilities:write</code> scope, <code>enforce_seat_authority</code>, the tenant halt gate (<code>authority.halt_set</code> refuses every effect above <code>read</code> while halted) and the autonomy ceiling gate (<code>authority.autonomy</code> over <code>capability_autonomy</code> and programme/project <code>autonomy_ceiling</code> dials: <code>off</code> refuses, <code>assist</code>/<code>approval</code> require an approved approval, <code>automatic</code> proceeds; no ceiling set leaves the prior behaviour) (<code>crates/actions/src/invoke.rs</code>).</li>
+<li><strong>Output:</strong> <code>produce.deck</code> returns <code>DeckRenderOut</code> (<code>format</code>, <code>media_type</code>, <code>bytes</code>, <code>sha256</code>, <code>pages</code>, <code>base64</code> or <code>document_id</code>) — no job id (<code>crates/actions/src/deck.rs</code>); request <code>as: "document"</code> so <code>document_id</code> is populated and can feed the QC step.</li>
+<li><strong>Deck-output QC — locally built (GTM G3):</strong> step D3.2 <code>produce.qc</code> judges the stored deck document (<code>DeckRenderOut.document_id</code>) through the <code>deck_documents</code> input with <code>deck_requirements</code> (<code>min_slides</code>/<code>max_slides</code>, <code>QcDeckRequirements</code>). <code>produce.qc</code> supports the PPTX, POTX, PDF, PNG-ZIP and THMX deck output content types, derives the slide/page count from the stored bytes, returns <code>QcDeckEvidenceOut</code> in <code>QcOut.decks</code> with <code>document_id</code>, <code>content_type</code>, <code>bytes</code>, <code>slides</code> and <code>sha256</code>, and keeps its existing media-job input unchanged. A missing document or missing bytes is a 200 <code>evidence_unavailable</code> finding, a non-deck document is <code>unsupported_evidence</code>, and unmet slide requirements are <code>slides_below_min</code>/<code>slides_above_max</code> (an uncountable count is <code>not_measured</code>) (<code>crates/actions/src/produce/qc.rs</code>, <code>crates/actions/tests/deck_output_quality.rs</code>). A direct <code>produce.qc</code> invocation outside a procedure step also persists its verdict, findings and judged evidence in the append-only tenant-scoped <code>produce_qc_result</code> table (<code>migrations/0289_produce_qc_result.sql</code>, <code>crates/store/src/qc_read.rs</code>). Locally built source only; runtime/preflight verdict pending and the live clause stays live-pending.</li>
+<li><strong>Live run clause:</strong> one asset produced through <code>produce.deck</code> (<code>decks.render</code>), subject to the real invoke-boundary controls above, and judged by <code>produce.qc</code> over the stored deck <code>document_id</code> (D3.2). <strong>Status:</strong> live-pending #3164, #3337 and owner approval.</li>
+</ul>
+<h3 id="d5--diagnostics-measurement-tied-to-the-campaign">D5 — diagnostics measurement tied to the campaign</h3>
+<ul>
+<li><strong>Measurement:</strong> <code>analyse.site</code> produces a deterministic SEO diagnostic report (findings and scorecard) over the stored page document, recording the campaign intent on the report and its findings (<code>crates/actions/src/analysis/actions.rs</code>).</li>
+<li><strong>Input document:</strong> <code>analyse.site.document_id</code> is the <code>DocumentOut.id</code> returned by step D1.4 <code>documents.create</code>, an active bytes-backed stored page document with <code>object_key</code> and <code>content_hash</code>; the action reads it through <code>fetch_bytes</code> (<code>crates/actions/src/documents/actions.rs</code>).</li>
+<li><strong>Campaign tie:</strong> the campaign created through <code>campaign.create</code> closes its <code>publish -&gt; proof</code> chain from the D1 <code>site.publish</code> → <code>site.verify</code> proof and D1.4 stored page document to the D5 <code>analyse.site</code> measurement. <code>analyse.content</code> and <code>analyse.report</code> are supporting diagnostics, not claimed here.</li>
+<li><strong>Campaign-scoped diagnostics — locally built:</strong> <code>campaign.diagnose</code> records one append-only <code>campaign_diagnostic</code> row (<code>migrations/0255_campaign_diagnostics.sql</code>, RLS ENABLE + FORCE, tenant-composite FKs to <code>campaign</code> and <code>action_invocation</code>, append-only trigger, unique <code>(tenant_id, analyse_action_invocation_id)</code>), pinned to a required existing successful <code>analyse.*</code> action invocation (<code>action</code>, <code>input_hash</code>, <code>outcome = 'ok'</code> copied from the invocation row; a missing, foreign, failed or non-<code>analyse.*</code> invocation is refused before any row is written). The figures (<code>leads_count</code>, <code>consented_count</code>, <code>qualified_count</code>, <code>handovers_count</code>, <code>conversions</code>, <code>inference_calls</code>, <code>cost_usd</code>, <code>period_start</code>, <code>period_end</code>) are measured at read time from the tenant's lead, lead_qualification, lead_handover, sales_transition, inference_call and commercial_price rows over <code>[campaign.created_at, invocation.created_at)</code>; the caller supplies no metric or summary and the summary is the deterministic text derived from the measured figures (<code>crates/actions/src/campaign.rs</code>, <code>crates/store/src/campaign.rs</code>, <code>crates/actions/tests/campaign_diagnostics.rs</code>). Read back through <code>campaign.diagnostics_get</code> and <code>campaign.diagnostics_list</code>. Local source only: compiled-registry wiring/preflight and live state are pending; no live diagnostic row is claimed.</li>
+<li><strong>Live run clause:</strong> one <code>analyse.*</code> diagnostics measurement tied to the campaign closing publish → proof. <strong>Status:</strong> live-pending #3164, #3337 and owner approval.</li>
+</ul>
+<h3 id="d6--every-step-in-the-console-audit">D6 — every step in the console audit</h3>
+<ul>
+<li><strong>Audit row:</strong> each first (non-replay) call writes one <code>action_invocation</code> row (<code>migrations/0001_platform.sql</code> <code>action_invocation</code>: <code>id</code>, <code>tenant_id</code>, <code>actor_id</code>, <code>action</code>, <code>action_version</code>, <code>input_hash</code>, <code>idempotency_key</code>, <code>outcome</code>, <code>duration_ms</code>, <code>trace_id</code>, <code>created_at</code>, <code>updated_at</code>). A successful call writes it in the action's own transaction (<code>record_bookkeeping</code>); a refused, error or timeout call writes it in a fresh short transaction (<code>record_failure</code>) (<code>crates/actions/src/invoke.rs</code>). An idempotency replay writes no new row and returns the stored response.</li>
+<li><strong>Console audit:</strong> the console Audit screen (<code>/audit</code>, <code>apps/web/src/screens/audit.rs</code>) reads <code>audit.list</code>, which reads <code>audit_event</code> (<code>crates/store/src/actions.rs</code>), co-written one-per-invocation with <code>action_invocation</code> by both <code>record_bookkeeping</code> and <code>record_failure</code>, not <code>action_invocation</code> directly. The screen shows one row per non-replay action invocation carrying actor, capability, effective mode, decision, effect and cost.</li>
+<li><strong>Steps covered:</strong> every step of D1, D3 and D5 names its <code>action_invocation</code> row and <code>audit.list</code> visibility; the shipped D4 steps (<code>lead.capture</code>, <code>lead.qualify</code>, <code>lead.handover</code>) are listed as shipped in #2916.</li>
+<li><strong>Live read-back clause:</strong> every step's <code>action_invocation</code> row read back through <code>audit.list</code> in the console audit. <strong>Status:</strong> live-pending #3164, #3337 and owner approval; zero live rows claimed.</li>
+</ul>
+<h2 id="live-pending">Live-pending</h2>
+<p>The live clauses are acceptance-blocked by <strong>#3164</strong> (C-U6 published-model bindings), depend on the M-A subject package <strong>#3337</strong>, and require <strong>owner approval</strong>. Nothing here runs a live action, publishes a page, stores a governed document, produces an asset, records a diagnostics measurement, writes an <code>action_invocation</code> row, runs a live blog action, opens or merges a blog PR, records a merge SHA or reads the console audit.</p>
+<h2 id="verification">Verification</h2>
+<pre class="bash"><code>bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.1
+bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.2
+bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.3
+bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.4
+bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.1
+bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.2
+bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.1
+bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.2
+bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.3</code></pre>
+<p>The harness is deterministic, offline and source-reading only (no network, clock, database or compile); it prints <code>ok: WVD.&lt;n&gt; ...</code> / <code>FAIL: WVD.&lt;n&gt; ...</code> and exits 0/1/2.</p>
+<h2 id="see-also">See also</h2>
+<ul>
+<li><a href="d2-article.html"><code>docs/plans/merqi/wave-d/d2-article.md</code></a> — Wave D D2 local definition (one article through the blog pipeline)</li>
+<li><a href="../../blog/00-INDEX.html"><code>docs/plans/blog/00-INDEX.md</code></a> — blog programme plans B01–B10, R01–R11</li>
+<li><a href="../V2-ROADMAP.html"><code>docs/plans/merqi/V2-ROADMAP.md</code></a> — Wave D rows D1–D6</li>
+<li><a href="../M8/strategy-capability.html"><code>docs/plans/merqi/M8/strategy-capability.md</code></a> — M8 boundary and strategy + brand set</li>
+<li><a href="../M8/tenant-a/README.html"><code>docs/plans/merqi/M8/tenant-a/README.md</code></a> — M-A tenant A subject package (#3337)</li>
+<li><a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/actions.json"><code>docs/design/data/actions.json</code></a> — action registry names</li>
+<li><a href="https://github.com/nonagenticai/conveyor/blob/main/migrations/0001_platform.sql"><code>migrations/0001_platform.sql</code></a> — <code>action_invocation</code> audit table</li>
+<li><a href="https://github.com/nonagenticai/conveyor/blob/main/apps/web/src/screens/audit.rs"><code>apps/web/src/screens/audit.rs</code></a> — console audit screen (<code>audit.list</code>)</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/wave-d/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

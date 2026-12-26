@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M3 acceptance — proposal and contract steps produce documents behind approvals (M3.2) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M3/acceptance/proposal-contract.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m3-acceptance--proposal-and-contract-steps-produce-documents-behind-approvals-m32">M3 acceptance — proposal and contract steps produce documents behind approvals (M3.2)</h1>
+<p>Status: <strong>draft — prepared acceptance verify record</strong> authored from existing repository evidence. This document is the local verify target for M3.2 (<code>acceptance/programme/M3.toml</code>). Its presence satisfies the M3.2 presence check only; it does not prove a proposal or contract was generated, approved or deployed. No approval, owner, <code>approved_by</code> or SRO row is written here; the approval engine and the owner/SRO record decisions (separation of duties).</p>
+<h2 id="scenario-m32">Scenario (M3.2)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code>:</p>
+<blockquote>
+<p><strong>M3.2 — proposal and contract steps produce documents behind approvals.</strong> Given a card at the proposal step, when the proposal is generated and sent for approval, then the document is stored and versioned in conveyor, and the approval is the gate, never a client rule.</p>
+</blockquote>
+<h2 id="what-exists-in-the-repository">What exists in the repository</h2>
+<ul>
+<li><strong>The document store and version history exist.</strong> <code>crates/actions/src/documents/actions.rs</code> registers <code>documents.create</code>, <code>documents.compose</code>, <code>documents.get</code>, <code>documents.list</code>, <code>documents.download</code>, <code>documents.update</code> and <code>documents.delete</code>; the schema is <code>migrations/0013_documents.sql</code>. <code>crates/actions/src/documents/revisions.rs</code> registers <code>documents.revision_list</code>, <code>documents.revision_get</code> and <code>documents.revision_restore</code>; a revision is the complete post-image of a document version and a restore copies a text revision forward as a new draft version (binary documents are immutable).</li>
+<li><strong>Publication is already gated by a server-side approval.</strong> <code>documents.publish</code> in <code>crates/actions/src/documents/revisions.rs</code> requires a completed approving decision on a <code>documents.publish</code> gate whose target is <code>document/&lt;id&gt;</code>, records the approval id in the row's <code>meta.gate</code>, and leaves an unapproved publish refused; <code>crates/actions/tests/document_gate.rs</code> pins that rule.</li>
+<li><strong>The approval store is server-side and refuses self-decision.</strong> <code>crates/actions/src/control/approvals.rs</code> registers <code>approvals.request</code>, <code>approvals.decide</code>, <code>approvals.list</code> and <code>approvals.escalate</code>; the <code>approval</code> table is in <code>migrations/0002_domain.sql</code> and the per-action policy table in <code>migrations/0050_approval_policies.sql</code>; <code>crates/actions/src/control/policies.rs</code> registers <code>approval_policies.list</code>, <code>approval_policies.get</code> and <code>approval_policies.set</code>. The coverage note records the statuses (<code>pending → approved / rejected / expired / voided</code>), immutable <code>approval_decision</code>, requester-cannot-decide and human-only gates (<code>docs/plans/merqi/M0/autonomy-governance-coverage.md</code>). <code>crates/actions/tests/approvals.rs</code> and <code>crates/actions/tests/approval_policies.rs</code> exercise the store.</li>
+<li><strong>A sales card already has a server-side gate path.</strong> <code>sales.approve</code> in <code>crates/actions/src/sales.rs</code> opens a <code>sales.approve</code> gate on a <code>crm_lead</code> card with the evidence in <code>approval.meta.evidence</code>, and refuses <code>409 sales_self_approval</code> when the job bound to the card tries to approve its own sale (<code>crates/actions/tests/sales_lead_order.rs</code>, <code>PBI-33.3</code>). <code>seed/processes/types/crm_lead.yaml</code> parks the <code>crm_lead.READY</code> procedure on a <code>human_approval</code> gate and refuses any move past it until approved (<code>crates/actions/tests/m3.rs</code>, <code>M3-SALES-GATE</code>). M3's design invariant I3 (<code>docs/plans/inception/M3/02-architecture-design.md</code>) makes the approval a server-side <code>approvals.*</code> decision, never a client rule.</li>
+<li><strong>Local WP-M1 build-out (owner ruling 2026-12-22).</strong> The owner ruling of 2026-12-22 authorised a dedicated local sales proposals/pricing/contracts action family besides the documents-only design. WP-M1 lands it locally: migration <code>migrations/0253_proposals_pricing_contracts.sql</code> (<code>pricing_basis</code>, <code>sales_proposal</code>, <code>sales_proposal_claim</code>, <code>sales_proposal_line</code>, <code>sales_contract</code> with ENABLE + FORCE RLS, tenant-composite FKs and <code>e_signature_claimed</code> pinned false), store <code>crates/store/src/proposals.rs</code>, actions <code>crates/actions/src/proposals.rs</code> (<code>pricing.basis_create|basis_get|basis_list</code>, <code>proposal.create|get|list|submit|send</code>, <code>contract.create|get|list|submit|send</code>), tests <code>crates/actions/tests/proposals_pricing_contracts.rs</code> and offline harness <code>scripts/ci/tests/merqi_wave_e_proposals.sh</code> (WVE.3.1–WVE.3.3 in <code>docs/plans/merqi/wave-e/proposals-pricing-contracts.md</code>). A proposal cites only person-approved strategy claims through the <code>strategy.claim_use</code> contract, a pricing basis requires an approved, published governed document + version, and a contract submission opens an <code>approvals.*</code> gate decided by a distinct human; sending uses <code>email.send</code> and honours <code>email_suppression</code>; no electronic signature is claimed. The family is wired into <code>docs/design/data/actions.json</code> (13 actions; 1412 actions / 221 families) and the compiled registry by the integration pass, and every live clause stays <code>live-pending</code>; runtime/preflight verdict is pending.</li>
+<li><strong>Local WP-PRICE build-out (owner ruling 2026-12-22, local only).</strong> Migration <code>migrations/0260_pricing_acceptance.sql</code>, store <code>crates/store/src/pricing.rs</code> and actions <code>crates/actions/src/pricing.rs</code> add the pricing engine, versioned proposal/contract document templates and the non-e-signature acceptance flow locally:
+<ul>
+<li>the pricing engine computes an immutable <code>sales_quote</code> snapshot + <code>sales_quote_line</code> rows from lines and an approved <code>pricing_basis</code> with deterministic integer minor-unit arithmetic and basis points (no float), explicit subtotal/discount/tax/total cents and half-up rounding pinned by CHECK (<code>pricing.quote_compute</code>, <code>pricing.quote_get</code>, <code>pricing.quote_list</code>);</li>
+<li><code>sales_document_template</code> versions proposal/contract document templates by <code>(template_kind, template_key, version)</code> with either an inline body template or a governed document id + version and a sha256 content hash (<code>pricing.template_set</code>, <code>pricing.template_get</code>, <code>pricing.template_list</code>); the default templates <code>proposal.default</code> and <code>contract.default</code> are seeded from <code>seed/sales-templates.json</code> through <code>seed_catalogue</code>, the code-declared M3 procedure descriptor binds the proposal and contract steps to them (<code>template_key</code> / <code>template_version</code>), and <code>opportunity.step_document</code> composes the governed document from an explicit <code>template_key</code> / <code>template_version</code> via the <code>pricing.template_get</code> store lookup (the process-seed YAML schema has no template field, so <code>seed/processes/types/crm_lead.yaml</code> is unchanged);</li>
+<li><code>sales_proposal_acceptance</code> and <code>sales_contract_acceptance</code> are append-only, non-electronic-signature acceptance events per proposal/contract pinned to the current row version and governed document version, recorded only by an active human tenant member against the approved distinct-human gate with the approved decision reference, the terms snapshot + sha256 and <code>e_signature_claimed</code> pinned false (<code>proposal.accept</code>, <code>proposal.acceptance_get</code>, <code>proposal.acceptance_list</code>, <code>contract.accept</code>, <code>contract.acceptance_get</code>, <code>contract.acceptance_list</code>). No electronic signature is claimed. The new tables carry ENABLE + FORCE RLS on <code>app_current_tenant()</code>, tenant-composite FKs and append-only triggers. Tests are <code>crates/actions/tests/proposals_acceptance.rs</code> and the offline harness is <code>scripts/ci/tests/merqi_pricing_acceptance.sh</code> (PRICING.1–PRICING.3, see <code>docs/plans/merqi/wave-e/pricing-acceptance.md</code>). The default templates are seeded from <code>seed/sales-templates.json</code> by <code>seed_catalogue</code>, the M3 procedure descriptor binds the proposal/contract steps to <code>proposal.default</code> / <code>contract.default</code>, and <code>opportunity.step_document</code> composes a governed document from an explicit <code>template_key</code> / <code>template_version</code>. This is locally built source, preflight pending, live-pending; no live writes are claimed.</li>
+</ul></li>
+<li><strong>What is built locally and what is still not built.</strong> The earlier statement that no proposal/contract document-generation step existed is corrected: <code>opportunity.step_document</code> (WP-E1, migration <code>0247_sales_pipeline.sql</code> / <code>crates/actions/src/sales_pipeline.rs</code>) stores a versioned governed proposal or contract document and parks the M3 step on a server-side approval gate (<code>sales.proposal</code> / <code>sales.contract</code>), and the local WP-M1 family (migration <code>0253_proposals_pricing_contracts.sql</code>, <code>crates/actions/src/proposals.rs</code>) builds the dedicated pricing/proposal/contract records over the same governed document store, extended locally by WP-PRICE (migration <code>0260_pricing_acceptance.sql</code>, <code>crates/store/src/pricing.rs</code>, <code>crates/actions/src/pricing.rs</code>). The default proposal/contract templates are seeded from <code>seed/sales-templates.json</code>, the M3 step binding is carried by the code-declared M3 procedure descriptor, and <code>opportunity.step_document</code> consumes an explicit template binding; <code>seed/processes/types/crm_lead.yaml</code> is unchanged because the process-seed YAML schema has no template field. What is still not built: no e-signature integration — the local acceptance flow records a person's non-electronic-signature acceptance event with <code>e_signature_claimed</code> pinned false, and no electronic signature is claimed; no live deployment of any family. The M3 brief's proposal and contract steps are locally built and registered as source, <strong>not claimed as shipped or delivered live</strong>.</li>
+</ul>
+<h2 id="design-and-verify-plan-prepared">Design and verify plan (prepared)</h2>
+<ol type="1">
+<li>Model the proposal and contract as governed procedure steps (data rows per D7, not code paths): the step calls <code>documents.compose</code> (or <code>documents.create</code>) to store the document, then <code>approvals.request</code> on the card or the document target.</li>
+<li>Store each version through the existing document store and its revision history (<code>documents.update</code> writes a new version; <code>documents.revision_list</code> reads history); a contract signature or public release uses the approved <code>documents.publish</code> gate or the <code>sales.approve</code> card gate.</li>
+<li>Verify with repository tests: a card at the proposal step produces a stored, versioned document; the gate stays <code>pending</code> until a distinct approver decides; the requester cannot decide; a client-side state change alone cannot pass the gate. Run the tests through the repository's CI/preflight verdict and record the result.</li>
+<li>Record the live proof only after a tenant exercises the step end to end.</li>
+</ol>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code></li>
+<li><code>docs/plans/inception/M3/02-architecture-design.md</code></li>
+<li><code>docs/plans/merqi/M0/autonomy-governance-coverage.md</code></li>
+<li><code>migrations/0002_domain.sql</code></li>
+<li><code>migrations/0013_documents.sql</code></li>
+<li><code>migrations/0050_approval_policies.sql</code></li>
+<li><code>crates/actions/src/documents/actions.rs</code></li>
+<li><code>crates/actions/src/documents/revisions.rs</code></li>
+<li><code>crates/actions/src/control/approvals.rs</code></li>
+<li><code>crates/actions/src/control/policies.rs</code></li>
+<li><code>crates/actions/src/sales.rs</code></li>
+<li><code>crates/actions/tests/document_gate.rs</code></li>
+<li><code>crates/actions/tests/approvals.rs</code></li>
+<li><code>crates/actions/tests/approval_policies.rs</code></li>
+<li><code>seed/processes/types/crm_lead.yaml</code></li>
+<li><code>crates/actions/tests/m3.rs</code></li>
+<li><code>crates/actions/tests/sales_lead_order.rs</code></li>
+<li><code>migrations/0253_proposals_pricing_contracts.sql</code></li>
+<li><code>crates/store/src/proposals.rs</code></li>
+<li><code>crates/actions/src/proposals.rs</code></li>
+<li><code>crates/actions/tests/proposals_pricing_contracts.rs</code></li>
+<li><code>scripts/ci/tests/merqi_wave_e_proposals.sh</code></li>
+<li><code>docs/plans/merqi/wave-e/proposals-pricing-contracts.md</code></li>
+<li><code>migrations/0247_sales_pipeline.sql</code></li>
+<li><code>crates/actions/src/sales_pipeline.rs</code></li>
+<li><code>crates/actions/tests/sales_pipeline.rs</code></li>
+<li><code>docs/plans/merqi/wave-e/sales-pipeline.md</code></li>
+<li><code>migrations/0260_pricing_acceptance.sql</code></li>
+<li><code>crates/store/src/pricing.rs</code></li>
+<li><code>crates/actions/src/pricing.rs</code></li>
+<li><code>crates/actions/tests/proposals_acceptance.rs</code></li>
+<li><code>scripts/ci/tests/merqi_pricing_acceptance.sh</code></li>
+<li><code>docs/plans/merqi/wave-e/pricing-acceptance.md</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The document store, revision history, approval store, publication gate and the existing sales approval path exist in the repository, and the local <code>opportunity.step_document</code> governed document step (migration 0247) plus the local dedicated proposals/pricing/contracts source (migration 0253, WP-M1) and the local pricing/acceptance/template source (migration 0260, WP-PRICE) are built as source under the owner ruling of 2026-12-22. The WP-M1 family and the WP-PRICE local source are wired into the action catalog and registry (locally built source, preflight pending and live-pending). The default templates are seeded from <code>seed/sales-templates.json</code>, the M3 step template reference is on the code-declared procedure descriptor, and <code>opportunity.step_document</code> consumes an explicit <code>template_key</code> / <code>template_version</code>; a live e-signature integration (never claimed; acceptance is explicitly a non-electronic-signature event), live execution and compile/runtime verdict remain pending and are not claimed here.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A deployed tenant's proposal step generates a proposal document stored and versioned in conveyor and parks on a server-side approval gate</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A contract step produces a stored versioned contract whose approval is an <code>approvals.*</code> decision and not a client rule</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The proposal/contract step and template exist in the deployed build and pass their repository tests in CI</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A distinct approver decides the gate in the live record and the decision is read back</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M3/acceptance/proposal-contract.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

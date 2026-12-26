@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M4 acceptance — marketing work on the existing destinations (M4.4) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M4/acceptance/destinations.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m4-acceptance--marketing-work-on-the-existing-destinations-m44">M4 acceptance — marketing work on the existing destinations (M4.4)</h1>
+<p>Status: acceptance verify record authored from existing repository evidence. No deployed UI is claimed; every live clause is marked live-pending.</p>
+<h2 id="scenario-m44">Scenario (M4.4)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M4-marketing-capability.md</code>:</p>
+<blockquote>
+<p><strong>M4.4 — the marketing work is reachable on the existing destinations.</strong> Given M2's client-surface reuse map, when the capability is delivered, then the operator app renders it on the existing Portfolio &amp; plan routes, and no new walk room is required.</p>
+</blockquote>
+<h2 id="design-grounded-in-the-repository">Design grounded in the repository</h2>
+<ul>
+<li><strong>The reuse map is the authority.</strong> <code>docs/plans/merqi/M2/client-surface-map.md</code> maps every content capability screen onto an existing destination and states that no new walk room, department or GEMBA spec amendment is proposed. <code>docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md</code> fixes the same boundary for Marketing and Sales: campaign, lead and pipeline work rides <code>/portfolio</code>, <code>/portfolio/:programme_id</code>, <code>/programme</code>, <code>/plan</code>, <code>/validation</code>, <code>/execution</code>, <code>/boards</code>, <code>/board/:board_id</code> and <code>/card/:card_id</code>; no Marketing/Sales room is built.</li>
+<li><strong>The operator-app routes exist.</strong> <code>apps/web/src/app.rs</code> registers the Portfolio and plan routes (<code>/portfolio</code>, <code>/portfolio/:programme_id</code>, <code>/programme</code>, <code>/plan</code>) and mounts <code>PortfolioScreen</code>, <code>ProgrammeScreen</code> and <code>PlanScreen</code>; the portfolio screen lives in <code>apps/web/src/screens/v2.rs</code>, the plan screen in <code>apps/web/src/screens/plan.rs</code>, and the board and project screens in <code>apps/web/src/screens/boards.rs</code> and <code>apps/web/src/screens/projects.rs</code>. <code>apps/web/src/status.rs</code> enumerates the same destination rooms.</li>
+<li><strong>The read surfaces have executable browser coverage in the repository.</strong> <code>apps/web/e2e/portfolio.spec.ts</code>, <code>apps/web/e2e/portfolio-read.spec.ts</code>, <code>apps/web/e2e/programme.spec.ts</code> and <code>apps/web/e2e/plan.spec.ts</code> exercise the existing portfolio, programme and plan reads through the real API actions (<code>portfolios.list</code>, <code>portfolio.in_flight</code>, <code>programmes.*</code>, WBS/baseline actions).</li>
+<li><strong>Marketing records render through those reads.</strong> Campaign, lead and typed card records are the existing programme/project/board/card records (<code>docs/plans/merqi/M2/architecture-design.md</code>, <code>crates/actions/src/campaign.rs</code>, <code>crates/actions/src/lead.rs</code>); the local C3 screen adds the <code>/marketing</code> operator route below, and no new walk room is required to make the marketing work reachable.</li>
+<li><strong>Local C3 marketing screen (WP-M8, 2026-12-22; live-pending).</strong> <code>apps/web</code> now registers <code>/marketing</code> (<code>apps/web/src/screens/marketing.rs</code>, <code>apps/web/e2e/marketing.spec.ts</code> @verify=C3UI.2) reading <code>campaign.list</code>/<code>campaign.get</code>, <code>gtm.plan_list</code>/<code>gtm.cadence_list</code>/ <code>gtm.run_list</code>, <code>gtm.measurement_list</code>/<code>gtm.measurement_get</code>, <code>sequence.list</code>/<code>sequence.get</code> (with the <code>sequence.status</code> write control), <code>discovery.list</code>/<code>discovery.get</code> and <code>lead.handover_list</code>/<code>lead.qualification_get</code>/<code>lead.handover_get</code> with four states and no fixture data (the former GTM-measurement absence panel is replaced by the served <code>gtm.measurement_list</code> / <code>gtm.measurement_get</code> read). The walk census was re-frozen at 87 routes / 1273 actions (<code>d3a44baca4</code>, including the marketing walk destination); the local Playwright suite was run in session 27 (full suite pre-merge 640 passed / 2 failed, both portfolio specs hardened; merged-bundle targeted board+tools+portfolio 60 passed / 0 failed); the browser e2e verdict against a deployed build remains live-pending and no live destination is claimed.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M4-marketing-capability.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D1-gemba-marketing-sales-placement.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md</code></li>
+<li><code>docs/plans/merqi/M2/architecture-design.md</code></li>
+<li><code>docs/plans/merqi/M2/client-surface-map.md</code></li>
+<li><code>apps/web/src/app.rs</code></li>
+<li><code>apps/web/src/status.rs</code></li>
+<li><code>apps/web/src/screens/v2.rs</code></li>
+<li><code>apps/web/src/screens/marketing.rs</code></li>
+<li><code>apps/web/e2e/marketing.spec.ts</code></li>
+<li><code>apps/web/src/screens/plan.rs</code></li>
+<li><code>apps/web/src/screens/projects.rs</code></li>
+<li><code>apps/web/src/screens/boards.rs</code></li>
+<li><code>apps/web/e2e/portfolio.spec.ts</code></li>
+<li><code>apps/web/e2e/portfolio-read.spec.ts</code></li>
+<li><code>apps/web/e2e/programme.spec.ts</code></li>
+<li><code>apps/web/e2e/plan.spec.ts</code></li>
+<li><code>crates/actions/src/campaign.rs</code></li>
+<li><code>crates/actions/src/lead.rs</code></li>
+<li><code>crates/actions/src/lead_handover.rs</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The routes, screens, e2e specs and design decisions exist in the repository, and the local Playwright suite ran under the browser lease in session 27 (full suite pre-merge 640 passed / 2 failed, both portfolio specs hardened; merged-bundle targeted board+tools+portfolio 60 passed / 0 failed). The browser e2e verdict against a deployed build remains live-pending; no live deployment was inspected.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The deployed operator app renders campaign, lead and pipeline work on the existing Portfolio &amp; plan routes</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The deployed walk renders the same work through its existing Portfolio &amp; plan destinations with no new room</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The browser e2e specs pass against the deployed build</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M4/acceptance/destinations.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

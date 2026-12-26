@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>PT-1 benefit baselines — decision and measurement evidence pack (conveyor#3186) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/pt1-benefit-baselines/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="pt-1-benefit-baselines--decision-and-measurement-evidence-pack-conveyor3186">PT-1 benefit baselines — decision and measurement evidence pack (conveyor#3186)</h1>
+<p><strong>Status: measured (local) / recording live-pending.</strong> This pack records the work done on <code>PT-1</code> / <code>G-06</code>: the five benefit baselines <code>BL-01…BL-05</code> from <code>docs/plans/merqi/M1/benefit-baselines.md</code> §1 and §3. On 2026-12-22 the old-practice stores that remain readable were re-probed beyond the local checkouts: the master Postgres primary, the 2026-12-01 pre-19 upgrade dump, the retained Twenty CRM PVC backup (<code>twenty-pvc-2026-11-18.tgz</code> on the backup host, path redacted), <code>chat_bridge_merqi</code>, <code>listmonk</code>, and the committed conveyor snapshot. Four baselines now carry a measured value; BL-02 stays <code>unavailable</code>.</p>
+<ul>
+<li><strong>Owner disposition recorded from the owner's 2026-12-22 answer via session question — no DB approval row is written.</strong> The owner accepted the four measured baselines (BL-01, BL-03, BL-04, BL-05) and adopted the ambitious targets recorded below; the <code>unavailable</code> disposition of BL-02 is accepted with no target set. Every baseline carries <code>owner_disposition_required: true</code> and <code>owner_disposition_status: owner-accepted</code>; this pack writes no DB approval row, no approval record, no owner signature and no live benefit row.</li>
+<li><strong>No live benefit row is written.</strong> No <code>benefits.*</code> write ran; all live recording and read-back is <code>live-pending</code>.</li>
+<li><strong>No value is invented or zero.</strong> Measured values come from identified rows or the committed snapshot; BL-02 is <code>unavailable</code> with a reason, never zero; no benefit-realisation claim is made — the targets are the owner's accepted 2026-12-22 target set, not a measured outcome.</li>
+<li><strong>Old-practice reads were read-only.</strong> The Twenty CRM backup was copied and restored in a local throw-away <code>postgres:15</code> container; the master Postgres databases were queried read-only; no live row, application or database was modified.</li>
+<li><strong>Privacy redaction (2026-12-22).</strong> Host addresses, the operator SSH key path, node names and backup host paths across this pack are replaced with role aliases (<code>the control-plane node</code>, <code>the master Postgres primary</code>, <code>the backup host</code>, <code>&lt;backup-path&gt;</code>); measured values, queries, rows and sha256s are unchanged.</li>
+</ul>
+<p>Machine-readable evidence: <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/pt1-benefit-baselines/evidence.json"><code>evidence.json</code></a>. Exact measurements, queries, rows and provenance: <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json"><code>measurements-2026-12-22.json</code></a>. Probe commands and results: <a href="availability-probes.html"><code>availability-probes.md</code></a>.</p>
+<h2 id="1-baseline-result">1. Baseline result</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Candidate</th>
+<th>Named source / measured source</th>
+<th>Window</th>
+<th>Result</th>
+<th>Owner disposition (2026-12-22 session question)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BL-01</td>
+<td>Lead response time</td>
+<td>old merqi.nl chat backend <code>chat_bridge_merqi</code> (read-only DB on the master Postgres primary) + Twenty CRM backup cross-check</td>
+<td>30 consecutive days ending 2026-11-04 (old merqi services archived)</td>
+<td><strong>measured 3.53 s median</strong> (n=4 in the 30-day window; all 13 available old-practice sessions median 3.79 s)</td>
+<td>accepted — target ≤ 1.8 s median</td>
+</tr>
+<tr>
+<td>BL-02</td>
+<td>Campaign-to-lead conversion</td>
+<td><code>rmt_marketing</code> absent from the master Postgres primary (33 databases) and the 2026-12-01 pre-19 dump; <code>listmonk</code> readable</td>
+<td>one campaign cycle (programme-brief §2)</td>
+<td><code>unavailable</code> — listmonk has 4 campaigns (3 finished 2026-06-30), 5 subscribers, 0 views, 0 clicks, 0 bounces, no spend/budget or qualified-lead linkage</td>
+<td>accepted unavailable — target unset</td>
+</tr>
+<tr>
+<td>BL-03</td>
+<td>Manual touches per closed deal</td>
+<td>Twenty CRM backup <code>twenty-pvc-2026-11-18.tgz</code> (sha256 <code>7bf92229bd7ecca0c8f468789037c22093e4eadcccfac1e2c5a6bfd13e4ec07c</code>), restored read-only locally</td>
+<td>30 days of the old practice, October 2026 (deal 2026-10-06..2026-10-07)</td>
+<td><strong>measured 8 manual touches</strong> (5 linked notes + 3 linked tasks) for the one non-demo closed deal (Proefzorg Verzekeringen NV); Merqi demo deal 7 touches flagged separately; seeded zero-touch demo rows excluded</td>
+<td>accepted — target ≤ 4 manual touches per closed deal</td>
+</tr>
+<tr>
+<td>BL-04</td>
+<td>Cost per produced asset</td>
+<td><code>w2v_orchestrator</code> <code>run_usage</code> DB absent; conveyor snapshot <code>measure.json</code> + <code>artefacts.json</code> (named cross-check surface)</td>
+<td>committed snapshot generated 2026-12-21T08:18:20Z</td>
+<td><strong>measured 0.003223 USD per published output</strong> (7.115312 USD inference cost / 2208 published output documents; 0.003278 USD incl. tool cost 0.123516)</td>
+<td>accepted — target ≤ USD 0.0016 per produced asset</td>
+</tr>
+<tr>
+<td>BL-05</td>
+<td>Incident rate on marketing/sales flows</td>
+<td><code>w2v_orchestrator</code> <code>runs</code> DB absent; conveyor snapshot <code>work.json</code> + <code>ops.json</code> (named cross-check surface)</td>
+<td>4 consecutive complete weeks 2026-11-16..2026-12-14</td>
+<td><strong>measured 5.5 failed runs/week</strong> (mean; 22/41 runs failed = 0.5366; weekly failed [2,1,15,4]); ops incidents 7 total, 4 dated (1 conveyor rollout 2026-12-04, 3 injected ops-proof), 0 marketing/sales-flow-specific</td>
+<td>accepted — target ≤ 2.75 failed runs/week</td>
+</tr>
+</tbody>
+</table>
+<p>BL-02 remains <code>unavailable</code>: the old marketing database does not exist on the master Postgres primary or in the pre-19 upgrade dump, and the readable listmonk store has no spend or qualified-lead linkage. No baseline was silently left unmeasured: each has a measured value with queries/rows or an unavailable reason, and the owner's 2026-12-22 disposition recorded below.</p>
+<h3 id="owner-disposition-and-targets-owner-answer-2026-12-22-via-session-question">Owner disposition and targets (owner answer, 2026-12-22, via session question)</h3>
+<table>
+<thead>
+<tr>
+<th>Baseline</th>
+<th>Measured baseline</th>
+<th>Owner-accepted target</th>
+<th>Disposition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BL-01</td>
+<td>3.53 s median (measured 3.529 s)</td>
+<td>≤ 1.8 s median</td>
+<td>accepted 2026-12-22 (session question)</td>
+</tr>
+<tr>
+<td>BL-02</td>
+<td><code>unavailable</code></td>
+<td>unset (no target)</td>
+<td>unavailable accepted 2026-12-22 (session question)</td>
+</tr>
+<tr>
+<td>BL-03</td>
+<td>8 manual touches per closed deal</td>
+<td>≤ 4 manual touches per closed deal</td>
+<td>accepted 2026-12-22 (session question)</td>
+</tr>
+<tr>
+<td>BL-04</td>
+<td>0.003223 USD per published output</td>
+<td>≤ USD 0.0016 per produced asset</td>
+<td>accepted 2026-12-22 (session question)</td>
+</tr>
+<tr>
+<td>BL-05</td>
+<td>5.5 failed runs/week</td>
+<td>≤ 2.75 failed runs/week</td>
+<td>accepted 2026-12-22 (session question)</td>
+</tr>
+</tbody>
+</table>
+<p>The owner answered on 2026-12-22 via a session question: the four measured baselines are accepted and the ambitious targets above are adopted; BL-02 remains unavailable and its <code>unavailable</code> disposition is accepted with no target set. The answer is recorded in this pack only — it is <strong>not</strong> a DB approval row or approval record, and no live benefit row is written.</p>
+<h2 id="2-per-baseline-evidence-and-method">2. Per-baseline evidence and method</h2>
+<h3 id="bl-01--lead-response-time">BL-01 — Lead response time</h3>
+<ul>
+<li><strong>Definition / method:</strong> time from inbound lead to first recorded outreach (<code>docs/plans/merqi/M1/benefit-baselines.md</code> §1, §3).</li>
+<li><strong>Measured source:</strong> <code>chat_bridge_merqi</code> messages (<code>sessions</code> 24, <code>messages</code> 65; visitor first message to first <code>assistant</code>/<code>george</code> response); Twenty CRM opportunities cross-check (opportunity <code>createdAt</code> to earliest linked note/task).</li>
+<li><strong>Window:</strong> 30 consecutive days ending 2026-11-04 (old merqi services archived 2026-11-04); all available old-practice sessions 2026-07-08..2026-11-01 reported as secondary.</li>
+<li><strong>Value:</strong> <strong>3.529 s median</strong> (n=4; min 2.804 s, max 7.260 s) in the 30-day window; all 13 available sessions median 3.788 s (min 2.777 s, max 19.507 s, mean 6.660 s). CRM cross-check: Proefzorg 3 s, Proeflead 9,836 s (2h44m), Merqi demo 3 s.</li>
+<li><strong>Evidence:</strong> <code>measurements-2026-12-22.json</code> (<code>sources.chat_bridge_merqi</code>, <code>baselines.BL-01</code>); <code>availability-probes.md</code> §7; <code>evidence.json</code> <code>baselines[0]</code>.</li>
+<li><strong>Caveat / owner disposition:</strong> small sample (n=4 in window); the window ends at the archival date because the M2 design-freeze date is not recorded. Owner accepted 2026-12-22 via session question; target ≤ 1.8 s median.</li>
+</ul>
+<h3 id="bl-02--campaign-to-lead-conversion">BL-02 — Campaign-to-lead conversion</h3>
+<ul>
+<li><strong>Definition / method:</strong> qualified leads per campaign divided by spend (<code>docs/plans/merqi/M1/benefit-baselines.md</code> §1, §3).</li>
+<li><strong>Checked sources:</strong> master Postgres primary (33 databases, 2026-12-22) — no <code>rmt_marketing</code>, <code>sales</code>, <code>rmt_sales</code>, <code>twenty</code>, <code>w2v_orchestrator</code>; pre-19 dump (<code>pre19-20261201T135028Z.sql.gz</code>, 33 <code>CREATE DATABASE</code> lines) — none of them; marketing checkout — no data files; <code>listmonk</code> — 4 campaigns (1 draft, 3 finished 2026-06-30), 5 subscribers, 0 <code>campaign_views</code>, 0 <code>link_clicks</code>, 0 <code>bounces</code>, no spend column, no qualified-lead linkage.</li>
+<li><strong>Value:</strong> <code>unavailable</code> (never zero).</li>
+<li><strong>Evidence:</strong> <code>measurements-2026-12-22.json</code> (<code>sources.listmonk</code>, <code>sources.master_postgres_databases_missing</code>, <code>baselines.BL-02</code>); <code>availability-probes.md</code> §7; <code>evidence.json</code> <code>baselines[1]</code>.</li>
+<li><strong>Owner disposition:</strong> unavailable accepted by the owner on 2026-12-22 via session question; no target is set. No accessible export was designated.</li>
+</ul>
+<h3 id="bl-03--manual-touches-per-closed-deal">BL-03 — Manual touches per closed deal</h3>
+<ul>
+<li><strong>Definition / method:</strong> recorded manual interventions per closed deal (<code>docs/plans/merqi/M1/benefit-baselines.md</code> §1, §3).</li>
+<li><strong>Measured source:</strong> Twenty CRM PVC backup <code>twenty-pvc-2026-11-18.tgz</code> (498 MB, sha256 <code>7bf92229bd7ecca0c8f468789037c22093e4eadcccfac1e2c5a6bfd13e4ec07c</code>, data dir <code>PG_VERSION</code> 15, 6 workspaces, 463 core tables), restored read-only in a local <code>postgres:15</code> container.</li>
+<li><strong>Window:</strong> 30 days of the old practice, October 2026 (deal window 2026-10-06..2026-10-07).</li>
+<li><strong>Value:</strong> <strong>8 manual touches</strong> (5 linked notes: <code>sales_proposal_delivered</code> ×2, <code>sales_contract_coordinated</code>, <code>sales_deal_closed</code>, <code>cs_onboarding_kickoff</code>; 3 linked tasks: <code>Fits ICP</code>, <code>SDR handover: the prospect asked to speak to a person</code>, <code>Sales handover follow-up</code>) for the one non-demo closed deal (RaiseMyTickets tenant-dev, Proefzorg Verzekeringen NV, <code>CUSTOMER</code>). The Merqi deal (<code>Nonagentic BV — Merqi — Autonomous GTM Engine</code>, 7 touches) carries a demo-provenance note and is reported separately. YCombinator (50 seeded demo opportunities, created in one second) and the per-tenant seeded zero-touch <code>CUSTOMER</code> rows are excluded as seed data.</li>
+<li><strong>Evidence:</strong> <code>measurements-2026-12-22.json</code> (<code>sources.twenty_crm</code>, <code>baselines.BL-03</code>); <code>availability-probes.md</code> §7; <code>evidence.json</code> <code>baselines[2]</code>.</li>
+<li><strong>Caveat / owner disposition:</strong> n=1 non-demo closed deal; the old sales database itself is absent. Owner accepted 2026-12-22 via session question; target ≤ 4 manual touches per closed deal.</li>
+</ul>
+<h3 id="bl-04--cost-per-produced-asset">BL-04 — Cost per produced asset</h3>
+<ul>
+<li><strong>Definition / method:</strong> sum of <code>run_usage.cost_usd</code> per produced deliverable over one calendar month; conveyor cross-check <code>inference_usage.report</code> + <code>billing.rollup</code> (<code>docs/plans/merqi/M1/benefit-baselines.md</code> §1, §3).</li>
+<li><strong>Measured source:</strong> committed conveyor snapshot <code>docs/design/data/measure.json</code> (<code>inference.totals</code>: calls 3017, <code>cost_usd</code> 7.115312, <code>tool_cost_usd</code> 0.123516) and <code>docs/design/data/artefacts.json</code> (2208 documents with <code>publishable=true</code> and <code>published_at</code> set; 311 governed assets), generated 2026-12-21T08:18:20Z. The w2v <code>run_usage</code> database is absent (not on master, not in the pre-19 dump).</li>
+<li><strong>Window:</strong> committed snapshot 2026-12-21 (calendar-month cross-check surface).</li>
+<li><strong>Value:</strong> <strong>0.003223 USD per published output</strong> (inference cost only); <strong>0.003278 USD</strong> including tool cost.</li>
+<li><strong>Evidence:</strong> <code>measurements-2026-12-22.json</code> (<code>baselines.BL-04</code>); <code>availability-probes.md</code> §7; <code>docs/design/data/measure.json</code>; <code>docs/design/data/artefacts.json</code>; <code>evidence.json</code> <code>baselines[3]</code>.</li>
+<li><strong>Caveat / owner disposition:</strong> measured on the conveyor cross-check surface because the w2v <code>run_usage</code> store is gone; tenant-wide inference totals attributed to published outputs at portfolio level, not a per-run causal cost. Owner accepted 2026-12-22 via session question; target ≤ USD 0.0016 per produced asset.</li>
+</ul>
+<h3 id="bl-05--incident-rate-on-marketingsales-flows">BL-05 — Incident rate on marketing/sales flows</h3>
+<ul>
+<li><strong>Definition / method:</strong> failed runs and silent-failure reports per week over 4 consecutive weeks (<code>docs/plans/merqi/M1/benefit-baselines.md</code> §1, §3).</li>
+<li><strong>Measured source:</strong> committed conveyor snapshot <code>docs/design/data/work.json</code> (540 runs, created 2026-11-14T18:57Z..2026-12-21T07:49Z; <code>status</code>/<code>error_class</code>) and <code>docs/design/data/ops.json</code> (7 incident cards; 4 with <code>detected_at</code>). The w2v <code>runs</code> database is absent.</li>
+<li><strong>Window:</strong> 4 consecutive complete weeks 2026-11-16..2026-12-14.</li>
+<li><strong>Value:</strong> <strong>5.5 failed runs/week</strong> (mean; 22 failed of 41 runs = rate 0.5366; weekly failed runs [2, 1, 15, 4]; weekly rates 0.3333, 0.3333, 0.8824, 0.2667). Error classes across all 540 runs: <code>process_step_failed</code> 429, <code>workflow_failed</code> 16, <code>crashed</code> 4. Ops incidents: 7 cards, 4 dated (1 conveyor rollout incident 2026-12-04, 3 injected ops-proof test incidents), 0 marketing/sales-flow-specific.</li>
+<li><strong>Evidence:</strong> <code>measurements-2026-12-22.json</code> (<code>baselines.BL-05</code>); <code>availability-probes.md</code> §7; <code>docs/design/data/work.json</code>; <code>docs/design/data/ops.json</code>; <code>evidence.json</code> <code>baselines[4]</code>.</li>
+<li><strong>Caveat / owner disposition:</strong> measured on the conveyor cross-check surface because the w2v <code>runs</code> store is gone; no marketing/sales-flow-specific runs filter exists in the snapshot. Owner accepted 2026-12-22 via session question; target ≤ 2.75 failed runs/week.</li>
+</ul>
+<h2 id="3-owner-disposition-recorded-what-remains-live-pending">3. Owner disposition recorded; what remains live-pending</h2>
+<ol type="1">
+<li><strong>Disposition for BL-01…BL-05 — recorded from the owner's 2026-12-22 session-question answer.</strong> The owner accepted the measured values of BL-01, BL-03, BL-04 and BL-05 with the ambitious targets in §1 and accepted BL-02 as <code>unavailable</code> with no target set. This record is the owner's answer in the pack; this pack writes <strong>no</strong> DB approval row, approval record or owner signature and no live benefit row.</li>
+<li><strong>Recording through live <code>benefits.*</code> actions</strong> (below) is <code>live-pending</code>; no live row is written by this pack.</li>
+<li><strong>B8/B10 profile state:</strong> the live <code>B8</code> profile is the Gemba Walk benefit (<code>01a21af9-cfcd-73ab-8eff-39cab33f7525</code>, <code>docs/plans/benefits/README.md</code> §The B8 collision); the M3/M4 marketing B8 has no live profile. B10 exists as a draft profile (<code>01a27f47-4899-7328-aeee-80f416ff1699</code>) with a placeholder baseline note. Any measured baseline recording must respect both facts and use only the owner-accepted targets above.</li>
+</ol>
+<h2 id="4-prepared-recording-plan--live-pending">4. Prepared recording plan — live-pending</h2>
+<p>This plan names the existing <code>benefits.*</code> actions and read-back steps. <strong>Nothing is written and no live recording passed claim is made.</strong></p>
+<p>Actions (writes, only when a real measured baseline exists and the owner/BCM approves):</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Exists at</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>benefits.create</code></td>
+<td><code>crates/actions/src/spine/mod.rs:4109</code></td>
+<td>create a benefit profile only after a baseline is measured; a missing baseline, target, method or owner is refused; never create from an unmeasured/unavailable baseline and never invent a target</td>
+</tr>
+<tr>
+<td><code>benefits.baseline</code></td>
+<td><code>crates/actions/src/spine/mod.rs:4837</code></td>
+<td>baseline leg of <code>benefits.measure</code> over <code>record_measured_baseline_tx</code>; requires <code>measured_at</code>, <code>actual_value</code>, <code>unit</code>, <code>method</code>, <code>evidence</code>; refuses a baseline without evidence (<code>benefit_measurement_evidence_missing</code>)</td>
+</tr>
+<tr>
+<td><code>benefits.measure</code></td>
+<td><code>crates/actions/src/spine/mod.rs:4259</code></td>
+<td>record one measurement with <code>kind</code> = <code>baseline</code> / <code>interim</code> / <code>post</code>; baseline requires non-empty evidence</td>
+</tr>
+<tr>
+<td><code>benefits.transition_upsert</code></td>
+<td><code>crates/actions/src/spine/mod.rs:4745</code></td>
+<td>realization record: <code>baseline_measured_at</code>, readiness, <code>enacted_at</code>, <code>post_measured_at</code>, <code>retired_at</code>, evidence; If-Match when it exists; post without measured baseline is refused</td>
+</tr>
+<tr>
+<td><code>benefits.update</code></td>
+<td><code>crates/actions/src/spine/mod.rs:4453</code></td>
+<td>profile edit / status with If-Match; <code>status='realized'</code> refused while baseline or post measurement is missing (<code>benefit_baseline_missing</code> / <code>benefit_post_measurement_missing</code>, <code>crates/store/src/spine.rs:3248-3282</code>); a non-draft or approved profile's measurement fields change only through an approved change request (<code>crates/store/src/spine.rs:3283-3291</code>); the store enforces no separate BCM/SRO approval guard on realization</td>
+</tr>
+<tr>
+<td><code>benefits.close</code></td>
+<td><code>crates/actions/src/spine/mod.rs:4905</code></td>
+<td>terminal close; store guard refuses a retired or stale profile or an open transition (<code>crates/store/src/spine.rs:3535-3568</code>) — it checks no open transition/retired only, not that realization is proved (that guard sits on <code>benefits.update status='realized'</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Live read-back steps (all <code>effect = "read"</code>):</p>
+<ul>
+<li><code>benefits.get</code> (<code>crates/actions/src/spine/mod.rs:4167</code>) — read back the profile and its recorded baseline/status.</li>
+<li><code>benefits.measurement_list</code> (<code>crates/actions/src/spine/mod.rs:4322</code>) — read back baseline / interim / post measurements and their evidence.</li>
+<li><code>benefits.list</code> (<code>crates/actions/src/spine/mod.rs:4367</code>) — confirm no duplicate or invented profile exists.</li>
+<li><code>benefits.transition_list</code> (<code>crates/actions/src/spine/mod.rs:4719</code>) — read back the transition record.</li>
+<li><code>benefits.report</code> (<code>crates/actions/src/spine/mod.rs:5314</code>) — read the realization report; an unmeasured benefit is never reported as realized.</li>
+</ul>
+<p>Refusal rule (must hold for every baseline):</p>
+<ul>
+<li>An unmeasured or unavailable baseline <strong>cannot be claimed as realized</strong>. <code>benefits.measure</code> <code>kind=baseline</code> without evidence is refused with <code>benefit_measurement_evidence_missing</code> (<code>crates/actions/src/spine/mod.rs:4307</code>); <code>benefits.update status='realized'</code> is refused without a measured baseline and post-transition measurement (<code>benefit_baseline_missing</code> at <code>crates/actions/src/spine/mod.rs:262</code>, <code>benefit_post_measurement_missing</code> at <code>:278</code>); and <code>benefits.report</code> never reports an unmeasured benefit as realized (<code>:5342-5344</code>).</li>
+<li>No zero, placeholder or invented value is recorded; an unavailable baseline stays <code>unavailable</code>.</li>
+</ul>
+<p>For an unavailable baseline, the owner's disposition is recorded from the 2026-12-22 session question (not through a fake measurement), no approval row is written, and the session signs nothing.</p>
+<h2 id="5-harness-and-what-it-proves">5. Harness and what it proves</h2>
+<ul>
+<li><code>bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.1</code> — verifies the pack accounts for all five baselines with evidence (measured rows cite a <code>measurement</code> row and a numeric value; unavailable rows cite a reason &gt;= 20 chars, never zero), that the owner disposition and targets are recorded as the owner's 2026-12-22 session-question answer with no approval row (no <code>approved_by</code>/approval field; <code>written</code> false) and that each measured target is numeric and not above its baseline (BL-02 target unset), and runs negative fixtures for a tampered/missing baseline, an invented zero, a silent unmeasured row, a measured row with no evidence, a target above its baseline and a session-signed/forged approval. It accepts <code>owner_disposition.status</code> <code>pending</code> (written false), <code>recorded</code> (written true with non-empty <code>recorded_by</code>, <code>recorded_at</code> and <code>reference</code>, the owner-act governed path) or <code>owner-accepted</code> (written false with <code>answered_at</code>, <code>answer_source</code> naming the session question and no approval field — the state of this pack).</li>
+<li><code>bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.2</code> — verifies the recording plan names the existing <code>benefits.*</code> actions and live read-back steps, marks live rows <code>live-pending</code>, refuses an unmeasured baseline claimed as realized, and runs negative fixtures.</li>
+</ul>
+<p>The harness is offline and static against committed files only. The measurement evidence JSON records the exact queries and rows from the restored Twenty backup, the master Postgres <code>chat_bridge_merqi</code> read, <code>listmonk</code>, and the committed conveyor snapshot. The harness <strong>does not</strong> prove any live recording happened; the live recording and read-back clauses remain live-pending until the live acts run (the owner disposition is recorded from the 2026-12-22 session question, with no DB approval row).</p>
+<h2 id="6-files">6. Files</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>README.md</code></td>
+<td>this decision/measurement evidence pack</td>
+</tr>
+<tr>
+<td><code>evidence.json</code></td>
+<td>machine-readable five baselines + recording plan</td>
+</tr>
+<tr>
+<td><code>measurements-2026-12-22.json</code></td>
+<td>measured values, queries, rows and source provenance (2026-12-22)</td>
+</tr>
+<tr>
+<td><code>availability-probes.md</code></td>
+<td>exact read-only probes (commands + results), incl. §7 old-practice stores re-probe</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/pt1-benefit-baselines/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

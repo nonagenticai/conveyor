@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5B — the analysis procedures are database-resident (M5B.5) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5B/procedure-conversion.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5b--the-analysis-procedures-are-database-resident-m5b5">M5B — the analysis procedures are database-resident (M5B.5)</h1>
+<p>Status: conversion design and acceptance verify record authored from existing repository evidence. No live database row load or run is claimed; every live clause is marked live-pending.</p>
+<h2 id="scenario-m5b5">Scenario (M5B.5)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M5B-content-analysis.md</code>:</p>
+<blockquote>
+<p><strong>M5B.5 — the analysis procedures are database-resident.</strong> Given the orchestrator analysis inventory, when the conversion is complete, then each analysis stage and step is a procedure or knowledge row, and no analysis definition remains hardcoded in an application.</p>
+</blockquote>
+<h2 id="design-grounded-in-the-repository">Design grounded in the repository</h2>
+<ul>
+<li><strong>The analysis inventory is recorded.</strong> <code>docs/plans/merqi/M1/procedure-inventory.md</code> lists the orchestrator project types and stage/step definitions with their conveyor conversion targets, including the analysis family (<code>app_review</code> PR-P02, <code>audit_video</code> PR-P04, <code>cro_audit</code> PR-P06, <code>growth_bundle</code> PR-P09, <code>seo_audit</code> PR-P13, <code>website_review</code> PR-P17) and the analysis stages such as <code>audiobook_qa</code> (PR-P40), <code>final_critique</code> (PR-P70) and <code>web_design_v2</code> <code>verify</code> (PR-P144). <code>D2</code> (<code>docs/plans/merqi/M0/decisions/D2-w2v-scope.md</code>) fixes the conversion to database-resident procedures and knowledge; <code>docs/plans/merqi/M2/procedure-conversion-design.md</code> is the conversion design.</li>
+<li><strong>The converted definitions are committed row data.</strong> <code>seed/content-stages.json</code> holds the folded stage rows for the analysis blueprints (<code>app_review</code>, <code>cro_audit</code>, <code>seo_audit</code>, <code>website_review</code>, <code>growth_bundle</code>, <code>marketing_scorecard</code>, <code>web_design</code> and <code>web_design_v2</code>), each with its blueprint, stage, kind, action and parameters; <code>seed/content-produce-procedures.json</code> holds the stage and procedure rows, including the evaluation procedures (<code>merqi.evaluation.models</code>, <code>merqi.evaluation.rubrics._kernel</code>, <code>merqi.evaluation.rubrics._text</code>, <code>merqi.evaluation.rubrics.script_craft</code>, <code>merqi.evaluation.scoring</code>), the production/QC procedures (<code>merqi.stages.audiobook.qa</code>, <code>merqi.produce.final_critique_gate</code>, <code>merqi.produce.growth_bundle</code>) and the action bindings; <code>seed/content-knowledge.json</code> holds the 5 authoring presets and 21 prompt templates; <code>seed/catalogue.json</code> holds the content project types. <code>audit_video</code> is a conveyor-only blueprint (M1 PR-P04) carried in <code>crates/produce/blueprints/audit_video.json</code>.</li>
+<li><strong>Executable bindings exist in the repository.</strong> <code>crates/actions/tests/produce_blueprints.rs</code> pins the sixteen committed blueprints loading from the manifest with every phase naming a registered action; <code>crates/actions/tests/audit_family.rs</code> (AUD.P7.1) asserts every audit blueprint resolves and stores its report through the real workflow executor; <code>crates/actions/tests/analysis_scan_run.rs</code> (ANA.P3.1) drives the committed <code>website_review</code> blueprint through <code>produce.run</code> and the workflow node executor and asserts the stored findings document. <code>crates/actions/tests/produce_procedures.rs</code> exercises the database-resident procedures through the one run engine (<code>processes.*</code>, <code>process_runs.start</code>, <code>process.step</code>), and <code>crates/produce/tests/procedure_rows.rs</code> (FAB.P1.1) pins each content blueprint key as an active project type whose ordered phases match the blueprint ids. The action and manifest resolution lives in <code>crates/actions/src/produce/run.rs</code>, <code>crates/actions/src/produce/blueprint.rs</code> and <code>crates/produce/src/manifest.rs</code>; no analysis stage definition is hardcoded in application code.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M5B-content-analysis.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D2-w2v-scope.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D8-three-content-projects.md</code></li>
+<li><code>docs/plans/merqi/M1/procedure-inventory.md</code></li>
+<li><code>docs/plans/merqi/M2/procedure-conversion-design.md</code></li>
+<li><code>docs/plans/merqi/M2/architecture-design.md</code></li>
+<li><code>seed/content-stages.json</code></li>
+<li><code>seed/content-produce-procedures.json</code></li>
+<li><code>seed/content-knowledge.json</code></li>
+<li><code>seed/catalogue.json</code></li>
+<li><code>crates/produce/blueprints/audit_video.json</code></li>
+<li><code>crates/actions/src/produce/run.rs</code></li>
+<li><code>crates/actions/src/produce/blueprint.rs</code></li>
+<li><code>crates/produce/src/manifest.rs</code></li>
+<li><code>crates/actions/tests/produce_blueprints.rs</code></li>
+<li><code>crates/actions/tests/audit_family.rs</code></li>
+<li><code>crates/actions/tests/analysis_scan_run.rs</code></li>
+<li><code>crates/actions/tests/produce_procedures.rs</code></li>
+<li><code>crates/produce/tests/procedure_rows.rs</code></li>
+<li><code>crates/produce/tests/manifest.rs</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The inventory, seed row sets, run-engine actions and tests exist in the repository. Their compile and runtime verdict belongs to preflight/CI and is not claimed here; the live database rows of a deployed tenant are not inspected.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every converted analysis stage and step is loaded as a procedure or knowledge row in a deployed tenant database</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A live analysis procedure resolves from its database rows with no analysis definition hardcoded in an application</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A live read-back shows each analysis stage/step resolves to a procedure or knowledge row</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5B/procedure-conversion.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

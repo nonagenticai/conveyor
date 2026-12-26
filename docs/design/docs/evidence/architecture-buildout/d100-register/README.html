@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>D100 live decision register and published pack — prepared act and evidence (conveyor#3183) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/d100-register/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="d100-live-decision-register-and-published-pack--prepared-act-and-evidence-conveyor3183">D100 live decision register and published pack — prepared act and evidence (conveyor#3183)</h1>
+<p><strong>Status: prepared, live-pending.</strong> This pack prepares the two parts of #3183: seeding the PF-1 v5 decision row <code>spec-d100</code> into the live decision register, and refreshing the published design pack so it carries that live row.</p>
+<ul>
+<li><strong>No live <code>spec-d100</code> row is written.</strong> No <code>decisions.create</code>, <code>decisions.update</code>, <code>decisions.transition</code> or <code>scripts/seed-adr-register.py --apply</code> call ran. The live register state below is the issue's 2026-12-20 read-only <code>decisions.list</code> baseline; a fresh live read-back is <code>live-pending</code>.</li>
+<li><strong>No published pack change is made.</strong> <code>docs/design/data/artefacts.json</code> is generated from the live record; it is not fabricated or spec-edited. Measured today, it carries no <code>spec-d100</code>.</li>
+<li><strong>No owner or approval row is written.</strong> D100 is already decided 2026-12-19 (owner decisions R-01/R-02); the <code>decisions.*</code> actions have no approval gate. No session signs for the owner.</li>
+</ul>
+<p>Machine-readable evidence: <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/d100-register/evidence.json"><code>evidence.json</code></a>. Exact prepared commands: <a href="prepared-live-act.html"><code>prepared-live-act.md</code></a>.</p>
+<h2 id="1-measured-state-2026-12-22-local-read-only">1. Measured state (2026-12-22, local, read-only)</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Measured value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Seed check <code>python3 -I scripts/seed-adr-register.py --check</code></td>
+<td>exit 0 — <code>ADR sources: 42</code> (ADR 0042 landed 2026-12-22), <code>SPEC_V2 decisions: 88 (19 recorded by an ADR, 69 unrecorded)</code>, <code>rows: 111 (42 adr + 69 spec)</code>, <code>dispositions: approved=106, draft=4, in_review=0, superseded=1, archived=0</code>, <code>check: OK</code></td>
+</tr>
+<tr>
+<td>Seed contains <code>spec-d100</code></td>
+<td>yes (SPEC §15.1 D100, line 2871)</td>
+</tr>
+<tr>
+<td>Prepared row key / title</td>
+<td><code>spec-d100</code> / <code>D100 — PF-1 v5 principles catalogue — AP-01…AP-33</code></td>
+</tr>
+<tr>
+<td>Prepared row status</td>
+<td><code>approved</code> (<code>status_line: approved</code>, date <code>2026-12-20</code>)</td>
+</tr>
+<tr>
+<td>Prepared <code>meta.content_sha256</code></td>
+<td><code>880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8</code></td>
+</tr>
+<tr>
+<td>Published pack <code>docs/design/data/artefacts.json</code></td>
+<td><code>generated_at</code> <code>2026-12-21T20:41:58.858628+00:00</code>, 311 governed assets, 118 <code>adr</code> rows, last spec key <code>spec-d99</code>, <strong><code>spec-d100</code> absent</strong></td>
+</tr>
+<tr>
+<td><code>python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr</code></td>
+<td>exit 0 — 2 P1 findings <code>adr_missing_row adr-0041</code> and <code>adr_missing_row adr-0042</code>, <code>adr_rows</code> 118 (the 2026-12-21 published pack lacks the ADR 0042 row; live-pending until refresh). <strong>Also not a clean pass for D100</strong>: <code>check_adrs</code> compares file-backed <code>docs/decisions/*.md</code> rows only; for SPEC <code>spec-dNN</code> rows it iterates keys/status only and never checks presence or content against SPEC</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/seed_adr_register.sh docs/design/data</code></td>
+<td>exit 1 — the 17 self-test checks and <code>pack adr rows 118 &gt;= 111</code> checks pass, then <code>check-registers</code> reports 2 P1 findings <code>adr_missing_row adr-0041</code> and <code>adr_missing_row adr-0042</code> on the 118-row published pack (live-pending until the pack refresh; the seed test's pin checks are the 111-row / 41-adr register). Does not check SPEC rows in the pack</td>
+</tr>
+<tr>
+<td>Live register (issue #3183 baseline, <code>decisions.list</code> 2026-12-20)</td>
+<td>118 rows, <code>spec-d99</code> last SPEC decision row, no <code>spec-d100</code> and no <code>adr-0042</code>; not re-read here — <code>live-pending</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-the-prepared-spec-d100-row-derived-from-spec-151-d100">2. The prepared <code>spec-d100</code> row (derived from SPEC §15.1 D100)</h2>
+<ul>
+<li><code>key</code>: <code>spec-d100</code></li>
+<li><code>title</code>: <code>D100 — PF-1 v5 principles catalogue — AP-01…AP-33</code></li>
+<li><code>status</code>: <code>approved</code></li>
+<li><code>meta</code>: <code>source=docs/SPEC_V2.md</code>, <code>spec_section=15.1</code>, <code>spec_decision=D100</code>, <code>status_line=approved</code>, <code>date=2026-12-20</code>, <code>content_sha256=880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8</code></li>
+<li><code>body</code>: the SPEC §15.1 D100 answer cell verbatim (see <code>evidence.json</code> <code>d100_source_row.body</code>), naming AP-01…AP-33, the PF-1 v5 artefact <code>01a29265-dc42-7a32-9421-fda93f18518e</code>, project PLATFORM <code>01a1d039-0d39-79ce-84b6-1173b94bc67f</code>, superseding v4 <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code>, the snapshot <code>docs/architecture/principles/catalogue.v5.json</code>, and the old-to-new crosswalk.</li>
+</ul>
+<p>The <code>content_sha256</code> is the seed script's <code>sha256_text(key, decision_title, decision_body, status, superseded_by, amended_by)</code> digest over the SPEC source, not a file digest.</p>
+<h2 id="3-the-two-live-pending-steps">3. The two live-pending steps</h2>
+<ol type="1">
+<li><strong>Seed the live row</strong> — <code>scripts/seed-adr-register.py --apply</code> through <code>decisions.list</code>, <code>decisions.create</code>, <code>decisions.transition</code> (advance to <code>approved</code>; <code>decisions.update</code> is the idempotent-update path for a changed row). The 111-row seed (42 adr + 69 spec, ADR 0041/0042 and spec-d100 included) against the measured 118-row snapshot creates 3 (adr-0041, adr-0042, spec-d100), updates the 7 content-mismatched spec rows (spec-d24, 26, 27, 50, 68, 79, 85) and leaves 101 unchanged: <code>created=3 updated=7 unchanged=101 transitions=6</code>. Against the measured 119-row bundle <code>bf709b61bf</code> (adr-0041 staged) it is <code>created=2 updated=7 unchanged=102 transitions=4</code>. A second apply writes nothing: <code>created=0 updated=0 unchanged=111 transitions=0</code>. Exact commands: <a href="prepared-live-act.html"><code>prepared-live-act.md</code></a>.</li>
+<li><strong>Refresh and read back the published pack</strong> — after the live rows exist, regenerate the data-only bundle from the live record into the leased design-pack publisher, then read back <code>spec-d100</code> (and <code>adr-0042</code>) in <code>governed_assets</code> and a clean <code>check-registers --only adr</code>. Expected <code>adr</code> rows 118 -&gt; 119 once <code>adr-0041</code> is carried (measured on <code>refs/heads/design-pack-data</code> at <code>bf709b61bf</code>) and 119 -&gt; 121 once <code>adr-0042</code> and <code>spec-d100</code> are seeded (plus the 7 updated spec rows). Until then the published 118-row pack reports 2 P1 findings (<code>adr_missing_row adr-0041</code> and <code>adr_missing_row adr-0042</code>); the current 119-row bundle reports 1 (<code>adr_missing_row adr-0042</code>) — live-pending.</li>
+</ol>
+<h2 id="4-harness">4. Harness</h2>
+<p><code>bash scripts/ci/tests/d100_live_register.sh D100REG.1</code> and <code>D100REG.2</code> — offline/static, exit 0 for the prepared 118-row state, the measured intermediate 119-row state and the executed 121-row refreshed pack. They verify the SPEC source row and prepared row hash, the 111-row seed expectation (42 adr + 69 spec, approved 106), the prepared live act (<code>--apply</code>, <code>decisions.create</code>/<code>decisions.update</code>, idempotent re-run), and the published pack against exactly three accepted shapes:</p>
+<ul>
+<li><strong>A — prepared:</strong> 118 adr rows, no <code>adr-0041</code>/<code>adr-0042</code>/<code>spec-d100</code>, last spec key <code>spec-d99</code>; <code>check-registers --only adr</code> exit 0 with exactly the 2 P1 findings <code>adr_missing_row adr-0041</code> and <code>adr_missing_row adr-0042</code>; <code>seed_adr_register.sh</code> exits 1 for the same rows.</li>
+<li><strong>B — intermediate:</strong> 119 adr rows carrying <code>adr-0041</code> only (<code>approved</code>, version 3, <code>meta.content_sha256 6f46321bcfaf2d663eb8bef3a75a7b102f6ea82618ef5630fcf3ded77b829085</code>), no <code>adr-0042</code>, no <code>spec-d100</code>, last spec key <code>spec-d99</code>; <code>check-registers --only adr</code> exit 0 with exactly 1 P1 finding <code>adr_missing_row adr-0042</code>; <code>seed_adr_register.sh</code> exits 1 naming <code>adr-0042</code>. (Measured on <code>refs/heads/design-pack-data</code> at <code>bf709b61bf</code>, 119 adr rows.)</li>
+<li><strong>C — executed:</strong> 121 adr rows including <code>adr-0041</code> (<code>approved</code>, version 3, <code>content_sha256 6f46321bcfaf2d663eb8bef3a75a7b102f6ea82618ef5630fcf3ded77b829085</code>), <code>adr-0042</code> (<code>approved</code>, version 3, <code>content_sha256 77cc60d0915a552ae8dd9d8efdca82a69a084fb2c377b197dfd0e320e2dfe811</code>) and <code>spec-d100</code> (<code>approved</code>, version 3, <code>content_sha256 880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8</code>), last spec key <code>spec-d100</code> (compared numerically, so <code>spec-d100</code> &gt; <code>spec-d99</code>); <code>check-registers --check</code> exits 0 with 0 findings and <code>adr_rows</code> 121; <code>seed_adr_register.sh</code> exits 0.</li>
+</ul>
+<p>Any other pack shape (118+<code>adr-0042</code>, 119+<code>adr-0042</code> without <code>spec-d100</code>, 120, 122, missing row, wrong hash/status/version, content mismatch, stale <code>spec-d99</code> last spec key) fails closed with a reason. The snapshot directory defaults to <code>docs/design/data</code>; set <code>VERIFY_SNAPSHOT=&lt;data dir&gt;</code> to check another materialised snapshot (missing files still fail closed).</p>
+<p>Negative fixtures: an invented live row claimed present, a hash mismatch, a session-signed owner/approval, a missing <code>spec-d100</code> pack claimed present or clean, a 0-finding claim while 2 findings are measured, an evidence block pinning a wrong executed version, and 21 other-shape pack fixtures (wrong <code>adr-0041</code>/<code>adr-0042</code>/<code>spec-d100</code> content hash, status and version; 118+<code>adr-0042</code>; 119+<code>adr-0042</code> without <code>spec-d100</code>; 120; 122; 119 with no <code>adr-0041</code>; 119 with <code>spec-d100</code> only; 118 carrying <code>adr-0041</code>; 121 missing <code>adr-0041</code>, <code>adr-0042</code> or <code>spec-d100</code>; stale <code>spec-d99</code> last spec key; intermediate wrong <code>adr-0041</code> hash/version) are all refused.</p>
+<h2 id="5-what-is-not-claimed">5. What is not claimed</h2>
+<ul>
+<li>No live <code>spec-d100</code> row exists yet (not measured here; status <code>live-pending</code>).</li>
+<li>The prepared published pack (<code>docs/design/data</code>) carries none of <code>adr-0041</code>, <code>adr-0042</code> or <code>spec-d100</code>; the 2-finding <code>check-registers</code> run (<code>adr_missing_row adr-0041</code> and <code>adr_missing_row adr-0042</code>) is recorded honestly as live-pending, not as a clean pass.</li>
+<li><code>refs/heads/design-pack-data</code> at <code>bf709b61bf</code> was measured at 119 adr rows (adr-0041 only, 1 P1 finding <code>adr_missing_row adr-0042</code>); the harness accepts that intermediate shape.</li>
+<li>The prepared 111-row seed includes ADR 0041 and ADR 0042; the pack refresh and fresh live read-back remain live-pending. The harness accepts the executed 121-row shape once the operator's refresh lands; this evidence pack does not claim that refresh happened.</li>
+<li>No owner disposition, <code>approved_by</code>, SRO or approval row is written by this pack.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/d100-register/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

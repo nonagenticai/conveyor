@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Principal presence — the design contract (GEMBA-WALK) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-PRINCIPAL-PRESENCE.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="principal-presence--the-design-contract-gemba-walk">Principal presence — the design contract (GEMBA-WALK)</h1>
+<p>Status: proposed design record, 2026-12-25 (conveyor#3680). Owner decision pending on the two items in §9. This record fixes the contract the shared player view needs; no server, schema, action or game implementation lands from this unit. The adjacent run-presence record, <a href="GEMBA-WALK-PRESENCE.html">GEMBA-WALK-PRESENCE.md</a>, is <strong>unchanged</strong> by this contract (§1).</p>
+<p>Basis: <code>docs/design/GEMBA-WALK-SPEC.md</code> §2 (players and roles), §5 (presence gate), §9 (security) and §10 (operational contract); the gap row <code>Player presence and shared view</code> in <a href="../plans/inception/GEMBA-WALK/bevy-game-reference-gaps.html">bevy-game-reference-gaps.md</a>.</p>
+<h2 id="1-scope-and-the-boundary-with-run-presence">1. Scope and the boundary with run presence</h2>
+<p>The walk is multi-player: several principals of the tenant work the same building and the same server truth (<code>GEMBA-WALK-SPEC.md</code> §2). Today the server exposes <strong>run</strong> presence only, and the spec's §5 presence bullet says the absence of a player feed is an explicit gate, never a fabricated crowd.</p>
+<p>Run presence (conveyor#1259, <a href="GEMBA-WALK-PRESENCE.html">GEMBA-WALK-PRESENCE.md</a>) is <strong>left unchanged</strong>:</p>
+<ul>
+<li><code>presence.list</code> (<code>crates/actions/src/control/presence.rs</code>, scopes <code>runs:read</code>, tenancy <code>tenant</code>) returns one item per live run as a computed read over the <code>run</code> row and the driving <code>job</code> lease — never a stored heartbeat.</li>
+<li>Its stream is the tenant-wide topic <code>presence:&lt;tenant&gt;</code>, with the <code>presence.changed</code> pointer <code>{run_id, status, working}</code> emitted in the run's own transaction and gated in <code>crates/api/src/routes/events.rs::topic_scope</code> under <code>runs:read</code>.</li>
+<li>Nothing in this record changes <code>presence.list</code>, the <code>presence.changed</code> payload, the <code>presence:&lt;tenant&gt;</code> topic, its scope mapping or the run-presence record.</li>
+</ul>
+<p><strong>Principal presence</strong> is a different subject: which authenticated principals are in the building, on which floor and where, so other players' avatars and the per-floor roster can be drawn. It has its own state, its own read and its own stream topic; it is never mixed into the run projection.</p>
+<h2 id="2-decision-a--identity-the-authenticated-principal-and-tenant-only">2. Decision (a) — Identity: the authenticated principal and tenant only</h2>
+<ul>
+<li>The key of every principal-presence entry is <code>(tenant_id, principal_id)</code>, taken from the authenticated <code>Session</code> (<code>crates/auth/src/principal.rs</code>: <code>Session.principal.user_id</code> and <code>Session.tenant</code>, the latter resolved from membership and the <code>X-Active-Tenant</code> header). Identity is <strong>never</strong> read from a request field: no client-supplied principal id, display name, email, role or seat is accepted, and unknown fields are refused <code>422 invalid</code>.</li>
+<li>The display label is server-derived from the principal's own record (<code>Principal.display_name</code>) and is rendered as text. The assumed role is a view preset, not a privilege (<code>GEMBA-WALK-SPEC.md</code> §3); a role label, if carried at all, is validated against the tenant's role catalogue and is presentation only — it never grants authority and is never a free-text string.</li>
+<li>An unauthenticated request is refused <code>401</code> by the existing auth layer and no principal is listed for it. A machine credential (a licence bearer or <code>channel</code> session, <code>Session.channel</code> <code>Some</code>) is not a person in the building and is excluded from principal presence; its work is already visible through run presence and the run stream.</li>
+<li>One principal with several tabs or devices is <strong>one</strong> entry: every update upserts the row keyed by <code>(tenant_id, principal_id)</code> (last write wins), so one person never draws as two avatars.</li>
+</ul>
+<h2 id="3-decision-b--position-payload-floor-and-coarse-room-or-bounded-coordinates-no-free-text">3. Decision (b) — Position payload: floor and coarse room or bounded coordinates, no free text</h2>
+<p>The position payload is a fixed small object with <strong>no free text</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>floor</code></td>
+<td>an integer level index in the building's nine authored levels, <code>0..=8</code> (<code>crates/walk-game/data/building.json</code> <code>levels</code>). Out of range is refused <code>422 invalid</code>.</td>
+</tr>
+<tr>
+<td><code>room_id</code></td>
+<td>optional; an id from the authored room catalogue (<code>building.json</code> <code>rooms</code>, 72 rooms such as <code>ceo</code>, <code>bmc</code>, <code>op9</code>) when the avatar is in a room, <code>null</code> in a corridor, stair or lift. An id not in the catalogue is refused <code>422 invalid</code>, never stored.</td>
+</tr>
+<tr>
+<td><code>x</code>, <code>z</code></td>
+<td>bounded floor-plane coordinates clamped to the level's floor bounds, quantised to a coarse grid (0.5 m) before storage and before the event is published. Non-finite or out-of-range numbers are refused <code>422 invalid</code>.</td>
+</tr>
+<tr>
+<td><code>heading</code></td>
+<td>optional, a bounded angle in degrees quantised to 5°, never text.</td>
+</tr>
+</tbody>
+</table>
+<p>Every other field is refused: the payload has no message, status line, URL, emoji, or custom label field. The stored row and the published event carry only these fields plus the server-derived identity and timestamps. The payload size is bounded (a fixed schema, at most a few hundred bytes) so the channel cannot be used to smuggle conversation or programme state. A position that has not changed is not republished and is stored at the same coarse resolution, so the contract never records a finer trail than the shared view needs.</p>
+<h2 id="4-decision-c--update-path-a-dedicated-tenant-scoped-action-never-a-fabricated-heartbeat">4. Decision (c) — Update path: a dedicated tenant-scoped action, never a fabricated heartbeat</h2>
+<p><strong>Recommendation (default): a dedicated tenant-scoped action set</strong>, <code>people.update</code> (enter and move; the server upserts the caller's own row) and <code>people.leave</code> (explicit leave; the server removes the caller's own row), plus the read <code>people.list</code> (the tenant's live entries) — <code>kind = internal</code>, <code>tenancy = tenant</code>, effect <code>write</code> for update/leave and <code>read</code> for the list, with idempotency keys on update/leave. Each action derives identity and tenant from the session, validates the payload in §3, and bounds the update rate per principal (at most one accepted update per 5 s; excess updates are coalesced to the latest or refused <code>429</code>, never queued without bound).</p>
+<p>The alternative — a derived read from existing session traffic — is rejected as the default because a session or API request proves only that a request happened: it carries no floor or room, so a derived read would still need a client-selected location on some endpoint, and attaching location to every unrelated request would leak building position into telemetry. The owner may still choose that option in §9; until adopted, none is built.</p>
+<p>A <strong>fabricated client heartbeat is refused</strong>: a client cannot author a presence row, a roster entry or another principal's position. Presence is server truth — the result of an authenticated action whose identity, tenant, bounds, rate and expiry are all enforced by the server. A failed or refused update changes nothing and publishes no event. The game client does not keep a local roster that outlives the server's answer: every list is <code>people.list</code>, and every event is the server's.</p>
+<h2 id="5-decision-d--leave-and-expiry-an-explicit-leave-event-plus-a-bounded-ttl">5. Decision (d) — Leave and expiry: an explicit leave event plus a bounded TTL</h2>
+<ul>
+<li><strong>Leave.</strong> <code>people.leave</code> removes the caller's row and appends the <code>people.left</code> pointer. The client calls it when the player closes the tab, signs out or navigates away from the building (a <code>fetch</code> with <code>keepalive</code> on <code>pagehide</code>/<code>visibilitychange</code>, because <code>EventSource</code> cannot carry the bearer and a normal fetch may be cancelled on unload). A leave for a principal with no live row is a no-op success.</li>
+<li><strong>Expiry.</strong> Every update sets <code>expires_at = now() + ttl</code> on the server with a server-fixed TTL (default 60 s, read from tenant config, never client-set). The read filters <code>expires_at &gt; now()</code>, so an expired entry can never appear in the roster or the stream, even if a prune is late; the client also drops an entry whose last <code>updated_at</code> is older than the TTL it read from the list answer. A crashed tab, a lost network or a killed browser therefore cannot leave a ghost entry: the row expires within one TTL, and the absence of a fresh update is the server-side proof, not a client promise.</li>
+<li>The game client sends a bounded refresh only while the game is visible and signed in (at most once per TTL/3), so the write rate is bounded by the contract; a hidden tab stops refreshing and its entry expires honestly.</li>
+<li>The table holds one row per principal and no history: leave deletes the row and expiry makes it invisible, so principal presence is ephemeral location state, not a movement log.</li>
+</ul>
+<h2 id="6-decision-e--isolation-tenant-scoping-by-rls-another-tenant-sees-none-of-the-events">6. Decision (e) — Isolation: tenant scoping by RLS; another tenant sees none of the events</h2>
+<ul>
+<li>The state lives in one tenant-scoped table (<code>principal_presence</code>), created by a migration that follows the estate pattern (<code>migrations/0003_action_registry.sql</code>, <code>migrations/0289_produce_qc_result.sql</code>): <code>tenant_id uuid NOT NULL DEFAULT app_current_tenant()</code>, <code>ENABLE ROW LEVEL SECURITY</code>, <code>FORCE ROW LEVEL SECURITY</code>, and a <code>tenant_isolation</code> policy <code>USING (tenant_id = app_current_tenant()) WITH CHECK (tenant_id = app_current_tenant())</code>. The runtime role never bypasses it.</li>
+<li>Every store read and write runs through <code>begin_scoped(pool, tenant)</code> and carries <code>tenant_id</code> in its predicate as well as in the RLS policy (defence in depth).</li>
+<li>The stream is tenant-scoped end to end: the subscriber's tenant comes from the authenticated session, the outbox row carries <code>tenant_id</code>, the SSE replay is <code>outbox::replay_scoped(pool, tenant, …)</code> and the live doorbell re-runs the same scoped query (<code>crates/api/src/routes/events.rs</code>). A topic naming another tenant's id is resolved only inside the caller's own tenant: a different tenant subscribing to <code>people:&lt;other-tenant&gt;</code> sees none of those events, and the same is true of <code>people.list</code> and of every write.</li>
+<li>A tenant that revokes the presence read scope gets scope-denied refusals and no frames (<code>ensure_topics_permitted</code>).</li>
+</ul>
+<h2 id="7-decision-f--the-stream-topic-and-events-on-the-existing-sse-surface">7. Decision (f) — The stream topic and events on the existing SSE surface</h2>
+<ul>
+<li><strong>Topic (recommended default): <code>people:&lt;tenant-id&gt;</code></strong>, a distinct tenant-wide topic on the existing <code>GET /api/events?topics=…</code> surface, so run presence keeps its meaning and its <code>presence:&lt;tenant&gt;</code> topic is untouched. The topic name fits the surface's <code>&lt;aggregate&gt;:&lt;uuid&gt;</code> grammar (<code>outbox::valid_topic</code>), and <code>topic_scope("people")</code> maps to the principal-presence read scope (recommended: a <code>people:read</code> scope granted to every role by default and revocable per tenant, the same shape as the open read scopes <code>kata</code> and <code>conversation</code> in <code>events.rs</code>).</li>
+<li><strong>Events:</strong> <code>people.entered</code> (first live row for a principal), <code>people.moved</code> (floor, room or coarse position changed), and <code>people.left</code> (explicit leave) — CONTRACT §7 <code>&lt;aggregate&gt;.verb</code> names, each carrying the thin pointer <code>{principal_id, display_name, role_label?, floor, room_id, x, z, heading?, expires_at}</code> with <code>aggregate_type = "people"</code> and <code>aggregate_id = principal_id</code>. Events are appended to the outbox in the same transaction as the row change, so the read and the stream cannot disagree.</li>
+<li>The surface's existing mechanics apply unchanged: <code>Last-Event-ID</code> = <code>event.seq</code>, bounded replay followed by the live doorbell, <code>resync</code> on a replay-window overflow or slow client, <code>stream.live</code> at the live boundary, and the bearer carried by <code>fetch</code> + <code>ReadableStream</code> (never <code>EventSource</code>). A client that missed frames re-reads <code>people.list</code> and continues from the stream. Expiry publishes no event (the TTL bound is the removal); clients expire by TTL.</li>
+<li>Run presence keeps <code>presence:&lt;tenant&gt;</code> and <code>presence.changed</code> exactly as they are today; the two topics are independent subscriptions.</li>
+</ul>
+<h2 id="8-decision-g--the-game-client-contract-remote-avatars-and-the-per-floor-roster">8. Decision (g) — The game client contract: remote avatars and the per-floor roster</h2>
+<ul>
+<li><strong>Gating.</strong> The client subscribes to <code>people:&lt;tenant&gt;</code> and calls <code>people.list</code>/<code>people.update</code> only when the read action is in the manifest and the stream subscription is permitted. When it is absent the walk renders its own avatar and the mirrored agents and shows the shared view as an explicit gate (<code>GEMBA-WALK-SPEC.md</code> §5) — never a fabricated crowd.</li>
+<li><strong>Update.</strong> On entering the building, on a floor or room change, and at the bounded refresh interval while visible, the client sends its authenticated <code>floor</code>, <code>room_id</code>, coarse bounded <code>x</code>/<code>z</code> and optional <code>heading</code>. It holds the token in memory only and sends the bearer plus <code>X-Active-Tenant</code>, exactly like every other action.</li>
+<li><strong>Remote avatars.</strong> One remote avatar per <code>principal_id</code>, never per tab; the player's own principal is excluded from the list and never drawn twice. The display name is the server's string rendered as text (never HTML); the assumed-role label is presentation only and never an authority. An avatar on another floor is not drawn in the current floor's world but is listed in that floor's roster. An entry that leaves is removed at the <code>people.left</code> event; an entry whose TTL passed without an update is removed by the client's TTL expiry; no ghost marker is ever drawn. The stream is cancelled on navigation and re-established with <code>Last-Event-ID</code> (or by re-reading the list).</li>
+<li><strong>Per-floor roster.</strong> A roster view lists <code>people.list</code> entries on the viewed floor (and the count per floor), sorted stably by display name and principal id; it shows only the fields the contract carries (name, role label, floor, room) and never invents a member. An empty list is shown as empty, not as the local player.</li>
+<li><strong>Privacy.</strong> Principal presence shows only what this contract carries; no email, no free text, no history. Signing out or closing the game leaves the building immediately where the browser allows, and the TTL bounds the rest.</li>
+</ul>
+<h2 id="9-owner-decisions-pending--a-session-does-not-sign-as-owner">9. Owner decisions (pending — a session does not sign as owner)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Decision</th>
+<th>Recommendation (default until the owner decides)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Update path: a dedicated tenant-scoped action, a derived read from existing session traffic, or no presence</td>
+<td>the dedicated action set <code>people.update</code> / <code>people.leave</code> / <code>people.list</code> with the bounded TTL and the refused fabricated heartbeat in §4</td>
+<td>pending owner</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Stream topic: a new <code>people:&lt;tenant&gt;</code> topic or an extension of <code>presence:&lt;tenant&gt;</code></td>
+<td>the distinct <code>people:&lt;tenant&gt;</code> topic with <code>people.entered</code> / <code>people.moved</code> / <code>people.left</code>, leaving run presence untouched</td>
+<td>pending owner</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Implementation gate.</strong> No server table, action, scope, topic, client avatar or roster is built until the owner adopts this record (or changes the two decisions above and re-states the contract). The follow-on units are a server unit (migration, actions, outbox events, topic scope) and a game unit (the remote avatars and the per-floor roster), each scheduled from this record.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/design/GEMBA-WALK-PRINCIPAL-PRESENCE.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture buildout — read-only live reads (2026-12-22) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/live-reads-2026-12-22/journal.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-buildout--read-only-live-reads-2026-12-22">Architecture buildout — read-only live reads (2026-12-22)</h1>
+<p>Read-only observations taken for the session-13 work order (owner decision: read-only live checks only; <strong>no live writes</strong>). Executed on the deployed conveyor pod through the strato control plane (<code>kubectl -n conveyor exec deploy/conveyor -- conveyor admin action invoke --tenant nonagentic --name &lt;read-action&gt; --input /dev/shm/wp12_in.json</code>), tenant <code>nonagentic</code>. Every invoked action is <code>effect = "read"</code>; no migration, approval, publish or other write ran.</p>
+<p>Deployed image at read time: <code>ghcr.io/nonagenticai/conveyor:latest@sha256:4f9f9ca900dc50050c677e89a6fa86219fc9453aa861b874699e84b753f980e9</code> (2/2 replicas). It is the main-built image; the WP-1…WP-11 lane code is not deployed yet — the findings below are facts about the live rows, not a live execution of the lane's new checks.</p>
+<h2 id="1-wp-11-open-question--live-v5-principles_catalog-meta">1. WP-11 open question — live v5 <code>principles_catalog</code> meta</h2>
+<p>Question recorded in <code>STATE.md</code> (WP-11): does the live approved, non-superseded v5 <code>principles_catalog</code> architecture artefact carry <code>meta.snapshot_sha256</code>?</p>
+<p><strong>Answer: no.</strong> The live row's <code>meta</code> has no <code>snapshot_sha256</code> key.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live approved, non-superseded row</td>
+<td><code>01a29265-dc42-7a32-9421-fda93f18518e</code> — "Conveyor architecture principles — PF-1", <code>artifact_kind=principles_catalog</code>, <code>phase_code=preliminary</code>, <code>plateau=psa</code>, <code>status=approved</code>, <code>version=2</code>, <code>artifact_version=1</code></td>
+</tr>
+<tr>
+<td>Project</td>
+<td><code>01a1d039-0d39-79ce-84b6-1173b94bc67f</code> — key <code>PLATFORM</code> ("CI, runners and platform"; active, v22)</td>
+</tr>
+<tr>
+<td>Supersedes</td>
+<td><code>01a26a20-e88e-71d6-87b4-8aaacace8015</code> (v4, now <code>superseded</code>, <code>superseded_by = 01a29265-…</code>)</td>
+</tr>
+<tr>
+<td><code>meta</code> keys</td>
+<td><code>author</code>, <code>crosswalk</code>, <code>reissue</code>, <code>related_initiative</code>, <code>review_date</code>, <code>reviewer</code>, <code>status</code>, <code>version</code> — <strong>no <code>snapshot_sha256</code></strong></td>
+</tr>
+<tr>
+<td>Entries</td>
+<td><strong>33</strong>, <code>axis_a</code> exactly <code>AP-01…AP-33</code> (one each), e.g. <code>AP-01</code> <code>axis_b</code> "Decision ladder"</td>
+</tr>
+<tr>
+<td>Committed snapshot</td>
+<td><code>docs/architecture/principles/catalogue.v5.json</code> <code>snapshot_sha256 = fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238</code>, 33 entries</td>
+</tr>
+<tr>
+<td>Content comparison</td>
+<td><strong>0 mismatches</strong>: every live entry's <code>statement</code>, <code>rationale</code>, <code>implications</code>, <code>axis_b</code>/<code>short_name</code> and (where present) <code>short_name</code>, <code>enforcement</code>, <code>category</code>, <code>origin</code> equals the committed v5 snapshot entry for the same <code>AP-##</code></td>
+</tr>
+</tbody>
+</table>
+<p>Consequence for the lane's WP-11 code (<code>aa54ea8759</code>/<code>bb27366b2b</code>, <code>preliminary_principles_check</code>): a catalogue with no <code>meta.snapshot_sha256</code> is accepted only after entry-content verification against the embedded v5 snapshot — and this live catalogue passes that comparison (33/33 entries match). The "missing evidence" / "mismatch" refusals do not fire on this live row. (On the currently deployed main image the older rule applies; the lane rule takes effect when the lane deploys.)</p>
+<p>Evidence: <code>principles-catalog-rows.json</code> (all 9 <code>principles_catalog</code> rows among 941 live artefacts), <code>principles-catalog-entries.json</code> (33 live entries).</p>
+<h2 id="2-deployed-tranche-17-and-the-five-arch-projects">2. Deployed tranche 17 and the five ARCH projects</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Live value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tranche 16</td>
+<td><code>01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6</code>, state <code>closed</code>, v3, <code>review_at 2026-12-21T20:42:25.957917Z</code></td>
+</tr>
+<tr>
+<td>Tranche 17 — Architecture buildout</td>
+<td><code>01a29281-cf55-7e8a-82bb-903f1b6a28e5</code>, state <code>authorised</code>, v2, <code>authorised_at 2026-12-21T20:42:25.957917Z</code>, <code>authorisation_review_id 01a29a57-6339-7860-bf80-284235ea0fd9</code></td>
+</tr>
+<tr>
+<td>ARCH-BIZ</td>
+<td><code>01a29282-a9f9-7212-8798-0311e8be4fc7</code>, <code>active</code>, v3 — 2 milestones / 7 work packages</td>
+</tr>
+<tr>
+<td>ARCH-DATA</td>
+<td><code>01a29282-637c-76e6-8ce2-c2f8c39a71f4</code>, <code>active</code>, v3 — 2 / 5</td>
+</tr>
+<tr>
+<td>ARCH-MODEL</td>
+<td><code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code>, <code>active</code>, v3 — 3 / 7</td>
+</tr>
+<tr>
+<td>ARCH-PRELIM</td>
+<td><code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code>, <code>active</code>, v3 — 2 / 6</td>
+</tr>
+<tr>
+<td>ARCH-PRINCIPLES</td>
+<td><code>01a29282-42d1-725f-b781-b520b50b6b6b</code>, <code>active</code>, v3 — 2 / 3</td>
+</tr>
+<tr>
+<td>WBS totals</td>
+<td><strong>11 milestones / 28 work packages</strong>, 0 unparented work packages</td>
+</tr>
+</tbody>
+</table>
+<p>Matches the 2026-12-21 activation read-back (<code>17-wbs-projects-readback.json</code> on the #3184 branch): the authorisation and project activation persist on the live record.</p>
+<p>Evidence: <code>tranches-16-17.json</code>, <code>projects-arch.json</code>, <code>programmes.json</code>.</p>
+<h2 id="files">Files</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>programmes.json</code></td>
+<td>the one live programme (<code>conveyor buildout</code>, <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>)</td>
+</tr>
+<tr>
+<td><code>principles-catalog-rows.json</code></td>
+<td>the 9 <code>principles_catalog</code> artefacts from the 941-row <code>architecture.artifacts_list</code> read</td>
+</tr>
+<tr>
+<td><code>principles-catalog-entries.json</code></td>
+<td>the 33 entries of the live approved PF-1 row <code>01a29265-…</code></td>
+</tr>
+<tr>
+<td><code>tranches-16-17.json</code></td>
+<td>tranches 16 and 17 from the 18-row <code>tranches.list</code> read</td>
+</tr>
+<tr>
+<td><code>projects-arch.json</code></td>
+<td>the five ARCH projects, their WBS summary and WBS nodes</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/live-reads-2026-12-22/journal.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

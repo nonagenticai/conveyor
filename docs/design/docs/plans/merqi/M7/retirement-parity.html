@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M7 acceptance — a retired w2v service has measured capability parity (M7.1) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M7/retirement-parity.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m7-acceptance--a-retired-w2v-service-has-measured-capability-parity-m71">M7 acceptance — a retired w2v service has measured capability parity (M7.1)</h1>
+<p>Status: <strong>draft — prepared parity method and evidence plan.</strong> This document is the local verify target for M7.1 (<code>acceptance/programme/M7.toml</code>). Its presence satisfies the M7.1 presence check only; <strong>no service has been retired by M7 and no parity measurement has been executed</strong>. The M1 drop register (9 rows) is unsigned (<code>signature: pending</code>), the M7 project row is draft, and video/render retirement waits on the M5V render path (D10, CR-M5T-004). Every live clause is live-pending. No owner, <code>approved_by</code> or approval row is written here (separation of duties).</p>
+<h2 id="scenario-m71">Scenario (M7.1)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M7-cutover-decommission.md</code>:</p>
+<blockquote>
+<p><strong>M7.1 — a retired w2v service has measured capability parity.</strong> Given a service proposed for retirement, when the parity check runs, then every used capability it served is reachable in conveyor, and the retirement is recorded with its evidence.</p>
+</blockquote>
+<h2 id="current-measured-state">Current measured state</h2>
+<ul>
+<li><strong>The project is draft and gated on the content projects.</strong> <code>seed/programme.json</code> records M7 <code>status: "draft"</code>, <code>meta.measured_status: "proposed"</code> (top-level <code>measured_status</code> is null), <code>meta.depends_on</code> M3, M4, M5A, M5B, M5C; the brief declares blocked-by M5A, M5B, M5C. <code>docs/plans/merqi/M1/drop-register.md</code> lists nine recommended drop rows (DR-01–DR-09), every signature <code>pending</code>; a drop means not carried into conveyor (D4), not that a running old application is changed. <code>docs/plans/merqi/M1/disposition-register.md</code> carries 107 rows (77 keep, 4 refactor, 9 drop, 17 reuse).</li>
+<li><strong>The legacy inventory exists.</strong> <code>docs/plans/merqi/M1/capability-inventory.md</code> measures 50 actions in the six content/production families, 16 committed blueprints, 70 phases and 30 w2v reference surfaces (§2, §3, §5). <code>docs/plans/merqi/M1/drop-register.md</code> maps each drop row to its disposition; <code>docs/plans/05-W2V-ABSORPTION.md</code> and <code>docs/plans/08-W2V-GAP-REGISTER.md</code> record the absorption dispositions and remaining gaps.</li>
+<li><strong>One historical retirement is recorded, for dead deployments only.</strong> <code>docs/evidence/2026-11-16-w2v-retirement.md</code> records that 17 namespace Deployments were <code>0/0</code> with no pod and 16 Services were removed, keeping data/PVs/secrets; <code>studio.nonagentic.ai</code> returned 404 and <code>w2v.nonagentic.ai</code> 308 after reconcile. That is evidence of removing dead deployments, not measured capability parity for any live v1 service.</li>
+<li><strong>The acceptance verify records exist without a parity verdict.</strong> <code>docs/plans/merqi/M5A/acceptance/audio.md</code>, <code>docs/plans/merqi/M5A/acceptance/budget.md</code>, <code>docs/plans/merqi/M5B/acceptance/qc.md</code>, <code>docs/plans/merqi/M5B/acceptance/research.md</code>, <code>docs/plans/merqi/M5C/acceptance/review-report.md</code> and <code>docs/plans/merqi/M5C/acceptance/redesign-spec.md</code> are acceptance verify records marked live-pending; no M5A–M5C retirement parity record exists yet.</li>
+<li><strong>The video/render boundary.</strong> D10 (<code>docs/plans/merqi/M0/decisions/D10-m5t-content-tool-estate.md</code>) defers <code>produce.render</code> to M5V (#1749) under CR-M5T-004; a video/render service is retired by M7 only when the M5V render path measures parity (<code>docs/plans/merqi/M5V/video-editor-design.md</code>).</li>
+</ul>
+<h2 id="prepared-parity-method-per-service">Prepared parity method (per service)</h2>
+<ol type="1">
+<li><strong>Inventory used capability.</strong> Enumerate the capabilities a proposed service actually served, with read-only usage evidence (calls, rows, logs) taken from the source access the owner supplies. An inaccessible source is a blocker, not a substitute <code>unverified</code> claim (D4).</li>
+<li><strong>Map to the conveyor replacement.</strong> For each used capability, name the registered conveyor action or procedure that replaces it. The prepared map from the drop register is below; it is a plan derived from M1/05/08, <strong>not</strong> a measured parity result.</li>
+<li><strong>Run the parity check.</strong> Exercise the conveyor replacement end to end on the candidate build, capture the command, commit, timestamp and output, and compare the observable outcome with the legacy capability.</li>
+<li><strong>Record the retirement.</strong> Only when every used capability is reachable in conveyor does the owner sign the drop-register row; the retirement is recorded with its evidence, followed by the release receipt and live probe (M7.3).</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Drop row</th>
+<th>Component (M1)</th>
+<th>Prepared conveyor replacement (map only)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DR-01</td>
+<td>the Studio SPA</td>
+<td>no conveyor surface proposed (out of programme); <code>apps/web</code> and the walk carry the client surfaces</td>
+</tr>
+<tr>
+<td>DR-02</td>
+<td>app-inspection service</td>
+<td>deferred outright by owner ruling 2026-11-15; no replacement claimed</td>
+</tr>
+<tr>
+<td>DR-03</td>
+<td>image/video generation fan-out service</td>
+<td>external HTTP model hosts; <code>media.generate_image</code> (<code>crates/actions/src/integrations/imagegen.rs:255</code>) and <code>media.generate_video</code> (<code>crates/actions/src/integrations/video.rs:204</code>)</td>
+</tr>
+<tr>
+<td>DR-04</td>
+<td>video-publish operation (w2v)</td>
+<td><code>youtube.*</code> in <code>crates/actions/src/youtube.rs</code></td>
+</tr>
+<tr>
+<td>DR-05</td>
+<td>website-redesign service</td>
+<td><code>analyse.*</code> (<code>crates/actions/src/analysis/</code>) and <code>produce.redesign</code> (<code>crates/actions/src/produce/redesign.rs</code>)</td>
+</tr>
+<tr>
+<td>DR-06</td>
+<td>six predecessor microservices</td>
+<td>archived; subsumed by the site-analysis and content families (<code>crates/actions/src/analysis/</code>, <code>crates/actions/src/produce/script.rs</code>)</td>
+</tr>
+<tr>
+<td>DR-07</td>
+<td>shared Python library of the w2v stack</td>
+<td>dissolved into existing crates; no destination of its own</td>
+</tr>
+<tr>
+<td>DR-08</td>
+<td>the orchestrator (scheduler, run store, API)</td>
+<td>procedures and project types over the existing run engine (<code>crates/produce/blueprints/</code>, <code>crates/produce/src/manifest.rs</code>); no second scheduler</td>
+</tr>
+<tr>
+<td>DR-09</td>
+<td>thin speech fan-out service</td>
+<td><code>produce.speech</code> and <code>media.transcribe</code> (<code>crates/actions/src/integrations/audio.rs</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M7-cutover-decommission.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D2-w2v-scope.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D4-fresh-build-posture.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D10-m5t-content-tool-estate.md</code></li>
+<li><code>docs/plans/merqi/M1/capability-inventory.md</code></li>
+<li><code>docs/plans/merqi/M1/disposition-register.md</code></li>
+<li><code>docs/plans/merqi/M1/drop-register.md</code></li>
+<li><code>docs/plans/merqi/M5A/acceptance/audio.md</code></li>
+<li><code>docs/plans/merqi/M5A/acceptance/budget.md</code></li>
+<li><code>docs/plans/merqi/M5B/acceptance/qc.md</code></li>
+<li><code>docs/plans/merqi/M5B/acceptance/research.md</code></li>
+<li><code>docs/plans/merqi/M5C/acceptance/review-report.md</code></li>
+<li><code>docs/plans/merqi/M5C/acceptance/redesign-spec.md</code></li>
+<li><code>docs/plans/merqi/M5V/video-editor-design.md</code></li>
+<li><code>docs/plans/05-W2V-ABSORPTION.md</code></li>
+<li><code>docs/plans/08-W2V-GAP-REGISTER.md</code></li>
+<li><code>docs/evidence/2026-11-16-w2v-retirement.md</code></li>
+<li><code>crates/actions/src/integrations/imagegen.rs</code></li>
+<li><code>crates/actions/src/integrations/video.rs</code></li>
+<li><code>crates/actions/src/youtube.rs</code></li>
+<li><code>crates/actions/src/analysis/</code></li>
+<li><code>crates/actions/src/produce/redesign.rs</code></li>
+<li><code>crates/actions/src/produce/script.rs</code></li>
+<li><code>crates/actions/src/integrations/audio.rs</code></li>
+<li><code>crates/produce/blueprints/</code></li>
+<li><code>crates/produce/src/manifest.rs</code></li>
+<li><code>seed/programme.json</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The M1 inventory, drop register (unsigned), absorption and gap plans, M5A–M5C acceptance verify records and the historical dead-deployment retirement evidence exist in the repository at this revision. No parity check was run for any service in this record, no drop-register row was signed and no service was retired.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A service proposed for retirement has every used capability it served measured reachable in conveyor</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The parity check runs against a deployed conveyor build and its evidence is recorded</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The owner signs the drop-register row and the retirement is recorded with its evidence</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A video/render service is considered for retirement only after the M5V render path measures parity</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M7/retirement-parity.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M4 — demand-generation sequences (local build note, WP-M4) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M4/demand-sequences.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m4--demand-generation-sequences-local-build-note-wp-m4">M4 — demand-generation sequences (local build note, WP-M4)</h1>
+<p>Status: local build-out only. Runtime/preflight pending — no compile or test run, no live run and no live writes are claimed; every live clause stays live-pending.</p>
+<h2 id="what-is-built-locally">What is built locally</h2>
+<ul>
+<li><code>migrations/0254_demand_sequences.sql</code>: expand-only <code>demand_sequence</code>, <code>demand_sequence_step</code>, <code>demand_sequence_enrollment</code> and <code>demand_sequence_step_execution</code>, each with ENABLE + FORCE RLS and a <code>tenant_isolation</code> policy on <code>app_current_tenant()</code>, tenant-composite FKs and cap/shape CHECKs.</li>
+<li><code>crates/store/src/sequence.rs</code>: tenant-bound reads/writes for the four tables, email-template document lookup (<code>meta.kind = 'email_template'</code>, <code>meta.key</code>, <code>meta.subject</code>, <code>meta.body</code>) and the enrollment advisory lock.</li>
+<li><code>crates/actions/src/sequence.rs</code>: <code>sequence.create</code>, <code>sequence.get</code>, <code>sequence.list</code>, <code>sequence.add_step</code>, <code>sequence.enroll</code>, <code>sequence.run_step</code>, <code>sequence.status</code>. <code>sequence.run_step</code> re-checks live consent, checks <code>email_suppression</code> and dispatches the step through the existing <code>invoke_with_build</code> action seam (<code>email.send</code> for an email step, the named registered action for an action step); caps and delays refuse with named codes (<code>sequence_max_steps_exceeded</code>, <code>sequence_enrollment_send_cap</code>, <code>sequence_daily_send_cap</code>, <code>sequence_step_frequency_cap</code>, <code>sequence_step_delay_pending</code>) and refused steps record <code>outcome = 'refused'</code> + <code>outcome_code</code> in <code>demand_sequence_step_execution</code>.</li>
+<li><code>crates/actions/tests/sequences.rs</code>: source-complete Postgres-backed scenarios tagged <code>@verify=SEQ.1</code> and <code>@verify=SEQ.2</code> (happy path, consent, suppression, caps/delay, unknown, cross-tenant, FORCE RLS); compile/runtime verdict pending preflight.</li>
+<li><code>scripts/ci/tests/merqi_demand_sequences.sh</code>: offline harness for <code>SEQ.1</code>–<code>SEQ.4</code> with negative fixtures.</li>
+</ul>
+<h2 id="acceptance-record">Acceptance record</h2>
+<p>The M4.2 acceptance record, BDD user story, Gherkin <code>@verify=SEQ.1</code>–<code>SEQ.4</code> scenarios, INVEST Definition of Ready and per-scenario Definition of Done live in <code>docs/plans/merqi/M4/acceptance/campaign-run.md</code>.</p>
+<h2 id="verify-local">Verify (local)</h2>
+<pre class="bash"><code>bash scripts/ci/tests/merqi_demand_sequences.sh
+rustfmt --edition 2024 --check crates/actions/src/sequence.rs crates/store/src/sequence.rs crates/actions/tests/sequences.rs
+bash scripts/ci/early-gate.sh
+git diff --check</code></pre>
+<p>Runtime tests are preflight/CI only (<code>crates/actions/tests/sequences.rs</code>); no local cargo compilation and no live run are claimed.</p>
+<h2 id="non-claims">Non-claims</h2>
+<ul>
+<li>No sequence has run live; no live tenant row, send, suppression or invocation is claimed.</li>
+<li>No live acceptance is claimed; the live clauses in <code>campaign-run.md</code> stay live-pending.</li>
+<li>Migration, module and test registration in the crate module lists, migration ledger and <code>docs/design/data/actions.json</code> landed in the integration pass (migration 0254; <code>sequence.*</code> registered at 1412 actions / 221 families); no live run is claimed and every live clause stays live-pending.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M4/demand-sequences.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The harness role skills are harness-only · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/agent-layer/harness-role-skills.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-harness-role-skills-are-harness-only">The harness role skills are harness-only</h1>
+<p>The role playbooks in the repository <code>CLAUDE.md</code> — the skills a Claude Code session loads to run a role — are <strong>harness-only</strong>. They are instructions for a session that holds the repository and the estate credentials; they are not conveyor <code>job_catalogue</code> positions and they make no <code>job_catalogue</code> claim. The 2026-12-05 agent-layer measurement (F6) found them with zero representation in <code>seed/</code> or <code>governance/</code>; this page records that absence as the intended position rather than a suspected omission.</p>
+<table>
+<thead>
+<tr>
+<th>Role skill</th>
+<th>Disposition</th>
+<th>What it does in the harness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>programme-manager</code></td>
+<td>harness-only</td>
+<td>a tranche boundary, end-of-tranche review or baseline update is prepared for the sponsoring group</td>
+</tr>
+<tr>
+<td><code>pmo-lead</code></td>
+<td>harness-only</td>
+<td>the programme office runs its registers, change control and assurance calendar</td>
+</tr>
+<tr>
+<td><code>programme-architect</code></td>
+<td>harness-only</td>
+<td>a programme or tranche runs its change-management architecture — architecture contract chain, ADM phase/plateau set, Phase-G compliance review, waiver/PDCA, just-in-time architecture and the architecture runway under PR-CMA-01..03 and CMA-AS-1; leads the programme/tranche <code>process_flow</code> procedure route under PR-DIAG-03</td>
+</tr>
+<tr>
+<td><code>solution-architect</code></td>
+<td>harness-only</td>
+<td>a delivery project's analysis and architecture inception and its contract request; leads project UML diagrams and delivery processes under PR-DIAG-02/03 and project ArchiMate Phase C/D diagrams under PR-DIAG-01</td>
+</tr>
+<tr>
+<td><code>strategic-architect</code></td>
+<td>harness-only</td>
+<td>the line-management strategic architecture (Motivation/Strategy model, BMC, operating model, go-to-market, horizons, continuum) is set and reviewed under PR-LMA-01 and LMA-AS-1; receives the Motivation/Strategy diagram views under PR-DIAG-01</td>
+</tr>
+<tr>
+<td><code>enterprise-architect</code></td>
+<td>harness-only</td>
+<td>the line-management enterprise architecture (baseline/target, ADM profile, artefact standard, governance calendar, maturity/skills) is governed under PR-LMA-02/03 and LMA-AS-1; leads the seeded ArchiMate 3.2 diagrams (PR-DIAG-01), the <code>business_use_case</code> diagram (PR-DIAG-02) and the service BDD (PR-ARCH-07 / PR-DIAG-04)</td>
+</tr>
+<tr>
+<td><code>domain-architect</code></td>
+<td>harness-only</td>
+<td>one bounded architecture domain — its baseline/target, artefacts and views and standards conformance — is authored under the enterprise seat (PR-LMA-02/03 inputs, LMA-AS-1) and its domain views under PR-DIAG-01</td>
+</tr>
+<tr>
+<td><code>system-architect</code></td>
+<td>harness-only</td>
+<td>one system's architecture inside a delivery — its artefacts, NFRs and architecture-runway enablers — is designed under the solution seat (PR-CMA-01/02 inputs, CMA-AS-1) and its system ArchiMate/UML views under PR-DIAG-01/02</td>
+</tr>
+<tr>
+<td><code>archimate-modeller</code></td>
+<td>harness-only</td>
+<td>the execution playbook of the named lead role for PR-DIAG-01: an ArchiMate 3.2 model becomes a rendered document and a typed artefact (not a seed agent row)</td>
+</tr>
+<tr>
+<td><code>uml-modeller</code></td>
+<td>harness-only</td>
+<td>the execution playbook of the named lead role for PR-DIAG-02: a UML 2.5.1 model becomes a rendered document and a typed artefact (not a seed agent row)</td>
+</tr>
+<tr>
+<td><code>bpmn-modeller</code></td>
+<td>harness-only</td>
+<td>the execution playbook of the named lead role for PR-DIAG-03: a BPMN 2.0 draft is authored for its human review gate (not a seed agent row)</td>
+</tr>
+<tr>
+<td><code>benefits-manager</code></td>
+<td>harness-only</td>
+<td>benefit profiles, baselines, transitions and realization are made measurable</td>
+</tr>
+<tr>
+<td><code>business-analyst</code></td>
+<td>harness-only</td>
+<td>a project brief or an analysis/architecture inception is authored</td>
+</tr>
+<tr>
+<td><code>project-manager</code></td>
+<td>harness-only</td>
+<td>a charter, WBS, baseline, gate set or closure is prepared</td>
+</tr>
+<tr>
+<td><code>standards-author</code></td>
+<td>harness-only</td>
+<td>an output is authored to the adopted artefact standard</td>
+</tr>
+<tr>
+<td><code>quality-manager</code></td>
+<td>harness-only</td>
+<td>the standards fixpoint, closure evidence or independent acceptance is run</td>
+</tr>
+<tr>
+<td><code>release-manager</code></td>
+<td>harness-only</td>
+<td>a release receipt, deployed identity, cutover or live probe is proven</td>
+</tr>
+<tr>
+<td><code>operations</code></td>
+<td>harness-only</td>
+<td>an incident, runbook, mitigation or postmortem is recorded</td>
+</tr>
+<tr>
+<td><code>kanban-coach</code></td>
+<td>harness-only</td>
+<td>a blocked card, triage, remedy or escalation is bounded</td>
+</tr>
+<tr>
+<td><code>kata</code></td>
+<td>harness-only</td>
+<td>a systemic improvement's instrument, measurement and adoption are run</td>
+</tr>
+<tr>
+<td><code>issue-pickup</code></td>
+<td>harness-only</td>
+<td>a unit is found and claimed on the issue queue</td>
+</tr>
+<tr>
+<td><code>issue-sweep</code></td>
+<td>harness-only</td>
+<td>the queue's claim truth is reported without changing it</td>
+</tr>
+<tr>
+<td><code>issue-create</code></td>
+<td>harness-only</td>
+<td>a plan remainder becomes an issue that carries the delivery contract</td>
+</tr>
+<tr>
+<td><code>issue-deliver</code></td>
+<td>harness-only</td>
+<td>one claimed issue is delivered as one PR</td>
+</tr>
+<tr>
+<td><code>bdd-delivery</code></td>
+<td>harness-only</td>
+<td>the story, Gherkin, INVEST and per-scenario DoD standard is applied under PR-DIAG-04</td>
+</tr>
+<tr>
+<td><code>delivery-unit</code></td>
+<td>harness-only</td>
+<td>a delivery is chartered, advanced, gated and closed as a <code>development_project</code> row</td>
+</tr>
+<tr>
+<td><code>programme-sync</code></td>
+<td>harness-only</td>
+<td>a delivery unit's record is repaired from GitHub facts</td>
+</tr>
+<tr>
+<td><code>architecture-maturity</code></td>
+<td>harness-only</td>
+<td>the nine-dimension maturity and seven-category Skills Framework assessments are recorded, read and planned</td>
+</tr>
+<tr>
+<td><code>architecture-rcda</code></td>
+<td>harness-only</td>
+<td>an architectural concern is prioritised by risk and cost, decided and carried as an architecture-runway enabler</td>
+</tr>
+<tr>
+<td><code>architecture-board-operation</code></td>
+<td>harness-only</td>
+<td>an Architecture Board charter, sitting, decision, compliance review or waiver is operated under its charter</td>
+</tr>
+<tr>
+<td><code>artifact-taxonomy</code></td>
+<td>harness-only</td>
+<td>a TOGAF artefact type, kind and mandatory metadata are resolved and authored to the 64-type standard</td>
+</tr>
+<tr>
+<td><code>principles-author</code></td>
+<td>harness-only</td>
+<td>the AP-01…AP-33 principles catalogue, snapshot projection and citation lint are authored and checked</td>
+</tr>
+<tr>
+<td><code>strategy-architect</code></td>
+<td>harness-only</td>
+<td>the Motivation/Strategy model core, strategy sets, campaign links, benefit traces and capability/value-stream links are authored under a declared allowlist with no approve/decide action</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Skill boundary.</strong> Both <code>strategic-architect</code> and <code>strategy-architect</code> exist intentionally: <code>strategic-architect</code> is the line-management role playbook for the seeded <code>strategic_architect</code> role, and <code>strategy-architect</code> is the C-U7 Motivation/Strategy model-authoring skill — its counterpart used by a separate harness, not a competing role.</p>
+<p>A session that finds one of these skills named where a <code>job_catalogue</code> position is expected has found a category error: the catalogue represents conveyor's own jobs, not the Claude Code harness.</p>
+<h2 id="preliminary-harness-skills-3156">Preliminary harness skills (#3156)</h2>
+<p>The five skills above (<code>architecture-maturity</code>, <code>architecture-rcda</code>, <code>architecture-board-operation</code>, <code>artifact-taxonomy</code>, <code>principles-author</code>) are <strong>harness-only</strong>: they are Claude Code playbooks for a session, they make no <code>job_catalogue</code> claim, and no seed job or binding is created for them. Their runtime wiring is separate: the runtime roles keep their own seed names (<code>architecture_board</code> is the governance-only Board target; the skills are not positions).</p>
+<h3 id="applied-claudemd--roles-rows-owner-directed-r-08">Applied <code>CLAUDE.md</code> § Roles rows (owner-directed, R-08)</h3>
+<p><code>CLAUDE.md</code> is a rule file (R-08: owner-applied). The exact <code>## Roles — load the skill</code> table rows below were prepared by the #3156 slice and the owner directed their application on 2026-12-21; they are now in <code>CLAUDE.md</code> § Roles verbatim. <code>scripts/check-skills.py --check</code> enforces the table ↔︎ installed skill agreement in both directions and reports <code>36 skills and 4 agents checked; 0 failures</code> with them applied (35 at #3156; <code>strategy-architect</code> added by #3162).</p>
+<table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Skill</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Maturity and Skills Framework assessment (9 dimensions, 7 categories, plan)</td>
+<td><code>architecture-maturity</code></td>
+</tr>
+<tr>
+<td>RCDA decision cycle and architecture runway practice</td>
+<td><code>architecture-rcda</code></td>
+</tr>
+<tr>
+<td>Architecture Board operation (charter, sittings, decisions, compliance, waivers)</td>
+<td><code>architecture-board-operation</code></td>
+</tr>
+<tr>
+<td>TOGAF artefact taxonomy and mandatory metadata standard</td>
+<td><code>artifact-taxonomy</code></td>
+</tr>
+<tr>
+<td>Architecture principles authoring (AP-01…AP-33) and citation lint</td>
+<td><code>principles-author</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="runtime-agent-layer-wiring-3156">Runtime agent-layer wiring (#3156)</h3>
+<p>The Preliminary actions are granted to their owning runtime roles in the seeded job grants (<code>seed/organisation.json</code> <code>definition.grants</code>, mirrored in <code>seed/role-agents.json</code> <code>allowed_actions</code>), and each owning role's text names the same surface:</p>
+<table>
+<thead>
+<tr>
+<th>Preliminary action</th>
+<th>Owning runtime role</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>architecture.profile_get</code>, <code>architecture.profile_tailor</code>, <code>architecture.types_create</code></td>
+<td><code>architect</code> (reads also <code>solution_architect</code>)</td>
+<td>read / write</td>
+</tr>
+<tr>
+<td><code>architecture.maturity_assess</code>, <code>architecture.maturity_plan</code>, <code>architecture.maturity_list</code></td>
+<td><code>architect</code> (reads also <code>quality_manager</code>)</td>
+<td>write / read</td>
+</tr>
+<tr>
+<td><code>architecture.skills_assess</code>, <code>architecture.skills_list</code></td>
+<td><code>architect</code> (reads also <code>quality_manager</code>)</td>
+<td>write / read</td>
+</tr>
+<tr>
+<td><code>architecture.board_open</code>, <code>architecture.board_sit_open</code></td>
+<td><code>architect</code></td>
+<td>write</td>
+</tr>
+<tr>
+<td><code>architecture.board_get</code>, <code>architecture.board_list</code></td>
+<td><code>architect</code>, <code>solution_architect</code>, <code>reviewer</code>, <code>quality_manager</code></td>
+<td>read</td>
+</tr>
+<tr>
+<td><code>architecture.board_decide</code>, <code>architecture.board_sit_decide</code></td>
+<td><code>reviewer</code> (records the Board decision under the Board's charter and delegation)</td>
+<td>write</td>
+</tr>
+<tr>
+<td><code>architecture.waivers_list</code></td>
+<td><code>architect</code>, <code>solution_architect</code>, <code>quality_manager</code></td>
+<td>read</td>
+</tr>
+<tr>
+<td><code>architecture.waivers_renew</code>, <code>architecture.waivers_close</code></td>
+<td><code>quality_manager</code> (the action keeps its accepting-owner check)</td>
+<td>write</td>
+</tr>
+</tbody>
+</table>
+<p><code>architect</code> no longer holds <code>architecture.artifacts_approve</code> or <code>architecture.contracts_approve</code>; its role text and grants agree that an authority or gate decision escalates to the project manager and the architecture board. Every escalation target named by role text resolves to a runtime role or job: <code>architecture_board</code> (governance-only decision forum, added as a seeded job) and <code>programme_architect</code> (standby catalogue identity, added as a seeded job) close the two missing targets; the human <code>owner</code> is the decision signatory (BR-38), not a runtime role. <code>seed/agent-grants.json</code> holds agent→toolkit grants only; the architecture action grants are job-definition grants in <code>seed/organisation.json</code>, so no toolkit grant row is invented for them.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/agent-layer/harness-role-skills.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

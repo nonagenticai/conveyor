@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-13 — Proof and evidence · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-13-proof-and-evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-13--proof-and-evidence">AS-13 — Proof and evidence</h1>
+<p>Layer: application · Capability: <strong>C-04</strong> Work-package completion · Business service: <strong>BS-04</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>proofs.record</code>, <code>proofs.get</code>, <code>proofs.list</code></td>
+<td>recorded proof certificates and their reads</td>
+</tr>
+<tr>
+<td><code>proofs.attest</code>, <code>proofs.reverify</code>, <code>proofs.render</code></td>
+<td>derive a unit's facts, re-verify a certificate and render its source</td>
+</tr>
+<tr>
+<td><code>proofs.catalogue</code></td>
+<td>the tenant's recorded certificates with the extraction index's extractions and gaps</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>quality manager</strong>, I want <strong>a proof certificate built only from the engine's persisted facts and a fresh prover invocation, re-verified against its stored source and listed honestly by tenant</strong>, so that <strong>a verdict is never taken from the caller and a missing extraction is a named gap rather than a silent absence</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Proof and evidence
+  # source: capability-model.md §5 (AS-13); action family proofs.*
+
+  @verify=svc-13.1
+  Scenario: a caller-supplied verdict is ignored by proofs.record
+    Given a declared lean4.check invocation whose stub prover answered valid false
+    When proofs.record is invoked with verdict proven and a supplied facts_sha256
+    Then the stored certificate records verdict unproven and the prover&#39;s timing
+    And the supplied facts_sha256 is not accepted
+    And a source that is not the rendering of the facts is refused with a 422 proof_source_not_rendered
+
+  @verify=svc-13.2
+  Scenario: proofs.attest derives a unit&#39;s facts and writes no certificate
+    Given a chartered unit driven through live verify
+    When proofs.attest is invoked for the unit
+    Then the derived facts name the issue_ref, lane, pull_number and gates
+    And no proof row is written
+    And an unchartered development_project_id is refused with a 422 proof_project_not_found
+
+  @verify=svc-13.3
+  Scenario: a certificate re-verifies unchanged and a tampered source is refused
+    Given a recorded certificate and a fresh lean4.check invocation on its source
+    When proofs.reverify is invoked naming the certificate and the new invocation
+    Then the same certificate_sha256 is returned and no second row is written
+    And a tampered stored source is refused with a 422 proof_digest_mismatch
+    And reusing the original invocation is refused with a 422 proof_reverify_same_invocation
+
+  @verify=svc-13.4
+  Scenario: the proofs catalogue lists only the tenant&#39;s recorded rows and names a missing index
+    Given three proof rows for tenant A and one for tenant B
+    When proofs.catalogue is invoked with a limit of 2
+    Then it returns the two newest tenant-A rows with link_grade, link and certificate_sha256
+    And tenant B&#39;s row is never included
+    And a missing extraction index returns no extractions and one named gap EXTRACTION-INDEX</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-13.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration proofs_record</code></td>
+</tr>
+<tr>
+<td><code>svc-13.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration proofs_attest</code></td>
+</tr>
+<tr>
+<td><code>svc-13.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration proofs_reverify</code></td>
+</tr>
+<tr>
+<td><code>svc-13.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration proofs_catalogue</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>proof rows are owned here; a certificate cites the engine invocation, facts digest and development-project steps by pinned id without copying their rows</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a certificate derived from persisted facts and a fresh check) is fixed; the theorem vocabulary settles at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-04's evidence half and gives AS-08 closure and AS-09 delivery records their certificate surface</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>proofs.*</code> family (7 actions) is in <code>actions.json</code>; <code>proofs_record</code>, <code>proofs_attest</code>, <code>proofs_reverify</code> and <code>proofs_catalogue</code> tests already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing integration test modules</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-13.1</code></td>
+<td>stored verdict <code>unproven</code> despite input <code>proven</code>; <code>facts_sha256</code> recomputed; hand-written source 422 <code>proof_source_not_rendered</code></td>
+<td><code>cargo test -p conveyor-actions --test integration proofs_record</code></td>
+</tr>
+<tr>
+<td><code>svc-13.2</code></td>
+<td>facts carry <code>kind: unit_record</code>, issue_ref, lane, pull_number and gates; zero certificates written; unchartered 422 <code>proof_project_not_found</code></td>
+<td><code>cargo test -p conveyor-actions --test integration proofs_attest</code></td>
+</tr>
+<tr>
+<td><code>svc-13.3</code></td>
+<td>same <code>certificate_sha256</code>, one row; tampered source 422 <code>proof_digest_mismatch</code>; same invocation 422 <code>proof_reverify_same_invocation</code></td>
+<td><code>cargo test -p conveyor-actions --test integration proofs_reverify</code></td>
+</tr>
+<tr>
+<td><code>svc-13.4</code></td>
+<td>two newest tenant-A rows with <code>link_grade</code>, <code>link</code> and digest; tenant B row absent; missing index returns empty extractions and the <code>EXTRACTION-INDEX</code> gap</td>
+<td><code>cargo test -p conveyor-actions --test integration proofs_catalogue</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-1</strong> (pinned references, never copied), <strong>INV-SVC-3</strong> (tenant scope) and <strong>INV-SVC-6</strong> (no completion without evidence).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-13-proof-and-evidence.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

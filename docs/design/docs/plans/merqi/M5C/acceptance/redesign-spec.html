@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5C acceptance — a redesign specification is produced as a document (M5C.2) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5C/acceptance/redesign-spec.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5c-acceptance--a-redesign-specification-is-produced-as-a-document-m5c2">M5C acceptance — a redesign specification is produced as a document (M5C.2)</h1>
+<p>Status: acceptance verify record authored from existing repository evidence. No live redesign or deployment is claimed; every live clause is marked live-pending.</p>
+<h2 id="scenario-m5c2">Scenario (M5C.2)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md</code>:</p>
+<blockquote>
+<p><strong>M5C.2 — a redesign specification is produced as a document.</strong> Given a reviewed website, when the redesign procedure runs, then the redesign specification/mockup is stored and versioned as a conveyor document, and no live website is modified, deployed or cut over.</p>
+</blockquote>
+<h2 id="design-grounded-in-the-repository">Design grounded in the repository</h2>
+<ul>
+<li><strong>The redesign action writes a document, not a deployment.</strong> <code>crates/actions/src/produce/redesign.rs</code> registers <code>produce.redesign</code>: it loads the captured site document hash-verified through the document byte fetch, asks the shared compose/inference transport for a typed answer, validates the answer locally and returns the redesign (title, summary, ordered changes); an unusable answer is a typed <code>422 redesign-invalid</code>. The pure shape lives in <code>crates/produce/src/redesign.rs</code>. <code>crates/actions/tests/analyse_actions.rs</code> proves <code>produce.redesign</code> executes against the declared inference service through the shared compose transport and binds its answer to the local floor.</li>
+<li><strong>The mockup/document path is the existing self-contained HTML document action.</strong> <code>crates/actions/src/produce/webdesign.rs</code> registers <code>webdesign.redesign</code> and <code>webdesign.refine</code>, turning a stored page into a new stored, self-contained HTML document; the pure logic is <code>crates/produce/src/webdesign.rs</code>. <code>crates/actions/tests/webdesign.rs</code> (WD.1 <code>redesign_stores_html</code>, WD.2 <code>redesign_refuses_unusable</code>, WD.3 <code>refine_new_document</code>, WD.4 <code>rejects_unknown_members</code>) pins that the result is a new document and an unusable answer is <code>422</code>.</li>
+<li><strong>The website blueprints order these into a document deliverable.</strong> <code>crates/produce/blueprints/web_design.json</code> and <code>crates/produce/blueprints/web_design_v2.json</code> run <code>capture</code> (<code>analyse.site</code>), <code>redesign</code> (<code>produce.redesign</code>), <code>screenshot</code> (<code>media.render_html</code>), <code>animate</code> (<code>decks.animate</code>) and <code>deliver</code> (<code>produce.deliver</code>); <code>crates/produce/blueprints/website_review.json</code> adds the <code>redesign</code> and <code>redesign_store</code> (<code>documents.compose</code>) phases and the <code>deliver</code> (<code>produce.deliver</code>) phase. <code>crates/actions/tests/audit_family.rs</code> drives these opt-ins and asserts the stored documents; <code>crates/actions/tests/produce_phases.rs</code> and <code>crates/actions/src/produce/deliver.rs</code> pin <code>produce.deliver</code>'s manifest as an <code>export</code> document with its first revision, and <code>crates/actions/tests/audit_media_deliver.rs</code> pins the materialised media artefact.</li>
+<li><strong>Versioning is the existing document revision model.</strong> The documents and revisions live in <code>crates/store/src/document.rs</code>; the deliverable is a document revision, never a live site change. No blueprint phase in the website family calls a deploy, publish-site or cutover action; <code>D7</code> fixes the document-only boundary, and the M5C brief records the amended boundary that website content publication belongs to the separate W1 scope, not M5C.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code></li>
+<li><code>docs/plans/merqi/M2/architecture-design.md</code></li>
+<li><code>crates/actions/src/produce/redesign.rs</code></li>
+<li><code>crates/produce/src/redesign.rs</code></li>
+<li><code>crates/actions/src/produce/webdesign.rs</code></li>
+<li><code>crates/produce/src/webdesign.rs</code></li>
+<li><code>crates/actions/src/produce/deliver.rs</code></li>
+<li><code>crates/store/src/document.rs</code></li>
+<li><code>crates/produce/blueprints/website_review.json</code></li>
+<li><code>crates/produce/blueprints/web_design.json</code></li>
+<li><code>crates/produce/blueprints/web_design_v2.json</code></li>
+<li><code>crates/actions/tests/analyse_actions.rs</code></li>
+<li><code>crates/actions/tests/webdesign.rs</code></li>
+<li><code>crates/actions/tests/audit_family.rs</code></li>
+<li><code>crates/actions/tests/produce_phases.rs</code></li>
+<li><code>crates/actions/tests/audit_media_deliver.rs</code></li>
+<li><code>docs/plans/merqi/M5T/acceptance/website-review.md</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The redesign actions, blueprints, document store and tests exist in the repository. Their compile and runtime verdict belongs to preflight/CI and is not claimed here. No live document was composed and no live website was touched for this record.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A live redesign procedure run stores and versions the redesign specification/mockup as a conveyor document on the tenant work</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>No live website is modified, deployed or cut over by the redesign run</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The versioned document is readable back on the deployed build</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5C/acceptance/redesign-spec.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

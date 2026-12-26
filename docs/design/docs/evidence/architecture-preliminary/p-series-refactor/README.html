@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>P-series compliance-review refactor reports — index (prepared, live-pending) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/p-series-refactor/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="p-series-compliance-review-refactor-reports--index-prepared-live-pending">P-series compliance-review refactor reports — index (prepared, live-pending)</h1>
+<p><strong>Status: prepared — live-pending. Held — owner approval required.</strong> These are the written reports for the live compliance reviews whose reviewed record still cites retired principle ids (REF.1, conveyor#3120, owner decision R-03). They are derived from the committed local snapshot; <strong>no live database was queried and live DB verification is pending</strong>. <strong>No waiver is granted.</strong></p>
+<h2 id="source-of-truth-and-derivation">Source of truth and derivation</h2>
+<ul>
+<li>Source of truth available locally: the committed live-record evidence — <code>docs/evidence/rework/&lt;PROJECT&gt;/reissue-review-record-input.json</code> and <code>docs/evidence/rework/&lt;PROJECT&gt;/reissue-review-record.json</code> (2026-12-16 re-issued live reviews), <code>docs/evidence/t19f/acceptance-fix/05-live-review-readback.json</code> (T19F), <code>docs/evidence/record-w4/replay.jsonl</code> (live-record replay), the committed rework batch <code>statement-of-architecture-work.md</code> documents, and the rework content/readback files.</li>
+<li>Derivation: a live compliance review is in scope when its reviewed record (Statement of Architecture Work, contract or artefact document) contains a retired principle citation. The scan covered the retired SPEC §3 series P1–P11 forms (<code>SPEC_V2 §3 P1–P11</code>, <code>§3 Pn</code>, <code>§3 principles P1–P11</code>, <code>SPEC_V2 §10.x and Pn</code>, and the bare <code>P4 conflict exclusion</code> in the T19 contract). A scan of the same committed review records <strong>found no</strong> old <code>AP-01…AP-20</code>, <code>PF-1 v4 P1…P10</code> or <code>DP-1…DP-13</code> citations, so no report needs those namespaces and every report's <code>stale_namespace</code> is <code>spec_v2_s3</code>. The retirements resolve through <code>docs/architecture/principles/catalogue.v5.json</code> <code>crosswalk.spec_v2_s3</code> and <code>docs/SPEC_V2.md</code> §15.1 D100 (PF-1 v5 <code>AP-01…AP-33</code>). Every cited stale id in the source text is present in the report's <code>stale_ids</code> (checked by <code>scripts/ci/tests/p_series_refactor_reports.sh REF.1</code>).</li>
+<li>Finding on the review rows: the live compliance reviews' own <code>findings</code> text carries no retired principle id; the retired citations are in the reviewed record (Statement of Architecture Work, contract or artefact) the review assesses.</li>
+<li>Excluded as non-principle P numbers: T12's <code>§12 P11/P12</code> delivery-slice part citation, T9's and T20's project-local principle series, S12's <code>spec.ts ... parts P2</code>, and priority labels P0/P1/P2.</li>
+</ul>
+<h2 id="reports-18-live-compliance-reviews">Reports (18 live compliance reviews)</h2>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Review id</th>
+<th>Contract id</th>
+<th>Level</th>
+<th>Stale ids</th>
+<th>Report</th>
+<th>Prepared issue (held)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S06</td>
+<td><code>01a27fff-8de5-7280-99d4-598c4ac39d60</code></td>
+<td><code>01a27fff-5935-77c5-ac50-779ca0448e31</code></td>
+<td>compliant</td>
+<td>P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-s06.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-s06.md</code></td>
+</tr>
+<tr>
+<td>S06b</td>
+<td><code>01a27fff-e454-72c7-8e3c-1177dc7e4860</code></td>
+<td><code>01a27fff-a804-75dc-a08b-e865a69b578c</code></td>
+<td>compliant</td>
+<td>P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-s06b.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-s06b.md</code></td>
+</tr>
+<tr>
+<td>S06c</td>
+<td><code>01a27ffe-a561-74a5-a1aa-c6ee9882661c</code></td>
+<td><code>01a27ffe-021f-78eb-8481-de1a7ad21f07</code></td>
+<td>compliant</td>
+<td>P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-s06c.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-s06c.md</code></td>
+</tr>
+<tr>
+<td>S06d</td>
+<td><code>01a27fff-1046-725c-a97d-add625de8fdd</code></td>
+<td><code>01a27ffe-df70-7e65-af39-58ebaedd8ccb</code></td>
+<td>compliant</td>
+<td>P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-s06d.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-s06d.md</code></td>
+</tr>
+<tr>
+<td>S08</td>
+<td><code>01a27fff-96f0-75f1-bc50-cb6de547745e</code></td>
+<td><code>01a27fff-5bf2-7ce6-b28e-536645aac19a</code></td>
+<td>compliant</td>
+<td>P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-s08.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-s08.md</code></td>
+</tr>
+<tr>
+<td>S10</td>
+<td><code>01a28000-2863-7e89-8956-a4e08338f387</code></td>
+<td><code>01a27fff-f904-7069-b43f-6b0ca1a6eec6</code></td>
+<td>compliant</td>
+<td>P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-s10.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-s10.md</code></td>
+</tr>
+<tr>
+<td>S11</td>
+<td><code>01a28000-7dbd-7699-b8cf-6001bea1e0df</code></td>
+<td><code>01a28000-3786-7f8d-bde7-bda03ad80c90</code></td>
+<td>compliant</td>
+<td>P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-s11.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-s11.md</code></td>
+</tr>
+<tr>
+<td>S13</td>
+<td><code>01a28010-de4f-7b72-b805-cf93cbca2e43</code></td>
+<td><code>01a28010-a2e0-7d39-8106-d5ec20d5ca7e</code></td>
+<td>compliant</td>
+<td>P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-s13.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-s13.md</code></td>
+</tr>
+<tr>
+<td>S15</td>
+<td><code>01a28011-738c-7acf-a5e1-29e4c3342c8f</code></td>
+<td><code>01a28011-388b-7aa9-9b60-7d4f67c94e35</code></td>
+<td>consistent</td>
+<td>P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-s15.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-s15.md</code></td>
+</tr>
+<tr>
+<td>S16</td>
+<td><code>01a28011-bb3c-7dd5-8065-00aa0ea47dc9</code></td>
+<td><code>01a28011-8331-7778-a686-494f3a1a965d</code></td>
+<td>compliant</td>
+<td>P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-s16.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-s16.md</code></td>
+</tr>
+<tr>
+<td>S17</td>
+<td><code>01a28012-05b2-7dc5-91ac-5349167d176a</code></td>
+<td><code>01a28011-cbd3-7aa8-8e12-2e71253f8654</code></td>
+<td>compliant</td>
+<td>P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-s17.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-s17.md</code></td>
+</tr>
+<tr>
+<td>S19</td>
+<td><code>01a28011-55c9-71a6-8c01-ad254058f119</code></td>
+<td><code>01a28011-24d4-76cd-a4cc-8065b0339435</code></td>
+<td>compliant</td>
+<td>P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-s19.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-s19.md</code></td>
+</tr>
+<tr>
+<td>T0</td>
+<td><code>01a28012-6ec9-7b35-afcf-2e0b177a0ae8</code></td>
+<td><code>01a28012-3ef3-7d95-a663-588323e082ce</code></td>
+<td>compliant</td>
+<td>P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-t0.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-t0.md</code></td>
+</tr>
+<tr>
+<td>T12</td>
+<td><code>01a27ffa-71b2-7d90-9a99-d340e596b89c</code></td>
+<td><code>01a27ff9-e2d4-77bd-bdff-ff1443a34b77</code></td>
+<td>consistent</td>
+<td>P1</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-t12.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-t12.md</code></td>
+</tr>
+<tr>
+<td>T17</td>
+<td><code>01a2800f-5d59-7270-a3e5-9e7d2a7f4767</code></td>
+<td><code>01a2800f-00d3-7cf2-b60a-b1ee91e261b7</code></td>
+<td>compliant</td>
+<td>P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-t17.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-t17.md</code></td>
+</tr>
+<tr>
+<td>T19</td>
+<td><code>01a27ff0-0626-75c1-8f65-ff0e4f7f2e81</code></td>
+<td><code>01a27fee-20e7-7e0c-b567-7051c1256e7f</code></td>
+<td>consistent</td>
+<td>P4</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-t19.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-t19.md</code></td>
+</tr>
+<tr>
+<td>SPEC-V2</td>
+<td><code>01a2800e-a419-704e-9ba9-1425db10df30</code></td>
+<td><code>01a2800e-332c-75a1-8e14-aa98d1f89e8c</code></td>
+<td>compliant</td>
+<td>P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-spec-v2.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-spec-v2.md</code></td>
+</tr>
+<tr>
+<td>T19F</td>
+<td><code>01a27f9a-1dc3-731e-92c6-80d66cab5992</code></td>
+<td><code>01a27f99-5245-701d-ab8b-667b14cb8608</code></td>
+<td>compliant</td>
+<td>P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11</td>
+<td><code>docs/evidence/architecture-preliminary/p-series-refactor/report-t19f.md</code></td>
+<td><code>docs/evidence/architecture-preliminary/prepared-issues/refactor-t19f.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="prepared-re-author-payloads-2026-12-22">Prepared re-author payloads (2026-12-22)</h2>
+<p>For each of the 18 reviews, an offline prepared re-author payload is committed under <code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/&lt;project&gt;.md</code> (<code>s06</code>, <code>s06b</code>, <code>s06c</code>, <code>s06d</code>, <code>s08</code>, <code>s10</code>, <code>s11</code>, <code>s13</code>, <code>s15</code>, <code>s16</code>, <code>s17</code>, <code>s19</code>, <code>t0</code>, <code>t12</code>, <code>t17</code>, <code>t19</code>, <code>spec-v2</code>, <code>t19f</code>), with the index <code>re-authors/README.md</code> and the machine-readable <code>re-authors/re-authors.json</code>. Each payload maps its review to its opened issue (conveyor#3299–#3316) and its stale ids through <code>crosswalk.spec_v2_s3</code> (<code>docs/architecture/principles/catalogue.v5.json</code>; <code>docs/SPEC_V2.md</code> §15.1 D100), and carries the rewritten record draft whose only textual change is each retired SPEC §3 P-id citation rewritten to its <code>AP-##</code> entry. The approved record is immutable: the refactor is a new document/version through the governed action path, never an in-place edit; the recorded review levels are unchanged; no waiver is granted; live DB verification is pending. S06c and S16 carry an explicit <strong>GAP — source text not committed</strong> for the absent <code>record-w4</code> replay snapshot (their committed rework-batch Statement of Architecture Work text is rewritten; no replay text is invented). <strong>The live re-author is a governed live act and remains live-pending; no live claim is made.</strong> Verified by <code>bash scripts/ci/tests/p_series_refactor_reports.sh REF.3</code>.</p>
+<h2 id="live-pending-notes">Live-pending notes</h2>
+<ul>
+<li>No live database read was made; the set is derived from the committed local snapshot. Live DB verification of the live <code>architecture_compliance_review</code> rows is pending.</li>
+<li>S06c and S16 are present in the committed rework-batch Statement of Architecture Work evidence but not in the record-w4 replay snapshot; their live review records are committed under <code>docs/evidence/rework/S06c/</code> and <code>docs/evidence/rework/S16/</code>.</li>
+<li>Approved records are immutable: the refactor is a new document/version through the governed action path, never an in-place edit; the recorded review levels are unchanged.</li>
+<li><strong>No waiver is granted.</strong> Each prepared GitHub issue body was opened on GitHub 2026-12-21 (conveyor#3299–#3316) with owner approval.</li>
+</ul>
+<h2 id="verify">Verify</h2>
+<p><code>bash scripts/ci/tests/p_series_refactor_reports.sh REF.1</code> <code>bash scripts/ci/tests/p_series_refactor_reports.sh REF.2</code> <code>bash scripts/ci/tests/p_series_refactor_reports.sh REF.3</code></p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/p-series-refactor/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,1997 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Traceability matrices — derived from the package documents only · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="traceability-matrices--derived-from-the-package-documents-only">Traceability matrices — derived from the package documents only</h1>
+<p><strong>Package:</strong> <code>docs/conveyor-strategy-architecture-2026-12-19/</code> · <strong>Issue:</strong> #3100 · <strong>Status:</strong> matrices are derived from the documents; nothing in this file is a new decision or a live re-check.</p>
+<p><strong>How to read.</strong> Source shorthand: <code>01</code> = <code>00-decisions/01-principles-authoritative.md</code>, <code>02</code> = <code>00-decisions/02-capability-catalogue-decision.md</code>, <code>03</code> = <code>00-decisions/03-data-architecture-evolution.md</code>, <code>04</code>/<code>05</code>/<code>06</code> = audit and final reviews, <code>prior</code> = <code>01-prior/02-strategy-motivation-analysis.md</code> (§3 inventory, §4 chains, §5 gaps), <code>report-plan</code> = <code>01-prior/01-strategy-motivation-report-plan.md</code>. <strong>Verified vs claimed.</strong> "Verified" below means <strong>stated with a section citation in a decision or review doc in this package</strong> (line citations in those docs are pinned to <code>origin/main</code> <code>719bff5352</code> / <code>d1e3b86951</code> and are to be refreshed at pickup, NT-1). "Claimed" means stated only in a prior analysis, or labelled <code>CLAIMED</code>/<code>PROPOSED</code>/<code>NEW</code> in the docs; status labels in the source tables are quoted as printed. <strong>No database or repository was re-queried for this file.</strong> Where a family is incomplete or disconnected, an explicit <strong>GAP</strong> row says so; no missing edge was filled by guesswork.</p>
+<p><strong>Scope boundary (expected, not a GAP).</strong> The matrices trace conveyor's ADM and governance for the enterprise's own architecture records; they do not trace the TOGAF standard's own evolution (The Open Group Architecture Forum, how TOGAF's own artefacts change). The artefacts are there; the framework's governance is missing.</p>
+<h2 id="a-ap-01ap-20--capability-citations-02-3b">(a) AP-01…AP-20 ↔︎ capability citations (<code>02 §3b</code>)</h2>
+<p>Inverted from the capability trace table in <code>02 §3b</code> (AP column). <code>02 §3b</code> cites 17 of 20 AP IDs; <strong><code>AP-05</code>, <code>AP-07</code>, <code>AP-12</code> are uncited</strong> (also noted at <code>06 §4</code>; non-blocking). AP names are in <code>01 §2a</code>; no phantom AP IDs exist (<code>06 §4</code>).</p>
+<table>
+<thead>
+<tr>
+<th>AP</th>
+<th>Cited by capabilities</th>
+<th>AP</th>
+<th>Cited by capabilities</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AP-01</td>
+<td>C-10, C-17</td>
+<td>AP-11</td>
+<td>C-02, C-08, C-16, C-18, C-19, C-22</td>
+</tr>
+<tr>
+<td>AP-02</td>
+<td>C-03, C-04</td>
+<td>AP-12</td>
+<td><strong>none — uncited</strong></td>
+</tr>
+<tr>
+<td>AP-03</td>
+<td>C-04, C-05, C-06, C-10, C-11, C-19</td>
+<td>AP-13</td>
+<td>C-22</td>
+</tr>
+<tr>
+<td>AP-04</td>
+<td>C-07, C-13, C-16, C-21</td>
+<td>AP-14</td>
+<td>C-10, C-13, C-14, C-15</td>
+</tr>
+<tr>
+<td>AP-05</td>
+<td><strong>none — uncited</strong></td>
+<td>AP-15</td>
+<td>C-02, C-04, C-15, C-16, C-18, C-21, C-22</td>
+</tr>
+<tr>
+<td>AP-06</td>
+<td>C-09</td>
+<td>AP-16</td>
+<td>C-01, C-20, C-21, C-22</td>
+</tr>
+<tr>
+<td>AP-07</td>
+<td><strong>none — uncited</strong></td>
+<td>AP-17</td>
+<td>C-02, C-05, C-09, C-18, C-19, C-20</td>
+</tr>
+<tr>
+<td>AP-08</td>
+<td>C-12</td>
+<td>AP-18</td>
+<td>C-01, C-03, C-19, C-20</td>
+</tr>
+<tr>
+<td>AP-09</td>
+<td>C-07, C-20</td>
+<td>AP-19</td>
+<td>C-08, C-12, C-17</td>
+</tr>
+<tr>
+<td>AP-10</td>
+<td>C-07</td>
+<td>AP-20</td>
+<td>C-02, C-08, C-09, C-12, C-14, C-15, C-17</td>
+</tr>
+</tbody>
+</table>
+<h2 id="b-c-01c-22--domain-vsstage-goout-ap-consumer-02-3b-3-l1l2-map">(b) C-01…C-22 → domain, VS/stage, GO/OUT, AP, consumer (<code>02 §3b</code>, <code>§3</code> L1→L2 map)</h2>
+<p>Domain is from the L1→L2 map in <code>02 §3</code>; the rest is printed in <code>02 §3b</code>. Pipes inside code spans are escaped (<code>\|</code>). <code>C-11</code> is DEFERRED and not seeded active.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Domain</th>
+<th>VS stage(s)</th>
+<th>Motivation (GO / OUT)</th>
+<th>AP</th>
+<th>Consumer procedure / metric (AP-09)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C-01</td>
+<td>programme_benefits</td>
+<td>VS-01 ST-01 (ST-03)</td>
+<td>GO-09, GO-12; OUT-04 → GO-01</td>
+<td>AP-16, AP-18</td>
+<td><code>portfolio.in_flight</code>, <code>programmes.*</code>, <code>tranches.*</code>, <code>baselines.*</code>; tranche review (continue/pause/stop)</td>
+</tr>
+<tr>
+<td>C-02</td>
+<td>strategy_architecture</td>
+<td>VS-01 ST-02</td>
+<td>GO-09, GO-01; OUT-04 → GO-01</td>
+<td>AP-11, AP-15, AP-17, AP-20</td>
+<td><code>architecture.phases_advance</code>, <code>architecture.repository_search</code>, <code>models.validate|completeness</code></td>
+</tr>
+<tr>
+<td>C-03</td>
+<td>delivery_operations</td>
+<td>VS-01 ST-03</td>
+<td>GO-09, GO-04; OUT-04 → GO-01</td>
+<td>AP-02, AP-18</td>
+<td><code>projects.*</code> lifecycle, <code>pm.route_gate</code>; project gate/closure records</td>
+</tr>
+<tr>
+<td>C-04</td>
+<td>delivery_operations</td>
+<td>VS-01 ST-04</td>
+<td>GO-03, GO-01</td>
+<td>AP-02, AP-03, AP-15</td>
+<td><code>cards.spec_get|spec_put</code> (<code>work_package_spec</code>), <code>runs.start</code> readiness, <code>card_done</code> gate</td>
+</tr>
+<tr>
+<td>C-05</td>
+<td>organisation_governance</td>
+<td>VS-01 ST-03</td>
+<td>GO-01, GO-09</td>
+<td>AP-03, AP-17</td>
+<td><code>meetings.open|close_item</code>, <code>architecture.board_decide</code>; decisions per meeting (B7)</td>
+</tr>
+<tr>
+<td>C-06</td>
+<td>organisation_governance</td>
+<td>VS-01 ST-03</td>
+<td>GO-01, GO-09</td>
+<td>AP-03</td>
+<td><code>raci.*</code>, <code>positions.*</code>, <code>authority.*</code>; one <code>A</code> per capability subject (D72)</td>
+</tr>
+<tr>
+<td>C-07</td>
+<td>measurement_data</td>
+<td>VS-02 ST-05–ST-08</td>
+<td>GO-06, GO-05; OUT-10 → GO-06</td>
+<td>AP-04, AP-09, AP-10</td>
+<td><code>metrics.*</code>, <code>evals.*</code>, <code>kata.*</code>, <code>coach.*</code>; B11 measurement-before-adoption</td>
+</tr>
+<tr>
+<td>C-08</td>
+<td>platform_tools</td>
+<td>VS-01 ST-04</td>
+<td>GO-07</td>
+<td>AP-19, AP-20, AP-11</td>
+<td><code>tools.call</code> → <code>tool_calls.*</code>, <code>tools.usage</code>; B2 zero-call retirement</td>
+</tr>
+<tr>
+<td>C-09</td>
+<td>delivery_operations</td>
+<td>VS-01 ST-04; VS-02 ST-07</td>
+<td>GO-05, GO-03; OUT-05 → GO-05</td>
+<td>AP-06, AP-17, AP-20</td>
+<td><code>dev.*</code>, <code>ops.*</code>, release gate; B3 run to live verify</td>
+</tr>
+<tr>
+<td>C-10</td>
+<td>market_content</td>
+<td>VS-03 ST-09–ST-13</td>
+<td>GO-08; OUT-07 → GO-08</td>
+<td>AP-01, AP-03, AP-14</td>
+<td><code>campaign.create</code>, <code>lead.capture|intake|qualify|handover</code>, <code>strategy.*</code>; B8 BL-02; <code>campaign.get|list</code> (NEW CU3)</td>
+</tr>
+<tr>
+<td>C-11</td>
+<td>market_content (DEFERRED)</td>
+<td>VS-03 ST-13–ST-14</td>
+<td>GO-08; OUT-07 → GO-08</td>
+<td>AP-03</td>
+<td><code>sales.advance|approve</code>; <strong>DEFERRED, not seeded active</strong> (merqi ruling 26); no consumer until M3 opens (O-11); excluded from the 21 active rows/planning reads</td>
+</tr>
+<tr>
+<td>C-12</td>
+<td>market_content</td>
+<td>VS-03 ST-11</td>
+<td>GO-08; OUT-07 → GO-08</td>
+<td>AP-08, AP-19, AP-20</td>
+<td><code>produce.*</code>, <code>media.*</code>, <code>documents.*</code>; B10 BL-04 cost per deliverable</td>
+</tr>
+<tr>
+<td>C-13</td>
+<td>market_content</td>
+<td>VS-03 ST-11</td>
+<td>GO-08</td>
+<td>AP-04, AP-14</td>
+<td><code>analyse.*</code>, <code>produce.qc</code>; QC evidence for a gate</td>
+</tr>
+<tr>
+<td>C-14</td>
+<td>market_content</td>
+<td>VS-03 ST-10</td>
+<td>GO-08</td>
+<td>AP-14, AP-20</td>
+<td><code>webdesign.*</code>, <code>webscraper.*</code>; redesign artefact for the M5C/W1 gate</td>
+</tr>
+<tr>
+<td>C-15</td>
+<td>market_content</td>
+<td>VS-03 ST-12</td>
+<td>GO-08, GO-10</td>
+<td>AP-14, AP-15, AP-20</td>
+<td><code>publish.start|status</code>, <code>site.plan|publish</code>; B9 page-spec/publish ledger</td>
+</tr>
+<tr>
+<td>C-16</td>
+<td>measurement_data</td>
+<td>VS-02 ST-06; VS-01 ST-04</td>
+<td>GO-06, GO-01</td>
+<td>AP-04, AP-11, AP-15</td>
+<td><code>knowledge.query</code>, <code>retrieval.query</code>, <code>memory.*</code>; hit carries pack+layer; lesson needs two evidence refs</td>
+</tr>
+<tr>
+<td>C-17</td>
+<td>platform_tools</td>
+<td>VS-01 ST-04</td>
+<td>GO-11, GO-12</td>
+<td>AP-01, AP-19, AP-20</td>
+<td><code>projects.execute</code>, <code>channels.*</code>, <code>capability_agents.*</code>; B12 wiring report</td>
+</tr>
+<tr>
+<td>C-18</td>
+<td>strategy_architecture</td>
+<td>VS-01 ST-01, ST-02; VS-03 ST-09</td>
+<td>GO-09, GO-01; OUT-04 → GO-01</td>
+<td>AP-11, AP-15, AP-17</td>
+<td><code>models.validate|publish|traceability|impact</code>, <code>benefits.trace</code> (NEW CU4); ADM Phase A/B artefacts; <code>models.gaps</code></td>
+</tr>
+<tr>
+<td>C-19</td>
+<td>strategy_architecture</td>
+<td>VS-01 ST-02</td>
+<td>GO-01; OUT-04 → GO-01</td>
+<td>AP-03, AP-11, AP-17, AP-18</td>
+<td><code>architecture.reviews_record</code>, <code>architecture.waivers_*</code>, <code>board_decide</code>, <code>phases_advance</code>; compliance-review coverage (100 of 151 live contracts lack one — G-07) + refusal counts</td>
+</tr>
+<tr>
+<td>C-20</td>
+<td>strategy_architecture</td>
+<td>VS-01 ST-01, ST-02</td>
+<td>GO-09, GO-04</td>
+<td>AP-09, AP-16, AP-17, AP-18</td>
+<td><code>capabilities.list|get</code>, <code>capability_domains.list</code>, <code>value_streams.*</code>, <code>portfolio.in_flight</code>; capability→project/benefit read (NEW <code>capabilities.portfolio</code>)</td>
+</tr>
+<tr>
+<td>C-21</td>
+<td>programme_benefits</td>
+<td>VS-01 ST-01, ST-04</td>
+<td>GO-04, GO-01; <strong>OUT-04 conflict</strong> — chain 1 says OUT-04 → GO-01 and chain 3 says OUT-04 → GO-04; reconcile in CU7</td>
+<td>AP-04, AP-15, AP-16</td>
+<td><code>benefits.*</code> (profile, baseline, measure, transition, realization_plan, report); tranche review; 13 profiles / 31 measurements (2026-12-16)</td>
+</tr>
+<tr>
+<td>C-22</td>
+<td>measurement_data</td>
+<td>VS-01 ST-02; VS-02 ST-08</td>
+<td>GO-02, GO-12, GO-01</td>
+<td>AP-11, AP-13, AP-15, AP-16</td>
+<td><code>data.catalog_list|ownership_list|classification_list|retention_list|quality_rule_measure|lineage_query</code>; <code>scripts/check-data-architecture.py --check</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Unresolved in the source:</strong> <code>C-21</code> carries the open <strong><code>OUT-04 → GO-01</code> (chain 1) vs <code>OUT-04 → GO-04</code> (chain 3)</strong> conflict (<code>02 §3b</code> C-21 row; <code>06 §4</code>). It is not resolved here.</p>
+<h2 id="c-vs-01vs-03--st-01st-14--out-source-01-prior02-310-printed-in-02-3b-status-claimed">(c) VS-01…VS-03 → ST-01…ST-14 → OUT (source: <code>01-prior/02 §3.10</code>; printed in <code>02 §3b</code>; status CLAIMED)</h2>
+<p>Marked <strong>source <code>01-prior/02 §3.10</code></strong> — the prior analysis, not a decision doc; <code>02 §3b</code> repeats the same flow. Status as printed in <code>01-prior/02 §3.10</code>: CLAIMED (no seeded <code>value_stream</code> row; no stages; no model). <code>VS-01</code> and <code>VS-02</code> are realised as one <code>value_stream</code> element each (C-U9), stages are <code>value_stream</code> elements with <code>meta.key='st-xx'</code>, the SAFe row binds to the element by <code>trace_link</code>.</p>
+<table>
+<thead>
+<tr>
+<th>VS</th>
+<th>Name</th>
+<th>Stages (in flow order)</th>
+<th>Realises (OUT)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VS-01</td>
+<td>Concept-to-realized-benefit</td>
+<td>ST-01 Strategy → ST-02 Tactical architecture → ST-03 Project execution → ST-04 Work-package completion</td>
+<td>OUT-04</td>
+</tr>
+<tr>
+<td>VS-02</td>
+<td>Telemetry-to-configuration improvement</td>
+<td>ST-05 Detect/escalate → ST-06 Diagnose (coach/kata) → ST-07 Change → ST-08 Measure &amp; adopt</td>
+<td>OUT-10</td>
+</tr>
+<tr>
+<td>VS-03</td>
+<td>Brief-to-published campaign/site</td>
+<td>ST-09 Strategy + brand set → ST-10 Prospecting/reconnaissance → ST-11 Content plan &amp; production → ST-12 Placement &amp; demand → ST-13 Lead qualification &amp; handover → ST-14 Sales (deferred)</td>
+<td>OUT-07</td>
+</tr>
+</tbody>
+</table>
+<h2 id="d-coa-01coa-07-definitions-and-documented-edges-source-01-prior02-311-4">(d) COA-01…COA-07 definitions and documented edges (source: <code>01-prior/02 §3.11</code>, §4)</h2>
+<p>The seven courses of action are model-only elements (<code>coa-01…coa-07</code>), no table (<code>02 §3d</code>; <code>03 §3.3</code>); all seven are required published in C-U9 (<code>02 §6</code>). Documented chain edges exist for only <code>COA-01</code>, <code>COA-02</code>, <code>COA-06</code>; the other four are listed as GAP in section (g).</p>
+<table>
+<thead>
+<tr>
+<th>COA</th>
+<th>Definition (<code>01-prior/02 §3.11</code>)</th>
+<th>Status as printed</th>
+<th>Documented edges (from <code>01-prior/02 §4</code> chains)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>COA-01</td>
+<td>Strategy-first closure (M8 strategy + brand set)</td>
+<td>BUILT (PR #2849 merged; receipt pending)</td>
+<td>chain 3: <code>COA-01 -[realization]-&gt; GO-04</code>; CAP-01 realizes COA-01; chain 4: <code>COA-01 -[realization]-&gt; GO-08</code></td>
+</tr>
+<tr>
+<td>COA-02</td>
+<td>Pull demand generation (Wave D)</td>
+<td>CLAIMED (not delivered)</td>
+<td>chain 4: CAP-09…CAP-12 realize COA-02; <code>COA-02 -[realization]-&gt; GO-08</code></td>
+</tr>
+<tr>
+<td>COA-03</td>
+<td>Content &amp; web publishing (Wave B)</td>
+<td>CLAIMED/BUILT partial (receipts pending)</td>
+<td><strong>no edge in any chain — GAP</strong></td>
+</tr>
+<tr>
+<td>COA-04</td>
+<td>Organisation &amp; governance spine continuation</td>
+<td>CLAIMED/BUILT partial</td>
+<td><strong>no edge in any chain — GAP</strong></td>
+</tr>
+<tr>
+<td>COA-05</td>
+<td>Retire legacy w2v services; keep old marketing/sales/growth/Twenty input-only</td>
+<td>CLAIMED</td>
+<td><strong>no edge in any chain — GAP</strong></td>
+</tr>
+<tr>
+<td>COA-06</td>
+<td>Run the CMMI-5 measurement loop standing</td>
+<td>CLAIMED (C1 closed/pending receipt)</td>
+<td>chain 2: CAP-04/06/08 realize COA-06; <code>COA-06 -[realization]-&gt; GO-06</code></td>
+</tr>
+<tr>
+<td>COA-07</td>
+<td>Governed tool estate and single MCP boundary</td>
+<td>BUILT/ongoing</td>
+<td><strong>no edge in any chain — GAP</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="e-element--row-bindings-and-uniqueness-rule-02-3d-03-3133-04-9-sf-4sf-6">(e) Element ↔︎ row bindings and uniqueness rule (<code>02 §3d</code>; <code>03 §3.1–§3.3</code>; <code>04 §9 SF-4/SF-6</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Typed row / artefact</th>
+<th>Model element</th>
+<th>Binding mechanism</th>
+<th>Uniqueness rule (test/constraint-enforced)</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>capability</td>
+<td><code>capability</code> (0187), 21 active rows <code>C-01…C-10</code>, <code>C-12…C-22</code> (<code>meta.catalogue_id='business'</code>)</td>
+<td><code>capability</code>, <code>meta.key='c-01'…'c-10'</code>, <code>'c-12'…'c-22'</code> (<code>c-11</code> absent until M3)</td>
+<td><code>trace_link</code> kind <code>traces</code> (row → element); never copied</td>
+<td>exactly one active <code>traces</code> trace_link per capability row↔︎element; unique <code>model_element.meta.key</code> per model</td>
+<td><code>02 §3d</code>; <code>03 §3.3</code>; <code>04 §9 SF-6</code></td>
+</tr>
+<tr>
+<td>value_stream</td>
+<td>SAFe <code>value_stream</code> row (0144, portfolio-scoped)</td>
+<td><code>value_stream</code> element <code>vs-01…vs-03</code></td>
+<td><code>trace_link</code> <code>traces</code> (row ↔︎ element)</td>
+<td>all 3 rows bound to <code>vs-xx</code> elements, zero unbound reported (C-U6 <code>arch-model-2</code>; DU6 <code>data-mirror-2</code>)</td>
+<td><code>02 §3d</code>; <code>03 §3.3</code>; <code>03 §7</code> DU6</td>
+</tr>
+<tr>
+<td>stage</td>
+<td>no row (model-only)</td>
+<td><code>value_stream</code> element with <code>meta.key='st-01'…'st-14'</code> (no <code>stage</code> kind)</td>
+<td><code>value_stream -[composition]-&gt; stage</code>, <code>stage -[flow]-&gt; stage</code></td>
+<td>unique <code>meta.key</code> per model</td>
+<td><code>02 §3d</code>; <code>03 §3.1</code></td>
+</tr>
+<tr>
+<td>principle</td>
+<td><code>architecture_artifact(type='principles_catalog')</code> entries <code>axis_a='AP-01'…'AP-20'</code> (PF-1 v5) + snapshot <code>catalogue.v5.json</code></td>
+<td><code>principle</code> element <code>ap-01…ap-20</code> with <code>meta.pf1_entry_uid</code>, <code>meta.pf1_version='v5'</code></td>
+<td><code>meta.key</code> + <code>meta.pf1_entry_uid</code> (no entry-level <code>trace_link</code>; D-8)</td>
+<td><code>(tenant_id, artifact_id, axis_a, axis_b)</code> unique; <code>governed_asset(kind='principle')</code> holds no PF-1 duplicate (guard test)</td>
+<td><code>01 §3</code>; <code>03 §3.2</code>; <code>03 §3.4</code></td>
+</tr>
+<tr>
+<td>requirement / principle governed asset</td>
+<td><code>governed_asset(kind='requirement'|'principle')</code></td>
+<td><code>requirement</code> / <code>principle</code> element</td>
+<td>existing <code>model_element.meta.governed_asset_id</code> (no duplicate <code>trace_link</code> pair); constraints are <code>requirement</code> tagged <code>meta.type='constraint'</code></td>
+<td>one <code>governed_asset_id</code> per element; no entry-level trace end</td>
+<td><code>03 §3.1</code>; <code>04 §6</code></td>
+</tr>
+<tr>
+<td>stakeholder</td>
+<td><code>stakeholder_profile</code> (0044, programme/project-scoped)</td>
+<td><code>stakeholder</code> element <code>SH-01…SH-08</code></td>
+<td><strong>only</strong> via <code>model_element.meta.stakeholder_profile_id</code> when a row exists; <strong>no</strong> <code>trace_link</code> end for <code>stakeholder_profile</code> (SF-4); a stakeholder element with no row states that</td>
+<td>one profile id per element when present</td>
+<td><code>03 §3.1</code>; <code>04 §9 SF-4</code></td>
+</tr>
+<tr>
+<td>campaign → COA</td>
+<td><code>campaign</code> row (0208 + 0226 anchors)</td>
+<td><code>course_of_action</code> element <code>coa-01…coa-07</code></td>
+<td><code>trace_link</code> kind <code>realises</code>, written atomically inside <code>campaign.create</code></td>
+<td>campaign requires tenant strategy set + published COA element + programme/project (<code>arch-join-2/3</code>)</td>
+<td><code>03 §3.3</code>, <code>§4.4</code>; <code>02 §6</code> C-U4</td>
+</tr>
+<tr>
+<td>strategy_set → goal</td>
+<td><code>strategy_set</code> row (0200 + 0226 anchors)</td>
+<td><code>goal</code> element</td>
+<td><code>trace_link</code> kind <code>derives</code></td>
+<td>set carries programme or portfolio anchor (at most one)</td>
+<td><code>03 §3.3</code>; <code>02 §6</code> C-U6</td>
+</tr>
+<tr>
+<td>benefit_profile ↔︎ outcome</td>
+<td><code>benefit_profile</code> row</td>
+<td><code>outcome</code> element</td>
+<td><code>trace_link</code> kind <code>realises</code> (<code>outcome → benefit_profile</code>) + <code>benefits.trace</code> text-ref read</td>
+<td>unresolved text refs returned <code>unlinked[]</code>, never guessed</td>
+<td><code>03 §3.3</code>; <code>02 §6</code> C-U5/C-U6</td>
+</tr>
+<tr>
+<td>project → capability</td>
+<td><code>project</code> row</td>
+<td><code>capability</code> element</td>
+<td><code>trace_link</code> kind <code>realises</code> (<code>project → capability</code>)</td>
+<td>delivery work packages stay projects; link to one or more C-IDs</td>
+<td><code>02 §4B</code>; <code>03 §3.3</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="f-decision-r---units-blocked-decision-registermd-06-3">(f) Decision <code>R-##</code> → unit(s) blocked (<code>DECISION-REGISTER.md</code>; <code>06 §3</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Register ID</th>
+<th>Legacy refs</th>
+<th>Blocks (canonical units)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R-01</td>
+<td>P §6; D-1; audit 1</td>
+<td>P-U1, P-U2, P-U3</td>
+</tr>
+<tr>
+<td>R-02</td>
+<td>P §6; D-1; audit 2</td>
+<td>P-U1, P-U2</td>
+</tr>
+<tr>
+<td>R-03</td>
+<td>P §6; audit 3</td>
+<td>P-U3 (compliance scenario)</td>
+</tr>
+<tr>
+<td>R-04</td>
+<td>C O-1…O-4; D-2; audit 4</td>
+<td>C-U0, C-U1, C-U3, C-U6</td>
+</tr>
+<tr>
+<td>R-05</td>
+<td>C O-5; audit 5</td>
+<td>C-U2, C-U1, C-U6</td>
+</tr>
+<tr>
+<td>R-06</td>
+<td>C O-6; D-5; audit 6</td>
+<td>C-U3, C-U1, C-U6</td>
+</tr>
+<tr>
+<td>R-07</td>
+<td>C O-7; D-5; audit 7</td>
+<td>C-U4, C-U5, C-U8</td>
+</tr>
+<tr>
+<td>R-08</td>
+<td>C O-8; audit 8</td>
+<td>C-U7</td>
+</tr>
+<tr>
+<td>R-09</td>
+<td>C O-9; D-9; P §6(a); audit 14a</td>
+<td>C-U1</td>
+</tr>
+<tr>
+<td>R-10</td>
+<td>C O-10; D-10; P §6(b); audit item 14</td>
+<td>C-U1, C-U6, C-U4 (links)</td>
+</tr>
+<tr>
+<td>R-11</td>
+<td>C O-11; D-11; P §6(c)</td>
+<td>C-U1</td>
+</tr>
+<tr>
+<td>R-12</td>
+<td>C O-12; D-12; P §6(d)</td>
+<td>C-U1, C-U5, C-U6</td>
+</tr>
+<tr>
+<td>R-13</td>
+<td>D-3; audit 9</td>
+<td>C-U1</td>
+</tr>
+<tr>
+<td>R-14</td>
+<td>D-4; C O-3; audit 10</td>
+<td>C-U1</td>
+</tr>
+<tr>
+<td>R-15</td>
+<td>D-6; audit 11</td>
+<td>DU4</td>
+</tr>
+<tr>
+<td>R-16</td>
+<td>D-7; audit 12</td>
+<td>P-U3</td>
+</tr>
+<tr>
+<td>R-17</td>
+<td>D-8; P §3; audit 13</td>
+<td>P-U2, C-U2, C-U6</td>
+</tr>
+</tbody>
+</table>
+<p><code>C-U9</code> (added by <code>04 §9 MF-4</code>) is not named in any of the 17 rows; its dependencies are units and <code>P-U1</code> (<code>UNITS.md</code>). Non-blocking prior decisions 9–10 block nothing.</p>
+<h2 id="g-gap-rows--disconnected-families-from-the-authoring-method-review-not-filled-with-guesses">(g) GAP rows — disconnected families (from the authoring method review; not filled with guesses)</h2>
+<p>These are measured observations recorded in the authoring method review of this package (findings-method, trace-chain gaps 1–13); they were <strong>not decisions</strong> before 2026-12-19; the owner's dispositions recorded 2026-12-19 are noted after the table and in <code>DECISION-REGISTER.md</code> §2b.</p>
+<table>
+<thead>
+<tr>
+<th>GAP</th>
+<th>Family / item</th>
+<th>What is missing</th>
+<th>Where it appears</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GAP-01</td>
+<td>Stakeholders <code>SH-01…SH-08</code></td>
+<td>Zero graph edges in all four chains; the skill pin is <code>stakeholder -[influence]-&gt; goal</code>; no <code>stakeholder_map</code> edges are planned in C-U9/C-U6 (method gap 4)</td>
+<td><code>01-prior/02 §3.1</code>, <code>§4</code>; <code>03 §3.1</code>; <code>02 §6</code> C-U9/C-U6</td>
+</tr>
+<tr>
+<td>GAP-02</td>
+<td>Resources <code>RES-01…RES-14</code></td>
+<td>Zero <code>resource -[assignment]-&gt; capability</code> edges in any chain, though the rule is named (method gap 5)</td>
+<td><code>01-prior/02 §3.8</code>, <code>§4</code>; <code>03 §3.1</code>; <code>02 §3d</code></td>
+</tr>
+<tr>
+<td>GAP-03</td>
+<td>Constraints <code>CON-01…CON-08</code></td>
+<td>Never appear in any chain or in C-U9's acceptance list; no constraint→goal/principle influence edge; modelled as <code>requirement</code> tagged <code>meta.type='constraint'</code> (method gap 8)</td>
+<td><code>01-prior/02 §3.7</code>, <code>§4</code>; <code>03 §3.1</code>; <code>02 §6</code> C-U9</td>
+</tr>
+<tr>
+<td>GAP-04</td>
+<td>Goals <code>GO-02</code>, <code>GO-03</code>, <code>GO-07</code>, <code>GO-09</code>, <code>GO-10</code>, <code>GO-11</code>, <code>GO-12</code> (7)</td>
+<td>Appear in the capability trace table (<code>02 §3b</code>) but have no graph edge to drivers/outcomes/COAs in any chain; only <code>GO-01</code>, <code>GO-04</code>, <code>GO-05</code>, <code>GO-06</code>, <code>GO-08</code> are connected (method gap 7); <code>GO-05</code> connects only via <code>OUT-05</code>, itself a dangling leaf</td>
+<td><code>01-prior/02 §3.4</code>, <code>§4</code>; <code>02 §3b</code></td>
+</tr>
+<tr>
+<td>GAP-05</td>
+<td>Courses of action <code>COA-03</code>, <code>COA-04</code>, <code>COA-05</code>, <code>COA-07</code> (4)</td>
+<td>Defined but unconnected to capability and goal/outcome in every chain; only <code>COA-01</code>, <code>COA-02</code>, <code>COA-06</code> have realization edges (method gap 9)</td>
+<td><code>01-prior/02 §3.11</code>, <code>§4</code>; <code>02 §6</code> C-U9</td>
+</tr>
+<tr>
+<td>GAP-06</td>
+<td>Outcome catalogue <code>OUT-xx</code></td>
+<td>Never enumerated; report-plan inventory shows <code>OUT-02…05</code>, <code>OUT-07…10</code>; <code>03 §3.1</code> says only "OUT-xx (including OUT-04, OUT-07, OUT-10)"; C-U9 requires the Motivation spine with no cardinalities (method gap 2). <strong>Owner 2026-12-19: author the full OUT catalogue from sources now before C-U9 publishes; four labels confirmed; undefined ids stay explicit GAP</strong></td>
+<td><code>01-prior/01</code> inventory; <code>03 §3.1</code>; <code>02 §6</code> C-U9</td>
+</tr>
+<tr>
+<td>GAP-07</td>
+<td><code>OUT-05</code> dangling leaf</td>
+<td>Realizes <code>GO-05</code> but no value stream, COA or capability realizes <code>OUT-05</code>; <code>VS-02</code> realizes only <code>OUT-10</code> (method gap 3)</td>
+<td><code>01-prior/02 §4</code> chain 2</td>
+</tr>
+<tr>
+<td>GAP-08</td>
+<td><code>OUT-04</code> conflict</td>
+<td>Chain 1: <code>OUT-04 -[realization]-&gt; GO-01</code>; chain 3: <code>OUT-04 -[realization]-&gt; GO-04</code>; the decision called it a conflict to reconcile in CU7 (method gap 1). <strong>Owner 2026-12-19: keep both edges — <code>OUT-04 → GO-01</code> and <code>OUT-04 → GO-04</code></strong></td>
+<td><code>01-prior/02 §4</code>; <code>02 §3b</code> C-21; <code>06 §4</code></td>
+</tr>
+<tr>
+<td>GAP-09</td>
+<td>Drivers/assessments partly orphaned</td>
+<td>Only <code>DR-02</code>, <code>DR-04</code>, <code>DR-05</code>, <code>DR-07</code> and <code>AS-04</code>, <code>AS-08</code> appear in chains; <code>DR-01</code>, <code>DR-03</code>, <code>DR-06</code>, <code>DR-08</code>, <code>DR-09</code>, <code>DR-10</code> and <code>AS-01</code>, <code>AS-02</code>, <code>AS-03</code>, <code>AS-05</code>, <code>AS-06</code>, <code>AS-07</code> have no influence edge (method gap 6)</td>
+<td><code>01-prior/02 §3.2–§3.3</code>, <code>§4</code></td>
+</tr>
+<tr>
+<td>GAP-10</td>
+<td>Requirements <code>RQ-04</code>, <code>RQ-05</code>, <code>RQ-07</code>, <code>RQ-08</code>, <code>RQ-10</code>, <code>RQ-11</code>, <code>RQ-12</code></td>
+<td>No edge in any chain; only <code>RQ-01</code>, <code>RQ-02</code>, <code>RQ-03</code>, <code>RQ-06</code>, <code>RQ-09</code>, <code>RQ-13</code>, <code>RQ-14</code> appear (method gap 8)</td>
+<td><code>01-prior/02 §3.6</code>, <code>§4</code></td>
+</tr>
+<tr>
+<td>GAP-11</td>
+<td>Principles in the new namespace</td>
+<td>Chains use only four SPEC principles as <code>PR-03</code>, <code>PR-04</code>, <code>PR-05</code>, <code>PR-07</code>; the other 16 <code>AP-01…AP-20</code> entries (including all <code>AP-11…AP-20</code>) have no chain edge; <code>01</code> requires all 20 derived (B1–B6) and realized (method gap 10)</td>
+<td><code>01-prior/02 §4</code>; <code>01 §2b</code>, <code>§5</code> P-U3</td>
+</tr>
+<tr>
+<td>GAP-12</td>
+<td>Business layer</td>
+<td>No Business-layer elements in the <strong>decided</strong> programme model; the Phase B model exists in <code>docs/architecture/conveyor-strategy/</code> and <code>BUSINESS-ARCHITECTURE.md</code> (see (h)). <strong>Owner 2026-12-19: adopt the Business layer by extending C-U9/C-U6 (<code>P-BA-01</code>); separate Phase B draft with 3 DB-created <code>artifact_type</code> rows (<code>P-BA-08</code>)</strong></td>
+<td><code>03 §3.1</code>; <code>02 §6</code> C-U9; <code>02 §2</code>; <code>BUSINESS-ARCHITECTURE.md</code> §14</td>
+</tr>
+<tr>
+<td>GAP-13</td>
+<td>Per-capability realisation and cross-map</td>
+<td>Coarse edges group capabilities; the capability↔︎stage matrix is supplied from <code>02 §3b</code> text and <strong>owner-adopted 2026-12-19 (<code>P-BA-04</code>)</strong> (<code>BUSINESS-ARCHITECTURE.md</code> §5; h.1–h.3); capability↔︎requirement / capability↔︎COA edges remain as in the Motivation/Strategy model (method gap 12)</td>
+<td><code>01-prior/02 §4</code>; <code>02 §4B</code>; <code>BUSINESS-ARCHITECTURE.md</code> §5</td>
+</tr>
+<tr>
+<td>GAP-14</td>
+<td>Old namespace throughout chains</td>
+<td>Chains cite <code>PR-##</code>, <code>CAP-##</code>, <code>COA-N1…COA-N6</code>; translate via <code>01 §4a</code> (SPEC <code>P#</code>→<code>AP-##</code>; prior <code>PR-##</code> = the SPEC <code>P#</code> series) and <code>01-prior/02 §3.9</code> (CAP-##→C-##, not one-to-one for CAP-05/11/12); every chain must be re-keyed to <code>C-##</code>/<code>AP-##</code> before publication (method gap 13 / I1)</td>
+<td><code>01-prior/02 §3.5</code>, <code>§3.11</code>, <code>§4</code>; <code>01 §4a</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Owner dispositions (2026-12-19).</strong> GAP-06: author the full OUT catalogue from sources now before C-U9 publishes (four labels confirmed; undefined ids stay explicit GAP). GAP-08: keep both edges <code>OUT-04 → GO-01</code> and <code>OUT-04 → GO-04</code>. GAP-01…05 and 09…11: source-grounded follow-up pass — author edges only from stated sources; no invented edges; the rest stays GAP. GAP-12: the Business layer is adopted (<code>P-BA-01</code>; extend C-U9/C-U6). GAP-13: the capability × stage matrix is owner-decided (<code>P-BA-04</code>). Source conflicts (C-10 campaign/lead, W1, <code>ops.host_*</code>): resolved under the architecture reshape — the new architecture reshapes parts of the implemented programme and surfaces issues for the programme; architecture governance joins the governance &amp; compliance capability developed 2026-12-18, alongside risk management.</p>
+<p><strong>Resolution (#3119, 2026-12-21).</strong> GAP-06: the OUT catalogue is authored in <code>05-model/OUT-CATALOGUE.md</code>; the four documented labels (<code>OUT-04</code>, <code>OUT-05</code>, <code>OUT-07</code>, <code>OUT-10</code>) are confirmed with sources and operational-outcome labels, and the undefined ids named only by an inventory/narrative range (<code>OUT-02</code>, <code>OUT-03</code>, <code>OUT-08</code>, <code>OUT-09</code>) stay explicit GAP with no element or edge. GAP-08: both <code>OUT-04 → GO-01</code> (chain 1) and <code>OUT-04 → GO-04</code> (chain 3) are in the model. GAP-01…05, 09…11: the source-grounded edge pass added only source-stated pairs — 71 resource → capability <code>assignment</code> edges from <code>docs/plans/architecture/capability-model.md</code> §4 via <code>01-prior/02</code> §3.8, plus <code>dr-02 → go-01</code> and <code>as-03 → go-01</code> (P0 model <code>d1</code>, <code>d2</code>) and <code>dr-08 → go-11</code> (<code>00-decisions/01-principles-authoritative.md</code> §2b structural tenant-isolation derivation cell) — and leaves the rest GAP with the reason recorded in <code>05-model/README.md</code>. The model then had 143 elements and 217 relationships (263 after the 2026-12-22 session-19 edge pass).</p>
+<p><strong>Resolution (#3116, 2026-12-21).</strong> The Table C strategy artefacts (Business Model Canvas by planning horizon; three-horizon planning, SWOT and Balanced Scorecard; strategic-workshop sequence; Enterprise Continuum and industry capability templates) are authored in <code>05-model/STRATEGY-ARTEFACTS.md</code> as reference package content — no model element or edge, table, migration or profile change; every unsourced cell is an explicit GAP <code>TC-GAP-01…TC-GAP-09</code>; the <code>C-01…C-22</code> capability vocabulary is unchanged. Matrices are in (i).</p>
+<p><strong>Resolution (#3157, 2026-12-21) — GAP-01, GAP-03, GAP-05.</strong> (State at 2026-12-21; for GAP-01/GAP-03/GAP-05/GAP-10 superseded by the session-19 resolution at the end of this section.) The ADM phase coverage content is authored in <code>05-model/ADM-PHASES.md</code> and <code>05-model/ADM-PHASE-ARTEFACTS.json</code> (#3157; DRAFT package content, not live; prepared items live-pending; model was 143 elements / 217 relationships / 4 views; no element or edge added at that pass).</p>
+<table>
+<thead>
+<tr>
+<th>GAP</th>
+<th>Resolution (#3157, 2026-12-21)</th>
+<th>Status after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GAP-01</td>
+<td><code>stakeholder_map</code> matrix content authored in <code>05-model/ADM-PHASES.md</code> §4.2: all 8 entries <code>SH-01…SH-08</code> with their <code>01-prior/02 §3.1</code> definitions and the <code>ARCHITECTURE-VISION.md</code> §2 concern→view <code>[N]</code> framing. No source states a stakeholder relationship pair (the skill pin <code>stakeholder -[influence]-&gt; goal</code> is a legal kind, not a pair), so every edge cell is an explicit GAP and no graph edge is added; <code>sh-01…sh-08</code> remain edge-less in the model</td>
+<td>GAP-01 remains an explicit edge GAP; the <code>stakeholder_map</code> content is populated with explicit sourced GAPs</td>
+</tr>
+<tr>
+<td>GAP-03</td>
+<td>(state at 2026-12-21; superseded 2026-12-22: RQ types assigned, 8 constraint edges authored) <code>requirements_catalog</code> content authored in <code>05-model/ADM-PHASES.md</code> §4.3: 14 requirements <code>RQ-01…RQ-14</code> plus 8 constraints <code>CON-01…CON-08</code> typed <code>constraint</code> (<code>01-prior/02 §3.7</code>); no source assigns one of <code>SPEC_V2.md</code> §8.1's four types to an RQ (RQ types explicit GAP); no source states a constraint→goal/principle pair, so <code>con-01…con-08</code> stay edge-less in the model</td>
+<td>GAP-03 remains an explicit edge GAP; the requirements catalog is populated</td>
+</tr>
+<tr>
+<td>GAP-05</td>
+<td>(state at 2026-12-21; superseded 2026-12-22: 24 realization edges, COA-N rows CLOSED) Phase E COA content authored in <code>05-model/ADM-PHASES.md</code> §2: prior <code>COA-N1…COA-N6</code> reconciled to canonical <code>COA-01…COA-07</code> or explicit GAP (6 explicit GAP rows, <code>ADM-E-GAP-01…06</code>); populated <code>gap_analysis</code> (<code>G-01…G-12</code>) and <code>candidate_solutions</code> (<code>COA-01…COA-07</code>, realizing capabilities/goals recomputed from the model); <code>COA-03</code>, <code>COA-04</code>, <code>COA-05</code> and <code>COA-07</code> still have no realization edge</td>
+<td>GAP-05 remains for <code>COA-03</code>/<code>COA-04</code>/<code>COA-05</code>/<code>COA-07</code> (explicit GAP in <code>candidate_solutions</code>, <code>ADM-E-GAP-07</code>); the two COA schemes are reconciled and Phase E content is populated</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Resolution (session 19, 2026-12-22) — GAP-01, GAP-03, GAP-05, GAP-10 closed.</strong> Owner decision 2026-12-22: close the offline ADM gaps by authored content. The DRAFT model <code>05-model/conveyor-target.archimate.json</code> is 143 elements / 270 relationships / 4 views (24 COA realization edges, 11 stakeholder <code>influence</code> edges, 8 constraint <code>influence</code> edges and 3 requirement edges added; 7 further resource <code>assignment</code> edges per <code>capability-model.md</code> §4 complete RES-03 → C-13/C-14/C-15 and RES-07 → C-10/C-12/C-13/C-14). GAP-01: eleven <code>stakeholder -[influence]-&gt; goal</code> edges (<code>SH-01</code>→<code>GO-04</code>, <code>GO-09</code>; <code>SH-02</code>→<code>GO-04</code>; <code>SH-03</code>→<code>GO-01</code>; <code>SH-04</code>→<code>GO-09</code>, <code>GO-12</code>; <code>SH-05</code>→<code>GO-03</code>, <code>GO-05</code>; <code>SH-06</code>→<code>GO-11</code>; <code>SH-07</code>→<code>GO-05</code>; <code>SH-08</code>→<code>GO-08</code>). GAP-03: eight <code>CON → goal/principle</code> <code>influence</code> edges and the RQ types (<code>ADM-A-GAP-03</code> closed). GAP-05: <code>COA-03</code>, <code>COA-04</code>, <code>COA-05</code>, <code>COA-07</code> now have capability and goal realization edges (<code>ADM-E-GAP-07</code> closed); the six prior <code>COA-N</code> rows are CLOSED dispositions (<code>ADM-E-GAP-01…06</code>). GAP-10: <code>RQ-04</code>→<code>GO-01</code>, <code>RQ-11</code>→<code>GO-11</code>, <code>RQ-12</code>→<code>AP-14</code> added (<code>ADM-A-GAP-05</code> closed). The Lean Canvas (<code>ADM-H-GAP-03</code>), the Phase E <code>project_context_diagram</code> / <code>benefits_diagram</code> (<code>ADM-E-GAP-08</code>) and the Phase A <code>driver_goal_objective</code> / <code>solution_concept</code> (<code>ADM-A-GAP-07</code>) are authored. Seven rows remain live-pending (<code>ADM-A-GAP-01</code>, <code>ADM-A-GAP-06</code>, <code>ADM-D-GAP-04</code>, <code>ADM-E-GAP-09</code>, <code>ADM-H-GAP-01</code>, <code>ADM-H-GAP-02</code>, <code>ADM-H-GAP-04</code>).</p>
+<h2 id="h-business-architecture-trace-matrices-owner-decided-2026-12-19-business-architecturemd-docsarchitectureconveyor-strategy">(h) Business architecture trace matrices (owner-decided 2026-12-19; <code>BUSINESS-ARCHITECTURE.md</code>; <code>docs/architecture/conveyor-strategy/</code>)</h2>
+<p>Derived only from the Phase B business model (<code>models/business_hld.archimate.json</code>: 164 elements, 318 relationships, 5 views). These matrices are adopted by the owner on 2026-12-19 (decision date and adoption date 2026-12-19; <code>DECISION-REGISTER.md</code> §2a; <code>P-BA-01…P-BA-08</code>); the model stays an offline draft until the follow-up units land. <code>C-11</code>/<code>BS-11</code> and <code>ST-14</code> are deferred and absent.</p>
+<h3 id="h1-business-service-bs-nn--capability-c-nn-realization-21-active">(h.1) Business service <code>BS-nn</code> ↔︎ capability <code>C-nn</code> (realization; 21 active)</h3>
+<table>
+<thead>
+<tr>
+<th>BS</th>
+<th>Business service</th>
+<th>Capability</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BS-01</td>
+<td>Portfolio and programme management</td>
+<td>C-01</td>
+</tr>
+<tr>
+<td>BS-02</td>
+<td>Enterprise architecture design (ADM)</td>
+<td>C-02</td>
+</tr>
+<tr>
+<td>BS-03</td>
+<td>Project delivery</td>
+<td>C-03</td>
+</tr>
+<tr>
+<td>BS-04</td>
+<td>Work-package completion</td>
+<td>C-04</td>
+</tr>
+<tr>
+<td>BS-05</td>
+<td>Decision forums</td>
+<td>C-05</td>
+</tr>
+<tr>
+<td>BS-06</td>
+<td>Accountability assignment (RACI)</td>
+<td>C-06</td>
+</tr>
+<tr>
+<td>BS-07</td>
+<td>Measurement and improvement</td>
+<td>C-07</td>
+</tr>
+<tr>
+<td>BS-08</td>
+<td>Tool governance</td>
+<td>C-08</td>
+</tr>
+<tr>
+<td>BS-09</td>
+<td>Software delivery and operations</td>
+<td>C-09</td>
+</tr>
+<tr>
+<td>BS-10</td>
+<td>Marketing</td>
+<td>C-10</td>
+</tr>
+<tr>
+<td>BS-12</td>
+<td>Content production</td>
+<td>C-12</td>
+</tr>
+<tr>
+<td>BS-13</td>
+<td>Content analysis</td>
+<td>C-13</td>
+</tr>
+<tr>
+<td>BS-14</td>
+<td>Website review and redesign</td>
+<td>C-14</td>
+</tr>
+<tr>
+<td>BS-15</td>
+<td>Web presence</td>
+<td>C-15</td>
+</tr>
+<tr>
+<td>BS-16</td>
+<td>Knowledge and memory</td>
+<td>C-16</td>
+</tr>
+<tr>
+<td>BS-17</td>
+<td>Agent integration</td>
+<td>C-17</td>
+</tr>
+<tr>
+<td>BS-18</td>
+<td>Strategy and motivation modelling</td>
+<td>C-18</td>
+</tr>
+<tr>
+<td>BS-19</td>
+<td>Architecture governance and compliance</td>
+<td>C-19</td>
+</tr>
+<tr>
+<td>BS-20</td>
+<td>Capability-based planning</td>
+<td>C-20</td>
+</tr>
+<tr>
+<td>BS-21</td>
+<td>Benefits realisation management</td>
+<td>C-21</td>
+</tr>
+<tr>
+<td>BS-22</td>
+<td>Data architecture and ownership</td>
+<td>C-22</td>
+</tr>
+</tbody>
+</table>
+<h3 id="h2-business-function-bf-nn--capability-c-nn-realization-14-functions">(h.2) Business function <code>BF-nn</code> ↔︎ capability <code>C-nn</code> (realization; 14 functions)</h3>
+<table>
+<thead>
+<tr>
+<th>BF</th>
+<th>Function</th>
+<th>Capabilities</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BF-01</td>
+<td>Strategy and architecture design</td>
+<td>C-02, C-18</td>
+</tr>
+<tr>
+<td>BF-02</td>
+<td>Architecture governance and compliance</td>
+<td>C-19</td>
+</tr>
+<tr>
+<td>BF-03</td>
+<td>Programme, portfolio and capability planning</td>
+<td>C-01, C-20</td>
+</tr>
+<tr>
+<td>BF-04</td>
+<td>Benefits realisation management</td>
+<td>C-21</td>
+</tr>
+<tr>
+<td>BF-05</td>
+<td>Project delivery management</td>
+<td>C-03</td>
+</tr>
+<tr>
+<td>BF-06</td>
+<td>Work-package delivery</td>
+<td>C-04</td>
+</tr>
+<tr>
+<td>BF-07</td>
+<td>Decision and accountability management</td>
+<td>C-05, C-06</td>
+</tr>
+<tr>
+<td>BF-08</td>
+<td>Measurement and improvement</td>
+<td>C-07</td>
+</tr>
+<tr>
+<td>BF-09</td>
+<td>Tool governance</td>
+<td>C-08</td>
+</tr>
+<tr>
+<td>BF-10</td>
+<td>Software delivery and operations</td>
+<td>C-09</td>
+</tr>
+<tr>
+<td>BF-11</td>
+<td>Marketing and market content</td>
+<td>C-10, C-12, C-13, C-14, C-15</td>
+</tr>
+<tr>
+<td>BF-12</td>
+<td>Knowledge and memory</td>
+<td>C-16</td>
+</tr>
+<tr>
+<td>BF-13</td>
+<td>Agent integration</td>
+<td>C-17</td>
+</tr>
+<tr>
+<td>BF-14</td>
+<td>Data architecture and ownership</td>
+<td>C-22</td>
+</tr>
+</tbody>
+</table>
+<h3 id="h3-business-process-bp-nn--value-stream-stage-st-nn-and-service-bs-nn-realization-19-processes">(h.3) Business process <code>BP-nn</code> ↔︎ value-stream stage <code>ST-nn</code> and service <code>BS-nn</code> (realization; 19 processes)</h3>
+<table>
+<thead>
+<tr>
+<th>BP</th>
+<th>Process</th>
+<th>Stages</th>
+<th>Services</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BP-01</td>
+<td>Strategy, portfolio and tranche definition</td>
+<td>ST-01</td>
+<td>BS-01, BS-20, BS-21</td>
+</tr>
+<tr>
+<td>BP-02</td>
+<td>Architecture development (ADM) cycle</td>
+<td>ST-02</td>
+<td>BS-02, BS-18</td>
+</tr>
+<tr>
+<td>BP-03</td>
+<td>Architecture governance, compliance and waiver</td>
+<td>ST-02</td>
+<td>BS-19</td>
+</tr>
+<tr>
+<td>BP-04</td>
+<td>Capability-based planning and portfolio review</td>
+<td>ST-01, ST-02</td>
+<td>BS-20, BS-01</td>
+</tr>
+<tr>
+<td>BP-05</td>
+<td>Project chartering, baseline and closure</td>
+<td>ST-03</td>
+<td>BS-03</td>
+</tr>
+<tr>
+<td>BP-06</td>
+<td>Delivery-item completion</td>
+<td>ST-04</td>
+<td>BS-04</td>
+</tr>
+<tr>
+<td>BP-07</td>
+<td>Software delivery, release and rollback</td>
+<td>ST-04, ST-07</td>
+<td>BS-09</td>
+</tr>
+<tr>
+<td>BP-08</td>
+<td>Decision forum sitting</td>
+<td>ST-03</td>
+<td>BS-05</td>
+</tr>
+<tr>
+<td>BP-09</td>
+<td>Position, authority and RACI assignment</td>
+<td>ST-03</td>
+<td>BS-06</td>
+</tr>
+<tr>
+<td>BP-10</td>
+<td>Tranche review and continuation decision</td>
+<td>ST-01</td>
+<td>BS-01, BS-21</td>
+</tr>
+<tr>
+<td>BP-11</td>
+<td>Benefits baseline, transition and realisation</td>
+<td>ST-01, ST-04</td>
+<td>BS-21</td>
+</tr>
+<tr>
+<td>BP-12</td>
+<td>Measurement, coach and kata improvement loop</td>
+<td>ST-05, ST-06, ST-07, ST-08</td>
+<td>BS-07</td>
+</tr>
+<tr>
+<td>BP-13</td>
+<td>Tool governance and broker invocation</td>
+<td>ST-04</td>
+<td>BS-08</td>
+</tr>
+<tr>
+<td>BP-14</td>
+<td>Knowledge query, lesson and memory promotion</td>
+<td>ST-04, ST-06</td>
+<td>BS-16</td>
+</tr>
+<tr>
+<td>BP-15</td>
+<td>Strategy and brand set authoring and approval</td>
+<td>ST-09</td>
+<td>BS-10, BS-18</td>
+</tr>
+<tr>
+<td>BP-16</td>
+<td>Campaign, content, publication and lead qualification</td>
+<td>ST-09, ST-10, ST-11, ST-12, ST-13</td>
+<td>BS-10, BS-12, BS-13, BS-14, BS-15</td>
+</tr>
+<tr>
+<td>BP-17</td>
+<td>Incident, runbook and postmortem response</td>
+<td>ST-07</td>
+<td>BS-09</td>
+</tr>
+<tr>
+<td>BP-18</td>
+<td>Agent task execution through MCP</td>
+<td>ST-04</td>
+<td>BS-17</td>
+</tr>
+<tr>
+<td>BP-19</td>
+<td>Data architecture and ownership governance</td>
+<td>ST-02, ST-08</td>
+<td>BS-22</td>
+</tr>
+</tbody>
+</table>
+<h3 id="h4-business-object-bo-nn--accessed-by-process-bp-nn-access-reversed-index">(h.4) Business object <code>BO-nn</code> ← accessed by process <code>BP-nn</code> (access, reversed index)</h3>
+<table>
+<thead>
+<tr>
+<th>BO</th>
+<th>Object</th>
+<th>Accessed by processes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BO-01</td>
+<td>Portfolio, programme and tranche</td>
+<td>BP-01, BP-04, BP-05, BP-10</td>
+</tr>
+<tr>
+<td>BO-02</td>
+<td>WBS, baseline, register and dependency</td>
+<td>BP-05, BP-10</td>
+</tr>
+<tr>
+<td>BO-03</td>
+<td>Benefit profile, link and transition</td>
+<td>BP-01, BP-04, BP-10, BP-11</td>
+</tr>
+<tr>
+<td>BO-04</td>
+<td>Work-package specification and card</td>
+<td>BP-06, BP-07</td>
+</tr>
+<tr>
+<td>BO-05</td>
+<td>Run, step and approval</td>
+<td>BP-06, BP-07, BP-18</td>
+</tr>
+<tr>
+<td>BO-06</td>
+<td>Evidence and proof</td>
+<td>BP-06, BP-07, BP-12, BP-13, BP-17, BP-18</td>
+</tr>
+<tr>
+<td>BO-07</td>
+<td>Architecture artifact</td>
+<td>BP-02, BP-03</td>
+</tr>
+<tr>
+<td>BO-08</td>
+<td>Architecture contract, compliance review and waiver</td>
+<td>BP-02, BP-03</td>
+</tr>
+<tr>
+<td>BO-09</td>
+<td>Model, element, relationship and view</td>
+<td>BP-02</td>
+</tr>
+<tr>
+<td>BO-10</td>
+<td>Governance body, meeting and decision</td>
+<td>BP-03, BP-08</td>
+</tr>
+<tr>
+<td>BO-11</td>
+<td>Position, authority, delegation and RACI</td>
+<td>BP-08, BP-09</td>
+</tr>
+<tr>
+<td>BO-12</td>
+<td>Capability, domain and value-stream catalogue</td>
+<td>BP-01, BP-02, BP-04</td>
+</tr>
+<tr>
+<td>BO-13</td>
+<td>Strategy set, claim and brand identity</td>
+<td>BP-15, BP-16</td>
+</tr>
+<tr>
+<td>BO-14</td>
+<td>Campaign, lead and sales transition</td>
+<td>BP-16</td>
+</tr>
+<tr>
+<td>BO-15</td>
+<td>Tool, toolkit, binding and tool call</td>
+<td>BP-13</td>
+</tr>
+<tr>
+<td>BO-16</td>
+<td>Procedure, knowledge pack and lesson</td>
+<td>BP-14</td>
+</tr>
+<tr>
+<td>BO-17</td>
+<td>Document and content asset</td>
+<td>BP-14, BP-16</td>
+</tr>
+<tr>
+<td>BO-18</td>
+<td>Data entity catalogue and ownership record</td>
+<td>BP-02, BP-19</td>
+</tr>
+<tr>
+<td>BO-19</td>
+<td>Governed programme definition document</td>
+<td>BP-01, BP-11</td>
+</tr>
+<tr>
+<td>BO-20</td>
+<td>Incident and runbook record</td>
+<td>BP-17</td>
+</tr>
+<tr>
+<td>BO-21</td>
+<td>Metric, eval and benchmark record</td>
+<td>BP-11, BP-12</td>
+</tr>
+</tbody>
+</table>
+<h3 id="h5-role-br-nn--process-bp-nn-and-actor-ba-nn--role-br-nn-assignment">(h.5) Role <code>BR-nn</code> → process <code>BP-nn</code> and actor <code>BA-nn</code> → role <code>BR-nn</code> (assignment)</h3>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Processes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BR-01</td>
+<td>BP-01, BP-10</td>
+</tr>
+<tr>
+<td>BR-02</td>
+<td>BP-11, BP-10, BP-01</td>
+</tr>
+<tr>
+<td>BR-03</td>
+<td>BP-01, BP-04, BP-10</td>
+</tr>
+<tr>
+<td>BR-04</td>
+<td>BP-02, BP-03, BP-04, BP-15, BP-19</td>
+</tr>
+<tr>
+<td>BR-05</td>
+<td>BP-02</td>
+</tr>
+<tr>
+<td>BR-06</td>
+<td>BP-12</td>
+</tr>
+<tr>
+<td>BR-07</td>
+<td>BP-05</td>
+</tr>
+<tr>
+<td>BR-08</td>
+<td>BP-12</td>
+</tr>
+<tr>
+<td>BR-09</td>
+<td>BP-12</td>
+</tr>
+<tr>
+<td>BR-10</td>
+<td>BP-17, BP-07</td>
+</tr>
+<tr>
+<td>BR-11</td>
+<td>BP-06</td>
+</tr>
+<tr>
+<td>BR-12</td>
+<td>BP-09, BP-08</td>
+</tr>
+<tr>
+<td>BR-13</td>
+<td>BP-09</td>
+</tr>
+<tr>
+<td>BR-14</td>
+<td>BP-03, BP-06</td>
+</tr>
+<tr>
+<td>BR-15</td>
+<td>BP-08</td>
+</tr>
+<tr>
+<td>BR-16</td>
+<td>BP-03, BP-08</td>
+</tr>
+<tr>
+<td>BR-17</td>
+<td>BP-03, BP-08</td>
+</tr>
+<tr>
+<td>BR-18</td>
+<td>BP-11</td>
+</tr>
+<tr>
+<td>BR-19</td>
+<td>BP-19</td>
+</tr>
+<tr>
+<td>BR-20</td>
+<td>BP-13</td>
+</tr>
+<tr>
+<td>BR-21</td>
+<td>BP-14</td>
+</tr>
+<tr>
+<td>BR-22</td>
+<td>BP-18</td>
+</tr>
+<tr>
+<td>BR-23</td>
+<td>BP-07</td>
+</tr>
+<tr>
+<td>BR-24</td>
+<td>BP-07</td>
+</tr>
+<tr>
+<td>BR-25</td>
+<td>BP-02, BP-15</td>
+</tr>
+<tr>
+<td>BR-26</td>
+<td>BP-15, BP-16</td>
+</tr>
+<tr>
+<td>BR-27</td>
+<td>BP-16</td>
+</tr>
+<tr>
+<td>BR-28</td>
+<td>BP-16</td>
+</tr>
+<tr>
+<td>BR-29</td>
+<td>BP-16</td>
+</tr>
+<tr>
+<td>BR-30</td>
+<td>BP-16</td>
+</tr>
+<tr>
+<td>BR-31</td>
+<td>BP-01, BP-10</td>
+</tr>
+<tr>
+<td>BR-32</td>
+<td>BP-01, BP-10</td>
+</tr>
+<tr>
+<td>BR-33</td>
+<td>BP-05</td>
+</tr>
+<tr>
+<td>BR-34</td>
+<td>BP-03</td>
+</tr>
+<tr>
+<td>BR-35</td>
+<td>BP-17</td>
+</tr>
+<tr>
+<td>BR-36</td>
+<td>BP-02</td>
+</tr>
+<tr>
+<td>BR-37</td>
+<td>BP-01, BP-02</td>
+</tr>
+<tr>
+<td>BR-38</td>
+<td>BP-01, BP-10</td>
+</tr>
+</tbody>
+</table>
+<p>Actor→role assignments are in the model (<code>ba-nn -[assignment]-&gt; br-nn</code>, 31 edges).</p>
+<hr />
+<h2 id="i-table-c-strategy-artefacts--decision--authored-artefact--source-owner-decided-2026-12-19-authored-3116">(i) Table C strategy artefacts — decision → authored artefact → source (owner-decided 2026-12-19; authored #3116)</h2>
+<p>Derived from <code>DECISION-REGISTER.md</code> §2b and <code>03-sources/06-framework-application.md</code> Table C; authored in <code>05-model/STRATEGY-ARTEFACTS.md</code> (DRAFT package content, not a live <code>architecture_artifact</code>; no schema change, no model element or edge). Profile facts: <code>conveyor-archimate-3.2-v1</code>, 61 element kinds / 11 relationships with the registry matrix; <code>application_function</code> is a profile kind since the 2026-12-22 decision (<code>TC-GAP-07</code> closed).</p>
+<h3 id="i1-table-c-decision--authored-artefact">(i.1) Table C decision → authored artefact</h3>
+<table>
+<thead>
+<tr>
+<th>Table C row</th>
+<th>Decision (2026-12-19)</th>
+<th>Scenario</th>
+<th>Authored in</th>
+<th>Gaps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Business Model Canvas by planning horizon</td>
+<td>ADOPTED</td>
+<td><code>TABC.1</code></td>
+<td><code>STRATEGY-ARTEFACTS.md</code> §1 — 3 canvases <code>H1…H3</code> × 9 blocks; slide 55 prompts; <code>key_activities</code> → <code>capability</code> (articles §4)</td>
+<td>TC-GAP-01, TC-GAP-02</td>
+</tr>
+<tr>
+<td>Three-horizon planning</td>
+<td>ADOPTED</td>
+<td><code>TABC.2</code></td>
+<td><code>STRATEGY-ARTEFACTS.md</code> §2.1 — 3 horizons × Shared/Department strategy (cells blank in deck, GAP)</td>
+<td>TC-GAP-01</td>
+</tr>
+<tr>
+<td>SWOT and Balanced Scorecard</td>
+<td>ADOPTED</td>
+<td><code>TABC.2</code></td>
+<td><code>STRATEGY-ARTEFACTS.md</code> §2.2–§2.3 — 4+4 <code>[T]</code> template slots, all content/targets GAP</td>
+<td>TC-GAP-03, TC-GAP-04</td>
+</tr>
+<tr>
+<td>Strategic-workshop sequence</td>
+<td>ADOPTED</td>
+<td><code>TABC.3</code></td>
+<td><code>STRATEGY-ARTEFACTS.md</code> §3 — 4 inputs, 3 workshops × 3 items, BMC spans Workshops 1 and 2, notes blank</td>
+<td>TC-GAP-05</td>
+</tr>
+<tr>
+<td>Enterprise Continuum: ABB, SBB, deployed solutions</td>
+<td>ADOPTED</td>
+<td><code>TABC.4</code></td>
+<td><code>STRATEGY-ARTEFACTS.md</code> §4.1–§4.2 — 3 levels, 3 ArchiMate approaches</td>
+<td>TC-GAP-06, TC-GAP-07</td>
+</tr>
+<tr>
+<td>Industry capability templates — BIAN, Business Architecture Guild</td>
+<td>ADOPTED (reference)</td>
+<td><code>TABC.4</code></td>
+<td><code>STRATEGY-ARTEFACTS.md</code> §4.3 — 2 references, 5-step method; vocabulary unchanged</td>
+<td>TC-GAP-08</td>
+</tr>
+</tbody>
+</table>
+<h3 id="i2-source--artefact-matrix">(i.2) Source → artefact matrix</h3>
+<table>
+<thead>
+<tr>
+<th>Source evidence</th>
+<th>Artefact use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>deck 1/2 slide 53; <code>04-originals/</code> slide 53 shape columns (x = 685800 / 3448050 / 6210300 / 8972550)</td>
+<td>workshop sequence: 4 inputs, 3 workshops × 3 items; BMC spans Workshops 1 and 2</td>
+</tr>
+<tr>
+<td>deck 1/2 slide 54</td>
+<td>three horizons <code>H1</code>/<code>H2</code>/<code>H3</code>; Shared strategy / Department strategy columns (cells blank)</td>
+</tr>
+<tr>
+<td>deck 1/2 slide 55 + slide note</td>
+<td>9 Canvas blocks with 9 prompts; "Use one canvas for each planning horizon."</td>
+</tr>
+<tr>
+<td>deck 1/2 slide 56</td>
+<td>workshop notes blank</td>
+</tr>
+<tr>
+<td>articles §3</td>
+<td>Canvas built on ArchiMate with element labels; assessments (Balanced Scorecards, SWOT analyses, scenario analyses) as starting point</td>
+</tr>
+<tr>
+<td>articles §4</td>
+<td><code>key_activities</code> box → key capabilities (<code>capability</code>)</td>
+</tr>
+<tr>
+<td>articles §5</td>
+<td>BIAN and Business Architecture Guild generic/industry capability templates; 5-step method</td>
+</tr>
+<tr>
+<td>articles §7</td>
+<td>Enterprise Continuum ABB / SBB / deployed solutions; 3 ArchiMate approaches; "plateaus" not used</td>
+</tr>
+<tr>
+<td><code>DECISION-REGISTER.md</code> §2b; <code>03-sources/06-framework-application.md</code> Table C</td>
+<td>adoption of every Table C row on 2026-12-19</td>
+</tr>
+<tr>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §2</td>
+<td>source-stated conveyor inputs (value proposition, tenants/product applications, three surfaces, commercial-model GAP) — <code>[N]</code> candidates only, not horizon-allocated</td>
+</tr>
+</tbody>
+</table>
+<h3 id="i3-horizon--canvas-block-matrix-27-cells-all-gap">(i.3) Horizon × Canvas block matrix (27 cells, all GAP)</h3>
+<table>
+<thead>
+<tr>
+<th>Block key</th>
+<th><code>H1</code></th>
+<th><code>H2</code></th>
+<th><code>H3</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>key_partners</code></td>
+<td>GAP</td>
+<td>GAP</td>
+<td>GAP</td>
+</tr>
+<tr>
+<td><code>key_activities</code></td>
+<td>GAP (anchor <code>capability</code>; cell content not invented)</td>
+<td>GAP</td>
+<td>GAP</td>
+</tr>
+<tr>
+<td><code>value_propositions</code></td>
+<td>GAP</td>
+<td>GAP</td>
+<td>GAP</td>
+</tr>
+<tr>
+<td><code>customer_relationships</code></td>
+<td>GAP</td>
+<td>GAP</td>
+<td>GAP</td>
+</tr>
+<tr>
+<td><code>customer_segments</code></td>
+<td>GAP</td>
+<td>GAP</td>
+<td>GAP</td>
+</tr>
+<tr>
+<td><code>key_resources</code></td>
+<td>GAP</td>
+<td>GAP</td>
+<td>GAP</td>
+</tr>
+<tr>
+<td><code>channels</code></td>
+<td>GAP</td>
+<td>GAP</td>
+<td>GAP</td>
+</tr>
+<tr>
+<td><code>cost_structure</code></td>
+<td>GAP</td>
+<td>GAP</td>
+<td>GAP</td>
+</tr>
+<tr>
+<td><code>revenue_streams</code></td>
+<td>GAP</td>
+<td>GAP</td>
+<td>GAP</td>
+</tr>
+</tbody>
+</table>
+<p>No source assigns conveyor content to a horizon cell; nothing is invented.</p>
+<h3 id="i4-strategic-workshop-sequence-matrix">(i.4) Strategic-workshop sequence matrix</h3>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Items</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inputs</td>
+<td>Ambition; Vision; Public policy; Market</td>
+<td>slides 53</td>
+</tr>
+<tr>
+<td>Workshop 1</td>
+<td>Three horizons; Business Model Canvas; Power grid</td>
+<td>slides 53</td>
+</tr>
+<tr>
+<td>Workshop 2</td>
+<td>Business Model Canvas; Target operating model; Business blueprint</td>
+<td>slides 53</td>
+</tr>
+<tr>
+<td>Workshop 3</td>
+<td>Adaptive architecture; Value stream map; Capability map</td>
+<td>slides 53</td>
+</tr>
+<tr>
+<td>Rule</td>
+<td>The Business Model Canvas spans Workshops 1 and 2.</td>
+<td>slides 53</td>
+</tr>
+<tr>
+<td>Notes</td>
+<td>blank</td>
+<td>slide 56</td>
+</tr>
+</tbody>
+</table>
+<h3 id="i5-enterprise-continuum-levels--archimate-approaches-articles-7">(i.5) Enterprise Continuum: levels × ArchiMate approaches (articles §7)</h3>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>ABB / SBB modelling</th>
+<th>Conveyor profile fit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 New architectures</td>
+<td>physical <code>application_component</code> assigned to logical <code>application_component</code> modelled as <code>application_function</code></td>
+<td>profile-compatible since 2026-12-22 — <code>application_function</code> is a kind of the 61-kind profile (TC-GAP-07 closed)</td>
+</tr>
+<tr>
+<td>2 An additional layer</td>
+<td>logical <code>application_component</code> realized by physical application components modelled as <code>artifact</code></td>
+<td>profile-compatible (<code>application_component</code>, <code>artifact</code>, <code>realization</code>)</td>
+</tr>
+<tr>
+<td>3 Separate models</td>
+<td>logical and physical <code>application_component</code> as two specializations (IT4IT)</td>
+<td>profile-compatible (<code>application_component</code>, <code>specialization</code>)</td>
+</tr>
+<tr>
+<td>Deployed solutions</td>
+<td>third Continuum level; modelling approach promised in a final article not in the sources</td>
+<td>GAP (TC-GAP-06)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="i6-industry-capability-template-references">(i.6) Industry capability template references</h3>
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>Source</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BIAN</td>
+<td>articles §5 step 2 (banking industry template)</td>
+<td>reference only — no content copied; no banking tenant (TC-GAP-08)</td>
+</tr>
+<tr>
+<td>Business Architecture Guild</td>
+<td>articles §5 step 2 (generic and industry capability templates)</td>
+<td>reference only — no content copied; no mapping to <code>C-01…C-22</code> (TC-GAP-08)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="j-architecture-kpi-set-capability-heat-map-criteria-and-goalobjectiveservice-view-owner-decided-2026-12-19-authored-3121">(j) Architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (owner-decided 2026-12-19; authored #3121)</h2>
+<p>Derived from <code>DECISION-REGISTER.md</code> §2a (<code>P-BA-05</code>) and §2b (Table B #8/#9); <code>03-sources/06-framework-application.md</code> Table B #8/#9; <code>BUSINESS-ARCHITECTURE.md</code> §10, §12, §13; deck 1/2 slide 49; articles §4, §5; authored in <code>05-model/KPI-HEATMAP-VIEW.md</code> (DRAFT package content, not a live <code>architecture_artifact</code>; no schema change, no model element, edge or view). Both models: the Motivation/Strategy model 143 elements / 270 relationships / 4 views after the 2026-12-22 edge passes (263 after session 19; 217 at the #3121 pass), the Phase B model 164 elements / 318 relationships / 5 views.</p>
+<h3 id="j1-decision--authored-artefact">(j.1) Decision → authored artefact</h3>
+<table>
+<thead>
+<tr>
+<th>Decision (2026-12-19)</th>
+<th>Scenario</th>
+<th>Authored in</th>
+<th>Gaps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Table B #8 — Architecture KPI set (D1 S49; D2 S49)</td>
+<td><code>KPI.1</code></td>
+<td><code>KPI-HEATMAP-VIEW.md</code> §1 — 1 objective, 8 critical success factors, 7 example indicators <code>KPI-01…KPI-07</code>, 5 grounded measures; every frequency/method/target GAP (no target invented)</td>
+<td>KPI-GAP-01, KPI-GAP-02</td>
+</tr>
+<tr>
+<td>Table B #9 / articles §4, §5 — Capability heat-map assessment</td>
+<td><code>KPI.2</code></td>
+<td><code>KPI-HEATMAP-VIEW.md</code> §2 — cost (colour), strategic importance (line width), maturity + efficiency/priority/complexity/adaptability; 9 required-data items; five-step method</td>
+<td>KPI-GAP-03…KPI-GAP-06</td>
+</tr>
+<tr>
+<td><code>P-BA-05</code> — Goal/Objective/Service view (<code>BUSINESS-ARCHITECTURE.md</code> §12 diagram)</td>
+<td><code>KPI.3</code></td>
+<td><code>KPI-HEATMAP-VIEW.md</code> §3; <code>VIEWPOINTS.md</code> (h) — 12 goals <code>GO-01…GO-12</code> ↔︎ 21 active business services, 37 derived links; service metric per goal GAP</td>
+<td>KPI-GAP-07, KPI-GAP-08</td>
+</tr>
+</tbody>
+</table>
+<h3 id="j2-goal--business-services-matrix-derived-business_service--realization--capability-capability-metagoals">(j.2) Goal → business services matrix (derived: <code>business_service -[realization]-&gt; capability</code>, capability <code>meta.goals</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Name</th>
+<th>Serving business services (via capability)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GO-01</code></td>
+<td>GO-01 Auditable decisions (B1)</td>
+<td><code>BS-02</code>, <code>BS-04</code>, <code>BS-05</code>, <code>BS-06</code>, <code>BS-16</code>, <code>BS-18</code>, <code>BS-19</code>, <code>BS-21</code>, <code>BS-22</code></td>
+</tr>
+<tr>
+<td><code>GO-02</code></td>
+<td>GO-02 One model, one store; jobs not code paths (B5, B6)</td>
+<td><code>BS-22</code></td>
+</tr>
+<tr>
+<td><code>GO-03</code></td>
+<td>GO-03 Governed delivery-item completion</td>
+<td><code>BS-04</code>, <code>BS-09</code></td>
+</tr>
+<tr>
+<td><code>GO-04</code></td>
+<td>GO-04 Benefits realised against frozen baselines</td>
+<td><code>BS-03</code>, <code>BS-20</code>, <code>BS-21</code></td>
+</tr>
+<tr>
+<td><code>GO-05</code></td>
+<td>GO-05 Self-development under own gates (B3)</td>
+<td><code>BS-07</code>, <code>BS-09</code></td>
+</tr>
+<tr>
+<td><code>GO-06</code></td>
+<td>GO-06 CMMI-5 loop standing (B11)</td>
+<td><code>BS-07</code>, <code>BS-16</code></td>
+</tr>
+<tr>
+<td><code>GO-07</code></td>
+<td>GO-07 Tool estate governed through one broker (B2)</td>
+<td><code>BS-08</code></td>
+</tr>
+<tr>
+<td><code>GO-08</code></td>
+<td>GO-08 Pull-based marketing and sales on governed runs (B8)</td>
+<td><code>BS-10</code>, <code>BS-12</code>, <code>BS-13</code>, <code>BS-14</code>, <code>BS-15</code></td>
+</tr>
+<tr>
+<td><code>GO-09</code></td>
+<td>GO-09 Strategy-to-completed-work-package outcome chain</td>
+<td><code>BS-01</code>, <code>BS-02</code>, <code>BS-03</code>, <code>BS-05</code>, <code>BS-06</code>, <code>BS-18</code>, <code>BS-20</code></td>
+</tr>
+<tr>
+<td><code>GO-10</code></td>
+<td>GO-10 Public, reviewable design record (B4)</td>
+<td><code>BS-15</code></td>
+</tr>
+<tr>
+<td><code>GO-11</code></td>
+<td>GO-11 Tenant-owned model and three surfaces; agent platform MCP-only (B12)</td>
+<td><code>BS-17</code></td>
+</tr>
+<tr>
+<td><code>GO-12</code></td>
+<td>GO-12 Predictable delivery (B6)</td>
+<td><code>BS-01</code>, <code>BS-17</code>, <code>BS-22</code></td>
+</tr>
+</tbody>
+</table>
+<p>37 links; all 12 goals and all 21 active services covered; <code>BS-11</code> Sales deferred with <code>C-11</code> and excluded. No direct <code>business_service → goal</code> edge is stated in any source; the view link is the derivation only (no invented edge).</p>
+<h3 id="j3-capability-heat-map-criteria--required-data-articles-4-5">(j.3) Capability heat-map criteria → required data (articles §4, §5)</h3>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Required data</th>
+<th>Status in conveyor today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cost (articles §4 fill colour)</td>
+<td>operational cost of existing systems (run); investment in new IT (change); system → capability allocation; customer-usage allocation factor</td>
+<td>GAP — no IT cost per capability in any source (KPI-GAP-03)</td>
+</tr>
+<tr>
+<td>Strategic importance (articles §4 line width)</td>
+<td>company strategic long-term goals; capability → goal relevance weights; weighted-average method</td>
+<td>PARTIAL — <code>GO-01…GO-12</code> and capability <code>meta.goals</code> exist (<code>00-decisions/02</code> §3b); five-goal selection and weights GAP (KPI-GAP-04)</td>
+</tr>
+<tr>
+<td>Maturity (articles §5)</td>
+<td>as-is maturity; required (to-be) level; evidence across people, processes, technology, and information</td>
+<td>PARTIAL — capability <code>meta.maturity:{as_is,to_be}</code> 0–5 (<code>00-decisions/03</code> §3.3); <code>00-decisions/02</code> §3a as-is→to-be column; four-dimension breakdown GAP (KPI-GAP-05)</td>
+</tr>
+<tr>
+<td>Efficiency / priority / complexity (articles §5)</td>
+<td>assessment data</td>
+<td>GAP — criteria named only (KPI-GAP-05)</td>
+</tr>
+<tr>
+<td>Adaptability (articles §5)</td>
+<td>changes in demand, regulation, or customer needs</td>
+<td>GAP — approach named only (KPI-GAP-05)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Resolution (#3121, 2026-12-21).</strong> The three <code>P-BA-05</code> follow-ups are authored as package content in <code>05-model/KPI-HEATMAP-VIEW.md</code>: the KPI set under <code>C-07</code>/<code>C-19</code>/<code>C-20</code> (no target invented; every unsourced frequency, method and target is GAP), the capability heat-map criteria with the required data named, and the Goal/Objective/Service view derived from the stated service→capability realization and capability→goal trace. 8 gaps <code>KPI-GAP-01…KPI-GAP-08</code> remain; no model, schema, migration or live call is added.</p>
+<hr />
+<h2 id="k-adm-phase-coverage-content--phase-adeh-authored-3157-2026-12-21">(k) ADM phase coverage content — Phase A/D/E/H (authored #3157, 2026-12-21)</h2>
+<p>Derived from <code>05-model/ADM-PHASES.md</code> and <code>05-model/ADM-PHASE-ARTEFACTS.json</code> (#3157; DRAFT package content, not live; prepared items live-pending; model was 143 elements / 217 relationships / 4 views at that pass and is 143/270/4 after the edge passes below). Validated by <code>05-model/check_adm_phases.py</code>; scenarios <code>bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1…ADMC.3</code>.</p>
+<h3 id="k1-phase-d--technology-baselinetarget-and-technology_standards-catalogue">(k.1) Phase D — technology baseline/target and <code>technology_standards</code> catalogue</h3>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th style="text-align: right;">Count</th>
+<th>Gaps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Technology baseline (<code>phase_d.technology_baseline</code>, Technology-layer kinds)</td>
+<td style="text-align: right;">18 items</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Technology target (<code>phase_d.technology_target</code>, Technology-layer kinds)</td>
+<td style="text-align: right;">12 items</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>technology_standards</code> catalogue artefact (<code>catalog</code>, phase d, plateau hld)</td>
+<td style="text-align: right;">20 entries <code>TS-01…TS-20</code></td>
+<td><code>ADM-D-GAP-04</code> (live row/approval)</td>
+</tr>
+<tr>
+<td><code>technology_portfolio</code> catalog artefact (<code>catalog</code>, phase d, plateau hld)</td>
+<td style="text-align: right;">30 entries <code>TECH-B-01…18</code>, <code>TECH-T-01…12</code> (§1.5)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>application_technology_matrix</code> (<code>matrix</code>, phase d, plateau hld)</td>
+<td style="text-align: right;">17 cells <code>AT-01…AT-17</code> (§1.6)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>system_technology_matrix</code> (<code>matrix</code>, phase d, plateau hld)</td>
+<td style="text-align: right;">13 cells <code>ST-01…ST-13</code> (§1.7)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CONVEYOR-TECHNOLOGY</code> model (<code>docs/architecture/conveyor-technology/</code>)</td>
+<td style="text-align: right;">37 elements / 17 relationships / 3 views: <code>platform_decomposition</code>, <code>processing</code>, <code>environments_locations</code> (§1.4)</td>
+<td><code>ADM-D-GAP-03</code> closed 2026-12-22 (session 19)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="k2-phase-e--coa-n-reconciliation-and-gap_analysis--candidate_solutions-content">(k.2) Phase E — COA-N reconciliation and <code>gap_analysis</code> / <code>candidate_solutions</code> content</h3>
+<table>
+<thead>
+<tr>
+<th>Prior COA</th>
+<th>Canonical id</th>
+<th>Status</th>
+<th>Gap id</th>
+<th>Related canonical (content only)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>COA-N1</code></td>
+<td>—</td>
+<td>explicit GAP</td>
+<td><code>ADM-E-GAP-01</code></td>
+<td>none (related capability <code>C-02</code>)</td>
+</tr>
+<tr>
+<td><code>COA-N2</code></td>
+<td>—</td>
+<td>explicit GAP</td>
+<td><code>ADM-E-GAP-02</code></td>
+<td><code>COA-02</code></td>
+</tr>
+<tr>
+<td><code>COA-N3</code></td>
+<td>—</td>
+<td>explicit GAP</td>
+<td><code>ADM-E-GAP-03</code></td>
+<td><code>COA-06</code></td>
+</tr>
+<tr>
+<td><code>COA-N4</code></td>
+<td>—</td>
+<td>explicit GAP</td>
+<td><code>ADM-E-GAP-04</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>COA-N5</code></td>
+<td>—</td>
+<td>explicit GAP</td>
+<td><code>ADM-E-GAP-05</code></td>
+<td><code>COA-04</code>, <code>COA-05</code>, <code>COA-06</code></td>
+</tr>
+<tr>
+<td><code>COA-N6</code></td>
+<td>—</td>
+<td>explicit GAP</td>
+<td><code>ADM-E-GAP-06</code></td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p>6 rows: 0 mapped to a canonical COA, 6 CLOSED dispositions (2026-12-22). <code>gap_analysis</code> matrix: 12 entries <code>G-01…G-12</code> (each with its package disposition/status). <code>candidate_solutions</code> catalogue: 7 entries <code>COA-01…COA-07</code> with realizing capabilities/goals recomputed from the model (24 realization edges authored 2026-12-22; <code>ADM-E-GAP-07</code> closed). 9 gaps <code>ADM-E-GAP-01…ADM-E-GAP-09</code> (E-01…08 closed, E-09 live-pending).</p>
+<h3 id="k3-phase-h-and-phase-a--change-triggersunit-request-for-architecture-work-soaw-stakeholder_map-requirements_catalog">(k.3) Phase H and Phase A — change triggers/unit, Request for Architecture Work, SoAW, stakeholder_map, requirements_catalog</h3>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Content</th>
+<th>Count</th>
+<th>Gaps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H</td>
+<td>change triggers</td>
+<td>7 (<code>CT-01…CT-07</code>)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>H</td>
+<td>change unit <code>CHG-01</code>; artefacts <code>architecture_change_request</code> / <code>architecture_requirement</code></td>
+<td>1 unit; 2 artefact types (1 + 2 entries)</td>
+<td><code>ADM-H-GAP-01…ADM-H-GAP-04</code></td>
+</tr>
+<tr>
+<td>H</td>
+<td><code>request_for_architecture</code> contract (prepared, live-pending; Lean Canvas authored 2026-12-22: 9 blocks, 7 sourced)</td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td>A</td>
+<td>Statement of Architecture Work (prepared, live-pending approval; no approval claimed)</td>
+<td>1</td>
+<td><code>ADM-A-GAP-01…ADM-A-GAP-07</code></td>
+</tr>
+<tr>
+<td>A</td>
+<td><code>stakeholder_map</code> matrix</td>
+<td>8 entries <code>SH-01…SH-08</code> (11 authored <code>influence</code> edges to goals, 2026-12-22)</td>
+<td><code>ADM-A-GAP-02</code> closed</td>
+</tr>
+<tr>
+<td>A</td>
+<td><code>requirements_catalog</code></td>
+<td>22 entries (14 RQ typed with <code>type_basis</code>, 8 CON typed <code>constraint</code>; 8 constraint edges)</td>
+<td><code>ADM-A-GAP-03</code>, <code>ADM-A-GAP-04</code> closed</td>
+</tr>
+</tbody>
+</table>
+<h3 id="k4-phase-f-and-phase-g--implementation_migration_plan-and-compliance_review-content-authored-3157-2026-12-22">(k.4) Phase F and Phase G — <code>implementation_migration_plan</code> and <code>compliance_review</code> content (authored #3157, 2026-12-22)</h3>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Content</th>
+<th>Count</th>
+<th>Gaps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F</td>
+<td><code>implementation_migration_plan</code> catalogue (<code>catalog</code>, phase f, plateau hld; seeded mandatory)</td>
+<td>26 entries: <code>IMP-00…IMP-04</code> (<code>03 §6</code> phases 0–4), <code>WAVE-1…WAVE-4</code> (<code>UNITS.md</code> §3), <code>MIG-01…MIG-08</code> (measured migrations), <code>PL-01…PL-09</code> (plateau roadmap)</td>
+<td><code>ADM-F-GAP-01/02</code> closed 2026-12-22; <code>ADM-F-GAP-03/04</code> live-pending</td>
+</tr>
+<tr>
+<td>F</td>
+<td>Measured migration ledger at HEAD <code>3ac1bab42d</code></td>
+<td>committed highest <code>0289_produce_qc_result.sql</code> (284 committed migration files; migrate.rs vector 287, next free 0288); planned 0226 → 0281, 0227 → 0288, 0228 → 0284</td>
+<td><code>ADM-F-GAP-02</code> closed</td>
+</tr>
+<tr>
+<td>G</td>
+<td><code>compliance_review</code> catalogue (<code>catalog</code>, phase g, plateau hld; seeded mandatory)</td>
+<td>13 entries <code>CR-01…CR-13</code>: six <code>COMPLIANCE_LEVELS</code>, review record, waiver, PDCA review calendar (0280/0283), gate refusals, governance baseline, prepared #3185 acts, contract chain</td>
+<td><code>ADM-G-GAP-01…04</code> closed 2026-12-22; <code>ADM-G-GAP-05…07</code> live-pending</td>
+</tr>
+<tr>
+<td>G</td>
+<td>PT-2 read-only measurement 2026-12-22 (tenant <code>nonagentic</code>)</td>
+<td>153 live contracts, 175 reviews, 53 covered, 100 uncovered, 127 projects, 73 without a live contract, 0 waivers, 0 self-reviews; prepared 100-row and 73-project plans unexecuted</td>
+<td><code>ADM-G-GAP-07</code> live-pending</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Resolution (session 20, 2026-12-22) — Phase F and Phase G ADM coverage authored; 11 gap rows added.</strong> The Phase F <code>implementation_migration_plan</code> catalogue (26 entries) and the Phase G <code>compliance_review</code> catalogue (13 entries) are authored in <code>05-model/ADM-PHASES.md</code> §6–§7 and <code>05-model/ADM-PHASE-ARTEFACTS.json</code> (<code>phase_f</code>, <code>phase_g</code>; scenario <code>ADMC.4</code>) from the package and repository sources: <code>03 §6–§7</code>, <code>UNITS.md</code> §3, <code>docs/plans/architecture/plateau-plan.md</code> §2–§5, <code>migrations/README.md</code> and <code>crates/store/src/migrate.rs</code> (measured ledger at HEAD <code>6b56c67aa7</code>: highest committed migration <code>0285_phase_d_technology_artifact_types.sql</code>), <code>crates/domain/src/architecture.rs</code> <code>COMPLIANCE_LEVELS</code>, <code>migrations/0054_architecture.sql</code>, <code>migrations/0280_waiver_review_calendar.sql</code>, <code>migrations/0283_waiver_review_calendar_tenant_fk.sql</code>, <code>docs/plans/architecture/preliminary/governance-baseline.md</code>, <code>crates/store/src/architecture.rs</code>, <code>crates/actions/src/architecture.rs</code>, <code>crates/store/src/snapshot.rs</code> and the #3185 evidence pack under <code>docs/evidence/architecture-buildout/phase-g-compliance-coverage/</code>. Six rows are closed by the authored content (<code>ADM-F-GAP-01/02</code>, <code>ADM-G-GAP-01…04</code>) and five stay live-pending (<code>ADM-F-GAP-03/04</code>, <code>ADM-G-GAP-05…07</code>, including G-07's 100 of 153 live contracts without a compliance review); no live artefact row, contract, approval, review, waiver, migration or content_hash is claimed. Validated by <code>05-model/check_adm_phases.py</code> (53 gap rows: 33 closed, 20 live-pending; 49 at that session, plus the later Preliminary/Phase C and Phase B additions) and <code>bash scripts/ci/tests/adm_phase_coverage.sh ADMC.4</code>.</p>
+<h3 id="k5-preliminary-and-phase-c--tailored-adm_profile-terminology-register-capability-project-plan-and-data-views-authored-3157-2026-12-22">(k.5) Preliminary and Phase C — tailored <code>adm_profile</code>, terminology register, capability project plan and data views (authored #3157, 2026-12-22)</h3>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Content</th>
+<th>Count</th>
+<th>Gaps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preliminary <code>adm_profile</code> (§8.1)</td>
+<td>live adopted <code>conveyor-software-delivery</code> v3 cited from the 2026-12-10 <code>profile_get</code> receipt (<code>01a1f2c1-14c1-74c5-a078-eef117c4f82c</code>, adopted 2026-11-19, board decision <code>01a1f2c8-e26f-79ce-a082-5526648a47c5</code>, phase set preliminary–h, four contract kinds a/f/g/h, artifact_requirements a/b/c/d/preliminary); <code>adm_profile</code> schema from migration 0054; per-phase seeded mandatory set comparison (36-row receipt vs 64-row <code>seed_standard_tx</code>)</td>
+<td>9 phase rows; no new profile row claimed</td>
+<td><code>ADM-P-GAP-01</code> closed; <code>ADM-P-GAP-06</code> live-pending</td>
+</tr>
+<tr>
+<td>Preliminary terminology register (§8.2)</td>
+<td>34 terms <code>TERM-01…TERM-34</code> grounded in <code>GLOSSARY.md</code>, <code>SPEC_V2.md</code> §8.1–§8.2, <code>governance-baseline.md</code>, <code>rcda-practice.md</code>, <code>artifact-taxonomy-and-metadata.md</code> and <code>03 §3.1</code>; every row has a definition and a verbatim quote found in its cited source</td>
+<td>34 terms</td>
+<td><code>ADM-P-GAP-02</code> closed; <code>ADM-P-GAP-04</code> live-pending (no seeded <code>artifact_type</code> key)</td>
+</tr>
+<tr>
+<td>Preliminary capability project plan (§8.3)</td>
+<td>five ARCH projects (<code>ARCH-PRELIM</code>, <code>ARCH-PRINCIPLES</code>, <code>ARCH-DATA</code>, <code>ARCH-MODEL</code>, <code>ARCH-BIZ</code>), 11 milestones <code>MS-01…MS-11</code>, 28 work packages <code>WP-01…WP-28</code>, 6 roles, 2 capabilities, 6 foundations from <code>PROGRAMME.md</code> (2026-12-21 read-only snapshot), <code>preliminary-phase-assessment.md</code> and <code>architecture-roles-and-capabilities.md</code></td>
+<td>5 / 11 / 28</td>
+<td><code>ADM-P-GAP-03</code> closed; <code>ADM-P-GAP-05</code> live-pending (project-brief outputs 0)</td>
+</tr>
+<tr>
+<td>Phase C measured state (§9.1)</td>
+<td>committed HEAD <code>3ac1bab42d</code>: 370 tables, 13 contexts, 4612 columns, 28 core entities, 1753 glossary terms, 13 tenancy_allowlist (357 force-RLS), 912 FK relationships on 332 entities, lifecycle 249/110/11, 284 committed migration files ending 0289 (migrate.rs pin 289)</td>
+<td>—</td>
+<td><code>ADM-C-GAP-04</code> closed</td>
+</tr>
+<tr>
+<td>Phase C <code>conceptual_data</code> (§9.2)</td>
+<td>seeded diagram c/hld non-mandatory; 10 entries <code>CD-01…CD-10</code> from <code>data-architecture.md</code> §3.1–§3.10 (12 of 13 contexts; organisation context absent)</td>
+<td>10 entries</td>
+<td><code>ADM-C-GAP-01</code> closed; <code>ADM-C-GAP-06</code> live-pending</td>
+</tr>
+<tr>
+<td>Phase C <code>logical_data</code> (§9.3)</td>
+<td>seeded diagram c/hld non-mandatory; 12 entries <code>LD-01…LD-12</code> from <code>data-architecture.md</code> §4.1–§4.4, §5–§12</td>
+<td>12 entries</td>
+<td><code>ADM-C-GAP-02</code> closed</td>
+</tr>
+<tr>
+<td>Phase C <code>data_dissemination</code> (§9.4)</td>
+<td>seeded diagram c/hld non-mandatory; 10 entries <code>DD-01…DD-10</code>: 7 external stores from <code>data-entities.json</code> <code>external_stores</code> and 3 rules from <code>data-architecture-review.md</code> §3.2, §3.3, §3.8</td>
+<td>10 entries</td>
+<td><code>ADM-C-GAP-03</code> closed</td>
+</tr>
+<tr>
+<td>Phase C live rows and review findings</td>
+<td>no live artefact row/approval claimed for the three diagram types; mandatory <code>data_entity_catalog</code> live row and open <code>DA-R01…DA-R10</code> findings unclaimed</td>
+<td>—</td>
+<td><code>ADM-C-GAP-05</code>, <code>ADM-C-GAP-07</code> live-pending</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Resolution (2026-12-22) — Preliminary and Phase C ADM coverage authored; 14 gap rows added.</strong> The tailored <code>adm_profile</code> content, 34-term terminology register and architecture capability project plan are authored in <code>05-model/ADM-PHASES.md</code> §8 and <code>05-model/ADM-PHASE-ARTEFACTS.json</code> (<code>phase_preliminary</code>; scenario <code>ADMC.5</code>); the Phase C <code>conceptual_data</code>, <code>logical_data</code> and <code>data_dissemination</code> views and the committed-HEAD measured state are authored in §9 and <code>phase_c</code> (scenario <code>ADMC.5</code>). Sources: <code>docs/evidence/t9-live/architecture-reads-20261210T194140Z.json</code> (<code>profile_get</code>), <code>migrations/0054_architecture.sql</code>, <code>crates/store/src/architecture.rs</code> <code>seed_standard_tx</code>, <code>docs/plans/architecture/preliminary/*.md</code>, <code>docs/plans/architecture/architecture-roles-and-capabilities.md</code>, <code>docs/plans/architecture-buildout/PROGRAMME.md</code>, <code>docs/design/architecture/data-architecture.md</code>, <code>docs/design/architecture/data-entities.json</code> (committed HEAD <code>6b56c67aa7</code>), <code>docs/plans/architecture/data-architecture-review.md</code> and <code>crates/store/src/migrate.rs</code>. Seven Preliminary gaps (<code>ADM-P-GAP-01…03</code> closed 2026-12-22; <code>ADM-P-GAP-04…07</code> live-pending) and seven Phase C gaps (<code>ADM-C-GAP-01…04</code> closed 2026-12-22; <code>ADM-C-GAP-05…07</code> live-pending) bring the register to 49 rows at that session (53 rows after the later Preliminary/Phase C and Phase B additions: 33 closed, 20 live-pending). Validated by <code>05-model/check_adm_phases.py</code> and <code>bash scripts/ci/tests/adm_phase_coverage.sh ADMC.5</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

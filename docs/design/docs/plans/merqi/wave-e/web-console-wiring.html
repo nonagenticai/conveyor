@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Web console wiring for the session-23 strategy, campaign management and discovery actions · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/wave-e/web-console-wiring.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="web-console-wiring-for-the-session-23-strategy-campaign-management-and-discovery-actions">Web console wiring for the session-23 strategy, campaign management and discovery actions</h1>
+<h2 id="status">Status</h2>
+<p>Local source only — <strong>local source wired</strong> in the shared worktree; <strong>preflight/build pending</strong> (no local compile verdict); <strong>Playwright execution pending</strong> against a deployed build (the local Playwright suite was run in session 27: full suite pre-merge 640 passed / 2 failed, both portfolio specs hardened; merged-bundle targeted board+tools+portfolio 60 passed / 0 failed); <strong>live-pending</strong> (no deployed rendering, no live reads, no live writes). No approval row, owner row or live state is claimed by this note.</p>
+<h2 id="scope-wired-appsweb">Scope wired (apps/web)</h2>
+<ul>
+<li><code>apps/web/src/screens/strategy.rs</code> — the three strategy rooms (<code>/strategy/business-model-canvas</code>, <code>/strategy/operating-model</code>, <code>/strategy/go-to-market</code>) read the room's strategic category from <code>strategy.artefact_list</code> (closed list schema: pagination plus <code>category</code>) and <code>strategy.artefact_get</code> on selection, showing title, structure, governed document id, document version, row version and body. An ICP profiles panel reads <code>strategy.icp_list</code> (optionally filtered by <code>strategy_set_id</code>), <code>strategy.icp_get</code> for personas and segments, and <code>strategy.icp_match</code> for the deterministic profiling read; a <code>measured: false</code> / <code>evidence_state: "unmeasured"</code> answer is rendered explicitly with its server reason and no score is computed or invented. The old dedicated-action honest absence is removed; the strategy-set picker reads the tenant's sets with <code>strategy.set_list</code> and one set with <code>strategy.set_get</code> (with an id fallback when <code>strategy.set_list</code> is not in the role's manifest), so no strategy read is claimed absent at HEAD.</li>
+<li><code>apps/web/src/screens/marketing.rs</code> — the campaign management panel reads <code>campaign.list</code> for campaign selection, <code>campaign.lifecycle_get</code> for lifecycle and schedule, <code>campaign.target_list</code> and <code>campaign.member_list</code>, <code>campaign.budget_get</code> and <code>campaign.usage_get</code>, <code>campaign.performance_report_list</code> and <code>campaign.qc_findings_get</code>, each with loading/empty/error/refusal states and the QC unmeasured state shown honestly. The write controls invoke <code>campaign.pause</code>, <code>campaign.resume</code>, <code>campaign.close</code>, <code>campaign.archive</code> (confirmation prompts on the irreversible close/archive transitions), <code>campaign.schedule_set</code> and <code>campaign.budget_set</code>; a failure shows the server's refusal sentence verbatim.</li>
+<li><code>apps/web/src/screens/sales.rs</code> — the existing sales actions are unchanged; a new ICP profiles panel surfaces <code>strategy.icp_list</code> / <code>strategy.icp_get</code> (personas and segments) with a cross-link to the strategy room. No <code>strategy.artefact_*</code> read is added to the sales screen.</li>
+<li>Existing route paths are unchanged (no new routes; the walk census is unaffected).</li>
+</ul>
+<h2 id="bdd-delivery-item">BDD delivery item</h2>
+<p>As a delivery operator, I want the strategy rooms, marketing screen and sales screen to read and act through the served strategy, campaign management, budget/usage and performance actions, so that the console shows the real governed records and server refusals instead of honest-absence statements or invented figures.</p>
+<pre class="gherkin"><code>Feature: Web console wiring for strategy artefacts, ICP profiling and campaign management
+
+  @verify=WEBREAD.1
+  Scenario: the strategy screen wires the artefact and ICP reads with four-state reads and no fabricated figures
+    Given apps/web/src/screens/strategy.rs and docs/design/data/actions.json
+    When the offline harness inspects the strategy screen
+    Then the screen names strategy.artefact_list/get and strategy.icp_list/get/icp_match
+    And it sends the room category to strategy.artefact_list and only the profile id to strategy.icp_match
+    And the four-state and explicit measured:false / unmeasured states are present
+    And the old dedicated-action honest absence is gone while the remaining absent read is noted
+
+  @verify=WEBREAD.2
+  Scenario: the marketing screen wires campaign management reads and writes with refusal states
+    Given apps/web/src/screens/marketing.rs
+    When the offline harness inspects the marketing screen
+    Then the screen names campaign.lifecycle_get, target/member/budget/usage/performance/QC reads
+    And it offers pause, resume, close, archive, schedule_set and budget_set controls with confirmation on close/archive
+    And a write refusal renders the server sentence via refusal_text
+
+  @verify=WEBREAD.3
+  Scenario: the Playwright specs and honest web note cover the wired reads and state the local run result and deployed execution pending
+    Given the three Playwright specs and docs/plans/merqi/wave-e/web-console-wiring.md
+    When the offline harness inspects them
+    Then each spec keeps its four-state titles, its @verify tag and route visits, and every testid it names exists in its screen
+    And the note states local source wired, preflight/build pending, the local Playwright run result, Playwright execution pending against a deployed build and live-pending
+    And no approval or owner row is claimed</code></pre>
+<h3 id="invest-definition-of-ready">INVEST Definition of Ready</h3>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>Touches only <code>apps/web/src/screens/{strategy,sales,marketing}.rs</code>, the three Playwright specs, the new offline harness and this note; peer-owned paths are read only.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>The outcomes are fixed by WEBREAD.1–WEBREAD.3; the exact panel layout and wording remain delivery choices.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>Removes the stale honest-absence statements and wires the real governed reads and refusal sentences without inventing metrics or scores.</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>Three screen files, three specs, one static harness and one note; schemas read from <code>crates/actions/src/{strategy,campaign,campaign_budget,campaign_performance}.rs</code>.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One web wiring work package on the lane; no new routes and no generated integration files edited.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>`bash scripts/ci/tests/merqi_web_strategy_reads.sh WEBREAD.1</td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-done-per-scenario">Definition of Done (per scenario)</h3>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WEBREAD.1</td>
+<td><code>bash scripts/ci/tests/merqi_web_strategy_reads.sh WEBREAD.1</code></td>
+<td>local static pass (see harness run); <strong>preflight/build pending</strong></td>
+</tr>
+<tr>
+<td>WEBREAD.2</td>
+<td><code>bash scripts/ci/tests/merqi_web_strategy_reads.sh WEBREAD.2</code></td>
+<td>local static pass; <strong>preflight/build pending</strong></td>
+</tr>
+<tr>
+<td>WEBREAD.3</td>
+<td><code>bash scripts/ci/tests/merqi_web_strategy_reads.sh WEBREAD.3</code></td>
+<td>local static pass; local Playwright suite run in session 27 (full suite pre-merge 640 passed / 2 failed, both portfolio specs hardened; merged-bundle targeted board+tools+portfolio 60 passed / 0 failed); <strong>Playwright execution pending</strong> against a deployed build; <strong>live-pending</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="pending-not-yet-validated">Pending (not yet validated)</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Web bundle build / preflight compile verdict for the touched Rust screens</td>
+<td>preflight/build pending</td>
+</tr>
+<tr>
+<td>Playwright execution of <code>strategy-rooms.spec.ts</code>, <code>marketing.spec.ts</code>, <code>sales.spec.ts</code> against a deployed build</td>
+<td>local run complete in session 27 (full suite pre-merge 640 passed / 2 failed, both portfolio specs hardened; merged-bundle targeted board+tools+portfolio 60 passed / 0 failed); deployed-build execution pending</td>
+</tr>
+<tr>
+<td>Deployed console reads and writes against a live tenant</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/wave-e/web-console-wiring.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

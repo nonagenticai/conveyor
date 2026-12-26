@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M6 acceptance — a confirmed gap closes on an existing conveyor primitive (M6.2) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M6/gap-closure.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m6-acceptance--a-confirmed-gap-closes-on-an-existing-conveyor-primitive-m62">M6 acceptance — a confirmed gap closes on an existing conveyor primitive (M6.2)</h1>
+<p>Status: <strong>draft — locally built source for the G1–G3 derived reads, preflight pending; live-pending.</strong> This document is the local verify target for M6.2 (<code>acceptance/programme/M6.toml</code>). <strong>No gap has been confirmed live</strong> (M6 is paused, the reopen decision is owner-pending — see <code>docs/plans/merqi/M6/reopen-decision.md</code>), so no live closure or adoption is claimed here. WP-M6M2 locally built the G1–G3 derived reads over existing conveyor primitives in source (actions, store reads, tests and offline harness), with no Twenty or growth runtime and no new table; the compile/runtime verdict is preflight pending and every live clause is live-pending. G4 was re-measured against the existing autonomy primitives and requires no new read. No owner, approval row or build verdict is written here (separation of duties).</p>
+<h2 id="scenario-m62">Scenario (M6.2)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md</code>:</p>
+<blockquote>
+<p><strong>M6.2 — a confirmed gap closes on an existing conveyor primitive.</strong> Given a confirmed autonomy-governance gap, when the unit lands, then the read or linkage exists and is covered by tests, and no Twenty or growth runtime is added.</p>
+</blockquote>
+<h2 id="candidate-gaps-and-the-existing-primitives">Candidate gaps and the existing primitives</h2>
+<p>From <code>docs/plans/merqi/M0/autonomy-governance-coverage.md</code> (G1–G4) and <code>docs/plans/merqi/M6/disposition-register.md</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Nearest existing primitive (measured in repo)</th>
+<th>Prepared closure shape (design only)</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G1 RACI per agent</td>
+<td><code>raci.assign/revoke/list/matrix</code> and <code>crates/store/src/raci.rs</code>; subject kinds capability, department, programme, project, work_package; agent reachable through a position's holder/binding (<code>migrations/0119_organisation_position.sql</code>, <code>crates/actions/src/positions.rs</code>); <code>crates/actions/tests/raci.rs</code></td>
+<td><strong>locally built source</strong>: <code>governance.agent_raci</code> in <code>crates/actions/src/governance_reads.rs</code> (store <code>crates/store/src/governance_reads.rs</code>) derives the seats that hold or bind an agent and the <code>raci_assignment</code> letters those seats carry; no <code>agent</code> subject kind and no new table</td>
+<td>locally built source (preflight pending; live-pending); live adoption owner-pending</td>
+</tr>
+<tr>
+<td>G2 tenant-editable capability matrix</td>
+<td><code>job_authorities.get/set</code> (<code>crates/actions/src/organisation.rs</code>, <code>crates/store/src/job_authority.rs</code>); <code>authority.grant/revoke/list/resolve</code> (<code>crates/actions/src/authority.rs</code>); <code>capability_agents.create/update/get/list</code> (<code>crates/actions/src/capability/agents.rs</code>); <code>capability_autonomy</code> (<code>migrations/0189_capability_autonomy.sql</code>)</td>
+<td><strong>locally built source</strong>: <code>governance.capability_matrix</code> projects <code>job_authority</code>, <code>position_authority</code>, <code>capability_agent</code> and <code>capability_autonomy</code> (with programme ceiling) joined to the capability rows; read-time derived, no new table</td>
+<td>locally built source (preflight pending; live-pending); live adoption owner-pending</td>
+</tr>
+<tr>
+<td>G3 policy history</td>
+<td><code>audit.list</code> and <code>events.list</code> (<code>crates/actions/src/handlers.rs</code>), <code>ladder.list</code> (<code>crates/actions/src/ladder/mod.rs</code>); <code>decision_policy</code> carries a version; coverage note states <code>approval_policy</code> has no version column</td>
+<td><strong>locally built source</strong>: <code>governance.policy_history</code> derives change history from <code>audit_event</code> policy write rows and ladder <code>decision.changed</code> events, and reads the existing version columns (<code>decision_policy</code>, <code>decision_policy_refinement</code>, <code>decision_option_set</code>, <code>capability_autonomy</code>); <code>approval_policy.version</code> exists (migration 0215) and is read and reported (<code>versioned: true</code>); <code>job_authority</code> is the one family reported unversioned — no version column or table was added</td>
+<td>locally built source (preflight pending; live-pending); live adoption owner-pending</td>
+</tr>
+<tr>
+<td>G4 effective autonomy</td>
+<td>Already carried: <code>authority.autonomy</code>, <code>authority.autonomy_set</code> and <code>authority.halt_set</code> (<code>crates/actions/src/authority.rs</code>), <code>crates/store/src/autonomy.rs</code> (<code>effective_ceiling_tx</code>), <code>capability_autonomy</code> and programme/project ceilings (<code>migrations/0189_capability_autonomy.sql</code>, <code>migrations/0225_autonomy_ceiling.sql</code>); tests <code>crates/actions/tests/autonomy_read.rs</code>, <code>crates/actions/tests/autonomy_console.rs</code>, <code>crates/actions/tests/autonomy_enforcement.rs</code></td>
+<td>re-measured by WP-M6M2: these existing reads already carry the effective-autonomy concept; no duplicate read was built and no new table is needed</td>
+<td>re-measured existing code; residual growth fact owner-pending</td>
+</tr>
+</tbody>
+</table>
+<p>The approval queue and lifecycle (disposition <code>reuse</code>, M6-S11) and RACI per area of work (disposition <code>reuse</code>, M6-S12) ride the existing <code>approvals.*</code> / <code>approval_policies.*</code> (<code>crates/actions/src/control/approvals.rs</code>, <code>crates/actions/src/control/policies.rs</code>, <code>migrations/0050_approval_policies.sql</code>) and <code>raci.*</code> primitives with no build. CRM facts (M6-S01/S15) are native typed cards, tables and documents: the <code>crm_lead</code>/<code>crm_contact</code>/<code>crm_company</code> seed types (<code>seed/catalogue.json:2072-2094</code>), the <code>crm_lead</code> seed procedure, the M4 lead capture/qualification/handover surface (<code>migrations/0212_lead_qualification_handover.sql</code>) and M3's sales pipeline built locally at HEAD (<code>migrations/0247_sales_pipeline.sql</code>, <code>crates/actions/src/sales_pipeline.rs</code>, <code>crates/actions/tests/sales_pipeline.rs</code>, <code>crates/actions/tests/m3.rs</code>, offline harness <code>scripts/ci/tests/merqi_wave_e_sales_pipeline.sh</code>; actions in <code>docs/design/data/actions.json</code>; live-pending) — not an M6 build.</p>
+<h2 id="local-implementation-wp-m6m2--preflight-pending-live-pending">Local implementation (WP-M6M2 — preflight pending; live-pending)</h2>
+<p><strong>User story.</strong> As a programme governor, I want agent accountability, the tenant-editable capability matrix and policy history served as derived reads over conveyor's existing rows, so that the growth governance surfaces are reachable without a Twenty or growth runtime and without a second store.</p>
+<p><strong>Definition of Ready (INVEST).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>New modules only (<code>governance_reads</code> actions/store, tests, offline harness) plus this doc; no peer-owned path and no migration are edited.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>The outcome is fixed (G1–G3 derived reads over existing rows, no new table/runtime); exact shapes settle at delivery.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>Closes the locally built G1–G3 governance read gap on existing conveyor primitives without a Twenty or growth runtime.</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>Baseline tables, actions and tests named in the table above and in Sources; no new schema.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One work package: two new modules, one test file, one harness and the doc reconciliation.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>Every scenario carries <code>@verify=M6R.&lt;n&gt;</code>; the offline harness verifies M6R.1–M6R.3 with negative fixtures; Rust tests are preflight pending.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>What landed locally (source only; preflight pending; live-pending):</strong></p>
+<ul>
+<li><code>crates/actions/src/governance_reads.rs</code>: <code>governance.agent_raci</code> (G1), <code>governance.capability_matrix</code> (G2) and <code>governance.policy_history</code> (G3), all read-only (<code>effect = "read"</code>, idempotent, <code>tenancy = "tenant"</code>, scope <code>governance:read</code>) with closed (<code>deny_unknown_fields</code>) inputs.</li>
+<li><code>crates/store/src/governance_reads.rs</code>: tenant-bound reads over <code>position</code>, <code>job_binding</code>, <code>raci_assignment</code>, <code>capability</code>, <code>capability_agent</code>, <code>capability_autonomy</code>, <code>position_authority</code>, <code>job_authority</code>, <code>audit_event</code>, <code>event</code>, <code>decision_policy</code>, <code>decision_policy_refinement</code>, <code>decision_option_set</code>, <code>approval_policy</code> and <code>programme</code>; no table is created or written.</li>
+<li><code>crates/actions/tests/m6_m2_reads.rs</code>: Postgres-backed tests tagged <code>@verify=M6R.1</code> covering G1–G3 derivation, tenant isolation, closed inputs and explicit empty results (runtime/preflight pending).</li>
+<li><code>scripts/ci/tests/merqi_m6_m2.sh</code>: offline static harness for <code>M6R.1</code>–<code>M6R.3</code> with negative fixtures.</li>
+</ul>
+<p><strong>G4 re-measure note.</strong> Effective autonomy is already carried by <code>authority.autonomy</code>, <code>authority.autonomy_set</code>, <code>authority.halt_set</code> and the capability/programme/project ceiling store; WP-M6M2 adds no duplicate read. Any residual growth fact remains owner-pending and unmeasured here.</p>
+<p><strong>Integration.</strong> Module registration in <code>crates/store/src/lib.rs</code>, <code>crates/actions/src/lib.rs</code>, <code>crates/actions/tests/all.rs</code> and <code>docs/design/data/actions.json</code> is landed (main-thread wiring completed); migration 0262 is not needed and not created.</p>
+<h2 id="prepared-design-and-verification-rules">Prepared design and verification rules</h2>
+<ol type="1">
+<li>Any closure is a read or linkage over the existing conveyor tables and registered actions — <code>approvals.*</code>, <code>authority.*</code>, <code>raci.*</code>, <code>job_authorities.*</code>, <code>capability_agents.*</code>, <code>audit.list</code> / <code>events.list</code> / <code>ladder.list</code> — never a Twenty fork, Twenty runtime, growth host or external service (D4; M6 brief §Boundary).</li>
+<li>The unit lands as a new or extended action in <code>crates/actions/src/</code> registered in the action registry, with tests in <code>crates/actions/tests/</code> covering the read or linkage, tenancy isolation and refusal paths; the compile/lint verdict comes from the repository's CI/preflight gate, not from a local build.</li>
+<li>No new table unless M1 measures a used fact that the derived read cannot carry; any schema change follows the existing tenant RLS pattern.</li>
+<li>No Twenty or growth runtime is added to the deployment; verify by the action registry and the dependency list at the candidate head.</li>
+</ol>
+<h2 id="local-acceptance-scenarios-and-definition-of-done-wp-m6m2">Local acceptance scenarios and Definition of Done (WP-M6M2)</h2>
+<pre class="gherkin"><code>Feature: M6 G1–G3 derived governance reads
+
+  @verify=M6R.1
+  Scenario: agent RACI, the capability matrix and policy history are derived from existing rows
+    Given a tenant with positions, a binding, raci assignments, capability layers, policy writes
+    When governance.agent_raci, governance.capability_matrix and governance.policy_history are called
+    Then the reads return tenant-scoped, derived-only results with no new table
+    And unknown or foreign ids and undeclared input fields are refused
+    And an agent, capability or policy set with no rows yields an explicit empty/unmeasured result
+
+  @verify=M6R.2
+  Scenario: the M2 free pause, resume and regenerate calls reuse the run and process tables
+    Given a running process run and, separately, a terminal source process run
+    When runs.pause, runs.resume and runs.regenerate are called
+    Then a free pause parks the run in waiting_approval with no approval row and stops the step executor
+    And resume requeues the pending step only when no approval gate is pending
+    And regenerate starts a new root process run on the same card without mutating the source
+    And runs.checkpoints_get and runs.restart_plan remain the checkpoint and restart-plan reads
+
+  @verify=M6R.3
+  Scenario: the local build is recorded honestly with live clauses pending
+    Given the M6 gap closure, M2 design reconciliation and M5A lifecycle mapping documents
+    When the documentation is inspected
+    Then the local source, tests and harness are named with preflight pending and live-pending
+    And no live adoption or reopen decision is claimed and no owner or approval row is written</code></pre>
+<p><strong>Definition of Done (one row per scenario).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M6R.1</td>
+<td>Offline harness accepted the G1–G3 action/store/test/schema fixture set; tampered fixtures refused. Rust tests are source-complete, preflight pending.</td>
+<td><code>bash scripts/ci/tests/merqi_m6_m2.sh M6R.1</code></td>
+</tr>
+<tr>
+<td>M6R.2</td>
+<td>Offline harness accepted the M2 pause/resume/regenerate action/store/test bindings and doc reconciliation; tampered fixtures refused. Rust tests preflight pending.</td>
+<td><code>bash scripts/ci/tests/merqi_m6_m2.sh M6R.2</code></td>
+</tr>
+<tr>
+<td>M6R.3</td>
+<td>Offline harness accepted the honest local docs and live-pending clauses; tampered docs refused.</td>
+<td><code>bash scripts/ci/tests/merqi_m6_m2.sh M6R.3</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md</code></li>
+<li><code>docs/plans/merqi/M0/autonomy-governance-coverage.md</code></li>
+<li><code>docs/plans/merqi/M6/disposition-register.md</code></li>
+<li><code>docs/plans/merqi/M6/reopen-decision.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D4-fresh-build-posture.md</code></li>
+<li><code>crates/actions/src/control/approvals.rs</code></li>
+<li><code>crates/actions/src/control/policies.rs</code></li>
+<li><code>crates/actions/src/raci.rs</code></li>
+<li><code>crates/store/src/raci.rs</code></li>
+<li><code>crates/actions/src/positions.rs</code></li>
+<li><code>crates/actions/src/authority.rs</code></li>
+<li><code>crates/actions/src/organisation.rs</code></li>
+<li><code>crates/store/src/job_authority.rs</code></li>
+<li><code>crates/actions/src/capability/agents.rs</code></li>
+<li><code>crates/actions/src/handlers.rs</code></li>
+<li><code>crates/actions/src/ladder/mod.rs</code></li>
+<li><code>crates/store/src/autonomy.rs</code></li>
+<li><code>migrations/0119_organisation_position.sql</code></li>
+<li><code>migrations/0121_organisation_raci.sql</code></li>
+<li><code>migrations/0189_capability_autonomy.sql</code></li>
+<li><code>migrations/0225_autonomy_ceiling.sql</code></li>
+<li><code>migrations/0050_approval_policies.sql</code></li>
+<li><code>crates/actions/tests/raci.rs</code></li>
+<li><code>crates/actions/tests/job_authority.rs</code></li>
+<li><code>crates/actions/tests/approval_policies.rs</code></li>
+<li><code>crates/actions/tests/autonomy_read.rs</code></li>
+<li><code>crates/actions/tests/autonomy_console.rs</code></li>
+<li><code>crates/actions/tests/autonomy_enforcement.rs</code></li>
+<li><code>crates/actions/tests/m6.rs</code></li>
+<li><code>seed/catalogue.json</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The named primitives, migrations and tests exist in the repository at this revision. No gap has been confirmed by M1, no closure unit has landed for M6, and no test or deployment verdict is claimed here.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A gap confirmed by the M6.1 reopen decision has a read or linkage landed on an existing conveyor primitive</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The landed read or linkage is covered by tests whose CI verdict is recorded</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The deployed build carries no Twenty or growth runtime</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The residual growth facts are reconciled with the existing autonomy primitives in the live record</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td><code>governance.agent_raci</code> serves a deployed tenant's derived agent-RACI read</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td><code>governance.capability_matrix</code> serves a deployed tenant's derived capability matrix</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td><code>governance.policy_history</code> serves a deployed tenant's derived policy history</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M6/gap-closure.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

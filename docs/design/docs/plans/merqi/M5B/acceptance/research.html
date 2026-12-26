@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5B acceptance — audience and market research uses the existing actions (M5B.4) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5B/acceptance/research.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5b-acceptance--audience-and-market-research-uses-the-existing-actions-m5b4">M5B acceptance — audience and market research uses the existing actions (M5B.4)</h1>
+<p>Status: acceptance verify record authored from existing repository evidence. No live research run or external fetch is claimed; every live clause is marked live-pending.</p>
+<h2 id="scenario-m5b4">Scenario (M5B.4)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M5B-content-analysis.md</code>:</p>
+<blockquote>
+<p><strong>M5B.4 — audience and market research uses the existing actions.</strong> Given a research question, when the research procedure runs, then <code>webscraper.*</code> and <code>analyse.*</code> supply the evidence, and the result is stored as a document with its sources.</p>
+</blockquote>
+<h2 id="design-grounded-in-the-repository">Design grounded in the repository</h2>
+<ul>
+<li><strong>The research evidence actions are registered.</strong> <code>crates/actions/src/integrations/research_evidence.rs</code> registers the eight <code>research.*</code> actions: <code>research.repo_snapshot</code>, <code>research.repo_read</code>, <code>research.book_query</code>, <code>research.media_search</code>, <code>research.media_transcript</code>, <code>research.papers_search</code>, <code>research.web_capture</code> and <code>research.artifact_lookup</code>. <code>crates/actions/src/integrations/research.rs</code> registers <code>webscraper.scrape_url</code> and <code>webscraper.scrape_bulk</code>; <code>crates/actions/src/analysis/</code> holds <code>analyse.site</code>, <code>analyse.content</code>, <code>analyse.brand</code>, <code>analyse.brand_extract</code>, <code>analyse.icp</code>, <code>analyse.assess</code>, <code>analyse.report</code> and the related reads (registered in <code>crates/actions/src/analysis/actions.rs</code>, <code>crates/actions/src/analysis/assess.rs</code>, <code>crates/actions/src/analysis/report.rs</code>, <code>crates/actions/src/analysis/content.rs</code>, <code>crates/actions/src/analysis/brand.rs</code>, <code>crates/actions/src/analysis/brand_extract.rs</code>, <code>crates/actions/src/analysis/icp.rs</code>).</li>
+<li><strong>The evidence contracts and typed absences are pinned by tests.</strong> <code>crates/actions/tests/research_evidence.rs</code> drives the eight evidence actions against a local stub and asserts typed absence/refusal paths: repo snapshot pins commit and blob SHAs (B03.1), repo read pins the blob SHA and refuses a branch, traversal and outside paths (B03.2, BLR.10, BLR.11, BLR.12), and an unconfigured provider or 404/401 is a typed answer, never an empty success. <code>crates/actions/tests/research_tools.rs</code> pins the declared calls reaching the named operation. <code>crates/actions/tests/analyse_actions.rs</code> pins the site/analyse family reading stored evidence, and <code>crates/actions/tests/analysis_scan_run.rs</code> proves the analysis scan stores its findings document on tenant evidence.</li>
+<li><strong>The result document path exists.</strong> The analysis blueprints <code>growth_bundle</code> and <code>marketing_scorecard</code> compose their report and store it with <code>documents.compose</code> (<code>crates/produce/blueprints/growth_bundle.json</code>, <code>crates/produce/blueprints/marketing_scorecard.json</code>); <code>crates/actions/tests/audit_family.rs</code> runs those blueprints and asserts the stored findings documents, and <code>crates/actions/tests/audit_report_artefacts.rs</code> pins the report artefacts (scorecard PDF, growth-bundle traceable snippets). Research findings therefore land as conveyor documents with their source citations on the existing document store, not a second analytics store.</li>
+<li><strong>Boundary:</strong> the research output is a conveyor document; external publishing is out of v1 (<code>D7</code>), and no second analytics/event store or client-side dashboard is introduced.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M5B-content-analysis.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code></li>
+<li><code>docs/plans/merqi/M2/architecture-design.md</code></li>
+<li><code>docs/plans/merqi/V2-ROADMAP.md</code></li>
+<li><code>crates/actions/src/integrations/research_evidence.rs</code></li>
+<li><code>crates/actions/src/integrations/research.rs</code></li>
+<li><code>crates/actions/src/analysis/actions.rs</code></li>
+<li><code>crates/actions/src/analysis/assess.rs</code></li>
+<li><code>crates/actions/src/analysis/report.rs</code></li>
+<li><code>crates/actions/src/analysis/content.rs</code></li>
+<li><code>crates/actions/src/analysis/brand.rs</code></li>
+<li><code>crates/actions/src/analysis/brand_extract.rs</code></li>
+<li><code>crates/actions/src/analysis/icp.rs</code></li>
+<li><code>crates/actions/tests/research_evidence.rs</code></li>
+<li><code>crates/actions/tests/research_tools.rs</code></li>
+<li><code>crates/actions/tests/analyse_actions.rs</code></li>
+<li><code>crates/actions/tests/analysis_scan_run.rs</code></li>
+<li><code>crates/actions/tests/audit_family.rs</code></li>
+<li><code>crates/actions/tests/audit_report_artefacts.rs</code></li>
+<li><code>crates/produce/blueprints/growth_bundle.json</code></li>
+<li><code>crates/produce/blueprints/marketing_scorecard.json</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The research and analysis actions, blueprints and tests exist in the repository. Their compile and runtime verdict belongs to preflight/CI and is not claimed here. No live external source was fetched and no live research document was stored for this record.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A live research procedure run supplies evidence from <code>webscraper.*</code> and <code>analyse.*</code> against the tenant's destinations</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The result is stored as a live conveyor document with its source citations</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>An unavailable source is recorded as a typed absence in the live document, never an empty success</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5B/acceptance/research.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

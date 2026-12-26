@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave E (WP-CB) — campaign-programme spend budget, usage roll-up and crossing approval · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/wave-e/campaign-budget.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-e-wp-cb--campaign-programme-spend-budget-usage-roll-up-and-crossing-approval">Wave E (WP-CB) — campaign-programme spend budget, usage roll-up and crossing approval</h1>
+<h2 id="status">Status</h2>
+<p>WP-CB closes the stated M5A.5 / M3.3 acceptance gap (D9): the campaign-programme spend budget, the read-time programme usage roll-up and the "crossing needs a person's approval" path are <strong>locally built source, preflight pending, live-pending</strong>. The implementation is in repository source and the offline harness passes locally; the Rust tests are source-complete and their compile/runtime verdict belongs to preflight/CI and is not claimed. No live budget row, live spend, refusal or approval was produced, and no approval or owner row is written here.</p>
+<h2 id="bdd-delivery-item">BDD delivery item</h2>
+<p><strong>User story.</strong> As a campaign operator, I want a campaign programme to carry one USD spend budget whose paid generation is measured at read time from the existing ledgers and whose crossing needs a person's approval, so that autonomous content runs within budget and cannot overspend silently.</p>
+<p><strong>Definition of Ready (INVEST).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>New migration <code>migrations/0258_campaign_budget.sql</code>, new store/action modules <code>crates/store/src/campaign_budget.rs</code> and <code>crates/actions/src/campaign_budget.rs</code>, the minimal invoke/broker gate hook and the new test/harness files; no peer-owned path is edited.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>The outcome is fixed (one USD ceiling per campaign programme, read-time roll-up, refusal before dispatch, person-approved increase); storage and transport details are settled at delivery.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>Closes the named gap in <code>docs/plans/merqi/M5A/acceptance/budget.md</code> ("does not evidence a campaign-programme-level budget field, a programme usage roll-up or the 'requires a person's approval' path") and <code>docs/plans/merqi/M3/acceptance/paid-gate.md</code>, per <code>D9-autonomous-content-and-budget.md</code>.</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>Baseline patterns named: <code>crates/actions/src/invoke.rs</code> <code>enforce_run_budget</code>, <code>crates/actions/src/broker.rs</code> <code>check_spend_budget</code>, <code>crates/store/src/inference.rs</code> <code>run_budget_tx</code>, <code>migrations/0179_usage_event.sql</code>, <code>migrations/0281_strategy_architecture_join.sql</code>, <code>migrations/0254_demand_sequences.sql</code>, <code>migrations/0255_campaign_diagnostics.sql</code>, <code>crates/actions/src/control/approvals.rs</code>.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One work package: one migration, one store module, one action module, a small invoke/broker hook, one test file, one static harness, two acceptance docs and this note.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>Every scenario below carries a unique <code>@verify=CBUDGET.&lt;n&gt;</code> tag; <code>scripts/ci/tests/merqi_campaign_budget.sh</code> verifies CBUDGET.1–3 offline with fail-closed negative fixtures, and <code>crates/actions/tests/campaign_budget.rs</code> carries the runtime tests (<code>@verify=CBUDGET.2</code>).</td>
+</tr>
+</tbody>
+</table>
+<pre class="gherkin"><code>Feature: a campaign programme respects its spend budget
+
+  @verify=CBUDGET.1
+  Scenario: the budget and crossing link are tenant-scoped and expand-only
+    Given migration 0258_campaign_budget.sql
+    When the migration is inspected
+    Then campaign_budget and campaign_budget_approval carry ENABLE + FORCE row-level security
+      and the tenant_isolation policy on app_current_tenant()
+    And both carry tenant-composite FKs to campaign and approval
+    And the crossing link is append-only and the pending approval index is unique
+    And the migration is expand-only with no destructive statement
+
+  @verify=CBUDGET.2
+  Scenario: paid generation is refused at the crossed budget and an approved increase admits it
+    Given a campaign programme with a USD budget and real ledger spend at the ceiling
+    When a paid call tied to the campaign run is invoked
+    Then it is refused before dispatch with campaign_budget_exceeded and writes no charge
+    And raising the ceiling requires a person-approved approval opened through the existing
+      approvals gate, decided by a distinct principal (the requester cannot decide)
+    And after the person approves the increase the effective ceiling rises and the paid call runs
+    And a campaign with no budget keeps the existing run-budget behaviour
+    And a caller-supplied usage metric is refused as an unknown field
+
+  @verify=CBUDGET.3
+  Scenario: the local build is recorded honestly with live clauses pending
+    Given the M5A budget and M3 paid-gate acceptance records and this design note
+    When the documentation is inspected
+    Then the local migration, store, actions, gate, tests and harness are named
+    And every live clause stays live-pending with no fabricated live claim</code></pre>
+<h2 id="local-design">Local design</h2>
+<ul>
+<li><strong>Migration <code>migrations/0258_campaign_budget.sql</code>.</strong> Two new tenant-scoped tables: <code>campaign_budget</code> (one USD ceiling per campaign programme, optional earlier <code>approval_threshold_usd</code>, row version) and <code>campaign_budget_approval</code> (append-only crossing link to one existing <code>approval</code> row with the <code>ceiling</code> or <code>threshold</code> trigger, proposed ceiling, observed spend snapshot and exact target). Both carry <code>tenant_id</code> with ENABLE + FORCE row-level security and a <code>tenant_isolation</code> policy on <code>app_current_tenant()</code>, tenant-composite FKs to <code>campaign</code> and <code>approval</code>, and the additive <code>approval_tenant_id_key UNIQUE (tenant_id, id)</code>. <code>uq_approval_campaign_budget_pending</code> is the partial unique index that allows at most one pending <code>campaign.budget</code> gate per budget. The crossing link has an append-only trigger; the approval row's status remains the one approval state (never duplicated).</li>
+<li><strong>Store <code>crates/store/src/campaign_budget.rs</code>.</strong> Budget create/get/list/update, the read-time usage roll-up, the budget assessment and the crossing/approval helpers with typed errors. The roll-up reuses the existing ledgers and adds no second meter: <code>inference_call</code> priced from <code>commercial_price</code> (the <code>run_budget_tx</code> formula), <code>tool_call.cost</code> for non-capturing handlers (so a capturing handler's money is not counted twice), and <code>usage_event</code> counts for the campaign's <code>tool_call</code>, <code>turn</code> and <code>sales_paid_step</code> units. Runs are attributed to the campaign through the campaign's project, its lead card or a <code>gtm_run</code> naming both. The effective ceiling is the base ceiling or the highest proposed ceiling of an approved, target-matching linked approval; a pending or rejected approval raises nothing.</li>
+<li><strong>Actions <code>crates/actions/src/campaign_budget.rs</code>.</strong> <code>campaign.budget_set</code> (creation direct; raising an existing ceiling requires the <code>approval_id</code> of an approved exact-target <code>campaign.budget</code> gate), <code>campaign.budget_get</code>, <code>campaign.budget_list</code>, <code>campaign.usage_get</code> (closed input: <code>campaign_id</code> only — no caller-supplied metric) and <code>campaign.budget_approval_request</code> (opens the existing <code>approval</code> gate row through <code>store::approval::insert_approval_tx</code> and records the crossing link; the requester is the authenticated principal). Decisions remain the existing <code>approvals.decide</code>: the store refuses the requester and the gate defaults to a human; no action self-approves or writes an approved gate row.</li>
+<li><strong>Gate in <code>crates/actions/src/invoke.rs</code> and <code>crates/actions/src/broker.rs</code>.</strong> <code>enforce_run_budget</code> (the existing pre-call spend gate for <code>captures_usage</code> actions) and the broker's <code>check_spend_budget</code> assess any campaign budget tied to the run beside the per-run ceiling and refuse before dispatch with <code>429 campaign_budget_exceeded</code> or <code>429 campaign_budget_approval_required</code>. A run whose campaigns carry no budget yields an empty list and the existing behaviour is unchanged.</li>
+<li><strong>Tests and harness.</strong> <code>crates/actions/tests/campaign_budget.rs</code> covers budget set/get/list, read-time roll-up from real <code>inference_call</code>/<code>tool_call</code>/<code>usage_event</code> rows, refusal before dispatch, the crossing-to-approval path with a distinct approver and requester refusal, threshold crossing, no-budget compatibility, tenant scoping under forced RLS with composite FK refusal, and the closed usage schema. <code>scripts/ci/tests/merqi_campaign_budget.sh</code> verifies CBUDGET.1–3 offline with in-memory tamper fixtures that must fail for the intended reason.</li>
+</ul>
+<h2 id="definition-of-done">Definition of Done</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CBUDGET.1</td>
+<td>Locally run harness accepted the migration shape, RLS, composite FKs, append-only guard and expand-only constraints; tampered migration fixtures refused for the intended reasons.</td>
+<td><code>bash scripts/ci/tests/merqi_campaign_budget.sh CBUDGET.1</code></td>
+</tr>
+<tr>
+<td>CBUDGET.2</td>
+<td>Locally run harness accepted the action/store/invoke/broker wiring, gate reachability, approval path and test presence; tampered fixtures refused. Runtime Rust tests are source-complete, preflight pending; <code>rustfmt --edition 2024 --check</code> passes.</td>
+<td><code>bash scripts/ci/tests/merqi_campaign_budget.sh CBUDGET.2</code></td>
+</tr>
+<tr>
+<td>CBUDGET.3</td>
+<td>Locally run harness accepted the honest local record and live-pending clauses in the M5A and M3 acceptance docs and this note; tampered docs refused.</td>
+<td><code>bash scripts/ci/tests/merqi_campaign_budget.sh CBUDGET.3</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="live-clauses-live-pending">Live clauses (live-pending)</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A deployed tenant sets a campaign-programme budget, records live usage against it and reads the roll-up back</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A paid generation crossing the live budget is refused before spend, or routed to a person's approval, and an approved increase admits it</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>Production runs against the deployed record carry the budget and approval state</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+<p>No live budget, spend, refusal, approval or deployment is claimed; only local source, the offline harness and rustfmt are evidenced here.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/wave-e/campaign-budget.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

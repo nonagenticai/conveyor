@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-04 — Benefits · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-04-benefits.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-04--benefits">AS-04 — Benefits</h1>
+<p>Layer: application · Capability: <strong>C-01</strong> Portfolio and programme management · Business service: <strong>BS-01</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>benefits.create</code>, <code>benefits.get</code>, <code>benefits.list</code>, <code>benefits.update</code>, <code>benefits.delete</code>, <code>benefits.close</code>, <code>benefits.retire</code></td>
+<td>the benefit profile lifecycle</td>
+</tr>
+<tr>
+<td><code>benefits.link</code>, <code>benefits.unlink</code>, <code>benefits.link_list</code>, <code>benefits.dependency_add</code>, <code>benefits.dependency_list</code></td>
+<td>the benefits map links and dependency edges</td>
+</tr>
+<tr>
+<td><code>benefits.baseline</code>, <code>benefits.measure</code>, <code>benefits.measurement_list</code>, <code>benefits.transition</code>, <code>benefits.transition_upsert</code>, <code>benefits.transition_list</code></td>
+<td>baseline, measurement and transition readings</td>
+</tr>
+<tr>
+<td><code>benefits.accountable_seat</code>, <code>benefits.realization_plan</code>, <code>benefits.strategy</code>, <code>benefits.report</code></td>
+<td>accountability, realization plan, strategy map and report</td>
+</tr>
+<tr>
+<td><code>benefits.trace</code></td>
+<td>the linked-outcome trace read over the model graph and campaigns</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>benefits manager</strong>, I want <strong>a benefit profile with baselines, measurements, transitions and a read-only trace over the model graph and campaigns</strong>, so that <strong>realization is a measured claim backed by readings and evidence rather than a status flag</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Benefits
+  # source: capability-model.md §5 (AS-04); action family benefits.*
+
+  @verify=svc-04.1
+  Scenario: a benefit profile is created with its capabilities and a baseline
+    Given an authorised benefits manager in a tenant scope
+    When benefits.create is invoked with a capability link and a baseline reading
+    Then exactly one benefit_profile row is written
+    And the created profile is not realized
+
+  @verify=svc-04.2
+  Scenario: a realized status needs readings and evidence
+    Given a benefit profile with a baseline reading and a transition
+    When benefits.update is invoked to set the status realized
+    Then the call is refused with a 422
+    And the profile keeps its state
+
+  @verify=svc-04.3
+  Scenario: a benefit profile with no linked outcome returns unlinked
+    Given a benefit profile with no linked outcome element
+    When benefits.trace is invoked for that profile
+    Then the response reports the status unlinked with an empty paths array
+    And no path is invented
+
+  @verify=svc-04.4
+  Scenario: a benefit dependency cycle is refused
+    Given a programme with benefit B5 depending on B1
+    When benefits.dependency_add is invoked to make B1 depend on B5
+    Then the call is refused with a 422
+    And no dependency edge is written</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-04.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration benefit_lifecycle</code></td>
+</tr>
+<tr>
+<td><code>svc-04.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration benefit_evaluation</code></td>
+</tr>
+<tr>
+<td><code>svc-04.3</code></td>
+<td><code>bash scripts/ci/tests/arch_benefits_trace.sh CU5.2</code></td>
+</tr>
+<tr>
+<td><code>svc-04.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration benefit_structures</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>benefit rows, measurements and dependencies are owned here; the trace read joins model, campaign and capability rows by pinned id without changing them</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a measured, evidenced realization claim) is fixed; measurement fields settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-01 and closes BS-01's benefits obligation; the programme report and portfolio read depend on it</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>benefits.*</code> family is in <code>actions.json</code>; lifecycle, evaluation, structure and trace test files already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-04.1</code></td>
+<td>one profile row with capabilities and a baseline, not realized on create</td>
+<td><code>cargo test -p conveyor-actions --test integration benefit_lifecycle</code></td>
+</tr>
+<tr>
+<td><code>svc-04.2</code></td>
+<td>422 <code>benefit_baseline_missing</code> / <code>benefit_post_measurement_missing</code>, row unchanged</td>
+<td><code>cargo test -p conveyor-actions --test integration benefit_evaluation</code></td>
+</tr>
+<tr>
+<td><code>svc-04.3</code></td>
+<td>status <code>unlinked</code>, empty <code>paths</code>, no path invented</td>
+<td><code>bash scripts/ci/tests/arch_benefits_trace.sh CU5.2</code></td>
+</tr>
+<tr>
+<td><code>svc-04.4</code></td>
+<td>422 <code>benefit_dependency_cycle</code>, no edge written</td>
+<td><code>cargo test -p conveyor-actions --test integration benefit_structures</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-1</strong> (no copied fact; trace joins by pinned id), <strong>INV-SVC-3</strong> (tenant scope) and <strong>INV-SVC-6</strong> (no completion without evidence).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-04-benefits.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

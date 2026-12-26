@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5C acceptance — a website review runs and stores its report (M5C.1) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5C/acceptance/review-report.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5c-acceptance--a-website-review-runs-and-stores-its-report-m5c1">M5C acceptance — a website review runs and stores its report (M5C.1)</h1>
+<p>Status: acceptance verify record authored from existing repository evidence. No live website was reviewed and no live report was stored by this record; every live clause is marked live-pending.</p>
+<h2 id="scenario-m5c1">Scenario (M5C.1)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md</code>:</p>
+<blockquote>
+<p><strong>M5C.1 — a website review runs and stores its report.</strong> Given a target website and the review blueprint, when the review procedure runs, then every phase resolves to a registered action, and the review report document names its findings and evidence sources.</p>
+</blockquote>
+<h2 id="design-grounded-in-the-repository">Design grounded in the repository</h2>
+<ul>
+<li><strong>The review blueprint is data with resolved phases.</strong> <code>crates/produce/blueprints/website_review.json</code> carries the <code>website_review</code> blueprint (<code>family: analysis</code>) whose phases name registered actions: <code>capture</code> (<code>analyse.site</code>), <code>analyse</code> and <code>slide_plan</code> (<code>analyse.assess</code>), <code>slides</code> (<code>decks.render</code>), <code>report</code> (<code>analyse.report</code>), <code>store</code> (<code>documents.compose</code>), and its opt-in phases <code>critique</code> (<code>analyse.assess</code>), <code>critique_store</code> (<code>documents.compose</code>), <code>redesign</code> (<code>produce.redesign</code>), <code>redesign_store</code> (<code>documents.compose</code>), <code>script</code> (<code>produce.script</code>), <code>narrate</code> (<code>produce.speech</code>), <code>record</code> (<code>media.record_browser</code>), <code>compile</code> (<code>media.compile_video</code>), <code>growth_bundle</code> (<code>documents.compose</code>) and <code>deliver</code> (<code>produce.deliver</code>). Its <code>unresolved</code> list is empty, and <code>crates/actions/tests/produce_blueprints.rs</code> asserts every committed blueprint phase names a registered action.</li>
+<li><strong>The review execution and stored findings document are pinned by tests.</strong> <code>crates/actions/tests/analysis_scan_run.rs</code> (ANA.P3.1, <code>a_scan_assess_report_run_stores_its_findings</code>) compiles the committed <code>website_review</code> blueprint through <code>produce.run</code> into a workflow, ticks its six action nodes through the real executor and asserts the report findings land on a stored document's metadata. <code>crates/actions/tests/audit_family.rs</code> (AUD.P5.1 <code>website_review_opt_ins</code>, AUD.P7.1 <code>every_audit_blueprint_resolves_and_stores_its_report</code>) drives the opt-in phases and asserts that every audit blueprint resolves and stores its report. <code>crates/actions/tests/audit_variants.rs</code> pins the crawl, intent, model and sealed-auth behaviour of the <code>analyse.site</code>/<code>analyse.assess</code> evidence path, and <code>crates/actions/tests/analyse_actions.rs</code> pins the analysis actions' execution against stored evidence.</li>
+<li><strong>The report is a conveyor document, not a new store.</strong> The report and its findings are stored via <code>documents.compose</code> into the existing document store and revision model, with the source URL and findings recorded in the document metadata; <code>documents.compose</code> is the existing document path used by the other analysis blueprints. <code>D7</code> (<code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code>) fixes the outputs as conveyor documents only; no deployment action exists in the blueprint.</li>
+<li><strong>Boundary:</strong> the deliverable is the report document; a live site is never modified, deployed or redesigned by this procedure.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code></li>
+<li><code>docs/plans/merqi/M2/architecture-design.md</code></li>
+<li><code>crates/produce/blueprints/website_review.json</code></li>
+<li><code>crates/actions/tests/analysis_scan_run.rs</code></li>
+<li><code>crates/actions/tests/audit_family.rs</code></li>
+<li><code>crates/actions/tests/audit_variants.rs</code></li>
+<li><code>crates/actions/tests/analyse_actions.rs</code></li>
+<li><code>crates/actions/tests/produce_blueprints.rs</code></li>
+<li><code>crates/actions/tests/produce_run.rs</code></li>
+<li><code>crates/actions/src/produce/run.rs</code></li>
+<li><code>crates/actions/src/analysis/actions.rs</code></li>
+<li><code>crates/actions/src/analysis/assess.rs</code></li>
+<li><code>crates/actions/src/analysis/report.rs</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The blueprint, actions and tests exist in the repository. Their compile and runtime verdict belongs to preflight/CI and is not claimed here. No live website was reviewed and no live report was stored for this record.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A live review procedure run on a target website resolves every phase to a registered action</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The live review report document names its findings and evidence sources</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The live report document is stored and readable on the tenant work</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5C/acceptance/review-report.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

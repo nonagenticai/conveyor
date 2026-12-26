@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Risk management redesign — Claude session record (2026-12-17) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/sessions/2026-12-17-risk-management-redesign.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="risk-management-redesign--claude-session-record-2026-12-17">Risk management redesign — Claude session record (2026-12-17)</h1>
+<p>Issue #2965 · lane <code>issue/2965-risk-management</code> · studio slice <code>slice/risk-studio</code></p>
+<h2 id="owner-request">Owner request</h2>
+<p>On 2026-12-17 the owner asked to redesign, enhance and extend risk management: the risk registry, risk mitigation plan execution, mitigation work packages and a risk dashboard for the claude-fleet agents/skills and the conveyor application, and to record the Claude sessions and publish them on <code>docs/design/studio.html</code>.</p>
+<h2 id="fresh-agents--slices-used">Fresh agents / slices used</h2>
+<p>Four independent slices worked the lane:</p>
+<table>
+<thead>
+<tr>
+<th>Slice</th>
+<th>Surface</th>
+<th>Files changed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>claude-fleet risk-management suite</td>
+<td><code>claude-fleet</code> worktree <code>risk-management</code>, branch <code>lane/risk-management</code></td>
+<td>five skills (<code>risk-management</code> + <code>references/method.md</code>, <code>risk-registry</code> + <code>references/register-fields.md</code>, <code>risk-mitigation</code>, <code>risk-work-packages</code>, <code>risk-dashboard</code> + <code>references/dashboard-metrics.md</code>), two agents (<code>agents/risk-manager.md</code>, <code>agents/risk-mitigation-lead.md</code>), <code>tests/test-risk-skills.sh</code></td>
+</tr>
+<tr>
+<td>conveyor backend <code>risks.dashboard</code></td>
+<td><code>conveyor</code> worktree <code>issue-2965-backend</code></td>
+<td><code>crates/actions/src/spine/mod.rs</code>, <code>crates/store/src/spine.rs</code>, <code>crates/actions/tests/risk_dashboard.rs</code>, <code>crates/actions/tests/parity_http_mcp.rs</code>, <code>crates/actions/tests/registry.rs</code>, <code>crates/api/src/lib.rs</code>, <code>docs/design/data/actions.json</code></td>
+</tr>
+<tr>
+<td>conveyor web <code>/risks</code></td>
+<td><code>conveyor</code> worktree <code>issue-2965-web</code></td>
+<td><code>apps/web/src/screens/risks.rs</code>, <code>apps/web/src/screens/mod.rs</code>, <code>apps/web/src/app.rs</code>, <code>apps/web/src/status.rs</code>, <code>apps/web/e2e/risks.spec.ts</code>, <code>docs/evidence/walk-exemptions.json</code></td>
+</tr>
+<tr>
+<td>conveyor design-pack studio (this slice)</td>
+<td><code>conveyor</code> worktree <code>issue-2965-studio</code> (<code>slice/risk-studio</code>)</td>
+<td><code>docs/design/v2.js</code>, <code>docs/design/studio.js</code>, <code>docs/design/STUDIO-SPEC.md</code>, <code>docs/design/README.md</code>, <code>scripts/build-coverage.py</code>, <code>docs/design/scripts/check-v2.cjs</code>, <code>docs/design/scripts/check-v2-portfolio.cjs</code>, <code>docs/design/scripts/check-v2-delivery.cjs</code>, <code>docs/design/scripts/check-v2-revisions.cjs</code>, <code>docs/design/scripts/check-console.cjs</code>, <code>docs/design/scripts/check-studio.cjs</code>, <code>docs/evidence/sessions/2026-12-17-risk-management-redesign.md</code></td>
+</tr>
+</tbody>
+</table>
+<p>The slices landed on their branches and merged into lane <code>issue/2965-risk-management</code>: backend <code>b6a823974d</code>, web <code>4be50984b9</code>, studio <code>228cab20f6</code>, plus the lane integration commit (walk census <code>/risks</code> disposition, <code>risks.dashboard</code> exemption, game rows) and the clippy fix <code>80f56bf76a</code>. The claude-fleet suite is committed and pushed on <code>lane/risk-management</code> (skills, agents, test, and the band alignment to the served <code>risks.dashboard</code> bands).</p>
+<h2 id="design">Design</h2>
+<ul>
+<li><strong>5×5 scoring, computed from the register's own fields.</strong> Probability maps <code>1..5</code> or the text vocabulary (<code>rare</code>, <code>unlikely</code>, <code>possible</code>, <code>likely</code>, <code>almost certain</code>, plus <code>very low</code>/<code>low</code>/<code>medium</code>/<code>high</code>/<code>very high</code> and common synonyms, case-insensitive); impact is <code>1..5</code>. <code>score = probability × impact</code>. Bands: <code>critical &gt;= 20</code>, <code>high 12..19</code>, <code>medium 6..11</code>, <code>low &lt;= 5</code>. Residual exposure is <code>probability_after × impact_after</code>; an unknown probability or missing impact is <strong>unscored</strong>, never an error and never a fabricated zero.</li>
+<li><strong>Source of truth.</strong> <code>project_register_item</code> rows with <code>kind = 'risk'</code> and the existing MSP fields (<code>probability</code>, <code>impact</code>, <code>review_at</code>, <code>response</code>, <code>response_category</code>, <code>probability_after</code>, <code>impact_after</code>, <code>residual_note</code>, <code>action_owner_job_id</code>, <code>links</code>) remain the record. No schema change is added.</li>
+<li><strong>Mitigation work packages.</strong> A risk's <code>links.cards</code> (string card ids or <code>{kind, id}</code> entries) is matched against <code>wbs_node</code> rows of <code>kind = 'work_package'</code> by <code>card_id</code> within the risk's project; the rollup carries <code>total</code>, <code>done</code> (<code>accepted</code>/done/complete/closed) and <code>active</code> (<code>in_progress</code>/<code>active</code>/started) counts.</li>
+<li><strong><code>risks.dashboard</code> read model (backend slice).</strong> A read-only action taking exactly one of <code>project_id</code> or <code>programme_id</code>, returning every risk in scope with inherent/residual scores and bands, overdue-review flag (live statuses <code>open|assessed|mitigating|accepted</code> with <code>review_at &lt; today</code>), owner, mitigation fields, linked work-package rollup, totals, by-band counts, inherent and residual 5×5 heatmaps, top 10 risks and owner load.</li>
+<li><strong>Studio Risk page (this slice).</strong> A public <code>risk</code> destination in <code>docs/design/v2.js</code> (<code>PUBLIC_PAGES</code>, public sidebar entry next to Delivery/Programme, <code>pages.risk</code>, <code>titles.risk</code>; also registered in <code>studio.js</code> <code>CONSOLE_PAGES</code>). It computes the same dashboard on the client from the published snapshot (<code>window.CONVEYOR_SNAPSHOT.msp.register_items</code> filtered to <code>kind === 'risk'</code> and <code>.msp.wbs_nodes</code>): totals (total/open/overdue reviews/accepted/mitigated/ unscored), a 25-cell inherent 5×5 heatmap, a top-risks table (code, title, score, band, status, owner, review, overdue, mitigation work-package progress and residual score/band) with a mitigation-plan column (response category, response, action owner, residual note), and an optional project scope filter. With no published risk rows it renders the honest empty state "No risk rows are published in this snapshot." and no heatmap or fixture.</li>
+</ul>
+<h2 id="verification-commands-and-results">Verification commands and results</h2>
+<h3 id="studio-slice--run-locally-2026-12-17">Studio slice — run locally (2026-12-17)</h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>node --check docs/design/v2.js</code></td>
+<td>exit 0</td>
+</tr>
+<tr>
+<td><code>node --check docs/design/studio.js</code></td>
+<td>exit 0</td>
+</tr>
+<tr>
+<td><code>python3 -m py_compile scripts/build-coverage.py</code></td>
+<td>exit 0</td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-v2.cjs</code></td>
+<td>exit 0 — 177 checks, including RISK.4 (Risk title, totals, 5×5 heatmap counts, top-risk row ordering, mitigation plan, work-package progress, unscored legacy text, project filter, empty state)</td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-coverage.cjs</code></td>
+<td>exit 0 — 71 projects, 32 screens (includes <code>risk</code>), 66 invoked actions resolve</td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-coverage.cjs --self-test</code></td>
+<td>exit 0 — 8/8 refusals</td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-vocabulary.cjs</code></td>
+<td>exit 0</td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-vocabulary.cjs --self-test</code></td>
+<td>exit 0</td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-studio.cjs</code></td>
+<td>exit 0 — 277 checks, including <code>risk</code> at 1440/1024/390</td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-v2-portfolio.cjs</code></td>
+<td>exit 0 — 204 checks, including <code>risk</code> in the public destination set</td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-v2-delivery.cjs</code></td>
+<td>exit 0 — 292 checks, including the public Risk empty state</td>
+</tr>
+<tr>
+<td><code>python3 scripts/verify-claims.py --check</code></td>
+<td>exit 0 — 3408 observations; 1 source claim awaits intake (<code>screen:risk</code>, unproven until the signed-in probe records it)</td>
+</tr>
+<tr>
+<td><code>python3 docs/design/scripts/build-docs.py</code></td>
+<td>exit 0 — 2003 documents -&gt; <code>docs/design/docs</code> (generated pack, not committed)</td>
+</tr>
+<tr>
+<td><code>python3 docs/design/scripts/build-docs.py --check</code></td>
+<td>exit 0 — 2003 sources, 0 failure(s); this session record is indexed under Evidence in <code>documents.json</code>/<code>documents.js</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="lane-integration-and-claude-fleet">Lane integration and claude-fleet</h3>
+<table>
+<thead>
+<tr>
+<th>Command / gate</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>preflight.run <code>50013476578</code> at <code>80f56bf76a</code></td>
+<td>success — clippy/fmt compiled the Rust slices after the collapsible <code>str::replace</code> fix</td>
+</tr>
+<tr>
+<td><code>python3 scripts/check-registry-invariants.py --root . --check</code></td>
+<td>exit 0 — 1033 actions consistent</td>
+</tr>
+<tr>
+<td><code>python3 scripts/build-web-coverage.py --check</code></td>
+<td>exit 0 — 76 routes, 0 missing spec/NAV</td>
+</tr>
+<tr>
+<td><code>python3 scripts/build-walk-coverage.py --check --game</code></td>
+<td>exit 0 — 76 routes, 1033 actions, 0 gaps</td>
+</tr>
+<tr>
+<td><code>bash tests/test-risk-skills.sh</code> (claude-fleet)</td>
+<td>exit 0 — 48 assertions passed; <code>test-doc-contract.sh</code>, <code>test-no-specra.sh</code>, <code>test-skill-selftests.sh</code> pass</td>
+</tr>
+<tr>
+<td>full claude-fleet <code>tests/run-all.sh -v</code></td>
+<td>exit 0 — 95/95 test files ok, 1811 assertions passed, 0 failed (a first full run showed one transient file failure; the clean rerun is the recorded result)</td>
+</tr>
+<tr>
+<td><code>cargo test -p conveyor-actions --test risk_dashboard</code> (<code>RISK.1</code>, <code>RISK.2</code>)</td>
+<td>pending — PR CI test shard (tests written; local compile is banned)</td>
+</tr>
+<tr>
+<td><code>npx playwright test apps/web/e2e/risks.spec.ts</code> (<code>RISK.3</code>)</td>
+<td>pending — PR CI web shard (node_modules absent locally)</td>
+</tr>
+<tr>
+<td><code>node docs/design/scripts/check-v2-revisions.cjs</code>, <code>check-console.cjs</code></td>
+<td>pending — lists updated with <code>risk</code>; PR design-pack shard runs them</td>
+</tr>
+<tr>
+<td>design-pack publish workflow</td>
+<td>pending — after PR merge</td>
+</tr>
+</tbody>
+</table>
+<h2 id="follow-ups">Follow-ups</h2>
+<ul>
+<li>Merge the backend (<code>risks.dashboard</code>, <code>b6a823974d</code>), web (<code>/risks</code>, <code>4be50984b9</code>), studio (this slice) and claude-fleet skill slices on the lane branch, then regenerate the committed <code>docs/design/data/actions.json</code> and coverage pins once the backend action dump lands.</li>
+<li>After deployment, record the <code>screen:risk</code> claim observation from the signed-in screen probe so the Risk screen's status moves from <code>unproven</code> (awaiting intake) to a proven live claim; the RISK.4 browser fixture already asserts the snapshot rendering.</li>
+<li>Run the remaining design-pack checks (<code>check-v2-revisions.cjs</code>, <code>check-console.cjs</code>) and the design-pack publish workflow on the PR head.</li>
+<li>The claude-fleet method reference was aligned to the served bands (<code>critical &gt;= 20 / high 12–19 / medium 6–11 / low &lt;= 5</code>, unscored for unknown probability/impact) and mitigation progress to linked WBS work-package <code>done/total</code>; both vocabularies now match.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/sessions/2026-12-17-risk-management-redesign.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,2583 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Business Architecture — conveyor (TOGAF Phase B) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="business-architecture--conveyor-togaf-phase-b">Business Architecture — conveyor (TOGAF Phase B)</h1>
+<p><strong>Package:</strong> <code>docs/conveyor-strategy-architecture-2026-12-19/</code> · <strong>Issue:</strong> #3100 · <strong>Status:</strong> <strong>DECIDED — owner, 2026-12-19.</strong> The owner signed the 17 canonical decisions and decided the Phase B positions (<code>P-BA-01…P-BA-08</code>) on 2026-12-19 (decision date and adoption date 2026-12-19; <code>DECISION-REGISTER.md</code> §1a, §2a, §2b). The Business-layer content, its catalogues and matrices are adopted as the Phase B baseline. BA1.1–BA1.2 (catalogues, capability × stage matrix, new roles BR-39/BR-40 and the 21-capability RACI) <strong>landed locally in WP-8 (#3111, C-U9 session)</strong> — prepared-only, no live/DB claim. BA1.3 — the C-U6/model-binding/DB half — <strong>landed locally in WP-14 (#3164)</strong>: migration 0282 creates the DB <code>artifact_type</code> rows and 5 view bindings are declared. The ArchiMate model stays an offline draft (no <code>content_hash</code>, model_id, view_id, render, database row or live <code>models.*</code>/<code>architecture.artifacts_*</code> apply) until a live publish; this page is not an ArchiMate certification or full TOGAF conformance claim.</p>
+<p><strong>Shorthand used in this page.</strong> <code>01</code>–<code>06</code> = <code>00-decisions/01-principles-authoritative.md</code> … <code>00-decisions/06-final-review-readiness.md</code>; <code>prior</code> = <code>01-prior/02-strategy-motivation-analysis.md</code>; <code>SPEC V2 §…</code> = <code>docs/SPEC_V2.md</code>; <code>capability-model §…</code> = <code>docs/plans/architecture/capability-model.md</code>; <code>service-catalogue §…</code> = <code>docs/plans/architecture/service-catalogue.md</code>; <code>current-state §…</code> / <code>future-state §…</code> = <code>docs/plans/architecture/current-state.md</code> / <code>future-state.md</code>; <code>deck N slide M</code> = <code>03-sources/01-deck-togaf-adm-non-agentic.md</code> (same slide numbering as <code>02-deck-…</code>); <code>articles §N</code> = <code>03-sources/03-articles-digest.md</code>. Tags: <strong><code>[S]</code></strong> = sourced from a decided doc or verified repository evidence; <strong><code>[N]</code></strong> = new framing or synthesis authored for this Phase B page; <strong>DECIDED 2026-12-19</strong> = position decided by the owner on 2026-12-19 (decision and adoption date 2026-12-19); <strong>PROPOSED</strong> = still-open proposal awaiting an owner decision; <strong>GAP</strong> = not evidenced in the sources; <strong>UNVERIFIED</strong> = named but not measurable offline.</p>
+<p><strong>Reading companion.</strong> The profile-legal ArchiMate 3.2 Phase B model and its three bound views are in the conveyor-tool project <code>docs/architecture/conveyor-strategy/</code> (manifest, model, bindings — one declared binding plus four unbound draft views; checked offline by <code>scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY</code>). Mermaid viewpoints mirrored from that model are in <code>05-model/BUSINESS-VIEWPOINTS.md</code>. The Motivation + Strategy model is unchanged in <code>05-model/conveyor-target.archimate.json</code>. The Phase B baseline RACI (21 active capabilities + new programme roles BR-39/BR-40) is machine-checkable in <code>docs/architecture/programme/models/business_layer_raci.json</code> (<code>business-layer-raci/v1</code>, prepared locally in WP-8, live-pending).</p>
+<hr />
+<h2 id="1-purpose-scope-and-method">1. Purpose, scope and method</h2>
+<p><strong>Purpose.</strong> Give the conveyor programme its TOGAF Phase B business architecture: the business actors, roles, capabilities, value streams and stages, business services, functions, processes, business objects, contracts and measures that the enterprise uses to deliver strategy → completed work package, in the ArchiMate 3.2 Business layer, with every element traceable to a source.</p>
+<table>
+<thead>
+<tr>
+<th>In scope (this page; Business-layer content adopted 2026-12-19)</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Business model / operating model, boundaries and consumers</td>
+<td><code>SPEC V2 §0.1–§0.4</code>, <code>§0.6</code>; <code>02 §3d</code></td>
+</tr>
+<tr>
+<td>Business actors <code>BA-nn</code>, roles <code>BR-nn</code>, assignment and RACI accountability</td>
+<td><code>prior §3.1</code>; <code>SPEC V2 §0.1</code>, <code>§4.7</code>, <code>§6</code>, <code>§8.1</code>, <code>§8.3</code>; <code>02 §3a</code>; <code>capability-model §3.4</code></td>
+</tr>
+<tr>
+<td>Canonical capabilities <code>C-01…C-22</code> in 7 domains (21 active; <code>C-11</code> DEFERRED)</td>
+<td><code>02 §3</code>, <code>§3a</code>, <code>§3b</code></td>
+</tr>
+<tr>
+<td>Value streams <code>VS-01…VS-03</code>, stages <code>ST-01…ST-14</code>, capability × stage matrix</td>
+<td><code>prior §3.10</code>; <code>02 §3b</code>; <code>03 §3.1</code></td>
+</tr>
+<tr>
+<td>Business services <code>BS-01…BS-22</code> (21 active; <code>BS-11</code> deferred), functions <code>BF-nn</code>, processes <code>BP-nn</code>, objects <code>BO-nn</code></td>
+<td><code>service-catalogue §2–§4</code>; <code>capability-model §5</code>; <code>SPEC V2 §8.1</code>, <code>§8.3</code>, <code>§10.3</code>; repo tables/actions</td>
+</tr>
+<tr>
+<td>Interactions, contracts, measures; Phase B deliverable coverage; gaps and <code>P-BA</code> positions</td>
+<td><code>SPEC V2 §8.1</code>, <code>§8.3</code>; <code>deck 1 slide 4</code>, <code>slide 41</code>, <code>slide 42</code>, <code>slide 58</code>; <code>articles §3</code>, <code>§6</code>; <code>03-sources/06-framework-application.md</code></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Out of scope / excluded</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>C-11</code> Sales and <code>BS-11</code> Sales: <strong>DEFERRED</strong>, not seeded active and excluded from the active model/views until M3 opens</td>
+<td><code>02 §3a</code>, <code>§3d</code>, O-11; <code>03 §3.1</code></td>
+</tr>
+<tr>
+<td>Stage <code>ST-14</code> Sales is deferred: its Strategy reference element stays in the model for composition/flow continuity, but no active process or business service realizes it; the other 13 stages carry active process realization</td>
+<td><code>prior §3.10</code>; <code>03 §3.1</code></td>
+</tr>
+<tr>
+<td>No new element kind; the profile stays <code>conveyor-archimate-3.2-v1</code> (30 kinds / 11 relationships). <code>business_event</code>, <code>business_interaction</code>, <code>product</code>, <code>contract</code>, <code>representation</code> are deferred profile kinds and are not used; events are expressed by <code>triggering</code>/<code>flow</code> between existing elements</td>
+<td><code>crates/domain/src/profile/archimate.rs</code>; <code>archimate-modeller</code> skill</td>
+</tr>
+<tr>
+<td>No new table, second store or runtime; no change to <code>003/0009/0054/0144/0187/0200/0208</code> schemas; business objects are described over the existing tables</td>
+<td><code>03 §1</code>, <code>§3</code>; <code>SPEC V2 §10.3</code></td>
+</tr>
+<tr>
+<td>No live <code>models.*</code> / <code>architecture.artifacts_*</code> create, validate-as-live, render, publish or approval; no model hash is claimed</td>
+<td><code>03 §1</code>; <code>archimate-modeller</code> skill transport rules</td>
+</tr>
+<tr>
+<td>No full ArchiMate 3.2 metamodel or TOGAF conformance claim; profile + reference legality only</td>
+<td><code>04 §5</code>, <code>§6</code>; <code>SPEC V2 §8.6</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Method and notation.</strong></p>
+<ul>
+<li><strong>ArchiMate 3.2 Business layer</strong> uses the six profile kinds: <code>business_actor</code>, <code>business_role</code>, <code>business_process</code>, <code>business_function</code>, <code>business_service</code>, <code>business_object</code> (<code>crates/domain/src/profile/archimate.rs</code>). Relationship direction is semantic <code>source -[kind]-&gt; target</code>: <code>realization</code> realizer → realized; <code>serving</code> provider → consumer; <code>assignment</code> holder → held; <code>access</code> user → object; <code>triggering</code> predecessor → successor; <code>composition</code> whole → part (same layer only) (<code>archimate-modeller</code> skill).</li>
+<li><strong>BIZBOK → ArchiMate mapping</strong> (articles §6, §2, §3, matched by definition not name): Organization and Business Unit → <code>business_actor</code> (composed when hierarchical); Stakeholder → <code>stakeholder</code> generally, <code>business_role</code> for an operational role; Value Stream and Value Stream Stage → <code>value_stream</code> (stage is a lower-level <code>value_stream</code>, not a kind); Business Process → realizes a value stream stage; Business Function → realizes a capability; Business Service → externally visible behaviour offered to consumers; Business Object → passive structure accessed by behaviour. A process may be realized by application processes/components in later layers (not modelled here beyond the action-family reference).</li>
+<li><strong>Status discipline.</strong> A business service is called served only where the cited action family exists in the repository evidence; built state is the coverage record's, never this page. Every <code>PROPOSED</code> item names the owner decision it needs; positions decided 2026-12-19 are recorded in §13 and <code>DECISION-REGISTER.md</code> §2a. Where the sources are silent the row says <code>GAP</code> or <code>UNVERIFIED</code> rather than filling it.</li>
+</ul>
+<hr />
+<h2 id="2-business-model-and-operating-model">2. Business model and operating model</h2>
+<p><strong>What conveyor is.</strong> One multi-agent framework that carries a real outcome from strategy to a completed work package, for conveyor's own estate and for the tenant product applications it serves (<code>SPEC V2 §0.1</code>, <code>§0.4</code>). The framework's model is one record and one gate set across four layers — Strategy, Tactical programme/architecture management, Operational project execution, Operational work-package completion — and a layer never invents a second store of the layer above (<code>SPEC V2 §0.1</code>).</p>
+<p><strong>Consumers, products and channels.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>What the sources state</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tenants</td>
+<td><code>nonagentic</code> (software), <code>AHTAPol</code> (health-technology-assessment), <code>w2v</code> (media); future tenants add their own</td>
+<td><code>SPEC V2 §4.6</code>; <code>seed/organisation.json</code>; <code>prior §3.1</code> SH-06</td>
+</tr>
+<tr>
+<td>Product applications</td>
+<td>conveyor itself, merqi.nl (marketing), raisemytickets.com (ticketing sales, conversation runtime is the separate agent platform), w2v media estate</td>
+<td><code>SPEC V2 §0.4</code>; <code>prior §3.1</code> SH-08</td>
+</tr>
+<tr>
+<td>Value proposition <code>[N]</code></td>
+<td>Carry strategy → completed work package on positions, gates, baselines and evidence; measure benefits against frozen baselines; run the CMMI-5 improvement loop standing</td>
+<td><code>SPEC V2 §0.1</code>, <code>§0.5</code>; <code>prior §3.2</code> DR-01, DR-02, DR-07; <code>02 §3a</code></td>
+</tr>
+<tr>
+<td>Channels / surfaces</td>
+<td>Exactly three: Leptos web UI (<code>apps/web</code>), Bevy game UI / Gemba Walk client (<code>apps/walk</code>), MCP (<code>/mcp</code>). The agent platform is an MCP client, not a fourth surface</td>
+<td><code>SPEC V2 §0.3</code></td>
+</tr>
+<tr>
+<td>External boundaries</td>
+<td>The agent platform (separate product, MCP consumer, no shared runtime/decision store); shared website scaffolding/hosting harness (conveyor authors/publishes content, does not own it); product application runtimes (not absorbed); video/render deferred; customer care and tenant provisioning outside conveyor</td>
+<td><code>SPEC V2 §0.6</code>; CON-01…CON-06 <code>prior §3.7</code>; D80–D82</td>
+</tr>
+<tr>
+<td>Operating structure</td>
+<td>One <code>position</code> graph, two chains: line (tenant → department → job, permanent) and change (portfolio → programme → project → work package, temporary); RACI assignments name a position, never a user; vacant seat keeps authority and loses its vote</td>
+<td><code>SPEC V2 §4.7</code></td>
+</tr>
+<tr>
+<td>Outcome chain</td>
+<td>Strategy rows → tactical architecture rows → project execution rows → work-package completion rows; top-down objectives/baselines/gates and bottom-up coach/kata improvement write one decision ledger</td>
+<td><code>SPEC V2 §0.1</code></td>
+</tr>
+<tr>
+<td>Commercial model (price, revenue, unit cost)</td>
+<td><strong>GAP</strong> — not stated as a business model in the sources; the only cost measures named are benefit-profile cost groups (<code>SPEC V2 §8.3</code>) and metering/billing rows (RES-05, TS-09). No price or revenue model is invented here</td>
+<td><code>SPEC V2 §8.3</code>; <code>capability-model §5.4</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Operating model in one sentence <code>[N]</code>.</strong> Strategy and scope are held in portfolio, programme, tranche, benefit-profile and architecture-artifact rows; projects and work packages execute through cards, runs, approvals and evidence; every gate is a typed approval; the CMMI-5 loop turns measured deviation into a versioned configuration change; and every layer reports to the same tenant-scoped record (<code>SPEC V2 §0.1</code>, <code>§0.5</code>, <code>§8.1</code>, <code>§8.3</code>).</p>
+<hr />
+<h2 id="3-business-actors-roles-and-accountability-decided-2026-12-19">3. Business actors, roles and accountability <code>[DECIDED 2026-12-19]</code></h2>
+<p><strong>Distinction used.</strong> A <strong>business actor</strong> is an organisation, unit or party that can perform behaviour (tenant, governance body, programme office, delivery team, owner). A <strong>business role</strong> is a duty/seat/position holder (SRO, programme architect, implementer, meeting chair). The prior <code>capability-model.md</code> §3.4 R-H01…R-H12 typed all twelve as "business actor", and <code>SH-01</code> conflates owner, sponsoring group and SRO while <code>SH-04</code> conflates four programme seats — those conflations are recorded as GAPS, not silently copied. <strong>External systems are not business actors:</strong> the agent platform (R-E01) and shared website harness (R-E02) are envelope-edge external systems (<code>capability-model.md</code> §3.5; <code>SPEC V2 §0.4</code>, <code>§0.6</code>); the model does not give them a Business-layer kind.</p>
+<h3 id="31-business-actors-ba-nn">3.1 Business actors <code>BA-nn</code></h3>
+<table>
+<thead>
+<tr>
+<th>Actor</th>
+<th>Definition / role</th>
+<th>Grounding (existing ID / source)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BA-01</strong> Tenant <code>nonagentic</code></td>
+<td>First tenant; industry <code>software</code> (IT development and operations); own departments and jobs</td>
+<td><code>seed/organisation.json</code> <code>industries[0]</code>; <code>SPEC V2 §4.6</code>; SH-06</td>
+</tr>
+<tr>
+<td><strong>BA-02</strong> Tenant <code>AHTAPol</code></td>
+<td>Tenant in industry <code>health-technology-assessment</code>; own departments and jobs</td>
+<td><code>seed/organisation.json</code> <code>industries[1]</code>; <code>SPEC V2 §4.6</code>; SH-06</td>
+</tr>
+<tr>
+<td><strong>BA-03</strong> Tenant <code>w2v</code></td>
+<td>Tenant in industry <code>media</code>; own departments and jobs</td>
+<td><code>seed/organisation.json</code> <code>industries[2]</code>; <code>SPEC V2 §4.6</code>; SH-06</td>
+</tr>
+<tr>
+<td><strong>BA-04</strong> Programme owner (the owner)</td>
+<td>Human party; signs the decision record and adoption date; may hold any human seat in a forum; sessions never write <code>owner</code>/<code>approved_by</code>/<code>SRO</code> on the owner's behalf</td>
+<td><code>01 §3</code>; <code>SPEC V2 §6.8</code>; part of SH-01</td>
+</tr>
+<tr>
+<td><strong>BA-05</strong> Sponsoring group</td>
+<td>Programme governance body; authorises the mandate, approves the programme brief and authorises definition; approves the tranche review (<code>gate='tranche_review'</code>)</td>
+<td><code>SPEC V2 §8.3</code>; <code>seed/programme-definition.json</code> <code>jobs</code>; <code>seed/role-dispositions.json</code>; part of SH-01</td>
+</tr>
+<tr>
+<td><strong>BA-06</strong> Programme Board</td>
+<td>Decision forum; "programme board is the SRO's decision forum"; approves the refined vision and governance baseline</td>
+<td><code>SPEC V2 §8.3</code>; <code>seed/programme-definition.json</code> <code>board</code>; SH-04</td>
+</tr>
+<tr>
+<td><strong>BA-07</strong> Architecture Board</td>
+<td>Architecture governance body (<code>governance_body(kind='architecture_board')</code> + membership/charter/commissioning authority/decision limits — charter absent, GAP); approves principles catalogue, contracts, compliance levels and waivers; has sittings</td>
+<td>SH-03; <code>SPEC V2 §8.1</code>; <code>00-decisions/02 §3a</code> C-19</td>
+</tr>
+<tr>
+<td><strong>BA-08</strong> Programme office / PMO and governance seats</td>
+<td>Programme office unit; programme governance roles are positions/job keys with authority rows (programme manager/architect, PMO lead, quality manager)</td>
+<td>SH-04; <code>SPEC V2 §0.1</code>, <code>§8.3</code>; <code>P0-programme-definition §3</code></td>
+</tr>
+<tr>
+<td><strong>BA-09</strong> Delivery teams and agent sessions</td>
+<td>Implementers bound via <code>job_binding</code>; claim units as issues/lanes; development projects staffed by delivery/verification jobs</td>
+<td>SH-05; <code>SPEC V2 §0.1</code>, <code>§6.4</code>; <code>seed/role-dispositions.json</code> <code>bound_roles</code></td>
+</tr>
+<tr>
+<td><strong>BA-10</strong> Operations / on-call</td>
+<td>Operations function/on-call: detect, triage, mitigate, resolve and learn from incidents; release gate</td>
+<td>SH-07; <code>SPEC V2 §6.5</code></td>
+</tr>
+<tr>
+<td><strong>BA-11</strong> Marketing/sales staff and product-application audiences</td>
+<td>Operating staff and target audiences of merqi.nl, raisemytickets.com, w2v; plan profiles only (CLAIMED)</td>
+<td>SH-08; <code>SPEC V2 §0.4</code>; <code>merqi/M0/stakeholders.md</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Actor→role assignment (model edges, selected):</strong> BA-01/02/03 → BR-13 tenant seat holder; BA-04 → BR-38 owner signatory; BA-05 → BR-01 SRO, BR-02 BCM, BR-31 Sponsoring Group seat; BA-06 → BR-32 Programme Board seat; BA-07 → BR-16 Board chair, BR-17 Board member, BR-34 asset owner; BA-08 → BR-02, BR-03, BR-04, BR-05, BR-06, BR-19, BR-25; BA-09 → BR-11, BR-14, BR-24, BR-36, BR-37; BA-10 → BR-10, BR-23, BR-35; BA-11 → BR-26…BR-30. The model carries every edge with <code>meta.source</code>; no unsourced assignment is drawn. The WP-8 BA1.2 programme roles BR-39 and BR-40 are model elements (<code>br-39</code>, <code>br-40</code>), catalogue entries in §3.2 and RACI seats in §3.3; their only edges are the source-stated assignment role→process (BR-39 → BP-14, BR-40 → BP-19) and business service→role serving edges (BS-16 → BR-39, BS-22 → BR-40); no actor→role edge is drawn because the §3.1 assignment facts name none. Model (BA1.1): 164 elements / 318 relationships / 5 views, 40 business roles; the model-binding/DB half landed locally in BA1.3, WP-14 #3164.</p>
+<h3 id="32-business-roles-br-nn">3.2 Business roles <code>BR-nn</code></h3>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Duty / seat</th>
+<th>Holder / grounding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BR-01</strong> SRO</td>
+<td>Sponsoring-group seat; accountable for coherent capability and benefits; accepts benefit realisation</td>
+<td>R-H01; <code>SPEC V2 §8.3</code>; <code>02 §3a</code> C-01</td>
+</tr>
+<tr>
+<td><strong>BR-02</strong> BCM</td>
+<td>Owns benefit profile, measurement and realisation transition; signs benefit profile with SRO</td>
+<td>R-H02; <code>SPEC V2 §8.3</code>; <code>benefit_owner_job_key=bcm</code></td>
+</tr>
+<tr>
+<td><strong>BR-03</strong> Programme manager</td>
+<td>Programme definition management, tranche evidence, programme cadence; Strategy layer</td>
+<td>R-H03; <code>SPEC V2 §0.1</code>; <code>02 §3a</code> C-01/C-20</td>
+</tr>
+<tr>
+<td><strong>BR-04</strong> Programme architect</td>
+<td>Runs tailored ADM; authors artefacts/model; staffs Architecture Board</td>
+<td>R-H04; <code>SPEC V2 §8.1</code>; <code>02 §3a</code> C-02/C-18</td>
+</tr>
+<tr>
+<td><strong>BR-05</strong> PMO lead</td>
+<td>Programme office leadership; tactical programme/architecture management layer</td>
+<td>R-H05 (bundled); <code>SPEC V2 §0.1</code>, <code>§8.3</code></td>
+</tr>
+<tr>
+<td><strong>BR-06</strong> Quality manager</td>
+<td>Standards conformance, closure evidence, CMMI-5 loop</td>
+<td>R-H05 (bundled); <code>02 §3a</code> C-07</td>
+</tr>
+<tr>
+<td><strong>BR-07</strong> Project manager</td>
+<td>Work-package plan, WBS, assignment, positions, RACI, registers, baselines; requests approvals</td>
+<td>R-H06 (bundled); <code>SPEC V2 §0.1</code>; <code>02 §3a</code> C-03</td>
+</tr>
+<tr>
+<td><strong>BR-08</strong> Kanban coach</td>
+<td>Flow protection; one coach card per interruption; closed triage/remedy sets; bounded remedy or escalate</td>
+<td>R-H07; <code>SPEC V2 §6.2</code></td>
+</tr>
+<tr>
+<td><strong>BR-09</strong> Kata owner</td>
+<td>Six Gets; proves change with instrument; adoption handed to a person</td>
+<td>R-H08; <code>SPEC V2 §6.3</code>; seed key <code>kata_facilitator</code></td>
+</tr>
+<tr>
+<td><strong>BR-10</strong> Operations / on-call engineer</td>
+<td>Detect, triage, mitigate, resolve, postmortem; gated ops writes</td>
+<td>R-H09; <code>SPEC V2 §6.5</code>; seed key <code>sre</code></td>
+</tr>
+<tr>
+<td><strong>BR-11</strong> Implementer / bound job</td>
+<td>Carries a work package through card, run, approval, evidence</td>
+<td>R-H10; <code>SPEC V2 §5.8</code>; <code>02 §3a</code> C-04</td>
+</tr>
+<tr>
+<td><strong>BR-12</strong> Accountable seat (RACI A)</td>
+<td>One accountable seat per subject; authority solver and delegation</td>
+<td>R-H12; <code>SPEC V2 §4.7</code>; <code>02 §3a</code> C-06</td>
+</tr>
+<tr>
+<td><strong>BR-13</strong> Position holder / tenant seat holder</td>
+<td>Position on line/change chain; tenant <code>app_user</code> seat; vacant seat keeps authority and loses vote</td>
+<td>R-H11; <code>SPEC V2 §4.7</code></td>
+</tr>
+<tr>
+<td><strong>BR-14</strong> Independent approver</td>
+<td>Approver ≠ assignee/executor; D77 sole-holder exception recorded</td>
+<td>AP-03; <code>SPEC V2 §5.4</code>; RQ-06</td>
+</tr>
+<tr>
+<td><strong>BR-15</strong> Meeting chair</td>
+<td>Adopts agenda, closes items, publishes minutes behind chair gate</td>
+<td><code>SPEC V2 §6.8</code>; T19F</td>
+</tr>
+<tr>
+<td><strong>BR-16</strong> Architecture Board chair</td>
+<td>Chairs Board sittings; records decisions</td>
+<td><code>02 §3a</code> C-02/C-19; T19F</td>
+</tr>
+<tr>
+<td><strong>BR-17</strong> Architecture Board member</td>
+<td>Qualifying seat per department; records position and dissent</td>
+<td><code>SPEC V2 §8.1</code>; T19F</td>
+</tr>
+<tr>
+<td><strong>BR-18</strong> Benefit owner</td>
+<td>Owns benefit profile and measurement</td>
+<td><code>SPEC V2 §8.3</code>; <code>benefit_owner_job_key</code></td>
+</tr>
+<tr>
+<td><strong>BR-19</strong> Data owner / steward</td>
+<td>Data entity ownership, classification, retention, lineage, quality; <code>data_asset_ownership</code> rows and <code>data.*</code> actions exist (<code>02 §3a</code> C-22 BUILT; <code>migrations/0210_data_governance.sql</code>); data governance body target H1 not built</td>
+<td><code>02 §3a</code> C-22; <code>migrations/0210_data_governance.sql</code>; <code>data-architecture-review §3.7</code></td>
+</tr>
+<tr>
+<td><strong>BR-20</strong> Toolkit owner (per service)</td>
+<td>Toolkit versions, bindings, credentials, effect classes, <code>tool_call</code> ledger</td>
+<td><code>02 §3a</code> C-08; <code>SPEC V2 §11</code></td>
+</tr>
+<tr>
+<td><strong>BR-21</strong> Knowledge owner</td>
+<td>Pins packs, queries knowledge, promotes lessons</td>
+<td><code>02 §3a</code> C-16; <code>SPEC V2 §7.6</code>, <code>§9.1</code></td>
+</tr>
+<tr>
+<td><strong>BR-22</strong> Channel owner / A1 seat</td>
+<td>Binds agent capabilities through channels without runtime absorption</td>
+<td><code>02 §3a</code> C-17; D81</td>
+</tr>
+<tr>
+<td><strong>BR-23</strong> Release manager / release gate</td>
+<td>Holds release gate; deployed identity verification</td>
+<td><code>02 §3a</code> C-09; <code>future-state §2.2</code>; seed <code>release_manager</code> (draft)</td>
+</tr>
+<tr>
+<td><strong>BR-24</strong> Development job</td>
+<td>Lane → PR → CI → review → merge → deploy → live verify</td>
+<td><code>SPEC V2 §6.4</code>; <code>02 §3a</code> C-09</td>
+</tr>
+<tr>
+<td><strong>BR-25</strong> Strategy architect (PROPOSED, C-U7 skill)</td>
+<td>Owns <code>strategy_set</code> links, course-of-action elements, campaign provenance; excludes approve/decide</td>
+<td><code>01-prior/03 §2</code>; <code>02 §3a</code> C-18, <code>§6</code> C-U7</td>
+</tr>
+<tr>
+<td><strong>BR-26</strong> M4 marketing accountable seat</td>
+<td>Accountable for C-10</td>
+<td><code>02 §3a</code> C-10 (a project key used as owner-seat placeholder — gap P2-04)</td>
+</tr>
+<tr>
+<td><strong>BR-27</strong> Content production seats (M5A/M5T/M5V/ASSET)</td>
+<td>Produce text, documents, stills, audio, website content</td>
+<td><code>02 §3a</code> C-12</td>
+</tr>
+<tr>
+<td><strong>BR-28</strong> Content analysis seat (M5B)</td>
+<td>Analyses content for QC, performance, research</td>
+<td><code>02 §3a</code> C-13</td>
+</tr>
+<tr>
+<td><strong>BR-29</strong> Website review seat (M5C)</td>
+<td>Reviews site/application; produces redesign</td>
+<td><code>02 §3a</code> C-14</td>
+</tr>
+<tr>
+<td><strong>BR-30</strong> Web presence seat (W1)</td>
+<td>Authors page spec; publishes versioned content to shared harness</td>
+<td><code>02 §3a</code> C-15</td>
+</tr>
+<tr>
+<td><strong>BR-31</strong> Sponsoring Group seat</td>
+<td>Authorises mandate, approves brief/definition, approves tranche review</td>
+<td><code>seed/programme-definition.json</code> <code>sponsoring_group</code>; <code>SPEC V2 §8.3</code></td>
+</tr>
+<tr>
+<td><strong>BR-32</strong> Programme Board seat</td>
+<td>SRO decision forum; approves refined vision and governance baseline</td>
+<td><code>seed/programme-definition.json</code> <code>board</code>; <code>SPEC V2 §8.3</code></td>
+</tr>
+<tr>
+<td><strong>BR-33</strong> PM job (meta-job)</td>
+<td>Turns a request into a governed project; only job that may create/close a project; never sole approver</td>
+<td>R-H06; <code>SPEC V2 §6.1</code></td>
+</tr>
+<tr>
+<td><strong>BR-34</strong> Asset owner (waiver accepting owner)</td>
+<td>Accepts a time-boxed deviation with reason, cost/risk, reassessment date</td>
+<td><code>SPEC V2 §8.1</code>; <code>02 §4B</code> Phase G</td>
+</tr>
+<tr>
+<td><strong>BR-35</strong> Incident commander</td>
+<td>May hold a tenant-configured break-glass path with post-hoc review</td>
+<td><code>SPEC V2 §6.5</code></td>
+</tr>
+<tr>
+<td><strong>BR-36</strong> Solution architect</td>
+<td>Delivery-level design and architecture inception; definition expert panel</td>
+<td><code>seed/definition-panel.json</code>; <code>CLAUDE.md</code> role table</td>
+</tr>
+<tr>
+<td><strong>BR-37</strong> Business analyst</td>
+<td>Project brief and analysis/architecture inception; always on the definition expert panel</td>
+<td><code>seed/definition-panel.json</code>; <code>CLAUDE.md</code> role table</td>
+</tr>
+<tr>
+<td><strong>BR-38</strong> Owner (decision record signatory)</td>
+<td>Signs the decision record and adoption date</td>
+<td><code>01 §3</code>; <code>SPEC V2 §6.8</code></td>
+</tr>
+<tr>
+<td><strong>BR-39</strong> T8 knowledge job seat</td>
+<td>Pins knowledge packs, queries domain knowledge and maintains memory records under the knowledge owner (BR-21)</td>
+<td><code>02 §3a</code> C-16; §3.3 C-16; <code>future-state §2.2</code> BS-16 (S15/T8/T16); new in WP-8 BA1.2 (2026-12-21)</td>
+</tr>
+<tr>
+<td><strong>BR-40</strong> C2 data-architecture owner seat</td>
+<td>Holds the C2 data-architecture delivery seat for the data entity catalogue, ownership, classification, retention, lineage and quality rules with the data owner/steward (BR-19)</td>
+<td><code>02 §3a</code> C-22; §3.3 C-22; §4 C-22; §6 BS-22; §9 BO-18; new in WP-8 BA1.2 (2026-12-21)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>New programme roles (WP-8 BA1.2, 2026-12-21).</strong> Two named source seats lacked a BR id and are added from the owner-role column: <strong>BR-39</strong> T8 knowledge job seat (<code>02 §3a</code> C-16; <code>future-state §2.2</code> BS-16) and <strong>BR-40</strong> C2 data-architecture owner seat (<code>02 §3a</code> C-22). They are model elements (<code>br-39</code>, <code>br-40</code>), catalogue entries and RACI seats; the model carries 164 elements / 318 relationships / 5 views with 40 business roles, and the model-binding/DB half landed locally in BA1.3 (WP-14 #3164).</p>
+<p><strong>Role naming/source GAPS.</strong> <code>seed/organisation.json</code> has 56 jobs (16 active, 40 draft; software 37, HTA 9, media 10), while older <code>current-state §2.1</code> measured 50 jobs / 5 active; there is no <code>programme_architect</code> or <code>pmo_lead</code> seed job key; <code>kata owner</code> (capability-model §3.4) vs <code>kata_facilitator</code> (seed; SPEC §6.3 calls the role kata); <code>media_producer</code> has a role agent but no disposition entry; <code>sro</code>, <code>bcm</code>, <code>sponsoring_group</code>, <code>board</code> are governance-only with no executor; <code>benefits_manager</code> job vs <code>bcm</code> role split duties. These are recorded, not resolved.</p>
+<h3 id="33-raci-accountability-matrix-decided-2026-12-19">3.3 RACI accountability matrix <code>[DECIDED 2026-12-19]</code></h3>
+<p><strong>Reading rule.</strong> No input seeds a live <code>raci_assignment</code> row per capability, and an owner role in <code>02 §3a</code> is <strong>not</strong> a RACI <code>A</code> cell (<code>SPEC V2 §4.7</code>; <code>02 §3d</code> business accountability is <code>capability.meta.owner_role</code>). The matrix below is the <strong>assigned Phase B baseline RACI</strong>, landed locally in WP-8 (#3111 BA1.2, C-U9 session) and machine-checkable in <code>docs/architecture/programme/models/business_layer_raci.json</code> (<code>business-layer-raci/v1</code>, the same 21 rows and BR ids). The <code>A</code> seat follows the target accountable seat in <code>future-state §2.2</code> for C-01…C-17 (which applies P2-04…P2-08 as target accountability; the edit to <code>capability-model.md</code> is the Board's); where the target names a group (<code>C-01</code>) one <code>A</code> is chosen and its basis recorded in the JSON, and where the target is <code>accountable seat (R-H12)</code> the <code>A</code> seat is BR-12 with the specific owner-role seat as <code>R</code>. For C-18…C-22 the <code>A</code> seat is assigned from the owner-role column with its basis recorded in the JSON. Every active row has exactly one <code>A</code>, ≥1 <code>R</code> with <code>R ≠ A</code> (<code>SPEC V2 §4.7</code>; no D77 sole-holder exception is needed or assigned), and <code>C</code>/<code>I</code> seats where grounded in the sources. <strong>Live <code>raci_assignment</code> rows are NOT written or claimed — live-pending</strong> (no database row, approval or authority row is written here).</p>
+<p><strong>Owner decision (2026-12-19, P-BA-04).</strong> Adopt the RACI matrix and assign the seats now: derive and create new roles and RACI as part of the business architecture of the conveyor development programme — fill the R/C/I cells and the C-18…C-22 target accountable seats from the existing owner roles and new roles where needed. <strong>Assigned locally in WP-8 (#3111 BA1.2, C-U9 session, 2026-12-21):</strong> the RACI rows and new roles BR-39/BR-40 in §3.2 are part of the Phase B baseline, prepared-only; live <code>raci_assignment</code> rows remain live-pending.</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Owner role (<code>02 §3a</code>)</th>
+<th>Accountable seat <code>A</code> <code>[T, not live]</code></th>
+<th>R</th>
+<th>C / I</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C-01</td>
+<td>SRO, BCM, programme manager</td>
+<td>BR-01 SRO</td>
+<td>BR-03 programme manager</td>
+<td>C: BR-02 BCM; I: BR-31 Sponsoring Group seat, BR-32 Programme Board seat</td>
+</tr>
+<tr>
+<td>C-02</td>
+<td>programme architect; Board chair</td>
+<td>BR-04 programme architect</td>
+<td>BR-05 PMO lead, BR-25 Strategy architect, BR-36 Solution architect, BR-37 Business analyst</td>
+<td>C: BR-16 Architecture Board chair, BR-17 Architecture Board member</td>
+</tr>
+<tr>
+<td>C-03</td>
+<td>project manager; PM job</td>
+<td>BR-07 project manager</td>
+<td>BR-33 PM job</td>
+<td>C: BR-14 Independent approver</td>
+</tr>
+<tr>
+<td>C-04</td>
+<td>bound job; implementer seat</td>
+<td>BR-11 Implementer / bound job</td>
+<td>BR-24 Development job</td>
+<td>C: BR-14 Independent approver</td>
+</tr>
+<tr>
+<td>C-05</td>
+<td>meeting chair; <code>governance_body</code></td>
+<td>BR-12 Accountable seat (RACI A)</td>
+<td>BR-15 Meeting chair</td>
+<td>C: BR-16 Architecture Board chair, BR-17 Architecture Board member</td>
+</tr>
+<tr>
+<td>C-06</td>
+<td>accountable seat (RACI <code>A</code>); position holder</td>
+<td>BR-12 Accountable seat (RACI A)</td>
+<td>BR-13 Position holder / tenant seat holder</td>
+<td>C: BR-07 Project manager</td>
+</tr>
+<tr>
+<td>C-07</td>
+<td>quality manager; kata owner</td>
+<td>BR-06 Quality manager</td>
+<td>BR-08 Kanban coach, BR-09 Kata owner</td>
+<td>C: BR-10 Operations / on-call engineer</td>
+</tr>
+<tr>
+<td>C-08</td>
+<td>toolkit owner per service</td>
+<td>BR-12 Accountable seat (RACI A)</td>
+<td>BR-20 Toolkit owner (per service)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-09</td>
+<td>development job; release gate</td>
+<td>BR-23 Release manager / release gate</td>
+<td>BR-10 Operations / on-call engineer, BR-24 Development job</td>
+<td>C: BR-35 Incident commander</td>
+</tr>
+<tr>
+<td>C-10</td>
+<td>M4 accountable seat</td>
+<td>BR-12 Accountable seat (RACI A)</td>
+<td>BR-26 M4 marketing accountable seat</td>
+<td>C: BR-25 Strategy architect; I: BR-27 Content production seats</td>
+</tr>
+<tr>
+<td>C-12</td>
+<td>M5A/M5T/M5V/ASSET seat</td>
+<td>BR-12 Accountable seat (RACI A)</td>
+<td>BR-27 Content production seats</td>
+<td>C: BR-26 M4 marketing accountable seat</td>
+</tr>
+<tr>
+<td>C-13</td>
+<td>M5B seat</td>
+<td>BR-12 Accountable seat (RACI A)</td>
+<td>BR-28 Content analysis seat</td>
+<td>C: BR-26 M4 marketing accountable seat</td>
+</tr>
+<tr>
+<td>C-14</td>
+<td>M5C seat</td>
+<td>BR-12 Accountable seat (RACI A)</td>
+<td>BR-29 Website review seat</td>
+<td>C: BR-30 Web presence seat</td>
+</tr>
+<tr>
+<td>C-15</td>
+<td>W1 seat</td>
+<td>BR-12 Accountable seat (RACI A)</td>
+<td>BR-30 Web presence seat</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-16</td>
+<td>knowledge owner; T8 job</td>
+<td>BR-12 Accountable seat (RACI A)</td>
+<td>BR-21 Knowledge owner, BR-39 T8 knowledge job seat</td>
+<td>C: BR-09 Kata owner</td>
+</tr>
+<tr>
+<td>C-17</td>
+<td>A1/channel owner</td>
+<td>BR-12 Accountable seat (RACI A)</td>
+<td>BR-22 Channel owner / A1 seat</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-18</td>
+<td>programme architect (lead); strategy-architect; Board approves</td>
+<td>BR-04 programme architect</td>
+<td>BR-25 Strategy architect</td>
+<td>C: BR-16 Architecture Board chair, BR-17 Architecture Board member</td>
+</tr>
+<tr>
+<td>C-19</td>
+<td>Architecture Board; programme architect staffs; independent approver</td>
+<td>BR-16 Architecture Board chair</td>
+<td>BR-04 programme architect</td>
+<td>C: BR-14 Independent approver, BR-17 Architecture Board member, BR-34 Asset owner (waiver accepting owner)</td>
+</tr>
+<tr>
+<td>C-20</td>
+<td>programme manager + programme architect; SRO/BCM; Board</td>
+<td>BR-03 programme manager</td>
+<td>BR-04 programme architect</td>
+<td>C: BR-01 SRO, BR-02 BCM, BR-16 Architecture Board chair</td>
+</tr>
+<tr>
+<td>C-21</td>
+<td>BCM owns; SRO accepts realisation</td>
+<td>BR-02 BCM</td>
+<td>BR-18 Benefit owner</td>
+<td>C: BR-01 SRO</td>
+</tr>
+<tr>
+<td>C-22</td>
+<td>data owner/steward; C2 owner; programme architect</td>
+<td>BR-19 Data owner / steward</td>
+<td>BR-04 programme architect, BR-40 C2 data-architecture owner seat</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Deferred capability.</strong> <code>C-11</code> (Sales) is DEFERRED (<code>O-11</code>) and has no RACI row here (<code>BS-11</code> is deferred with it); it is not an active capability and no RACI <code>A</code>/<code>R</code>/<code>C</code>/<code>I</code> seat is assigned.</p>
+<p><strong>Architecture-process accountability facts (sourced).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Activity</th>
+<th>Accountable / approver</th>
+<th>Responsible / staffs</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Architecture artefact authoring (Motivation + Strategy + Business model)</td>
+<td>Architecture Board approves the artefact/model; a distinct approver (<code>architecture.artifacts_approve</code>, <code>board_decide(subject_kind='model')</code>)</td>
+<td>programme architect (lead), <code>archimate-modeller</code>; <code>strategy-architect</code> (NEW C-U7); solution architect / business analyst on the definition panel</td>
+<td><code>SPEC V2 §8.1</code>; <code>02 §4A</code>; <code>02 §6</code> C-U7</td>
+</tr>
+<tr>
+<td>ADM phase advance</td>
+<td>phase-gate approval is human/dual (authority matrix); <code>architecture.phases_advance</code> refuses missing mandatory artefacts; stale/unpublished model-binding refusal is <strong>NEW C-U3</strong> (not yet built)</td>
+<td>programme architect prepares; Board/owner decides</td>
+<td><code>SPEC V2 §6.7</code>, <code>§8.1</code>; <code>02 §4B</code>; C-U3</td>
+</tr>
+<tr>
+<td>Architecture principles gate</td>
+<td>Architecture Board approves the <code>principles_catalog</code> artefact</td>
+<td>programme architect authors</td>
+<td><code>SPEC V2 §8.1</code>; <code>02 §4A</code></td>
+</tr>
+<tr>
+<td>ADM profile adoption</td>
+<td>Architecture Board adopts the tailored <code>adm_profile</code></td>
+<td>programme architect drafts</td>
+<td><code>SPEC V2 §8.1</code></td>
+</tr>
+<tr>
+<td>Compliance review</td>
+<td>records exactly one of six levels per delivery project; <strong>reviewer seat not named in inputs — GAP</strong></td>
+<td>programme architect staffs; independent approver (AP-03)</td>
+<td><code>SPEC V2 §8.1</code>; <code>02 §4B</code> Phase G</td>
+</tr>
+<tr>
+<td>Waiver</td>
+<td>accepting asset owner (named owner, reason, cost/risk, reassessment date); no owner+date → refused</td>
+<td>programme architect requests</td>
+<td><code>SPEC V2 §8.1</code>; <code>02 §4B</code> Phase G</td>
+</tr>
+<tr>
+<td>Design gate</td>
+<td><code>pm.route_gate</code> only against a live approved <code>delivery_contract</code>; requester cannot approve own contract</td>
+<td>PM route's the gate; independent approver decides</td>
+<td><code>SPEC V2 §8.1</code>; <code>programme-architect</code> skill</td>
+</tr>
+<tr>
+<td>Project create/close</td>
+<td>only the PM job may create/close; never sole approver</td>
+<td>PM job; human/independent approver</td>
+<td><code>SPEC V2 §6.1</code>, <code>§6.7</code></td>
+</tr>
+<tr>
+<td>Merge gate, destructive ops, kata adoption, procedure publish</td>
+<td>human approval (dual where marked); defaults are tenant-configured <code>approval_policy</code> rows</td>
+<td>executor proposes; never approves own work (AP-03)</td>
+<td><code>SPEC V2 §6.7</code>, <code>§6.4</code>, <code>§6.5</code>, <code>§6.3</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>RACI model rules that bind every matrix cell</strong> (<code>SPEC V2 §4.7</code>, <code>§5.4</code>; AP-03; D72/D77): one <code>A</code> per subject and at least one <code>R</code>; <code>R ≠ A</code> unless the recorded D77 sole-holder exception; <code>raci_assignment</code> names a position, never a user; a vacant seat keeps its authority and loses its vote (<code>409 position_vacant</code>); a benefit resolves to the <code>A</code> over its subject, else the change chain's lowest approve seat; dual control requires ≥2 distinct approvers; a participant whose own work an item judges is excluded.</p>
+<hr />
+<h2 id="4-capability-catalogue-s">4. Capability catalogue <code>[S]</code></h2>
+<p>The canonical catalogue is <code>C-01…C-22</code> defined in 7 L1 domains; <strong>21 are active</strong> (<code>C-01…C-10</code>, <code>C-12…C-22</code>) and <strong><code>C-11</code> Sales is DEFERRED</strong> (<code>02 §3a</code>, <code>§3d</code>, O-11). Full definitions, maturity and delivery units are in <code>02 §3a</code>; this table is the business-architecture crosswalk to <code>BS-nn</code>/<code>BF-nn</code>/<code>BP-nn</code> (sections 6–8). Domain codes are per-tenant seeded defaults, tenant-editable (<code>02 §3</code>; <code>03 §4.2</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Domain (<code>meta.domain</code>)</th>
+<th>Definition (short, from <code>02 §3a</code>)</th>
+<th>Owner role (<code>02 §3a</code>)</th>
+<th>Business service</th>
+<th>Realising function(s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C-01</td>
+<td><code>programme_benefits</code></td>
+<td>Hold portfolio, programme, tranche, WBS and baseline rows that set what is in flight and how it is reviewed</td>
+<td>SRO, BCM, programme manager</td>
+<td>BS-01</td>
+<td>BF-03</td>
+</tr>
+<tr>
+<td>C-02</td>
+<td><code>strategy_architecture</code></td>
+<td>Run the tailored TOGAF ADM over the profile-legal <code>models.*</code> graph and <code>architecture_artifact</code> repository</td>
+<td>programme architect; Board chair</td>
+<td>BS-02</td>
+<td>BF-01</td>
+</tr>
+<tr>
+<td>C-03</td>
+<td><code>delivery_operations</code></td>
+<td>Charter, plan, baseline, gate and close a project of any project type</td>
+<td>project manager; PM job</td>
+<td>BS-03</td>
+<td>BF-05</td>
+</tr>
+<tr>
+<td>C-04</td>
+<td><code>delivery_operations</code></td>
+<td>Carry a §5.8 work package through card, run, approval and evidence</td>
+<td>bound job; implementer seat</td>
+<td>BS-04</td>
+<td>BF-06</td>
+</tr>
+<tr>
+<td>C-05</td>
+<td><code>organisation_governance</code></td>
+<td>Convene a typed meeting resolving agenda items into approvals with quorum, rule and minutes; Board sittings</td>
+<td>meeting chair; <code>governance_body</code></td>
+<td>BS-05</td>
+<td>BF-07</td>
+</tr>
+<tr>
+<td>C-06</td>
+<td><code>organisation_governance</code></td>
+<td>Name one accountable and ≥1 responsible seat per subject with authority solver and delegation</td>
+<td>accountable seat (RACI <code>A</code>); position holder</td>
+<td>BS-06</td>
+<td>BF-07</td>
+</tr>
+<tr>
+<td>C-07</td>
+<td><code>measurement_data</code></td>
+<td>Baseline process performance, analyse measured deviation, version a configuration change and record adoption (CMMI-5 loop)</td>
+<td>quality manager; kata owner</td>
+<td>BS-07</td>
+<td>BF-08</td>
+</tr>
+<tr>
+<td>C-08</td>
+<td><code>platform_tools</code></td>
+<td>Own the tool estate through one broker (toolkit versions, bindings, credentials, effect classes, <code>tool_call</code> ledger)</td>
+<td>toolkit owner per service</td>
+<td>BS-08</td>
+<td>BF-09</td>
+</tr>
+<tr>
+<td>C-09</td>
+<td><code>delivery_operations</code></td>
+<td>Run a development project lane → PR → CI → review → merge → deploy → live verify with rollback; operate incidents/runbooks/postmortems</td>
+<td>development job; release gate</td>
+<td>BS-09</td>
+<td>BF-10</td>
+</tr>
+<tr>
+<td>C-10</td>
+<td><code>market_content</code></td>
+<td>Turn a tenant brief into pull-based campaign and content work whose leads are typed cards</td>
+<td>M4 accountable seat</td>
+<td>BS-10</td>
+<td>BF-11</td>
+</tr>
+<tr>
+<td>C-11</td>
+<td><code>market_content</code></td>
+<td><strong>DEFERRED</strong> — turn a qualified lead into a governed typed sales card and run the sales procedure; not active until M3 opens (<code>O-11</code>)</td>
+<td>M3 accountable seat</td>
+<td>BS-11 (deferred; excluded)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C-12</td>
+<td><code>market_content</code></td>
+<td>Produce text, documents, stills, audio and website content and the asset/editing studio</td>
+<td>M5A/M5T/M5V/ASSET seat</td>
+<td>BS-12</td>
+<td>BF-11</td>
+</tr>
+<tr>
+<td>C-13</td>
+<td><code>market_content</code></td>
+<td>Analyse content for QC, performance and research as evidence for a gate</td>
+<td>M5B seat</td>
+<td>BS-13</td>
+<td>BF-11</td>
+</tr>
+<tr>
+<td>C-14</td>
+<td><code>market_content</code></td>
+<td>Review a site/application and produce a redesign without owning the runtime</td>
+<td>M5C seat</td>
+<td>BS-14</td>
+<td>BF-11</td>
+</tr>
+<tr>
+<td>C-15</td>
+<td><code>market_content</code></td>
+<td>Author a page spec, review it and publish versioned content into the shared website harness</td>
+<td>W1 seat</td>
+<td>BS-15</td>
+<td>BF-11</td>
+</tr>
+<tr>
+<td>C-16</td>
+<td><code>measurement_data</code></td>
+<td>Pin knowledge packs, query domain knowledge, promote lessons into reviewed memory</td>
+<td>knowledge owner; T8 job</td>
+<td>BS-16</td>
+<td>BF-12</td>
+</tr>
+<tr>
+<td>C-17</td>
+<td><code>platform_tools</code></td>
+<td>Serve the agent platform as an MCP consumer and bind agent capabilities through channels without absorbing its runtime</td>
+<td>A1/channel owner</td>
+<td>BS-17</td>
+<td>BF-13</td>
+</tr>
+<tr>
+<td>C-18</td>
+<td><code>strategy_architecture</code></td>
+<td>Author, validate and publish the Motivation + Strategy layers in one profile-legal <code>models.*</code> graph and trace each element to its operational record</td>
+<td>programme architect (lead); <code>strategy-architect</code>; Board approves</td>
+<td>BS-18</td>
+<td>BF-01</td>
+</tr>
+<tr>
+<td>C-19</td>
+<td><code>strategy_architecture</code></td>
+<td>Decide and enforce architecture: Board sittings, phase gates, Phase-G compliance reviews, waivers with owner + review date, principle conformance</td>
+<td>Architecture Board; programme architect staffs; independent approver (AP-03)</td>
+<td>BS-19</td>
+<td>BF-02</td>
+</tr>
+<tr>
+<td>C-20</td>
+<td><code>strategy_architecture</code></td>
+<td>Hold the capability catalogue, value streams and courses of action as the planning unit and trace COA → contract → work package → delivery unit → evidence → benefit</td>
+<td>programme manager + programme architect; SRO/BCM; Board</td>
+<td>BS-20</td>
+<td>BF-03</td>
+</tr>
+<tr>
+<td>C-21</td>
+<td><code>programme_benefits</code></td>
+<td>Define benefit profiles and benefits map, measure baselines/targets, plan transitions and record realised improvement</td>
+<td>BCM owns; SRO accepts realisation</td>
+<td>BS-21</td>
+<td>BF-04</td>
+</tr>
+<tr>
+<td>C-22</td>
+<td><code>measurement_data</code></td>
+<td>Hold the canonical data entity catalogue, ownership, classification, retention, lineage, master-data identity and quality rules as one governed Phase-C model</td>
+<td>data owner/steward (<code>data_asset_ownership</code>); C2 owner; programme architect</td>
+<td>BS-22</td>
+<td>BF-14</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Status note.</strong> Maturity, built state and delivery units are not restated here; they remain the <code>02 §3a</code>/<code>§3b</code> values and the coverage record (<code>SPEC V2 §0.7</code>). <code>C-11</code> is not in the active model, services or views.</p>
+<hr />
+<h2 id="5-value-streams-stages-and-capability--stage-matrix">5. Value streams, stages and capability × stage matrix</h2>
+<p><strong>Value streams</strong> (<code>prior §3.10</code>; <code>02 §3b</code>; <code>03 §3.1</code>). Each stage <code>ST-nn</code> is a <code>value_stream</code> element with <code>meta.type='stage'</code> and <code>meta.key='st-nn'</code> (no <code>stage</code> kind exists); stages compose their value stream and flow in sequence.</p>
+<table>
+<thead>
+<tr>
+<th>Value stream</th>
+<th>Stages</th>
+<th>Outcome (documented chain)</th>
+<th>Business processes mapped (section 8)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VS-01 Concept-to-realized-benefit</td>
+<td>ST-01 Strategy → ST-02 Tactical architecture → ST-03 Project execution → ST-04 Work-package completion</td>
+<td>OUT-04 (every decision auditable)</td>
+<td>BP-01, BP-02, BP-03, BP-04, BP-05, BP-06, BP-07, BP-08, BP-09, BP-10, BP-11, BP-13, BP-14, BP-18, BP-19</td>
+</tr>
+<tr>
+<td>VS-02 Telemetry-to-configuration improvement (CMMI-5 loop)</td>
+<td>ST-05 Detect/escalate → ST-06 Diagnose → ST-07 Change → ST-08 Measure &amp; adopt</td>
+<td>OUT-10 (configuration changes measured)</td>
+<td>BP-07, BP-12, BP-14, BP-17, BP-19</td>
+</tr>
+<tr>
+<td>VS-03 Brief-to-published campaign/site</td>
+<td>ST-09 Strategy + brand set → ST-10 Prospecting/reconnaissance → ST-11 Content plan &amp; production → ST-12 Placement &amp; demand → ST-13 Lead qualification &amp; handover → ST-14 Sales (deferred)</td>
+<td>OUT-07 (marketing and sales run on governed runs)</td>
+<td>BP-15, BP-16</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Name</th>
+<th>Value stream</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ST-01</td>
+<td>Strategy</td>
+<td>VS-01</td>
+<td><code>prior §3.10</code></td>
+</tr>
+<tr>
+<td>ST-02</td>
+<td>Tactical architecture</td>
+<td>VS-01</td>
+<td><code>prior §3.10</code></td>
+</tr>
+<tr>
+<td>ST-03</td>
+<td>Project execution</td>
+<td>VS-01</td>
+<td><code>prior §3.10</code></td>
+</tr>
+<tr>
+<td>ST-04</td>
+<td>Work-package completion</td>
+<td>VS-01</td>
+<td><code>prior §3.10</code></td>
+</tr>
+<tr>
+<td>ST-05</td>
+<td>Detect/escalate</td>
+<td>VS-02</td>
+<td><code>prior §3.10</code></td>
+</tr>
+<tr>
+<td>ST-06</td>
+<td>Diagnose</td>
+<td>VS-02</td>
+<td><code>prior §3.10</code></td>
+</tr>
+<tr>
+<td>ST-07</td>
+<td>Change</td>
+<td>VS-02</td>
+<td><code>prior §3.10</code></td>
+</tr>
+<tr>
+<td>ST-08</td>
+<td>Measure &amp; adopt</td>
+<td>VS-02</td>
+<td><code>prior §3.10</code></td>
+</tr>
+<tr>
+<td>ST-09</td>
+<td>Strategy + brand set</td>
+<td>VS-03</td>
+<td><code>prior §3.10</code></td>
+</tr>
+<tr>
+<td>ST-10</td>
+<td>Prospecting/reconnaissance</td>
+<td>VS-03</td>
+<td><code>prior §3.10</code></td>
+</tr>
+<tr>
+<td>ST-11</td>
+<td>Content plan &amp; production</td>
+<td>VS-03</td>
+<td><code>prior §3.10</code></td>
+</tr>
+<tr>
+<td>ST-12</td>
+<td>Placement &amp; demand</td>
+<td>VS-03</td>
+<td><code>prior §3.10</code></td>
+</tr>
+<tr>
+<td>ST-13</td>
+<td>Lead qualification &amp; handover</td>
+<td>VS-03</td>
+<td><code>prior §3.10</code></td>
+</tr>
+<tr>
+<td>ST-14</td>
+<td>Sales (deferred, M3)</td>
+<td>VS-03</td>
+<td><code>prior §3.10</code>; <code>02 §3b</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Capability × value-stream stage matrix</strong> (closes the <code>02</code> enhancement-addendum §B gap "capability↔︎stage matrix absent"; derived only from the text trace in <code>02 §3b</code>). <code>●</code> = capability serves that stage; blank = no trace line in the source. <code>C-11</code> is excluded (DEFERRED). <code>ST-14</code> is deferred.</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>ST-01</th>
+<th>ST-02</th>
+<th>ST-03</th>
+<th>ST-04</th>
+<th>ST-05</th>
+<th>ST-06</th>
+<th>ST-07</th>
+<th>ST-08</th>
+<th>ST-09</th>
+<th>ST-10</th>
+<th>ST-11</th>
+<th>ST-12</th>
+<th>ST-13</th>
+<th>ST-14</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C-01</td>
+<td>●</td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-02</td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-03</td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-04</td>
+<td></td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-05</td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-06</td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-07</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>●</td>
+<td>●</td>
+<td>●</td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-08</td>
+<td></td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-09</td>
+<td></td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-10</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>●</td>
+<td>●</td>
+<td>●</td>
+<td>●</td>
+<td>●</td>
+<td></td>
+</tr>
+<tr>
+<td>C-12</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-13</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-14</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-15</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-16</td>
+<td></td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-17</td>
+<td></td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-18</td>
+<td>●</td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-19</td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-20</td>
+<td>●</td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-21</td>
+<td>●</td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C-22</td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>●</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Sources by row: <code>02 §3b</code> (all rows); <code>ST-xx</code> names <code>prior §3.10</code>. Gaps: the matrix has no <code>C-11</code> row (deferred) and no <code>ST-14</code> mark; the earlier <code>02 §4B</code> claim that a matrix existed was a GAP (now supplied as PROPOSED from the existing text, not a new trace). The machine-readable copy is <code>docs/architecture/programme/models/business_layer_raci.json</code> (<code>capability_stage_matrix</code>, WP-8 BA1.1) and is cross-checked against this table and the model by <code>scripts/ci/tests/business_layer_extension.sh BA1.1</code>.</p>
+<hr />
+<h2 id="6-business-services-bs-nn-decided-catalogue-2026-12-19">6. Business services <code>BS-nn</code> (DECIDED catalogue, 2026-12-19)</h2>
+<p>A business service is what a seat or job invokes to get a capability outcome; it is realized by application services/actions and never calls a technology service directly (<code>service-catalogue §1</code>, §5 rule B2; <code>capability-model §5</code>). The draft <code>service-catalogue.md</code> names <code>BS-01…BS-17</code> for the 17-capability draft; this section keeps those IDs aligned to the canonical catalogue (<code>C-01…C-17</code> are the same seven-plus-ten capability set in <code>02 §3a</code>) and <strong>adds <code>BS-18…BS-22</code></strong> for the five new canonical capabilities <code>C-18…C-22</code>. <code>BS-11</code> Sales is <strong>DEFERRED</strong> with <code>C-11</code> and is excluded from the active model. Status is <code>exposed</code>/<code>partial</code>/<code>absent</code>/<code>gap</code> from the cited decision and draft service catalogue; built state remains the coverage record's (<code>SPEC V2 §0.7</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Capability</th>
+<th>Consumer actor / role</th>
+<th>Realising processes / function</th>
+<th>Realising application service / action-family evidence</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BS-01</strong> Portfolio and programme management</td>
+<td>C-01</td>
+<td>SRO, BCM, programme manager; operator UI, PM</td>
+<td>BP-01, BP-04, BP-10 / BF-03</td>
+<td><code>portfolios.*</code>, <code>portfolio.in_flight</code>, <code>programmes.*</code>, <code>tranches.*</code>, <code>wbs.*</code>, <code>baselines.*</code>, <code>benefits.*</code> (AS-01–AS-05)</td>
+<td>exposed (<code>02 §3a</code> BUILT)</td>
+</tr>
+<tr>
+<td><strong>BS-02</strong> Enterprise architecture design (ADM)</td>
+<td>C-02</td>
+<td>programme architect; Architecture Board chair</td>
+<td>BP-02 / BF-01</td>
+<td><code>architecture.*</code>, <code>models.*</code> (AS-06, AS-07)</td>
+<td>exposed (<code>02 §3a</code> BUILT)</td>
+</tr>
+<tr>
+<td><strong>BS-03</strong> Project delivery</td>
+<td>C-03</td>
+<td>project manager; PM job</td>
+<td>BP-05 / BF-05</td>
+<td><code>projects.*</code>, <code>pm.*</code>, <code>development_projects.*</code> (AS-08, AS-09)</td>
+<td>exposed (<code>02 §3a</code> BUILT)</td>
+</tr>
+<tr>
+<td><strong>BS-04</strong> Work-package completion</td>
+<td>C-04</td>
+<td>implementer seat / bound job</td>
+<td>BP-06 / BF-06</td>
+<td><code>cards.*</code>, <code>boards.*</code>, <code>runs.*</code>, <code>approvals.*</code>, <code>proofs.*</code> (AS-10–AS-13)</td>
+<td>exposed (<code>02 §3a</code> BUILT)</td>
+</tr>
+<tr>
+<td><strong>BS-05</strong> Decision forums</td>
+<td>C-05</td>
+<td>meeting chair; <code>governance_body</code>; Board</td>
+<td>BP-08 / BF-07</td>
+<td><code>meetings.*</code>, <code>architecture.board_*</code> (AS-14, AS-15)</td>
+<td>exposed (<code>02 §3a</code> BUILT)</td>
+</tr>
+<tr>
+<td><strong>BS-06</strong> Accountability assignment (RACI)</td>
+<td>C-06</td>
+<td>accountable seat (RACI <code>A</code>); position holder</td>
+<td>BP-09 / BF-07</td>
+<td><code>positions.*</code>, <code>authority.*</code>, <code>raci.*</code>, <code>collaboration.*</code>, <code>messages.*</code>, <code>queues.*</code> (AS-16–AS-19)</td>
+<td>exposed (<code>02 §3a</code> BUILT)</td>
+</tr>
+<tr>
+<td><strong>BS-07</strong> Measurement and improvement</td>
+<td>C-07</td>
+<td>quality manager; kata owner; coach</td>
+<td>BP-12 / BF-08</td>
+<td><code>metrics.*</code>, <code>evals.*</code>, <code>eval_*</code>, <code>benchmark_*</code>, <code>coach.*</code>, <code>kata.*</code>, <code>lessons.*</code> (AS-20–AS-24)</td>
+<td>partial — instruments BUILT, loop CLAIMED (<code>02 §3a</code>)</td>
+</tr>
+<tr>
+<td><strong>BS-08</strong> Tool governance</td>
+<td>C-08</td>
+<td>toolkit owner per service</td>
+<td>BP-13 / BF-09</td>
+<td><code>tools.*</code>, <code>toolkits.*</code>, <code>tool_bindings.*</code>, <code>tool_calls.*</code>, <code>tool_authoring.*</code>, <code>procedures.*</code>, <code>authoring.*</code> (AS-25–AS-28)</td>
+<td>exposed (<code>02 §3a</code> BUILT)</td>
+</tr>
+<tr>
+<td><strong>BS-09</strong> Software delivery and operations</td>
+<td>C-09</td>
+<td>development job; release gate; operations/on-call</td>
+<td>BP-07, BP-17 / BF-10</td>
+<td><code>dev.*</code>, <code>ops.*</code> (AS-29, AS-30)</td>
+<td>exposed (<code>02 §3a</code> BUILT)</td>
+</tr>
+<tr>
+<td><strong>BS-10</strong> Marketing</td>
+<td>C-10</td>
+<td>M4 accountable seat</td>
+<td>BP-15, BP-16 / BF-11</td>
+<td><code>campaign.create</code>, <code>lead.capture|intake|qualify|handover</code>, <code>strategy.*</code>, <code>blog.*</code> (AS-31 target, AS-32)</td>
+<td>partial — canonical <code>02 §3a</code> PARTIAL; <code>actions.json</code> has <code>campaign.create</code> (1) and <code>lead.*</code> (7) while draft <code>service-catalogue §2</code>/<code>current-state §2.3</code> mark the service ABSENT (stale); <code>campaign.get|list</code> absent (NEW C-U3)</td>
+</tr>
+<tr>
+<td><strong>BS-11</strong> Sales</td>
+<td>C-11</td>
+<td>M3 accountable seat</td>
+<td>—</td>
+<td><code>sales.advance|approve</code> exist but <strong>DEFERRED</strong>; excluded from active model</td>
+<td>deferred (<code>02 §3a</code> O-11)</td>
+</tr>
+<tr>
+<td><strong>BS-12</strong> Content production</td>
+<td>C-12</td>
+<td>M5A/M5T/M5V/ASSET seats</td>
+<td>BP-16 / BF-11</td>
+<td><code>produce.*</code>, <code>media.*</code>, <code>studio.*</code>, <code>documents.*</code>, <code>decks.*</code>, <code>sheets.*</code>, <code>music.*</code>, <code>speech.*</code> (AS-34–AS-37)</td>
+<td>partial (<code>02 §3a</code>)</td>
+</tr>
+<tr>
+<td><strong>BS-13</strong> Content analysis</td>
+<td>C-13</td>
+<td>M5B seat</td>
+<td>BP-16 / BF-11</td>
+<td><code>analyse.*</code>, <code>produce.qc</code> (AS-38)</td>
+<td>exposed (<code>02 §3a</code> BUILT)</td>
+</tr>
+<tr>
+<td><strong>BS-14</strong> Website review and redesign</td>
+<td>C-14</td>
+<td>M5C seat</td>
+<td>BP-16 / BF-11</td>
+<td><code>webdesign.*</code>, <code>webscraper.*</code> (AS-39)</td>
+<td>exposed (<code>02 §3a</code> BUILT)</td>
+</tr>
+<tr>
+<td><strong>BS-15</strong> Web presence</td>
+<td>C-15</td>
+<td>W1 seat</td>
+<td>BP-16 / BF-11</td>
+<td><code>publish.start|status</code>, <code>site.plan|publish</code> (AS-40)</td>
+<td>partial (<code>02 §3a</code>)</td>
+</tr>
+<tr>
+<td><strong>BS-16</strong> Knowledge and memory</td>
+<td>C-16</td>
+<td>knowledge owner; T8 job</td>
+<td>BP-14 / BF-12</td>
+<td><code>knowledge.query</code>, <code>retrieval.query</code>, <code>memory.*</code> (AS-41, AS-42)</td>
+<td>exposed (<code>02 §3a</code> BUILT)</td>
+</tr>
+<tr>
+<td><strong>BS-17</strong> Agent integration</td>
+<td>C-17</td>
+<td>A1/channel owner; agent platform (MCP consumer)</td>
+<td>BP-18 / BF-13</td>
+<td><code>projects.execute</code>, <code>channels.*</code>, <code>capability_agents.*</code> (AS-43, AS-44)</td>
+<td>exposed (<code>02 §3a</code> BUILT)</td>
+</tr>
+<tr>
+<td><strong>BS-18</strong> Strategy and motivation modelling</td>
+<td>C-18</td>
+<td>programme architect; <code>strategy-architect</code>; Architecture Board</td>
+<td>BP-02, BP-15 / BF-01</td>
+<td><code>models.validate|publish|traceability|impact</code>, <code>models.gaps</code>, <code>strategy.*</code> (NEW model core C-U9; AS-06/AS-07 family)</td>
+<td>partial — <code>models.*</code> BUILT, programme model ABSENT (<code>02 §3a</code>)</td>
+</tr>
+<tr>
+<td><strong>BS-19</strong> Architecture governance and compliance</td>
+<td>C-19</td>
+<td>Architecture Board; programme architect; independent approver</td>
+<td>BP-03 / BF-02</td>
+<td><code>architecture.reviews_*</code>, <code>architecture.waivers_*</code>, <code>architecture.board_decide</code>, <code>architecture.phases_advance</code></td>
+<td>exposed mechanism (<code>02 §3a</code> BUILT; G-07 coverage gap)</td>
+</tr>
+<tr>
+<td><strong>BS-20</strong> Capability-based planning</td>
+<td>C-20</td>
+<td>programme manager; programme architect; SRO/BCM; Board</td>
+<td>BP-01, BP-04 / BF-03</td>
+<td><code>capabilities.list|get</code>, <code>capability_domains.list</code>, <code>value_streams.*</code>, <code>portfolio.in_flight</code>; NEW <code>capabilities.portfolio</code>; COA elements model-only</td>
+<td>partial (<code>02 §3a</code>)</td>
+</tr>
+<tr>
+<td><strong>BS-21</strong> Benefits realisation management</td>
+<td>C-21</td>
+<td>BCM; SRO accepts realisation</td>
+<td>BP-01, BP-10, BP-11 / BF-04</td>
+<td><code>benefits.*</code> (profile, baseline, measure, transition, realization_plan, report) — 13 profiles / 31 measurements / 13 transitions (2026-12-16)</td>
+<td>exposed mechanism; baselines mostly unmeasured G-06 (<code>02 §3a</code>)</td>
+</tr>
+<tr>
+<td><strong>BS-22</strong> Data architecture and ownership</td>
+<td>C-22</td>
+<td>data owner/steward (<code>data_asset_ownership</code>); C2 owner; programme architect</td>
+<td>BP-19 / BF-14</td>
+<td><code>data.catalog_list|ownership_list|classification_list|retention_list|quality_rule_measure|lineage_query</code>; <code>scripts/check-data-architecture.py --check</code></td>
+<td>exposed (<code>02 §3a</code> BUILT)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Service composition rules inherited</strong> (<code>service-catalogue §5</code>): A1 one service = one capability slice = one action family; A2 mutation only through the action registry; B1 a business service is realised by application services; B2 a business service never bypasses the application layer; T1 a technology service is reached only through an application service or broker.</p>
+<hr />
+<h2 id="7-business-functions-bf-nn-decided-catalogue-2026-12-19">7. Business functions <code>BF-nn</code> (DECIDED catalogue, 2026-12-19)</h2>
+<p>A <strong>business function</strong> groups behaviour by capability or expertise (articles §2, §6) and realizes the capability it serves (<code>function -[realization]-&gt; capability</code>, BIZBOK mapping articles §6). The functions below are a PROPOSED grouping of the canonical 7 capability domains and the processes in §8; they are not new capabilities and do not restate <code>02 §3a</code> definitions.</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Grouping (domain)</th>
+<th>Realizes capability(ies)</th>
+<th>Processes (section 8)</th>
+<th>Source basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BF-01</strong> Strategy and architecture design</td>
+<td><code>strategy_architecture</code></td>
+<td>C-02, C-18</td>
+<td>BP-02, BP-15</td>
+<td><code>02 §3a</code>; <code>deck 1 slide 58</code></td>
+</tr>
+<tr>
+<td><strong>BF-02</strong> Architecture governance and compliance</td>
+<td><code>strategy_architecture</code></td>
+<td>C-19</td>
+<td>BP-03</td>
+<td><code>02 §3a</code>, <code>§4B</code>; <code>deck 1 slide 11, 13</code></td>
+</tr>
+<tr>
+<td><strong>BF-03</strong> Programme, portfolio and capability planning</td>
+<td><code>programme_benefits</code> / <code>strategy_architecture</code></td>
+<td>C-01, C-20</td>
+<td>BP-01, BP-04, BP-10</td>
+<td><code>02 §3a</code>, <code>§4B</code></td>
+</tr>
+<tr>
+<td><strong>BF-04</strong> Benefits realisation management</td>
+<td><code>programme_benefits</code></td>
+<td>C-21</td>
+<td>BP-10, BP-11</td>
+<td><code>02 §3a</code>; <code>SPEC V2 §8.3</code></td>
+</tr>
+<tr>
+<td><strong>BF-05</strong> Project delivery management</td>
+<td><code>delivery_operations</code></td>
+<td>C-03</td>
+<td>BP-05</td>
+<td><code>02 §3a</code>; <code>SPEC V2 §6.1</code></td>
+</tr>
+<tr>
+<td><strong>BF-06</strong> Work-package delivery</td>
+<td><code>delivery_operations</code></td>
+<td>C-04</td>
+<td>BP-06</td>
+<td><code>02 §3a</code>; <code>SPEC V2 §5.8</code></td>
+</tr>
+<tr>
+<td><strong>BF-07</strong> Decision and accountability management</td>
+<td><code>organisation_governance</code></td>
+<td>C-05, C-06</td>
+<td>BP-08, BP-09</td>
+<td><code>02 §3a</code>; <code>SPEC V2 §4.7</code>, <code>§6.8</code></td>
+</tr>
+<tr>
+<td><strong>BF-08</strong> Measurement and improvement</td>
+<td><code>measurement_data</code></td>
+<td>C-07</td>
+<td>BP-12</td>
+<td><code>02 §3a</code>; <code>SPEC V2 §0.5</code>, <code>§9.4</code></td>
+</tr>
+<tr>
+<td><strong>BF-09</strong> Tool governance</td>
+<td><code>platform_tools</code></td>
+<td>C-08</td>
+<td>BP-13</td>
+<td><code>02 §3a</code>; <code>SPEC V2 §11</code></td>
+</tr>
+<tr>
+<td><strong>BF-10</strong> Software delivery and operations</td>
+<td><code>delivery_operations</code></td>
+<td>C-09</td>
+<td>BP-07, BP-17</td>
+<td><code>02 §3a</code>; <code>SPEC V2 §6.4</code>, <code>§6.5</code></td>
+</tr>
+<tr>
+<td><strong>BF-11</strong> Marketing and market content</td>
+<td><code>market_content</code></td>
+<td>C-10, C-12, C-13, C-14, C-15</td>
+<td>BP-15, BP-16</td>
+<td><code>02 §3a</code>; <code>SPEC V2 §0.2</code>; <code>prior §3.10</code></td>
+</tr>
+<tr>
+<td><strong>BF-12</strong> Knowledge and memory</td>
+<td><code>measurement_data</code></td>
+<td>C-16</td>
+<td>BP-14</td>
+<td><code>02 §3a</code>; <code>SPEC V2 §7.6</code>, <code>§9.1</code></td>
+</tr>
+<tr>
+<td><strong>BF-13</strong> Agent integration</td>
+<td><code>platform_tools</code></td>
+<td>C-17</td>
+<td>BP-18</td>
+<td><code>02 §3a</code>; <code>SPEC V2 §10.2</code></td>
+</tr>
+<tr>
+<td><strong>BF-14</strong> Data architecture and ownership</td>
+<td><code>measurement_data</code></td>
+<td>C-22</td>
+<td>BP-19</td>
+<td><code>02 §3a</code>; <code>SPEC V2 §8.1</code> Phase C</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="8-business-processes-bp-nn-decided-catalogue-2026-12-19">8. Business processes <code>BP-nn</code> (DECIDED catalogue, 2026-12-19)</h2>
+<p>Each process is grounded in an existing row/action family or decision text; where a step is <code>CLAIMED</code> or <code>ABSENT</code> the row says so. Full step sources are the cited sections, not restated here. <code>ST-nn</code> maps the process to the value-stream stage(s) in §5.</p>
+<table>
+<thead>
+<tr>
+<th>Process</th>
+<th>Purpose</th>
+<th>Trigger / input</th>
+<th>Steps (summary from source)</th>
+<th>Gates / controls</th>
+<th>Owner role</th>
+<th>Capability(ies)</th>
+<th>Stage(s)</th>
+<th>Key objects / action evidence</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BP-01</strong> Strategy, portfolio and tranche definition</td>
+<td>Turn a mandate/request into programme, portfolio, tranche, benefit profiles and courses of action</td>
+<td>Mandate, brief, tranche request</td>
+<td>Author mandate → programme brief → blueprint/business case → benefit profiles/links → portfolio/programme/tranches → authorise first tranche</td>
+<td>Sponsoring-group authorisation; tranche gate; benefit profile needs baseline/target/method/owner</td>
+<td>SRO, BCM, programme manager</td>
+<td>C-01, C-18, C-20, C-21</td>
+<td>ST-01</td>
+<td><code>programme</code>, <code>portfolio</code>, <code>programme_tranche</code>, <code>benefit_profile</code>, <code>benefit_link</code>, <code>governed_asset</code>; <code>portfolios.*</code>, <code>programmes.*</code>, <code>tranches.*</code></td>
+<td><code>SPEC V2 §0.1</code>, <code>§8.3</code>; <code>02 §3b</code> C-01/C-21</td>
+</tr>
+<tr>
+<td><strong>BP-02</strong> Architecture development (ADM) cycle</td>
+<td>Run Preliminary and phases A–H as WBS nodes over the profile-legal model + artefact repository</td>
+<td>Request for architecture / approved strategy</td>
+<td>Tailor <code>adm_profile</code> → author typed artefacts (catalog/matrix/diagram) → bind model/views → validate → Board/contract approval → phase advance → repeat on change</td>
+<td>Mandatory artefact set per phase/plateau refuses advance; published model hash; contract approved; no self-approval</td>
+<td>programme architect; Board chair</td>
+<td>C-02, C-18, C-19, C-20</td>
+<td>ST-02 (also ST-01 input)</td>
+<td><code>architecture_artifact</code>, <code>architecture_contract</code>, <code>adm_profile</code>, <code>model</code>, <code>models.*</code>, <code>architecture.*</code></td>
+<td><code>SPEC V2 §8.1</code>; <code>02 §4B</code>; <code>T9-architecture-capability.md</code> §4</td>
+</tr>
+<tr>
+<td><strong>BP-03</strong> Architecture governance, compliance and waiver</td>
+<td>Decide architecture, record compliance level, issue/renew waivers, advance/refuse phases</td>
+<td>Phase-gate submission, delivery contract, deviation</td>
+<td>Board sitting decision → compliance review (exactly one level) → waiver (accepting owner + reason + cost/risk + reassessment date) → close/renew; phase advance or refusal</td>
+<td>Board quorum/rule; one compliance level per review; waiver owner+date; dual control (AP-03)</td>
+<td>Architecture Board; programme architect staffs; independent approver</td>
+<td>C-19</td>
+<td>ST-02</td>
+<td><code>governance_body</code>, <code>architecture_board</code>, <code>architecture_compliance_review</code>, <code>architecture_waiver</code>, <code>architecture_contract</code>; <code>architecture.reviews_*</code>, <code>waivers_*</code>, <code>board_decide</code>, <code>phases_advance</code></td>
+<td><code>SPEC V2 §8.1</code>; <code>02 §4B</code>; <code>02 §3b</code> C-19</td>
+</tr>
+<tr>
+<td><strong>BP-04</strong> Capability-based planning and portfolio review</td>
+<td>Hold capabilities/value streams/COAs as the planning unit and trace COA → contract → work package → evidence → benefit</td>
+<td>Capability catalogue; portfolio review cadence; tranche</td>
+<td>Maintain catalogue/domains → assign projects and benefits to C-IDs → read <code>portfolio.in_flight</code>/<code>capabilities.portfolio</code> → review in-flight work against capability/COA</td>
+<td>AP-09 zero-use rule; one active <code>traces</code> link per capability row↔︎element; C-11 blocked until M3</td>
+<td>programme manager + programme architect; SRO/BCM; Board</td>
+<td>C-20, C-01</td>
+<td>ST-01, ST-02</td>
+<td><code>capability</code>, <code>capability_domain</code>, <code>value_stream</code>, <code>course_of_action</code> element, <code>portfolio.in_flight</code>, NEW <code>capabilities.portfolio</code></td>
+<td><code>02 §4B</code>; <code>02 §3b</code> C-20; <code>03 §3.3</code></td>
+</tr>
+<tr>
+<td><strong>BP-05</strong> Project chartering, baseline and closure</td>
+<td>Turn a request into a governed project with scope, WBS, plan, baseline, risks and closure</td>
+<td>Request, portfolio priorities, architecture contract, constraints</td>
+<td>PM job classifies/creates project → charter → WBS/plan/baseline → gates (charter, baseline, change, closure) → closure with evidence</td>
+<td>Charter/baseline/change/closure gates; PM never sole approver; approved baseline changes only via change request</td>
+<td>project manager; PM job</td>
+<td>C-03</td>
+<td>ST-03</td>
+<td><code>project</code>, <code>wbs_node</code>, <code>project_baseline</code>, <code>project_register_item</code>; <code>projects.*</code>, <code>pm.*</code></td>
+<td><code>SPEC V2 §6.1</code>; <code>02 §3a</code> C-03</td>
+</tr>
+<tr>
+<td><strong>BP-06</strong> Delivery-item completion</td>
+<td>Carry one work package from claim to accepted evidence</td>
+<td>Claimed issue (or request), work-package spec</td>
+<td>Create issue/lane branch (claim marker) → write §5.8 spec (BDD story, Gherkin <code>@verify</code>, INVEST DoR) → card/run → approval → proof/evidence → DoD check → complete/merge</td>
+<td>No transition without an action; no completion without evidence; dual control/approver ≠ executor; BDD/DoD gate</td>
+<td>implementer/bound job; accountable approver</td>
+<td>C-04</td>
+<td>ST-04</td>
+<td><code>card</code>, <code>run</code>, <code>approval</code>, <code>proof</code>, <code>action_invocation</code>, <code>event</code>, <code>work_package_spec</code>; <code>cards.*</code>, <code>runs.*</code>, <code>approvals.*</code>, <code>proofs.*</code></td>
+<td><code>SPEC V2 §5.8</code>; <code>02 §3b</code> C-04; <code>03-DELIVERY.md</code> claim/issue contract</td>
+</tr>
+<tr>
+<td><strong>BP-07</strong> Software delivery, release and rollback</td>
+<td>Deliver a development project change to live with rollback</td>
+<td>Project charter (development project), kata candidate, security/eval finding, dependency upgrade</td>
+<td>Design note (structural changes) → lane branch → implement via coding jobs → CI green (fmt, clippy <code>-D warnings</code>, tests, betterleaks) → independent review → merge gate → deploy → live verify → close; rollback plan required</td>
+<td>Design gate if architecture/contract change; merge gate; deploy gate; never merge red CI, force-push, modify own gates; rollback tested</td>
+<td>development job; release gate; operations/on-call</td>
+<td>C-09</td>
+<td>ST-04, ST-07</td>
+<td><code>development_projects</code>, <code>card</code>, <code>run</code>, <code>approval</code>, <code>proof</code>; <code>dev.*</code>, <code>ops.*</code>; coding fleet actions</td>
+<td><code>SPEC V2 §6.4</code>; <code>02 §3a</code> C-09</td>
+</tr>
+<tr>
+<td><strong>BP-08</strong> Decision forum sitting</td>
+<td>Resolve agenda items into typed approvals with quorum, rule and minutes</td>
+<td>Typed meeting opened (agenda items, participants/positions)</td>
+<td>Open meeting → collect positions on each item → compute quorum/decision rule → write one decision row per qualifying seat → close item with minutes/approval</td>
+<td>Quorum/decision rule; vacant seat loses vote; one decision row per qualifying seat</td>
+<td>meeting chair; <code>governance_body</code></td>
+<td>C-05</td>
+<td>ST-03</td>
+<td><code>meeting</code>, <code>meeting_type</code>, <code>approval</code>, <code>approval_decision</code>, <code>governance_body</code>; <code>meetings.*</code>, <code>architecture.board_*</code></td>
+<td><code>SPEC V2 §6.8</code>, <code>§8.1</code>; <code>02 §3b</code> C-05</td>
+</tr>
+<tr>
+<td><strong>BP-09</strong> Position, authority and RACI assignment</td>
+<td>Establish who may decide and perform each subject</td>
+<td>Organisation spine, subject scope, delegation request</td>
+<td>Create positions on line/change chain → assign job/authority → grant/delegate scope → record RACI <code>R/A/C/I</code> on subject → resolve authority in precheck; escalate through chain</td>
+<td>One <code>A</code> per subject; <code>R ≠ A</code> unless D77 exception; same-chain parent/scope rules; vacant seat may not decide</td>
+<td>accountable seat (RACI <code>A</code>); position holder; tenant seat holder</td>
+<td>C-06</td>
+<td>ST-03</td>
+<td><code>position</code>, <code>position_authority</code>, <code>position_delegation</code>, <code>raci_assignment</code>, <code>job_binding</code>; <code>positions.*</code>, <code>authority.*</code>, <code>raci.*</code></td>
+<td><code>SPEC V2 §4.7</code>; <code>02 §3b</code> C-06</td>
+</tr>
+<tr>
+<td><strong>BP-10</strong> Tranche review and continuation decision</td>
+<td>Review tranche evidence and decide continue/pause/stop/close</td>
+<td>Tranche baselines, benefit status, risk register</td>
+<td>Convene review gate → read baselines/benefits/risks → record continue/pause/stop (last tranche closes terminally) → prepare next tranche</td>
+<td><code>gate='tranche_review'</code> with sponsoring group as approver; re-baseline goes through change control</td>
+<td>SRO; programme manager; BCM</td>
+<td>C-01, C-21</td>
+<td>ST-01</td>
+<td><code>programme_tranche</code>, <code>programme_baseline</code>, <code>benefit_profile</code>, <code>approval</code></td>
+<td><code>SPEC V2 §8.3</code>; <code>02 §3b</code> C-01/C-21</td>
+</tr>
+<tr>
+<td><strong>BP-11</strong> Benefits baseline, transition and realisation</td>
+<td>Measure a benefit before and after an operational change and record realisation</td>
+<td>Approved benefit profile and realization plan</td>
+<td>Measure baseline while old practice observable → monitor against profile → plan transition → assess readiness → enact → measure post-transition → retire superseded practice → continue measurement</td>
+<td>Baseline must exist before transition; benefit profile six field groups mandatory; BCM/SRO approval; realisation accepted by SRO</td>
+<td>BCM; SRO accepts</td>
+<td>C-21</td>
+<td>ST-01, ST-04</td>
+<td><code>benefit_profile</code>, <code>benefit_link</code>, <code>benefit_transition</code>, <code>benefit_measurement</code>; <code>benefits.*</code></td>
+<td><code>SPEC V2 §8.3</code>; <code>02 §3b</code> C-21</td>
+</tr>
+<tr>
+<td><strong>BP-12</strong> Measurement, coach and kata improvement loop</td>
+<td>Turn telemetry into a measured configuration change and adoption decision</td>
+<td>Alerts, failed runs, eval deltas, benchmark regressions, coach escalation, postmortems</td>
+<td>Detect/evaluate → coach triage (closed triage/remedy sets) → kata (Go to See → Grasp Situation → Get to Solution → Standardization → Sustainability → Stretch) → versioned configuration change → measure with instrument/held-out/noise band → adoption gate → propagate</td>
+<td>Instrument and success threshold required; never edit the judging instrument; adoption gate; same-signature uniqueness; andon until released</td>
+<td>quality manager; kata owner; kanban coach</td>
+<td>C-07</td>
+<td>ST-05–ST-08</td>
+<td><code>lesson</code>, <code>kata</code>, <code>coach card</code>, <code>metric</code>; <code>metrics.*</code>, <code>evals.*</code>, <code>coach.*</code>, <code>kata.*</code></td>
+<td><code>SPEC V2 §0.5</code>, <code>§6.2</code>, <code>§6.3</code>, <code>§9.4</code>; <code>02 §3b</code> C-07</td>
+</tr>
+<tr>
+<td><strong>BP-13</strong> Tool governance and broker invocation</td>
+<td>Make every tool call a governed, ledgered row</td>
+<td>Tool/service need; request to call a tool</td>
+<td>Register toolkit/version → bind per service/credential profile/effect class → broker validates schema/authority → call backend → write one <code>tool_call</code> row → usage read/retire zero-call toolkit</td>
+<td>Schema-invalid input refused before backend; one <code>tool_call</code> per call; no prompt holds raw host/bucket/credential</td>
+<td>toolkit owner per service</td>
+<td>C-08</td>
+<td>ST-04</td>
+<td><code>tool</code>, <code>toolkit</code>, <code>tool_binding</code>, <code>tool_call</code>; <code>tools.*</code>, <code>toolkits.*</code>, <code>tool_bindings.*</code>, <code>tool_calls.*</code></td>
+<td><code>SPEC V2 §11</code>; <code>02 §3b</code> C-08; <code>capability-model §5.2</code></td>
+</tr>
+<tr>
+<td><strong>BP-14</strong> Knowledge query, lesson and memory promotion</td>
+<td>Pin knowledge, answer queries with provenance and promote reviewed lessons</td>
+<td>Knowledge pack; query; lesson candidate</td>
+<td>Pin pack/layer → query domain knowledge/retrieval → return hit with pack+layer → lesson requires two evidence refs → promote to reviewed organisational memory</td>
+<td>Hit carries pack and layer; lesson without two evidence refs refused</td>
+<td>knowledge owner; T8 job; kata owner</td>
+<td>C-16</td>
+<td>ST-04, ST-06</td>
+<td><code>knowledge</code> pack/query, <code>lesson</code>, <code>memory</code>; <code>knowledge.query</code>, <code>retrieval.query</code>, <code>memory.*</code>, <code>lessons.*</code></td>
+<td><code>SPEC V2 §7.6</code>, <code>§9.1</code>; <code>02 §3b</code> C-16</td>
+</tr>
+<tr>
+<td><strong>BP-15</strong> Strategy and brand set authoring and approval</td>
+<td>Author and approve a governed strategy/brand set used by marketing</td>
+<td>Strategy brief; subject (e.g. conveyor, commonpractice)</td>
+<td><code>strategy.set_create</code> → add claims → <code>strategy.claim.approve</code> → set brand identity → <code>strategy.brand_identity.approve</code></td>
+<td>Claim/brand approval; anchors to programme/portfolio via 0226; campaign creation requires approved source</td>
+<td>M4 accountable seat; programme architect / strategy architect (C-18); approver</td>
+<td>C-18, C-10</td>
+<td>ST-09</td>
+<td><code>strategy_set</code>, <code>strategy_claim</code>, <code>strategy_brand_fact</code>, <code>strategy_brand_identity</code>; <code>strategy.*</code></td>
+<td><code>01-prior/03 §1.4</code>; <code>0200_strategy_capability.sql</code>; <code>prior §3.10</code> ST-09</td>
+</tr>
+<tr>
+<td><strong>BP-16</strong> Campaign, content, publication and lead qualification</td>
+<td>Turn an approved brief/brand set into published content and qualified leads</td>
+<td>Approved strategy set/brand; tenant brief reviewed</td>
+<td><code>campaign.create</code> (reviewed brief + published COA element + anchors; <strong>0226/C-U4 NEW, not yet built</strong>) → content plan/production (<code>produce.*</code>, media, documents) → content analysis/QC → placement (<code>publish.*</code>, <code>site.publish</code>) → lead capture/intake → qualify → handover → sales (ST-14 <strong>deferred</strong>)</td>
+<td><code>campaign.create</code> strict requires reviewed brief, published COA, programme/project (0226 <strong>NEW, C-U4</strong>); publish gated; lead handover action; sales deferred</td>
+<td>M4/M5A/M5B/M5C/M5T/M5V/W1 seats; sales M3 deferred</td>
+<td>C-10, C-12, C-13, C-14, C-15</td>
+<td>ST-09–ST-13 (ST-14 deferred)</td>
+<td><code>campaign</code>, <code>lead</code>, <code>lead_qualification</code>, <code>lead_handover</code>, <code>site_publish</code>, <code>document</code>; <code>campaign.create</code>, <code>lead.*</code>, <code>produce.*</code>, <code>analyse.*</code>, <code>webdesign.*</code>, <code>publish.*</code></td>
+<td><code>01-prior/03 §1.4</code>; <code>0208</code>, <code>0212</code>, <code>0191</code>; <code>prior §3.10</code>; <code>02 §3b</code></td>
+</tr>
+<tr>
+<td><strong>BP-17</strong> Incident, runbook and postmortem response</td>
+<td>Detect, mitigate and learn from operational incidents</td>
+<td>Alert, webhook, schedule, user report, cluster event, CI failure</td>
+<td>Detect → incident card/severity → select runbook → mitigate (gated write: restart/scale/rollback/feature flag, dry-run, approval, read-back) → resolve → postmortem → kata candidate</td>
+<td><code>ops:write</code>; dry-run; tenant-configured approvals (default human dual control); no cluster-admin; no evidence deletion</td>
+<td>operations/on-call; incident commander</td>
+<td>C-09</td>
+<td>ST-07</td>
+<td>incident card, runbook run, <code>action_invocation</code>, <code>event</code>; <code>ops.*</code></td>
+<td><code>SPEC V2 §6.5</code>; <code>02 §3b</code> C-09</td>
+</tr>
+<tr>
+<td><strong>BP-18</strong> Agent task execution through MCP</td>
+<td>Let the agent platform invoke conveyor tasks without a shared runtime</td>
+<td>Task-level request from agent platform over <code>/mcp</code></td>
+<td>Agent platform calls <code>projects.execute</code> with task inputs → conveyor creates/executes under its own record → approvals exposed as task input requests → result returned; no fourth surface</td>
+<td>MCP-only boundary; no shared decision store; approvals remain conveyor's</td>
+<td>A1/channel owner; external agent platform</td>
+<td>C-17</td>
+<td>ST-04</td>
+<td><code>projects.execute</code>, <code>channels.*</code>, <code>capability_agents.*</code>; model/channel records</td>
+<td><code>SPEC V2 §0.3</code>, <code>§10.2</code>; <code>02 §3b</code> C-17; <code>D81</code></td>
+</tr>
+<tr>
+<td><strong>BP-19</strong> Data architecture and ownership governance</td>
+<td>Keep the data-entity catalogue, ownership, classification, retention, lineage and quality rules governed</td>
+<td>Schema change, data governance review, Phase-C artefact need</td>
+<td>Maintain <code>data-entities.json</code> (296 entities, 13 contexts) → record ownership/classification/retention/quality rules/lineage → run <code>check-data-architecture.py --check</code> → report in Phase C artefact set</td>
+<td><code>--check</code> refuses stale/missing catalogue; ownership/data asset rules; no new table from business architecture</td>
+<td>data owner/steward; C2 owner; programme architect</td>
+<td>C-22</td>
+<td>ST-02, ST-08</td>
+<td><code>data-entities.json</code>, <code>data-architecture.md</code>, <code>data_asset_ownership</code>, <code>data.*</code>, <code>check-data-architecture.py</code></td>
+<td><code>02 §3a</code>, <code>§3b</code> C-22; <code>03 §4</code>; <code>SPEC V2 §8.1</code> Phase C</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Process hand-offs / triggering edges</strong> (from the sequences above; <code>BP-a -[triggering]-&gt; BP-b</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Edge</th>
+<th>Meaning</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BP-01 → BP-02</td>
+<td>Approved strategy/portfolio input commissions architecture work</td>
+<td><code>SPEC V2 §0.1</code>; <code>02 §4B</code></td>
+</tr>
+<tr>
+<td>BP-01 → BP-04</td>
+<td>Portfolio/capability set feeds capability-based planning</td>
+<td><code>02 §4B</code></td>
+</tr>
+<tr>
+<td>BP-01 → BP-10</td>
+<td>Tranche setup/decision cycle</td>
+<td><code>SPEC V2 §8.3</code></td>
+</tr>
+<tr>
+<td>BP-01 → BP-11</td>
+<td>Approved benefit profile opens baseline/transition</td>
+<td><code>SPEC V2 §8.3</code></td>
+</tr>
+<tr>
+<td>BP-02 → BP-03</td>
+<td>A phase gate/compliance decision is governance work</td>
+<td><code>SPEC V2 §8.1</code>; <code>02 §4B</code></td>
+</tr>
+<tr>
+<td>BP-02 → BP-05</td>
+<td>Approved architecture contract opens project execution</td>
+<td><code>SPEC V2 §8.1</code>; <code>02 §4B</code></td>
+</tr>
+<tr>
+<td>BP-05 → BP-06</td>
+<td>Project baseline/WBS materialises delivery-item cards</td>
+<td><code>SPEC V2 §6.1</code>, <code>§5.8</code></td>
+</tr>
+<tr>
+<td>BP-06 → BP-07</td>
+<td>Completed work package enters delivery/release where software changes</td>
+<td><code>SPEC V2 §6.4</code>, <code>§5.8</code></td>
+</tr>
+<tr>
+<td>BP-12 → BP-07</td>
+<td>A kata/change decision can open a development project</td>
+<td><code>SPEC V2 §6.4</code></td>
+</tr>
+<tr>
+<td>BP-07 → BP-12</td>
+<td>CI/telemetry/eval results feed the improvement loop</td>
+<td><code>SPEC V2 §0.5</code>, <code>§9.4</code></td>
+</tr>
+<tr>
+<td>BP-17 → BP-12</td>
+<td>A postmortem opens a kata candidate</td>
+<td><code>SPEC V2 §6.5</code></td>
+</tr>
+<tr>
+<td>BP-15 → BP-16</td>
+<td>Approved strategy/brand set feeds campaign/content/placement</td>
+<td><code>prior §3.10</code>; <code>0200</code></td>
+</tr>
+<tr>
+<td>BP-04 → BP-05</td>
+<td>Capability plan assigns work to projects</td>
+<td><code>02 §4B</code>; <code>02 §3b</code> C-20</td>
+</tr>
+<tr>
+<td>BP-19 → BP-02</td>
+<td>Data architecture artefact feeds the ADM Phase C set</td>
+<td><code>SPEC V2 §8.1</code>; <code>02 §3a</code> C-22</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="9-business-objects-bo-nn-decided-catalogue-2026-12-19">9. Business objects <code>BO-nn</code> (DECIDED catalogue, 2026-12-19)</h2>
+<p>A <strong>business object</strong> is the passive business information that behaviour reads or changes (articles §2: passive structure). Each row names the authoritative record/table family the business object is held in; the Phase-C data entity catalogue remains the authority for schema detail (<code>SPEC V2 §8.1</code>; <code>data-entities.json</code>), and no second store is created (<code>03 §1</code>). Owning roles are the owner seats in <code>02 §3a</code> and the RACI rules in <code>SPEC V2 §4.7</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Object</th>
+<th>Definition</th>
+<th>Authoritative table / row family</th>
+<th>Owner role</th>
+<th>Accessed by processes (section 8)</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BO-01</strong> Portfolio, programme and tranche</td>
+<td>The in-flight set: portfolio, programme, tranche, cadence and baselines that set what is reviewed</td>
+<td><code>portfolio</code>, <code>programme</code>, <code>programme_tranche</code>, <code>programme_cadence</code>, <code>programme_baseline</code></td>
+<td>SRO, programme manager</td>
+<td>BP-01, BP-04, BP-05, BP-10</td>
+<td><code>SPEC V2 §8.3</code>; <code>02 §3b</code> C-01</td>
+</tr>
+<tr>
+<td><strong>BO-02</strong> WBS, baseline, register and dependency</td>
+<td>The project's scope/plan tree, approved baseline, risks/issues/assumptions/dependencies/changes and dependencies</td>
+<td><code>project</code>, <code>wbs_node</code>, <code>project_baseline</code>, <code>programme_baseline</code>, <code>project_register_item</code>, <code>project_dependency</code> (<code>data-entities.json</code>; <code>migrations/0044_plan_spine.sql</code>)</td>
+<td>project manager / PM job</td>
+<td>BP-05, BP-10</td>
+<td><code>SPEC V2 §6.1</code>, <code>§8.4</code>; <code>capability-model §3.3</code></td>
+</tr>
+<tr>
+<td><strong>BO-03</strong> Benefit profile, link and transition</td>
+<td>The measurable benefit contract, benefits map link and baseline→transition→realisation record</td>
+<td><code>benefit_profile</code>, <code>benefit_link</code>, <code>benefit_transition</code></td>
+<td>BCM; SRO accepts</td>
+<td>BP-01, BP-04, BP-10, BP-11</td>
+<td><code>SPEC V2 §8.3</code>; <code>02 §3b</code> C-21</td>
+</tr>
+<tr>
+<td><strong>BO-04</strong> Work-package specification and card</td>
+<td>The §5.8 delivery item: story, Gherkin scenarios, INVEST DoR, acceptance DoD and its board card</td>
+<td><code>card</code>, <code>work_package_spec</code> (card spec contract)</td>
+<td>implementer/bound job; accountable approver</td>
+<td>BP-06, BP-07</td>
+<td><code>SPEC V2 §5.8</code>; <code>02 §3b</code> C-04</td>
+</tr>
+<tr>
+<td><strong>BO-05</strong> Run, step and approval</td>
+<td>An execution of a card, its steps and the dual-control approval/decision record</td>
+<td><code>run</code>, <code>run_step</code>, <code>approval</code>, <code>approval_decision</code></td>
+<td>bound job; approver</td>
+<td>BP-06, BP-07, BP-18</td>
+<td><code>SPEC V2 §5.4</code>, <code>§5.8</code>; <code>02 §3b</code> C-04/C-05</td>
+</tr>
+<tr>
+<td><strong>BO-06</strong> Evidence and proof</td>
+<td>The recorded proof that a transition/acceptance happened (invocation/evidence/event)</td>
+<td><code>proof</code>, <code>action_invocation</code>, <code>event</code></td>
+<td>accountable approver; verifier</td>
+<td>BP-06, BP-07, BP-12, BP-13, BP-17, BP-18</td>
+<td><code>SPEC V2 §5.4</code>, <code>§5.8</code>; <code>02 §3b</code> C-04</td>
+</tr>
+<tr>
+<td><strong>BO-07</strong> Architecture artifact</td>
+<td>Typed ADM deliverable (catalog, matrix, diagram), its entries, links and published document</td>
+<td><code>architecture_artifact</code>, <code>architecture_artifact_entry</code>, <code>architecture_artifact_link</code>, <code>artifact_type</code>, <code>document</code></td>
+<td>programme architect; Board approves</td>
+<td>BP-02, BP-03</td>
+<td><code>SPEC V2 §8.1</code>; <code>02 §3a</code> C-02</td>
+</tr>
+<tr>
+<td><strong>BO-08</strong> Architecture contract, compliance review and waiver</td>
+<td>Four contract kinds, one-level compliance review and a waiver with owner + review date</td>
+<td><code>architecture_contract</code>, <code>architecture_compliance_review</code>, <code>architecture_waiver</code></td>
+<td>Architecture Board; programme architect staffs</td>
+<td>BP-02, BP-03</td>
+<td><code>SPEC V2 §8.1</code>; <code>02 §3b</code> C-19</td>
+</tr>
+<tr>
+<td><strong>BO-09</strong> Model, element, relationship and view</td>
+<td>The profile-legal Motivation/Strategy/Business graph and its views/placements</td>
+<td><code>model</code>, <code>model_element</code>, <code>model_relationship</code>, <code>model_view</code>, <code>view_object</code>, <code>view_connection</code>, <code>model_validation_run</code></td>
+<td>programme architect; Board approves</td>
+<td>BP-02</td>
+<td><code>SPEC V2 §8.1</code>; <code>01-prior/03 §1.1</code></td>
+</tr>
+<tr>
+<td><strong>BO-10</strong> Governance body, meeting and decision</td>
+<td>The board/forum, typed sitting, agenda items, positions and minutes</td>
+<td><code>governance_body</code>, <code>meeting</code>, <code>meeting_type</code>, <code>decision</code></td>
+<td>meeting chair; <code>governance_body</code></td>
+<td>BP-03, BP-08</td>
+<td><code>SPEC V2 §6.8</code>; <code>02 §3b</code> C-05</td>
+</tr>
+<tr>
+<td><strong>BO-11</strong> Position, authority, delegation and RACI</td>
+<td>Seats on the line/change chains, grants/delegations and RACI letters on subjects</td>
+<td><code>position</code>, <code>position_authority</code>, <code>position_delegation</code>, <code>raci_assignment</code>, <code>job_binding</code></td>
+<td>accountable seat (RACI <code>A</code>); position holder</td>
+<td>BP-08, BP-09</td>
+<td><code>SPEC V2 §4.7</code>; <code>02 §3b</code> C-06</td>
+</tr>
+<tr>
+<td><strong>BO-12</strong> Capability, domain and value-stream catalogue</td>
+<td>The canonical capability/domain/value-stream/course-of-action planning record</td>
+<td><code>capability</code>, <code>capability_domain</code>, <code>value_stream</code> (SAFe row), model elements <code>c-*</code>/<code>vs-*</code>/<code>st-*</code>/<code>coa-*</code></td>
+<td>programme manager + programme architect</td>
+<td>BP-01, BP-02, BP-04</td>
+<td><code>02 §3a</code>, <code>§3d</code>; <code>03 §3.3</code></td>
+</tr>
+<tr>
+<td><strong>BO-13</strong> Strategy set, claim and brand identity</td>
+<td>Approved strategy/brand facts used by marketing and campaigns</td>
+<td><code>strategy_set</code>, <code>strategy_claim</code>, <code>strategy_brand_fact</code>, <code>strategy_brand_identity</code></td>
+<td>M4 accountable seat; programme architect (C-18); approver</td>
+<td>BP-15, BP-16</td>
+<td><code>01-prior/03 §1.4</code>; <code>0200</code></td>
+</tr>
+<tr>
+<td><strong>BO-14</strong> Campaign, lead and sales transition</td>
+<td>Pull demand rows: campaign brief, lead, qualification, handover and (deferred) sales transition</td>
+<td><code>campaign</code>, <code>lead</code>, <code>lead_qualification</code>, <code>lead_handover</code>, <code>sales_transition</code></td>
+<td>M4/M3 accountable seats (M3 deferred)</td>
+<td>BP-16</td>
+<td><code>01-prior/03 §1.4</code>; <code>0208</code>, <code>0212</code></td>
+</tr>
+<tr>
+<td><strong>BO-15</strong> Tool, toolkit, binding and tool call</td>
+<td>Tool estate records and the per-call ledger through the broker</td>
+<td><code>tool</code>, <code>toolkit</code>, <code>tool_binding</code>, <code>tool_call</code></td>
+<td>toolkit owner per service</td>
+<td>BP-13</td>
+<td><code>SPEC V2 §11</code>; <code>02 §3b</code> C-08</td>
+</tr>
+<tr>
+<td><strong>BO-16</strong> Procedure, knowledge pack and lesson</td>
+<td>The procedure/steps, pinned domain knowledge and reviewable organisational memory</td>
+<td><code>procedure</code>, <code>process_step</code>, <code>capability_knowledge</code>, <code>knowledge_retrieval</code>, <code>lesson</code></td>
+<td>knowledge owner; T8 job</td>
+<td>BP-14</td>
+<td><code>SPEC V2 §5.6</code>, <code>§7.6</code>, <code>§9.1</code>; <code>02 §3b</code> C-16</td>
+</tr>
+<tr>
+<td><strong>BO-17</strong> Document and content asset</td>
+<td>A versioned document or content asset and its stored bytes/hash</td>
+<td><code>document</code> + object store object under tenant prefix</td>
+<td>content production seats (M5A/M5T/M5V/ASSET); W1 web-presence seat</td>
+<td>BP-14, BP-16</td>
+<td><code>SPEC V2 §10.1</code>, <code>§11.10</code>; <code>02 §3b</code> C-12</td>
+</tr>
+<tr>
+<td><strong>BO-18</strong> Data entity catalogue and ownership record</td>
+<td>The canonical data entity catalogue, ownership, classification, retention, quality and lineage rows</td>
+<td><code>data-entities.json</code>, <code>data-architecture.md</code>, <code>data_asset_ownership</code> and <code>data.*</code> rows</td>
+<td>data owner/steward; C2 owner</td>
+<td>BP-02, BP-19</td>
+<td><code>02 §3a</code>, <code>§3b</code> C-22; <code>03 §4</code></td>
+</tr>
+<tr>
+<td><strong>BO-19</strong> Governed programme definition document</td>
+<td>Mandate, brief, blueprint, business case, benefits strategy, realization plan and other governed definitions</td>
+<td><code>governed_asset</code> (kinds mandate/programme_brief/blueprint/business_case/benefits_strategy/benefits_realization_plan/refined_vision)</td>
+<td>SRO; programme manager; BCM</td>
+<td>BP-01, BP-11</td>
+<td><code>SPEC V2 §8.3</code>; <code>01-prior/03 §1.3</code></td>
+</tr>
+<tr>
+<td><strong>BO-20</strong> Incident and runbook record</td>
+<td>Incident card, severity, runbook run, mitigation and postmortem</td>
+<td><code>card</code> (card_type <code>incident</code>), <code>governed_asset</code> (kind <code>postmortem</code>), <code>action_invocation</code>, <code>event</code></td>
+<td>operations/on-call; incident commander</td>
+<td>BP-17</td>
+<td><code>SPEC V2 §6.5</code></td>
+</tr>
+<tr>
+<td><strong>BO-21</strong> Metric, eval and benchmark record</td>
+<td>Instrument results, baselines, measurements and adoption evidence</td>
+<td><code>eval_metric</code>, <code>eval_run</code>, <code>benchmark_run</code>, <code>kata_measurement</code>, <code>metric_reconciliation</code>, <code>metric_threshold</code>, <code>benefit_measurement</code>; <code>metrics.*</code>, <code>evals.*</code></td>
+<td>quality manager; kata owner</td>
+<td>BP-11, BP-12</td>
+<td><code>SPEC V2 §0.5</code>, <code>§9.4</code>; <code>02 §3b</code> C-07</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="10-business-interactions-contracts-and-measures">10. Business interactions, contracts and measures</h2>
+<p><strong>Architecture contracts</strong> (<code>SPEC V2 §8.1</code>; <code>programme-architect</code> skill; <code>02 §4B</code>). Four kinds exist; the <strong>delivery contract</strong> is the Phase-G/design-gate compliance subject, not the SoAW:</p>
+<table>
+<thead>
+<tr>
+<th>Contract kind</th>
+<th>Phase / point</th>
+<th>Role in the business architecture</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>statement_of_architecture_work</code></td>
+<td>Phase A</td>
+<td>Assignment, scope, responsibilities and acceptance criteria; a live SoAW alone does not open the design gate</td>
+<td><code>SPEC V2 §8.1</code>; <code>programme-architect</code> skill</td>
+</tr>
+<tr>
+<td><code>delivery_contract</code></td>
+<td>After Phase F</td>
+<td>Delivery commitments and compliance method; the live contract opens the design gate and is the compliance-review subject</td>
+<td><code>SPEC V2 §8.1</code>; <code>02 §4B</code></td>
+</tr>
+<tr>
+<td><code>statement_of_intent</code> (business usage agreement)</td>
+<td>At completion</td>
+<td>Usage agreement / intent at hand-over; <strong>not wired as a documented chain — owner decided 2026-12-19 to adopt the full contract chain (P-BA-06)</strong></td>
+<td><code>03-sources/06-framework-application.md</code> Table B #5</td>
+</tr>
+<tr>
+<td><code>request_for_architecture</code></td>
+<td>Phase H</td>
+<td>Change request when the architecture no longer meets its purpose</td>
+<td><code>SPEC V2 §8.1</code>; <code>02 §4B</code> Phase H</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Other business contracts/records.</strong> Benefit profile (six mandatory field groups: identification &amp; purpose; performance/baseline/target/method/value; cost; conditions; uncertainty &amp; dependencies; responsibility &amp; attribution — <code>SPEC V2 §8.3</code>); benefit link (output → capability → operational outcome → benefit → strategic objective); work-package contract (§5.8 story, Gherkin <code>@verify</code>, INVEST DoR, derived acceptance DoD — <code>SPEC V2 §5.8</code>); service commitments/SLAs named in <code>service-catalogue §2</code> (for example: in-flight set recomputes from rows; artefact/contract writes are gated and every phase advance names its mandatory artefacts; one lifecycle row per transition; no transition without an action and no completion without evidence; quorum/decision rule recompute per item; one accountable seat per subject; every metric recomputes from rows; one <code>tool_call</code> row per call and schema-invalid input refused before backend; lane → PR → CI → merge → deploy → verify with rollback; produced artefact + content hash and QC evidence; versioned gated publish with an external harness; a knowledge hit carries pack and layer; task-level <code>projects.execute</code> with approvals as task input requests).</p>
+<p><strong>Measures and KPIs.</strong> Grounded measures present today are the benefit-profile measurements, the coverage/evidence rows, compliance-review coverage (G-07: 100 of 151 live contracts lack a review, measured 2026-12-16), refusal counts and metering/billing rows (<code>02 §4B</code>; <code>02 §3b</code> C-19; <code>SPEC V2 §8.3</code>). The owner decided on 2026-12-19 to author the architecture KPI set / indicator catalogue (frequency, method, target) and the capability heat-map criteria as follow-ups under C-07/C-19/C-20 (P-BA-05); no KPI target is invented here. Both are <strong>authored (#3121, 2026-12-21)</strong> in <code>05-model/KPI-HEATMAP-VIEW.md</code> §1–§2: the seven slide-49 indicators carry indicator, frequency, method and target columns with every unsourced value explicit GAP, and the heat-map cost/importance/maturity criteria and required data are recorded with their gaps (<code>KPI-GAP-01…KPI-GAP-08</code>).</p>
+<p><strong>Escalation and governance.</strong> Decisions follow <code>AP-01</code> (rule → laya → generation → human), gates enforce dual control (<code>AP-03</code>), an unmet authority resolves through the position chain (<code>SPEC V2 §4.7</code>), and a deviation becomes a change request or a kata — never a silent fork (<code>SPEC V2 §8.3</code>; <code>AP-17</code>). The owner decided on 2026-12-19 to adopt the Board charter, Design Board, the six compliance categories, the waiver/PDCA cycle and the full contract chain in C-19/C-02/C-U3 (P-BA-06).</p>
+<hr />
+<h2 id="11-architecture-capability-phase-b-deliverables-owner-decks">11. Architecture-capability Phase B deliverables (owner decks)</h2>
+<p>The owner decks name seven Phase B deliverables for establishing the architecture capability (<code>deck 1 slide 4</code>, <code>slide 41</code>; <code>deck 1 slide 42</code>). Status here is what this package contains today; the owner decided the PROPOSED items on 2026-12-19 (see §13).</p>
+<table>
+<thead>
+<tr>
+<th>Deck deliverable</th>
+<th>Status in this package</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Architecture terminology and definitions</td>
+<td>Covered as a vocabulary (package glossary + business terms)</td>
+<td><code>GLOSSARY.md</code>; §1 and §3–§10 below</td>
+</tr>
+<tr>
+<td>Architecture process: adapted ADM and RCDA</td>
+<td>ADM process represented (BP-02, BP-03); RCDA <strong>DECIDED 2026-12-19</strong> — adopt under C-02/C-19 (follow-up; unit and procedure map to be named)</td>
+<td>§8; <code>03-sources/06-framework-application.md</code> Table B #1</td>
+</tr>
+<tr>
+<td>Stakeholder viewpoints and views</td>
+<td>Business-layer Mermaid views + model views supplied as DRAFT; stakeholder-map edges remain GAP</td>
+<td>§14; <code>05-model/BUSINESS-VIEWPOINTS.md</code>; <code>docs/architecture/conveyor-strategy/</code></td>
+</tr>
+<tr>
+<td>Architecture framework: adapted TOGAF and RCDA</td>
+<td>TOGAF ADM applied (Phase A–H map in <code>ARCHITECTURE-VISION.md</code> §8); RCDA <strong>DECIDED 2026-12-19</strong> — adopt under C-02/C-19</td>
+<td><code>ARCHITECTURE-VISION.md</code> §8; <code>03-sources/06-framework-application.md</code></td>
+</tr>
+<tr>
+<td>RACI accountability matrix</td>
+<td><strong>DECIDED 2026-12-19</strong> — adopt and derive/create new roles and RACI in the conveyor development programme; <strong>assigned 2026-12-21 in WP-8 (#3111 BA1.2, C-U9 session):</strong> 21 active capabilities + new roles BR-39/BR-40 in §3.3 and <code>docs/architecture/programme/models/business_layer_raci.json</code>; prepared-only, live <code>raci_assignment</code> rows live-pending</td>
+<td>§3; <code>docs/architecture/programme/models/business_layer_raci.json</code></td>
+</tr>
+<tr>
+<td>Architecture performance metrics and KPIs</td>
+<td>Existing measures named in §10; KPI set <strong>authored</strong> (#3121, 2026-12-21) in <code>05-model/KPI-HEATMAP-VIEW.md</code> §1 (targets GAP — no target invented)</td>
+<td>§10; <code>05-model/KPI-HEATMAP-VIEW.md</code> §1; <code>03-sources/06-framework-application.md</code> Table B #8</td>
+</tr>
+<tr>
+<td>Governance framework incl. governance and escalation processes</td>
+<td>Mechanisms exist (decision ladder AP-01, Board, compliance review, waiver, position-chain escalation); Board charter, compliance categories/waiver cycle and contract chain <strong>DECIDED 2026-12-19</strong> — adopt all in C-19/C-02/C-U3 (P-BA-06)</td>
+<td>§8; <code>ARCHITECTURE-VISION.md</code> §8; <code>03-sources/06-framework-application.md</code> Table B #4/#5</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="12-togaf-phase-b-artefact-coverage-atlas-of-the-standard">12. TOGAF Phase B artefact coverage (atlas of the standard)</h2>
+<p>The TOGAF artefact reference chart (summary transcribed at <code>deck 1 slide 58</code>; <code>SPEC V2 §8.1</code>) names the Phase B catalogue/matrix/diagram set. This is the honest coverage map; "not adopted" means no invented artefact.</p>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Artefact</th>
+<th>Status here</th>
+<th>Where / note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Catalog</td>
+<td>Organization/Actor</td>
+<td>Covered (decided 2026-12-19)</td>
+<td>§3 <code>BA-nn</code></td>
+</tr>
+<tr>
+<td>Catalog</td>
+<td>Role</td>
+<td>Covered (decided 2026-12-19)</td>
+<td>§3 <code>BR-nn</code></td>
+</tr>
+<tr>
+<td>Catalog</td>
+<td>Business Service/Function</td>
+<td>Covered (decided 2026-12-19)</td>
+<td>§6 <code>BS-nn</code>, §7 <code>BF-nn</code></td>
+</tr>
+<tr>
+<td>Catalog</td>
+<td>Location</td>
+<td><strong>GAP</strong> — no locations named in the business sources; profile has <code>location</code> only as a Composite kind</td>
+<td>not invented</td>
+</tr>
+<tr>
+<td>Catalog</td>
+<td>Process/Event/Control/Product</td>
+<td>Processes and controls covered (§8); <strong>Event</strong> and <strong>Product</strong> kinds are deferred / not adopted</td>
+<td>events expressed by <code>triggering</code>/<code>flow</code>; product catalogue GAP</td>
+</tr>
+<tr>
+<td>Catalog</td>
+<td>Value Stream</td>
+<td>Covered</td>
+<td>§5 <code>VS-01…VS-03</code></td>
+</tr>
+<tr>
+<td>Catalog</td>
+<td>Business Capabilities</td>
+<td>Covered</td>
+<td>§4 <code>C-01…C-22</code></td>
+</tr>
+<tr>
+<td>Catalog</td>
+<td>Value Stream Stages</td>
+<td>Covered</td>
+<td>§5 <code>ST-01…ST-14</code></td>
+</tr>
+<tr>
+<td>Catalog</td>
+<td>Driver/Goal/Objective</td>
+<td>Covered in the package</td>
+<td><code>ARCHITECTURE-VISION.md</code> §2, §4; <code>05-model/conveyor-target.archimate.json</code></td>
+</tr>
+<tr>
+<td>Catalog</td>
+<td>Contract/Measure</td>
+<td>Partial — KPI set <strong>authored</strong> (#3121, 2026-12-21) in <code>05-model/KPI-HEATMAP-VIEW.md</code> §1 (frequency/method/target GAP — no target invented)</td>
+<td>§10; <code>05-model/KPI-HEATMAP-VIEW.md</code> §1</td>
+</tr>
+<tr>
+<td>Matrix</td>
+<td>Business Interaction</td>
+<td>Partial</td>
+<td>process↔︎actor interactions in §8/§14 views; no separate interaction kind</td>
+</tr>
+<tr>
+<td>Matrix</td>
+<td>Actor/Role</td>
+<td>Covered (decided 2026-12-19)</td>
+<td>§3; model view <code>view-actor-role-process</code></td>
+</tr>
+<tr>
+<td>Matrix</td>
+<td>Value Stream/Capability</td>
+<td>Covered</td>
+<td>§5 capability × stage matrix</td>
+</tr>
+<tr>
+<td>Matrix</td>
+<td>Strategy/Capability</td>
+<td>Covered in the package</td>
+<td><code>TRACEABILITY.md</code> (a)–(b); target model</td>
+</tr>
+<tr>
+<td>Matrix</td>
+<td>Capability/Organization</td>
+<td>Partial (decided 2026-12-19)</td>
+<td>owner roles mapped in §4; department-level mapping GAP</td>
+</tr>
+<tr>
+<td>Diagram</td>
+<td>Business Footprint</td>
+<td>Covered as DRAFT model view; <strong>DECIDED 2026-12-19</strong> — <code>artifact_type</code> row via DB/migration (P-BA-08), then view bound</td>
+<td><code>view-business-footprint</code> in <code>docs/architecture/conveyor-strategy/</code>; <code>BUSINESS-VIEWPOINTS.md</code></td>
+</tr>
+<tr>
+<td>Diagram</td>
+<td>Business Service/Information</td>
+<td>Partial (decided 2026-12-19)</td>
+<td>service→object coupling shown by process access in §8/§9 and <code>view-business-footprint</code>; no dedicated service-information view authored</td>
+</tr>
+<tr>
+<td>Diagram</td>
+<td>Functional Decomposition</td>
+<td>Covered as DRAFT model view; <strong>DECIDED 2026-12-19</strong> — <code>artifact_type</code> row via DB/migration (P-BA-08), then view bound</td>
+<td><code>view-functional-decomposition</code>; §7</td>
+</tr>
+<tr>
+<td>Diagram</td>
+<td>Product Lifecycle</td>
+<td><strong>GAP</strong> — no lifecycle states for products in sources; not invented</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Diagram</td>
+<td>Business Model (Canvas)</td>
+<td><strong>DECIDED 2026-12-19</strong> — adopted (Table C flip); authored as package content (#3116) in <code>05-model/STRATEGY-ARTEFACTS.md</code> §1 (cells GAP)</td>
+<td><code>05-model/STRATEGY-ARTEFACTS.md</code> §1; <code>03-sources/06-framework-application.md</code> Table C</td>
+</tr>
+<tr>
+<td>Diagram</td>
+<td>Business Capability Map</td>
+<td>Covered as DRAFT model view (bound)</td>
+<td><code>business_capability_map</code> binding; §4</td>
+</tr>
+<tr>
+<td>Diagram</td>
+<td>Value Stream Map</td>
+<td>Covered as DRAFT view</td>
+<td>§5; model view <code>view-value-stream-process</code> (viewpoint "Value Stream")</td>
+</tr>
+<tr>
+<td>Diagram</td>
+<td>Goal/Objective/Service</td>
+<td><strong>ADOPTED 2026-12-19</strong> (<code>P-BA-05</code>); <strong>authored</strong> (#3121, 2026-12-21) as package view <code>05-model/KPI-HEATMAP-VIEW.md</code> §3 and <code>05-model/VIEWPOINTS.md</code> (h) — 12 goals ↔︎ 21 active services, 37 derived links; service metric per goal GAP</td>
+<td><code>05-model/KPI-HEATMAP-VIEW.md</code> §3; <code>05-model/VIEWPOINTS.md</code> (h)</td>
+</tr>
+<tr>
+<td>Diagram</td>
+<td>Business Use Case</td>
+<td><strong>Not adopted</strong> — UML subject (<code>business_use_case</code> is a UML key), outside this ArchiMate Phase B</td>
+<td><code>archimate-modeller</code> skill</td>
+</tr>
+<tr>
+<td>Diagram</td>
+<td>Organization Decomposition / Organization maps</td>
+<td>Partial</td>
+<td>§3 actor/role; department structure from <code>seed/organisation.json</code> only (as-is measurement <code>current-state §2.1</code>)</td>
+</tr>
+<tr>
+<td>Diagram</td>
+<td>Process Flow</td>
+<td>Partial — Mermaid process map in §8/§14; no BPMN process flow authored</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Diagram</td>
+<td>Event diagrams</td>
+<td><strong>GAP</strong> — <code>business_event</code> deferred by the profile</td>
+<td><code>crates/domain/src/profile/archimate.rs</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="13-phase-b-positions--owner-decisions-2026-12-19">13. Phase B positions — owner decisions (2026-12-19)</h2>
+<p>All eight positions were PROPOSED in this draft; the owner decided them on 2026-12-19 (decision date and adoption date 2026-12-19; <code>DECISION-REGISTER.md</code> §2a). Nothing decided in <code>00-decisions/01–03</code> is changed.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Position</th>
+<th>Owner decision (2026-12-19)</th>
+<th>Follow-up / affects</th>
+<th>Landing status (prepared locally, 2026-12-21)</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>P-BA-01</strong></td>
+<td>Adopt the Business layer in the programme architecture</td>
+<td><strong>DECIDED</strong> — adopt the Business layer; extend C-U9 and C-U6 scopes with Business-layer elements</td>
+<td>C-U9, C-U6; model split (256 KiB cap)</td>
+<td><strong>BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):</strong> Business-layer content is extended in the Phase B <code>docs/architecture/conveyor-strategy/models/business_hld.archimate.json</code> (164 elements / 318 relationships / 5 views, 40 BR roles incl. <code>br-39</code>/<code>br-40</code>) + §3–§9 catalogues and §5 matrix; the programme strategy model <code>docs/architecture/programme/models/programme_strategy.archimate.json</code> (WP-8, #3151 C-U9) references this Business-layer model via <code>meta.business_layer.model</code> and does not absorb the Business layer under the 256 KiB <code>revision.content</code> cap. <strong>BA1.3 — the C-U6/model-binding/DB half — landed locally in WP-14 (#3164):</strong> migration 0282 creates the three <code>artifact_type</code> rows and the four remaining views are bound (5 bound views); no live publish/hash/DB row.</td>
+<td><code>03-sources/06-framework-application.md</code> Table B #10; <code>02</code> addendum B; §14</td>
+</tr>
+<tr>
+<td><strong>P-BA-02</strong></td>
+<td>Adopt business-service catalogue <code>BS-01…BS-22</code></td>
+<td><strong>DECIDED</strong> — adopt 21 active; <code>BS-11</code> deferred with <code>C-11</code>; BS-18…BS-22 included</td>
+<td>C-18…C-22; service-catalogue draft</td>
+<td><strong>BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):</strong> §6 catalogue BS-01…BS-22 with 21 active and <code>BS-11</code> deferred/absent from the model; §3.3 RACI assigns the service seats. <strong>BA1.3 (model-binding/DB half) landed locally in WP-14 (#3164):</strong> migration 0282 and 5 bound views; no live publish/hash/DB row.</td>
+<td><code>service-catalogue §2</code>; <code>02 §3a</code>; §6</td>
+</tr>
+<tr>
+<td><strong>P-BA-03</strong></td>
+<td>Adopt actor/role/function/process/object catalogues</td>
+<td><strong>DECIDED</strong> — adopt all five catalogues (BA, BR, BF, BP, BO) as baseline; owner-seat names confirmed</td>
+<td>C-06, C-19; §3, §7–§9</td>
+<td><strong>BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):</strong> §3.1 BA 11, §3.2 BR-01…BR-40 (new programme roles BR-39/BR-40), §7 BF 14, §8 BP 19, §9 BO 21; §3.3 RACI assigned. <strong>BA1.3 (model-binding/DB half) landed locally in WP-14 (#3164):</strong> migration 0282 and 5 bound views; no live publish/hash/DB row.</td>
+<td>§3–§9</td>
+</tr>
+<tr>
+<td><strong>P-BA-04</strong></td>
+<td>Adopt the RACI matrix and capability × stage matrix</td>
+<td><strong>DECIDED</strong> — adopt both and assign seats now: derive and create new roles and RACI as part of the business architecture of the conveyor development programme (fill R/C/I and C-18…C-22 accountable seats)</td>
+<td>C-06, C-20; §3, §5</td>
+<td><strong>BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):</strong> §3.3 RACI assigned for all 21 active capabilities (one <code>A</code>, ≥1 <code>R</code> with <code>R ≠ A</code>, <code>C</code>/<code>I</code> where grounded), new roles BR-39/BR-40, machine-checkable <code>docs/architecture/programme/models/business_layer_raci.json</code> (<code>business-layer-raci/v1</code>: RACI 21 rows + <code>capability_stage_matrix</code> 21 rows matching §5); §5 matrix verified (21 active rows, no C-11 row, no ST-14 mark). Live <code>raci_assignment</code> rows are NOT written — <strong>live-pending</strong>. <strong>BA1.3 landed locally in WP-14 (#3164):</strong> migration 0282 and 5 bound views; live <code>raci_assignment</code> rows stay live-pending.</td>
+<td><code>02 §3b</code>; <code>SPEC V2 §4.7</code></td>
+</tr>
+<tr>
+<td><strong>P-BA-05</strong></td>
+<td>KPI/measure set, capability heat-map criteria, Goal/Objective/Service view</td>
+<td><strong>DECIDED</strong> — adopt all three as follow-ups under C-07/C-19/C-20; no invented targets</td>
+<td>C-07, C-19, C-20</td>
+<td>Not changed by WP-8 BA1.1–BA1.2; KPI set authored (#3121, 2026-12-21) in <code>05-model/KPI-HEATMAP-VIEW.md</code>.</td>
+<td>Table B #8/#9; §10</td>
+</tr>
+<tr>
+<td><strong>P-BA-06</strong></td>
+<td>Board charter, compliance categories + waiver cycle, contract chain</td>
+<td><strong>DECIDED</strong> — adopt all in C-19/C-02/C-U3</td>
+<td>C-19; <code>ARCHITECTURE-VISION.md</code> §8</td>
+<td>Not changed by WP-8 BA1.1–BA1.2.</td>
+<td>Table B #4/#5; <code>deck 1 slide 11, 13, 14–16</code></td>
+</tr>
+<tr>
+<td><strong>P-BA-07</strong></td>
+<td>RCDA solution-architecture decision cycle and runway</td>
+<td><strong>DECIDED</strong> — adopt under C-02/C-19; name the unit and procedure map</td>
+<td>C-02, C-19</td>
+<td>Not changed by WP-8 BA1.1–BA1.2.</td>
+<td>Table B #1; <code>deck 1 slide 4, 32–35</code></td>
+</tr>
+<tr>
+<td><strong>P-BA-08</strong></td>
+<td>Publication route, binding ownership, missing Phase B <code>artifact_type</code> rows</td>
+<td><strong>DECIDED</strong> — keep the separate Phase B draft; create the 3 <code>artifact_type</code> rows (<code>business_footprint</code>, <code>functional_decomposition</code>, <code>value_stream_stages</code>) via DB/migration, not a seed file; bind the 4 other views; no live publish/hash until C-U9/C-U6</td>
+<td>C-U9, C-U6; model 256 KiB cap; <code>artifact_type</code> standard</td>
+<td><strong>BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):</strong> catalogues/matrix/RACI prepared; no live publish/hash/DB claim. <strong>BA1.3 landed locally in WP-14 (#3164):</strong> the 3 <code>artifact_type</code> rows (<code>business_footprint</code>, <code>functional_decomposition</code>, <code>value_stream_stages</code>) are created by DB/migration 0282 and the 4 remaining view bindings (5 views bound total) are declared in the manifest; no live publish/hash/DB claim.</td>
+<td><code>03 §3.1</code>; <code>archimate-modeller</code> skill; <code>crates/store/src/architecture.rs</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>WP-8 landing (prepared locally, 2026-12-21).</strong> #3111 BA1.1–BA1.2 (C-U9 session) landed locally in the shared lane: the Business-layer content is extended in the Phase B <code>docs/architecture/conveyor-strategy/models/business_hld.archimate.json</code> (164 elements / 318 relationships / 5 views, 40 business roles incl. <code>br-39</code>/<code>br-40</code>) with this page's §3–§9 catalogues and §5 matrix; the programme strategy model <code>docs/architecture/programme/models/programme_strategy.archimate.json</code> (WP-8, #3151 C-U9) references this Business-layer model via <code>meta.business_layer.model</code> and does not absorb the Business layer under the 256 KiB <code>revision.content</code> cap; the new roles BR-39/BR-40, the 21-row RACI and the <code>capability_stage_matrix</code> are recorded in §3.2–§3.3 and <code>docs/architecture/programme/models/business_layer_raci.json</code>. <strong>BA1.3 — the C-U6/model-binding/DB half — landed locally in WP-14 (#3164):</strong> migration 0282 creates the 3 <code>artifact_type</code> rows (<code>business_footprint</code>, <code>functional_decomposition</code>, <code>value_stream_stages</code>) and the 4 remaining view bindings (5 views bound total) are declared in <code>docs/architecture/conveyor-strategy/</code>. No live <code>models.*</code>/<code>architecture.artifacts_*</code> create, validate, publish, render or hash and no live <code>raci_assignment</code> row is written or claimed — prepared-only, live-pending.</p>
+<p><strong>Other decisions and directions recorded 2026-12-19.</strong></p>
+<ul>
+<li><strong>Value streams (R-05, R-10):</strong> the SAFe <code>value_stream</code> row is the value stream inside a project; the ArchiMate <code>value_stream</code> element is the enterprise/domain value stream related to the Business Model Canvas. They are distinct concepts, not a one-to-one duplicate.</li>
+<li><strong>Capability-based planning (R-06):</strong> architecture decides the enterprise capabilities; the architecture capability uses TOGAF capability-based planning (assessment / roadmapping / plateaus); process = Strategy (BMC/GTM etc.) + strategic architecture → TOGAF ADM phases A–E → project start request → MSP programme with SAFe projects; MSP/SAFe cover TOGAF Phase F/G and are multi-disciplinary (customer, product-owner, PM, developer, tester, analyst, architect roles).</li>
+<li><strong>No seed import (R-12, R-14):</strong> architecture lives in the database (roles, capabilities, processes, procedures, SAFe); the per-tenant catalogue seed import is dropped; the trace meta column is added (R-17).</li>
+<li><strong>Carried gaps decided 2026-12-19:</strong> OUT catalogue authored from sources now (GAP-06); both <code>OUT-04 → GO-01</code> and <code>OUT-04 → GO-04</code> edges kept (GAP-08); disconnected families get a source-grounded pass (GAP-01…05, 09…11); carried source conflicts (C-10 campaign/lead, W1, <code>ops.host_*</code>) are resolved under the architecture reshape — the new architecture reshapes parts of the implemented programme and surfaces issues for the programme; architecture governance becomes part of the governance &amp; compliance capability developed 2026-12-18, alongside risk management.</li>
+</ul>
+<p><strong>Remaining carried gaps.</strong> <code>C-11</code>/<code>BS-11</code> and <code>ST-14</code> deferred; benefit baselines mostly unmeasured (G-06); 100 of 151 live contracts lack a compliance review (G-07); BA1.1–BA1.2 landed locally in WP-8 (#3111, C-U9 session) and BA1.3 landed locally in WP-14 (#3164) — migration 0243 and 5 bound views — but the Business-layer model is not yet published (no <code>content_hash</code>, live-pending); live <code>raci_assignment</code> rows are live-pending; department-level capability→organisation mapping, Product Lifecycle, Event/Product kinds and Business Use Case remain GAP/not adopted.</p>
+<h2 id="14-phase-b-model-views-and-verification">14. Phase B model, views and verification</h2>
+<p><strong>Source of record.</strong> <code>docs/architecture/conveyor-strategy/</code> — <code>manifest.json</code>, <code>models/business_hld.archimate.json</code>, five artefact bindings (<code>business_capability_map</code>, <code>business_footprint</code>, <code>functional_decomposition</code>, <code>actor_role_process</code>, <code>value_stream_stages</code>), <code>README.md</code> (conveyor-tool layout read by <code>scripts/model-artefacts.py</code>).</p>
+<ul>
+<li><strong>Model:</strong> DRAFT ArchiMate 3.2 <code>phase_code: b</code>, <code>plateau: hld</code>; <strong>164 elements</strong> — 21 active capabilities <code>c-01…c-10</code>, <code>c-12…c-22</code> (Strategy reference slice; <code>c-11</code> absent), 3 value streams <code>vs-01…vs-03</code>, 14 stages <code>st-01…st-14</code>, 11 business actors <code>ba-01…ba-11</code>, 40 business roles <code>br-01…br-40</code> (BA1.1 adds <code>br-39</code> T8 knowledge job seat and <code>br-40</code> C2 data-architecture owner seat with assignment edges to BP-14/BP-19 and serving edges from BS-16/BS-22; no actor→role edge is stated in the sources), 14 business functions <code>bf-01…bf-14</code>, 19 business processes <code>bp-01…bp-19</code>, 21 business services <code>bs-01…bs-10</code>, <code>bs-12…bs-22</code> (<code>bs-11</code> absent), 21 business objects <code>bo-01…bo-21</code> — and <strong>318 relationships</strong> (<code>assignment</code>, <code>realization</code>, <code>serving</code>, <code>access</code>, <code>triggering</code>, plus the Strategy reference <code>composition</code>/<code>flow</code>), every one carrying <code>meta.source</code>. The machine-readable <code>capability_stage_matrix</code> and RACI live in <code>docs/architecture/programme/models/business_layer_raci.json</code>; the model-binding/DB half landed locally in BA1.3 (WP-14 #3164): migration 0282 and the five bound views; no live publish.</li>
+<li><strong>Model views (5 <code>archimate_view</code> objects):</strong> <code>view-business-capability-map</code> (Capability Map), <code>view-business-footprint</code> (Business Footprint), <code>view-functional-decomposition</code> (Functional Decomposition), <code>view-actor-role-process</code> (Business Footprint), <code>view-value-stream-process</code> (Value Stream). Five bindings are declared (one per view, <code>entries_from_view: true</code>): <code>business_capability_map</code>, <code>business_footprint</code> (two views: the footprint and <code>actor_role_process</code>), <code>functional_decomposition</code> and <code>value_stream_stages</code>; the three missing Phase B <code>artifact_type</code> rows are created by DB/migration 0282 (P-BA-08, owner-decided 2026-12-19: via DB/migration, not a seed file).</li>
+<li><strong>Mermaid companion:</strong> <code>05-model/BUSINESS-VIEWPOINTS.md</code> — 8 diagrams mirroring the model (capability map by 7 domains, service→capability, actor→role, functional decomposition, value stream→process, process→object access, role→process, service→consumer).</li>
+<li><strong>Offline checks:</strong> <code>python3 scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY</code>; <code>bash scripts/ci/tests/architecture_sources.sh</code>; <code>python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_business_model.py</code> (package-local business-family/C-11/meta.source check); <code>python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py</code>.</li>
+<li><strong>Not claimed:</strong> no live <code>models.validate</code>/<code>models.publish</code>/<code>models.render</code>, no <code>architecture.artifacts_*</code> row, no <code>content_hash</code>/<code>model_id</code>/<code>view_id</code>/<code>graph_hash</code>/ <code>render_sha256</code>, no database row. The Phase B positions are owner-decided 2026-12-19 (<code>P-BA-01</code>, <code>P-BA-08</code>); BA1.1–BA1.2 landed locally in WP-8 (#3111, C-U9 session); BA1.3 landed locally in WP-14 (#3164): migration 0282 creates the DB <code>artifact_type</code> rows and five view bindings are declared; the model remains an offline draft with no live publish/hash; profile legality only, not full ArchiMate/TOGAF certification.</li>
+</ul>
+<p><strong>Carried source conflicts (owner direction 2026-12-19).</strong> Campaign/lead service presence, <code>W1</code> acceptance status and <code>ops.host_*</code> availability are not resolved as paper edits: the new architecture will reshape parts of the already-implemented programme and surface issues to be resolved in the programme; architecture governance becomes part of the governance &amp; compliance capability developed 2026-12-18, alongside risk management.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>TOGAF / ArchiMate feature inventory — measured 2026-12-22 · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture-buildout/TOGAF-ARCHIMATE-GAP-INVENTORY.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="togaf--archimate-feature-inventory--measured-2026-12-22">TOGAF / ArchiMate feature inventory — measured 2026-12-22</h1>
+<p><strong>Question (owner, 2026-12-22):</strong> are there still a lot of TOGAF / ArchiMate features to implement in conveyor — and if not, focus on the split of architecture roles (strategic, enterprise, programme, solution) and the line-management / change-management architecture capabilities.</p>
+<p><strong>Method.</strong> Every row below cites the committed source or recorded decision it is measured from at <code>lane/architecture-buildout</code> (first measured at HEAD <code>1d904f54fc</code>; re-measured and completed in session 18, 2026-12-22: the 29-kind ArchiMate deferral was lifted and the registry matrix transcribed, the architecture roles activated, and the Phase D artefact types seeded — see §6). Nothing is inferred from a plan where the code or record can be read directly. The classification is one of:</p>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>built</code></td>
+<td>present in the tree and statically covered by a test or harness</td>
+</tr>
+<tr>
+<td><code>decided-deferred</code></td>
+<td>deliberately out of scope by a recorded owner decision (not a gap)</td>
+</tr>
+<tr>
+<td><code>live-pending</code></td>
+<td>built, but its live act (publish/approval/live row) has not run</td>
+</tr>
+<tr>
+<td><code>absent-buildable</code></td>
+<td>genuinely absent and buildable locally without a live act</td>
+</tr>
+</tbody>
+</table>
+<h2 id="1-answer-at-a-glance">1. Answer at a glance</h2>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>State</th>
+<th>Class</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ArchiMate 3.2 element kinds</td>
+<td><strong>all 61</strong> registry concepts in the profile across 8 layers (the 29-kind deferral lifted by owner decision 2026-12-22)</td>
+<td><code>built</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2 relationship legality</td>
+<td>11 relationship kinds; the ArchiMate 3.2 registry relationship matrix transcribed (<code>RELATIONSHIP_MATRIX</code>, 11,443 allowed triples over the 61 × 11 × 61 grid, <code>relationship_allowed</code>; ruleset version 2)</td>
+<td><code>built</code></td>
+</tr>
+<tr>
+<td>ArchiMate views / viewpoints</td>
+<td>2 view kinds (<code>diagram</code>, <code>archimate_view</code>); the 25 registry viewpoints catalogued (<code>crates/domain/src/profile/viewpoints.rs</code>, snapshot <code>docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/</code>, all 25 mapped to seeded conveyor keys — 0 GAP, the 13 formerly open viewpoints seeded by migration 0286), 5 authored strategy viewpoints in <code>archimate-modeller</code>, pinned by <code>crates/domain/tests/profile_viewpoints.rs</code></td>
+<td><code>built</code></td>
+</tr>
+<tr>
+<td>ArchiMate exchange</td>
+<td><code>models.export_xmi</code>, <code>models.import_xmi</code>, <code>models.export_bpmn</code> (<code>crates/actions/src/model/exchange.rs</code>)</td>
+<td><code>built</code></td>
+</tr>
+<tr>
+<td>TOGAF ADM phases Preliminary…H</td>
+<td>phase gate, <code>architecture.phases_advance</code>, phase artefacts, tailored profile (<code>architecture.profile_tailor</code>)</td>
+<td><code>built</code></td>
+</tr>
+<tr>
+<td>TOGAF governance</td>
+<td>Architecture Board, 4 contract kinds, 6 compliance levels, waivers + PDCA review calendar, iterations, maturity (9 dims), skills framework (7 cats), repository search</td>
+<td><code>built</code></td>
+</tr>
+<tr>
+<td>TOGAF artefact standard</td>
+<td>64 seeded <code>artifact_type</code> rows (<code>crates/store/src/architecture.rs</code>, <code>seed_standard_tx</code>; six Phase D types added by migration 0285 on 2026-12-22, 17 diagram/Preliminary rows added by migration 0286 on 2026-12-23), mandatory metadata standard + taxonomy</td>
+<td><code>built</code></td>
+</tr>
+<tr>
+<td>ADM phase content (A/B/C/D/E/F/G/H/Preliminary)</td>
+<td>authored (#3157): phase D/E/H/A artefacts (2026-12-22 session 19), F/G/Preliminary/C artefacts (2026-12-22 session 20) and Phase B capability/view content (2026-12-22 session 21) with <strong>53 recorded GAP rows — 33 closed (2 by migration 0285; 30 by authored content 2026-12-22; ADM-C-GAP-06 closed locally 2026-12-23) and 20 live-pending</strong> (D-04, E-09, H-01, H-02, H-04, A-01, A-06, F-03, F-04, G-05, G-06, G-07, ADM-P-GAP-04…07, C-05, C-07, ADM-B-GAP-02, ADM-B-GAP-04)</td>
+<td><code>built</code> content / <code>live-pending</code> rows</td>
+</tr>
+<tr>
+<td>Architecture procedures</td>
+<td>14 procedure drafts <code>PR-ARCH-01…14</code> (96 steps, 55 scenarios) in <code>docs/plans/procedures/architecture-and-pm-procedures.md</code></td>
+<td>authored drafts / <code>live-pending</code> publication</td>
+</tr>
+<tr>
+<td>ArchiMate model content</td>
+<td>143-element programme target model; 156-element programme strategy model; 164-element business model; 37-element CONVEYOR-TECHNOLOGY Phase D model (17 relationships, 3 bound Phase D views, 2026-12-22); 5 bound views</td>
+<td><code>built</code> / model publish <code>live-pending</code></td>
+</tr>
+<tr>
+<td><strong>Architecture role split &amp; capabilities</strong></td>
+<td>six active bound architecture roles — <code>strategic_architect</code>, <code>enterprise_architect</code>, <code>domain_architect</code>, <code>programme_architect</code>, <code>system_architect</code>, <code>solution_architect</code>; line-management and change-management capability packs with their own procedures and artefact standards (LMA-AS-1 / CMA-AS-1)</td>
+<td><strong><code>built</code></strong> — role split <code>e7dcfc43d1</code>, runtime activation session 18 (§4)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Conclusion.</strong> The TOGAF / ArchiMate surface is built. The two items that were absent or deferred on 2026-12-22 — the <strong>29 deferred ArchiMate kinds + relationship matrix</strong> and the <strong>architecture role and capability split</strong> — were both built in sessions 17–18 (owner decision 2026-12-22): the profile now carries all 61 kinds and the registry matrix (<code>scripts/ci/tests/ archimate_profile_full.sh</code>), the role split landed in <code>e7dcfc43d1</code>, and the three remaining architecture roles were activated (21 bound / 5 governance-only / 12 standby; §4). What stays open is live pending (publication, approvals, live re-seed) and the recorded ADM content gaps (§3, §6).</p>
+<h2 id="2-archimate-32-surface">2. ArchiMate 3.2 surface</h2>
+<h3 id="21-element-kinds--all-61-owner-decision-2026-12-22-61-element-kinds--11-relationship-kinds">2.1 Element kinds — all 61 (owner decision 2026-12-22; 61 element kinds / 11 relationship kinds)</h3>
+<p>Source: <code>crates/domain/src/profile/archimate.rs</code> <code>ELEMENT_KINDS</code>; pins <code>crates/domain/src/profile/mod.rs</code> tests and <code>scripts/ci/tests/archimate_profile_full.sh</code> ARCHPROF.1.</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>In profile</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Business</td>
+<td>13</td>
+<td>incl. the 7 previously deferred (<code>business_collaboration</code>, <code>business_interface</code>, <code>business_interaction</code>, <code>business_event</code>, <code>contract</code>, <code>representation</code>, <code>product</code>)</td>
+</tr>
+<tr>
+<td>Application</td>
+<td>9</td>
+<td>incl. the 5 previously deferred (<code>application_collaboration</code>, <code>application_function</code>, <code>application_interaction</code>, <code>application_process</code>, <code>application_event</code>)</td>
+</tr>
+<tr>
+<td>Technology</td>
+<td>13</td>
+<td>incl. the 9 previously deferred (<code>device</code>, <code>technology_collaboration</code>, <code>technology_interface</code>, <code>path</code>, <code>communication_network</code>, <code>technology_function</code>, <code>technology_process</code>, <code>technology_interaction</code>, <code>technology_event</code>)</td>
+</tr>
+<tr>
+<td>Physical</td>
+<td>4</td>
+<td>the whole physical layer (<code>equipment</code>, <code>facility</code>, <code>distribution_network</code>, <code>material</code>); <code>Layer::Physical</code> added</td>
+</tr>
+<tr>
+<td>Strategy</td>
+<td>4</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Motivation</td>
+<td>10</td>
+<td>incl. <code>constraint</code>, <code>meaning</code>, <code>value</code></td>
+</tr>
+<tr>
+<td>Implementation &amp; Migration</td>
+<td>5</td>
+<td><code>work_package</code>, <code>deliverable</code>, <code>implementation_event</code>, <code>plateau</code>, <code>gap</code></td>
+</tr>
+<tr>
+<td>Composite / other</td>
+<td>3</td>
+<td><code>grouping</code>, <code>location</code>, <code>junction</code></td>
+</tr>
+</tbody>
+</table>
+<p>Every one of the 61 registry concepts is in profile; none is invented (test <code>every_registry_kind_is_in_profile_and_none_is_invented</code>). <code>ArchimateModeller</code>'s XMI element type table maps all 61 (<code>ARCHPROF.3</code>).</p>
+<h3 id="22-relationships--11-kinds-the-registry-legality-matrix">2.2 Relationships — 11 kinds, the registry legality matrix</h3>
+<p>Source: <code>crates/domain/src/profile/archimate.rs</code> <code>RELATIONSHIP_KINDS</code>, <code>MATRIX_TARGETS</code>, <code>RELATIONSHIP_MATRIX</code>, <code>relationship_allowed</code>; <code>crates/domain/src/validate.rs</code> (<code>RelationshipRule::Matrix</code>); <code>scripts/ci/tests/archimate_profile_full.sh</code> ARCHPROF.2.</p>
+<ul>
+<li>11 relationship kinds: <code>composition</code>, <code>aggregation</code>, <code>assignment</code>, <code>realization</code>, <code>serving</code>, <code>access</code>, <code>influence</code>, <code>triggering</code>, <code>flow</code>, <code>specialization</code>, <code>association</code>.</li>
+<li>Legality: the ArchiMate 3.2 registry relationship matrix (<code>archimate-3.2/archi-5.10.0</code>, transcribed from the Archi source <code>relationships.xml</code>), 671 <code>(source, relationship)</code> rows, <strong>11,443 allowed triples</strong> over the 61 × 11 × 61 grid, enforced by <code>relationship_allowed(relationship, source_kind, target_kind)</code> — replacing the 2026-12-19 permissive same-layer stance. <code>ruleset_version</code> <code>2</code>.</li>
+<li><strong>Legacy models — re-authored 2026-12-22 (session 19, owner decision).</strong> 42 projects' committed source models (47 files) authored under ruleset version 1 carried <strong>244 matrix-illegal edges</strong> (measured 2026-12-22 after the CONVEYOR-PLATEAU conversion). The owner decided to re-author them under the matrix: the 244 edges were converted in place to matrix-legal kinds (12 edges reversed; mapping table <code>docs/plans/architecture-buildout/LEGACY-MODEL-REAUTHOR-2026-12-22.md</code>), and <code>LEGACY_PERMISSIVE_MODELS</code> (the exact-path exemption) is removed from <code>scripts/model-artefacts.py</code> — the matrix is enforced on every committed <code>*.archimate.json</code> (124 model files, 0 illegal edges after). The live rows and the <code>docs/evidence/asset-authoring/</code> journals still record the historical ruleset-version-1 content; re-publishing is live-pending. After the CONVEYOR-PLATEAU fix (23 <code>plateau -[aggregation]-&gt; work_package|deliverable</code> edges converted) the legacy files held 244 illegal edges in 47 files (267 in 48 before that fix). The runtime validator enforces the matrix on every model it validates.</li>
+</ul>
+<h3 id="23-views-viewpoints-exchange-render">2.3 Views, viewpoints, exchange, render</h3>
+<ul>
+<li>View kinds: <code>diagram</code>, <code>archimate_view</code> (<code>archimate.rs:216</code>); no ArchiMate named diagram kinds.</li>
+<li>Viewpoints: all 25 ArchiMate 3.2 registry viewpoints are catalogued (<code>crates/domain/src/profile/viewpoints.rs</code>) and name a seeded conveyor key, 0 GAP (the 13 formerly open keys were seeded by migration 0286). The <code>archimate-modeller</code> skill's <code>### Viewpoints</code> tables carry the 5 strategy viewpoint keys (<code>stakeholder_map</code>, <code>driver_goal_objective</code>, <code>business_capability_map</code>, <code>value_stream_map</code>, <code>benefits_diagram</code>), the three Phase D technology-layer keys (<code>platform_decomposition</code>, <code>processing</code>, <code>environments_locations</code>), and the authored edge rows for the 13 new standard viewpoints; every edge row is checked against the ArchiMate 3.2 registry matrix by <code>crates/domain/tests/profile_viewpoints.rs</code>.</li>
+<li>Exchange: <code>models.export_xmi</code>, <code>models.import_xmi</code>, <code>models.export_bpmn</code>, <code>models.render</code> (<code>crates/actions/src/model/exchange.rs:1-31</code>).</li>
+<li>Model action surface (measured in <code>crates/actions/src/model/</code>): <code>models.*</code> 16, <code>model_elements.*</code> 4, <code>model_relationships.*</code> 4, <code>model_views.*</code> 6, <code>view_objects.*</code> 3.</li>
+</ul>
+<h2 id="3-togaf-adm-and-governance-surface">3. TOGAF ADM and governance surface</h2>
+<h3 id="31-actions-and-tables">3.1 Actions and tables</h3>
+<ul>
+<li><code>architecture.*</code> actions: <strong>45</strong> declared in <code>crates/actions/src/architecture.rs</code> (artefacts, types, profile, iterations, contracts, phases advance, reviews, waivers, board, maturity, skills, assessments_remove, repository search).</li>
+<li>Registry census: <strong>1412 served actions</strong> across 221 distinct family prefixes (<code>check-registry-invariants.py --check</code>), <strong>370 tables / 4612 columns</strong> (<code>check-data-architecture.py --check</code>, 282 committed migrations through <code>0289_produce_qc_result.sql</code>).</li>
+<li><code>artifact_type</code> rows: <strong>64</strong> seeded in <code>crates/store/src/architecture.rs</code> <code>seed_standard_tx</code> (18 mandatory across Preliminary…H; 46 optional across Preliminary and phases A–D).</li>
+<li>Contract kinds (4): <code>statement_of_architecture_work</code> (a), <code>delivery_contract</code> (f), <code>statement_of_intent</code> (g), <code>request_for_architecture</code> (h) (<code>docs/plans/architecture/preliminary/governance-baseline.md</code> §5).</li>
+<li>Compliance levels: 6 (<code>COMPLIANCE_LEVELS</code>, <code>crates/domain/src/architecture.rs</code>; <code>migrations/0054_architecture.sql:247-279</code>).</li>
+<li>Waiver + PDCA review calendar: <code>migrations/0054_architecture.sql:281-306</code>, <code>0280_waiver_review_calendar.sql</code>, <code>0283_waiver_review_calendar_tenant_fk.sql</code>.</li>
+<li>Architecture Board: <code>governance_body(kind='architecture_board')</code>, actions <code>board_*</code> / <code>board_sit_*</code>.</li>
+</ul>
+<h3 id="32-adm-phase-content-authored-3157-rows-live-pending">3.2 ADM phase content (authored #3157, rows live-pending)</h3>
+<p>Source: <code>docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md</code> and <code>ADM-PHASE-ARTEFACTS.json</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Authored content</th>
+<th>Gaps recorded</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preliminary</td>
+<td>principles catalogue AP-01…AP-33, profile, tailored ADM profile, 34-term terminology register, architecture capability project plan (§8)</td>
+<td><code>ADM-P-GAP-01…03</code> closed 2026-12-22; <code>ADM-P-GAP-04…07</code> open live-pending</td>
+</tr>
+<tr>
+<td>A Architecture Vision</td>
+<td>Statement of Architecture Work (prepared), <code>stakeholder_map</code> (8 entries, 11 authored influence edges), <code>requirements_catalog</code> (22 entries, RQ types assigned), <code>driver_goal_objective</code> (12 entries), <code>solution_concept</code> (8 entries)</td>
+<td><code>ADM-A-GAP-02…05, 07</code> closed 2026-12-22; <code>ADM-A-GAP-01, 06</code> open live-pending</td>
+</tr>
+<tr>
+<td>B Business Architecture</td>
+<td>capability model, value streams, 64-row artefact standard (#3111/#3151; six Phase D types added 2026-12-22; 17 diagram/Preliminary rows added by migration 0286 on 2026-12-23)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C Data &amp; Application Architecture</td>
+<td>data entity catalogue, application matrices; prepared <code>conceptual_data</code> (10), <code>logical_data</code> (12) and <code>data_dissemination</code> (10) views with the committed-HEAD <code>f316a34613</code> measured state (§9)</td>
+<td><code>ADM-C-GAP-01…04</code> closed 2026-12-22; <code>ADM-C-GAP-05…07</code> open live-pending</td>
+</tr>
+<tr>
+<td>D Technology Architecture</td>
+<td>technology baseline (18), target (12), <code>technology_standards</code> (20), <code>technology_portfolio</code> (30), <code>application_technology_matrix</code> (17 cells), <code>system_technology_matrix</code> (13 cells); six Phase D <code>artifact_type</code> rows seeded by migration 0285 (2026-12-22); migration 0286 (2026-12-23) seeds the thirteen ArchiMate 3.2 standard-viewpoint rows across phases a/b/c/d/preliminary (including the Technology <code>physical</code> viewpoint), two UML diagram types at c/hld and two Preliminary catalogs; <code>CONVEYOR-TECHNOLOGY</code> model <code>docs/architecture/conveyor-technology/</code> (37 elements / 17 relationships / 3 views: <code>platform_decomposition</code>, <code>processing</code>, <code>environments_locations</code>; session 19 2026-12-22)</td>
+<td><code>ADM-D-GAP-01</code>/<code>02</code> closed (types seeded); <code>ADM-D-GAP-03</code> closed 2026-12-22 (technology model authored); <code>ADM-D-GAP-04</code> (live artefact row/approval pending) open</td>
+</tr>
+<tr>
+<td>E Opportunities &amp; Solutions</td>
+<td>COA reconciliation (6 closed dispositions), <code>gap_analysis</code> (12), <code>candidate_solutions</code> (7, 24 realization edges), <code>project_context_diagram</code> (14 entries), <code>benefits_diagram</code> (14 entries)</td>
+<td><code>ADM-E-GAP-01…08</code> closed 2026-12-22; <code>ADM-E-GAP-09</code> open live-pending</td>
+</tr>
+<tr>
+<td>F Migration Planning</td>
+<td>prepared <code>implementation_migration_plan</code> catalogue (26 entries: evolution phases 0–4, waves 1–4, measured migration files, plateau roadmap); measured ledger ends <code>0289_produce_qc_result.sql</code> (282 committed migrations; §9)</td>
+<td><code>ADM-F-GAP-01/02</code> closed 2026-12-22; <code>ADM-F-GAP-03/04</code> open live-pending</td>
+</tr>
+<tr>
+<td>G Implementation Governance</td>
+<td>prepared <code>compliance_review</code> catalogue (13 entries: six compliance levels, review record, waiver, PDCA calendar, gate refusals, governance baseline, prepared #3185 acts, contract chain) (§7)</td>
+<td><code>ADM-G-GAP-01…04</code> closed 2026-12-22; <code>ADM-G-GAP-05…07</code> open live-pending (incl. G-07 live coverage 100 of 153)</td>
+</tr>
+<tr>
+<td>H Architecture Change Management</td>
+<td>7 change triggers, <code>CHG-01</code>, <code>request_for_architecture</code> prepared, Lean Canvas (9 blocks, 7 sourced)</td>
+<td><code>ADM-H-GAP-03</code> closed 2026-12-22; <code>ADM-H-GAP-01, 02, 04</code> open live-pending</td>
+</tr>
+</tbody>
+</table>
+<p><strong>53 GAP rows are recorded across the nine ADM phases (Preliminary, A–H) — 33 closed and 20 live-pending</strong> (2 closed by migration 0285: D-01/02; 30 closed by authored content 2026-12-22: D-03, E-01…08, H-03, A-02…05, A-07, F-01/02, G-01…04, ADM-P-GAP-01…03, C-01…04, B-01, B-03; C-06 closed locally 2026-12-23 by a documentation change; the 20 open — A-01, A-06, C-05, C-07, D-04, E-09, F-03/04, G-05…07, H-01, H-02, H-04, ADM-P-GAP-04…07, ADM-B-GAP-02, ADM-B-GAP-04 — are owner/Board live acts; §9).</p>
+<h3 id="33-procedures">3.3 Procedures</h3>
+<p><code>docs/plans/procedures/architecture-and-pm-procedures.md</code>: 14 procedure drafts <code>PR-ARCH-01…14</code>, 96 steps, 55 scenarios. All are drafts; no procedure row is published by the lane (T17 authoring route publishes them with a distinct approver). The owner seats follow the role split in <code>docs/plans/architecture/architecture-roles-and-capabilities.md</code> §2–§3: PR-ARCH-01/02/03/04/06/07/08/14 lead under <code>enterprise_architect</code> (line-management, <code>line-management-architecture-procedures.md</code>); PR-ARCH-05/09/10/11/12/13 under <code>programme manager</code> / <code>solution architect</code> / <code>programme architect</code> (change-management, <code>change-management-architecture-procedures.md</code>), with PR-ARCH-05 naming the programme manager (with programme/solution architect). <code>R-H03</code>/<code>R-H04</code> are the same roles by their earlier responsibility ids.</p>
+<p>Evidence/drafts for publication: <code>docs/evidence/governance-baseline/procedures-publication-prepared.md</code>, <code>docs/evidence/architecture-preliminary/rcda-procedures-publication-prepared.md</code>.</p>
+<h3 id="34-model-bindings-wp-14-3164-c-u6">3.4 Model bindings (WP-14, #3164 C-U6)</h3>
+<ul>
+<li><code>models.traceability</code> returns <code>bindings</code> (<code>BindingCompletenessOut</code>): 21 active capabilities, 3 value streams, campaigns/outcomes/strategy sets; <code>unbound[]</code>, <code>duplicates[]</code>; element counts 21/3/14/7/33 (<code>crates/store/src/model_binding.rs</code>, <code>crates/actions/src/model/tools.rs</code>).</li>
+<li>Committed mirror <code>docs/architecture/programme/manifest.json</code>: <code>status: live-pending</code>, <code>content_hash: null</code> — no live <code>models.publish</code> has run. CU6.1's live clause is <strong>pending</strong>; <code>scripts/ci/tests/arch_programme_model_bindings.sh CU6.1</code> prints <code>LIVE-PENDING</code> and is not recorded as accepted.</li>
+<li>5 Business-layer views bound in <code>docs/architecture/conveyor-strategy/manifest.json</code>.</li>
+</ul>
+<h2 id="4-the-remaining-gap-architecture-roles-and-capabilities">4. The remaining gap: architecture roles and capabilities</h2>
+<p><strong>Update (same session, <code>e7dcfc43d1</code>).</strong> This section records the pre-split state measured when the inventory was committed. The role split and the two capability packs landed after it: <code>strategic_architect</code> and <code>enterprise_architect</code> active roles + draft <code>domain_architect</code>, skills <code>strategic-architect</code> and <code>enterprise-architect</code>, <code>docs/plans/architecture/architecture-roles-and-capabilities.md</code>, <code>docs/plans/procedures/line-management-architecture-procedures.md</code> (LMA-AS-1) and <code>docs/plans/procedures/change-management-architecture-procedures.md</code> (CMA-AS-1), harness <code>scripts/ci/tests/architecture_roles_split.sh</code>. The table below is the measurement that justified that work.</p>
+<p>Measured in the seeds and skills:</p>
+<table>
+<thead>
+<tr>
+<th>Thing</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>seed/organisation.json</code> architecture jobs</td>
+<td><code>architect</code> (active, bound, generic), <code>solution_architect</code> (active, bound), <code>system_architect</code> (draft), <code>programme_architect</code> (draft, standby escalation target), <code>architecture_board</code> (draft, governance-only), <code>guideline_methodologist</code> (draft)</td>
+</tr>
+<tr>
+<td>Harness skills</td>
+<td><code>strategy-architect</code> (Motivation/Strategy model authoring), <code>programme-architect</code>, <code>solution-architect</code>, <code>archimate-modeller</code>, <code>architecture-board-operation</code>, <code>architecture-maturity</code>, <code>architecture-rcda</code>, <code>artifact-taxonomy</code>, <code>principles-author</code></td>
+</tr>
+<tr>
+<td>Role split (strategic / enterprise / programme / solution)</td>
+<td><strong>absent</strong> — no strategic architect, no enterprise architect, no domain architect; <code>architect</code> carries both line and change duties</td>
+</tr>
+<tr>
+<td>Line-management architecture capability</td>
+<td><strong>absent</strong> as a named capability — no own procedure set, no artifact standard, no role ownership</td>
+</tr>
+<tr>
+<td>Change-management architecture capability</td>
+<td><strong>absent</strong> as a named capability — no JIT-architecture procedure, no architecture-runway enabler intake procedure, no separate artifact standard</td>
+</tr>
+<tr>
+<td>Game reference floors</td>
+<td><code>.worktrees/gemba-cinematic-ui/crates/walk-game/data/building.json</code>: S2 Strategic 2 (C-level: BMC/OM/GTM), S1 Strategic 1 (Enterprise architecture, Architecture Board), T2 Tactical 2 (Central change office, Portfolio offices), T1 Tactical 1 (Programme offices), O2 (Domain architecture, Solution architecture)</td>
+</tr>
+<tr>
+<td>Owner direction recorded</td>
+<td><code>DECISION-REGISTER.md</code> R-15: line management (continuous) beside the architecture/portfolio/programme/project change machine (non-continuous)</td>
+</tr>
+</tbody>
+</table>
+<p>This was the only <code>absent-buildable</code> block of size in the measured surface; it was built in the same session (<code>e7dcfc43d1</code>) as <code>docs/plans/architecture/architecture-roles-and-capabilities.md</code> with its seed, skill, procedure and standard landing (<code>scripts/ci/tests/architecture_roles_split.sh</code>).</p>
+<p><strong>Session 18 update (<code>2a08eeb4a0</code>).</strong> The three remaining architecture roles are active bound <code>internal_agent</code> roles: <code>programme_architect</code> (change-management programme seat), <code>domain_architect</code> and <code>system_architect</code> — role texts and allowlists (60/66/56 actions — programme_architect's destructive <code>trace_links.delete</code> removed by the audit fix — incl. <code>surfaces.show</code>, no approve/decide), dispositions <strong>21 bound / 5 governance-only / 12 standby</strong> (38 roles), skills <code>domain-architect</code> and <code>system-architect</code>, <code>programme-architect</code> updated to the change-management seat, CLAUDE.md § Roles rows, harness-role-skills rows and role-text evidence (agent_id null, live-pending). <code>architecture_roles_split.sh</code> ARCHROLE.1 now asserts the five roles.</p>
+<h2 id="5-formerly-deferred-items--completed-2026-12-22">5. Formerly deferred items — completed 2026-12-22</h2>
+<p>Owner decision 2026-12-22 lifted the 2026-12-19 deferral; session 18 built all three:</p>
+<ol type="1">
+<li><strong>29 ArchiMate kinds</strong> — <code>ELEMENT_KINDS</code> carries all 61 registry concepts across 8 layers (<code>Layer::Physical</code> added, XMI maps all 61; <code>ab178a29ed</code>); <code>archimate_profile_full.sh</code> ARCHPROF.1–3.</li>
+<li><strong>Relationship-legality matrix</strong> — <code>RelationshipRule::Matrix</code> and the transcribed registry matrix (671 rows, 11,443 allowed triples, <code>relationship_allowed</code>, ruleset version 2); the validator and offline checkers consult it (<code>ab178a29ed</code>). <strong>Consequence resolved:</strong> 42 projects' source models authored under ruleset version 1 (244 matrix-illegal edges in 47 model files measured 2026-12-22, after the CONVEYOR-PLATEAU draft model's 23 <code>plateau -[aggregation]-&gt; work_package|deliverable</code> edges became <code>association</code>; 267 in 48 before) were <strong>re-authored under the matrix on 2026-12-22 (session 19, owner decision)</strong>; the former <code>LEGACY_PERMISSIVE_MODELS</code> exemption is removed and 0 illegal edges remain in the 124 committed model files (<code>LEGACY-MODEL-REAUTHOR-2026-12-22.md</code>).</li>
+<li><strong>Phase D artefact types</strong> — migration <code>0285_phase_d_technology_artifact_types.sql</code> and <code>seed_standard_tx</code> add the six types (41→47; <code>916ead0796</code>); ADM-D-GAP-01/02 closed.</li>
+</ol>
+<p>Remaining live-pending at session 18 (superseded by the session-20 gap register in §6): publish the architecture procedures and the live ADM phase artefacts (owner/Board acts, not this session); <code>ADM-D-GAP-04</code> and the A/E/H live rows.</p>
+<h2 id="6-session-20-update-2026-12-22">6. Session 20 update (2026-12-22)</h2>
+<p>Re-measured at committed HEAD <code>46c16f2652</code> (the catalogue/registry mirrors were regenerated when migrations <code>0247</code>–<code>0257</code> landed):</p>
+<ul>
+<li><strong>ADM Phase F and Phase G content</strong> — commit <code>71a57e4380</code> authors the prepared <code>implementation_migration_plan</code> catalogue (§6, 26 entries) and the <code>compliance_review</code> catalogue (§7, 13 entries: six compliance levels, review record, waiver, PDCA calendar, gate refusals, adopted governance baseline, prepared #3185 acts and contract chain) under <code>ADMC.4</code>; no live artefact row, contract, approval, review or waiver is claimed.</li>
+<li><strong>Preliminary and Phase C content</strong> — in <code>0dbe772032</code>: Preliminary adds the tailored <code>adm_profile</code> content (live adopted <code>conveyor-software-delivery</code> v3 cited from the 2026-12-10 receipt), the 34-term terminology register and the architecture capability project plan; Phase C adds the prepared <code>conceptual_data</code> (10), <code>logical_data</code> (12) and <code>data_dissemination</code> (10) diagram views under the seeded c/hld types and the measured committed-HEAD state; checked by <code>ADMC.5</code>.</li>
+<li><strong>Gap register now 49 rows — 30 closed, 19 live-pending</strong>: the prior 24 rows (17 closed, 7 live-pending) plus Phase F 4 (<code>ADM-F-GAP-01/02</code> closed, <code>03/04</code> live-pending), Phase G 7 (<code>ADM-G-GAP-01…04</code> closed, <code>05…07</code> live-pending), Preliminary 7 (<code>ADM-P-GAP-01…03</code> closed, <code>04…07</code> live-pending) and Phase C 7 (<code>ADM-C-GAP-01…04</code> closed, <code>05…07</code> live-pending). The two harnesses are <code>scripts/ci/tests/adm_phase_coverage.sh ADMC.4</code> and <code>ADMC.5</code>, with <code>05-model/check_adm_phases.py</code>.</li>
+<li><strong>ArchiMate matrix cross-check</strong> — commit <code>4e7f26ad97</code>: independent cross-check of the transcribed registry matrix against the local registry source found <strong>0 mismatches over 61 kinds / 11 relationships / 671 rows / 11,443 triples</strong>; the snapshot and report are in <code>docs/evidence/architecture-buildout/archimate-matrix-crosscheck-2026-12-22/</code>, checked by <code>scripts/ci/tests/archimate_matrix_crosscheck.sh ARCHMTX.1</code> and <code>ARCHMTX.2</code>.</li>
+<li><strong>Prepared Board-pending maturity re-assessment</strong> — commit <code>96641cac87</code>: <code>docs/evidence/architecture-preliminary/maturity-reassessment-2026-12-22.md</code> records nine dimensions with proposed scores, the recorded 2026-11-19 baseline and a prepared, Board-pending status (no approval, adoption or live <code>architecture_maturity</code> row claimed), checked by <code>scripts/ci/tests/arch_maturity_reassessment.sh MATR.1</code>.</li>
+<li><strong>Measured counts at HEAD <code>46c16f2652</code></strong>: <strong>1273 served actions</strong> across <strong>219 distinct family prefixes</strong> (<code>docs/design/data/actions.json</code>); <strong>339 tables in 13 bounded contexts</strong>, 4221 columns, 28 core entities, 1645 glossary terms, 13 <code>tenancy_allowlist</code> tables (326 force-RLS, 13 none), 789 foreign-key relationships on 301 entities, lifecycle 233 mutable / 97 append-only / 9 configuration; 253 committed migration files ending <code>0257_locale_catalog.sql</code> (<code>migrate.rs</code> vector pin 257, next free 0258). Coverage sums: 151 table sightings across 32 projects, 441 action declarations across 34 projects and 57 module sightings across 34 projects.</li>
+</ul>
+<h2 id="7-session-22-update-2026-12-22">7. Session 22 update (2026-12-22)</h2>
+<p>Capability depth, prepared live-act payloads and the Stream D refresh after the session-21 integration (<code>46c16f2652</code>); all local, no push, no live rows.</p>
+<ul>
+<li><strong>Strategic-artefact output standard</strong> — commit <code>8d8b80fb91</code>: <code>seed/output-standard.json</code> 86 → <strong>93 categories</strong>, adding the seven LMA-AS-1 strategic-artefact categories (<code>business-model-canvas</code>, <code>target-operating-model</code>, <code>go-to-market</code>, <code>three-horizon-planning</code>, <code>enterprise-continuum</code>, <code>swot-balanced-scorecard</code>, <code>strategic-workshop-sequence</code>) with grounded templates (unanswered cells explicit GAP, <code>due: false</code>), standards-coverage entries, LMA-AS-1 and design-doc pins; harness <code>architecture_roles_split.sh ARCHROLE.LMA.4</code> with fail-closed fixtures. The recorded #3116 Table C category gap is closed locally; no live output/artefact row is claimed.</li>
+<li><strong>ArchiMate 3.2 standard viewpoints</strong> — commit <code>6856039df9</code>: all <strong>25 registry viewpoints</strong> catalogued (snapshot <code>docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/</code>, ruleset <code>archimate-3.2/archi-5.10.0</code>, source sha256 <code>8f4494b0…</code>): allowed concepts per viewpoint, 12 mapped to existing conveyor rows (10 seeded diagram keys; 2 non-diagram rows: <code>stakeholder_map</code> matrix, <code>driver_goal_objective</code> catalog), 13 explicit GAP (8 no seeded key, 5 exact-name/partial GAP), edge kinds governed by the profile matrix (registry <code>allowed_relationships: []</code>, none invented); <code>profile_viewpoints.rs</code> 25-viewpoint test; harness <code>archimate_viewpoints.sh</code> ARCHVP.1–3 with tampered-edge negative fixtures.</li>
+<li><strong>Prepared live-act payloads</strong> — <code>3ee910e32e</code>: 18 re-author payloads (<code>p-series-refactor/re-authors/</code>, #3299–#3316) rewriting only retired SPEC §3 P-id citations through <code>crosswalk.spec_v2_s3</code> (S06c/S16 replay text explicit GAP), harness REF.3; <code>d633faeb08</code>: R-04 capability-catalogue adoption measured satisfied by committed sources at HEAD (#3298; pack + harness R04.1–2); both live DB verification pending, no live claim.</li>
+<li><strong>Stream D</strong> — origin/main merged (<code>589399e610</code>); compile fixes <code>e9c55835ea</code> (two session-21 Rust errors surfaced by the cargo-guard build); <code>served-spec.lock.json</code> refreshed from the cargo-guard binary (<code>e61a61cec9</code>, 1292 → <strong>1328 operations</strong>, <code>--check</code> 0); walk census re-frozen (<code>d3a44baca4</code>, <strong>87 routes / 1273 actions</strong>, 5 new session-21 routes surfaced as walk destinations with specs/features/game rows, 30 exemptions); claims ledger rebuilt (<code>47c15e398f</code>, 3661 rows, 30 new action rows, 227 residuals); design-pack DATA <strong>335 commands</strong> (111/112/112) incl. R04/ARCHVP/REF/ ARCHROLE (<code>4fec94bec2</code>); count pins refreshed (<code>8c0fd9e601</code>, 253 migrations / 339 tables / 1273 actions); GEMBA-WALK gate re-recorded on a fresh local stack (<code>b25ec07b94</code>, 55/55); docs/pack fixes <code>a01364a0bc</code>, <code>56340dd3ff</code>.</li>
+<li><strong>Independent audit</strong> — validator-deep on the session-22 diff: PASS-WITH-FINDINGS; the two medium stale-count findings (data-maturity-roadmap §2.2, programme-architecture) and the re-author wording low were closed in <code>56340dd3ff</code>; remaining notes are documented (ARCHVP.1/R04.1 fixture strength) or live/CI pending.</li>
+<li><strong>Still open (live/CI pending, unchanged)</strong>: 21 live-pending ADM gap rows; model/ADM publications and Board re-assessment; ADR-0042 live seed (3 design-pack reds: register_review, seed_adr_register, record_hygiene); RUP-SHORTCUT.6 T16/T2/T4 gate evidence stale after session-21 code changes (gate-evidence.yml <code>--run</code> on GitHub at ship time); Rust compile/tests via preflight; migrations 0247–0266 not executed; procedures/agent rows/live artefacts not published.</li>
+</ul>
+<h2 id="8-session-23-update-2026-12-22">8. Session 23 update (2026-12-22)</h2>
+<p>Modelling capability, diagram-development procedures and alignment; local only, no push, no live rows.</p>
+<ul>
+<li><strong>Modelling-surface hardening</strong> — <code>a80c54f2ed</code>, <code>91f6dfbb26</code>: <code>crates/domain/src/profile/viewpoints.rs</code> (the 25 registry viewpoints plus the 5 authored strategy viewpoints, <code>is_known_viewpoint</code>), exported; new <code>validate.rs</code> FindingCodes <code>UnknownViewpoint</code>, <code>ViewObjectMissingElement</code>, <code>ViewObjectMissingParent</code>, <code>FlowEndpointNotFlowNode</code>, <code>DiagramElementNotInFamily</code> with tests; XMI view metadata carried as a schema-legal XML comment <code>&lt;!-- conveyor-view: viewpoint=...; metamodel=... --&gt;</code> (percent-encoded) parsed for ArchiMate/UML round-trips (<code>crates/render/src/xmi.rs</code>, <code>xmi_roundtrip.rs</code>); <code>models.export_xmi</code> / <code>import_xmi</code> map <code>RenderError::XmiLanguage</code> to a typed 422 <code>wrong_language</code> with <code>errors[]</code> field/code/detail (<code>model/exchange.rs</code>, <code>crates/api/src/models.rs</code>, <code>model_render.rs</code>); <code>binding_report</code> is ArchiMate-only (<code>not_applicable_bindings</code> for UML/BPMN; <code>model_bpmn.rs</code>).</li>
+<li><strong>Diagram-development procedures</strong> — <code>a565fa627e</code>: new <code>docs/plans/procedures/diagram-development-procedures.md</code> — authoring matrix for the 24 seeded diagram keys (family, seeded phase/plateau, mandatory flag, when/trigger, lead role, skill, PR-DIAG route, gate), PR-DIAG-01 ArchiMate 11-step lifecycle, PR-DIAG-02 UML, PR-DIAG-03 BPMN (model + procedure route), PR-DIAG-04 BDD; Gherkin <code>@verify=DIAG.1…6</code>; harness <code>scripts/ci/tests/diagram_development_process.sh</code> with fail-closed fixtures.</li>
+<li><strong>Docs/skills alignment and audit fixes</strong> — <code>fdf4182385</code>: modeller skills (<code>archimate-modeller</code>, <code>uml-modeller</code>, <code>bpmn-modeller</code>, <code>bdd-delivery</code>), role skills (strategic/enterprise/domain/system/ solution/programme/strategy-architect, artifact-taxonomy), <code>architecture-roles-and-capabilities.md</code>, <code>artifact-taxonomy-and-metadata.md</code>, <code>preliminary-phase-assessment.md</code>, <code>harness-role-skills.md</code>, <code>capability-model.md</code>, LMA/CMA/architecture-and-pm procedures, <code>scripts/ci/check-modelling-skills.py</code>; corrected audit findings (empty-entries and distinct-approver wording, §10.2→§10.1, seed growth wording, mandatory-coverage rule strengthened in <code>check_adm_phases.py</code> with ADMC.6 negative fixtures, Verify lines in the LMA/CMA scenarios).</li>
+<li><strong>Count pins refreshed to HEAD <code>f316a34613</code></strong> — <code>fdf4182385</code>: ADM-PHASE-ARTEFACTS.json, ADM-PHASES.md, <code>check_adm_phases.py</code>, 05-model README, ARCHITECTURE-VISION/GLOSSARY/TRACEABILITY, package rebuild (<code>build_package.py</code>): 357 tables / 13 contexts / 4438 columns / 1704 glossary terms / 344 force-RLS / 866 FK on 319 entities / lifecycle 240-108-9 / classification 232-112-12-1 / retention 246-99-10-2 / work 86, knowledge 46 / 261 migrations highest <code>0266_campaign_budget_fk_and_role_check.sql</code> (vector pin 266, next free 0267); gap register 53 rows (32 closed / 21 live-pending); <code>current-state.md</code>, <code>data-architecture-review.md</code> (notes on 58 tables; 74 <code>COMMENT ON</code> statements across 25 migrations), <code>data-maturity-roadmap.md</code>, <code>plateau-plan.md</code>, <code>future-state.md</code>, this inventory (1327 actions / 220 prefixes); <code>architecture-and-pm-procedures.md</code> 1327; <code>adm_phase_coverage.sh</code> and <code>data_architecture_review.sh</code> pins; the ledger pin check tolerates rustfmt-wrapped vector entries.</li>
+<li><strong>Verification (local static)</strong> — <code>check_package.py</code> 0, <code>check_adm_phases.py</code> 0, ADMC.1–6 0, MATR.1 0, PU3.5 0, ARCH3100.1–2 0, KPI.1–3 0, WFK.1–2 0, SKLAS.1–2 0, MAT.1/SKL.1 0, ARCHVP.1–3, ARCHPROF.1–4, ARCHMTX.1–2, CU6.1–12, CU7.1–4, ARCHROLE.1–4/LMA.1–4/CMA.1–3, DIAG.1–6, <code>data_architecture_review.sh</code> 10/10, check_model, check_business_model, check_kpi_heatmap_view, check_strategy_artefacts, check-modelling-skills <code>--all</code>/<code>--self-test</code>, check-skills, check-principles, check-registry-invariants, check-migration-ledger, check-data-architecture, verify_id_audit; <code>build-docs.py</code> 2427 documents + <code>check-docs</code> 13 checks 0 failures; early-gate OK; <code>git diff --check</code> 0.</li>
+<li><strong>Open / blocked (honest)</strong> — Rust compile/clippy/runtime tests after <code>91f6dfbb26</code> pending preflight (no local compile gate); CU1.12 walk grounding red: 54 new census actions not yet in <code>served-spec.lock.json</code> (needs a served-spec rebuild from a built binary); peer-scope measured reds reported to <code>conveyor-architecture-gtm-buildout</code>: <code>c1_baseline_model_decision.sh</code> C1BL.1 negative fixture, <code>studio_roadmap.sh</code> REM.2 scope.js drift, <code>architecture_record_invariants.sh</code> default-pack supersession row <code>01a25035-037d-7e7c-a58a-9317d5faa1df</code>; 21 live-pending ADM gap rows unchanged; no push/PR/GitHub/live writes.</li>
+<li><strong>Re-pin after peer commit <code>f316a34613</code></strong> — <code>2052a24f46</code>: migration 0266 (campaign budget FK and role check) and honest lifecycle classes move the pins to <strong>261 migrations</strong> (highest <code>0266_campaign_budget_fk_and_role_check.sql</code>, vector pin 266, next free 0267), <strong>866 FK relationships on 319 entities</strong>, lifecycle <strong>240 mutable / 108 append-only / 9 configuration</strong>; tables 357, columns 4438, glossary 1704, force-RLS 344, contexts work 86 / knowledge 46, classification 232-112-12-1, retention 246-99-10-2, 1327 actions / 220 prefixes and the 53-row gap register (32 closed / 21 live-pending) are unchanged. <code>check_adm_phases.py</code> additionally rejects a stale highest-migration ending or a stale 0258-range and validates the ADM-PHASES.md §9.2/§9.5 context tables; <code>adm_phase_coverage.sh</code> mandatory-coverage rule aligned to the checker.</li>
+</ul>
+<h2 id="9-session-24-update-2026-12-23">9. Session 24 update (2026-12-23)</h2>
+<p>Re-measured at lane HEAD <code>3a262b510d</code> (session-24 commits <code>fd9c713b03</code>, <code>03309ce688</code>, <code>e100c32c6c</code>, <code>3a262b510d</code> and the local session-24 work): the architecture diagram standard and the pins moved.</p>
+<ul>
+<li><strong>Seeded artifact standard — 64 rows (47 before migration 0286).</strong> Migration <code>0286_architecture_standard_diagram_types.sql</code> and <code>seed_standard_tx</code> add 17 rows: two UML 2.5.1 diagram types (<code>component_diagram</code>, <code>package_diagram</code>), thirteen ArchiMate 3.2 standard viewpoints (<code>organization</code>, <code>business_process_cooperation</code>, <code>product</code>, <code>application_cooperation</code>, <code>application_structure</code>, <code>application_usage</code>, <code>service_realization</code>, <code>physical</code>, <code>requirements_realization</code>, <code>strategy</code>, <code>outcome_realization</code>, <code>resource</code>, <code>layered</code>) and two Preliminary catalogs (<code>terminology_register</code>, <code>project_plan</code>). Seeded diagram keys: <strong>39</strong> (32 ArchiMate 3.2, 6 UML 2.5.1, 1 BPMN 2.0); 18 mandatory rows and 46 optional; <code>chart_extent</code> unchanged (13 core, 6 extension, 45 NULL).</li>
+<li><strong>Viewpoints — 25 mapped, 0 GAP.</strong> The thirteen formerly open standard viewpoints now map to their seeded keys (addendum in <code>docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/</code> and <code>archimate_viewpoints.sh</code>); <code>profile_viewpoints.rs</code> asserts all 25.</li>
+<li><strong>UML profile — 25 kinds / 8 families.</strong> <code>crates/domain/src/profile/uml.rs</code> adds <code>activity</code>, <code>state_machine</code> and <code>deployment</code> (and their 15 element kinds), taking the profile from 10 kinds / 5 families to 25 kinds / 8 families; <code>diagram-development-procedures.md</code> and <code>diagram_development_process.sh</code> cover the 39 seeded diagram keys and 8 families.</li>
+<li><strong>Migrations — 277 files, highest <code>0289_produce_qc_result.sql</code></strong>, ledger vector pin 289, next free 0288.</li>
+<li><strong>Measured record — 370 tables / 4612 columns / 1412 served actions</strong> across 221 family prefixes; <strong>44 service BDD documents with 177 <code>@verify</code> scenarios</strong> under <code>docs/plans/architecture/services/</code> (session 24 recorded 18 documents / 73 scenarios).</li>
+<li><strong>Gap register — 53 rows: 33 closed and 20 live-pending</strong> (ADM-C-GAP-06 closed locally 2026-12-23 by the organisation-context conceptual description); ADM-P-GAP-04/05 remain live-pending with the new seeded types.</li>
+<li><strong>T9 acceptance record and taxonomies refreshed</strong> to the 64-row standard; harness pins (<code>togaf_taxonomy_metadata.sh</code>, <code>business_layer_extension.sh</code> BA1.3, <code>diagram_development_process.sh</code>, <code>arch_waiver_calendar_fk.sh</code>, <code>arch_artifact_type_extent.sh</code>, <code>adm_phase_coverage.sh</code>, <code>w2v_ui_artefacts.sh</code>) aligned. Historical session sections above keep their recorded HEAD and measurements.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture-buildout/TOGAF-ARCHIMATE-GAP-INVENTORY.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

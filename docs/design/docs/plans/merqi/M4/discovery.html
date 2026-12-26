@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M4 acceptance — target discovery and enrichment (M4.1) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M4/discovery.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m4-acceptance--target-discovery-and-enrichment-m41">M4 acceptance — target discovery and enrichment (M4.1)</h1>
+<p>Status: locally built source, preflight pending, live-pending. The discovery recording action family, migration, store, seeded procedure definition, tests and static harness exist as local source in this repository; their compile/runtime verdict belongs to preflight/CI and is not claimed here. No live discovery run, card, evidence or client read-back is claimed; every live clause is marked live-pending.</p>
+<h2 id="user-story">User story</h2>
+<p>As a marketing operator, I want a target profile's captured evidence turned into typed company and contact cards that carry their sources, so that discovery and enrichment run inside conveyor's existing capture, analysis, card and campaign records with no bought lists and no invented or unconsented contact facts.</p>
+<h2 id="gherkin-acceptance-criteria">Gherkin acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: A target is discovered, enriched and recorded as typed cards
+
+  @verify=DISC.1
+  Scenario: discovery records typed company and contact cards with their evidence sources
+    Given a campaign anchored to a target profile and active tenant evidence documents
+    When discovery.record records a company and a contact citing those evidence documents
+    Then the typed crm_company and crm_contact cards and rows carry the typed fields and sources
+    And the contact is linked to the company and the campaign/cards are trace-linked to the
+      evidence documents
+    And one append-only discovery_record row is written and discovery.get and discovery.list
+      read it back
+    And UPDATE and DELETE on discovery_record are refused by the database
+
+  @verify=DISC.2
+  Scenario: discovery fails closed on missing or unusable sources and foreign rows
+    Given a discovery request with a missing, foreign, inactive or non-evidence source
+    Or a bought-list or unknown source kind, an explicit consent basis without a consent_record
+      source, a mismatched target profile, a reserved attribute or an empty run
+    When discovery.record runs
+    Then the request is refused with its named error and no card or discovery_record is written
+    And a foreign campaign, target profile or discovery record is refused 404 in the caller&#39;s
+      tenant
+
+  @verify=DISC.3
+  Scenario: the seeded discovery procedure names only registered actions and closed schemas
+    Given the seeded discovery procedure row in seed/content-produce-procedures.json and the
+      definition under docs/plans/merqi/M4/
+    When the seed row, the definition and the discovery action schemas are inspected
+    Then every step names a registered action (research.web_capture, analyse.site,
+      discovery.record)
+    And the discovery.record input schema is closed to its declared fields
+    And the no-bought-list and evidence-required rules are explicit</code></pre>
+<h2 id="design-grounded-in-the-repository">Design grounded in the repository</h2>
+<ul>
+<li><strong>Existing actions supply capture and analysis; no second scraper service.</strong> The repository already registers <code>research.web_capture</code> (stores a fetched page as an active tenant evidence <code>document</code>, <code>category = 'evidence'</code>, content hash and <code>external_ref</code>), <code>webscraper.scrape_url|scrape_bulk</code> (the scraper-backed read actions), the <code>analyse.*</code> family (including <code>analyse.site</code> over a stored document) and the typed card actions <code>company.create</code> / <code>contact.create</code> over the <code>sales_pipeline</code> store path (<code>crates/actions/src/sales_pipeline.rs</code>, <code>migrations/0247_sales_pipeline.sql</code>). The M4 design (<code>docs/plans/merqi/M4/architecture-design.md</code>) fixes that the discovery procedure assembles these existing actions and introduces no second scraper, analysis service, queue or client.</li>
+<li><strong>Seeded procedure definition.</strong> <code>docs/plans/merqi/M4/discovery-procedure.json</code> (status <code>seeded</code>) and <code>seed/content-produce-procedures.json</code> (<code>procedures</code> row <code>merqi.marketing.target_discovery</code>) carry the same definition for the procedure <code>merqi.marketing.target_discovery</code>: step 1 <code>research.web_capture</code> captures the target page as an evidence document, step 2 <code>analyse.site</code> analyses that stored evidence with the stated intent, and step 3 <code>discovery.record</code> records the typed cards citing the evidence document. It also names the related existing actions (<code>webscraper.scrape_url|scrape_bulk</code>, <code>company.create</code>, <code>contact.create</code>, <code>lead.capture</code>) and their roles. The look-up-first content-procedure seed (<code>crates/store/src/process_seed.rs</code>) installs the row per tenant as a published SOP and matching published process, idempotently; no new migration is required.</li>
+<li><strong>The missing recording step is the local <code>discovery.*</code> family.</strong> <code>crates/actions/src/discovery.rs</code> registers <code>discovery.record</code> (write, <code>cards:write</code>), <code>discovery.get</code> and <code>discovery.list</code> (read, <code>cards:read</code>), all <code>kind = "internal"</code>, <code>tenancy = "tenant"</code>, closed input schemas. <code>discovery.record</code> validates the campaign, the ICP target profile (refusing a campaign anchored to a different profile), the active owner and every cited evidence document before writing; it then writes typed <code>crm_company</code> / <code>crm_contact</code> cards and rows through the existing <code>sales_pipeline</code> store functions, links a contact to its company through <code>contact_company_link</code>, writes <code>campaign -&gt; card</code> and <code>card -&gt; document</code> trace links, and appends one <code>discovery_record</code> row in the same transaction.</li>
+<li><strong>Evidence, consent and the no-bought-list rule are fail-closed.</strong> Every company and contact must cite at least one active tenant <code>document</code> with <code>category = 'evidence'</code> and a content hash or body. The source-kind vocabulary is closed (<code>web_capture</code>, <code>research_evidence</code>, <code>site_analysis</code>, <code>consent_record</code>); a bought or purchased list is not a kind and has no evidence-document path. A contact claiming <code>consent_basis = explicit_consent</code> must cite a <code>consent_record</code> source; every other basis records <code>consent_to_contact = false</code>, and outreach still enforces recorded lead consent at <code>sequence.enroll</code> / handover. Reserved <code>discovery_*</code> attributes and <code>sources</code> / <code>consent_basis</code> / <code>consent_to_contact</code> are refused so a caller cannot forge the recorded sources or consent.</li>
+<li><strong>Migration <code>migrations/0261_campaign_performance_discovery.sql</code>.</strong> Expand-only: adds the additive tenant-composite key <code>document_tenant_id_key</code> on <code>document</code> and the append-only <code>discovery_record</code> table (tenant-scoped FKs to tenant, campaign, <code>icp_profile</code>, owner and recording user; ENABLE + FORCE RLS with a <code>tenant_isolation</code> policy on <code>app_current_tenant()</code>; an append-only trigger refusing UPDATE and DELETE with SQLSTATE 23514). No existing row changes meaning.</li>
+<li><strong>Store and tests.</strong> <code>crates/store/src/discovery.rs</code> holds the tenant-bound insert/get/list queries; <code>crates/actions/tests/discovery.rs</code> binds <code>@verify=DISC.1</code>–<code>@verify=DISC.3</code> (happy path with typed cards/sources/links/read-back/append-only, fail-closed refusals and tenant scoping, closed schemas, the seeded procedure definition naming registered actions, and the published SOP/process created by the content-procedure seed). <code>scripts/ci/tests/merqi_discovery.sh</code> is the offline static harness for <code>DISC.1</code>–<code>DISC.3</code> with negative fixtures, including the seeded row.</li>
+</ul>
+<h2 id="definition-of-ready-invest">Definition of Ready (INVEST)</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>New modules <code>crates/actions/src/discovery.rs</code>, <code>crates/store/src/discovery.rs</code>, migration 0261, the seeded <code>merqi.marketing.target_discovery</code> row in <code>seed/content-produce-procedures.json</code> and the definition</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>The outcome (typed cards with sources, closed kinds, fail-closed refusals) is fixed; step wiring and presentation are settled at delivery</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>Removes the M4.1 gap: a target profile's discovery is recorded as typed cards with sources from existing captured evidence and visible from the campaign record</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>Baseline, files and verify commands are named (<code>bash scripts/ci/tests/merqi_discovery.sh</code>, <code>cargo test -p conveyor-actions --test integration discovery</code> via preflight)</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One action family, one store module, one migration file (shared with WP-M5B-M4), one test file, one harness, docs</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>Every scenario carries <code>@verify=DISC.1</code>–<code>@verify=DISC.3</code> and a harness scenario</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of Done</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DISC.1</td>
+<td>local source + static harness green (preflight pending)</td>
+<td><code>bash scripts/ci/tests/merqi_discovery.sh DISC.1</code></td>
+</tr>
+<tr>
+<td>DISC.2</td>
+<td>local source + static harness green (preflight pending)</td>
+<td><code>bash scripts/ci/tests/merqi_discovery.sh DISC.2</code></td>
+</tr>
+<tr>
+<td>DISC.3</td>
+<td>local source + static harness green (preflight pending)</td>
+<td><code>bash scripts/ci/tests/merqi_discovery.sh DISC.3</code></td>
+</tr>
+</tbody>
+</table>
+<p>Runtime tests are preflight/CI only (<code>crates/actions/tests/discovery.rs</code>); no local cargo compilation and no live run are claimed.</p>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M4-marketing-capability.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code></li>
+<li><code>docs/plans/merqi/M2/architecture-design.md</code></li>
+<li><code>docs/plans/merqi/M4/architecture-design.md</code></li>
+<li><code>docs/plans/merqi/M4/discovery-procedure.json</code></li>
+<li><code>seed/content-produce-procedures.json</code></li>
+<li><code>crates/store/src/process_seed.rs</code></li>
+<li><code>crates/actions/src/discovery.rs</code></li>
+<li><code>crates/store/src/discovery.rs</code></li>
+<li><code>crates/actions/tests/discovery.rs</code></li>
+<li><code>scripts/ci/tests/merqi_discovery.sh</code></li>
+<li><code>migrations/0261_campaign_performance_discovery.sql</code></li>
+<li><code>crates/actions/src/integrations/research_evidence.rs</code></li>
+<li><code>crates/actions/src/integrations/research.rs</code></li>
+<li><code>crates/actions/src/analysis/actions.rs</code></li>
+<li><code>crates/actions/src/sales_pipeline.rs</code></li>
+<li><code>crates/actions/src/lead.rs</code></li>
+<li><code>migrations/0247_sales_pipeline.sql</code></li>
+<li><code>migrations/0259_icp_gtm_campaign_management.sql</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The discovery action family, store queries, migration table, seeded procedure definition (<code>seed/content-produce-procedures.json</code> row <code>merqi.marketing.target_discovery</code>), tests and static harness exist as local source in the repository. Their compile and runtime verdict belongs to preflight/CI and is not claimed here. The discovery harness (<code>bash scripts/ci/tests/merqi_discovery.sh</code>) is static source-reading only. No live target discovery, card, evidence or client read-back was produced for this record.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A live target-profile discovery run records company and contact cards with typed fields and sources in a deployed tenant</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The run and its evidence are visible in both deployed clients (operator app and walk Portfolio &amp; plan destinations)</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>Enrichment proceeds only within the recorded consent, suppression and licence/budget gates on a live deployment</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The seeded discovery procedure is published as a database-resident procedure/process row in a deployed tenant and runs end to end</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M4/discovery.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>C1-baseline-model decision pack (conveyor#3342) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/c1-baseline-model/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="c1-baseline-model-decision-pack-conveyor3342">C1-baseline-model decision pack (conveyor#3342)</h1>
+<p><strong>Status: OWNER DECISION RECORDED 2026-12-22 — Option A chosen; implemented locally in WP-A1; resolved 2026-12-24 (session 30): the <code>C1-baseline-model</code> acceptance check exits 0 at HEAD (measured) and PR #3449 carries <code>Closes #3342</code>; live migration/API and preflight verdict follow the merge and deploy.</strong> The owner chose <strong>Option A</strong> on 2026-12-22: implement C1-D1 (<code>improvement_baseline</code> table + <code>improvements.baseline_upsert|get|list</code>). The decision is recorded in <code>docs/decisions/0042-c1-d1-improvement-baseline.md</code>; the plan §6/§7 and the manifest description now state the built disposition. No owner/approval row is written here, no live migration/API/DB action is claimed, and no Rust compile/runtime verdict is claimed (preflight pending). The measurements below are the decision pack's 2026-12-22 baseline and are kept as measured; see <code>## 6. Implementation status (WP-A1, 2026-12-22)</code>. The historical <code>proposed-diffs.md</code> is kept unapplied as the decision-pack record.</p>
+<p>Measured 2026-12-22 at <code>lane/architecture-buildout@e7dcfc43d1b8ca15ae94c095b53197fa5d7f5568</code> (shared local worktree; read-only commands only). Evidence files: <code>measured-facts.json</code>, <code>proposed-diffs.md</code>.</p>
+<h2 id="1-the-contradiction-measured">1. The contradiction (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Side</th>
+<th>Location</th>
+<th>What it says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Acceptance manifest</td>
+<td><code>acceptance/programme/C1.toml:30-45</code> (<code>C1-baseline-model</code>, P0)</td>
+<td>Requires an <code>improvements.*</code> action in <code>docs/design/data/actions.json</code> <strong>and</strong> the literal <code>improvement_baseline</code> in <code>migrations/*.sql</code>; fails with <code>C1-D1 acceptance unmet: no improvements.* baseline action in the registry; no improvement_baseline row in the migrations</code> (exit 1, measured by running the manifest command directly).</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td><code>docs/plans/maturity/C1-measurement-and-improvement.md:133-140</code> (§6) and <code>:148-151</code> (§7)</td>
+<td><code>improvement_baseline</code> and `improvements.baseline_upsert</td>
+</tr>
+<tr>
+<td>Receipt</td>
+<td><code>docs/evidence/rework/C1.json:27-35,139</code></td>
+<td>Recorded verdict is red for the same reason. <code>docs/evidence/claims.json:3671</code> records <code>UNPROVEN</code> with that failure.</td>
+</tr>
+<tr>
+<td>Plan's own reuse bias</td>
+<td><code>docs/plans/maturity/C1-measurement-and-improvement.md:22-24, 60, 126-131, 144-146</code></td>
+<td>"Reuse, no new store"; "Existing families only"; baseline rows are existing instruments.</td>
+</tr>
+</tbody>
+</table>
+<p>Measured counts at HEAD:</p>
+<ul>
+<li><code>docs/design/data/actions.json</code> — 1204 actions total, <strong>0 <code>improvements.*</code></strong> (grep for <code>improv</code> = 0). Present: <code>eval_runs.*</code> 7, <code>eval_climbs.*</code> 6, <code>evals.*</code> 6, <code>benchmark_runs.*</code> 7, <code>kata.*</code> 14, <code>metrics.*</code> 10. The 3 <code>baselines.{get,list,take}</code> actions are the plan-spine project/programme baseline (<code>migrations/0044_plan_spine.sql</code>), unrelated to a process-performance baseline.</li>
+<li><code>migrations/</code> — 240 files, highest prefix <code>0283_waiver_review_calendar_tenant_fk.sql</code>; <strong>next free number 0245</strong>. <code>improvement_baseline</code> = 0 matches; <code>improvements.</code> = 0 matches.</li>
+<li><code>docs/decisions/</code> — highest is <code>0040-conversation-surface-decision-record.md</code>; next free 0041.</li>
+<li><code>docs/evidence/rework/C1.json</code> — red on <code>C1-baseline-model</code>; <code>C1-plan</code> command exits 0.</li>
+</ul>
+<p><code>scripts/verify-project.py --project C1</code> runs each <code>kind = "command"</code> check with <code>shell=True</code>, <code>cwd=ROOT</code>, env <code>VERIFY_PROJECT</code>/<code>VERIFY_SNAPSHOT</code>/<code>VERIFY_ROOT</code>, 300 s timeout, records exit/stdout/stderr, and a P0 failure makes the verdict red (<code>scripts/verify-project.py:1537-1561, 1814-1856</code>). It writes <code>docs/evidence/rework/&lt;KEY&gt;.json</code> by default (<code>:1668-1669</code>), so this pack did <strong>not</strong> invoke <code>verify-project.py</code>; it ran the two manifest command strings directly read-only.</p>
+<h2 id="2-existing-baseline-instruments-measured-in-the-tree">2. Existing baseline instruments (measured in the tree)</h2>
+<table>
+<thead>
+<tr>
+<th>Instrument</th>
+<th>Schema</th>
+<th>Baseline mechanism</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Benchmark</td>
+<td><code>benchmark_suite</code>, <code>benchmark_instance</code>, <code>benchmark_run</code>, <code>benchmark_case</code> (<code>migrations/0025_s17_benchmark.sql</code>)</td>
+<td><code>benchmark_suite.baseline_run_id</code> (<code>:35</code>) set by promote; <code>benchmark_run.arm ∈ gold|empty|baseline|conveyor</code> (<code>:71-72</code>), <code>subject_kind ∈ suite|capability_agent|procedure</code> (<code>:73-74</code>); note <code>subject_kind</code> covers <code>procedure</code> only of C1's six subjects</td>
+<td><code>benchmark_runs.promote</code> (and start/get/list/compare/trend/cancel)</td>
+</tr>
+<tr>
+<td>Eval</td>
+<td><code>eval</code>, <code>eval_version</code>, <code>eval_case</code>, <code>eval_metric</code>, <code>eval_run</code>, <code>eval_case_result</code>, <code>eval_climb</code> (<code>migrations/0026_s19_eval.sql</code>)</td>
+<td><code>eval_run.variant = 'baseline' | 'vN'</code> CHECK (<code>:160</code>), <code>noise_floor numeric</code> (<code>:172</code>), <code>eval_version.split_sha256</code> + locked split pair (<code>:85-94</code>), <code>eval.subject_kind ∈ completions|copilot|procedure|external|agent_run</code> (<code>:57-58</code>, covers <code>procedure</code> only)</td>
+<td><code>eval_runs.*</code>, <code>evals.*</code>, <code>eval_climbs.*</code></td>
+</tr>
+<tr>
+<td>Kata</td>
+<td><code>kata</code>, <code>kata_get</code>, <code>kata_measurement</code> (<code>migrations/0066_kata.sql</code>), <code>kata_adoption</code>/<code>kata_revert</code> (<code>0067</code>), <code>kata_candidate</code>/<code>kata_propagation</code> (<code>0094</code>), instrument kinds <code>eval|benchmark|contract</code> (<code>0116</code>)</td>
+<td><code>kata.instrument_version_id</code> + <code>prediction</code> atomic pre-registration (<code>0066</code>); <code>kata.target_surface ∈ procedure|prompt|knowledge|tool|job_config|code</code> (<code>:26-28</code>); <code>kata_measurement</code> held-out (<code>split</code> CHECK <code>'test'</code>), FK <code>baseline_run_id → eval_run(id)</code> (<code>:119</code>)</td>
+<td><code>kata.*</code> (14: open/observe/analyse/hypothesise/propose/measure/adopt/get/list/close/propagate/standardise/stretch/sustain)</td>
+</tr>
+<tr>
+<td>Metrics</td>
+<td><code>metric_threshold</code>, <code>metric_reconciliation</code> (<code>migrations/0059_metrics.sql</code>)</td>
+<td><code>metric_threshold</code> versioned rows (<code>tenant, level, version</code>), read-time metrics (no stored metric, D37)</td>
+<td><code>metrics.*</code> (10)</td>
+</tr>
+<tr>
+<td>Decision / run</td>
+<td><code>decision</code> (<code>0046</code>), <code>run</code>/<code>run_step</code> (<code>0002</code>)</td>
+<td>adoption decision / outcome evidence</td>
+<td><code>decisions.*</code>, <code>ladder.*</code>, <code>runs.*</code></td>
+</tr>
+</tbody>
+</table>
+<p>Gap measured: no single existing row names <em>the process-performance baseline of a configuration subject</em> across all six subjects (roles, jobs, processes, procedures, prompts, tools) with the instrument version, held-out split digest, noise band, pinned configuration refs and <code>metric_threshold</code> version together. <code>benchmark_run.subject_kind</code> and <code>eval.subject_kind</code> cover <code>procedure</code> (and <code>capability_agent</code>) but not roles/jobs/processes/prompts/tools; kata <code>target_surface</code> covers procedure/prompt/knowledge/tool/job_config/code (lines 26-28) but <code>instrument_version_id</code> FKs <code>eval_version</code>. This is exactly the composition question plan §6 (<code>:138-139</code>) says C1-D1 must prove before adding a row.</p>
+<h2 id="3-options-side-by-side">3. Options side by side</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><strong>Option A — implement C1-D1</strong></th>
+<th><strong>Option B — re-pin <code>C1-baseline-model</code></strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Outcome</td>
+<td>New <code>improvement_baseline</code> table (migration 0245) + <code>improvements.baseline_upsert/get/list</code> actions + plan §6/§7 updated to "built" + decision 0042</td>
+<td>Manifest check re-pinned to existing instruments (<code>benchmark_suite.baseline_run_id</code>, <code>eval_run</code> baseline/noise_floor/split, <code>kata_measurement</code>, <code>metric_threshold</code>, and the action families) + plan §6/§7 say "existing instruments; no new row" + decision 0042</td>
+</tr>
+<tr>
+<td>Scope / touched files</td>
+<td><code>migrations/0245_improvement_baseline.sql</code> (new), <code>crates/actions/src/improvements.rs</code> (new) + registry/dispatch + scopes, <code>docs/design/data/actions.json</code> regenerated (<code>conveyor admin actions dump</code>, <code>scripts/build-coverage.py:34</code>), <code>acceptance/programme/C1.toml</code> description, plan §6/§7, <code>docs/decisions/0042-…</code>, harness + tests</td>
+<td><code>acceptance/programme/C1.toml</code> (<code>C1-baseline-model</code> command + description), plan §6 and §7, <code>docs/decisions/0042-…</code>, harness</td>
+</tr>
+<tr>
+<td>Acceptance evidence</td>
+<td><code>C1-baseline-model</code> command exits 0 after migration + registry contain the names; new action tests; Rust compile/lint verdict via preflight (no local cargo); plan/tests for C1-D1 baseline behaviour</td>
+<td><code>C1-baseline-model</code> command exits 0 against existing schema/actions; <code>C1BL.1</code>/<code>C1BL.2</code> harness once authored</td>
+</tr>
+<tr>
+<td>Risks</td>
+<td>Largest scope; violates the plan's own gate ("C1-D1 must first prove the live schema cannot express it by composition", §6:138-139) unless that proof is done first; new table + RLS + action family = schema and registry change requiring migration forward-only and Rust/preflight; manifest check is still only name-existence in text/JSON, not a live proof; issue's own out-of-scope says do not invent <code>improvements.*</code> handlers without owner decision</td>
+<td>Check is weaker (asserts instruments exist, not a live baseline); does not deliver C1-D1's per-subject baseline record (roles/jobs/processes/prompts/tools remain uncovered by a single baseline row); the gap noted above stays open for a later C1-D1 unit under plan §6</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-recommendation">4. Recommendation</h2>
+<p><strong>Recommend Option B (re-pin <code>C1-baseline-model</code> to existing instruments), with decision 0042 recording that C1-D1 is not built now and that any future <code>improvement_baseline</code> row still requires the plan §6 composition proof in its own unit.</strong></p>
+<p>Reasoning grounded in the measured tree: 1204 actions contain 0 <code>improvements.*</code>; 240 migrations (max 0244) contain 0 <code>improvement_baseline</code>; the plan itself (§6:126-140, §7:144-151) says reuse first and only adds the row if composition is proven impossible; the baseline mechanism already exists at row/action level (<code>benchmark_suite.baseline_run_id</code>, <code>eval_run.variant='baseline'</code> + <code>noise_floor</code> + <code>eval_version.split_sha256</code>, <code>kata_measurement</code> with held-out <code>split='test'</code>, versioned <code>metric_threshold</code>). Option A is the larger change, requires preflight + action registry regeneration, and reverses the plan's own sequencing. The honest counter-argument is recorded above: existing instruments do not cover all six configuration subjects in one row (benchmark/eval <code>subject_kind</code> cover <code>procedure</code>; kata <code>target_surface</code> covers procedure/prompt/ knowledge/tool/job_config/code, not roles/jobs/processes), so if the owner wants C1-D1's per-subject baseline <em>now</em>, Option A is the route and the composition proof belongs in that unit before migration 0245 is written.</p>
+<h2 id="5-open-owner-question-3342-open-question-1">5. Open owner question (#3342 Open question 1)</h2>
+<p>Does C1-D1 get built (<code>improvement_baseline</code> table migration 0245 + <code>improvements.*</code> actions) — <strong>Option A</strong> — or is <code>C1-baseline-model</code> re-pinned to the existing instruments — <strong>Option B</strong>?</p>
+<p>No owner/approval row, manifest edit, plan edit, decision record or migration is applied here.</p>
+<h2 id="6-implementation-status-wp-a1-2026-12-22">6. Implementation status (WP-A1, 2026-12-22)</h2>
+<p>Owner decision: <strong>Option A</strong> (2026-12-22) — build C1-D1. Local implementation only; no live migration, API invocation, database write or Rust compile/runtime verdict is claimed here.</p>
+<ul>
+<li>Migration <code>migrations/0250_improvement_baseline.sql</code> (the fixed number for WP-A1; the pack's illustrative <code>0245</code> was superseded): <code>improvement_baseline</code> with the six subject kinds (role, job, process, procedure, prompt, tool), append-only <code>version</code> per tenant/subject, instrument kind/version, baseline measurement, noise band, split digest, pinned refs, pinned <code>metric_threshold</code> (<code>threshold_level</code>, <code>threshold_version</code>), reasoning, source evidence, ENABLE + FORCE RLS and the <code>tenant_isolation</code> policy.</li>
+<li><code>crates/store/src/improvements.rs</code> — tenant-scoped <code>_tx</code> upsert/get/list and instrument/threshold lookups; <code>crates/actions/src/improvements.rs</code> — <code>improvements.baseline_upsert</code> (<code>kata:write</code>), <code>improvements.baseline_get</code> and <code>improvements.baseline_list</code> (<code>kata:read</code>).</li>
+<li><code>crates/actions/tests/improvements.rs</code> — source-complete tests for versioning, filters, pagination, refusals, tenant isolation and scopes; compile/runtime pending preflight.</li>
+<li><code>docs/decisions/0042-c1-d1-improvement-baseline.md</code>; plan §6/§7 updated to built with the composition proof; <code>acceptance/programme/C1.toml</code> description cites decision 0042.</li>
+<li><code>scripts/ci/tests/c1_baseline_model_decision.sh</code> — static scenarios C1BL.1 and C1BL.2 (the C1-baseline-model command passes statically once the generated registry snapshot contains the three source-declared actions; negative fixtures refused).</li>
+<li>Main-thread wiring is present at HEAD: <code>pub mod improvements;</code> in <code>crates/actions/src/lib.rs:113</code> and <code>crates/store/src/lib.rs:270</code>; migration ledger entry <code>(250, "improvement baseline")</code> in <code>crates/store/src/migrate.rs:1005</code>; <code>improvement_baseline</code> in the append-only revoke list of <code>scripts/grants-runtime.sql:147</code>; registry mirrors <code>docs/design/data/actions.json</code> (<code>improvements.baseline_get|list|upsert</code>), <code>crates/actions/tests/registry.rs:862-864</code>, <code>crates/actions/tests/parity_http_mcp.rs:5564-5566</code> and the 1382-action pin at <code>crates/api/src/lib.rs:560</code>; the <code>crates/actions/tests/all.rs:1004-1005</code> module mount; and the data-architecture catalogue entry (<code>docs/design/architecture/data-architecture.md:523</code>, <code>docs/design/architecture/data-entities.json</code> <code>improvement_baseline</code>). The historical receipt <code>docs/evidence/rework/C1.json</code> is not rewritten; <code>C1-baseline-model</code> runtime/verify-project evidence remains to be re-run after preflight.</li>
+</ul>
+<p><strong>Session 30 (2026-12-24) — resolution recorded.</strong> The <code>C1-baseline-model</code> command in <code>acceptance/programme/C1.toml</code> was run directly at the lane HEAD after merging <code>origin/main</code> <code>0501b79945</code>: <code>C1-baseline-model: a standing process-performance baseline exists</code>, exit 0 (<code>improvements.baseline_get|list|upsert</code> in <code>docs/design/data/actions.json</code>; <code>improvement_baseline</code> in <code>migrations/0250_improvement_baseline.sql</code>). The owner decision is ADR 0042 (Accepted 2026-12-22, Option A); the contradiction this pack recorded is closed and PR #3449 carries <code>Closes #3342</code>. No live approval or ownership row is written by this pack; live migration and the preflight compile verdict follow the branch push and deploy.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/c1-baseline-model/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

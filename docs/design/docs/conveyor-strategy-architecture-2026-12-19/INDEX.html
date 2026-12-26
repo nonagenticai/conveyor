@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Conveyor strategy, motivation & business architecture — document package (2026-12-19) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/INDEX.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conveyor-strategy-motivation--business-architecture--document-package-2026-12-19">Conveyor strategy, motivation &amp; business architecture — document package (2026-12-19)</h1>
+<p><strong>Status:</strong> decision content complete in <code>00-decisions/01–03</code>; <strong>owner-signed 2026-12-19</strong> — 17 canonical decisions and the Phase B positions decided (decision date and adoption date 2026-12-19; <code>DECISION-REGISTER.md</code> §1a, §2a, §2b). No repo code, branch or PR was created from this package; the follow-up unit issues approved by the owner are opened on #3100. <strong>GitHub rollup issue:</strong> <a href="https://github.com/nonagenticai/conveyor/issues/3100">https://github.com/nonagenticai/conveyor/issues/3100</a> (#3100)</p>
+<h2 id="purpose">Purpose</h2>
+<p>This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Strategy and business architecture evolution: the evolved principle catalogue PF-1 v5 (<code>AP-01…AP-20</code>), the capability catalogue (<code>C-01…C-22</code>, 22 defined / 21 active, in 7 L1 domains), the value streams (<code>VS-01…VS-03</code>, stages <code>ST-01…ST-14</code>) and courses of action (<code>COA-01…COA-07</code>), and the data-architecture evolution (migrations <code>0226</code>–<code>0228</code>, no new tables). It is the TOGAF Phase-A vision plus the 17 owner decisions awaiting sign-off and the 14 canonical delivery units, with the review trail and source material kept for challenge only.</p>
+<h2 id="reading-paths">Reading paths</h2>
+<table>
+<thead>
+<tr>
+<th>Reader</th>
+<th>Read in order</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Owner / Board</strong> (~20 min)</td>
+<td>1. <code>ARCHITECTURE-VISION.md</code> (one read: scope, stakeholders, baseline→target, principles, capabilities, data, ADM coverage and gaps, roadmap, benefits, risks, decisions requested). 2. <code>DECISION-REGISTER.md</code> (all 17 decisions, status, recommendation, blocks, sign-off fields). 3. "§1 Decision" and the risks/guardrails sections of <code>00-decisions/01</code>, <code>02</code>, <code>03</code>. Stop there; <code>04</code>/<code>05</code>/<code>06</code>, prior, inputs and sources are the review trail unless you challenge a claim.</td>
+</tr>
+<tr>
+<td><strong>Delivery splitter</strong></td>
+<td>1. <code>UNITS.md</code> (14 canonical units, absorbs/aliases, dependencies, waves, migrations, contract-gap codes). 2. Each unit's story and <code>@verify</code>: <code>02 §6</code> (C-U0…C-U9), <code>01 §5</code> (P-U1…P-U3), <code>01-prior/01 §8</code> + <code>01-prior/03 §5</code> for C-U8, <code>03 §7</code> for DU4. 3. Repo contract docs (<code>docs/plans/03-DELIVERY.md</code>, <code>.github/ISSUE_TEMPLATE/unit.md</code>, <code>scripts/ci/board.py</code>) and <code>06 §6</code> exact paths/test names. 4. <code>DECISION-REGISTER.md</code> for the decisions blocking each unit. Skip the audits.</td>
+</tr>
+<tr>
+<td><strong>Architect</strong></td>
+<td>1. <code>ARCHITECTURE-VISION.md</code>, then <code>BUSINESS-ARCHITECTURE.md</code> (Phase B, owner-decided 2026-12-19) and <code>TRACEABILITY.md</code> (matrices and GAP rows). 2. <code>01-prior/02</code> §3–§4 (inventory and trace chains). 3. <code>01 §2a–§2b</code> (AP catalogue), <code>02 §3</code> (C catalogue, domains, VS/ST/COA), <code>03 §3</code> (target graph, identifiers, relationships), <code>03 §4</code> schema SQL and <code>03 §3.4</code> readers. 4. <code>03-sources/05-repo-evidence.md</code> and <code>03-sources/03-articles-digest.md</code>; re-verify line references at issue pickup (pinned to <code>origin/main</code> <code>719bff5352</code> / <code>d1e3b86951</code>).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="document-map">Document map</h2>
+<table>
+<thead>
+<tr>
+<th>File / directory</th>
+<th>Role (one line)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ARCHITECTURE-VISION.md</code></td>
+<td>TOGAF Phase-A vision: purpose/scope/boundary, stakeholders, baseline→target, principles, capability catalogue, data architecture, ADM coverage + GAPS, roadmap, benefits, risks, decisions requested, references.</td>
+</tr>
+<tr>
+<td><code>BUSINESS-ARCHITECTURE.md</code></td>
+<td>TOGAF Phase B business architecture (owner-decided 2026-12-19): business model/operating model, actors/roles/RACI, services/functions/processes/objects, capability×stage matrix, contracts/measures, Phase B deliverable coverage, <code>P-BA-01…P-BA-08</code> decided; model companion in <code>docs/architecture/conveyor-strategy/</code> and <code>05-model/BUSINESS-VIEWPOINTS.md</code>.</td>
+</tr>
+<tr>
+<td><code>DECISION-REGISTER.md</code></td>
+<td>The 17 canonical owner decisions as <code>R-01…R-17</code> (signed by the owner 2026-12-19; decision and adoption dates 2026-12-19; owner outcomes incl. deviations §1a), each with recommendation, blocks, legacy crosswalk; Phase B positions §2a and framework/carried-gap decisions §2b; the two non-blocking prior decisions (answered/deferred).</td>
+</tr>
+<tr>
+<td><code>UNITS.md</code></td>
+<td>The 14 canonical delivery units: scope, absorbs/aliases (prior CU#/DU1–6), dependencies, waves, migrations, source §, remaining contract gaps; explicit C-U8/C-U9 acceptance sources.</td>
+</tr>
+<tr>
+<td><code>TRACEABILITY.md</code></td>
+<td>Matrices derived only from the docs: AP↔︎C, C→domain/VS/GO/OUT/AP/consumer, VS→ST→OUT, COA edges, element↔︎row bindings, R-##→units; explicit GAP rows for disconnected families.</td>
+</tr>
+<tr>
+<td><code>GLOSSARY.md</code></td>
+<td>Terms, canonical ID formats, do-not-confuse pairs; undefined-in-package terms flagged where they appear.</td>
+</tr>
+<tr>
+<td><code>CHANGELOG.md</code></td>
+<td>What the 2026-12-19 enhancement pass added, corrected and left open, plus the owner decision record of 2026-12-19.</td>
+</tr>
+<tr>
+<td><code>00-decisions/</code></td>
+<td>The three decisions — <code>01-principles-authoritative.md</code> (P), <code>02-capability-catalogue-decision.md</code> (C), <code>03-data-architecture-evolution.md</code> (D) — and the review trail <code>04-consistency-audit.md</code>, <code>05-final-review-adversarial.md</code>, <code>06-final-review-readiness.md</code> (reviews are not decisions; <code>06</code> was reconciled to the 14-unit set and corrected migrations on 2026-12-19 — see <code>04 §10</code> and <code>UNITS.md</code>; the files are historical snapshots authored before the 2026-12-19 owner sign-off and keep their pre-sign-off wording).</td>
+</tr>
+<tr>
+<td><code>01-prior/</code></td>
+<td>Prior report/plan (<code>01</code>), Analysis A Motivation/Strategy inventory + chains (<code>02</code>), Analysis B capability design (<code>03</code>) — source inventory; superseded where later decisions differ.</td>
+</tr>
+<tr>
+<td><code>02-inputs/</code></td>
+<td>The two advocates: <code>01</code> for SPEC §3 invariants, <code>02</code> for PF-1 architecture principles.</td>
+</tr>
+<tr>
+<td><code>03-sources/</code></td>
+<td>Deck transcripts <code>01</code>–<code>02</code> (59/59 slides each), <code>03-articles-digest.md</code> (8 URLs, 7 readable), <code>04-gemini-model-ideas.md</code> (stimulus under critique — illegal kinds/edges), <code>05-repo-evidence.md</code> (read-only repo survey), <code>06-framework-application.md</code> (sources→architecture: applied vs proposed follow-up).</td>
+</tr>
+<tr>
+<td><code>04-originals/</code></td>
+<td>The two original <code>.pptx</code> owner decks (copies), with transcripts in <code>03-sources/</code>.</td>
+</tr>
+<tr>
+<td><code>05-model/</code></td>
+<td>DRAFT profile-legal target Motivation/Strategy model input to C-U9 (not published; no <code>content_hash</code>): <code>conveyor-target.archimate.json</code>, <code>OUT-CATALOGUE.md</code>, <code>STRATEGY-ARTEFACTS.md</code> (Table C strategy artefacts), <code>KPI-HEATMAP-VIEW.md</code> (architecture KPI set, capability heat-map criteria, Goal/Objective/Service view), <code>ADM-PHASES.md</code> and <code>ADM-PHASE-ARTEFACTS.json</code> (ADM phase coverage content Phase D/E/H/A, #3157: technology baseline/target + <code>technology_standards</code> catalogue; COA-N reconciliation + <code>gap_analysis</code>/<code>candidate_solutions</code>; change triggers/unit + prepared <code>request_for_architecture</code>; prepared Statement of Architecture Work + <code>stakeholder_map</code> + <code>requirements_catalog</code>; prepared, live-pending), <code>VIEWPOINTS.md</code> (8 Mermaid viewpoints — (a)–(f) model, (g) Table C template, (h) Goal/Objective/Service view), <code>README.md</code>, <code>check_model.py</code>, <code>check_strategy_artefacts.py</code>, <code>check_kpi_heatmap_view.py</code>, <code>check_adm_phases.py</code>; plus Phase B companions <code>BUSINESS-VIEWPOINTS.md</code> (8 Mermaid viewpoints) and <code>check_business_model.py</code>; the Phase B model project is <code>docs/architecture/conveyor-strategy/</code>.</td>
+</tr>
+<tr>
+<td><code>ALL-DOCUMENTS.md</code></td>
+<td>Single-file concatenation of the markdown documents in reading order (generated by <code>build_package.py</code>).</td>
+</tr>
+<tr>
+<td><code>MANIFEST.sha256</code></td>
+<td>SHA-256 manifest of all package content files (generated by <code>build_package.py</code>).</td>
+</tr>
+<tr>
+<td><code>FILEPATHS.md</code></td>
+<td>Repo-relative index of package files (generated by <code>build_package.py</code>).</td>
+</tr>
+<tr>
+<td><code>build_package.py</code>, <code>check_package.py</code></td>
+<td>Package build (manifest, concatenation, INDEX manifest block) and deterministic checks (links, mermaid, ID bounds, self-containment).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="canonical-units-and-sign-off">Canonical units and sign-off</h2>
+<ul>
+<li><strong>Canonical 14-unit summary:</strong> <code>UNITS.md</code> — P-U1, P-U2, P-U3, C-U0…C-U9, DU4; canonical set = <code>06 §1</code> as amended by <code>04 §9 MF-4</code> (C-U9); migrations <code>0226</code>=C-U4, <code>0227</code>=C-U1, <code>0228</code>=DU4; parallel tracks PT-1/PT-2 are not units.</li>
+<li><strong>Sign-off status:</strong> <code>DECISION-REGISTER.md</code> — all 17 canonical decisions signed by the owner 2026-12-19 (decision date and adoption date 2026-12-19), Phase B positions <code>P-BA-01…P-BA-08</code> and Table B/C dispositions decided; deviations in §1a; adoption path in <code>ARCHITECTURE-VISION.md</code> §12; follow-up unit issues opened on #3100 as issue-contract bodies (<code>python3 scripts/ci/board.py --contract-body &lt;body&gt;</code> / <code>--dor</code>).</li>
+</ul>
+<h2 id="source-urls-8-unique-captured-in-03-sources03-articles-digestmd">Source URLs (8 unique; captured in <code>03-sources/03-articles-digest.md</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>URL</th>
+<th>Readability / verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><a href="https://help.bizzdesign.com/articles/#!horizzon-help/archimate-strategy-elements">https://help.bizzdesign.com/articles/#!horizzon-help/archimate-strategy-elements</a></td>
+<td>UNREADABLE — JS-rendered shell only; nothing claimed from it</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="https://www.nilus.be/blog/archimate_metamodel_explained_a_practical_guide_for_architects/">https://www.nilus.be/blog/archimate_metamodel_explained_a_practical_guide_for_architects/</a></td>
+<td>READABLE</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="https://bizzdesign.com/blog/business-architecture-with-archimate">https://bizzdesign.com/blog/business-architecture-with-archimate</a></td>
+<td>READABLE</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="https://bizzdesign.com/blog/relating-capabilities-strategy-and-business-model">https://bizzdesign.com/blog/relating-capabilities-strategy-and-business-model</a></td>
+<td>READABLE (listed twice in the original request; one unique URL)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="https://bizzdesign.com/blog/business-capabilities-a-complete-guide">https://bizzdesign.com/blog/business-capabilities-a-complete-guide</a></td>
+<td>READABLE</td>
+</tr>
+<tr>
+<td>6</td>
+<td><a href="https://bizzdesign.com/blog/business-architecture-redefined-mapping-bizbokr-archimater">https://bizzdesign.com/blog/business-architecture-redefined-mapping-bizbokr-archimater</a></td>
+<td>READABLE</td>
+</tr>
+<tr>
+<td>7</td>
+<td><a href="https://bizzdesign.com/blog/using-archimate-visualize-togaf-enterprise-continuum">https://bizzdesign.com/blog/using-archimate-visualize-togaf-enterprise-continuum</a></td>
+<td>READABLE</td>
+</tr>
+<tr>
+<td>8</td>
+<td><a href="https://bizzdesign.com/blog/planning-and-roadmapping-modeling-in-archimate">https://bizzdesign.com/blog/planning-and-roadmapping-modeling-in-archimate</a></td>
+<td>READABLE</td>
+</tr>
+</tbody>
+</table>
+<h2 id="manifest-bytes--sha256-generated--do-not-edit-between-the-markers">Manifest (bytes · sha256; generated — do not edit between the markers)</h2>
+<!-- BEGIN GENERATED MANIFEST -->
+
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th style="text-align: right;">Bytes</th>
+<th>SHA-256 (first 16)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ARCHITECTURE-VISION.md</code></td>
+<td style="text-align: right;">50616</td>
+<td><code>a23c858e448e6de9…</code></td>
+</tr>
+<tr>
+<td><code>BUSINESS-ARCHITECTURE.md</code></td>
+<td style="text-align: right;">95212</td>
+<td><code>b1f92be6ac453b3a…</code></td>
+</tr>
+<tr>
+<td><code>DECISION-REGISTER.md</code></td>
+<td style="text-align: right;">21927</td>
+<td><code>7433b96112bb58ab…</code></td>
+</tr>
+<tr>
+<td><code>UNITS.md</code></td>
+<td style="text-align: right;">12546</td>
+<td><code>3edc7f1ec5f6bdf5…</code></td>
+</tr>
+<tr>
+<td><code>TRACEABILITY.md</code></td>
+<td style="text-align: right;">54164</td>
+<td><code>28f1972f27ce4907…</code></td>
+</tr>
+<tr>
+<td><code>GLOSSARY.md</code></td>
+<td style="text-align: right;">50198</td>
+<td><code>b98401882264ec3f…</code></td>
+</tr>
+<tr>
+<td><code>CHANGELOG.md</code></td>
+<td style="text-align: right;">22071</td>
+<td><code>61397af42819d3f5…</code></td>
+</tr>
+<tr>
+<td><code>00-decisions/01-principles-authoritative.md</code></td>
+<td style="text-align: right;">51532</td>
+<td><code>59bfbf2379f06a82…</code></td>
+</tr>
+<tr>
+<td><code>00-decisions/02-capability-catalogue-decision.md</code></td>
+<td style="text-align: right;">76138</td>
+<td><code>476066349028a31f…</code></td>
+</tr>
+<tr>
+<td><code>00-decisions/03-data-architecture-evolution.md</code></td>
+<td style="text-align: right;">76966</td>
+<td><code>e74546c66d0a243b…</code></td>
+</tr>
+<tr>
+<td><code>00-decisions/04-consistency-audit.md</code></td>
+<td style="text-align: right;">41154</td>
+<td><code>e7841d0c668c50e2…</code></td>
+</tr>
+<tr>
+<td><code>00-decisions/05-final-review-adversarial.md</code></td>
+<td style="text-align: right;">19859</td>
+<td><code>f42ebf8078dd54c4…</code></td>
+</tr>
+<tr>
+<td><code>00-decisions/06-final-review-readiness.md</code></td>
+<td style="text-align: right;">23403</td>
+<td><code>ba27389ed1c256f7…</code></td>
+</tr>
+<tr>
+<td><code>01-prior/01-strategy-motivation-report-plan.md</code></td>
+<td style="text-align: right;">53898</td>
+<td><code>5d878f66d63c676f…</code></td>
+</tr>
+<tr>
+<td><code>01-prior/02-strategy-motivation-analysis.md</code></td>
+<td style="text-align: right;">71580</td>
+<td><code>de71bc1805126cdc…</code></td>
+</tr>
+<tr>
+<td><code>01-prior/03-app-capability-analysis.md</code></td>
+<td style="text-align: right;">58914</td>
+<td><code>994f9bd78747fe48…</code></td>
+</tr>
+<tr>
+<td><code>02-inputs/01-argument-spec-invariants.md</code></td>
+<td style="text-align: right;">18275</td>
+<td><code>f9124e1263dc342f…</code></td>
+</tr>
+<tr>
+<td><code>02-inputs/02-argument-pf1-architecture-principles.md</code></td>
+<td style="text-align: right;">30873</td>
+<td><code>83d04c5ce79adaaa…</code></td>
+</tr>
+<tr>
+<td><code>03-sources/01-deck-togaf-adm-non-agentic.md</code></td>
+<td style="text-align: right;">37439</td>
+<td><code>c3d8fc7b103c4b9f…</code></td>
+</tr>
+<tr>
+<td><code>03-sources/02-deck-adm-applied-architecture-capability.md</code></td>
+<td style="text-align: right;">38510</td>
+<td><code>bb89db0c39596ddb…</code></td>
+</tr>
+<tr>
+<td><code>03-sources/03-articles-digest.md</code></td>
+<td style="text-align: right;">53204</td>
+<td><code>d6650bd56a110c78…</code></td>
+</tr>
+<tr>
+<td><code>03-sources/04-gemini-model-ideas.md</code></td>
+<td style="text-align: right;">9976</td>
+<td><code>3b614cb7bb1f373e…</code></td>
+</tr>
+<tr>
+<td><code>03-sources/05-repo-evidence.md</code></td>
+<td style="text-align: right;">24906</td>
+<td><code>b88fa42179ec8e83…</code></td>
+</tr>
+<tr>
+<td><code>03-sources/06-framework-application.md</code></td>
+<td style="text-align: right;">13300</td>
+<td><code>77f2c2a58a840e88…</code></td>
+</tr>
+<tr>
+<td><code>05-model/ADM-PHASES.md</code></td>
+<td style="text-align: right;">207085</td>
+<td><code>bf64a0da67c24436…</code></td>
+</tr>
+<tr>
+<td><code>05-model/BUSINESS-VIEWPOINTS.md</code></td>
+<td style="text-align: right;">29483</td>
+<td><code>11f4c23a489a394a…</code></td>
+</tr>
+<tr>
+<td><code>05-model/KPI-HEATMAP-VIEW.md</code></td>
+<td style="text-align: right;">30889</td>
+<td><code>686488172fc5ff69…</code></td>
+</tr>
+<tr>
+<td><code>05-model/OUT-CATALOGUE.md</code></td>
+<td style="text-align: right;">6196</td>
+<td><code>9db50d39aa7d12e8…</code></td>
+</tr>
+<tr>
+<td><code>05-model/README.md</code></td>
+<td style="text-align: right;">41734</td>
+<td><code>55b357c24ed72350…</code></td>
+</tr>
+<tr>
+<td><code>05-model/STRATEGY-ARTEFACTS.md</code></td>
+<td style="text-align: right;">27619</td>
+<td><code>99bd5c24d15f8cdc…</code></td>
+</tr>
+<tr>
+<td><code>05-model/VIEWPOINTS.md</code></td>
+<td style="text-align: right;">38866</td>
+<td><code>5fd2c28db1b13a47…</code></td>
+</tr>
+<tr>
+<td><code>05-model/ADM-PHASE-ARTEFACTS.json</code></td>
+<td style="text-align: right;">583800</td>
+<td><code>55fe69f4ac223d06…</code></td>
+</tr>
+<tr>
+<td><code>05-model/conveyor-target.archimate.json</code></td>
+<td style="text-align: right;">220199</td>
+<td><code>a94f563b91c11174…</code></td>
+</tr>
+</tbody>
+</table>
+<!-- END GENERATED MANIFEST -->
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/INDEX.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

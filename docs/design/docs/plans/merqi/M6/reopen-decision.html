@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M6 acceptance — the reopen is decided on measured evidence (M6.1) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M6/reopen-decision.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m6-acceptance--the-reopen-is-decided-on-measured-evidence-m61">M6 acceptance — the reopen is decided on measured evidence (M6.1)</h1>
+<p>Status: <strong>draft — prepared decision brief, owner-pending.</strong> This document is the local verify target for M6.1 (<code>acceptance/programme/M6.toml</code>). It records the criteria, the current measured state and the evidence required; it <strong>invents no decision</strong>, selects no gap and retires nothing. The project is <strong>paused</strong>, per the gate "reopened only on a measured M1 case; no default port of Twenty or growth (D4)". The owner signs the reopen-or-retire decision; no session writes an owner, <code>approved_by</code> or approval row (separation of duties).</p>
+<h2 id="scenario-m61">Scenario (M6.1)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md</code>:</p>
+<blockquote>
+<p><strong>M6.1 — the reopen is decided on measured evidence.</strong> Given M1's usage inventory and the coverage note, when the inception closes, then a confirmed gap is selected for delivery, or the project is retired, and the reason and the measured cost are recorded with who approved it.</p>
+</blockquote>
+<h2 id="current-state-measured-from-the-repository">Current state (measured from the repository)</h2>
+<ul>
+<li><strong>The row is paused, not active.</strong> <code>seed/programme.json</code> records M6 <code>status: "paused"</code> with <code>meta.measured_status: "proposed"</code> (top-level <code>measured_status</code> is null), <code>meta.gate</code> "reopened only on a measured M1 case; no default port of Twenty or growth (D4)" and <code>meta.issues: [2455]</code>. <code>acceptance/programme/M6.toml</code> records the same measured status and gate.</li>
+<li><strong>D4 fixes the default and the reopen bar.</strong> <code>docs/plans/merqi/M0/decisions/D4-fresh-build-posture.md</code> makes the four repositories read-only inputs with no runtime dependency; Twenty and growth default to <strong>no</strong>; M6 may reopen only if M1 measures a CRM fact or a growth surface that conveyor's typed-card model and existing governance primitives cannot carry cheaply; a reopen is a recorded decision with the measured cost, not a default. D3 (<code>docs/plans/merqi/M0/decisions/D3-twenty-and-growth.md</code>) is amended in part by D4.</li>
+<li><strong>The evidence the scenario requires is not yet measured.</strong> <code>docs/plans/merqi/M1/capability-inventory.md</code> §6 states explicitly that the sales, marketing, growth and CRM sources were not measured (the first unit covered the content/production surface); the M1 benefit baselines (<code>docs/plans/merqi/M1/benefit-baselines.md</code> §1) are all <code>unmeasured</code> for the sales/CRM rows. <code>docs/plans/merqi/M6/disposition-register.md</code> lists 19 Twenty and growth surfaces, every source <code>unverified</code>, every disposition <code>pending</code> signature.</li>
+<li><strong>The coverage note measured conveyor's primitives before later work.</strong> <code>docs/plans/merqi/M0/autonomy-governance-coverage.md</code> measured RACI per area of work and the approval queue as covered; RACI per agent, the tenant-editable capability matrix and policy history as partial/different; and effective autonomy as absent as a concept. Measured code now present in the repository goes beyond that note: the capability autonomy ceiling (<code>migrations/0189_capability_autonomy.sql</code>, <code>crates/store/src/autonomy.rs</code>), programme and project autonomy ceilings (<code>migrations/0225_autonomy_ceiling.sql</code>), <code>authority.autonomy</code>, <code>authority.autonomy_set</code> and <code>authority.halt_set</code> (<code>crates/actions/src/authority.rs</code>), and the autonomy read/console tests (<code>crates/actions/tests/autonomy_read.rs</code>, <code>crates/actions/tests/autonomy_console.rs</code>, <code>crates/actions/tests/autonomy_enforcement.rs</code>). Any reopen case must show a residual gap after these primitives.</li>
+<li><strong>The reopen mechanics exist and require a measured case.</strong> <code>crates/actions/tests/m6.rs</code> pins <code>projects.reopen</code> requiring a non-blank <code>reason</code>, <code>decision_ref</code>, <code>cost</code> and <code>scope</code>, and refusing a closed project whose <code>meta.viability</code> is not a measured <code>rework</code> verdict (<code>409 rework_verdict_missing</code>); the refusal is recorded through <code>audit.list</code>. The project row stays paused; this brief records the criteria, not a reopen action.</li>
+</ul>
+<h2 id="decision-criteria-owner-applies-nothing-decided-here">Decision criteria (owner applies; nothing decided here)</h2>
+<ol type="1">
+<li><strong>Confirmed gap:</strong> a measured M1 case names a CRM fact or autonomy-governance surface that conveyor's native typed cards/documents and existing governance primitives (<code>approvals.*</code>, <code>authority.*</code>, <code>raci.*</code>, <code>job_authorities.*</code> and the autonomy ceiling) cannot carry cheaply (D4).</li>
+<li><strong>Cost recorded:</strong> the measured cost and scope of closing the gap in conveyor, recorded with the reason and who approved it (M6.1).</li>
+<li><strong>No Twenty/growth runtime:</strong> any closure is in conveyor; no default port of Twenty or growth is introduced (D4, M6.2).</li>
+<li><strong>Disposition:</strong> if no gap is confirmed, the project retires without a build (brief §Outcome, §Plan; <code>docs/plans/merqi/M0/session-playbook.md</code> §M6) and the remaining card work stays with M3/M4.</li>
+</ol>
+<h2 id="evidence-required-before-the-decision">Evidence required before the decision</h2>
+<ul>
+<li>A later M1 measurement of the growth and Twenty sources (the used growth facts and governance surfaces, with usage/row-count evidence) — currently absent (<code>docs/plans/merqi/M1/capability-inventory.md</code> §6).</li>
+<li>A reconciliation of that measurement against the current conveyor primitives named above, and against the 19 rows of <code>docs/plans/merqi/M6/disposition-register.md</code>.</li>
+<li>The measured cost and scope, and the owner's recorded decision on the project row (and the register signatures, which remain <code>pending</code>).</li>
+</ul>
+<h2 id="decision-state-owner-pending">Decision state (owner-pending)</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>State</th>
+<th>Recorded evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reopen on a confirmed gap</td>
+<td>owner-pending</td>
+<td>none — no measured M1 case exists yet</td>
+</tr>
+<tr>
+<td>Retire with no gap</td>
+<td>owner-pending</td>
+<td>no retirement recorded; row remains paused</td>
+</tr>
+<tr>
+<td>Stay paused pending measurement</td>
+<td>current measured state</td>
+<td><code>seed/programme.json</code>; <code>acceptance/programme/M6.toml</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D4-fresh-build-posture.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D3-twenty-and-growth.md</code></li>
+<li><code>docs/plans/merqi/M0/autonomy-governance-coverage.md</code></li>
+<li><code>docs/plans/merqi/M0/session-playbook.md</code></li>
+<li><code>docs/plans/merqi/M1/capability-inventory.md</code></li>
+<li><code>docs/plans/merqi/M1/benefit-baselines.md</code></li>
+<li><code>docs/plans/merqi/M6/disposition-register.md</code></li>
+<li><code>seed/programme.json</code></li>
+<li><code>acceptance/programme/M6.toml</code></li>
+<li><code>crates/actions/tests/m6.rs</code></li>
+<li><code>crates/actions/src/authority.rs</code></li>
+<li><code>crates/store/src/autonomy.rs</code></li>
+<li><code>migrations/0189_capability_autonomy.sql</code></li>
+<li><code>migrations/0225_autonomy_ceiling.sql</code></li>
+<li><code>crates/actions/tests/autonomy_read.rs</code></li>
+<li><code>crates/actions/tests/autonomy_console.rs</code></li>
+<li><code>crates/actions/tests/autonomy_enforcement.rs</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The D4 rule, the paused seed state, the coverage note, the 19-surface disposition register (all signatures pending), the unmeasured M1 sources and the current autonomy primitives exist in the repository at this revision. No M1 measurement of the growth/Twenty sources was performed for this record, no reopen or retire decision was taken, and no test or live verdict is claimed.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M1's usage inventory and coverage note provide the measured case for a reopen-or-retire decision</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The owner records the reopen-or-retire decision with reason, measured cost, scope and approver on the live project row</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>Every signature in the M6 disposition register is signed by the owner</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The disposition register and current autonomy primitives are reconciled in the live record</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M6/reopen-decision.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

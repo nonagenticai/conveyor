@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement-of-Intent Phase-G gate — prepared live evidence (pending) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-intent-phase-g-gate--prepared-live-evidence-pending">Statement-of-Intent Phase-G gate — prepared live evidence (pending)</h1>
+<p><strong>Status: pending — live-pending, no live receipt is claimed.</strong> This file prepares the live proof for the Phase-G Statement-of-Intent gate and the contract-chain trace edge added by conveyor#3153 Part P2. It records the implemented rule, the route to exercise it and the read-back; no live invocation ran and no live gate/link receipt exists.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gate</td>
+<td><code>assert_phase_g_tx</code> (<code>crates/store/src/architecture.rs</code>): live <code>delivery_contract</code>, its Phase-G compliance review (waiver when <code>non_conformant</code> or <code>irrelevant</code>), and a live <code>statement_of_intent</code> for the project</td>
+</tr>
+<tr>
+<td>Refusal</td>
+<td><code>ArchitectureRule::StatementOfIntentMissing</code>, action error <code>409 architecture_soi_missing</code>, mapped in <code>architecture.phases_advance</code> and <code>pm.route_gate</code> (<code>gate = design</code>)</td>
+</tr>
+<tr>
+<td>Contract chain link</td>
+<td><code>approve_contract_tx</code> writes a <code>trace_link</code> edge between <code>architecture_contract</code> ends: live predecessor → approved successor (<code>request_for_architecture</code> → <code>statement_of_architecture_work</code> → <code>delivery_contract</code> → <code>statement_of_intent</code>), kind <code>derives</code>, no duplicate on re-approval</td>
+</tr>
+<tr>
+<td>Profile alignment</td>
+<td>live profile <code>conveyor-software-delivery</code> v3 maps <code>contract_kinds.g = statement_of_intent</code> (<code>docs/evidence/t9-live/architecture-reads-20261210T194140Z.json</code>); T9 §4.3 and <code>docs/SPEC_V2.md</code> §8.1 align to Phase G</td>
+</tr>
+<tr>
+<td>Local proof</td>
+<td><code>bash scripts/ci/tests/governance_followup.sh GOVP.2</code> (static: committed source, docs and tests only)</td>
+</tr>
+<tr>
+<td>Source tests</td>
+<td><code>crates/actions/tests/architecture_contract_vocabulary.rs</code> (chain trace link read-back), <code>crates/actions/tests/togaf_phase_g.rs</code> (missing/unlive SoI refusal), <code>crates/store/tests/architecture_gates.rs</code> (store rule refusal)</td>
+</tr>
+<tr>
+<td>Trigger</td>
+<td>conveyor#3153 Part P2 (<code>docs/plans/architecture/preliminary/governance-baseline.md</code> §5, §7)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="1-prepared-live-call-not-executed">1. Prepared live call (not executed)</h2>
+<ol type="1">
+<li><strong>Read the project's contracts</strong> — <code>architecture.contracts_get</code> / <code>architecture.contracts_list</code> for the delivery project; confirm the live <code>delivery_contract</code> and its Phase-G compliance review exist.</li>
+<li><strong>Request the Statement of Intent</strong> — <code>architecture.contracts_request</code> with <code>kind = "statement_of_intent"</code>, <code>phase_code = "g"</code> and the <code>enacting_actions</code> declaration.</li>
+<li><strong>Approve it</strong> — a distinct approver calls <code>architecture.contracts_approve</code>; approval is what writes the <code>delivery_contract</code> → <code>statement_of_intent</code> <code>trace_link</code> edge.</li>
+<li><strong>Read the chain back</strong> — <code>trace_links.list</code> filtered on <code>from_type = "architecture_contract"</code>, <code>from_id = &lt;delivery-contract-id&gt;</code>; expect one edge to the approved <code>statement_of_intent</code> with kind <code>derives</code>.</li>
+<li><strong>Exercise the gate</strong> — <code>architecture.phases_advance</code> for phase <code>g</code> (or <code>pm.route_gate</code> with <code>gate = "design"</code>) with the live SoI present succeeds; without a live SoI it answers <code>409 architecture_soi_missing</code> and writes no approval row.</li>
+<li><strong>Record the receipt</strong> — put the contract ids, trace-link id, gate response and timestamp in the completion row below.</li>
+</ol>
+<h2 id="2-status-and-what-is-not-claimed">2. Status and what is not claimed</h2>
+<ul>
+<li><p><strong>Pending.</strong> This evidence records no live <code>statement_of_intent</code> gate proof; no live <code>trace_link</code> receipt for the contract chain is included here; no live invocation ran for this file.</p></li>
+<li><p><strong>No invented live receipt.</strong> The evidence is a prepared route and read-back template; it claims neither a live gate refusal nor a live approval or trace-link row from any tenant.</p></li>
+<li><p><strong>The live act is a governed act.</strong> Running the gate/link proof in the tenant is an owner/Board-governed act through the served actions (<code>conveyor-gate-approval</code> / <code>architecture-board-operation</code>); a session prepares the evidence and records only measured read-backs.</p></li>
+<li><p><strong>Completion row (to fill on the live act).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Contract / link id</th>
+<th>Read-back</th>
+<th>Gate response</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live Statement of Intent approved</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+<tr>
+<td>delivery_contract → statement_of_intent trace link</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+<tr>
+<td>Phase-G gate with live SoI</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+<tr>
+<td>Phase-G gate without live SoI (<code>architecture_soi_missing</code>)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>pending</td>
+</tr>
+</tbody>
+</table></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

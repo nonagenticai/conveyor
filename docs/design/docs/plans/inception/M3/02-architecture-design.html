@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M3 — Architecture design · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/M3/02-architecture-design.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m3--architecture-design">M3 — Architecture design</h1>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1.0</li>
+<li><strong>Author / date:</strong> conveyor programme session (solution-architect role) / 2026-12-13</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15 (the Board approves the contract; this record is delivery-level design)</li>
+<li><strong>Related project:</strong> M3 — sales capability · merqi programme row · brief <code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code></li>
+<li><strong>Rationale:</strong> define the to-be architecture for the sales capability: its boundary against M2's contract, the aggregate/table/action reuse, the decisions, the acceptance and the artefact set.</li>
+<li><strong>Published document:</strong> not yet published — the live document id is recorded at publication.</li>
+<li><strong>Contract:</strong> pending — blocked by M2's live architecture contract.</li>
+<li><strong>ADM phase / plateau:</strong> A / PSA for the artefact.</li>
+<li><strong>Entries:</strong> context and boundary; aggregates, tables and actions; decisions; acceptance; architecture artefacts; rollout; links.</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from the M3 brief and decisions D4/D5; realized by the M3 delivery units to open after tranche 14; reuse sources cited below; depends on M2, M5A and conditionally M6.</li>
+<li><strong>Links:</strong> <code>00-project-brief.md</code>; <code>01-inception-analysis.md</code>; <code>docs/plans/merqi/M0/governance.md</code>.</li>
+</ul>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>M3 owns the sales capability: the sales domain procedures and their action family, the sales card type's typed values, the accepted-lead receiver, the proposal/contract document flow and its approvals, the metering of paid steps, and the destination read rows. It consumes M2's contract for the typed card, custom-field and link model, including any contact/company card design.</p>
+<p>M3 does not own the card, board, procedure, run, approval, document, licence or usage primitives themselves, the production actions (M5A), the marketing acquisition path (M4), any external CRM system of record (D4), or new walk rooms (D5). The operator app's existing Portfolio &amp; plan routes and the walk's existing portfolio route are the destinations.</p>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<p><strong>Tables reused (existing).</strong> <code>migrations/0002_domain.sql:card</code>, <code>card_type</code>, <code>trace_link</code>, <code>run</code>, <code>approval</code>, <code>approval_decision</code>; <code>migrations/0004_board.sql:custom_field</code>, <code>custom_field_value</code>, <code>card_label</code>; <code>migrations/0053_card_ledger.sql:card_ledger</code>; <code>migrations/0015_s11_procedure.sql:procedure</code>, <code>procedure_step</code>, <code>run_step</code>; <code>migrations/0013_documents.sql:document</code>; <code>migrations/0050_approval_policies.sql:approval_policy</code>; the inference usage ledger behind <code>crates/actions/src/inference/usage.rs:inference_usage.report</code>.</p>
+<p><strong>No new table is claimed by this design.</strong> If the typed contact/company card and its link require persistence, that is M2's contract decision (D5: no contact or company entity exists today). M3 consumes the M2 shape; it does not add a CRM table, a second board store, a second approval store or a second document store. Whether M2 adds a table is to be measured in the first unit.</p>
+<p><strong>Invariants.</strong></p>
+<p>I1 one lead is one typed card; no shadow pipeline record. I2 a proposal or contract is a conveyor document with a version, never an attachment elsewhere. I3 the approval is a server-side <code>approvals.*</code> decision; a client never decides the gate. I4 the licence/budget decision precedes the spend; usage is recorded against the tenant. I5 the pipeline is a project board; no second board model. I6 the sales work reaches the existing destinations; no new walk room. I7 no import from, or runtime dependency on, a legacy application (D4).</p>
+<p><strong>Actions reused (existing).</strong> <code>cards.create|get|list|update|move</code>; <code>custom_fields.*</code>; <code>card_types.list</code>; <code>procedures.create|get|list|update|publish|retire</code>; <code>approvals.request|decide| list</code>; <code>documents.create|compose|get|list|download|update</code>; <code>process_runs.start</code>; <code>pm.charter|plan</code>; <code>inference_usage.report</code>; the licence and budget checks inside <code>crates/actions/src/invoke.rs</code>.</p>
+<p><strong>Actions proposed (to create at the first unit).</strong> A <code>sales.*</code> family for the sales transitions (lead acceptance, pipeline start/advance, proposal/contract generation and submission). The exact verbs and their inputs are fixed in the first unit against M2's contract; this record does not invent a broader family.</p>
+<h2 id="decisions">Decisions</h2>
+<p>D1 <strong>Sales is a card type, a board and procedures on the existing stack.</strong> Alternative: a dedicated sales aggregate or application. Consequence: no second work-item, procedure or document store; D5's typed card is the record.</p>
+<p>D2 <strong>A lead is a typed card linked to contact and company cards.</strong> Alternative: a flat card with text fields. Consequence: the typed link/contact/company shape is M2's contract; M3 consumes it and does not build a CRM entity. The persistence gap is measured in the first unit.</p>
+<p>D3 <strong>The pipeline is a project board under the existing programme/project destinations.</strong> Alternative: a new walk room or a sales-only route. Consequence: <code>/portfolio</code>, <code>/portfolio/:programme_id</code>, <code>/programme</code>, <code>/plan</code>, <code>/boards</code>, <code>/board/:board_id</code> and <code>/card/:card_id</code> carry the work; no new destination family.</p>
+<p>D4 <strong>The proposal/contract approval is an <code>approvals.*</code> decision.</strong> Alternative: a card state or a client-side rule. Consequence: separation of duties is a server check; the builder does not certify its own gate.</p>
+<p>D5 <strong>Paid generation is refused before spend by the licence/budget gate and metered after.</strong> The existing per-run/binding budget (<code>ensure_binding_budget</code>) and the usage ledger are reused. The per-programme budget D9 requires for campaigns is M2/M5A's design, not claimed here; a sales paid step uses the budget primitive that exists at the first unit.</p>
+<p>D6 <strong>No CRM import and no external system of record.</strong> Alternative: migrate or connect a legacy system. Consequence: D4 is read as a constraint; the pipeline starts at an accepted lead and the legacy applications remain input-only.</p>
+<p>D7 <strong>The sales procedure set is data, not code paths.</strong> Alternative: hard-coded sales transitions. Consequence: the demo, pricing, proposal, contract and onboarding steps are procedure rows and runs, so they are auditable and changeable without a new deployment.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>Gate, from the M3 brief. Acceptance matches the source brief; each scenario carries its <code>@verify</code> id.</p>
+<pre class="gherkin"><code>Feature: a lead can be sold through conveyor without leaving the record
+
+  @verify=M3.1
+  Scenario: a qualified lead becomes a governed typed sales card
+    Given an accepted lead from the marketing handover
+    When the sales procedure starts
+    Then the card carries the typed fields, the linked contact/company cards and the owner
+    And the run is visible in the manifest and both clients
+
+  @verify=M3.2
+  Scenario: proposal and contract steps produce documents behind approvals
+    Given a card at the proposal step
+    When the proposal is generated and sent for approval
+    Then the document is stored and versioned in conveyor
+    And the approval is the gate, never a client rule
+
+  @verify=M3.3
+  Scenario: paid generation is gated and metered
+    Given a step that generates a paid asset
+    When the step runs
+    Then the licence gate allows or refuses before the spend
+    And the usage is recorded against the tenant
+
+  @verify=M3.4
+  Scenario: the sales work is reachable on the existing destinations
+    Given M2&#39;s client-surface reuse map
+    When the capability is delivered
+    Then the operator app renders it on the existing Portfolio &amp; plan routes
+    And no new walk room is required</code></pre>
+<p>Verify: <code>docs/plans/merqi/M3/architecture-design.md</code> (to create) — M3.1 Verify: <code>docs/plans/merqi/M3/acceptance/proposal-contract.md</code> (to create) — M3.2 Verify: <code>docs/plans/merqi/M3/acceptance/paid-gate.md</code> (to create) — M3.3 Verify: <code>docs/plans/merqi/M3/acceptance/destinations.md</code> (to create) — M3.4</p>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<p><strong>PSA set at inception.</strong> Principles applied from the programme blueprint: no second store, no external system of record, server-side gates, evidence per claim. Requirements, stakeholders, driver/goal/objective map and solution concept follow.</p>
+<p>Common metadata for PSA-1 to PSA-5: owner the M3 delivery lead; reviewer this review, recorded on the M3 inception PR; review date 2027-01-15; version 1; project M3; published document this document; links per artefact; stakeholders default to PSA-1's rows.</p>
+<p><strong>PSA-1 · Stakeholder map</strong> — <code>matrix</code>, phase A, plateau <code>psa</code>; purpose who decides or is consulted at each sales gate. R responsible, A approves, C consulted, I informed, X must not act.</p>
+<table>
+<thead>
+<tr>
+<th>Stakeholder \ concern</th>
+<th>Pipeline record</th>
+<th>Proposal/contract gate</th>
+<th>Paid spend</th>
+<th>Destinations</th>
+<th>CRM boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sales principal</td>
+<td>R</td>
+<td>R</td>
+<td>R</td>
+<td>C</td>
+<td>X</td>
+</tr>
+<tr>
+<td>Contact/company card owner</td>
+<td>C</td>
+<td>I</td>
+<td>I</td>
+<td>I</td>
+<td>X</td>
+</tr>
+<tr>
+<td>Approval decider</td>
+<td>I</td>
+<td>A</td>
+<td>I</td>
+<td>I</td>
+<td>I</td>
+</tr>
+<tr>
+<td>M2 architecture Board</td>
+<td>A contract</td>
+<td>I</td>
+<td>I</td>
+<td>A reuse map</td>
+<td>A scope</td>
+</tr>
+<tr>
+<td>M5A licence/budget gate</td>
+<td>I</td>
+<td>I</td>
+<td>A allow/refuse</td>
+<td>I</td>
+<td>I</td>
+</tr>
+<tr>
+<td>Programme SRO</td>
+<td>I</td>
+<td>I</td>
+<td>I</td>
+<td>I</td>
+<td>A gate change</td>
+</tr>
+<tr>
+<td>Platform operations</td>
+<td>I</td>
+<td>I</td>
+<td>C</td>
+<td>I</td>
+<td>I</td>
+</tr>
+</tbody>
+</table>
+<p><strong>PSA-2 · Requirements catalog</strong> — <code>catalog</code>, phase A, plateau <code>psa</code>, purpose the requirements the actions satisfy; links: derives from the M3 brief and D4/D5, realized by the <code>sales.*</code> family.</p>
+<table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Requirement</th>
+<th>Type</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td>a lead is a typed card with contact/company links</td>
+<td>constraint</td>
+<td>D5; M3.1</td>
+</tr>
+<tr>
+<td>R2</td>
+<td>the sales step is a governed run</td>
+<td>condition</td>
+<td>M3.1</td>
+</tr>
+<tr>
+<td>R3</td>
+<td>proposal and contract are versioned documents</td>
+<td>condition</td>
+<td>M3.2</td>
+</tr>
+<tr>
+<td>R4</td>
+<td>approval is a server-side gate</td>
+<td>constraint</td>
+<td>M3.2</td>
+</tr>
+<tr>
+<td>R5</td>
+<td>paid generation is refused before spend</td>
+<td>condition</td>
+<td>M3.3; D9</td>
+</tr>
+<tr>
+<td>R6</td>
+<td>usage is recorded against the tenant</td>
+<td>condition</td>
+<td>M3.3</td>
+</tr>
+<tr>
+<td>R7</td>
+<td>existing Portfolio &amp; plan routes carry the work</td>
+<td>constraint</td>
+<td>M3.4; D5</td>
+</tr>
+<tr>
+<td>R8</td>
+<td>no CRM system of record or import</td>
+<td>constraint</td>
+<td>D4</td>
+</tr>
+</tbody>
+</table>
+<p><strong>PSA-3 · Driver/goal/objective map</strong> — <code>matrix</code>, axes driver/goal/objective, phase A, plateau <code>psa</code>; purpose the change case.</p>
+<table>
+<thead>
+<tr>
+<th>Driver</th>
+<th>Goal</th>
+<th>Objective</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DRV-1 sales runs outside the governed record</td>
+<td>GOAL-1 the pipeline is conveyor's card and procedure record</td>
+<td>OBJ-1 M3.1 passes on a typed lead card and a visible run</td>
+</tr>
+<tr>
+<td>DRV-2 a proposal or contract can bypass approval</td>
+<td>GOAL-2 every commercial document is gated</td>
+<td>OBJ-2 M3.2 passes only through the approval action</td>
+</tr>
+<tr>
+<td>DRV-3 paid assets are generated without a decision</td>
+<td>GOAL-3 spend is decided before it happens</td>
+<td>OBJ-3 M3.3 refuses or allows before spend and records usage</td>
+</tr>
+<tr>
+<td>DRV-4 sales work needs a new room</td>
+<td>GOAL-4 the existing destinations carry it</td>
+<td>OBJ-4 M3.4 passes with no new walk room</td>
+</tr>
+</tbody>
+</table>
+<p><strong>PSA-4 · Solution concept</strong> — <code>diagram</code>, phase A, plateau <code>psa</code>, building block the sales delivery chain, viewpoint the approval decider: where the lead stops and what is decided. accepted lead → typed card + linked contact/company cards → sales procedure run → generated document → <code>approvals.*</code> → contract/onboarding → usage and audit. Paid assets pass the licence/budget gate before the call.</p>
+<p><strong>PSA-5 · Reuse and destination map</strong> — <code>catalog</code>, phase A, plateau <code>psa</code>, purpose what M3 consumes and where it appears; links: realizes R7 and R8, reuses M2's client-surface map.</p>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Reused</th>
+<th>M3 plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Work item and lifecycle</td>
+<td><code>card</code>, <code>card_type</code>, <code>custom_field</code>, <code>card_ledger</code></td>
+<td>sales card type and typed values</td>
+</tr>
+<tr>
+<td>Link model</td>
+<td><code>trace_link</code>; M2's typed link design</td>
+<td>linked contact/company cards (M2 shape)</td>
+</tr>
+<tr>
+<td>Procedure and run</td>
+<td><code>procedure</code>, <code>run_step</code>, <code>run</code></td>
+<td>sales procedure set</td>
+</tr>
+<tr>
+<td>Gate</td>
+<td><code>approval</code>, <code>approval_decision</code>, <code>approvals.*</code></td>
+<td>proposal/contract approval</td>
+</tr>
+<tr>
+<td>Document</td>
+<td><code>document</code>, <code>documents.*</code></td>
+<td>pricing, proposal, contract, onboarding</td>
+</tr>
+<tr>
+<td>Spend</td>
+<td><code>invoke.rs</code> licence/budget checks; usage ledger</td>
+<td>refusal before spend; usage row</td>
+</tr>
+<tr>
+<td>Destinations</td>
+<td><code>/portfolio</code>, <code>/plan</code>, <code>/boards</code>, <code>/card/:card_id</code>; walk portfolio route</td>
+<td>read rows only; no new room</td>
+</tr>
+</tbody>
+</table>
+<p>HLD and SD follow the first M2-approved contract.</p>
+<h2 id="migration-and-rollout">Migration and rollout</h2>
+<p><strong>No migration is proposed by this record and no new table is claimed.</strong> The first unit measures M2's contract first. If M2's typed link/contact/company design requires a migration, that migration belongs to M2; M3 consumes the resulting shape.</p>
+<p>Order (plan): M2's live contract → the <code>sales.*</code> module → the sales card type and procedure seed (route fixed by M2) → a proving lead through the pipeline → the proposal/contract gate → a paid step through the licence/budget gate → the destination read rows. Feature rollback is a procedure retirement; there is no M3 schema to roll back.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Project brief: <code>00-project-brief.md</code>.</li>
+<li>Inception analysis: <code>01-inception-analysis.md</code>.</li>
+<li>Brief: <code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code>.</li>
+<li>Decisions: <code>docs/plans/merqi/M0/decisions/D4-fresh-build-posture.md</code>, <code>docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md</code>.</li>
+<li>Governance: <code>docs/plans/merqi/M0/governance.md</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/M3/02-architecture-design.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

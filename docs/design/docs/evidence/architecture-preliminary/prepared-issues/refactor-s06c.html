@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>[ARCH] Refactor compliance review 01a27ffe-a561-74a5-a1aa-c6ee9882661c (S06c) — retired principle citations to AP-01…AP-33 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/prepared-issues/refactor-s06c.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><!-- opened on GitHub 2026-12-21 as conveyor#3301 (owner-approved) -->
+
+<hr />
+<h2 id="document-evidencearchitecture-preliminaryprepared-issuesrefactor-s06c-version-1-status-opened-held-opened-on-github-2026-12-21-as-conveyor3301-owner-approved-opened_issue-3301-category-issue-body-related_issue-3120-issue_title-arch-refactor-compliance-review-01a27ffe-a561-74a5-a1aa-c6ee9882661c-s06c--retired-principle-citations-to-ap-01ap-33-rationale-prepared-github-issue-body-for-the-written-report-of-compliance-review-01a27ffe-a561-74a5-a1aa-c6ee9882661c-s06c-no-waiver-is-granted-opened-on-github-2026-12-21-as-conveyor3301-with-owner-approval">document: evidence/architecture-preliminary/prepared-issues/refactor-s06c version: 1 status: opened held: opened on GitHub 2026-12-21 as conveyor#3301 (owner-approved) opened_issue: 3301 category: issue-body related_issue: 3120 issue_title: "[ARCH] Refactor compliance review 01a27ffe-a561-74a5-a1aa-c6ee9882661c (S06c) — retired principle citations to AP-01…AP-33" rationale: prepared GitHub issue body for the written report of compliance review 01a27ffe-a561-74a5-a1aa-c6ee9882661c (S06c); no waiver is granted; opened on GitHub 2026-12-21 as conveyor#3301 with owner approval.</h2>
+<h1 id="arch-refactor-compliance-review-01a27ffe-a561-74a5-a1aa-c6ee9882661c-s06c--retired-principle-citations-to-ap-01ap-33">[ARCH] Refactor compliance review 01a27ffe-a561-74a5-a1aa-c6ee9882661c (S06c) — retired principle citations to AP-01…AP-33</h1>
+<blockquote>
+<p><strong>Status: opened on GitHub as this issue on 2026-12-21 (owner-approved architecture buildout session). No waiver is granted.</strong></p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>As a programme quality manager, I want the live compliance review <code>01a27ffe-a561-74a5-a1aa-c6ee9882661c</code> on project <code>S06c</code> (contract <code>01a27ffe-021f-78eb-8481-de1a7ad21f07</code>, level <code>compliant</code>) refactored so that the retired principle citations in its reviewed record resolve through the PF-1 v5 <code>AP-01…AP-33</code> catalogue (#3146), so that stale citations are fixed in the programme instead of hidden behind a waiver (owner decision R-03, <code>docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md</code> §1/§1a, 2026-12-19).</p>
+<h2 id="source-report">Source report</h2>
+<ul>
+<li><code>docs/evidence/architecture-preliminary/p-series-refactor/report-s06c.md</code> (written report for this review; prepared — live-pending)</li>
+<li>Source of truth: committed local snapshot; live DB verification pending (no live DB read was made).</li>
+</ul>
+<h2 id="findings">Findings</h2>
+<ul>
+<li>Review id: <code>01a27ffe-a561-74a5-a1aa-c6ee9882661c</code>; project <code>S06c</code> (<code>01a1d039-0d2b-7542-9574-e961ffd1b597</code>); contract <code>01a27ffe-021f-78eb-8481-de1a7ad21f07</code>.</li>
+<li>Stale citation(s): <code>SPEC_V2 §3 P1–P11</code></li>
+<li>Stale retired ids: <code>P1</code>, <code>P2</code>, <code>P3</code>, <code>P4</code>, <code>P5</code>, <code>P6</code>, <code>P7</code>, <code>P8</code>, <code>P9</code>, <code>P10</code>, <code>P11</code></li>
+<li>Crosswalk: <code>docs/architecture/principles/catalogue.v5.json</code> <code>crosswalk.spec_v2_s3</code>; <code>docs/SPEC_V2.md</code> §15.1 D100.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Retired id</th>
+<th>Replacement (AP-##)</th>
+<th>Entry short name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P1</code></td>
+<td><code>AP-11</code></td>
+<td>One record per fact; one model, store, registry</td>
+</tr>
+<tr>
+<td><code>P2</code></td>
+<td><code>AP-01</code></td>
+<td>Decision ladder</td>
+</tr>
+<tr>
+<td><code>P3</code></td>
+<td><code>AP-02</code></td>
+<td>Card, action and evidence</td>
+</tr>
+<tr>
+<td><code>P4</code></td>
+<td><code>AP-03</code></td>
+<td>Independent approval (dual control)</td>
+</tr>
+<tr>
+<td><code>P5</code></td>
+<td><code>AP-04</code></td>
+<td>Measurement before adoption</td>
+</tr>
+<tr>
+<td><code>P6</code></td>
+<td><code>AP-05</code></td>
+<td>Meta-jobs are ordinary jobs</td>
+</tr>
+<tr>
+<td><code>P7</code></td>
+<td><code>AP-06</code></td>
+<td>Builds itself under its own gates</td>
+</tr>
+<tr>
+<td><code>P8</code></td>
+<td><code>AP-07</code></td>
+<td>Fail closed on missing configuration</td>
+</tr>
+<tr>
+<td><code>P9</code></td>
+<td><code>AP-08</code></td>
+<td>Model calls ledgered and budgeted</td>
+</tr>
+<tr>
+<td><code>P10</code></td>
+<td><code>AP-09</code></td>
+<td>No speculative aggregates</td>
+</tr>
+<tr>
+<td><code>P11</code></td>
+<td><code>AP-10</code></td>
+<td>Tenant configuration over code</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance">Acceptance</h2>
+<ul>
+<li>Each cited retirement above is replaced by its crosswalk <code>AP-##</code> entry in a new document/contract version (approved rows are immutable; no in-place edit of approved history).</li>
+<li>Every <code>AP-##</code> citation resolves to exactly one PF-1 v5 entry (<code>python3 scripts/ci/check-principles.py --root .</code>).</li>
+<li>The refactored record is read back through the governed action path; live DB verification is pending.</li>
+<li>No waiver is granted; the resolution is the refactor, not an exception.</li>
+</ul>
+<h2 id="duplicate-check">Duplicate check</h2>
+<p>Read-only <code>gh issue list --state open --search</code> on 2026-12-21 found no existing open issue for this review's refactor; #3120 is the parent unit and #3185 is the Phase-G coverage gap (G-07, a different unit).</p>
+<h2 id="status-and-approval">Status and approval</h2>
+<ul>
+<li><strong>opened on GitHub 2026-12-21 as conveyor#3301</strong> — this body is the prepared body, opened with owner approval.</li>
+<li>No waiver is granted.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/prepared-issues/refactor-s06c.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

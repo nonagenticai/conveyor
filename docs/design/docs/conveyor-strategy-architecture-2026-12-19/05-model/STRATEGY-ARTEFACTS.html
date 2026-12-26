@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>DRAFT — Table C strategy artefacts (owner-decided 2026-12-19) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/05-model/STRATEGY-ARTEFACTS.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="draft--table-c-strategy-artefacts-owner-decided-2026-12-19">DRAFT — Table C strategy artefacts (owner-decided 2026-12-19)</h1>
+<p><strong>Package:</strong> <code>docs/conveyor-strategy-architecture-2026-12-19/</code> · <strong>Issue:</strong> #3116 · <strong>Status:</strong> <strong>DRAFT package content, authored 2026-12-21</strong> from the Table C dispositions the owner adopted on 2026-12-19 (<code>DECISION-REGISTER.md</code> §2b; <code>03-sources/06-framework-application.md</code> Table C; decision date and adoption date 2026-12-19). This is <strong>not a published <code>architecture_artifact</code></strong>: no <code>content_hash</code>, no <code>model_id</code>, no <code>view_id</code>, no <code>graph_hash</code>, no <code>render_sha256</code>, no database row, no new table, no new migration, no new <code>artifact_type</code> row and no live <code>models.*</code> / <code>architecture.artifacts_*</code> call. This slice authors the adopted Table C concepts as package content; the schema and the profile are unchanged.</p>
+<p><strong>Scope boundary.</strong> These artefacts are authored as strategy and reference content only. They do not adopt external content beyond reference and do not change the <code>C-01…C-22</code> capability vocabulary (the decided catalogue; <code>00-decisions/02-capability-catalogue-decision.md</code> §3). They also do not govern the TOGAF standard's own evolution (The Open Group Architecture Forum and how TOGAF's own artefacts change): conveyor implements the ADM and governance for the enterprise's own architecture records only — the absence of a standard-evolution mechanism is expected scope, not a gap.</p>
+<p><strong>Tags.</strong> <strong><code>[S]</code></strong> = stated in a cited package source; <strong><code>[T]</code></strong> = standard framework template slot, where the package source names the technique only and does not transcribe its detail (the slot carries no invented conveyor content); <strong><code>[N]</code></strong> = authored workshop candidate (new framing, not a source claim); <strong><code>GAP</code></strong> = not evidenced in the package sources.</p>
+<p><strong>Sources.</strong> <code>03-sources/01-deck-togaf-adm-non-agentic.md</code> (deck 1, slides 52–56) and <code>03-sources/02-deck-adm-applied-architecture-capability.md</code> (deck 2, slides 52–56) with the originals in <code>04-originals/</code>; <code>03-sources/03-articles-digest.md</code> §3, §4, §5, §6, §7, §8; <code>DECISION-REGISTER.md</code> §2b; <code>03-sources/06-framework-application.md</code> Table C; <code>BUSINESS-ARCHITECTURE.md</code> §1–§2, §13; <code>05-model/README.md</code>.</p>
+<p><strong>Output-standard mapping (added 2026-12-22).</strong> The seven strategic-artefact categories this page grounds were added to <code>seed/output-standard.json</code> on 2026-12-22 as grounded templates (categories and templates only; <code>due: false</code>; no live rows, no approvals): <code>business-model-canvas</code> (§1), <code>target-operating-model</code> and <code>go-to-market</code> (<code>BUSINESS-ARCHITECTURE.md</code> §2; Workshop 2 in §3), <code>three-horizon-planning</code> (§2.1), <code>enterprise-continuum</code> (§4), <code>swot-balanced-scorecard</code> (§2.2–§2.3) and <code>strategic-workshop-sequence</code> (§3). The templates cite the authored cells and keep every unanswered horizon cell, SWOT slot, Balanced Scorecard target and workshop field as explicit GAP; the LMA-AS-1 recorded gap (#3116 Table C) is closed. TC-GAP-09 (live publication) stays open.</p>
+<h2 id="0-authored-artefacts--counts">0. Authored artefacts — counts</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Scenario</th>
+<th>Authored artefact</th>
+<th>Counts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Part 1</td>
+<td><code>TABC.1</code></td>
+<td>Business Model Canvas by planning horizon (§1)</td>
+<td>3 canvases (<code>H1</code>, <code>H2</code>, <code>H3</code>), 9 Canvas blocks, 9 slide prompts</td>
+</tr>
+<tr>
+<td>Part 2</td>
+<td><code>TABC.2</code></td>
+<td>Three-horizon planning, SWOT and Balanced Scorecard (§2)</td>
+<td>3 horizons, 2 horizon columns; 4 SWOT template slots; 4 Balanced Scorecard template perspectives</td>
+</tr>
+<tr>
+<td>Part 3</td>
+<td><code>TABC.3</code></td>
+<td>Strategic-workshop sequence (§3)</td>
+<td>4 inputs, 3 workshops, 3 items per workshop, 1 cross-workshop rule</td>
+</tr>
+<tr>
+<td>Part 4</td>
+<td><code>TABC.4</code></td>
+<td>Enterprise Continuum and industry capability templates (§4)</td>
+<td>3 Continuum levels, 3 ArchiMate approaches, 2 industry template references, 5 capability-identification steps</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Remaining gaps:</strong> 9 (<code>TC-GAP-01…TC-GAP-09</code>, §5). No horizon cell, SWOT slot, Balanced Scorecard target or external template entry is filled without a source.</p>
+<hr />
+<h2 id="1-business-model-canvas-by-planning-horizon-part-1--tabc1">1. Business Model Canvas by planning horizon (Part 1 — <code>TABC.1</code>)</h2>
+<p><strong>Owner decision.</strong> Table C row "Business Model Canvas by planning horizon (D1 S55; D2 S55; articles §4)": <strong>ADOPTED</strong> — author the Business Model Canvas by planning horizon as a follow-up (<code>DECISION-REGISTER.md</code> §2b; <code>03-sources/06-framework-application.md</code> Table C).</p>
+<p><strong>Source.</strong> Deck 1 slide 54 (three-horizon planning) and slide 55 (Business Model Canvas by horizon); deck 2 slides 54–55 (the same slides); both originals in <code>04-originals/</code> (slide 55 shapes, nine Canvas boxes); slide 55 note; articles §3 (a Business Model Canvas built on ArchiMate, each Canvas element labelled with the ArchiMate element type used) and §4 (the "(Key) Activities" box recommendation; the ArchiMate model as backend capturing BMC and Capability Map concepts). Owner clarification R-05 (<code>DECISION-REGISTER.md</code> §1a): the ArchiMate <code>value_stream</code> element is the enterprise/domain value stream related to the Business Model Canvas.</p>
+<h3 id="11-one-canvas-per-planning-horizon-s">1.1 One canvas per planning horizon <code>[S]</code></h3>
+<p>Slide 55 note: <strong>"Use one canvas for each planning horizon."</strong> The three canvases are the three horizons of slide 54; the Business Model Canvas spans Workshops 1 and 2 (slide 53).</p>
+<table>
+<thead>
+<tr>
+<th>Canvas</th>
+<th>Planning horizon (slide 54)</th>
+<th>Shared strategy</th>
+<th>Department strategy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>H1</code></td>
+<td>Horizon 1 — Improvements to the current situation</td>
+<td>GAP — body cell blank in the deck</td>
+<td>GAP — body cell blank in the deck</td>
+</tr>
+<tr>
+<td><code>H2</code></td>
+<td>Horizon 2 — Renewal and new business</td>
+<td>GAP — body cell blank in the deck</td>
+<td>GAP — body cell blank in the deck</td>
+</tr>
+<tr>
+<td><code>H3</code></td>
+<td>Horizon 3 — Innovation and future developments</td>
+<td>GAP — body cell blank in the deck</td>
+<td>GAP — body cell blank in the deck</td>
+</tr>
+</tbody>
+</table>
+<p>The horizon labels and the two column headings (<code>Shared strategy</code>, <code>Department strategy</code>) are <code>[S]</code> from slide 54; every body cell is blank in the deck (<code>04-originals/</code> slide 54 table), so no content is invented here (TC-GAP-01).</p>
+<h3 id="12-the-nine-canvas-building-blocks-s">1.2 The nine Canvas building blocks <code>[S]</code></h3>
+<p>Slide 55 (both decks and originals) names the nine blocks; the slide 55 note names the prompts. Each canvas (<code>H1</code>, <code>H2</code>, <code>H3</code>) carries all nine blocks — 3 canvases × 9 blocks = 27 cells.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Block key</th>
+<th>Canvas building block (slide 55)</th>
+<th>Source prompt (slide 55 note)</th>
+<th>ArchiMate anchor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>key_partners</code></td>
+<td>Key partners</td>
+<td>partners and suppliers</td>
+<td>GAP — no canvas-to-element mapping transcribed (TC-GAP-02)</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td><code>key_activities</code></td>
+<td>Key activities</td>
+<td>activities</td>
+<td><strong><code>capability</code></strong> — articles §4: in the "(Key) Activities" box put the key capabilities needed for the business model instead of operational activities</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td><code>value_propositions</code></td>
+<td>Value propositions</td>
+<td>value</td>
+<td>GAP — articles §6 maps BIZBOK Value Proposition → <code>Value</code>; <code>value</code> is not a conveyor profile kind (see TC-GAP-02)</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td><code>customer_relationships</code></td>
+<td>Customer relationships</td>
+<td>relationships</td>
+<td>GAP — no canvas-to-element mapping transcribed (TC-GAP-02)</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td><code>customer_segments</code></td>
+<td>Customer segments</td>
+<td>customer segments</td>
+<td>GAP — no canvas-to-element mapping transcribed (TC-GAP-02)</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td><code>key_resources</code></td>
+<td>Key resources</td>
+<td>resources</td>
+<td>GAP — articles §4 links capability → ArchiMate <code>resource</code>; no canvas-to-element label is transcribed (TC-GAP-02)</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td><code>channels</code></td>
+<td>Channels</td>
+<td>channels</td>
+<td>GAP — no canvas-to-element mapping transcribed (TC-GAP-02)</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td><code>cost_structure</code></td>
+<td>Cost structure</td>
+<td>cost structure</td>
+<td>GAP — no canvas-to-element mapping transcribed (TC-GAP-02)</td>
+</tr>
+<tr>
+<td style="text-align: right;">9</td>
+<td><code>revenue_streams</code></td>
+<td>Revenue streams</td>
+<td>revenue streams</td>
+<td>GAP — no canvas-to-element mapping transcribed (TC-GAP-02)</td>
+</tr>
+</tbody>
+</table>
+<p>Articles §3 records that the worked-example Canvas labels every Canvas element with the ArchiMate element type used, and that other mappings between ArchiMate concepts and Canvas elements are possible; the label table sits in an article figure and is not transcribed in the readable text, so only the <code>key_activities</code> → <code>capability</code> recommendation is stated as an anchor (TC-GAP-02).</p>
+<h3 id="13-canvas-cells--no-invented-content">1.3 Canvas cells — no invented content</h3>
+<p>No package source assigns conveyor-specific content to a horizon cell. The package's source inputs available to a workshop are recorded below as <strong><code>[N]</code> candidates only</strong> (they are not entered into any horizon cell; a workshop or an owner decision fills a cell):</p>
+<table>
+<thead>
+<tr>
+<th>Block key</th>
+<th>Source-stated conveyor input (not horizon-allocated)</th>
+<th>Source</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>key_activities</code></td>
+<td>capabilities <code>C-01…C-22</code> (22 defined / 21 active, <code>C-11</code> deferred) and the canonical capability catalogue</td>
+<td><code>00-decisions/02-capability-catalogue-decision.md</code> §3; articles §4</td>
+<td><code>[N]</code> candidate — horizon and cell content GAP</td>
+</tr>
+<tr>
+<td><code>value_propositions</code></td>
+<td>"Carry strategy → completed work package on positions, gates, baselines and evidence; measure benefits against frozen baselines; run the CMMI-5 improvement loop standing"</td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §2</td>
+<td><code>[S]</code> source-stated value proposition <code>[N]</code> candidate</td>
+</tr>
+<tr>
+<td><code>customer_segments</code></td>
+<td>tenants <code>nonagentic</code> (software), <code>AHTAPol</code> (health-technology-assessment), <code>w2v</code> (media); product applications conveyor, merqi.nl, raisemytickets.com, w2v media estate</td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §2</td>
+<td><code>[S]</code> source-stated consumers <code>[N]</code> candidate</td>
+</tr>
+<tr>
+<td><code>channels</code></td>
+<td>exactly three surfaces: Leptos web UI (<code>apps/web</code>), Bevy game UI / Gemba Walk client (<code>apps/walk</code>), MCP (<code>/mcp</code>)</td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §2; <code>SPEC V2 §0.3</code></td>
+<td><code>[S]</code> source-stated channels <code>[N]</code> candidate</td>
+</tr>
+<tr>
+<td><code>cost_structure</code></td>
+<td>GAP — the commercial model (price, revenue, unit cost) is not stated as a business model in the sources</td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §2 commercial-model row</td>
+<td>GAP</td>
+</tr>
+<tr>
+<td><code>revenue_streams</code></td>
+<td>GAP — the commercial model (price, revenue, unit cost) is not stated as a business model in the sources</td>
+<td><code>BUSINESS-ARCHITECTURE.md</code> §2 commercial-model row</td>
+<td>GAP</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Canvas invariants.</strong> One canvas per horizon (<code>H1</code>, <code>H2</code>, <code>H3</code>); nine blocks per canvas; the Business Model Canvas spans Workshops 1 and 2; <code>key_activities</code> anchors the key capabilities (articles §4); cells stay GAP until a workshop or the owner fills them.</p>
+<hr />
+<h2 id="2-three-horizon-planning-swot-and-balanced-scorecard-part-2--tabc2">2. Three-horizon planning, SWOT and Balanced Scorecard (Part 2 — <code>TABC.2</code>)</h2>
+<p><strong>Owner decision.</strong> Table C rows "Three-horizon planning (D1 S54; D2 S54)" and "SWOT and Balanced Scorecard (articles §3)": <strong>ADOPTED</strong> as follow-ups (<code>DECISION-REGISTER.md</code> §2b; <code>03-sources/06-framework-application.md</code> Table C).</p>
+<h3 id="21-three-horizon-planning-s">2.1 Three-horizon planning <code>[S]</code></h3>
+<p>Source: deck 1 slide 54 and deck 2 slide 54 (<code>04-originals/</code> slide 54 table). The deck table carries the three horizons and the two strategy columns; every body cell is blank.</p>
+<table>
+<thead>
+<tr>
+<th>Horizon</th>
+<th>Planning horizon (slide 54)</th>
+<th>Shared strategy</th>
+<th>Department strategy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>H1</code></td>
+<td>Horizon 1 — Improvements to the current situation</td>
+<td>GAP — blank in deck</td>
+<td>GAP — blank in deck</td>
+</tr>
+<tr>
+<td><code>H2</code></td>
+<td>Horizon 2 — Renewal and new business</td>
+<td>GAP — blank in deck</td>
+<td>GAP — blank in deck</td>
+</tr>
+<tr>
+<td><code>H3</code></td>
+<td>Horizon 3 — Innovation and future developments</td>
+<td>GAP — blank in deck</td>
+<td>GAP — blank in deck</td>
+</tr>
+</tbody>
+</table>
+<p>The package's tranches and the canonical units' waves 1–4 (<code>UNITS.md</code> §3) are delivery sequencing, not three-horizon content; no source maps a tranche or wave to <code>H1</code>/<code>H2</code>/<code>H3</code>, so no such mapping is authored (TC-GAP-01). The horizon table is the same table the canvases use (§1.1).</p>
+<h3 id="22-swot-analysis-artefact-t">2.2 SWOT analysis artefact <code>[T]</code></h3>
+<p><strong>Source.</strong> Articles §3: the starting point is strategic direction expressed in envisaged business models (e.g. Business Model Canvas) together with assessments such as Balanced Scorecards, SWOT analyses, and scenario analyses. The package's Motivation assessment inventory is <code>AS-01…AS-08</code> (<code>01-prior/02-strategy-motivation-analysis.md</code> §3.3); none of the eight is a SWOT assessment — no SWOT content is recorded in the package sources (TC-GAP-03).</p>
+<p><strong>Template.</strong> Standard SWOT fields (<code>[T]</code> template slots — the package source names "SWOT analyses" only; it does not enumerate the fields, and no conveyor content is entered):</p>
+<table>
+<thead>
+<tr>
+<th>Template slot</th>
+<th>Standard field <code>[T]</code></th>
+<th>Conveyor content</th>
+<th>ArchiMate anchor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Strengths</td>
+<td>GAP</td>
+<td><code>assessment</code> (Motivation) is the profile kind for assessments; no SWOT <code>assessment</code> element exists in <code>AS-01…AS-08</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Weaknesses</td>
+<td>GAP</td>
+<td><code>assessment</code> (Motivation) — no element</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Opportunities</td>
+<td>GAP</td>
+<td><code>assessment</code> (Motivation) — no element</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Threats</td>
+<td>GAP</td>
+<td><code>assessment</code> (Motivation) — no element</td>
+</tr>
+</tbody>
+</table>
+<p>The companion assessment named in the same source sentence, <strong>scenario analyses</strong>, is recorded the same way: named by articles §3, no conveyor content in the package sources (GAP; no template structure is stated in the source).</p>
+<h3 id="23-balanced-scorecard-artefact-t">2.3 Balanced Scorecard artefact <code>[T]</code></h3>
+<p><strong>Source.</strong> Articles §3 names Balanced Scorecards as one of the assessments that, with envisaged business models, form the starting point of business architecture. The readable source gives no further definition, perspectives or measures (TC-GAP-04).</p>
+<p><strong>Template.</strong> Standard Balanced Scorecard perspectives (<code>[T]</code> template slots — the package source names "Balanced Scorecards" only; it does not enumerate the perspectives, and no conveyor content or target is entered):</p>
+<table>
+<thead>
+<tr>
+<th>Template slot</th>
+<th>Standard perspective <code>[T]</code></th>
+<th>Conveyor content / target</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Financial</td>
+<td>GAP — no target invented</td>
+<td>GAP</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Customer</td>
+<td>GAP — no target invented</td>
+<td>GAP</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Internal business processes</td>
+<td>GAP — no target invented</td>
+<td>GAP</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Learning and growth</td>
+<td>GAP — no target invented</td>
+<td>GAP</td>
+</tr>
+</tbody>
+</table>
+<p>The architecture KPI/measure set (indicator, frequency, method, target) is a separate adopted follow-up under <code>P-BA-05</code> (#3121); no target is invented here (<code>BUSINESS-ARCHITECTURE.md</code> §13; <code>05-model/README.md</code> gap list). No ArchiMate kind is named for the Scorecard by the sources: the package goals <code>GO-01…GO-12</code> and outcomes (<code>OUT-CATALOGUE.md</code>) are the motivation layer a future assignment could use, but no source states the mapping (GAP).</p>
+<hr />
+<h2 id="3-strategic-workshop-sequence-part-3--tabc3">3. Strategic-workshop sequence (Part 3 — <code>TABC.3</code>)</h2>
+<p><strong>Owner decision.</strong> Table C row "Strategic-workshop sequence (D1 S52–S56; D2 S52–S56)": <strong>ADOPTED</strong> — author the workshop sequence as a follow-up (<code>DECISION-REGISTER.md</code> §2b; <code>03-sources/06-framework-application.md</code> Table C; original reason: "A facilitated exercise, not a decision artefact; notes blank in the deck").</p>
+<p><strong>Source.</strong> Deck 1 slides 52–56 and deck 2 slides 52–56, with the originals in <code>04-originals/</code> (slides 52–56). The sequence is authored as a facilitated workshop sequence artefact: inputs, three workshops with their items, the cross-workshop rule, and the source-stated blank notes.</p>
+<h3 id="31-workshop-sequence-s">3.1 Workshop sequence <code>[S]</code></h3>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Items</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inputs</td>
+<td>Ambition; Vision; Public policy; Market</td>
+<td>slides 53 (both decks and originals)</td>
+</tr>
+<tr>
+<td>Workshop 1</td>
+<td>Three horizons; Business Model Canvas; Power grid</td>
+<td>slides 53</td>
+</tr>
+<tr>
+<td>Workshop 2</td>
+<td>Business Model Canvas; Target operating model; Business blueprint</td>
+<td>slides 53</td>
+</tr>
+<tr>
+<td>Workshop 3</td>
+<td>Adaptive architecture; Value stream map; Capability map</td>
+<td>slides 53</td>
+</tr>
+<tr>
+<td>Rule</td>
+<td>The Business Model Canvas spans Workshops 1 and 2.</td>
+<td>slides 53</td>
+</tr>
+<tr>
+<td>Notes</td>
+<td>blank — slide 56 "Workshop notes" carries no content</td>
+<td>slides 56; note text is the style reference only</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Transcript ordering note.</strong> The deck 1 transcript (<code>03-sources/01-deck-…</code> slide 53) prints the items in shape order, which interleaves the columns; the grouping above follows the on-slide column geometry. The originals confirm it: in both <code>04-originals/TOGAF-ADM-Non-Agentic-English-Reviewed.pptx</code> and <code>04-originals/ADM-Applied-on-Architecture-Capability.pptx</code> slide 53 the shapes sit in four columns — Inputs (x = 685800), Workshop 1 (x = 3448050), Workshop 2 (x = 6210300), Workshop 3 (x = 8972550) — matching the deck 2 transcript order. The two decks carry the same slide 53.</p>
+<p><strong>Facilitation fields.</strong> Workshop duration, facilitator role, attendees, entry/exit criteria and outputs are not in the sources: slide 56 (workshop notes) is blank and Table C records "notes blank in the deck". They stay GAP and are not invented (TC-GAP-05).</p>
+<h3 id="32-workshop-artefacts-linked-to-other-table-c-artefacts">3.2 Workshop artefacts linked to other Table C artefacts</h3>
+<ul>
+<li>Workshop 1 carries <strong>Three horizons</strong> (§2.1) and the <strong>Business Model Canvas</strong> (<code>H1</code>…<code>H3</code>, §1).</li>
+<li>Workshop 2 carries the <strong>Business Model Canvas</strong> again — the canvas spans Workshops 1 and 2.</li>
+<li>Workshop 1 carries the <strong>Power grid</strong>; articles §3 describes a Stakeholder Power Grid as stakeholder elements with influence arrows to a goal — a worked-example mapping, not a conveyor instance (GAP; no conveyor power grid is authored).</li>
+<li>Workshop 3 carries the <strong>Value stream map</strong> and <strong>Capability map</strong>; the package carries value streams <code>VS-01…VS-03</code> with stages <code>ST-01…ST-14</code> and the capability catalogue <code>C-01…C-22</code>, but no source assigns a specific workshop output to them (GAP; not invented).</li>
+</ul>
+<hr />
+<h2 id="4-enterprise-continuum-and-industry-capability-templates-part-4--tabc4">4. Enterprise Continuum and industry capability templates (Part 4 — <code>TABC.4</code>)</h2>
+<p><strong>Owner decision.</strong> Table C rows "Enterprise Continuum: ABB, SBB, deployed solutions (articles §7)" and "Industry capability templates — BIAN, Business Architecture Guild (articles §5)": <strong>ADOPTED</strong> as reference/templates in the follow-up (<code>DECISION-REGISTER.md</code> §2b; <code>03-sources/06-framework-application.md</code> Table C).</p>
+<h3 id="41-enterprise-continuum--abb-sbb-deployed-solutions-s">4.1 Enterprise Continuum — ABB, SBB, deployed solutions <code>[S]</code></h3>
+<p><strong>Source.</strong> Articles §7 (Using ArchiMate to Visualize the TOGAF Enterprise Continuum). TOGAF provides the ADM and a classification scheme; ArchiMate supplies the modelling notation. The article distinguishes <strong>three</strong> levels — Architecture Building Blocks (ABBs), Solution Building Blocks (SBBs) and deployed solutions — and focuses on ABB and SBB rather than deployed solutions. The ABB/SBB distinction compares to TOGAF's logical-versus-physical application distinction; ArchiMate 3.0 §3.6 notes that at the enterprise-architecture abstraction level types and exemplars are more commonly modelled than instances. The article explicitly does not use "plateaus" for this distinction.</p>
+<table>
+<thead>
+<tr>
+<th>Continuum level</th>
+<th>Source-stated meaning</th>
+<th>Conveyor carrier</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Architecture Building Block (ABB)</td>
+<td>logical/architecture level; compared to TOGAF's logical application distinction</td>
+<td>reference level; modelled only through the approaches below — no conveyor instance authored</td>
+<td>DRAFT reference</td>
+</tr>
+<tr>
+<td>Solution Building Block (SBB)</td>
+<td>physical/solution level; compared to TOGAF's physical application distinction</td>
+<td>reference level; modelled only through the approaches below — no conveyor instance authored</td>
+<td>DRAFT reference</td>
+</tr>
+<tr>
+<td>Deployed solutions</td>
+<td>the third continuum level; the readable article focuses on ABB/SBB rather than deployed solutions and promises a final article connecting approach 1 to deployed solutions</td>
+<td>none — modelling approach not stated in the readable sources</td>
+<td>GAP (TC-GAP-06)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Plateaus are a separate abstraction.</strong> The Enterprise Continuum levels are ABB, SBB and deployed solutions, not plateaus (articles §7; cross-source theme in <code>03-sources/03-articles-digest.md</code>); plateaus are the Implementation &amp; Migration construct adopted separately (Table B #7; <code>plateau</code> profile extension in <code>docs/architecture/conveyor-plateau/</code>). The two abstractions are not merged.</p>
+<h3 id="42-three-archimate-approaches-to-the-abbsbb-continuum-s">4.2 Three ArchiMate approaches to the ABB/SBB continuum <code>[S]</code></h3>
+<p>Articles §7 (illustrated through the application layer) gives three approaches. The profile column checks the approach against the conveyor <code>conveyor-archimate-3.2-v1</code> profile (<code>crates/domain/src/profile/archimate.rs</code>: 61 element kinds, 11 relationship kinds; Application layer kinds <code>application_component</code>, <code>application_service</code>, <code>application_interface</code>, <code>data_object</code>, <code>application_collaboration</code>, <code>application_function</code>, <code>application_interaction</code>, <code>application_process</code>, <code>application_event</code>).</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Approach</th>
+<th>How ABB/SBB are modelled (articles §7)</th>
+<th>Conveyor profile fit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td>New architectures</td>
+<td>a physical <code>application_component</code> representing the SBB is <strong>assigned</strong> to a logical <code>application_component</code> representing the ABB, modelled as an <code>application_function</code> (the behaviour column); extendable with <code>application_service</code> reflecting architecture-context requirements (functions realize the services; functions grouped into the logical component by composition); suits new project/programme architectures</td>
+<td><strong>profile-compatible since 2026-12-22</strong> — <code>application_function</code> is now a profile kind (TC-GAP-07 closed by the 29-kind deferral lift); <code>application_component</code>, <code>application_service</code>, <code>assignment</code>, <code>realization</code> and <code>composition</code> exist</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td>An additional layer</td>
+<td>the logical <code>application_component</code> is realized by physical application components modelled as <code>artifact</code> (Technology layer); reserves the Application layer for logical and the Technology layer for physical architecture; the author is not enthusiastic (artifacts typically represent files such as <code>.exe</code> or <code>.jar</code>) and recommends combining it with the other approaches to show which files realize described components and where they are deployed</td>
+<td><strong>profile-compatible</strong> — <code>application_component</code>, <code>artifact</code> (Technology) and <code>realization</code> are profile kinds/relationships</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td>Separate models</td>
+<td>logical and physical applications are both modelled as <code>application_component</code>, understood as two specializations of the application component; used in the Open Group IT4IT reference model; useful for wholly separate logical/ABB and physical/SBB models; a reference architecture may use one umbrella "business applications" element</td>
+<td><strong>profile-compatible</strong> — <code>application_component</code> and <code>specialization</code> are profile kinds/relationships (specialization is same-layer)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Conclusion (articles §7).</strong> The three approaches are options; because ArchiMate is a framework, practitioners use what is useful for their situation. No package decision selects one approach for conveyor, so the choice stays open (GAP; not invented). The article's promised final installment on deployed solutions is not in the sources (TC-GAP-06).</p>
+<p><strong>Carrier.</strong> Table C's original reason records that the continuum has no mapping to the profile kinds/relationships and that <code>architecture_artifact</code> rows carry deliverables instead; this artefact is a reference table only — no new table, no new profile kind, no new <code>architecture_artifact</code> row.</p>
+<h3 id="43-industry-capability-templates-s-reference-only">4.3 Industry capability templates <code>[S]</code> (reference only)</h3>
+<p><strong>Source.</strong> Articles §5 (Business Capabilities Guide), five-step method step 2: "generic and industry-specific templates exist (BIAN for banking; Business Architecture Guild)". Table C: external reference libraries; the <code>C-01…C-22</code> catalogue is the decided vocabulary; <strong>ADOPTED</strong> as reference/templates.</p>
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>Source-stated type</th>
+<th>Source</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BIAN</td>
+<td>industry capability template for banking</td>
+<td>articles §5 step 2</td>
+<td><strong>reference only</strong> — no BIAN content is copied; no package tenant is a bank (<code>nonagentic</code> software, <code>AHTAPol</code> health-technology-assessment, <code>w2v</code> media; <code>BUSINESS-ARCHITECTURE.md</code> §2) — no application authored (TC-GAP-08)</td>
+</tr>
+<tr>
+<td>Business Architecture Guild</td>
+<td>generic and industry capability templates</td>
+<td>articles §5 step 2</td>
+<td><strong>reference only</strong> — no template content is copied; no mapping to <code>C-01…C-22</code> is stated in the sources — GAP (TC-GAP-08)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Five-step capability identification method (articles §5):</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Step</th>
+<th>Practice (articles §5)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td>Define the scope — understand the organization's direction and executive strategic goals; use the business motivation model (mission, vision, strategy, tactics, objectives, goals); work with business leaders</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td>Identify capabilities — meet business leaders to agree the detail level and decompose into sub-capabilities; <strong>generic and industry-specific templates exist (BIAN for banking; Business Architecture Guild)</strong>; review with leaders and establish a regular review process</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td>Organize into levels — connect applications to capabilities and analyse; impact analysis from technology components up to business objectives; indicators such as application lifecycle and business criticality support portfolio decisions</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td>Validate with business owners — connect capabilities to customer experience; work with value-stream and product/marketing owners and customer journey maps</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td>Link supporting applications — assess capabilities by priority, complexity and efficiency; identify projects that create or transform capabilities; place them on a strategic roadmap and share it across the organization</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Boundary.</strong> The <code>C-01…C-22</code> catalogue (21 active, <code>C-11</code> deferred; 7 L1 domains) is the decided capability vocabulary (<code>DECISION-REGISTER.md</code> R-04, R-11; <code>00-decisions/02-…</code> §3). The industry templates are reference libraries only: no external capability definition is adopted, no external id is mapped to a <code>C-NN</code>, and the vocabulary does not change (issue #3116 Out of scope).</p>
+<hr />
+<h2 id="5-gap-register-and-verification">5. Gap register and verification</h2>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Artefact</th>
+<th>What is missing</th>
+<th>Why it stays a gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TC-GAP-01</td>
+<td><code>TABC.1</code>, <code>TABC.2</code></td>
+<td>horizon canvas cells and shared/department strategy cells</td>
+<td>blank in deck 1/2 slide 54; no package source assigns conveyor content to a horizon</td>
+</tr>
+<tr>
+<td>TC-GAP-02</td>
+<td><code>TABC.1</code></td>
+<td>Canvas-block → ArchiMate element mapping for 8 of 9 blocks</td>
+<td>articles §3 says the Canvas is built on ArchiMate with element labels and other mappings are possible; the label figure is not transcribed in the readable text; only <code>key_activities</code> → <code>capability</code> is stated (articles §4)</td>
+</tr>
+<tr>
+<td>TC-GAP-03</td>
+<td><code>TABC.2</code></td>
+<td>SWOT content and detailed structure; scenario analysis content</td>
+<td>articles §3 names the assessment types only; <code>AS-01…AS-08</code> contain no SWOT assessment</td>
+</tr>
+<tr>
+<td>TC-GAP-04</td>
+<td><code>TABC.2</code></td>
+<td>Balanced Scorecard perspectives, measures and targets for conveyor</td>
+<td>articles §3 names the assessment only; the KPI/measure set is the separate <code>P-BA-05</code> follow-up (#3121); no target is invented</td>
+</tr>
+<tr>
+<td>TC-GAP-05</td>
+<td><code>TABC.3</code></td>
+<td>workshop duration, facilitator, attendees, entry/exit criteria, outputs</td>
+<td>slide 56 "Workshop notes" is blank; Table C records notes blank in the deck</td>
+</tr>
+<tr>
+<td>TC-GAP-06</td>
+<td><code>TABC.4</code></td>
+<td>modelling approach for deployed solutions</td>
+<td>articles §7 focuses on ABB/SBB and promises a final article on deployed solutions not present in the sources</td>
+</tr>
+<tr>
+<td>TC-GAP-07</td>
+<td><code>TABC.4</code></td>
+<td>approach 1 needs an <code>application_function</code> kind</td>
+<td>closed 2026-12-22: <code>application_function</code> is an Application-layer kind of the 61-kind profile (<code>crates/domain/src/profile/archimate.rs</code>)</td>
+</tr>
+<tr>
+<td>TC-GAP-08</td>
+<td><code>TABC.4</code></td>
+<td>BIAN / Business Architecture Guild template content and any mapping to <code>C-01…C-22</code></td>
+<td>reference-only adoption; no external content copied; no source mapping; no banking tenant</td>
+</tr>
+<tr>
+<td>TC-GAP-09</td>
+<td>all</td>
+<td>live <code>architecture_artifact</code> / model publication of these artefacts</td>
+<td>package content only; no schema change, no migration, no <code>artifact_type</code> row, no live <code>models.*</code> / <code>architecture.artifacts_*</code> call</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Verification (offline, no network, no database, no cargo compile):</strong></p>
+<pre class="sh"><code>python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_strategy_artefacts.py
+python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py
+bash scripts/ci/tests/table_c_artefacts.sh TABC.1
+bash scripts/ci/tests/table_c_artefacts.sh TABC.2
+bash scripts/ci/tests/table_c_artefacts.sh TABC.3
+bash scripts/ci/tests/table_c_artefacts.sh TABC.4</code></pre>
+<p><code>05-model/check_strategy_artefacts.py</code> checks this page's structure, counts, source citations and the no-invented-content rule; <code>table_c_artefacts.sh</code> checks each scenario id and runs a negative fixture that proves the checker refuses a tampered copy.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/05-model/STRATEGY-ARTEFACTS.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

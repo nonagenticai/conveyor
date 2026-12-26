@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Legacy model re-author under ruleset version 2 — 2026-12-22 (session 19) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture-buildout/LEGACY-MODEL-REAUTHOR-2026-12-22.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="legacy-model-re-author-under-ruleset-version-2--2026-12-22-session-19">Legacy model re-author under ruleset version 2 — 2026-12-22 (session 19)</h1>
+<p><strong>Owner decision (AskUserQuestion, 2026-12-22):</strong> re-author the legacy model files under the ArchiMate 3.2 registry relationship matrix (ruleset version 2) instead of keeping the exact-path grandfathering in <code>scripts/model-artefacts.py</code>.</p>
+<p><strong>What was measured before.</strong> 47 committed model files of 42 earlier projects carried <strong>244 matrix-illegal edges</strong> authored under ruleset version 1 (measured 2026-12-22 after the CONVEYOR-PLATEAU conversion). The edges were converted in place: only the relationship <code>kind</code> (and, for 12 edges, the direction) changed; element keys, names, documentation, view objects and view connections are untouched (relationship keys unchanged). <code>LEGACY_PERMISSIVE_MODELS</code> and the legacy carve-out in <code>scripts/model-artefacts.py</code> are removed: <code>model-artefacts.py --check</code> now enforces the matrix on every committed <code>*.archimate.json</code> (124 model files, 0 illegal edges after).</p>
+<p><strong>How each triple was mapped.</strong> The replacement kind is the matrix-legal kind that keeps the edge's meaning where one exists (e.g. <code>work_package -[composition]-&gt; deliverable</code> → <code>realization</code>; <code>application_service -[serving]-&gt; data_object</code> → <code>access</code>; <code>application_service -[realization]-&gt; business_function</code> → <code>serving</code>); where no same-direction kind fits the meaning, the edge is <code>association</code> (the ArchiMate unspecified relationship). Three triples (12 edges) are reversed so the realization/access direction is the legal one: <code>business_function -[realization]-&gt; application_component</code> → <code>application_component -[realization]-&gt; business_function</code> (6), <code>data_object -[serving]-&gt; business_actor</code> → <code>business_actor -[access]-&gt; data_object</code> (5), <code>application_component -[access]-&gt; application_service</code> → <code>application_service -[serving]-&gt; application_component</code> (1). Every replacement is legal under <code>relationship_allowed</code>.</p>
+<p><strong>Scope:</strong> 244 edges in 47 files.</p>
+<h2 id="mapping-table-old-triple--new-triple-count">Mapping table (old triple → new triple, count)</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Count</th>
+<th>Old</th>
+<th>New</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">91</td>
+<td><code>application_component -[access]-&gt; node</code></td>
+<td><code>application_component -[association]-&gt; node</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">21</td>
+<td><code>work_package -[serving]-&gt; application_component</code></td>
+<td><code>work_package -[realization]-&gt; application_component</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">15</td>
+<td><code>work_package -[composition]-&gt; deliverable</code></td>
+<td><code>work_package -[realization]-&gt; deliverable</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">11</td>
+<td><code>application_service -[serving]-&gt; data_object</code></td>
+<td><code>application_service -[access]-&gt; data_object</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">9</td>
+<td><code>application_service -[realization]-&gt; business_function</code></td>
+<td><code>application_service -[serving]-&gt; business_function</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td><code>application_component -[access]-&gt; application_component</code></td>
+<td><code>application_component -[association]-&gt; application_component</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td><code>business_function -[realization]-&gt; application_component</code></td>
+<td><code>application_component -[realization]-&gt; business_function</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td><code>business_object -[flow]-&gt; business_object</code></td>
+<td><code>business_object -[association]-&gt; business_object</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td><code>work_package -[serving]-&gt; business_service</code></td>
+<td><code>work_package -[realization]-&gt; business_service</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td><code>application_component -[access]-&gt; system_software</code></td>
+<td><code>application_component -[association]-&gt; system_software</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td><code>application_component -[composition]-&gt; data_object</code></td>
+<td><code>application_component -[access]-&gt; data_object</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td><code>business_actor -[triggering]-&gt; work_package</code></td>
+<td><code>business_actor -[assignment]-&gt; work_package</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td><code>data_object -[serving]-&gt; business_actor</code></td>
+<td><code>business_actor -[access]-&gt; data_object</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td><code>business_role -[assignment]-&gt; application_component</code></td>
+<td><code>business_role -[association]-&gt; application_component</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td><code>application_component -[flow]-&gt; data_object</code></td>
+<td><code>application_component -[access]-&gt; data_object</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td><code>artifact -[serving]-&gt; application_component</code></td>
+<td><code>artifact -[realization]-&gt; application_component</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td><code>deliverable -[serving]-&gt; technology_service</code></td>
+<td><code>deliverable -[realization]-&gt; technology_service</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td><code>work_package -[serving]-&gt; business_actor</code></td>
+<td><code>work_package -[association]-&gt; business_actor</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td><code>application_component -[access]-&gt; technology_service</code></td>
+<td><code>application_component -[association]-&gt; technology_service</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td><code>business_actor -[flow]-&gt; work_package</code></td>
+<td><code>business_actor -[assignment]-&gt; work_package</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td><code>data_object -[access]-&gt; node</code></td>
+<td><code>data_object -[association]-&gt; node</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td><code>data_object -[flow]-&gt; application_component</code></td>
+<td><code>data_object -[association]-&gt; application_component</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td><code>data_object -[flow]-&gt; node</code></td>
+<td><code>data_object -[association]-&gt; node</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td><code>deliverable -[serving]-&gt; business_actor</code></td>
+<td><code>deliverable -[association]-&gt; business_actor</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td><code>deliverable -[serving]-&gt; business_service</code></td>
+<td><code>deliverable -[realization]-&gt; business_service</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td><code>technology_service -[serving]-&gt; data_object</code></td>
+<td><code>technology_service -[access]-&gt; data_object</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>application_component -[access]-&gt; application_service</code></td>
+<td><code>application_service -[serving]-&gt; application_component</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>application_component -[access]-&gt; deliverable</code></td>
+<td><code>application_component -[association]-&gt; deliverable</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>application_component -[assignment]-&gt; business_role</code></td>
+<td><code>application_component -[association]-&gt; business_role</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>application_component -[composition]-&gt; application_service</code></td>
+<td><code>application_component -[realization]-&gt; application_service</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>application_component -[flow]-&gt; work_package</code></td>
+<td><code>application_component -[association]-&gt; work_package</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>application_service -[access]-&gt; technology_service</code></td>
+<td><code>application_service -[association]-&gt; technology_service</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>artifact -[serving]-&gt; artifact</code></td>
+<td><code>artifact -[association]-&gt; artifact</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>artifact -[serving]-&gt; business_actor</code></td>
+<td><code>artifact -[association]-&gt; business_actor</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>assessment -[influence]-&gt; application_component</code></td>
+<td><code>assessment -[association]-&gt; application_component</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>assessment -[influence]-&gt; data_object</code></td>
+<td><code>assessment -[association]-&gt; data_object</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>business_role -[access]-&gt; business_role</code></td>
+<td><code>business_role -[association]-&gt; business_role</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>business_role -[assignment]-&gt; business_role</code></td>
+<td><code>business_role -[association]-&gt; business_role</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>business_service -[serving]-&gt; stakeholder</code></td>
+<td><code>business_service -[association]-&gt; stakeholder</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>data_object -[flow]-&gt; data_object</code></td>
+<td><code>data_object -[association]-&gt; data_object</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>data_object -[realization]-&gt; business_service</code></td>
+<td><code>data_object -[association]-&gt; business_service</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>data_object -[serving]-&gt; business_role</code></td>
+<td><code>data_object -[association]-&gt; business_role</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>data_object -[serving]-&gt; business_service</code></td>
+<td><code>data_object -[association]-&gt; business_service</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>data_object -[serving]-&gt; data_object</code></td>
+<td><code>data_object -[association]-&gt; data_object</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>work_package -[flow]-&gt; application_component</code></td>
+<td><code>work_package -[association]-&gt; application_component</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><code>work_package -[flow]-&gt; business_actor</code></td>
+<td><code>work_package -[association]-&gt; business_actor</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="files-re-authored">Files re-authored</h2>
+<ul>
+<li><code>docs/architecture/blog-programme/models/c_hld.archimate.json</code> — 17 edge(s)</li>
+<li><code>docs/architecture/blog-programme/models/e_hld.archimate.json</code> — 16 edge(s)</li>
+<li><code>docs/architecture/content/models/a_psa.archimate.json</code> — 1 edge(s)</li>
+<li><code>docs/architecture/content/models/c_hld.archimate.json</code> — 9 edge(s)</li>
+<li><code>docs/architecture/content/models/e_hld.archimate.json</code> — 25 edge(s)</li>
+<li><code>docs/architecture/design-publish/models/a_psa.archimate.json</code> — 1 edge(s)</li>
+<li><code>docs/architecture/design-publish/models/e_hld.archimate.json</code> — 6 edge(s)</li>
+<li><code>docs/architecture/gemba-walk/models/a_psa.archimate.json</code> — 4 edge(s)</li>
+<li><code>docs/architecture/m2/models/solution_concept.archimate.json</code> — 8 edge(s)</li>
+<li><code>docs/architecture/p0/models/e_hld.archimate.json</code> — 6 edge(s)</li>
+<li><code>docs/architecture/platform/models/e_hld.archimate.json</code> — 6 edge(s)</li>
+<li><code>docs/architecture/s00/models/a_psa.archimate.json</code> — 16 edge(s)</li>
+<li><code>docs/architecture/s01/models/a_psa.archimate.json</code> — 8 edge(s)</li>
+<li><code>docs/architecture/s02/models/a_psa.archimate.json</code> — 4 edge(s)</li>
+<li><code>docs/architecture/s03/models/a_psa.archimate.json</code> — 2 edge(s)</li>
+<li><code>docs/architecture/s04/models/a_psa.archimate.json</code> — 1 edge(s)</li>
+<li><code>docs/architecture/s06b/models/a_psa.archimate.json</code> — 2 edge(s)</li>
+<li><code>docs/architecture/s06c/models/a_psa.archimate.json</code> — 1 edge(s)</li>
+<li><code>docs/architecture/s06d/models/a_psa.archimate.json</code> — 5 edge(s)</li>
+<li><code>docs/architecture/s07/models/a_psa.archimate.json</code> — 3 edge(s)</li>
+<li><code>docs/architecture/s08/models/a_psa.archimate.json</code> — 1 edge(s)</li>
+<li><code>docs/architecture/s09/models/a_psa.archimate.json</code> — 9 edge(s)</li>
+<li><code>docs/architecture/s10/models/a_psa.archimate.json</code> — 4 edge(s)</li>
+<li><code>docs/architecture/s11/models/a_psa.archimate.json</code> — 1 edge(s)</li>
+<li><code>docs/architecture/s12/models/a_psa.archimate.json</code> — 4 edge(s)</li>
+<li><code>docs/architecture/s13/models/a_psa.archimate.json</code> — 3 edge(s)</li>
+<li><code>docs/architecture/s16/models/a_psa.archimate.json</code> — 3 edge(s)</li>
+<li><code>docs/architecture/s20/models/a_psa.archimate.json</code> — 2 edge(s)</li>
+<li><code>docs/architecture/spec-v2/models/a_psa.archimate.json</code> — 1 edge(s)</li>
+<li><code>docs/architecture/spec-v2/models/e_hld.archimate.json</code> — 4 edge(s)</li>
+<li><code>docs/architecture/t0/models/a_psa.archimate.json</code> — 1 edge(s)</li>
+<li><code>docs/architecture/t11/models/a_psa.archimate.json</code> — 12 edge(s)</li>
+<li><code>docs/architecture/t12/models/a_psa.archimate.json</code> — 2 edge(s)</li>
+<li><code>docs/architecture/t13/models/a_psa.archimate.json</code> — 8 edge(s)</li>
+<li><code>docs/architecture/t14/models/a_psa.archimate.json</code> — 4 edge(s)</li>
+<li><code>docs/architecture/t15/models/a_psa.archimate.json</code> — 9 edge(s)</li>
+<li><code>docs/architecture/t16/models/a_psa.archimate.json</code> — 3 edge(s)</li>
+<li><code>docs/architecture/t18/models/a_psa.archimate.json</code> — 5 edge(s)</li>
+<li><code>docs/architecture/t19/models/a_psa.archimate.json</code> — 1 edge(s)</li>
+<li><code>docs/architecture/t20/models/a_psa.archimate.json</code> — 1 edge(s)</li>
+<li><code>docs/architecture/t3/models/a_psa.archimate.json</code> — 6 edge(s)</li>
+<li><code>docs/architecture/t4/models/a_psa.archimate.json</code> — 2 edge(s)</li>
+<li><code>docs/architecture/t5/models/a_psa.archimate.json</code> — 3 edge(s)</li>
+<li><code>docs/architecture/t6/models/a_psa.archimate.json</code> — 7 edge(s)</li>
+<li><code>docs/architecture/t7/models/a_psa.archimate.json</code> — 3 edge(s)</li>
+<li><code>docs/architecture/t8/models/a_psa.archimate.json</code> — 2 edge(s)</li>
+<li><code>docs/architecture/t9/models/a_psa.archimate.json</code> — 2 edge(s)</li>
+</ul>
+<p><strong>Live record note.</strong> The live model revisions and the <code>docs/evidence/asset-authoring/</code> journals record the historical ruleset-version-1 model content and its graph hashes; they are not rewritten. Re-publishing the re-authored source models is a live act and remains live-pending (no live access this session). No render, hash or live row is claimed.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture-buildout/LEGACY-MODEL-REAUTHOR-2026-12-22.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

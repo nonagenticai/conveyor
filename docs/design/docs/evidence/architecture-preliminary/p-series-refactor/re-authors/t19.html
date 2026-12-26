@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Prepared re-author payload — T19 (review 01a27ff0-0626-75c1-8f65-ff0e4f7f2e81, issue #3315) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t19.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="prepared-re-author-payload--t19-review-01a27ff0-0626-75c1-8f65-ff0e4f7f2e81-issue-3315">Prepared re-author payload — T19 (review <code>01a27ff0-0626-75c1-8f65-ff0e4f7f2e81</code>, issue #3315)</h1>
+<p><strong>Status: prepared-live-pending.</strong> This offline payload rewrites the retired SPEC §3 principle citations in the reviewed record of live compliance review <code>01a27ff0-0626-75c1-8f65-ff0e4f7f2e81</code> through <code>crosswalk.spec_v2_s3</code> (<code>docs/architecture/principles/catalogue.v5.json</code>; <code>docs/SPEC_V2.md</code> §15.1 D100, PF-1 v5 <code>AP-01…AP-33</code>). It is a <strong>prepared</strong> draft only: the live re-author is a governed live act through the <code>documents.*</code> / <code>architecture.*</code> action path and stays <strong>live-pending</strong>; no live database row was read or written and live DB verification is pending.</p>
+<p><strong>Immutable-record rule:</strong> the approved compliance review row and its reviewed record are immutable approved history and are never edited in place. The refactor records a <strong>new document/version</strong> through the governed action path. <strong>No review level change</strong> — the recorded level <code>consistent</code> is unchanged. <strong>No waiver is granted</strong> (owner decision R-03, <code>docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md</code> §1/§1a: no waiver; refactor from written reports that become GitHub issues).</p>
+<h2 id="mapping">Mapping</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project</td>
+<td><code>T19</code></td>
+</tr>
+<tr>
+<td>Review id</td>
+<td><code>01a27ff0-0626-75c1-8f65-ff0e4f7f2e81</code></td>
+</tr>
+<tr>
+<td>Contract id</td>
+<td><code>01a27fee-20e7-7e0c-b567-7051c1256e7f</code></td>
+</tr>
+<tr>
+<td>Recorded level</td>
+<td><code>consistent</code></td>
+</tr>
+<tr>
+<td>Related issue</td>
+<td>conveyor#3315 (<code>docs/evidence/architecture-preliminary/prepared-issues/refactor-t19.md</code>)</td>
+</tr>
+<tr>
+<td>Parent</td>
+<td>conveyor#3120 (R-03)</td>
+</tr>
+<tr>
+<td>Reviewed record type</td>
+<td>delivery contract (live) and T19 rework content pack (SoAW, artefacts, registers, documents, outputs, closure review)</td>
+</tr>
+<tr>
+<td>Stale namespace</td>
+<td><code>spec_v2_s3</code></td>
+</tr>
+<tr>
+<td>Crosswalk</td>
+<td><code>docs/architecture/principles/catalogue.v5.json</code> <code>crosswalk.spec_v2_s3</code>; <code>docs/SPEC_V2.md</code> §15.1 D100</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>prepared-live-pending</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Retired id</th>
+<th>Replacement (AP-##)</th>
+<th>Entry short name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P4</code></td>
+<td><code>AP-03</code></td>
+<td>Independent approval (dual control)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="source-evidence">Source evidence</h2>
+<ul>
+<li><code>docs/evidence/rework/T19/reissue-contract-approve.json</code> — citation <code>P4 conflict exclusion</code></li>
+<li><code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> — citation <code>P4 conflict exclusion</code></li>
+</ul>
+<h2 id="rewritten-record-draft">Rewritten record draft</h2>
+<p>Each block below is verbatim from the committed source except that each retired SPEC §3 principle citation is rewritten through <code>crosswalk.spec_v2_s3</code>, preserving sentence structure. All other record content is unchanged; the new version re-uses the source text verbatim elsewhere.</p>
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/T19/reissue-contract-approve.json</code> field <code>body.compliance</code> (live delivery contract <code>01a27fee-20e7-7e0c-b567-7051c1256e7f</code>, v2; same compliance clause as the rework content <code>delivery_contract.body.compliance</code>)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>T19 is assessed clause by clause against acceptance/programme/T19.toml, whose P0 gate requires: a meeting is a card plus a typed record; an item that decides names exactly one approval; one position per qualifying seat; close_item writes one approval_decision per qualifying participant with via='meeting'; the item outcome is arithmetic under the stricter of the meeting type's rule and the approval's policy (quorum, required departments, dual control, evidence, AP-03 conflict exclusion); an observer never counts; a missing required department defers inquorate; an item with no outcome cannot close; and no transcript or chat is a decision. The gate also names the eight suites meetings_policy, meetings_agenda, meetings_attendance, meetings_decision, meetings_outcomes, meetings_human_seat, meetings_metering and meetings_console, plus the web room spec meetings.spec.ts. The snapshot records no rework-time run of these checks; this contract records that limit and claims no fresh pass.</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> field <code>soaw.body.acceptance_criteria</code> (verbatim except each retired P4 citation rewritten to AP-03)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>The gate in <code>acceptance/programme/T19.toml</code>: a meeting is a card plus a typed record; an agenda item that decides names exactly one approval; each qualifying seat records one position and <code>close_item</code> writes one <code>approval_decision</code> per seat with <code>via='meeting'</code>; the item outcome derives by arithmetic over those rows under the stricter of the meeting type's rule and the approval's policy, including quorum, required departments, dual control, evidence and the AP-03 conflict exclusion; an observer never counts; a quorum miss defers with reason <code>inquorate</code>; an item with no outcome cannot close; and no transcript or chat is a decision. The eight meetings suites and the web room spec pass at the delivered head. The snapshot records no rework-time execution of this instrument, and this pack records that limit rather than claiming a fresh pass.</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> field <code>artifacts[2].entries[5].axis_b</code> (verbatim except each retired P4 citation rewritten to AP-03)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>close_item derives the outcome by arithmetic: meeting rule and quorum first, then the approval's policy; the stricter wins; observers never count; a conflict-excluded participant is excluded by AP-03; a tie defers</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> field <code>artifacts[5].body</code> (verbatim except each retired P4 citation rewritten to AP-03)</strong></p>
+<!-- rewritten-draft:start -->
+
+<h1 id="t19--data-entity-catalog">T19 — Data entity catalog</h1>
+<h2 id="metadata">Metadata</h2>
+<p>Type catalog; phase C; plateau hld; owner the programme architect (conveyor-e2e); reviewer the Architecture Board (conveyor-architecture-board); review date 2026-11-24; project 01a20c80-b9b8-7214-abc6-f2c4f75a1fc1; artefact 01a20cde-adbf-7626-9b2b-58faf7164755, status approved; retrospective under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14.</p>
+<h2 id="entries">Entries</h2>
+<p>Ten entities carry the model. The five new tables own the forum policy, the convened card, the agenda, the attendance and the typed positions. The remaining rows are references the slice must not duplicate: the existing approval and its approval_decision rows, the card that the meeting is or an action becomes, the project_dependency a commitment may become, and the governed_asset that holds minutes. The catalog names the keys that give each table its identity, including the (tenant_id, key, version) uniqueness of meeting_type and the one-live-meeting-per-slot constraint on meeting.</p>
+<h2 id="links">Links</h2>
+<p>Derives from SPEC_V2 §6.8's row table and from docs/plans/T19-decision-forums.md §6 (data model), with the migration ledgers and the participant extension recorded there. The acceptance gate is acceptance/programme/T19.toml, and the live delivery contract 01a20cea-91bb-77f4-a880-044c90bb5f0e carries compliance.</p>
+<h2 id="document">Document</h2>
+<p>The catalog's central rule is that meeting_position is not a decision: the only decision rows are approval_decision records on the linked approval, written once per qualifying seat with via='meeting'. A meeting can therefore never lower an approval's dual control, waive its evidence or bypass the AP-03 conflict exclusion; the decision arithmetic applies the meeting's rule first and the approval's policy second, and the stricter result wins. No transcript, chat or messages table exists, and none may be added under this slice.</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> field <code>artifacts[6].entries[8].axis_b</code> (verbatim except each retired P4 citation rewritten to AP-03)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>the AP-03 conflict exclusion and the tenant-scoped policy rows are applied by the existing authority machinery; observers never count toward a decision</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> field <code>registers.risk[1].body</code> (verbatim except each retired P4 citation rewritten to AP-03)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>The data entity catalog and the solution concept both fix that meeting_position is rationale, conditions and commitment, never a decision: the only decision rows are approval_decision records on the linked approval, written once per qualifying seat with via='meeting'. The risk is that the web room, the asynchronous queue, the Telegram surface or the MCP front end answers an item from positions, so a meeting appears to decide without close_item and without the stricter-wins arithmetic over quorum, required departments, dual control, evidence and the AP-03 conflict exclusion.</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> field <code>registers.benefit[0].body</code> (verbatim except each retired P4 citation rewritten to AP-03)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>Goal G2 and objective O1 make the decision arithmetic the slice's first outcome: close_item writes one approval_decision per qualifying seat with via='meeting' and the stricter of the meeting type's rule and the approval's policy wins, including quorum, required departments, dual control, evidence and the AP-03 conflict exclusion. Auditors read the same rows the approval primitive always owned, and the data entity catalog keeps meeting_position as rationale rather than a second decision store.</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> field <code>delivery_contract.body.compliance</code> (verbatim except each retired P4 citation rewritten to AP-03)</strong></p>
+<!-- rewritten-draft:start -->
+
+<p>T19 is assessed clause by clause against acceptance/programme/T19.toml, whose P0 gate requires: a meeting is a card plus a typed record; an item that decides names exactly one approval; one position per qualifying seat; close_item writes one approval_decision per qualifying participant with via='meeting'; the item outcome is arithmetic under the stricter of the meeting type's rule and the approval's policy (quorum, required departments, dual control, evidence, AP-03 conflict exclusion); an observer never counts; a missing required department defers inquorate; an item with no outcome cannot close; and no transcript or chat is a decision. The gate also names the eight suites meetings_policy, meetings_agenda, meetings_attendance, meetings_decision, meetings_outcomes, meetings_human_seat, meetings_metering and meetings_console, plus the web room spec meetings.spec.ts. The snapshot records no rework-time run of these checks; this contract records that limit and claims no fresh pass.</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> field <code>project_brief_output</code> (verbatim except each retired P4 citation rewritten to AP-03)</strong></p>
+<!-- rewritten-draft:start -->
+
+<h1 id="project-brief--t19-decision-forums-meetings-retrospective-2026-11-24">Project brief — T19 Decision forums (meetings) (retrospective, 2026-11-24)</h1>
+<h2 id="outcome">Outcome</h2>
+<p>T19 makes the meeting the organisation's decision forum over the four existing primitives rather than a fifth unit: a meeting is a card, its agenda items resolve existing approvals, participants record typed positions, and <code>close_item</code> derives each item's outcome by arithmetic over one <code>approval_decision</code> row per qualifying seat under the stricter of the meeting type's rule and the approval's policy. After the slice the record shows who decided, for which department, with what conditions, dissent and commitments, and minutes are a chaired governed asset, without a chat system or a second decision store.</p>
+<h2 id="boundary">Boundary</h2>
+<p>Out of scope: any chat, transcript store or AV product; a calendar dependency (an ICS feed is a read of attendance); an LLM that selects items, decides, infers a position or marks attendance; a second decision store; a rebuild of the approval primitive beyond the participant extension; a rebuild of T9's board or T10's cadence; the T18 UI lane; and ArchiMate-style rendering of minutes. The slice must not fork the approval, card, governed-asset or dependency primitives, and it must not let a position row stand in for a decision.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<ul>
+<li>SPEC_V2 §6.8 (Meetings — the decision forum), the T19 row at §12 and decision D66, with the gate at <code>acceptance/programme/T19.toml</code>.</li>
+<li>The slice plan <code>docs/plans/T19-decision-forums.md</code>: its D1–D8 deliverables, §6 data model and §7 actions.</li>
+<li>The existing approval and approval_decision primitives with the AP-03 conflict exclusion; the card and its DoD; the run and governed-asset standards; the event and job outbox.</li>
+<li>T9's <code>governance_body</code> and T10's <code>programme_cadence</code> as declared consumers, not rebuilt here.</li>
+<li>The SvelteKit console with <code>apps/web/e2e/meetings.spec.ts</code>, the MCP agent front end and the Telegram surface.</li>
+</ul>
+<h2 id="inception-units">Inception units</h2>
+<p>The project row 01a20c80-b9b8-7214-abc6-f2c4f75a1fc1 records T19 in tranche 4 with ADM phase G, capability plateau and track v2. Its meta names plan <code>docs/SPEC_V2.md#12</code> (draft), depends_on T1, T2, T3 and P0, expected outputs <code>project-brief</code> and <code>evidence</code>, and measured_status built; issue #605 carried the plan and programme artefacts and issue #606 carried the slice, and both are CLOSED at the snapshot. The seven Phase A–D artefacts are approved and the two contracts are live with conformant reviews.</p>
+<h2 id="dependencies">Dependencies</h2>
+<p>T19 depends on T1, T2 and T3 for the typed primitives the meeting references — the approval and its decision rows, the card, the governed asset and the dependency edge — and on P0 for the acceptance and ledger discipline. Its tranche-4 row 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce was authorised at 2026-11-24T17:04:34Z by the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb. The T9 governance_body and T10 programme_cadence bindings are follow-up integration units, not dependencies of this slice.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>The gate in <code>acceptance/programme/T19.toml</code> requires the meeting-as-card-plus-typed-record shape, one approval per deciding item, one position per qualifying seat, per-seat approval_decision rows with <code>via='meeting'</code>, the stricter-wins arithmetic including quorum, required departments, dual control, evidence and the AP-03 exclusion, an observer never counting, <code>inquorate</code> deferral on a missing required department, no close without an outcome, and no transcript or chat treated as a decision. The eight suites <code>meetings_policy</code>, <code>meetings_agenda</code>, <code>meetings_attendance</code>, <code>meetings_decision</code>, <code>meetings_outcomes</code>, <code>meetings_human_seat</code>, <code>meetings_metering</code> and <code>meetings_console</code>, plus <code>meetings.spec.ts</code>, are the declared checks; the snapshot records no rework-time run, and this pack does not claim one.</p>
+<h2 id="capabilities">Capabilities</h2>
+<p>The slice delivers convened forums with versioned policy, an agenda derived from L0 queries plus explicit additions, attendance for job bindings and human seats, one live typed position per participant per item, the decision arithmetic and the closed outcome set, commitments as dependencies or cards, actions as cards, minutes as a governed asset, human participation live in the web room or asynchronously over web, Telegram and MCP, participant-hours metering, the never-decided forum flag, and the <code>/meetings</code> console destination.</p>
+<h2 id="plan">Plan</h2>
+<p>The plan of record is <code>docs/plans/T19-decision-forums.md</code>, whose D1–D8 deliverables cover policy and convening, the agenda query, attendance and quorum, the outcome arithmetic, outcomes and minutes, the human seat across surfaces, metering and retirement, and the console. This retrospective authors the governance record around that plan; it changes no code and re-runs no suite, and it records the retrospective re-close dated 2026-11-24, consistent with the row's <code>status: closed</code> and the CLOSED linked issues #605 and #606.</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> field <code>closure_review</code> (verbatim except each retired P4 citation rewritten to AP-03)</strong></p>
+<!-- rewritten-draft:start -->
+
+<h1 id="closure-review--t19-decision-forums-meetings-retrospective-2026-11-24">Closure review — T19 Decision forums (meetings) (retrospective, 2026-11-24)</h1>
+<h2 id="outcome-vs-acceptance">Outcome vs acceptance</h2>
+<p>T19's acceptance gate in acceptance/programme/T19.toml is the meeting-as-card-plus-typed-record contract: one approval per deciding item, one typed position per qualifying seat, per-seat approval_decision rows with via='meeting', the stricter-wins arithmetic including quorum, required departments, dual control, evidence and the AP-03 conflict exclusion, inquorate deferral, no close without an outcome, and no transcript or chat treated as a decision. The snapshot records the project as built and closed, both linked issues CLOSED, the seven Phase A–D artefacts approved, two live contracts and two conformant contract reviews; it holds no rework-time execution of the gate, so this review records acceptance as delivered on the record's evidence and does not claim a fresh pass.</p>
+<h2 id="evidence">Evidence</h2>
+<p>The evidence at the snapshot: project 01a20c80-b9b8-7214-abc6-f2c4f75a1fc1 status closed with measured_status built; issues #605 and #606 CLOSED; artefacts 01a20cdd-e71f-7d06-8ca5-701ff6b7d69e, 01a20cde-0f97-7f74-afd8-7cd74e0990e3, 01a20cde-371c-7d85-ae2d-780453958bef, 01a20cde-5f86-7720-9a16-36a964ef255d, 01a20cde-86d7-7257-a45e-b4731ab423a4, 01a20cde-adbf-7626-9b2b-58faf7164755 and 01a20cde-d6bd-7cfe-88ad-42a1e6db30a7 approved; contracts 01a20ce0-5183-776c-84bd-327f2301b19b and 01a20cea-91bb-77f4-a880-044c90bb5f0e live, with reviews 01a20ceb-5316-7ea3-95df-001bd0b15560 and 01a20ceb-66b2-75a4-ac9f-6ceae8ab187d conformant; tranche 4 authorisation 01a22231-474d-7ce9-bc57-8bb7c99c2dbb; outputs published, including project-brief 01a20ca7-d162-7674-a022-cf2dff7b6cbd and evidence 01a20ca8-1595-71e2-9398-21bbd70ed089.</p>
+<h2 id="open-items">Open items</h2>
+<p>No open P0 or P1 item is visible in the captured issue list: #605 and #606 are both CLOSED and the facts carry no unresolved rework package for T19. The eight meetings suites and meetings.spec.ts must still be run at a future rework head if a verdict above consistent is wanted, and the /meetings console, the T18 UI shell and the T9 governance_body and T10 programme_cadence bindings remain follow-up integration units owned by the programme, not conditions of this close.</p>
+<h2 id="decision">Decision</h2>
+<p>Close T19. The retrospective re-close is dated 2026-11-24 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14: the project row already reads status closed, both linked issues are CLOSED, and the governance record — charter, Statement of Architecture Work, seven A–D artefacts, delivery contract, WBS deliverable and this review — is authored and consistent with the snapshot. The verdict is consistent rather than compliant because no acceptance run is recorded at rework time; that limit is stated, not waived, and it does not block the close.</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> field <code>documents[1].body</code> (verbatim except each retired P4 citation rewritten to AP-03)</strong></p>
+<!-- rewritten-draft:start -->
+
+<h1 id="user-stories--t19-decision-forums-meetings-retrospective-2026-11-28">User stories — T19 Decision forums (meetings) (retrospective, 2026-11-28)</h1>
+<h2 id="personas">Personas</h2>
+<p>The slice's Stakeholder Map names: Sponsoring group — tranche-4 authorisation and the decision to keep the slice in the rework queue (engagement: decide); Architecture Board — reviews the SoAW and the architecture set; a standing decision forum over its own meeting_type (engagement: approve); Meeting chair — owns the agenda, the minutes publish gate and the close of every item (engagement: accountable); Job bindings by department — state positions, conditions and commitments for their seat (engagement: participate); Human app_user seats including the owner — live room participation and asynchronous decisions over web, Telegram and MCP (engagement: participate). The live row is <code>closed</code> at version 2; the instrument each story is proved through is <code>acceptance/programme/T19.toml</code>.</p>
+<h2 id="stories">Stories</h2>
+<ul>
+<li>As the Sponsoring group, I want an approval row records a decision but not the trade-offs, conditions, dissent and commitments around it, removing the driver: D1.</li>
+<li>As the Architecture Board, I want high-level programme, architecture, analysis and project work is decided between departments and needs their participation on the record, removing the driver: D2.</li>
+<li>As the Meeting chair, I want meetings become the decision forum over the four existing primitives, never a fifth unit and never a chat, removing the driver: G1.</li>
+<li>As the Job bindings by department, I want each decision is arithmetic over typed positions and the linked approval's policy, not a summary written after the fact, removing the driver: G2.</li>
+<li>As the Human app_user seats including the owner, I want close_item writes one approval_decision per qualifying seat with via='meeting' on every deciding item, removing the driver: O1.</li>
+<li>As the Programme manager, I want an item whose required department is absent defers with reason inquorate and cannot be decided, removing the driver: O2.</li>
+<li>As the Auditors, I want a change of decision rule or participation is a new meeting_type version, never an edit of a pinned version, removing the driver: O3.</li>
+<li>As the T18 console and agent front ends, I want the owner decides one item live in the web room and one asynchronously over MCP, both recorded via='meeting', removing the driver: O4.</li>
+</ul>
+<h2 id="scenarios">Scenarios</h2>
+<p>S1 R-01 meeting_type is a tenant-scoped, versioned policy row: agenda_sources, required_participation, quorum, decision_rule (unanimous|majority|chair), evidence_minimum, decision_window, timebox and allowed_outcomes; a version is immutable once a meeting pins it — acceptance: the gate check. S2 R-02 a meeting is a card owned by its chair under WIP limits and DoD, with one live instance per cadence slot (uq_meeting_live) — acceptance: the gate check. S3 R-03 the agenda is an L0 query over agenda_sources plus explicit meetings.agenda_add actions; a deciding item names exactly one approval with its evidence — acceptance: the gate check. S4 R-04 attendance covers job_binding and app_user seats (chair, member, presenter, observer, delegate) with department, invitation and response state; delegation only where the type allows — acceptance: the gate check. S5 R-05 one live position per participant per item: stance (approve|approve_with_conditions|reject|abstain|request_evidence), rationale, conditions, optional commitment, surface and time; immutable once the item closes — acceptance: the gate check. S6 R-06 close_item derives the outcome by arithmetic: meeting rule and quorum first, then the approval's policy; the stricter wins; observers never count; a conflict-excluded participant is excluded by AP-03; a tie defers — acceptance: the gate check. S7 R-07 the closed outcome set is decision|commitment|action|information|deferred; commitments become project dependencies or cards and actions become cards — acceptance: the gate check. S8 R-08 minutes are a governed_asset(kind='minutes') drafted from the typed rows and published behind the chair's gate; dissent is kept verbatim and every action becomes a card — acceptance: the gate check. S9 R-09 a human, including the owner, holds an ordinary seat and participates live in the room or asynchronously over web, Telegram or MCP; the first decision across surfaces is recorded once and via records the surface — acceptance: the gate check. S10 R-10 participant-hours derive from attendance and duration as the third D52 metering source; a meeting_type with no decision over a cycle is flagged for retirement — acceptance: the gate check. The plan of record is <code>docs/SPEC_V2.md#12</code>; the gate sentence is: the meeting is a card plus a typed record: an agenda item that decides names one approval, each qualifying seat records one position, close_item derives the item's outcome by arithmetic over the positions and the linked approval's stricter policy (quorum, required departments, dual control, evidence, conflict exclusion), an observer never counts, a human who requested the gate is always excluded (AP-03), a quorum miss defers with reason inquorate, an item with no outcome cannot close, and no transcript or chat is a decision; the eight meetings suites and the web room spec pass</p>
+<h2 id="verify">Verify</h2>
+<p><code>python3 scripts/verify-project.py --project T19 --snapshot &lt;snap&gt;/data</code> runs the 17 gate checks; <code>docs/evidence/rework/T19.json</code> is the receipt it writes. The pack's facts are checked offline by <code>scripts/rework-content-check.py --project T19</code>; the live record is the snapshot the receipt cites.</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> field <code>documents[5].body</code> (verbatim except each retired P4 citation rewritten to AP-03)</strong></p>
+<!-- rewritten-draft:start -->
+
+<h1 id="inception-analysis--t19-decision-forums-meetings-retrospective-2026-11-28">Inception Analysis — T19 Decision forums (meetings) (retrospective, 2026-11-28)</h1>
+<h2 id="current-state">Current state</h2>
+<p>The live row at the 2026-11-28 snapshot: <code>closed</code> at version 2, track <code>v2</code>, ADM phase <code>G</code>, plateau <code>capability</code>, tranche 4. The v4 audit derives 15 open packages: std-delivery-acceptance-criteria-t19, std-delivery-definition-of-done-t19, std-delivery-definition-of-ready-t19, std-delivery-user-stories-t19, std-pmp-change-control-t19, std-pmp-project-baseline-t19, std-pmp-project-registers-t19, std-pmp-project-wbs-t19, std-togaf-architecture-artifact-instance-01a20cdd-e71f-7d06-8ca5-701ff6b7d69e, std-togaf-architecture-artifact-instance-01a20cde-0f97-7f74-afd8-7cd74e0990e3, std-togaf-architecture-artifact-instance-01a20cde-371c-7d85-ae2d-780453958bef, std-togaf-architecture-artifact-instance-01a20cde-5f86-7720-9a16-36a964ef255d, std-togaf-architecture-artifact-instance-01a20cde-86d7-7257-a45e-b4731ab423a4, std-togaf-architecture-artifact-instance-01a20cde-adbf-7626-9b2b-58faf7164755, std-togaf-architecture-artifact-instance-01a20cde-d6bd-7cfe-88ad-42a1e6db30a7.</p>
+<h2 id="reuse-sources-1">Reuse sources</h2>
+<ul>
+<li>SPEC_V2 §6.8 (Meetings — the decision forum), the T19 row at §12 and decision D66, with the gate at <code>acceptance/programme/T19.toml</code>.</li>
+<li>The slice plan <code>docs/plans/T19-decision-forums.md</code>: its D1–D8 deliverables, §6 data model and §7 actions.</li>
+<li>The existing approval and approval_decision primitives with the AP-03 conflict exclusion; the card and its DoD; the run and governed-asset standards; the event and job outbox.</li>
+<li>T9's <code>governance_body</code> and T10's <code>programme_cadence</code> as declared consumers, not rebuilt here.</li>
+<li>The SvelteKit console with <code>apps/web/e2e/meetings.spec.ts</code>, the MCP agent front end and the Telegram surface.</li>
+</ul>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<p>Out of scope: any chat, transcript store or AV product; a calendar dependency (an ICS feed is a read of attendance); an LLM that selects items, decides, infers a position or marks attendance; a second decision store; a rebuild of the approval primitive beyond the participant extension; a rebuild of T9's board or T10's cadence; the T18 UI lane; and ArchiMate-style rendering of minutes. The slice must not fork the approval, card, governed-asset or dependency primitives, and it must not let a position row stand in for a decision. The Phase-G review records the level <code>consistent</code> for the contract this pack requests; its finding names the historical record set as the gap the rework closes rather than claiming a gate pass.</p>
+<h2 id="risks">Risks</h2>
+<ul>
+<li>T19-R1: The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven — The charter, the delivery contract's compliance clause and the evidence gap all state that the 2026-11-24 snapshot holds no rework-time execution of acceptance/programme/T19.toml, the eight meetings suites meetings_policy, meetings_agenda, meetings_attendance, meetings_decision, meetings_outcomes, meetings_human_seat, meetings_metering and meetings_console, or apps/web/e2e/meetings.spec.ts. meta.measured_status says built and the row says closed, but a built status is a record claim, not a gate pass; until the gate runs at a rework head the built claim rests on the snapshot, the CLOSED issues #605 and #606 and the two conformant contract reviews.</li>
+<li>T19-R2: A meeting_position row could be read as a decision, creating the second decision store R-12 forbids — The data entity catalog and the solution concept both fix that meeting_position is rationale, conditions and commitment, never a decision: the only decision rows are approval_decision records on the linked approval, written once per qualifying seat with via='meeting'. The risk is that the web room, the asynchronous queue, the Telegram surface or the MCP front end answers an item from positions, so a meeting appears to decide without close_item and without the stricter-wins arithmetic over quorum, required departments, dual control, evidence and the AP-03 conflict exclusion.</li>
+</ul>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> field <code>documents[6].body</code> (verbatim except each retired P4 citation rewritten to AP-03)</strong></p>
+<!-- rewritten-draft:start -->
+
+<h1 id="architecture-analysis--t19-decision-forums-meetings-retrospective-2026-11-28">Architecture Analysis — T19 Decision forums (meetings) (retrospective, 2026-11-28)</h1>
+<h2 id="current-state-1">Current state</h2>
+<p>The slice's capability map is the state of record; the live row is <code>closed</code> at version 2. The data the design owns is catalogued in the Data Entity/Data Component Catalog: the pack's data catalogue.</p>
+<h2 id="options-considered">Options considered</h2>
+<p>The Driver/Goal/Objective Catalog records the options the slice settled: D1 An approval row records a decision but not the trade-offs, conditions, dissent and commitments around it; D2 High-level programme, architecture, analysis and project work is decided between departments and needs their participation on the record; G1 Meetings become the decision forum over the four existing primitives, never a fifth unit and never a chat; G2 Each decision is arithmetic over typed positions and the linked approval's policy, not a summary written after the fact; O1 Close_item writes one approval_decision per qualifying seat with via='meeting' on every deciding item; O2 An item whose required department is absent defers with reason inquorate and cannot be decided; O3 A change of decision rule or participation is a new meeting_type version, never an edit of a pinned version; O4 The owner decides one item live in the web room and one asynchronously over MCP, both recorded via='meeting'. The rejected alternative is consistently a second implementation — a second store, registry or write path — because the gate is read from the single record this slice already owns.</p>
+<h2 id="risks-1">Risks</h2>
+<ul>
+<li>T19-R1: The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven — The charter, the delivery contract's compliance clause and the evidence gap all state that the 2026-11-24 snapshot holds no rework-time execution of acceptance/programme/T19.toml, the eight meetings suites meetings_policy, meetings_agenda, meetings_attendance, meetings_decision, meetings_outcomes, meetings_human_seat, meetings_metering and meetings_console, or apps/web/e2e/meetings.spec.ts. meta.measured_status says built and the row says closed, but a built status is a record claim, not a gate pass; until the gate runs at a rework head the built claim rests on the snapshot, the CLOSED issues #605 and #606 and the two conformant contract reviews.</li>
+<li>T19-R2: A meeting_position row could be read as a decision, creating the second decision store R-12 forbids — The data entity catalog and the solution concept both fix that meeting_position is rationale, conditions and commitment, never a decision: the only decision rows are approval_decision records on the linked approval, written once per qualifying seat with via='meeting'. The risk is that the web room, the asynchronous queue, the Telegram surface or the MCP front end answers an item from positions, so a meeting appears to decide without close_item and without the stricter-wins arithmetic over quorum, required departments, dual control, evidence and the AP-03 conflict exclusion.</li>
+</ul>
+<h2 id="dependency-map">Dependency map</h2>
+<p>T1, T2, T3, P0 → T19. T19 supplies: Sponsoring group; Architecture Board; Meeting chair; Job bindings by department; Human app_user seats including the owner. The typed dependency table is in the definition-of-ready document; the live <code>meta.depends_on</code> carries ['T1', 'T2', 'T3', 'P0'].</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> field <code>documents[7].body</code> (verbatim except each retired P4 citation rewritten to AP-03)</strong></p>
+<!-- rewritten-draft:start -->
+
+<h1 id="architecture-design--t19-decision-forums-meetings-retrospective-2026-11-28">Architecture Design — T19 Decision forums (meetings) (retrospective, 2026-11-28)</h1>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>The decision-forums slice of SPEC_V2 §12 and §6.8: the five tables <code>meeting_type</code>, <code>meeting</code>, <code>meeting_agenda_item</code>, <code>meeting_attendance</code> and <code>meeting_position</code>; the actions <code>meetings.schedule|open|invite|respond|agenda_add|position|defer|close_item|close|minutes_publish|list|get</code>; the <code>approval_decision</code> rows written with <code>via='meeting'</code>; the decision rules <code>unanimous | majority | chair</code> over quorum and required departments; the closed outcome set <code>decision | commitment | action | information | deferred</code>; commitments as project dependencies or cards; actions as cards; minutes as a chaired <code>governed_asset(kind='minutes')</code>; the human seat, including the owner, live and asynchronous over the web room, Telegram and MCP; participant-hours metering and the never-decided forum flag; the <code>/meetings</code> console and <code>meetings.spec.ts</code>. Out of scope: any chat, transcript store or AV product, a calendar dependency, an LLM that selects items, decides, infers a position or marks attendance, a second decision store, a rebuild of T9's board or T10's cadence, and the T18 UI shell.</p>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<p>The Data Entity/Data Component Catalog names the stores: the pack's data catalogue. The actions and read projections are the ones the Requirements Catalog scores (R-01, R-02, R-03, R-04, R-05, R-06), and every write is an action rather than a bespoke route.</p>
+<h2 id="decisions">Decisions</h2>
+<ul>
+<li>D1 An approval row records a decision but not the trade-offs, conditions, dissent and commitments around it</li>
+<li>D2 High-level programme, architecture, analysis and project work is decided between departments and needs their participation on the record</li>
+<li>G1 Meetings become the decision forum over the four existing primitives, never a fifth unit and never a chat</li>
+<li>G2 Each decision is arithmetic over typed positions and the linked approval's policy, not a summary written after the fact</li>
+<li>O1 Close_item writes one approval_decision per qualifying seat with via='meeting' on every deciding item</li>
+<li>O2 An item whose required department is absent defers with reason inquorate and cannot be decided</li>
+<li>O3 A change of decision rule or participation is a new meeting_type version, never an edit of a pinned version</li>
+<li>O4 The owner decides one item live in the web room and one asynchronously over MCP, both recorded via='meeting'</li>
+</ul>
+<h2 id="acceptance-1">Acceptance</h2>
+<p>The meeting is a card plus a typed record: an agenda item that decides names one approval, each qualifying seat records one position, close_item derives the item's outcome by arithmetic over the positions and the linked approval's stricter policy (quorum, required departments, dual control, evidence, conflict exclusion), an observer never counts, a human who requested the gate is always excluded (AP-03), a quorum miss defers with reason inquorate, an item with no outcome cannot close, and no transcript or chat is a decision; the eight meetings suites and the web room spec pass. The instrument is <code>acceptance/programme/T19.toml</code>; the expected state is <code>closed</code>.</p>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<p>T19 — Stakeholder map; T19 — Drivers, goals and objectives; T19 — Requirements catalog; T19 — Solution concept; T19 — Business capability map; T19 — Data entity catalog; T19 — Technology standards</p>
+<!-- rewritten-draft:end -->
+
+<p><strong>Rewritten record draft — <code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> field <code>documents[8].body</code> (verbatim except each retired P4 citation rewritten to AP-03)</strong></p>
+<!-- rewritten-draft:start -->
+
+<h1 id="statement-of-architecture-work--t19-decision-forums-meetings-retrospective-2026-11-28">Statement of Architecture Work — T19 Decision forums (meetings) (retrospective, 2026-11-28)</h1>
+<h2 id="assignment">Assignment</h2>
+<p>Author the retrospective Phase-A contract for T19 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14: reconstruct and publish the seven mandatory Phase A–D artefacts, this Statement of Architecture Work, the delivery contract and the single WBS deliverable; record the Phase-G review; publish the <code>project-brief</code> and <code>evidence</code> outputs; and record the retrospective re-close dated 2026-11-24. The work does not re-run acceptance; the close rests on the snapshot record and on the CLOSED linked issues #605 and #606.</p>
+<h2 id="scope">Scope</h2>
+<p>The decision-forums slice of SPEC_V2 §12 and §6.8: the five tables <code>meeting_type</code>, <code>meeting</code>, <code>meeting_agenda_item</code>, <code>meeting_attendance</code> and <code>meeting_position</code>; the actions <code>meetings.schedule|open|invite|respond|agenda_add|position|defer|close_item|close|minutes_publish|list|get</code>; the <code>approval_decision</code> rows written with <code>via='meeting'</code>; the decision rules <code>unanimous | majority | chair</code> over quorum and required departments; the closed outcome set <code>decision | commitment | action | information | deferred</code>; commitments as project dependencies or cards; actions as cards; minutes as a chaired <code>governed_asset(kind='minutes')</code>; the human seat, including the owner, live and asynchronous over the web room, Telegram and MCP; participant-hours metering and the never-decided forum flag; the <code>/meetings</code> console and <code>meetings.spec.ts</code>. Out of scope: any chat, transcript store or AV product, a calendar dependency, an LLM that selects items, decides, infers a position or marks attendance, a second decision store, a rebuild of T9's board or T10's cadence, and the T18 UI shell.</p>
+<h2 id="responsibilities">Responsibilities</h2>
+<p>The programme architect (conveyor-e2e) authors the artefacts and contracts; the Architecture Board (conveyor-architecture-board) reviews the architecture set and the SoAW; conveyor-approver decides the Phase-G contract reviews and the compliance verdict; the chair of each meeting owns the agenda, the minutes publish gate and each item's close; job bindings and human <code>app_user</code> seats record their own positions, conditions and commitments; the owner holds an ordinary seat and may participate live or asynchronously. No role may select agenda items by judgement, infer a position, mark attendance or waive evidence.</p>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<p>The gate in <code>acceptance/programme/T19.toml</code>: a meeting is a card plus a typed record; an agenda item that decides names exactly one approval; each qualifying seat records one position and <code>close_item</code> writes one <code>approval_decision</code> per seat with <code>via='meeting'</code>; the item outcome derives by arithmetic over those rows under the stricter of the meeting type's rule and the approval's policy, including quorum, required departments, dual control, evidence and the AP-03 conflict exclusion; an observer never counts; a quorum miss defers with reason <code>inquorate</code>; an item with no outcome cannot close; and no transcript or chat is a decision. The eight meetings suites and the web room spec pass at the delivered head. The snapshot records no rework-time execution of this instrument, and this pack records that limit rather than claiming a fresh pass.</p>
+<h2 id="contract">Contract</h2>
+<p>The delivery contract for T19 is the live row this rework requests and the Board approves (kind <code>delivery_contract</code>, phase F); its Phase-G review is recorded against that contract at level <code>consistent</code>. The SoAW 01a20ce0-5183-776c-84bd-327f2301b19b and the delivery contract 01a20cea-91bb-77f4-a880-044c90bb5f0e are live, and the two contract reviews 01a20ceb-5316-7ea3-95df-001bd0b15560 and 01a20ceb-66b2-75a4-ac9f-6ceae8ab187d are recorded conformant, both decided by conveyor-approver on 2026-11-24 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The retrospective re-close of 202</p>
+<!-- rewritten-draft:end -->
+
+<h2 id="gaps">GAPs</h2>
+<ul>
+<li>None — every cited source text for this record is committed; no section is missing.</li>
+</ul>
+<h2 id="what-this-does-not-claim">What this does not claim</h2>
+<ul>
+<li>The approved record is immutable; this payload prepares a new document/version for the governed action path and never edits an approved record in place.</li>
+<li>No live database row was read or changed; live DB verification is pending.</li>
+<li>No review level change: the recorded level stays <code>consistent</code>.</li>
+<li>No waiver is granted for the retired citations.</li>
+<li>The live re-author has not been performed; it remains live-pending.</li>
+<li>Non-principle P-number uses in the source are unchanged: the programme dependency <code>P0</code>, the <code>P0 gate</code>, and priority labels <code>P0</code>/<code>P1</code> are not retired principle citations.</li>
+</ul>
+<h2 id="verify-1">Verify</h2>
+<p><code>bash scripts/ci/tests/p_series_refactor_reports.sh REF.3</code></p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/p-series-refactor/re-authors/t19.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

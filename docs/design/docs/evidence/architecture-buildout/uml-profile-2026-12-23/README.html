@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>WP-1 — UML 2.5.1 profile completed (25 kinds, 8 diagram families) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/uml-profile-2026-12-23/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wp-1--uml-251-profile-completed-25-kinds-8-diagram-families">WP-1 — UML 2.5.1 profile completed (25 kinds, 8 diagram families)</h1>
+<p><strong>Status: prepared locally — no compile/test verdict claimed. No live DB, API or deployment claim; no push, PR or owner approval is recorded here.</strong> <code>cargo build</code>/<code>test</code>/<code>clippy</code> were not run (owner direction: no local Rust compilation); the compile and runtime verdict is pending preflight/CI. This note records static checks and their measured exit codes at the worktree HEAD.</p>
+<h2 id="scope">Scope</h2>
+<p>Complete the <code>conveyor-uml-2.5.1-v1</code> profile from 10 to 25 element kinds and from 5 to 8 diagram families, align the <code>uml-modeller</code> skill, XMI type map, validator and profile docs, and add an offline harness proving the profile/skill/XMI/refusal agreement.</p>
+<h3 id="the-25-element-kinds">The 25 element kinds</h3>
+<p>Existing 10 (structure and interaction): <code>class</code>, <code>interface</code>, <code>enumeration</code>, <code>datatype</code>, <code>package</code>, <code>component</code>, <code>object</code>, <code>actor</code>, <code>use_case</code>, <code>lifeline</code>.</p>
+<p>The 15 previously deferred (S08 §7.2 categories: activity, state-machine and deployment):</p>
+<ul>
+<li>Activity (7): <code>activity</code>, <code>action</code>, <code>initial_node</code>, <code>final_node</code>, <code>decision_node</code>, <code>fork_node</code>, <code>join_node</code></li>
+<li>State machine (4): <code>state_machine</code>, <code>state</code>, <code>pseudostate</code>, <code>final_state</code></li>
+<li>Deployment (4): <code>node</code>, <code>device</code>, <code>artifact</code>, <code>deployment</code></li>
+</ul>
+<p>XMI <code>xmi:type</code> local names: <code>Activity</code>, <code>Action</code>, <code>InitialNode</code>, <code>FinalNode</code>, <code>DecisionNode</code>, <code>ForkNode</code>, <code>JoinNode</code>, <code>StateMachine</code>, <code>State</code>, <code>Pseudostate</code>, <code>FinalState</code>, <code>Node</code>, <code>Device</code>, <code>Artifact</code>, <code>Deployment</code>.</p>
+<h3 id="the-8-diagram-families-model_viewmetadiagram_kind">The 8 diagram families (<code>model_view.meta.diagram_kind</code>)</h3>
+<p><code>class</code>, <code>package</code>, <code>component</code>, <code>use_case</code>, <code>sequence</code>, <code>activity</code>, <code>state_machine</code>, <code>deployment</code>. Each new family admits only its own UML package's in-profile constructs in <code>crates/domain/src/validate.rs</code>.</p>
+<h3 id="source-for-the-25-kind-list-not-invented">Source for the 25-kind list (not invented)</h3>
+<p>S08 §7.2 records fr's <code>lib/modeling/uml.ts</code> (<code>UML_KIND_LABEL</code>) as the source of 25 UML kinds. That TypeScript source is absent from this checkout: <code>find "$HOME/Movies" -name uml.ts</code> and <code>grep -rn UML_KIND_LABEL</code> found only the S08 record (also checked git history: <code>git log --all -S UML_KIND_LABEL</code> reaches only the generated S08 HTML). The 10 existing kinds were unchanged; the 15 missing kinds were derived from S08 §7.2's deferred categories ("activity, state-machine and deployment constructs") using standard UML 2.5.1 metaclass names in snake_case. The 9 relationship kinds and the ruleset id/version (<code>conveyor-uml-2.5.1-v1</code>, version <code>1</code>) are unchanged: adding kinds is a profile data change, not a rule-meaning change.</p>
+<h2 id="files-changed">Files changed</h2>
+<ul>
+<li><code>crates/domain/src/profile/uml.rs</code>: 15 element kinds added; <code>DIAGRAM_KINDS</code> extended to 8; header records the source limitation.</li>
+<li><code>crates/domain/src/profile/mod.rs</code>: profile unit test updated 10/5 -&gt; 25/8 and module note corrected. <em>(Not in the original allowlist; required because the hardcoded <code>assert_eq! (element_kinds.len(), 10)</code> test in the profile module would otherwise fail CI.)</em></li>
+<li><code>crates/domain/src/validate.rs</code>: <code>uml_family_element_kinds</code> maps the three new families; family-subject unit test extended to 8 families. <em>(The allowlisted <code>crates/validate/src/**</code> does not exist; validator code lives here.)</em></li>
+<li><code>crates/domain/tests/profile_uml.rs</code> (new) and <code>crates/domain/tests/all.rs</code> (registration).</li>
+<li><code>crates/render/src/xmi.rs</code>: <code>UML_ELEMENT_TYPES</code> maps all 25 kinds; export reports an unknown UML <code>diagram_kind</code> as <code>Unsupported</code> while still writing the view.</li>
+<li><code>crates/render/tests/xmi_roundtrip.rs</code>: round-trip for new kinds and all three new families; unknown-family reporting test.</li>
+<li><code>.claude/skills/uml-modeller/SKILL.md</code>: 25-kind table, 8-family table, 9 relationships, seeded <code>package_diagram</code> / <code>component_diagram</code> rows (all five families seeded), updated procedure/refusals; 219 lines (limit 80–240).</li>
+<li><code>docs/plans/slices/S08-governance-modelling.md</code>: §5.5 profile and §7.2 completion record / frozen note / decision 2 updated to 25/25, deferred 0, eight families.</li>
+<li><code>docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md</code>: "one of five families" -&gt; "one of eight families" (two UML rows).</li>
+<li><code>scripts/ci/tests/arch_uml_profile_full.sh</code> (new, executable): UMLPROF.1–3.</li>
+<li><code>docs/evidence/architecture-buildout/uml-profile-2026-12-23/README.md</code> (this note).</li>
+</ul>
+<p>Not edited (outside allowlist): <code>crates/store/src/architecture.rs</code> (another workstream landed the <code>component_diagram</code> / <code>package_diagram</code> seed rows at lines 1196/1205), <code>scripts/ci/check-modelling-skills.py</code>, <code>scripts/ci/design-pack.sh</code>, migrations, <code>seed/**</code>, ADM-PHASES/ADM-PHASE-ARTEFACTS.</p>
+<h2 id="commands-and-exit-codes">Commands and exit codes</h2>
+<h3 id="baseline-before-edits">Baseline (before edits)</h3>
+<table>
+<thead>
+<tr>
+<th>command</th>
+<th>exit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python3 scripts/ci/check-modelling-skills.py --all</code></td>
+<td>0 (<code>seed coverage: ok (24 diagram keys)</code>)</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/archimate_profile_full.sh ARCHPROF.1</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/model_artefacts_spec_v2_uml.sh</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>python3 scripts/check-skills.py --check</code></td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="final-after-edits">Final (after edits)</h3>
+<table>
+<thead>
+<tr>
+<th>command</th>
+<th>exit</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bash scripts/ci/tests/arch_uml_profile_full.sh UMLPROF.1</code></td>
+<td>0</td>
+<td>25 kinds, 8 families, 9 relationships, ruleset v1</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/arch_uml_profile_full.sh UMLPROF.2</code></td>
+<td>0</td>
+<td>skill tables == profile; XMI 25/25; tampered-kind fixture rejected; <code>check-modelling-skills.py --skill uml</code> ok</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/arch_uml_profile_full.sh UMLPROF.3</code></td>
+<td>0</td>
+<td>endpoint rules + out-of-profile refusal text across profile/skill/validator/XMI</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/archimate_profile_full.sh ARCHPROF.1</code></td>
+<td>0</td>
+<td></td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/archimate_profile_full.sh ARCHPROF.2</code></td>
+<td>0</td>
+<td></td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/archimate_profile_full.sh ARCHPROF.3</code></td>
+<td>0</td>
+<td></td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/archimate_profile_full.sh ARCHPROF.4</code></td>
+<td>0</td>
+<td></td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/model_artefacts_spec_v2_uml.sh</code></td>
+<td>0</td>
+<td>SVREC.1/2/5 pass</td>
+</tr>
+<tr>
+<td><code>python3 scripts/ci/check-modelling-skills.py --skill uml</code></td>
+<td>0</td>
+<td><code>skill uml: ok</code></td>
+</tr>
+<tr>
+<td><code>python3 scripts/ci/check-modelling-skills.py --actions uml</code></td>
+<td>0</td>
+<td><code>actions: ok</code></td>
+</tr>
+<tr>
+<td><code>python3 scripts/ci/check-modelling-skills.py --all</code></td>
+<td>0</td>
+<td><code>seed coverage: ok (39 diagram keys)</code>; all four skills, actions and integration ok. (Before the peer seed/archimate-skill workstreams landed, this command exited 1 only on 13 ArchiMate keys with no owning skill; no UML key was ever in that failure. The two UML seeded keys <code>component_diagram</code> and <code>package_diagram</code> are owned by <code>uml-modeller</code>.)</td>
+</tr>
+<tr>
+<td><code>python3 scripts/check-skills.py --check</code></td>
+<td>0</td>
+<td>40 skills, 4 agents, 0 failures</td>
+</tr>
+<tr>
+<td><code>rustfmt --edition 2024 --check</code> on the seven touched <code>.rs</code> files</td>
+<td>0</td>
+<td>per file (<code>tests/all.rs</code> with <code>skip_children=true</code>; a bare traversal also walks peer-owned <code>profile_viewpoints.rs</code>, unformatted outside WP-1)</td>
+</tr>
+<tr>
+<td><code>bash -n scripts/ci/tests/arch_uml_profile_full.sh</code></td>
+<td>0</td>
+<td></td>
+</tr>
+<tr>
+<td><code>git diff --check</code></td>
+<td>0</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-is-not-claimed">What is NOT claimed</h2>
+<ul>
+<li>No local <code>cargo build</code>, <code>cargo test</code> or <code>cargo clippy</code>; <code>crates/domain/tests/profile_uml.rs</code>, the updated <code>validate.rs</code> tests and the new XMI tests are unexecuted until preflight/CI.</li>
+<li>No preflight run, no PR, no push, no live DB/API action, no deployment.</li>
+<li>No seed-standard or migration edit: the two new seeded UML keys are another workstream's.</li>
+<li>Known integration items outside the allowlist (reported, not edited):
+<ul>
+<li><code>crates/api/tests/model_profile.rs:610</code> asserts <code>model_elements.create</code> with kind <code>"node"</code> on a UML model is <code>422</code>; <code>node</code> is now in profile, so that test must expect <code>201</code> (or use an out-of-profile kind).</li>
+<li><code>scripts/ci/tests/diagram_development_process.sh</code> DIAG.3 hardcodes five UML families and fails on the eight-family profile / 39-key seed; DIAG.1 hardcodes 24 keys / 47 rows.</li>
+<li><code>docs/plans/procedures/diagram-development-procedures.md</code> PR-DIAG-02 still says 10 kinds, 4 seeded UML keys and five families; <code>crates/render/src/svg.rs</code> comment says five values; <code>CLAUDE.md</code> role row says "(five diagram families)".</li>
+<li><code>docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md</code> still says "Diagram rows (diagram, 24)" and lacks <code>package_diagram</code> / <code>component_diagram</code> rows.</li>
+</ul></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/uml-profile-2026-12-23/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

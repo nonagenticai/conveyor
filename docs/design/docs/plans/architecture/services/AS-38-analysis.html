@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-38 — Analysis · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-38-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-38--analysis">AS-38 — Analysis</h1>
+<p>Layer: application · Capability: <strong>C-13</strong> Content analysis · Business service: <strong>BS-13</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5, §6.</p>
+<blockquote>
+<p><strong>Catalogue status.</strong> Delivered service id in <code>service-catalogue.md</code> §3.1 (44 delivered, 0 deferred in §3.2); its <code>analyse.*</code> family (18 actions) is served in <code>docs/design/data/actions.json</code> (version 1), and the acceptance tests named below exist in <code>crates/actions/tests/</code>. Delivery project: M5B.</p>
+</blockquote>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>analyse.site</code>, <code>analyse.brand</code>, <code>analyse.brand_extract</code>, <code>analyse.content</code>, <code>analyse.app</code>, <code>analyse.assess</code>, <code>analyse.report</code>, <code>analyse.icp</code>, <code>analyse.design_tokens</code></td>
+<td>page and content analysis producing typed reports</td>
+</tr>
+<tr>
+<td><code>analyse.compare</code>, <code>analyse.fixes_rank</code>, <code>analyse.report_pdf</code></td>
+<td>compare stored analyses, rank fixes and export a PDF report</td>
+</tr>
+<tr>
+<td><code>analyse.inspect</code>, <code>analyse.environment</code>, <code>analyse.video</code>, <code>analyse.extract_frames</code></td>
+<td>site inspection, environment probe, video and frame analysis</td>
+</tr>
+<tr>
+<td><code>analyse.ocr</code>, <code>analyse.vision</code></td>
+<td>OCR and vision reads over stored documents</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>content analyst (M5B accountable seat)</strong>, I want <strong>stored pages, videos and environments to be analysed, compared and reported as typed evidence</strong>, so that <strong>an analysis result is retrievable evidence for a gate, not a score of our process</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Analysis
+  # source: capability-model.md §5.3 (AS-38); action family analyse.*
+
+  @verify=svc-38.1
+  Scenario: page-reading analysis runs on stored evidence and writes no row
+    Given a stored active page document in a tenant
+    When the page-reading analyse actions such as analyse.site and analyse.assess are invoked
+    Then each returns a typed report and writes no job row
+    And another tenant&#39;s document id is refused with a 404
+
+  @verify=svc-38.2
+  Scenario: two stored analyses compare and incomparable ids are refused
+    Given two stored analyses of the same kind
+    When analyse.compare is invoked on their ids
+    Then shared dimensions and findings are diffed with score deltas
+    And an unknown id is a 404 not_found and differing kinds a 409, writing nothing
+
+  @verify=svc-38.3
+  Scenario: a stored critique exports a PDF and an unknown id writes nothing
+    Given a stored critique analysis
+    When analyse.report_pdf is invoked for its id
+    Then a PDF returned with its base64, byte count and sha256 has one page per report section
+    And an unknown analysis id is a 404 not_found writing nothing
+
+  @verify=svc-38.4
+  Scenario: the website_review scan runs on stored evidence and refuses an unknown stage action
+    Given the committed website_review blueprint and a stored page
+    When the scan runs through produce.run
+    Then its capture, analyse, slide plan, slides, report and store phases complete and findings are stored
+    And a stage action missing from the registry is refused with a 422 before dispatch writes a row</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-38.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration analyse_actions</code></td>
+</tr>
+<tr>
+<td><code>svc-38.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration analyse_actions</code></td>
+</tr>
+<tr>
+<td><code>svc-38.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration analyse_actions</code></td>
+</tr>
+<tr>
+<td><code>svc-38.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration analysis_scan_run</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>analysis owns its read-only reports and comparison; it reads stored documents, media and knowledge by pinned id and writes no analysis table</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a typed report retrieved as gate evidence) is fixed; rubric categories and report layout settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-13 and BS-13's evidence-for-a-gate contract</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>18 <code>analyse.*</code> actions are in <code>docs/design/data/actions.json</code>; <code>crates/actions/tests/analyse_actions.rs</code> and <code>analysis_scan_run.rs</code> already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one service document, one issue</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios, with existing integration modules</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-38.1</code></td>
+<td>typed report per page-reading verb, no job written, cross-tenant 404</td>
+<td><code>cargo test -p conveyor-actions --test integration analyse_actions</code></td>
+</tr>
+<tr>
+<td><code>svc-38.2</code></td>
+<td>shared-dimension deltas and finding counts; unknown 404, different kinds 409, nothing written</td>
+<td><code>cargo test -p conveyor-actions --test integration analyse_actions</code></td>
+</tr>
+<tr>
+<td><code>svc-38.3</code></td>
+<td>PDF bytes with page count, byte count and sha256; unknown id 404 writes nothing</td>
+<td><code>cargo test -p conveyor-actions --test integration analyse_actions</code></td>
+</tr>
+<tr>
+<td><code>svc-38.4</code></td>
+<td>scan phases complete with stored findings; missing stage action 422 before dispatch</td>
+<td><code>cargo test -p conveyor-actions --test integration analysis_scan_run</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-2</strong> (typed actions only), <strong>INV-SVC-3</strong> (tenant scope), <strong>INV-SVC-4</strong> (fail closed on an unknown stage action) and <strong>INV-SVC-6</strong> (the report is retrievable evidence).</p>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="../capability-model.html"><code>capability-model.md</code></a> §5.3 (AS-38), §6</li>
+<li><a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.1 (delivered service id AS-38; §3.2 defers 0)</li>
+<li><code>docs/design/data/actions.json</code> (18 <code>analyse.*</code> actions)</li>
+<li><code>crates/actions/tests/analyse_actions.rs</code>, <code>analysis_scan_run.rs</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-38-analysis.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>WP-S2 — C2 H3 data maturity (H3-D1, H3-D2, H3-D3) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/data-maturity-h3/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wp-s2--c2-h3-data-maturity-h3-d1-h3-d2-h3-d3">WP-S2 — C2 H3 data maturity (H3-D1, H3-D2, H3-D3)</h1>
+<p><strong>Status: prepared — local only; live-pending. No live migration, API, DB or deployment claim; no owner/approval row is written here.</strong> The Rust compile/lint verdict is pending preflight (no local cargo compile was run). Nothing in this note records an approval, an adoption decision or a live measurement.</p>
+<p>Roadmap: <code>docs/plans/architecture/data-maturity-roadmap.md</code> §3 H3 (read-only; owned by peer).</p>
+<h2 id="what-is-prepared">What is prepared</h2>
+<h3 id="h3-d1--data-maturity-read-model-metricsdata_maturity">H3-D1 — data maturity read model (<code>metrics.data_maturity</code>)</h3>
+<ul>
+<li><code>crates/actions/src/metrics/data_maturity.rs</code> (new, mounted by <code>crates/actions/src/metrics/mod.rs</code>): an internal read action in the existing <code>metrics.*</code> family (<code>scopes = ["portfolio:read"]</code>, <code>effect = "read"</code>, <code>idempotent = true</code>) that computes the ten roadmap dimensions at read time: <code>data_architecture_and_modelling</code>, <code>metadata_management</code>, <code>data_governance_and_ownership</code>, <code>data_lineage_and_provenance</code>, <code>master_and_reference_data</code>, <code>data_quality</code>, <code>security_tenancy_and_classification</code>, <code>lifecycle_and_retention</code>, <code>integration_and_dissemination</code>, <code>measurement_and_improvement</code>.</li>
+<li>Evidence is read fresh on every call from the embedded catalogue (<code>data-entities/v2</code>), the committed lineage gap register, and the tenant's rows: governance ownership/classification/ retention, quality rules/thresholds/incidents, master entity register/matrix/crosswalk, <code>trace_link</code>, C1 <code>improvement_baseline</code>, and the data-governance assurance-calendar review references. The output reports each dimension's level (1–5), level label, rule text and the evidence figures used; <code>mode</code> is <code>"read_time"</code>.</li>
+<li>No level is stored: no new table or column, and the action issues no write SQL. The store read is <code>crates/store/src/data_governance.rs::data_maturity_evidence_tx</code> (tenant-scoped counts).</li>
+<li>Tests: unit tests in <code>metrics/data_maturity.rs</code> (pure recomputation) and integration <code>DATA-MAT.1</code> in <code>crates/actions/tests/data_maturity.rs</code> (mounted from <code>crates/actions/tests/data_quality.rs</code> because <code>tests/all.rs</code> is outside the slice allowlist), proving the read-time profile changes after governance/quality rows are added and no <code>data_maturity*</code> table or level column exists.</li>
+</ul>
+<h3 id="h3-d2--c1-baseline-link-and-assurance-calendar-review-reference">H3-D2 — C1 baseline link and assurance-calendar review reference</h3>
+<ul>
+<li><code>migrations/0252_data_maturity_improvement.sql</code> (new): a tenant-composite trigger <code>data_incident_improvement_baseline_guard</code> validates that a systemic <code>data_incident</code> carrying <code>evidence.improvement_baseline_id</code> names a uuid of an <code>improvement_baseline</code> row (migration 0250) in the same tenant, plus a partial index for lookup.
+<ul>
+<li><strong>Design choice:</strong> the link travels in the existing documented <code>data_incident.evidence</code> jsonb under <code>improvement_baseline_id</code>, validated by the actions and enforced at the database by the trigger, instead of a new column/FK. This keeps the link tenant-composite and database-enforced while adding no tracked table, column, constraint or relationship, so the canonical catalogue (<code>docs/design/architecture/data-entities.json</code>, outside this slice's allowlist) stays in drift-gate agreement without an edit.</li>
+</ul></li>
+<li><code>crates/actions/src/data_quality.rs</code> and <code>crates/store/src/data_quality.rs</code>: <code>data.incident_open</code> and <code>data.incident_close</code> accept <code>improvement_baseline_id</code>, validate it exists in the tenant and refuse it on a non-systemic incident (<code>improvement_baseline_requires_systemic</code>); <code>IncidentOut</code> reports <code>improvement_baseline_id</code>; <code>close_incident_tx</code> preserves/merges the evidence key.</li>
+<li><strong>Assurance-calendar review reference:</strong> <code>data.retention_set</code> and <code>data.classification_set</code> accept an optional <code>review</code> (<code>review_at</code>, <code>reviewer_user_id</code>, <code>note</code>). The reference is recorded as an existing <code>compliance_obligation</code> row with framework <code>data-governance</code> and deterministic clause <code>retention:&lt;policy&gt;</code> or <code>classification:&lt;table&gt;[.&lt;column&gt;]</code> (<code>crates/store/src/data_governance.rs</code>, <code>upsert_data_review_tx</code> / <code>list_data_reviews_tx</code>), whose <code>review_at</code> date the existing compliance commitments calendar reads — no second calendar store. <code>RetentionOut</code> / <code>ClassificationOut</code> report <code>review_at</code>, read back in the list actions as well.</li>
+<li>Read model: the measurement and quality rules report the baseline link; lifecycle and security report the retention/access review references.</li>
+<li>Tests: <code>DATA-MAT.2</code> in <code>crates/actions/tests/data_maturity.rs</code> covers non-systemic refusal, unknown/foreign-tenant baseline refusal, the trigger's direct-write refusal, open/close with kata preserving the baseline, levels rising to 5, and the review references in <code>compliance_obligation</code> and the list outputs.</li>
+</ul>
+<h3 id="h3-d3--external-store-inventory-verify-only">H3-D3 — external-store inventory (verify only)</h3>
+<p>Already enforced by <code>scripts/check-data-architecture.py</code> (<code>REQUIRED_EXTERNAL_STORES</code>, <code>EXTERNAL_STORE_FIELDS</code>, <code>_external_store_gaps</code>) and <code>docs/design/architecture/data-entities.json</code> (seven stores with owner, boundary, retention_class, access_path). <code>DATA-MAT.3</code> in <code>scripts/ci/tests/data_maturity.sh</code> asserts the inventory and the checker source; no change to the inventory was needed.</p>
+<h2 id="verification-local-read-only--offline">Verification (local, read-only / offline)</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bash scripts/ci/tests/data_maturity.sh</code></td>
+<td>exit 0 — DATA-MAT.1, DATA-MAT.2, DATA-MAT.3 ok (3 passed, 0 failed)</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/data_governance_quality.sh</code></td>
+<td>exit 0 — DATA-GOV.3, DATA-GOV.4 ok (2 passed, 0 failed)</td>
+</tr>
+<tr>
+<td><code>rustfmt --edition 2024 --check</code> on edited Rust files</td>
+<td>exit 0</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/early-gate.sh</code></td>
+<td>exit 0 — early-gate: OK</td>
+</tr>
+<tr>
+<td><code>git diff --check</code></td>
+<td>exit 0</td>
+</tr>
+<tr>
+<td><code>bash scripts/ci/tests/data_metadata_management.sh</code></td>
+<td>exit 0 — DATA-META.1…DATA-META.5 ok (5 passed, 0 failed)</td>
+</tr>
+</tbody>
+</table>
+<p>No Rust compile/test was run locally (constraint; preflight pending). No live DB was touched.</p>
+<h2 id="integration-notes-for-main-thread-wiring-outside-this-slices-allowlist">Integration notes (for main-thread wiring, outside this slice's allowlist)</h2>
+<ul>
+<li><code>crates/store/src/migrate.rs</code> ledger needs the <code>0252</code> entry (<code>"data maturity improvement"</code>), and the <code>adm_phase_coverage.sh</code> / highest-migration pins need updating; both files are outside the allowlist and untouched.</li>
+<li><code>docs/design/data/actions.json</code>, <code>served-spec.lock.json</code>, <code>crates/actions/tests/registry.rs</code> and <code>crates/actions/tests/parity_http_mcp.rs</code> need the new <code>metrics.data_maturity</code> action registered/regenerated; the new optional input fields on <code>data.incident_*</code>, <code>data.retention_set</code> and <code>data.classification_set</code> and the new output fields should be reflected in the generated action registry/served spec.</li>
+<li>No catalogue regeneration is required for migration 0252 (it adds no tracked table/column).</li>
+<li>A dedicated <code>crates/actions/tests/data_maturity.rs</code> module is mounted from <code>crates/actions/tests/data_quality.rs</code>; moving the <code>mod</code> line to <code>tests/all.rs</code> is optional housekeeping.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/data-maturity-h3/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

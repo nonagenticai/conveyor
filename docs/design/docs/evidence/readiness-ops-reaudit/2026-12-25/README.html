@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Readiness ops re-audit — 2026-12-25 (conveyor#1917) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/readiness-ops-reaudit/2026-12-25/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="readiness-ops-re-audit--2026-12-25-conveyor1917">Readiness ops re-audit — 2026-12-25 (conveyor#1917)</h1>
+<p>#1917 was reopened 2026-12-22 by the #3410 verify-key disposition: keys <code>readiness-probe-budget</code>, <code>readiness-endpoints-live</code> and <code>readiness-cause-recorded</code> had no executed test carrying the literal <code>@verify</code> tag. On current main the keys are bound in <code>crates/actions/tests/keybind_gap_superseded_fixes.rs</code>, the harness <code>scripts/ci/tests/keybind_gap_superseded-fixes.sh</code> binds <code>KBR.SUPERSEDED.1917</code> and the keys, and they executed PASS in merge_group run 51706624323 at merge head b9b96f9849.</p>
+<h2 id="executed-receipts-run-51706624323-b9b96f9849-2026-12-25">Executed receipts (run 51706624323, b9b96f9849, 2026-12-25)</h2>
+<ul>
+<li><code>PASS [   2.674s] ( 295/1172) conveyor-actions::integration keybind_gap_superseded_fixes::readiness_endpoints_live_health_and_ready_both_answer_two_hundred</code> (shard 6, job 159845304578)</li>
+<li><code>PASS [   3.309s] ( 293/1173) conveyor-actions::integration keybind_gap_superseded_fixes::readiness_probe_budget_answers_inside_one_second_after_cache_expiry</code> (shard 8, job 159845304654)</li>
+<li><code>PASS [   4.246s] ( 293/1172) conveyor-actions::integration keybind_gap_superseded_fixes::readiness_cause_recorded_postmortem_refuses_until_a_mitigation_exists</code> (shard 7, job 159845304716)</li>
+</ul>
+<h2 id="local-harness-run-at-the-pr-head">Local harness run at the PR head</h2>
+<pre><code>$ bash scripts/ci/tests/readiness_ops_reaudit_1917.sh
+ok: R1917.P1 the three readiness keys are literal @verify tags on the readiness test functions
+ok: R1917.P2 the keybind harness binds KBR.SUPERSEDED.1917 and the executed CI receipts pass
+exit 0</code></pre>
+<h2 id="disposition">Disposition</h2>
+<p>Re-audited as new work per the owner decision 2026-12-25. All three keys are bound to executed passing tests; the unit closes through this PR (<code>Closes #1917</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/readiness-ops-reaudit/2026-12-25/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

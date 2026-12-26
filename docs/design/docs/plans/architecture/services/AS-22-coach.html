@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-22 — Coach · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-22-coach.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-22--coach">AS-22 — Coach</h1>
+<p>Layer: application · Capability: <strong>C-07</strong> Measurement and improvement · Business service: <strong>BS-07</strong> Measurement and improvement · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.2, <a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.2.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>coach.interrupt</code></td>
+<td>open an interruption for a failed run or board event</td>
+</tr>
+<tr>
+<td><code>coach.triage</code></td>
+<td>record the closed-set class, confidence and narrative for an interruption</td>
+</tr>
+<tr>
+<td><code>coach.remedy</code></td>
+<td>derive and apply one remedy from the triage matrix and record its effect</td>
+</tr>
+<tr>
+<td><code>coach.escalate</code></td>
+<td>escalate an open interruption to a human decision</td>
+</tr>
+<tr>
+<td><code>coach.list</code></td>
+<td>read the tenant's interruptions by state with each one's remedy</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>coach.*</code> family is 5 actions in <code>docs/design/data/actions.json</code> (1413 actions, version 1).</p>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>kanban coach</strong>, I want <strong>a failed run or board event to open one interruption with one coach card, a closed-set triage and an applied remedy, while repeats escalate and a systemic class opens one measured kata</strong>, so that <strong>a failure is diagnosed and remedied without a second card per failure or an unmeasured configuration change</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Coach
+  # source: capability-model.md §5.2 (AS-22); action family coach.*
+
+  @verify=svc-22.1
+  Scenario: an interruption yields one coach card, one triage and one remedy
+    Given a published coach process and a failed run on an ordinary card
+    When the error handler opens the interruption, coach.triage classifies it transient and coach.remedy runs
+    Then exactly one coach card, one triage and one remedy row exist
+    And the remedy is applied and the interruption is remedied
+
+  @verify=svc-22.2
+  Scenario: a low-confidence triage routes to ask and opens a human gate
+    Given an open interruption and a triage below the confidence floor
+    When coach.triage records transient at 0.2 and coach.remedy is invoked
+    Then an explicit retry remedy is refused with 409 and writes no remedy
+    And the derived remedy is ask, one coach.ask approval is opened and ask_fr is started
+
+  @verify=svc-22.3
+  Scenario: a repeat signature escalates instead of opening a second card
+    Given a card whose failed run already opened an interruption with its signature
+    When the same failure repeats and the error handler evaluates it
+    Then the coach is skipped and still only one coach card exists
+    And the interruption state becomes escalated with an approval and no remedy
+
+  @verify=svc-22.4
+  Scenario: a systemic class opens one measured kata
+    Given a tenant policy marking a class systemic with a pinned instrument and threshold
+    When a systemic triage is remedied
+    Then exactly one kata row is opened naming the repeat signature and pinned instrument
+    And the remedy effect records the kata id</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-22.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration coach::an_interruption_yields_one_coach_card_one_triage_and_one_remedy</code></td>
+</tr>
+<tr>
+<td><code>svc-22.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration coach::a_low_confidence_triage_routes_to_ask</code></td>
+</tr>
+<tr>
+<td><code>svc-22.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration coach::a_repeat_signature_escalates_instead_of_a_second_card</code></td>
+</tr>
+<tr>
+<td><code>svc-22.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration coach::a_systemic_class_opens_one_measured_kata</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>interruption, triage, remedy and effect rows are owned here; cards, runs, approvals and a kata candidate are composed through their existing actions by pinned id</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (one card, closed-set triage, one applied remedy, escalation on repeat) is fixed; triage narrative and effect payload shape settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-07 and closes BS-07's improvement obligation; a failure is triaged in the coach loop and a systemic class reaches the measured kata path</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>coach.*</code> family (5 actions) is in <code>actions.json</code>; <code>crates/actions/tests/coach.rs</code> and <code>crates/actions/tests/coach_queue.rs</code> already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands in <code>crates/actions/tests/coach.rs</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-22.1</code></td>
+<td>exactly one coach card, interruption open then remedied, one triage and one remedy, remedy applied; duplicate remedy refused 409 <code>coach.already_remedied</code></td>
+<td><code>cargo test -p conveyor-actions --test integration coach::an_interruption_yields_one_coach_card_one_triage_and_one_remedy</code></td>
+</tr>
+<tr>
+<td><code>svc-22.2</code></td>
+<td>retry refused 409 at low confidence, derived remedy <code>ask</code>, one <code>coach.ask</code> gate and one <code>ask_fr</code> run</td>
+<td><code>cargo test -p conveyor-actions --test integration coach::a_low_confidence_triage_routes_to_ask</code></td>
+</tr>
+<tr>
+<td><code>svc-22.3</code></td>
+<td>coach skipped, still one coach card, state <code>escalated</code>, approval present, zero remedies</td>
+<td><code>cargo test -p conveyor-actions --test integration coach::a_repeat_signature_escalates_instead_of_a_second_card</code></td>
+</tr>
+<tr>
+<td><code>svc-22.4</code></td>
+<td>exactly one kata row naming the signature and pinned instrument, effect records <code>kata_id</code></td>
+<td><code>cargo test -p conveyor-actions --test integration coach::a_systemic_class_opens_one_measured_kata</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-1</strong> (pinned references, no copied decision), <strong>INV-SVC-2</strong> (typed actions only), <strong>INV-SVC-3</strong> (tenant scope), <strong>INV-SVC-5</strong> (no second workflow engine) and <strong>INV-SVC-8</strong> (the triage/coach model calls are ledgered and budgeted).</p>
+<h2 id="source-references">Source references</h2>
+<ul>
+<li><a href="../capability-model.html"><code>capability-model.md</code></a> §5.2 and §6 (INV-SVC-1–8).</li>
+<li><a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.2 and §5 (rules A1, A2, D2, D4, D7).</li>
+<li><code>docs/design/data/actions.json</code>: <code>coach.*</code> (5 actions).</li>
+<li><code>crates/actions/tests/coach.rs</code>: one-card/triage/remedy, low-confidence ask, repeat escalation, failed-coach-run recursion guard, systemic kata and applied-remedy tests.</li>
+<li><code>crates/actions/tests/coach_queue.rs</code>: tenant-scoped <code>coach.list</code> reads and the <code>coach:read</code> scope refusal.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-22-coach.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

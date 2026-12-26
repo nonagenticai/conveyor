@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture principles — PF-1 v5 (AP-01…AP-33) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/architecture/principles/successor-page.v5.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-principles--pf-1-v5-ap-01ap-33">Architecture principles — PF-1 v5 (AP-01…AP-33)</h1>
+<h2 id="principles">Principles</h2>
+<p>The governed architecture-principles catalogue is <strong>PF-1 v5</strong>, <code>architecture_artifact(type='principles_catalog')</code> <code>01a29265-dc42-7a32-9421-fda93f18518e</code> (artifact_version 1, row version 2, approved 2026-12-20; adoption date 2026-12-19), project PLATFORM <code>01a1d039-0d39-79ce-84b6-1173b94bc67f</code>, phase preliminary, plateau psa. It supersedes v4 <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code> without editing v4. The catalogue carries 33 entries in one <code>AP-01…AP-33</code> sequence: 20 core principles (<code>AP-01…AP-10</code> system invariants, <code>AP-11…AP-20</code> architecture principles) and 13 data principles (<code>AP-21…AP-33</code>). The committed hash-bound snapshot is <code>docs/architecture/principles/catalogue.v5.json</code> (sha256 <code>fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238</code>); <code>docs/SPEC_V2.md</code> §3 is its checked projection and the retired ids resolve through the crosswalk recorded in §15.1 (D100) and in the snapshot.</p>
+<p>Each entry below carries the v5 catalogue fields: uid, category, statement, rationale, implications, enforcement, derivation and realization.</p>
+<h3 id="ap-01--decision-ladder">AP-01 — Decision ladder</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-dc7a-7d71-873b-baf82b5c2f69</code></li>
+<li><strong>Category:</strong> system_invariant</li>
+<li><strong>Statement:</strong> Rule → laya → generation → human: an LLM never selects, routes, classifies or approves.</li>
+<li><strong>Rationale:</strong> Safety and auditability come from deterministic rule and cheapest-correct laya before generation; a model cannot be accountable or bounded as a decider.</li>
+<li><strong>Implications:</strong> Every path declares rule → laya → generation → human; generation results have no route to a state transition; model choice/routing is deterministic config; outputs are drafts behind a gate.</li>
+<li><strong>Enforcement:</strong> Decision ladder §7; no path from a generation result to a state transition; D30. Existing. Catalogue citation check NEW.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>docs/SPEC_V2.md</code> — §7 decision ladder and D30</li>
+<li><code>crates/actions/src/eval</code> — generation and evaluation instruments behind the decision ladder</li>
+</ul></li>
+</ul>
+<h3 id="ap-02--card-action-and-evidence">AP-02 — Card, action and evidence</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-dc97-7bba-b273-1a43e8e7318c</code></li>
+<li><strong>Category:</strong> system_invariant</li>
+<li><strong>Statement:</strong> No work without a card; no transition without an action; no completion without evidence.</li>
+<li><strong>Rationale:</strong> Work is accountable only with an owner, a state machine and a proof; handoffs without rows cannot be audited or resumed.</li>
+<li><strong>Implications:</strong> Card is the only work unit; <code>card_type.definition</code> declares acceptance; every transition is a typed action; completion refuses without evidence; runs/approvals are rows.</li>
+<li><strong>Enforcement:</strong> Domain layer; <code>card_type.definition</code> acceptance; <code>run</code>/<code>approval</code> rows. Existing.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions; B6 (GO-12) — Predictable delivery</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>crates/actions/src/programme.rs</code> — programme gates and card/run/approval primitives</li>
+<li><code>crates/actions/tests/authoring_standard.rs</code> — completion evidence refused without proof</li>
+</ul></li>
+</ul>
+<h3 id="ap-03--independent-approval-dual-control">AP-03 — Independent approval (dual control)</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-dcb1-7cf4-845e-3fc534b104bc</code></li>
+<li><strong>Category:</strong> system_invariant</li>
+<li><strong>Statement:</strong> The executor never approves its own work; dual control applies to every gate, with D77's sole-holder exception recorded on the decision.</li>
+<li><strong>Rationale:</strong> A gate the author can approve cannot refuse; approver independence is what makes a gate evidence of a decision.</li>
+<li><strong>Implications:</strong> Approver ≠ assignee/executor; <code>decided_by_kind</code>; dual control on gates; sole active-human tenant may record <code>self_approval=allowed</code> on a governance gate via <code>sole_holder_waiver</code>; destructive floor untouched.</li>
+<li><strong>Enforcement:</strong> Dual control; <code>decided_by_kind</code>; <code>crates/actions/tests/approval_policies.rs</code> (<code>allowed_self_approval_cannot_be_stored</code>); D77; <code>architecture_phase_review.rs</code>. Existing.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>crates/actions/tests/approval_policies.rs</code> — allowed self-approval cannot be stored</li>
+<li><code>docs/SPEC_V2.md</code> — §5.4 gates and D77 sole-holder waiver</li>
+</ul></li>
+</ul>
+<h3 id="ap-04--measurement-before-adoption">AP-04 — Measurement before adoption</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-dccb-7723-aeeb-e7473b598161</code></li>
+<li><strong>Category:</strong> system_invariant</li>
+<li><strong>Statement:</strong> A change to a procedure, prompt, job or code path needs a frozen instrument, a version pin and a noise band before adoption.</li>
+<li><strong>Rationale:</strong> Trust comes from instruments, not confidence; an unmeasured change is a preference and a moving baseline makes improvement unfalsifiable.</li>
+<li><strong>Implications:</strong> Eval/benchmark version pin, held-out case, noise band and sign-off for each config subject (procedure, prompt, job, role, code); baselines recorded before transitions; adoption is dated.</li>
+<li><strong>Enforcement:</strong> Eval/benchmark version pin; sign-offs; noise band; C1/GO-06. Instruments existing; standing measurement instrument gap (parallel track).</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions; B6 (GO-12) — Predictable delivery</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>crates/actions/src/eval</code> — eval and benchmark instruments</li>
+<li><code>docs/SPEC_V2.md</code> — §7 and D85–D86 configuration evaluation</li>
+</ul></li>
+</ul>
+<h3 id="ap-05--meta-jobs-are-ordinary-jobs">AP-05 — Meta-jobs are ordinary jobs</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-dce5-7992-8e9c-4a8aecbc6fe3</code></li>
+<li><strong>Category:</strong> system_invariant</li>
+<li><strong>Statement:</strong> PM, coach, kata, development and operations use the same catalogue, card, run and approval primitives; no role is hard-coded.</li>
+<li><strong>Rationale:</strong> Meta-jobs are not privileged; special-casing creates hidden paths outside gates and a second workflow engine.</li>
+<li><strong>Implications:</strong> Every role is a <code>job_key</code>; meta-work uses the same catalogue/card/run/approval/evidence; new meta-role is a job definition, not a code path.</li>
+<li><strong>Enforcement:</strong> No hard-coded role logic; every role a <code>job_key</code>; seed job catalogue; T3–T7. Existing.</li>
+<li><strong>Derivation:</strong> B5 (GO-02) — One model; B2 (GO-07) — Less bespoke tooling</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>seed/organisation.json</code> — seeded jobs and roles</li>
+<li><code>crates/store/src/seed_organisation.rs</code> — seeded organisation catalogue</li>
+</ul></li>
+</ul>
+<h3 id="ap-06--builds-itself-under-its-own-gates">AP-06 — Builds itself under its own gates</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-dcff-7186-ab82-6b6691706826</code></li>
+<li><strong>Category:</strong> system_invariant</li>
+<li><strong>Statement:</strong> Development projects change conveyor and dependency repos through the same lane, PR, CI, review, merge and deploy gates.</li>
+<li><strong>Rationale:</strong> A privileged self-development bypass makes the process theatre and lets the system alter its own gates undetected.</li>
+<li><strong>Implications:</strong> D34 guardrails; development projects use standard lanes/gates; they cannot weaken their own gates; merge/deploy gates apply.</li>
+<li><strong>Enforcement:</strong> D34 guardrails; merge/deploy gates; T6 closed; conveyor hooks/CI. Existing.</li>
+<li><strong>Derivation:</strong> B3 (GO-05) — Self-development</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>docs/SPEC_V2.md</code> — D34 self-development and merge/deploy gates</li>
+<li><code>scripts/ci/early-gate.sh</code> — the repository's own offline gate</li>
+</ul></li>
+</ul>
+<h3 id="ap-07--fail-closed-on-missing-configuration">AP-07 — Fail closed on missing configuration</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-dd18-7ef1-9306-d5f82b519b40</code></li>
+<li><strong>Category:</strong> system_invariant</li>
+<li><strong>Statement:</strong> An unresolved binding, pack, prompt source or tool refuses before the first model call or action, naming what is missing.</li>
+<li><strong>Rationale:</strong> Proceeding on missing config produces an unattributable outcome and silently bypasses policy; failing closed turns misconfiguration into an auditable refusal.</li>
+<li><strong>Implications:</strong> <code>409 *_not_ready</code> with <code>blocking[]</code> before first model call/action; no defaulting or guessing bindings; required config resolved and checked at the boundary.</li>
+<li><strong>Enforcement:</strong> <code>409 *_not_ready</code> with <code>blocking[]</code>. Existing.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>crates/actions/src/invoke.rs</code> — action boundary and refusal envelope</li>
+<li><code>docs/SPEC_V2.md</code> — 409_not_ready refusal vocabulary</li>
+</ul></li>
+</ul>
+<h3 id="ap-08--model-calls-ledgered-and-budgeted">AP-08 — Model calls ledgered and budgeted</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-dd33-764d-be82-eeda21195260</code></li>
+<li><strong>Category:</strong> system_invariant</li>
+<li><strong>Statement:</strong> Every inference call writes an <code>inference_call</code> row and is bounded by a per-run and per-tenant budget.</li>
+<li><strong>Rationale:</strong> An unledgered call is unbounded cost and untraceable output; ledger and budget are the floor for cost control and reproducibility.</li>
+<li><strong>Implications:</strong> <code>inference_call</code> per call; per-run/per-tenant budgets; refusal on exhaustion (verify <code>budget_exceeded</code> at HEAD); cost derived, not stored.</li>
+<li><strong>Enforcement:</strong> <code>inference_call</code>; per-run/per-tenant budgets; §7.5. Existing; verify budget refusal at HEAD.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions; B6 (GO-12) — Predictable delivery</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>migrations/0024_s16_inference_audit.sql</code> — inference_call ledger table</li>
+<li><code>docs/SPEC_V2.md</code> — §7.5 inference ledger and budgets</li>
+</ul></li>
+</ul>
+<h3 id="ap-09--no-speculative-aggregates">AP-09 — No speculative aggregates</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-dd4c-7cba-9a8d-050dda40eb46</code></li>
+<li><strong>Category:</strong> system_invariant</li>
+<li><strong>Statement:</strong> A table or aggregate exists only when a named procedure uses it and a metric reads it; zero-use is retired.</li>
+<li><strong>Rationale:</strong> Speculative storage is drift and cost without a reader; a table nobody reads becomes an unvalidated shadow truth.</li>
+<li><strong>Implications:</strong> Design review for new tables; D40; usage measured after one programme cycle; <code>tools.usage</code> zero-use report; retire or justify zero-use.</li>
+<li><strong>Enforcement:</strong> Design review; D40; <code>crates/actions/src/toolkits/usage.rs</code> zero-use report. Existing.</li>
+<li><strong>Derivation:</strong> B2 (GO-07) — Less bespoke tooling; B6 (GO-12) — Predictable delivery</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>crates/actions/src/toolkits/usage.rs</code> — zero-use usage report</li>
+<li><code>docs/SPEC_V2.md</code> — D40 lean governance</li>
+</ul></li>
+</ul>
+<h3 id="ap-10--tenant-configuration-over-code">AP-10 — Tenant configuration over code</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-dd66-7c04-986a-26ca25544f20</code></li>
+<li><strong>Category:</strong> system_invariant</li>
+<li><strong>Statement:</strong> Every policy, threshold, limit, gate condition and approval kind is a versioned tenant-scoped row with a platform default; code implements mechanisms, never policy values.</li>
+<li><strong>Rationale:</strong> Policy differs per tenant and changes without a deploy; a hard-coded threshold cannot be evidenced, versioned or gated.</li>
+<li><strong>Implications:</strong> <code>*_policy</code>/<code>*_config</code> rows with platform defaults; policy change is itself a gate; hard-coded policy value is a review finding; tenant override versioned.</li>
+<li><strong>Enforcement:</strong> <code>*_policy</code>/<code>*_config</code> rows; policy-change gate; <code>approval_policies.rs</code>; review finding. Existing.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>crates/actions/tests/approval_policies.rs</code> — tenant-scoped approval policy rows</li>
+<li><code>docs/SPEC_V2.md</code> — D50 tenant configuration over code</li>
+</ul></li>
+</ul>
+<h3 id="ap-11--one-record-per-fact-one-model-store-registry">AP-11 — One record per fact; one model, store, registry</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-dd80-76fb-a7ee-c5b9ffbb7477</code></li>
+<li><strong>Category:</strong> architecture_principle</li>
+<li><strong>Statement:</strong> No concept is stored in two systems; the programme is rows in one Postgres database through one action registry, one table and one set of actions per concept.</li>
+<li><strong>Rationale:</strong> A second store is a second truth that diverges silently; one registry makes permission, audit and replay uniform; pinned references join systems.</li>
+<li><strong>Implications:</strong> Systems join by pinned reference; new capability = table + actions here, not a new service; no private file/cache as truth; ownership matrix §10.1; registry exact set asserted.</li>
+<li><strong>Enforcement:</strong> Ownership matrix §10.1; contract test per seam; <code>crates/actions/src/lib.rs</code>; <code>migrations/*.sql</code>; registry tests. Existing.</li>
+<li><strong>Derivation:</strong> B5 (GO-02) — One model; B1 (GO-01) — Auditable decisions</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>crates/actions/src/lib.rs</code> — one action registry</li>
+<li><code>migrations/0001_platform.sql</code> — one record database schema</li>
+</ul></li>
+</ul>
+<h3 id="ap-12--every-mutation-is-an-action">AP-12 — Every mutation is an action</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-dd9a-7168-b706-1b9e50b938ac</code></li>
+<li><strong>Category:</strong> architecture_principle</li>
+<li><strong>Statement:</strong> Every write goes through an action with scope, tenant, precondition and event; no handler, UI or script writes SQL.</li>
+<li><strong>Rationale:</strong> RFC 9457 errors, <code>If-Match</code>/<code>_version</code>, revision history and audit hang off the action envelope; direct SQL escapes all of them.</li>
+<li><strong>Implications:</strong> New write = action with schema, scope and test; read-only probe = <code>BEGIN READ ONLY</code>; committed action dump matches registry; no direct SQL from handlers/UI/scripts.</li>
+<li><strong>Enforcement:</strong> <code>crates/actions/src/invoke.rs</code>; <code>committed_action_dump_matches_the_registry</code>. Existing.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions; B5 (GO-02) — One model</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>crates/actions/src/invoke.rs</code> — action dispatch, precondition and RFC 9457 errors</li>
+<li><code>crates/actions/tests/registry.rs</code> — committed action registry equality</li>
+</ul></li>
+</ul>
+<h3 id="ap-13--structural-tenant-isolation">AP-13 — Structural tenant isolation</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-ddb4-7ead-ba1c-0d23cbe8e607</code></li>
+<li><strong>Category:</strong> architecture_principle</li>
+<li><strong>Statement:</strong> Every tenant-owned table enables and forces row-level security; every query runs under the tenant scope, and a cross-tenant id resolves to 404.</li>
+<li><strong>Rationale:</strong> A filtered query is one forgotten predicate from a leak; the transaction-local tenant GUC through <code>begin_scoped</code> is the only scope path.</li>
+<li><strong>Implications:</strong> RLS ENABLE+FORCE + <code>tenant_isolation</code> policy in the table's own migration; foreign-tenant id → 404 not write; session GUC through pooler forbidden; <code>tenancy_allowlist</code> for deliberate globals with reason.</li>
+<li><strong>Enforcement:</strong> <code>crates/store/src/scope.rs</code>; RLS in every migration; <code>a_foreign_tenant_parent_id_resolves_to_404_never_to_a_write</code>; <code>scripts/check-data-architecture.py --check</code>. Existing.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>crates/store/src/scope.rs</code> — scoped transaction and tenant GUC</li>
+<li><code>scripts/check-data-architecture.py</code> — RLS and tenancy allowlist check</li>
+</ul></li>
+</ul>
+<h3 id="ap-14--publication-is-a-decision">AP-14 — Publication is a decision</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-ddce-7b4d-9e87-0f7f40b707d6</code></li>
+<li><strong>Category:</strong> architecture_principle</li>
+<li><strong>Statement:</strong> A row is public only when an admin's publish decision makes it public; author writes never publish and author markup is never executable.</li>
+<li><strong>Rationale:</strong> Publication is an approval; self-publication bypasses dual control, and executable markup lets content cross into code.</li>
+<li><strong>Implications:</strong> <code>documents.publish</code> is the only action moving the public bit; renderer neutralises raw HTML; public surfaces filter on public bit and tenant; preview uses the same renderer.</li>
+<li><strong>Enforcement:</strong> <code>crates/actions/src/documents/revisions.rs</code>; <code>crates/render/src/markdown.rs</code>. Existing.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>crates/actions/src/documents/revisions.rs</code> — documents.publish is the only publish mover</li>
+<li><code>crates/render/src/markdown.rs</code> — renderer neutralises raw HTML</li>
+</ul></li>
+</ul>
+<h3 id="ap-15--versioned-attributable-reversible-outputs">AP-15 — Versioned, attributable, reversible outputs</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-dde8-7efa-b0c3-4e5a99d9eb35</code></li>
+<li><strong>Category:</strong> architecture_principle</li>
+<li><strong>Statement:</strong> Every text output carries author, content hash and revision history; every edit is versioned and restore copies a version forward.</li>
+<li><strong>Rationale:</strong> An output a reviewer cannot trace to author, version and evidence is not auditable; deletion without history destroys the record.</li>
+<li><strong>Implications:</strong> Work-product aggregates reuse the document model or carry same provenance; deletion is a tombstone; history append-only; restore copies a version forward.</li>
+<li><strong>Enforcement:</strong> <code>migrations/0042_document_workflow.sql</code>; <code>crates/store/src/document.rs</code>. Existing.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>migrations/0042_document_workflow.sql</code> — document workflow and revision schema</li>
+<li><code>crates/store/src/document.rs</code> — versioned document store</li>
+</ul></li>
+</ul>
+<h3 id="ap-16--programme-truth-is-computed">AP-16 — Programme truth is computed</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-de02-7c1c-b082-d09f6502abb3</code></li>
+<li><strong>Category:</strong> architecture_principle</li>
+<li><strong>Statement:</strong> Project status, units, dependencies and expected outputs come from measured sources and are regenerated by scripts, never hand-written.</li>
+<li><strong>Rationale:</strong> Hand-written status rots first; computed truth with <code>--check</code> keeps seed, coverage and published checklist in agreement.</li>
+<li><strong>Implications:</strong> New programme fact gets a generator and <code>--check</code>; a document may explain truth but not be its only home; the checklist derives from the standard.</li>
+<li><strong>Enforcement:</strong> <code>scripts/build-coverage.py --check</code>; <code>crates/store/src/seed_programme.rs</code>; <code>scripts/audit-programme-conformance.py</code>; <code>scripts/check-output-standard.py</code>. Existing; <code>scripts/build-programme-seed.py</code> retired by design (not restored).</li>
+<li><strong>Derivation:</strong> B6 (GO-12) — Predictable delivery</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>scripts/build-coverage.py</code> — computed coverage truth with --check</li>
+<li><code>crates/store/src/seed_programme.rs</code> — programme seed store</li>
+<li><code>scripts/audit-programme-conformance.py</code> — programme conformance check</li>
+</ul></li>
+</ul>
+<h3 id="ap-17--gates-refuse">AP-17 — Gates refuse</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-de1c-76b0-9fd4-ad1a6cecdcb6</code></li>
+<li><strong>Category:</strong> architecture_principle</li>
+<li><strong>Statement:</strong> A quality gate is a refusal with an actionable reason, exercised by a test that proves the refusal; a gate that never refused in a full cycle is broken.</li>
+<li><strong>Rationale:</strong> A gate that cannot refuse is decoration; publish and dependency gates exist because a publish without evidence happened.</li>
+<li><strong>Implications:</strong> Gate names what is missing and the next step; refusal has a test proving it at the caller boundary; refusal counts tracked per cycle.</li>
+<li><strong>Enforcement:</strong> <code>crates/actions/tests/authoring_standard.rs</code>; <code>crates/actions/src/programme.rs</code> (<code>409 blocked_by</code>). Existing; refusal-rate instrument NEW.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>crates/actions/tests/authoring_standard.rs</code> — authoring standard refusal tests</li>
+<li><code>crates/actions/src/programme.rs</code> — programme gates refusing with blocked_by</li>
+</ul></li>
+</ul>
+<h3 id="ap-18--typed-dependencies-explicit-gates">AP-18 — Typed dependencies, explicit gates</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-de39-7705-8c35-e82512ae9ac1</code></li>
+<li><strong>Category:</strong> architecture_principle</li>
+<li><strong>Statement:</strong> A project dependency is typed and the programme gate enforces its blocking kind; a tranche review is a programme decision on evidence.</li>
+<li><strong>Rationale:</strong> Untyped coupling hides the order the programme needs and lets a blocked dependency be silently ignored.</li>
+<li><strong>Implications:</strong> Inception names dependencies and contract; dependency kind enforced by the gate; deviation is a decision record; tranche review decides on evidence.</li>
+<li><strong>Enforcement:</strong> <code>migrations/0044_plan_spine.sql</code>; <code>crates/actions/tests/plan_spine.rs</code>. Existing.</li>
+<li><strong>Derivation:</strong> B6 (GO-12) — Predictable delivery</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>migrations/0044_plan_spine.sql</code> — typed project dependency and gate schema</li>
+<li><code>crates/actions/tests/plan_spine.rs</code> — plan spine dependency tests</li>
+</ul></li>
+</ul>
+<h3 id="ap-19--secrets-never-leave-their-boundary">AP-19 — Secrets never leave their boundary</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-de53-708d-a79d-0b9d6808a967</code></li>
+<li><strong>Category:</strong> architecture_principle</li>
+<li><strong>Statement:</strong> A secret is write-only: no action returns its value, and no secret, token or private host enters the public repository or a published output.</li>
+<li><strong>Rationale:</strong> The repository and design pack are public, so a leak is permanent; the secret aggregate stores only sealed form.</li>
+<li><strong>Implications:</strong> Credentials referenced, never printed; secret write-only; public output/snapshot scanned before publication; no private host in public docs.</li>
+<li><strong>Enforcement:</strong> <code>crates/actions/src/documents/secrets.rs</code>; <code>scripts/ci/no-private-refs.sh</code>. Existing.</li>
+<li><strong>Derivation:</strong> B4 (GO-11) — Public collaboration</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>crates/actions/src/documents/secrets.rs</code> — write-only secret store</li>
+<li><code>scripts/ci/no-private-refs.sh</code> — public repository private-reference scan</li>
+</ul></li>
+</ul>
+<h3 id="ap-20--one-deployable-service-per-concept">AP-20 — One deployable service per concept</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-de6d-721a-9722-a00cad3c3ff2</code></li>
+<li><strong>Category:</strong> architecture_principle</li>
+<li><strong>Statement:</strong> A service the organisation depends on is this workspace's own code or an absorbed, contract-tested module behind an action; a second deployment of the same concept is retired.</li>
+<li><strong>Rationale:</strong> ADR 0005 fixes the absorption sequence; the public repo cannot depend on a private host, and two deployments of one concept drift.</li>
+<li><strong>Implications:</strong> New integration adds an action + client here; retired-service data migrated, not forked; one service = one database = one user; no second deployment of a concept.</li>
+<li><strong>Enforcement:</strong> <code>docs/decisions/0005-absorption-sequence-and-repo-scope.md</code>; <code>crates/actions/src/ops/</code>. Existing.</li>
+<li><strong>Derivation:</strong> B2 (GO-07) — Less bespoke tooling</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>docs/decisions/0005-absorption-sequence-and-repo-scope.md</code> — absorption sequence and repo scope</li>
+<li><code>crates/actions/src/ops</code> — absorbed operations modules behind actions</li>
+</ul></li>
+</ul>
+<h3 id="ap-21--one-record-database-born-locked">AP-21 — One record database, born-locked</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-de86-7a67-bc19-f5a062044347</code></li>
+<li><strong>Category:</strong> data_principle</li>
+<li><strong>Statement:</strong> Every service owns exactly one database and one user; exchange is by typed action, not by join.</li>
+<li><strong>Rationale:</strong> A shared database couples services' failure and access; separate credentials and born-locked grants make cross-service access impossible.</li>
+<li><strong>Implications:</strong> One service = one database = one user; a delivery service never reuses another's credentials and never queries another's tables; exchange is by typed action, not by join.</li>
+<li><strong>Enforcement:</strong> Born-locked database provision (CONNECT revoked from PUBLIC); ownership matrix §10.1; contract test per seam. Existing.</li>
+<li><strong>Derivation:</strong> B5 (GO-02) — One model</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>scripts/check-data-architecture.py</code> — catalogue and external-store boundary check</li>
+<li><code>docs/design/architecture/data-architecture.md</code> — Phase C data architecture §2</li>
+</ul></li>
+</ul>
+<h3 id="ap-22--tenant-isolation-is-a-database-policy">AP-22 — Tenant isolation is a database policy</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-dea0-7fed-ad67-942f6321bbd1</code></li>
+<li><strong>Category:</strong> data_principle</li>
+<li><strong>Statement:</strong> Every tenant-scoped table enables and forces row-level security with a <code>tenant_isolation</code> policy keyed on <code>app_current_tenant()</code>; a table without a tenant column is a deliberate global named in the catalogue's <code>tenancy_allowlist</code> with its reason.</li>
+<li><strong>Rationale:</strong> A filtered query is one forgotten predicate from a leak; the database itself must refuse another tenant's rows.</li>
+<li><strong>Implications:</strong> RLS ENABLE and FORCE with a <code>tenant_isolation</code> policy in the table's own migration; a table without a tenant column is named in <code>tenancy_allowlist</code> with its reason; the gate refuses an un-explained table.</li>
+<li><strong>Enforcement:</strong> <code>crates/store/src/scope.rs</code>; RLS ENABLE and FORCE with <code>tenant_isolation</code> in every tenant-scoped migration; <code>scripts/check-data-architecture.py --check</code> tenancy allowlist. Existing.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>crates/store/src/scope.rs</code> — transaction-local tenant scope</li>
+<li><code>scripts/check-data-architecture.py</code> — RLS and tenancy allowlist check</li>
+</ul></li>
+</ul>
+<h3 id="ap-23--identity-and-concurrency-are-explicit">AP-23 — Identity and concurrency are explicit</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-debb-70ae-8afa-fd57b3b97738</code></li>
+<li><strong>Category:</strong> data_principle</li>
+<li><strong>Statement:</strong> Rows carry <code>uuidv7()</code> primary keys, natural keys where the domain has one, and a <code>version</code> column on mutable aggregates for <code>If-Match</code>; an append-only fact carries <code>created_at</code> and no <code>version</code>.</li>
+<li><strong>Rationale:</strong> Atomic, ordered identity and an explicit concurrency token make concurrent writes safe and evidence reproducible.</li>
+<li><strong>Implications:</strong> <code>uuidv7()</code> primary keys; natural keys (<code>tenant.slug</code>, <code>project.key</code>, <code>programme.key</code>); a <code>version</code> column on mutable aggregates; append-only facts carry <code>created_at</code> and no <code>version</code>.</li>
+<li><strong>Enforcement:</strong> <code>scripts/check-data-architecture.py --check</code> derives primary keys and columns; <code>If-Match</code> version checks in the action envelope. Existing.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>scripts/check-data-architecture.py</code> — derived key and column check</li>
+<li><code>docs/design/architecture/data-entities.json</code> — catalogue of primary keys and version columns</li>
+</ul></li>
+</ul>
+<h3 id="ap-24--the-outbox-is-the-only-fan-out-source">AP-24 — The outbox is the only fan-out source</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-ded5-7594-bfb2-f3588c4c0335</code></li>
+<li><strong>Category:</strong> data_principle</li>
+<li><strong>Statement:</strong> <code>event</code> is the transactional outbox: a state change and its event commit together, and every consumer reads the outbox rather than another domain's tables.</li>
+<li><strong>Rationale:</strong> Fan-out directly from domain tables couples consumers to internals and loses events on rollback.</li>
+<li><strong>Implications:</strong> A state change and its event commit in one transaction; every consumer reads the outbox rather than another domain's tables.</li>
+<li><strong>Enforcement:</strong> <code>crates/store/src/outbox.rs</code>; <code>migrations/0001_platform.sql</code> <code>event</code> table; consumers read through typed actions. Existing.</li>
+<li><strong>Derivation:</strong> B5 (GO-02) — One model</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>crates/store/src/outbox.rs</code> — transactional outbox writer</li>
+<li><code>migrations/0001_platform.sql</code> — event outbox table</li>
+</ul></li>
+</ul>
+<h3 id="ap-25--append-only-facts-vs-mutable-aggregates">AP-25 — Append-only facts vs mutable aggregates</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-deee-7cd3-9c15-25179ff8e494</code></li>
+<li><strong>Category:</strong> data_principle</li>
+<li><strong>Statement:</strong> Every table declares its <code>lifecycle_class</code> (<code>append-only</code>, <code>mutable</code>, <code>soft-delete</code>, <code>configuration</code>), and the catalogue check verifies the declaration against the derived columns: append-only carries no <code>updated_at</code> or <code>deleted_at</code> without an authored exception and reason, soft-delete carries <code>deleted_at</code>, and mutable or configuration carries no <code>deleted_at</code>.</li>
+<li><strong>Rationale:</strong> Lifecycle policy that is only implied drifts: an immutable ledger can gain <code>updated_at</code>, or a soft-delete table lose <code>deleted_at</code>, silently.</li>
+<li><strong>Implications:</strong> Each table's <code>lifecycle_class</code> is declared in the catalogue and verified against the columns; the grant-enforced ledgers carry an authored exception and reason.</li>
+<li><strong>Enforcement:</strong> <code>scripts/check-data-architecture.py --check</code> lifecycle check; <code>docs/design/architecture/data-entities.json</code> <code>lifecycle_class</code>. Existing.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>scripts/check-data-architecture.py</code> — lifecycle class verification</li>
+<li><code>docs/design/architecture/data-entities.json</code> — declared lifecycle classes</li>
+</ul></li>
+</ul>
+<h3 id="ap-26--generated-artefacts-are-never-hand-edited">AP-26 — Generated artefacts are never hand-edited</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-df08-7593-b010-b18066b9fc40</code></li>
+<li><strong>Category:</strong> data_principle</li>
+<li><strong>Statement:</strong> Generated artefacts — the physical catalogue, the canonical ERD and the published design snapshot — are written only by their generator; a hand edit fails the check.</li>
+<li><strong>Rationale:</strong> A hand edit makes the published artefact diverge from its source while looking authoritative.</li>
+<li><strong>Implications:</strong> The physical catalogue section and <code>diagrams/er-canonical.mmd</code> are written by <code>--write</code>; a hand edit fails <code>--check</code>; the published design snapshot is written only by the publisher.</li>
+<li><strong>Enforcement:</strong> <code>scripts/check-data-architecture.py --write</code> and <code>--check</code>; <code>scripts/ci/build-design-pack.sh</code>; the publisher only writes the snapshot. Existing.</li>
+<li><strong>Derivation:</strong> B6 (GO-12) — Predictable delivery</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>scripts/check-data-architecture.py</code> — generated catalogue write/check</li>
+<li><code>scripts/ci/build-design-pack.sh</code> — design-pack generator</li>
+</ul></li>
+</ul>
+<h3 id="ap-27--metadata-is-data-generated-and-annotated">AP-27 — Metadata is data, generated and annotated</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-df22-7288-a84c-1f4fa5563851</code></li>
+<li><strong>Category:</strong> data_principle</li>
+<li><strong>Statement:</strong> The catalogue derives the physical facts from the migrations and authors only what SQL cannot say; a field is described before it can be used: a column with no definition, owner and classification is a gate failure, not an omission.</li>
+<li><strong>Rationale:</strong> Metadata that lives only in prose is stale; the catalogue must derive the physical facts and hold the authored meaning beside them.</li>
+<li><strong>Implications:</strong> The catalogue derives tables and columns from the migrations; the column dictionary, glossary, owner and classification are authored and checked; an undescribed column refuses.</li>
+<li><strong>Enforcement:</strong> <code>scripts/check-data-architecture.py --check</code>; <code>docs/design/architecture/data-entities.json</code> (<code>data-entities/v2</code>) column dictionary and glossary. Existing.</li>
+<li><strong>Derivation:</strong> B2 (GO-07) — Less bespoke tooling</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>scripts/check-data-architecture.py</code> — column dictionary and glossary check</li>
+<li><code>docs/design/architecture/data-entities.json</code> — data-entities/v2 column catalogue</li>
+</ul></li>
+</ul>
+<h3 id="ap-28--lineage-is-a-derived-read-model">AP-28 — Lineage is a derived read model</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-df3c-7657-aedb-7d072cfa7747</code></li>
+<li><strong>Category:</strong> data_principle</li>
+<li><strong>Statement:</strong> Lineage edges are computed from recorded ledgers, stored references, hashes and declared schema or model links; the record does not add a write path only to please a lineage graph.</li>
+<li><strong>Rationale:</strong> A second lineage history duplicates the record and drifts from the ledgers that evidence the work.</li>
+<li><strong>Implications:</strong> Lineage edges come from recorded ledgers, stored references, hashes and declared schema/model links; no lineage-only write path is added.</li>
+<li><strong>Enforcement:</strong> <code>crates/store/src/trace_link.rs</code>; <code>docs/design/architecture/data-lineage-gaps.json</code>; lineage read model over recorded ledgers. Existing.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>crates/store/src/trace_link.rs</code> — typed trace links over recorded rows</li>
+<li><code>docs/design/architecture/data-lineage-gaps.json</code> — measured lineage gaps</li>
+</ul></li>
+</ul>
+<h3 id="ap-29--governance-is-rows">AP-29 — Governance is rows</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-df56-7f6d-b841-ff60a087a967</code></li>
+<li><strong>Category:</strong> data_principle</li>
+<li><strong>Statement:</strong> Owner, steward, classification, retention class, quality rule and threshold are rows or catalogue fields with an evidence gate; measures are computed at read time from rows (D37), never stored as opinions.</li>
+<li><strong>Rationale:</strong> Governance held only in a document cannot be queried, gated or evidenced; computed measures cannot drift.</li>
+<li><strong>Implications:</strong> Owner, steward, classification, retention class, quality rule and threshold are rows or catalogue fields with an evidence gate; measures are computed at read time from rows.</li>
+<li><strong>Enforcement:</strong> <code>scripts/check-data-governance.py --check</code>; <code>docs/design/architecture/data-governance.json</code>. Existing.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>scripts/check-data-governance.py</code> — data-governance row check</li>
+<li><code>docs/design/architecture/data-governance.json</code> — governance catalogue rows</li>
+</ul></li>
+</ul>
+<h3 id="ap-30--master-data-once">AP-30 — Master data once</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-df72-749e-aa51-f34a47fd9dac</code></li>
+<li><strong>Category:</strong> data_principle</li>
+<li><strong>Statement:</strong> Every master fact has one canonical key and one system of record; a cross-system identity is a pinned crosswalk entry, and the record never copies another system's row to resolve identity.</li>
+<li><strong>Rationale:</strong> Two canonical records for one master fact diverge; a copy cannot tell which side changed.</li>
+<li><strong>Implications:</strong> Every master fact has one canonical key and one system of record; a cross-system identity is a pinned crosswalk entry; the record never copies another system's row.</li>
+<li><strong>Enforcement:</strong> <code>docs/design/architecture/master-data.json</code>; ownership matrix §10.1; pinned crosswalk. Existing.</li>
+<li><strong>Derivation:</strong> B5 (GO-02) — One model</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>docs/design/architecture/master-data.json</code> — master entity register and identity crosswalk</li>
+<li><code>docs/design/architecture/data-architecture.md</code> — §3.2 domain map and ownership registry</li>
+</ul></li>
+</ul>
+<h3 id="ap-31--lifecycle-is-declared-and-verified">AP-31 — Lifecycle is declared and verified</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-df8d-704d-a934-e7467cfcf90f</code></li>
+<li><strong>Category:</strong> data_principle</li>
+<li><strong>Statement:</strong> Append-only facts, mutable aggregates, soft-delete rows and retention classes are declared; the catalogue check verifies the declaration against the columns; retention is a policy with an enforcing test, not a constant in a prune function.</li>
+<li><strong>Rationale:</strong> An undeclared lifecycle cannot be tested, and a retention constant hides policy in code.</li>
+<li><strong>Implications:</strong> Each table declares its lifecycle class and retention class; the catalogue check verifies the declaration against the columns; retention is enforced by a policy and a test.</li>
+<li><strong>Enforcement:</strong> <code>scripts/check-data-architecture.py --check</code>; retention policy with enforcing test. Existing.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>scripts/check-data-architecture.py</code> — lifecycle and retention declaration check</li>
+<li><code>docs/design/architecture/data-entities.json</code> — declared lifecycle and retention classes</li>
+</ul></li>
+</ul>
+<h3 id="ap-32--dissemination-is-evidenced">AP-32 — Dissemination is evidenced</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-dfa7-7844-957a-c2b97ffa500a</code></li>
+<li><strong>Category:</strong> data_principle</li>
+<li><strong>Statement:</strong> Every served page or published output carries a recorded reference (id, hash, version) to the document rows and record rows it was produced from.</li>
+<li><strong>Rationale:</strong> A served output without its row references cannot be audited or reproduced after the source changes.</li>
+<li><strong>Implications:</strong> Every served page or published output carries a recorded reference (id, hash, version) to the document and record rows it was produced from.</li>
+<li><strong>Enforcement:</strong> <code>scripts/ci/build-design-pack.sh</code>; <code>docs/design/architecture/data-entities.json</code> served record and page provenance. Existing.</li>
+<li><strong>Derivation:</strong> B1 (GO-01) — Auditable decisions</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>scripts/ci/build-design-pack.sh</code> — served design-pack publisher with provenance</li>
+<li><code>docs/design/architecture/data-entities.json</code> — served record and page tables</li>
+</ul></li>
+</ul>
+<h3 id="ap-33--external-stores-are-in-the-inventory">AP-33 — External stores are in the inventory</h3>
+<ul>
+<li><strong>Entry uid:</strong> <code>01a29265-dfc1-789c-8be7-66a5f447836e</code></li>
+<li><strong>Category:</strong> data_principle</li>
+<li><strong>Statement:</strong> Every persistent store is named with its owner, boundary, retention class and access path; a persistent store that appears in no inventory is drift.</li>
+<li><strong>Rationale:</strong> A store outside the inventory escapes ownership, retention and access review.</li>
+<li><strong>Implications:</strong> Every persistent store is named with its owner, boundary, retention class and access path; a store absent from the inventory is drift.</li>
+<li><strong>Enforcement:</strong> <code>scripts/check-data-architecture.py --check</code> external-store inventory; <code>docs/plans/architecture/data-architecture-review.md</code> §2. Existing.</li>
+<li><strong>Derivation:</strong> B2 (GO-07) — Less bespoke tooling</li>
+<li><strong>Realization:</strong>
+<ul>
+<li><code>scripts/check-data-architecture.py</code> — external-store inventory check</li>
+<li><code>docs/plans/architecture/data-architecture-review.md</code> — §2 measured full-scope store inventory</li>
+</ul></li>
+</ul>
+<h2 id="approval">Approval</h2>
+<p>The PF-1 v5 catalogue was approved 2026-12-20 by the delegated Architecture Board approver conveyor-approver <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>; the owner decision and adoption date are 2026-12-19 (owner decisions R-01 and R-02). Approved artefact rows are immutable: a change is a new version, never an edit in place, and the v4 row <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code> is retained as superseded history. This page is the re-authored successor of the published v4 principles page <code>01a2757c-9199-7578-9358-31365340f499</code>; <code>documents.publish</code> under an approving decision is the only action that moves its public bit.</p>
+<h2 id="application">Application</h2>
+<p>A delivery project applies the principles AP-01…AP-33 in its architecture inception and records the artefacts its phase and plateau require. Citations use <code>AP-##</code> and resolve to one catalogue entry. A deviation is a recorded decision, not a silent fork: a compliance review records one level against the cited entries, and a waiver names the accepting owner, the reason, the cost or risk and the reassessment date. The project must fit the blueprint and operate under a live <code>architecture_contract</code>; a design gate without that contract is refused.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/architecture/principles/successor-page.v5.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture buildout — next-session plan (long-lift lane) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture-buildout/NEXT-SESSION.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-buildout--next-session-plan-long-lift-lane">Architecture buildout — next-session plan (long-lift lane)</h1>
+<p><strong>Tracking issue:</strong> #3176 · <strong>Prepared:</strong> 2026-12-20 · <strong>Baseline:</strong> <code>origin/main</code> <code>6ab2aa739b</code></p>
+<p><strong>Owner direction (2026-12-20):</strong> prepare the next session's work and capture it in GitHub issues and a long-lived shared local worktree. The remaining buildout is done locally on a shared lane and results in <strong>only 1 PR when the work is actually mostly done</strong>; use PRs only for <strong>major work items</strong>. After wave 1 the path is the <strong>preliminary follow-ups (#3152–#3157)</strong> before the <strong>C-U9 / C-U4 model chain</strong>. The TOGAF architecture capability is the most important part of the conveyor, followed by MSP and SAFe.</p>
+<blockquote>
+<p><strong>State 2026-12-24 (session 29, measured; <code>docs/plans/architecture-buildout/STATE.md</code> is the source of truth):</strong> <code>origin/main</code> merged four times this session: <code>978677c5ee</code> (#3569 <code>install-design-pack-data</code> accepts the published full-pack pin tag; #3554 <code>produce.demo_film</code>) in <code>dca4841e2e</code>, then <code>49c8d0da1f</code> (#3579 portal-admin platform routes; #3558 tenant-services slot-sync migration <code>0272_slot_sync_secret_trigger.sql</code>) in <code>bc1645d175</code>, then <code>c2142093fc</code> (#3547/#3556 Bevy walk game; #3561/#3575 PR body contract — template <code>Verify</code> column, story closing line, body-edit trigger, <code>pr_body_check.sh</code>) in <code>93ab8e983c</code>, then <code>266bb7ac39</code> (#3574 cadence evidence query guard; #3578 queue-alarm sweep gate; #3570 wave-2 closure residuals — T7 PROVEN, RECON.14) in <code>e2a1232b7e</code> with <code>20d13dfc9f</code> making RECON.14 follow the active 2026-12-24 study snapshot; main's <code>0267</code>–<code>0272</code> keep their numbers, the lane block is <code>0280</code>–<code>0289</code> (<strong>278</strong> migration files, highest <code>0289_produce_qc_result.sql</code>, vector pin 289, next free <strong>0286</strong>; renumber alignment <code>e71b1e2bef</code> over 137 files). Data architecture 370 tables / 4612 columns / 28 core / 13 contexts / 1753 glossary terms / 357 force-RLS. <strong>1412 actions</strong> / 221 families; <code>served-spec.lock.json</code> 1469 operations (check 0 on the merged binary <code>/tmp/s29-conveyor</code>); walk census 88 routes; claims ledger <strong>3807 rows</strong> (3121 PROVEN, 683 UNPROVEN, 2 HONEST-EMPTY, 1 MISSING — T7 PROVEN after main's #3570), 311 residuals; proof 44 sources / 177 scenarios (2 proved, 174 extraction-wall, 1 spec-mismatch, 0 contradicted; <code>contracts.json</code> regenerated for the 16 edited AS docs). <strong>PR #3449 gate-deadlock fixes (owner-approved, in-lane):</strong> tracked pin <code>docs/evidence/design-pack/pin.json</code> (<code>design-pack-pin/v1</code>, bundle <code>472a5de788f219bd330c2f09bc829bb02a6f560f</code> = the 121-row live-seed bundle) read by <code>resolve-design-pack-data.sh</code>; it applies only when the pinned commit is reachable from a staging candidate ref (<code>refs/remotes/origin/design-pack-data</code> or local <code>refs/heads/design-pack-data</code>), otherwise it warns and falls back to the base-tag walk (self-expiring override; malformed pin exits 1). DoR tranche rule: a <code>review_missing</code> flag is resolved when <code>authorisation_review_id</code> names a <code>continue</code> review of the tranche or its previous tranche (<code>assert_project_tranche_authorised_tx</code> shape) — issue #3067 / tranche 17 now passes <code>pr_contract.py</code> locally on the 121-row snapshot. Ignored-tests registry 35/28/7; T16/T2/T4 gate evidence re-recorded; study evidence re-measured to <code>docs/evidence/study-snapshot-2026-12-24/</code> (2,215 documents, <strong>315 governed assets</strong>). <strong>Architecture hygiene + GTM leftovers (local only):</strong> orphan TOGAF harnesses (META/TI/STD) and CONTENT WP2/WP4 wired into design-pack DATA; gap-inventory/pins/prose refreshed; CLAUDE.md uml-modeller row (8 diagram families / 25 element kinds); <code>sales.m3</code> procedure template seeded (29 procedures); invoice disposition recorded (designed, not built — owner decision pending); doc truth fixes. <strong>Validated locally at the ledger HEAD (no GitHub writes):</strong> fmt 0; workspace clippy 0 at the merged trees (9m46s at <code>93ab8e983c</code>; 14m19s at <code>20d13dfc9f</code>, incl. shared-target lock wait); validator-deep PASS, its finding fixed in <code>d540423ae9</code> (exact store tranche mirror + negative fixtures); <code>ci_wiring.sh</code> once timed out under host load (main's PFAFF 12 s budget) and passes alone; 282 migrations + seeds on fresh PG19; proof/claims/ADM/package/data-architecture/model/ coverage/study/register harnesses green on the pinned 121-row snapshot; <code>design-pack.sh --data</code> 525/528 with the 3 failures only the stale docs index after a ledger edit (rebuilt and re-checked green below); T16/T2/T4 re-recorded; targeted integration tests 68 passed / 1 environment-only failure on m4 (<code>demo_film_ffmpeg::real_ffmpeg_demo_film_burn_in_and_custom_loudness</code>: homebrew ffmpeg 9.1 has no libass <code>subtitles</code> filter; main's #3554 test, lane untouched); full Playwright not re-run (0 <code>apps/web</code> changes since the session-28 full-suite tree). Full evidence in <code>STATE.md</code> session-29 entry. <strong>Next (pushing session — not done here; no GitHub writes this session):</strong> (1) operator pushes the pinned bundle commit <code>472a5de788f219bd330c2f09bc829bb02a6f560f</code> to <code>refs/heads/design-pack-data</code> (force-with-lease; runbook <code>docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md</code> §4b — the newest base tag <code>design-pack-data-at/ac2f0305aa</code> → bundle <code>a19769362f</code> (and <code>c2142093fc</code> → <code>a538e79a73</code>) still carries 119 ADR rows with no adr-0042, so the staging push is required); (2) FF-push <code>lane/architecture-buildout</code> HEAD → <code>origin/issue/3151-architecture-model-chain</code> (clears CONFLICTING); (3) apply the prepared PR #3449 body <code>/tmp/s29-pr-3449-body-update.md</code> (<code>pr_contract.py</code> validated at the head); (4) preflight/web-gate/checks verdict, then merge; (5) after merge dispatch <code>design-pack-publish</code> with <code>data_ref=refs/heads/design-pack-data</code> (§4c) and run <code>python3 scripts/ci/check-study-freshness.py --live</code>; the published pack then carries 121 ADR rows (governed assets 315) and the pin override can be removed in a follow-up. 20 ADM rows, model/procedure publication, Board acts and other live acts remain live-pending.</p>
+</blockquote>
+<h2 id="scope-boundary--the-standards-own-evolution">Scope boundary — the standard's own evolution</h2>
+<p>conveyor implements the ADM, Architecture Board and governance for the enterprise's own architecture records; it deliberately does not govern the TOGAF standard's own evolution (The Open Group Architecture Forum, how TOGAF's own artefacts change). That absence is expected scope, not a gap: the artefacts are there; the framework's governance is missing. Do not open a unit or issue for the standard's own evolution.</p>
+<blockquote>
+<p>"If you expect TOGAF's governance — that the framework controls how its own artefacts evolve — you will find the ADM structure in conveyor, but no mechanism for the standard's own evolution. The artefacts are there; the framework's governance is missing."</p>
+</blockquote>
+<h2 id="lane">Lane</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Branch</td>
+<td><code>lane/architecture-buildout</code> (origin <code>origin/main</code> <code>6ab2aa739b</code>; pushed claim marker <code>f70a444c07</code>)</td>
+</tr>
+<tr>
+<td>Worktree</td>
+<td><code>.worktrees/architecture-buildout</code> (under the conveyor repo)</td>
+</tr>
+<tr>
+<td>Tracking issue</td>
+<td>#3176</td>
+</tr>
+<tr>
+<td>Local hook libs</td>
+<td><code>.githooks/{lib-prepush-remote.sh,lib-rust-gate.sh,lib-secret-scan.sh,prepush-remote-runner.sh}</code> are gitignored symlinks to <code>&lt;repo&gt;/.git/hooks/…</code> (same pattern as <code>.worktrees/issue-3146-pf1-v5-principles/.githooks/</code>). Recreate them if the worktree is re-created.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>One PR per major work item, not per issue.</strong> Slices commit locally on <code>lane/architecture-buildout</code>. When a major work item is mostly done, push its lane HEAD to an <code>issue/&lt;lead-n&gt;-&lt;slug&gt;</code> ref and open <strong>one</strong> non-draft PR from it with <code>Closes #&lt;lead&gt;</code> plus one <code>Closes #&lt;each absorbed issue&gt;</code> line. This is the <code>issue-pickup</code> skill's <em>Adoption</em> rule for an issue that predates its branch (<code>lane/*</code>): record <code>lane/architecture-buildout</code> in the issue's <code>## Claim</code> block, and at ship time push HEAD to <code>issue/N-&lt;slug&gt;</code> and open the PR from that. See also <code>~/.claude/plans/LANE-WORKFLOW.md</code>.</p>
+<h2 id="where-things-stand-measured-2026-12-20">Where things stand (measured 2026-12-20)</h2>
+<p><strong>Wave 1 — historical (merged into the lane 2026-12-21); do not touch other worktrees/branches:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Unit</th>
+<th>Branch (HEAD at capture)</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#3146</td>
+<td>P-U1</td>
+<td><code>issue/3146-pf1-v5-principles</code> (<code>4fdbde0986</code>)</td>
+<td>PF-1 v5 re-authored as <strong><code>AP-01…AP-33</code></strong> (20 core + 13 data; old ids crosswalked); repo-wide re-key + <code>check-principles.py</code>; <strong>absorbs #3158 (P-U2)</strong></td>
+</tr>
+<tr>
+<td>#3147</td>
+<td>C-U1</td>
+<td><code>issue/3147-capability-domains</code> (<code>2d3525234a</code>)</td>
+<td>migration <strong><code>0232_capability_domain_vocabulary.sql</code></strong>; DB-truth 21-capability catalogue through capability actions; no seed import; <code>capabilities.portfolio</code></td>
+</tr>
+<tr>
+<td>#3148</td>
+<td>C-U2</td>
+<td><code>issue/3148-trace-ends-meta</code> (<code>bad2137bb0</code>)</td>
+<td>migration <strong><code>0233_trace_link_meta.sql</code></strong>; <code>trace_link</code> END_TYPES 10→18 <strong>and trace meta column</strong></td>
+</tr>
+<tr>
+<td>#3149</td>
+<td>C-U3</td>
+<td><code>issue/3149-model-artefacts</code> (<code>962a0d638d</code>)</td>
+<td>model-backed ADM artefacts, phase-gate staleness, Board <code>subject_kind='model'</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>PR #3123</strong> (<code>Closes #3100</code>, head <code>issue/3100-archimate-architecture-docs</code> <code>f5acc36508</code>) is <strong>MERGED</strong> (2026-12-20T08:45:43Z, historical note above): the package docs (<code>docs/conveyor-strategy-architecture-2026-12-19/…</code>) are on main.</li>
+<li><strong>Merged preliminary deliverables on main:</strong> #3112, #3113, #3114, #3118 closed; docs at <code>docs/plans/architecture/preliminary/</code>.</li>
+<li>No wave-1 PR is open yet. Other sessions' work not to touch: #3122, #3130, #3044, #3171, #3105, #3059, #3060, #3166, #3174.</li>
+</ul>
+<h2 id="stage-1--preliminary-follow-ups-first-31523157-then-ready-t9-follow-ups">Stage 1 — preliminary follow-ups first (#3152–#3157), then ready T9 follow-ups</h2>
+<p>One row = one major work item = one PR. Preconditions are ordering/overlap constraints.</p>
+<table>
+<thead>
+<tr>
+<th>Order</th>
+<th>WP</th>
+<th>Issues</th>
+<th>Preconditions / overlaps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>WP-1 Artefact unit &amp; governance baseline</strong></td>
+<td>#3152, #3153</td>
+<td><strong>#3152 after #3149</strong> (both edit <code>crates/store/src/architecture.rs</code>). #3153 after <strong>#3148</strong> (<code>crates/store/src/trace_link.rs</code>) and <strong>#3146</strong> (<code>docs/plans/procedures/architecture-and-pm-procedures.md</code>). #3153 also touches <code>architecture.rs:assert_phase_g_tx</code>, <code>crates/actions/src/architecture.rs</code>; live Design Board/procedure/waiver acts use the governed review/owner path — never invent membership/authority.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>WP-2 Preliminary practice &amp; agent layer</strong></td>
+<td>#3154, #3155, #3156</td>
+<td>#3154 after #3149 + WP-1 (<code>crates/actions/src/architecture.rs</code>, <code>crates/store/src/architecture.rs</code>, <code>crates/api/tests/architecture_capability.rs</code>); check migration and/or new <code>architecture.*</code> action (regenerate design pack). #3155 after #3146/#3153 (procedures doc) + human review gate for procedure publication. #3156 adds 5 <code>.claude/skills/</code> and edits <code>seed/role-agents.json</code>, <code>seed/organisation.json</code>, <code>seed/role-dispositions.json</code>, <code>seed/agent-grants.json</code>; <code>scripts/check-skills.py --check</code> needs a <code>CLAUDE.md</code> § Roles row per skill (rule file, owner-applied — R-08).</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>WP-3 ADM coverage &amp; OUT edges</strong></td>
+<td>#3157, #3119</td>
+<td>Needs PR #3123 merged. <strong>#3119 before C-U9 (#3151)</strong>. #3157 must not duplicate #3119's edges; Phase E COA reconciliation aligns with #3151's <code>COA-01…07</code>. #3157 also reads/edits <code>crates/store/src/architecture.rs</code> → after #3149/WP-1.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>WP-4 Strategy content &amp; profile</strong></td>
+<td>#3115, #3116, #3121</td>
+<td>Needs PR #3123 merged. #3115 edits <code>crates/domain/src/profile/archimate.rs</code> (also #3111; #3162 reads profile kinds) → before #3111/#3162. #3116/#3121 author content artefacts/views.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>WP-5 DB truth &amp; compliance re-key</strong></td>
+<td>#3117, #3120</td>
+<td><strong>#3117 re-scope before pickup</strong> (see constraints). #3120 after #3146; its acceptance opens GitHub issues from written reports — coordinate, do not duplicate open units.</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>WP-6 Programme ADM gate application</strong></td>
+<td>#3137</td>
+<td>After #3149 and WP-1 (#3153 touches <code>assert_phase_g_tx</code>). Touches <code>crates/store/src/architecture.rs</code> (<code>adopt_profile_tx</code>, <code>materialise_adm_phases_tx</code>, <code>advance_phase_tx</code>, <code>assert_phase_g_tx</code>), <code>crates/store/src/snapshot.rs:phase_progress</code>, <code>crates/actions/src/board/projects.rs</code>, <code>crates/actions/src/pm/mod.rs</code>, <code>crates/actions/src/architecture.rs</code>. Coordinate #3130 and #3161; 4 open questions with defaults (confirm at pickup).</td>
+</tr>
+</tbody>
+</table>
+<p>Ready but separate: <strong>#3067</strong> (T9 closure ownership unit for 4 P1 findings) — normal single-unit protocol, not part of the model chain. <strong>#3158 (P-U2)</strong> is open/blocked but <strong>absorbed by #3146</strong> — do not branch on it; re-scope/close after #3146 merges.</p>
+<h2 id="stage-2--blocked-model-chain-each-canonical-unit--major-work-item--one-pr">Stage 2 — blocked model chain (each canonical unit = major work item = one PR)</h2>
+<table>
+<thead>
+<tr>
+<th>Order</th>
+<th>WP</th>
+<th>Issue</th>
+<th>Unit</th>
+<th>Blocked-by (merge first)</th>
+<th>Notes at pickup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7</td>
+<td>WP-7</td>
+<td>#3150</td>
+<td>C-U0</td>
+<td>#3146</td>
+<td>Capability reconciliation docs, SPEC §8.2/D79, framework map re-point. Shares SPEC/architecture docs with #3146/#3117.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>WP-8</td>
+<td>#3151 (+ #3111)</td>
+<td>C-U9</td>
+<td>#3147, #3148, #3149, #3146 + #3119 content first</td>
+<td>Publish programme Motivation/Strategy model core. <strong>Read <code>AP-01…AP-20</code> as <code>AP-01…AP-33</code></strong>. #3111 BA1.1–BA1.2 slices (Business layer, roles/RACI, 3 <code>artifact_type</code> rows via new migration, views) span WP-8/WP-14; no live publish before C-U9/C-U6.</td>
+</tr>
+<tr>
+<td>9</td>
+<td>WP-9</td>
+<td>#3159</td>
+<td>C-U4</td>
+<td>#3148, #3147, #3151</td>
+<td>Join-anchor migration renumbered to <code>0239</code> (body said <code>0226</code>); next free migration is now <code>0243</code>; strict <code>campaign.create</code>, `campaign.get</td>
+</tr>
+<tr>
+<td>10</td>
+<td>WP-10</td>
+<td>#3160</td>
+<td>C-U5</td>
+<td>#3148, #3159</td>
+<td><code>benefits.trace</code> read + <code>benefit_link</code> text-ref resolution; no schema.</td>
+</tr>
+<tr>
+<td>11</td>
+<td>WP-11</td>
+<td>#3161</td>
+<td>P-U3</td>
+<td>#3146 (via absorbed #3158)</td>
+<td>Derivation/realization refresh, phase-gate refusal, evidence truth. <strong>Read <code>AP-01…AP-20</code> as <code>AP-01…AP-33</code></strong>.</td>
+</tr>
+<tr>
+<td>12</td>
+<td>WP-12</td>
+<td>#3162</td>
+<td>C-U7</td>
+<td>#3148, #3159, #3160</td>
+<td><code>strategy-architect</code> skill, viewpoints, allowlist tests; coordinate <code>.claude/skills/</code> + role arrays + <code>CLAUDE.md</code> row (owner-applied) with #3156, profile kinds with #3115.</td>
+</tr>
+<tr>
+<td>13</td>
+<td>WP-13</td>
+<td>#3163</td>
+<td>C-U8</td>
+<td>#3149, #3159, #3160</td>
+<td>Console "Motivation &amp; Strategy" tab, benefit rail, Playwright (<code>apps/web/e2e/motivation-strategy.spec.ts</code>).</td>
+</tr>
+<tr>
+<td>14</td>
+<td>WP-14</td>
+<td>#3164 (+ #3111 leftover)</td>
+<td>C-U6</td>
+<td>#3151, #3160, #3162, #3159, #3148, #3149, #3147, #3146</td>
+<td>Bind model to campaigns/benefits/strategy sets, live authoring, committed mirror, binding check. Last code unit of the chain.</td>
+</tr>
+<tr>
+<td>15</td>
+<td>WP-15</td>
+<td>#3165</td>
+<td>DU4</td>
+<td>#3150, #3147, #3159 + one full release after C-U1/C-U4</td>
+<td>Drop <code>business_capability</code>; migration <strong>renumber</strong> (body says <code>0228</code>); canonical owner of the <code>0228</code> drop (not #3117); confirm one release passed at pickup or stay blocked.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="issue--work-package-map">Issue → work-package map</h3>
+<table>
+<thead>
+<tr>
+<th>WP</th>
+<th>Issues</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WP-1</td>
+<td>#3152, #3153</td>
+</tr>
+<tr>
+<td>WP-2</td>
+<td>#3154, #3155, #3156</td>
+</tr>
+<tr>
+<td>WP-3</td>
+<td>#3157, #3119</td>
+</tr>
+<tr>
+<td>WP-4</td>
+<td>#3115, #3116, #3121</td>
+</tr>
+<tr>
+<td>WP-5</td>
+<td>#3117, #3120</td>
+</tr>
+<tr>
+<td>WP-6</td>
+<td>#3137</td>
+</tr>
+<tr>
+<td>WP-7</td>
+<td>#3150</td>
+</tr>
+<tr>
+<td>WP-8</td>
+<td>#3151, #3111 (BA1.1–BA1.2)</td>
+</tr>
+<tr>
+<td>WP-9</td>
+<td>#3159</td>
+</tr>
+<tr>
+<td>WP-10</td>
+<td>#3160</td>
+</tr>
+<tr>
+<td>WP-11</td>
+<td>#3161</td>
+</tr>
+<tr>
+<td>WP-12</td>
+<td>#3162</td>
+</tr>
+<tr>
+<td>WP-13</td>
+<td>#3163</td>
+</tr>
+<tr>
+<td>WP-14</td>
+<td>#3164, #3111 (remaining)</td>
+</tr>
+<tr>
+<td>WP-15</td>
+<td>#3165</td>
+</tr>
+<tr>
+<td>—</td>
+<td>#3067 (separate closure unit); #3158 (absorbed by #3146); #3146–#3149 (wave 1, merged into lane 2026-12-21)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="verify--gate-commands-per-issue">Verify / gate commands per issue</h2>
+<p>Each issue's acceptance harness is to create at delivery; the scenario ids are:</p>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Verify command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#3152</td>
+<td><code>bash scripts/ci/tests/artefact_metadata_enforcement.sh METAENF.1</code> / <code>METAENF.2</code></td>
+</tr>
+<tr>
+<td>#3153</td>
+<td><code>bash scripts/ci/tests/governance_followup.sh GOVP.1</code> / <code>GOVP.2</code> / <code>GOVP.3</code></td>
+</tr>
+<tr>
+<td>#3154</td>
+<td><code>bash scripts/ci/tests/maturity_skills_hardening.sh MSH.1</code> / <code>MSH.2</code></td>
+</tr>
+<tr>
+<td>#3155</td>
+<td><code>bash scripts/ci/tests/rcda_procedure_publication.sh RCDAP.1</code> / <code>RCDAP.2</code></td>
+</tr>
+<tr>
+<td>#3156</td>
+<td><code>bash scripts/ci/tests/preliminary_agent_roles.sh PREAG.1</code> / <code>PREAG.2</code></td>
+</tr>
+<tr>
+<td>#3157</td>
+<td><code>bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1</code> / <code>ADMC.2</code> / <code>ADMC.3</code></td>
+</tr>
+<tr>
+<td>#3111</td>
+<td><code>bash scripts/ci/tests/business_layer_extension.sh BA1.1</code> / <code>BA1.2</code> / <code>BA1.3</code></td>
+</tr>
+<tr>
+<td>#3115</td>
+<td><code>bash scripts/ci/tests/plateau_profile_extension.sh PLAT.1</code> / <code>PLAT.2</code></td>
+</tr>
+<tr>
+<td>#3116</td>
+<td><code>bash scripts/ci/tests/table_c_artefacts.sh TABC.1</code>…<code>TABC.4</code></td>
+</tr>
+<tr>
+<td>#3117</td>
+<td><code>bash scripts/ci/tests/db_not_seed_refactor.sh DBT.1</code>…<code>DBT.4</code></td>
+</tr>
+<tr>
+<td>#3119</td>
+<td><code>bash scripts/ci/tests/out_catalogue_edges.sh OUTG.1</code>…<code>OUTG.3</code></td>
+</tr>
+<tr>
+<td>#3120</td>
+<td><code>bash scripts/ci/tests/p_series_refactor_reports.sh REF.1</code> / <code>REF.2</code> / <code>REF.3</code></td>
+</tr>
+<tr>
+<td>#3121</td>
+<td><code>bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1</code>…<code>KPI.3</code></td>
+</tr>
+<tr>
+<td>#3137</td>
+<td><code>bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP1.1</code>…<code>ADMP3.2</code> (8 scenarios)</td>
+</tr>
+<tr>
+<td>#3150</td>
+<td><code>bash scripts/ci/tests/arch_capability_reconcile.sh CU0.1</code>…<code>CU0.5</code></td>
+</tr>
+<tr>
+<td>#3151</td>
+<td><code>bash scripts/ci/tests/arch_programme_model_core.sh CU9.1</code>…<code>CU9.3</code></td>
+</tr>
+<tr>
+<td>#3159</td>
+<td><code>bash scripts/ci/tests/arch_strategy_join.sh CU4.1</code>…<code>CU4.8</code></td>
+</tr>
+<tr>
+<td>#3160</td>
+<td><code>bash scripts/ci/tests/arch_benefits_trace.sh CU5.1</code>…<code>CU5.5</code></td>
+</tr>
+<tr>
+<td>#3161</td>
+<td><code>bash scripts/ci/tests/arch_principles_derivation.sh PU3.1</code>…<code>PU3.7</code></td>
+</tr>
+<tr>
+<td>#3162</td>
+<td><code>bash scripts/ci/tests/arch_strategy_architect.sh CU7.1</code>…<code>CU7.4</code></td>
+</tr>
+<tr>
+<td>#3163</td>
+<td><code>apps/web/e2e/motivation-strategy.spec.ts::CU8.1</code>…<code>CU8.4</code> (Playwright)</td>
+</tr>
+<tr>
+<td>#3164</td>
+<td><code>bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1</code>…<code>CU6.9</code></td>
+</tr>
+<tr>
+<td>#3165</td>
+<td><code>bash scripts/ci/tests/arch_drop_business_capability.sh DU4.1</code>…<code>DU4.3</code></td>
+</tr>
+<tr>
+<td>#3067</td>
+<td><code>bash scripts/ci/tests/closure_t9_board_contracts.sh</code> (<code>CLOWN.T9.1</code>…<code>4</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Common gates (local; never a local Rust compile):</p>
+<pre class="bash"><code>bash scripts/ci/early-gate.sh            # ~2–3 s offline static gate (also pre-commit hook)
+bash scripts/ci/push-check.sh            # offline unfinished-commit gate (run before every push)
+bash scripts/ci/gate-affected.sh         # diff-scoped pre-PR gate; GATE_AFFECTED_REMOTE=m1 for remote gate host
+# Rust compile/lint verdict: push to issue/**|lane/**|slice/** runs preflight.yml (free compile loop)
+bash scripts/ci/design-pack.sh           # when actions/entities change (actions.json, served-spec.lock.json, parity)</code></pre>
+<h2 id="constraints--conflicts--stale-text-found-at-capture">Constraints / conflicts / stale text found at capture</h2>
+<ol type="1">
+<li><strong>Wave-1 file overlaps</strong> — wait for the wave-1 PR before editing: <code>crates/store/src/architecture.rs</code> (#3149; also #3152/#3153/#3154/#3157/#3137); <code>crates/actions/src/architecture.rs</code> (#3149; also #3153/#3154/#3137); <code>crates/store/src/trace_link.rs</code> (#3148; also #3153/#3155); <code>docs/plans/procedures/architecture-and-pm-procedures.md</code> (#3146; also #3153/#3155); <code>crates/store/src/migrate.rs</code>, <code>docs/design/architecture/data-entities.json</code>, <code>docs/design/architecture/data-architecture.md</code> (#3147, #3148; also #3159); <code>docs/plans/architecture/preliminary/preliminary-phase-assessment.md</code> (#3146).</li>
+<li><strong>#3152 after #3149</strong> (explicit): shared artefact approval/create code.</li>
+<li><strong>#3158 absorbed by #3146</strong> — do not claim; re-scope/close after #3146 merges.</li>
+<li><strong>Stale <code>AP-01…AP-20</code></strong>: #3151/#3161 predate the 2026-12-20 full redo; #3146 publishes <strong><code>AP-01…AP-33</code></strong> (20 core + 13 data, DP folded, old ids crosswalked).</li>
+<li><strong>Stale migration ids</strong> (historical at capture; updated 2026-12-22: <code>0242</code> is the latest on the lane, next free is <code>0243</code>): main ended <code>0231</code>; wave 1 took <code>0232</code> (#3147), <code>0233</code> (#3148). Bodies naming <code>0226</code> (#3159), <code>0227</code> (#3147 old body), <code>0228</code> (#3165/#3117) renumber at pickup; check <code>migrations/README.md</code>, <code>crates/store/src/migrate.rs</code>, <code>scripts/check-migration-ledger.py</code>.</li>
+<li><strong>#3117 overlaps wave 1 + #3165</strong>: DBT.1 → #3147; DBT.3 → #3148; DBT.4 → #3146/#3147; DBT.2 → #3165. Re-scope #3117; do not run parallel with #3165.</li>
+<li><strong>#3111 is <code>status:ready</code> but must wait for C-U9/C-U6</strong>; it adds a migration (3 <code>artifact_type</code> rows) and roles/RACI (overlaps #3156 seed files; <code>seed_standard_tx</code> overlaps #3152/#3153/#3157).</li>
+<li><strong>Seed/skills</strong>: #3156 overlaps #3111 and #3162; <code>scripts/check-skills.py --check</code> requires a <code>CLAUDE.md</code> § Roles row per installed skill (owner-applied, R-08; #3162 Q1 default: no wait).</li>
+<li><strong>Package docs on PR #3123 only</strong> until it merges.</li>
+<li><strong>#3119 before #3151</strong> (owner 2026-12-19 GAP-06/GAP-08; #3151 Q1 default says no blocking edge — treat as sequencing precondition).</li>
+<li><strong>Live acts/human steps</strong>: #3153, #3155, #3137 include live acts; never invent approval/owner/ membership — prepare evidence and use the owner/board path.</li>
+<li><strong>Open questions with defaults</strong> (confirm at pickup): #3137 Q1–4; #3159 Q1 (approved strategy-set rule); #3160 Q1 (all linked paths deterministic, unresolved in <code>unlinked[]</code>); #3161 Q1–2; #3162 Q1 (CLAUDE.md owner-applied, no wait); #3163 Q1–2 (new tab on <code>/design/adm</code>; programme workspace rail only); #3164 Q1–2; #3165 Q1–2 (confirm one release; DU4 canonical for <code>0228</code>). #3146–#3149 open questions were resolved 2026-12-20. #3152–#3157 have empty Open questions.</li>
+<li><strong>No local cargo compile</strong> — <code>preflight.yml</code> is the compile verdict. <strong>Signed commits only</strong> (<code>~/.claude/scripts/commit-with-retry.sh "&lt;msg&gt;"</code> or <code>git commit --signoff</code>); <strong>never <code>--no-verify</code></strong>; <strong>no force-push</strong>; <strong>no draft PRs / CI probing</strong>; one bounded wait only; <strong>do not touch</strong> wave-1 worktrees/branches, PR #3123, or other sessions' branches (#3122, #3130, #3044, #3171, #3105, #3059, #3060).</li>
+</ol>
+<h2 id="protocol-on-the-lane">Protocol on the lane</h2>
+<ol type="1">
+<li>Re-read tracking issue #3176 and this file. <code>git fetch origin</code>; confirm the chosen work item's blockers are merged (<code>gh issue view &lt;n&gt; --json state,labels</code>); if a <code>status:blocked</code> issue's blockers have all closed, <code>python3 scripts/ci/board.py --repo nonagenticai/conveyor</code> (or wait for the hourly board) releases its label.</li>
+<li>At slice start, claim the issues in the chosen work item: add <code>status:claimed</code>, remove <code>status:ready</code>, post a claim comment naming <code>lane/architecture-buildout</code> and the lane HEAD, and write the issue's <code>## Claim</code> block (branch <code>lane/architecture-buildout</code>, HEAD, session, updated, <code>Adopted-from: —</code>). Do this without creating per-issue branches (the lane is the work branch; <code>issue-pickup</code> <em>Adoption</em>).</li>
+<li>Work in slices: edit, run the issue's <code>Verify:</code> harness and <code>bash scripts/ci/early-gate.sh</code>; <code>git add</code>; commit signed on the lane (<code>commit-with-retry.sh</code>); push the lane branch when a slice integrates (<code>bash scripts/ci/push-check.sh</code> first, then <code>git push origin lane/architecture-buildout</code>). Prefer additive, small commits; never merge <code>origin/main</code> on every slice — only when the lane is conflicted or a required context reds because base moved.</li>
+<li>When a major work item is mostly done: run <code>bash scripts/ci/gate-affected.sh</code> at HEAD; push HEAD to <code>issue/&lt;lead-n&gt;-&lt;slug&gt;</code> (<code>git push origin HEAD:issue/&lt;lead&gt;-&lt;slug&gt;</code>); open <strong>one</strong> non-draft PR with the four delivery headings, <code>Closes #&lt;lead&gt;</code> and a <code>Closes #&lt;n&gt;</code> for every issue in the work item, and the DoD results at the PR head. Do not open per-issue PRs; do not push/draft to probe CI.</li>
+<li>Never commit in the shared root checkout; never touch the wave-1 or other sessions' worktrees.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture-buildout/NEXT-SESSION.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

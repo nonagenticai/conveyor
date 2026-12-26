@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5T acceptance — website review produces documents and changes nothing live (M5T.7) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5T/acceptance/website-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5t-acceptance--website-review-produces-documents-and-changes-nothing-live-m5t7">M5T acceptance — website review produces documents and changes nothing live (M5T.7)</h1>
+<p>Status: acceptance verify record authored from existing repository evidence. No live website was reviewed, modified or deployed by this record; every live clause is marked live-pending.</p>
+<h2 id="scenario-m5t7">Scenario (M5T.7)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md</code>:</p>
+<blockquote>
+<p><strong>M5T.7 — website review produces documents and changes nothing live.</strong> Given a website review procedure in the v1 scope, when it runs, then the review report and the redesign specification/mockup are conveyor documents on the work, and no live website is modified, deployed or redesigned.</p>
+</blockquote>
+<h2 id="design-grounded-in-the-repository">Design grounded in the repository</h2>
+<ul>
+<li><strong>The website review blueprint is resolved data.</strong> <code>crates/produce/blueprints/website_review.json</code> carries the review procedure (<code>capture</code> → <code>analyse.site</code>, <code>analyse</code>/<code>slide_plan</code> → <code>analyse.assess</code>, <code>slides</code> → <code>decks.render</code>, <code>report</code> → <code>analyse.report</code>, <code>store</code> → <code>documents.compose</code>, with opt-in <code>critique</code>/<code>critique_store</code>, <code>redesign</code> → <code>produce.redesign</code>, <code>redesign_store</code> → <code>documents.compose</code>, <code>script</code>, <code>narrate</code>, <code>record</code>, <code>compile</code>, <code>growth_bundle</code> and <code>deliver</code> → <code>produce.deliver</code>). The redesign blueprints <code>crates/produce/blueprints/web_design.json</code> and <code>crates/produce/blueprints/web_design_v2.json</code>, and the audit blueprints <code>crates/produce/blueprints/cro_audit.json</code> and <code>crates/produce/blueprints/seo_audit.json</code>, carry the same resolved phases with empty <code>unresolved</code> lists.</li>
+<li><strong>The deliverables are conveyor documents on the work.</strong> <code>crates/actions/tests/analysis_scan_run.rs</code> (ANA.P3.1) compiles the committed <code>website_review</code> blueprint through <code>produce.run</code> into a workflow, runs its nodes and asserts the findings land on a stored document's metadata. <code>crates/actions/tests/audit_family.rs</code> (AUD.P5.1, AUD.P7.1) asserts the opt-ins store their documents and every audit blueprint resolves and stores its report. <code>produce.redesign</code> (<code>crates/actions/src/produce/redesign.rs</code>) returns a typed redesign and <code>crates/actions/tests/analyse_actions.rs</code> pins it; <code>webdesign.redesign</code>/<code>webdesign.refine</code> (<code>crates/actions/src/produce/webdesign.rs</code>, <code>crates/actions/tests/webdesign.rs</code>) store a new self-contained HTML document; <code>produce.deliver</code> (<code>crates/actions/src/produce/deliver.rs</code>) stores the delivery manifest as an <code>export</code> document. The document revision model is <code>crates/store/src/document.rs</code>.</li>
+<li><strong>Read-only boundary — no live website change.</strong> The procedure's phases contain no deploy, publish-site or cutover action; the outputs are documents only. <code>D7</code> (<code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code>) fixes that website work delivers a review report plus a redesign specification/mockup as documents and does not modify, deploy or redesign a live website. The M5C brief records the amended boundary that website content publication is a separate owner decision under the W1 scope, not this acceptance. Therefore <strong>no live website is modified, deployed or redesigned</strong> by a website review procedure.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md</code></li>
+<li><code>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code></li>
+<li><code>docs/plans/merqi/M5T/tool-estate-spec.md</code></li>
+<li><code>docs/SPEC_V2.md</code></li>
+<li><code>crates/produce/blueprints/website_review.json</code></li>
+<li><code>crates/produce/blueprints/web_design.json</code></li>
+<li><code>crates/produce/blueprints/web_design_v2.json</code></li>
+<li><code>crates/produce/blueprints/cro_audit.json</code></li>
+<li><code>crates/produce/blueprints/seo_audit.json</code></li>
+<li><code>crates/actions/src/produce/redesign.rs</code></li>
+<li><code>crates/actions/src/produce/webdesign.rs</code></li>
+<li><code>crates/actions/src/produce/deliver.rs</code></li>
+<li><code>crates/store/src/document.rs</code></li>
+<li><code>crates/actions/tests/analysis_scan_run.rs</code></li>
+<li><code>crates/actions/tests/audit_family.rs</code></li>
+<li><code>crates/actions/tests/analyse_actions.rs</code></li>
+<li><code>crates/actions/tests/webdesign.rs</code></li>
+<li><code>crates/actions/tests/produce_blueprints.rs</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The blueprints, actions, document store and tests exist in the repository. Their compile and runtime verdict belongs to preflight/CI and is not claimed here. No live website was reviewed or changed and no live document was composed for this record.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A live website review procedure run stores the review report document on the work</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A live redesign run stores the redesign specification/mockup as a conveyor document on the work</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A live run confirms no live website is modified, deployed or redesigned</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5T/acceptance/website-review.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture maturity re-assessment — prepared proposal (2026-12-22, Board-pending) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/maturity-reassessment-2026-12-22.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-maturity-re-assessment--prepared-proposal-2026-12-22-board-pending">Architecture maturity re-assessment — prepared proposal (2026-12-22, Board-pending)</h1>
+<p><strong>Status: PREPARED PROPOSAL — BOARD-PENDING.</strong> This is a prepared evidence pack for a proposed re-assessment of the conveyor programme's own enterprise architecture capability against the adopted nine-dimension maturity model (<a href="../../plans/architecture/preliminary/architecture-maturity-model.html"><code>../../plans/architecture/preliminary/architecture-maturity-model.md</code></a> §1–§4). <strong>No owner/Board row, no <code>architecture_maturity</code> row, no adoption and no live call are claimed here.</strong> The recorded baseline of 2026-11-19 remains the adopted recorded assessment (<code>docs/evidence/t9-live/architecture-reads-20261210T194140Z.json</code> <code>maturity_list</code>); this file proposes a dated re-assessment from committed repository evidence only and does not replace it. <strong>Recording is live-pending via <code>architecture.maturity_assess</code>; the assessor proposes and never signs</strong> — the Board decides whether the proposed scores are adopted and recorded.</p>
+<p><strong>Update note (2026-12-23).</strong> Migration <code>0286_architecture_standard_diagram_types.sql</code> added 17 standard <code>artifact_type</code> rows (2 UML diagram types, 13 ArchiMate 3.2 viewpoint diagrams and 2 Preliminary catalogs, all <code>chart_extent</code> NULL), moving the seeded standard from 47 to 64 rows. On the same date <code>ADM-C-GAP-06</code> was closed locally by the organisation-context conceptual description in <code>docs/design/architecture/data-architecture.md</code> §3.11 (a documentation change, no live act), so the 53-row ADM gap register now reads 33 closed / 20 live-pending; the static harness <code>scripts/ci/tests/arch_maturity_reassessment.sh</code> MATR.1 checks both facts.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Proposed assessment date</td>
+<td>2026-12-22 (prepared proposal; not recorded)</td>
+</tr>
+<tr>
+<td>Recorded baseline</td>
+<td>2026-11-19, stage <code>under development (baseline 2026-11-19)</code>, nine dimensions (model §3; receipt <code>maturity_list</code>)</td>
+</tr>
+<tr>
+<td>Model and scale</td>
+<td><code>docs/plans/architecture/preliminary/architecture-maturity-model.md</code> §1 (nine keys), §2 (0–5), §3 (baseline), §4 (milestones)</td>
+</tr>
+<tr>
+<td>Dimension vocabulary</td>
+<td><code>crates/domain/src/architecture.rs</code> <code>MATURITY_DIMENSIONS</code> (<code>:45-55</code>); <code>migrations/0054_architecture.sql:314-318</code></td>
+</tr>
+<tr>
+<td>Recording action (not executed)</td>
+<td><code>architecture.maturity_assess</code> (<code>crates/actions/src/architecture.rs:3479-3563</code>) — <strong>live-pending</strong>; no invocation ran for this file</td>
+</tr>
+<tr>
+<td>Assessor</td>
+<td>programme-architect as assessor (proposes only; never writes <code>owner</code>, <code>approved_by</code>, an approval row or an adopted score)</td>
+</tr>
+<tr>
+<td>Reviewer / decision</td>
+<td>Architecture Board (<code>governance-baseline.md</code> §1) — <strong>Board-pending</strong></td>
+</tr>
+<tr>
+<td>Evidence rule</td>
+<td>committed repository paths, sections and static harnesses only; no live probe, no network, no database, no clock, no cargo compile</td>
+</tr>
+</tbody>
+</table>
+<h2 id="1-proposed-re-assessment--nine-dimensions-baseline--proposed">1. Proposed re-assessment — nine dimensions (baseline → proposed)</h2>
+<p>The table is the side-by-side comparison. The baseline column is the recorded 2026-11-19 baseline (identical in both groups of the receipt <code>maturity_list</code>, see §2); the proposed column is this prepared, Board-pending proposal. Every proposed score is an integer 0–5 on the adopted scale (model §2: 0 None, 1 Initial, 2 Under development, 3 Defined, 4 Managed, 5 Measured).</p>
+<table>
+<thead>
+<tr>
+<th>Dimension key</th>
+<th>Dimension (TOGAF)</th>
+<th style="text-align: right;">Recorded baseline (2026-11-19)</th>
+<th style="text-align: right;">Proposed (2026-12-22)</th>
+<th>One-line basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>architecture_process</code></td>
+<td>Architecture process</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td>Adopted model, 20 drafted procedures and six bound specialised roles; procedures unpublished and no adherence measurement, so Defined holds.</td>
+</tr>
+<tr>
+<td><code>architecture_development</code></td>
+<td>Architecture development</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td>ArchiMate 3.2 profile completed (61 kinds, registry matrix), 124 legal model files and authored ADM A/C/D/E/F/G/H and Preliminary content; drafts/offline only, so Defined not Managed.</td>
+</tr>
+<tr>
+<td><code>business_linkage</code></td>
+<td>Business linkage</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td>Strategy model explicitly links goals, COA realization edges, stakeholder/constraint influence and capabilities; business adoption is not live-proven.</td>
+</tr>
+<tr>
+<td><code>senior_management</code></td>
+<td>Senior-management involvement</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td>Owner decisions on 2026-12-19 and 2026-12-22 plus the live Board and tranche 17; no new involvement measurement, so 3 holds.</td>
+</tr>
+<tr>
+<td><code>operating_unit_participation</code></td>
+<td>Operating-unit participation</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td>Responsibilities assigned across six bound architecture roles and two capability packs; procedures unpublished and live re-seed pending (Stage 1 = 2).</td>
+</tr>
+<tr>
+<td><code>architecture_communication</code></td>
+<td>Architecture communication</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td>Artefact standard, 64 seeded types and the repository are built with 941 live artefacts recorded; new-artefact publication is live-pending.</td>
+</tr>
+<tr>
+<td><code>it_security</code></td>
+<td>IT security</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td>No new IT-security role or assessment evidence in the buildout; baseline 3 carried forward, not re-measured live.</td>
+</tr>
+<tr>
+<td><code>architecture_governance</code></td>
+<td>Architecture governance</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td>Governance baseline, live Board, four contract kinds and 175 reviews; 100/153 contracts unreviewed and waiver/Design Board live-pending.</td>
+</tr>
+<tr>
+<td><code>investment_strategy</code></td>
+<td>IT investment and acquisition strategy</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td>Delivery compliance gate and plateau/RCDA artefacts exist, but 100/153 contracts unreviewed, benefits live-pending and no investment strategy evidence.</td>
+</tr>
+</tbody>
+</table>
+<p>The proposed scores move five dimensions (four 2 → 3, one 1 → 2) and hold four at the recorded baseline. No dimension is proposed above 3 (Defined): no dimension has the periodic measurement evidence a 4 (Managed) or 5 (Measured) score requires.</p>
+<h2 id="2-side-by-side-with-the-recorded-2026-11-19-baseline-receipt">2. Side-by-side with the recorded 2026-11-19 baseline receipt</h2>
+<p>The recorded baseline is the one dated assessment in the live receipt <code>docs/evidence/t9-live/architecture-reads-20261210T194140Z.json</code> (<code>actions</code> → <code>architecture.maturity_list</code> → <code>output.items</code>), assessed 2026-11-19, stage <code>under development (baseline 2026-11-19)</code>. The receipt carries <strong>two <code>assessment_id</code>s with identical nine-dimension rows</strong> — <code>01a1f2ca-fdf6-7698-b685-e1e94dd454be</code> and <code>01a1f2c2-3e8c-730f-906d-cd2baf65722a</code> — recorded as <strong>ART.16</strong> in <code>docs/evidence/t9-live/README.md</code>; both measure the same single baseline state:</p>
+<table>
+<thead>
+<tr>
+<th>key</th>
+<th style="text-align: right;">Recorded 2026-11-19 (receipt <code>maturity_list</code>)</th>
+<th style="text-align: right;">Proposed 2026-12-22</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>architecture_process</code></td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><code>architecture_development</code></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><code>business_linkage</code></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><code>senior_management</code></td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><code>operating_unit_participation</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>architecture_communication</code></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><code>it_security</code></td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><code>architecture_governance</code></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><code>investment_strategy</code></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The 2026-11-19 baseline is the adopted recorded one; this file is a proposal only.</strong> The baseline scores above are <code>architecture-maturity-model.md</code> §3's recorded baseline, not re-typed from memory; the proposed column is this prepared proposal and is not adopted, not recorded and not live-measured. The duplicate ART.16 group is still measured as present live: the removal path <code>architecture.assessments_remove</code> exists in code with a behavioural test (<code>crates/api/tests/architecture_capability.rs::a_duplicate_maturity_group_is_removed_against_its_identical_twin</code>), and its live removal is pending deployment and the governed act — no removal is claimed here.</p>
+<h2 id="3-per-dimension-evidence">3. Per-dimension evidence</h2>
+<p>Each dimension cites the committed repository evidence supporting the proposed score, states what the evidence proves and what stays prepared, draft or live-pending, and never claims a live measurement this file did not perform. Static counts were measured at the committed tree at <code>d89a876a4b</code> (branch <code>lane/architecture-buildout</code>, 2026-12-22; this evidence file was first committed in <code>96641cac87</code> and the measured counts refreshed in <code>242554bef3</code>); recorded live-read evidence is cited by its committed path, not as a probe run here.</p>
+<h3 id="31-architecture_process--proposed-3-baseline-3">3.1 <code>architecture_process</code> — proposed 3 (baseline 3)</h3>
+<ul>
+<li><strong>Adopted method.</strong> The nine-dimension model, 0–5 scale, baseline and Stage 1 / Stage 2 definitions were adopted by the owner on 2026-12-19 (<code>architecture-maturity-model.md</code> §1–§4; <code>architecture-skills-framework.md</code> §1–§6).</li>
+<li><strong>Procedures authored.</strong> 20 distinct procedure drafts exist: <code>PR-ARCH-01…PR-ARCH-14</code> (<code>docs/plans/procedures/architecture-and-pm-procedures.md</code> §2 — 14 procedures, 96 steps, 55 scenarios), <code>PR-LMA-01…PR-LMA-03</code> (<code>docs/plans/procedures/line-management-architecture-procedures.md</code> §2) and <code>PR-CMA-01…PR-CMA-03</code> (<code>docs/plans/procedures/change-management-architecture-procedures.md</code> §2). All are drafts: no <code>procedures.publish</code> row exists (<code>architecture-and-pm-procedures.md</code> §1, §5; <code>docs/evidence/governance-baseline/procedures-publication-prepared.md</code>, pending).</li>
+<li><strong>Roles and responsibilities.</strong> <code>docs/plans/architecture/architecture-roles-and-capabilities.md</code> §1 and §5 split architecture into six specialised active roles (<code>strategic_architect</code>, <code>enterprise_architect</code>, <code>programme_architect</code>, <code>solution_architect</code>, <code>domain_architect</code>, <code>system_architect</code>) beside the generalist <code>architect</code> (<code>seed/organisation.json</code> active jobs; <code>seed/role-dispositions.json</code>: 21 bound / 5 governance-only / 12 standby; <code>seed/role-agents.json</code> least-privilege allowlists and separation-of-duties text; <code>architecture-roles-and-capabilities.md</code> §6 records the role texts as <code>agent_id</code> null, live-pending).</li>
+<li><strong>Why not 4.</strong> The process documents and roles are adopted/built and statically verified, but no procedure is published live, no live re-seed has run and no adherence measurement of the process exists. Built and documented supports Defined (3); Managed (4) needs measurement evidence this file does not have.</li>
+</ul>
+<h3 id="32-architecture_development--proposed-3-baseline-2">3.2 <code>architecture_development</code> — proposed 3 (baseline 2)</h3>
+<ul>
+<li><strong>ArchiMate 3.2 profile completed 2026-12-22.</strong> All 61 registry element kinds across eight layers and all 11 relationship kinds with the transcribed registry matrix — 671 <code>(source, relationship)</code> rows, 11,443 allowed triples, ruleset version 2 — are in <code>crates/domain/src/profile/archimate.rs</code>; static proof <code>scripts/ci/tests/archimate_profile_full.sh</code> <code>ARCHPROF.1</code>–<code>ARCHPROF.4</code>; independent cross-check PASS, 0 mismatches (<code>docs/evidence/architecture-buildout/archimate-matrix-crosscheck-2026-12-22/README.md</code>; <code>docs/plans/architecture-buildout/TOGAF-ARCHIMATE-GAP-INVENTORY.md</code> §2.1–§2.2).</li>
+<li><strong>Models.</strong> 124 committed <code>*.archimate.json</code> model files (64 project manifests) carry 0 matrix-illegal edges after the 2026-12-22 re-authoring of 42 projects' 47 legacy files (244 illegal edges converted; <code>docs/plans/architecture-buildout/LEGACY-MODEL-REAUTHOR-2026-12-22.md</code>; <code>STATE.md</code> session 19); <code>model-artefacts.py --self-test</code> and <code>model-artefacts.py --check --project CONVEYOR-TECHNOLOGY</code> pass. The Phase D Technology Architecture model <code>CONVEYOR-TECHNOLOGY</code> is 37 elements / 17 relationships / 3 views (<code>docs/architecture/conveyor-technology/models/technology_hld.archimate.json</code>; <code>ADM-PHASES.md</code> §1.4; <code>scripts/ci/tests/arch_technology_model.sh</code> <code>ARCHTECH.1</code>–<code>ARCHTECH.4</code>); the Motivation/Strategy model is 143 elements / 263 relationships / 4 views (<code>ADM-PHASES.md</code> §1.4; session 19).</li>
+<li><strong>Standards, baseline and target.</strong> <code>docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md</code> (artefact taxonomy and mandatory metadata), 64 seeded <code>artifact_type</code> rows (<code>crates/store/src/architecture.rs:722-726</code> <code>seed_standard_tx</code>; migration <code>0285_phase_d_technology_artifact_types.sql</code> adds the six Phase D types and <code>0286_architecture_standard_diagram_types.sql</code> adds 17 diagram and Preliminary types), PF-1 v5 principles <code>AP-01…AP-33</code> adopted 2026-12-19 (<code>docs/architecture/principles/catalogue.v5.json</code>; the committed 2026-12-22 read-only journal records 33 matching live entries, <code>docs/evidence/architecture-buildout/live-reads-2026-12-22/journal.md</code> §1), and the as-is/target documents (<code>docs/plans/architecture/current-state.md</code>, <code>future-state.md</code>, <code>programme-architecture.md</code>, <code>plateau-plan.md</code>).</li>
+<li><strong>Authored ADM content.</strong> <code>docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md</code> §1–§9 and <code>ADM-PHASE-ARTEFACTS.json</code> author the Phase A/C/D/E/F/G/H and Preliminary content; the 53-row ADM gap register records 33 rows closed (2 by migration 0285, 30 by authored content 2026-12-22, and 1 closed-locally 2026-12-23: <code>ADM-C-GAP-06</code> by the organisation-context conceptual description in <code>docs/design/architecture/data-architecture.md</code> §3.11 — a documentation change, no live act) and 20 rows live-pending (<code>ADM-D-GAP-04</code>, <code>ADM-E-GAP-09</code>, <code>ADM-H-GAP-01</code>, <code>ADM-H-GAP-02</code>, <code>ADM-H-GAP-04</code>, <code>ADM-A-GAP-01</code>, <code>ADM-A-GAP-06</code>, <code>ADM-F-GAP-03</code>, <code>ADM-F-GAP-04</code>, <code>ADM-G-GAP-05</code>, <code>ADM-G-GAP-06</code>, <code>ADM-G-GAP-07</code>, <code>ADM-P-GAP-04</code>, <code>ADM-P-GAP-05</code>, <code>ADM-P-GAP-06</code>, <code>ADM-P-GAP-07</code>, <code>ADM-C-GAP-05</code>, <code>ADM-C-GAP-07</code>, <code>ADM-B-GAP-02</code>, <code>ADM-B-GAP-04</code>; <code>ADM-PHASES.md</code> §5; <code>ADM-D-GAP-04</code> stays open live-pending).</li>
+<li><strong>Why not 4.</strong> The models and artefacts are offline drafts or prepared package content; no live artefact row, Board approval or <code>models.publish</code> exists for this buildout (ADM-D-GAP-04; <code>architecture-roles-and-capabilities.md</code> §6). Baseline/target states, documents and standards exist and link to targets (statically checked) → Defined (3), not Managed (4).</li>
+</ul>
+<h3 id="33-business_linkage--proposed-3-baseline-2">3.3 <code>business_linkage</code> — proposed 3 (baseline 2)</h3>
+<ul>
+<li><strong>Explicit strategy links.</strong> The Motivation/Strategy model <code>docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json</code> (143 elements / 263 relationships / 4 views) carries 17 COA realization edges (COA-01…COA-07 → goals GO-01…GO-12, measured in the committed model), 11 stakeholder <code>influence</code> edges, 8 constraint <code>influence</code> edges (CON-01…CON-08 → principles/goals) and 15 requirement edges (RQ-01…RQ-14 realization to AP-01…AP-14 and influence to goals; measured in the committed model; <code>STATE.md</code> session 19; <code>ADM-PHASES.md</code> §1.4; package checkers <code>check_model.py</code> / <code>check_adm_phases.py</code>). The separate programme strategy model is 156 elements / 230 relationships and the business model 164 elements (<code>TOGAF-ARCHIMATE-GAP-INVENTORY.md</code> §3.4).</li>
+<li><strong>Capability and value context.</strong> Capability catalogue <code>C-01…C-22</code> (21 active, C-11 deferred), value streams <code>VS-01…VS-03</code> (stages <code>ST-01…ST-14</code>) and courses of action <code>COA-01…COA-07</code> (<code>docs/plans/architecture/capability-model.md</code>; <code>docs/plans/architecture/preliminary/preliminary-phase-assessment.md</code> §3).</li>
+<li><strong>Role and procedure.</strong> <code>strategic_architect</code> is an active bound role (<code>seed/organisation.json</code>; <code>seed/role-dispositions.json</code>) with the <code>strategic-architect</code> skill (<code>.claude/skills/strategic-architect/SKILL.md</code>); <code>PR-LMA-01</code> strategic architecture review names the strategic intent→capabilities→value streams→target flow (<code>line-management-architecture-procedures.md</code> §2–§3).</li>
+<li><strong>Why not 4.</strong> The strategy model and links are authored drafts (no live strategy-set adoption or Board approval claimed); the PT-1 benefit-baseline pack is prepared-live-pending with all five baselines unavailable and no live benefit row (<code>docs/evidence/architecture-buildout/pt1-benefit-baselines/README.md</code> §1). The connection is explicit and statically checked → Defined (3); not measured/managed.</li>
+</ul>
+<h3 id="34-senior_management--proposed-3-baseline-3">3.4 <code>senior_management</code> — proposed 3 (baseline 3)</h3>
+<ul>
+<li><strong>Sponsorship decisions.</strong> Owner decisions signed 2026-12-19 — R-01…R-17, P-BA-01…P-BA-08, Table B #1–#10, Table C (<code>preliminary-phase-assessment.md</code> §3; <code>docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md</code>) — and owner directions on 2026-12-22 (role split, Phase D model, legacy re-author, ADM gap closure; <code>STATE.md</code> sessions 17–19; <code>architecture-roles-and-capabilities.md</code> frontmatter).</li>
+<li><strong>Live Board and portfolio rows.</strong> The Architecture Board is a live active <code>governance_body(kind='architecture_board')</code> row, version 2, with charter and decision limits (<code>governance-baseline.md</code> §1; <code>docs/evidence/audit-2904/t4-board-decide.out</code>; live PF-1 principles approval <code>docs/evidence/t9-live/pf1-20261211T114712Z.json</code>). The recorded 2026-12-22 read-only journal shows tranche 17 authorised and the five ARCH projects active (<code>docs/evidence/architecture-buildout/live-reads-2026-12-22/journal.md</code> §2).</li>
+<li><strong>Hold at 3.</strong> No new measurement of senior-management involvement was recorded for this proposal; the baseline 3 ("management understands and is involved") is corroborated by the owner decisions and live Board, not increased to Managed (4) without measurement evidence.</li>
+</ul>
+<h3 id="35-operating_unit_participation--proposed-2-baseline-1">3.5 <code>operating_unit_participation</code> — proposed 2 (baseline 1)</h3>
+<ul>
+<li><strong>Responsibilities assigned across two capabilities.</strong> Six specialised architecture roles are active and bound — <code>strategic_architect</code>, <code>enterprise_architect</code> (line-management) and <code>programme_architect</code>, <code>solution_architect</code>, <code>domain_architect</code>, <code>system_architect</code> (change-management), beside the generalist <code>architect</code> (<code>seed/organisation.json</code>; <code>seed/role-dispositions.json</code> 21 bound / 5 governance-only / 12 standby; <code>architecture-roles-and-capabilities.md</code> §1, §5). The line-management (continuous) and change-management (non-continuous) capability packs carry their own procedures and artefact standards <code>LMA-AS-1</code> / <code>CMA-AS-1</code> (<code>architecture-roles-and-capabilities.md</code> §2–§3; <code>line-management-architecture-procedures.md</code> §2, §4; <code>change-management-architecture-procedures.md</code> §2, §4).</li>
+<li><strong>Seats named.</strong> Every procedure draft names its lead seat and approver, with separation of duties (<code>architecture-and-pm-procedures.md</code> §2; <code>architecture-roles-and-capabilities.md</code> §4); the Board membership names the programme-architect, domain-architect and delivery-lead positions (<code>governance-baseline.md</code> §1); the Design Board charter is prepared (<code>docs/plans/architecture/preliminary/design-board-charter.md</code>).</li>
+<li><strong>Why 2 and not 3.</strong> Stage 1's definition is "responsibilities assigned" (model §4). The assignment exists in the committed seed, role documents and procedure seats, so the move from 1 to 2 is evidenced. Acceptance beyond the technology function is not live-proven: procedures are unpublished, role-text evidence carries <code>agent_id</code> null, the live re-seed is owner-approved and pending, and no Design Board row is live (<code>architecture-roles-and-capabilities.md</code> §6; <code>governance-baseline.md</code> §2, §7).</li>
+</ul>
+<h3 id="36-architecture_communication--proposed-3-baseline-2">3.6 <code>architecture_communication</code> — proposed 3 (baseline 2)</h3>
+<ul>
+<li><strong>Artefact standard and repository.</strong> The artefact taxonomy and mandatory metadata standard are authored (<code>artifact-taxonomy-and-metadata.md</code>); 64 seeded <code>artifact_type</code> rows (<code>crates/store/src/architecture.rs:722-726</code>; migration 0286); the repository actions <code>architecture.artifacts_create|get|update|list|entries|links|link|approve|supersede|retire|delete</code>, <code>architecture.types_create</code> and <code>architecture.repository_search</code> are declared within the 45 <code>architecture.*</code> actions (<code>crates/actions/src/architecture.rs</code>; <code>docs/design/data/actions.json</code> 45 <code>architecture.*</code> actions of 1243).</li>
+<li><strong>Shared artefacts.</strong> The architecture documents and package are maintained and regenerated (<code>docs/plans/architecture/current-state.md</code>, <code>future-state.md</code>, <code>plateau-plan.md</code>, <code>programme-architecture.md</code>; <code>docs/conveyor-strategy-architecture-2026-12-19/</code> package, <code>ADM-PHASES.md</code> / <code>ADM-PHASE-ARTEFACTS.json</code> rebuilt 2026-12-22). The committed 2026-12-22 read-only journal records 941 live <code>architecture_artifact</code> rows, including 9 <code>principles_catalog</code> rows and the approved v5 catalogue with 33 entries matching the committed snapshot (<code>live-reads-2026-12-22/journal.md</code> §1).</li>
+<li><strong>Publication route.</strong> <code>PR-ARCH-08</code> studio publication and verification is drafted (<code>architecture-and-pm-procedures.md</code> PR-ARCH-08); its publication evidence is prepared and pending (<code>docs/evidence/governance-baseline/procedures-publication-prepared.md</code>).</li>
+<li><strong>Why not 4.</strong> Publication of the new buildout artefacts is live-pending (ADM-D-GAP-04; no <code>models.publish</code>, artefact approval or procedure publication ran for this buildout) and no periodic communication cadence was measured; the standard and repository are built and statically tested → Defined (3), not Managed (4).</li>
+</ul>
+<h3 id="37-it_security--proposed-3-baseline-3">3.7 <code>it_security</code> — proposed 3 (baseline 3)</h3>
+<ul>
+<li><strong>Recorded baseline only.</strong> The recorded 2026-11-19 baseline scores <code>it_security</code> 3 (<code>architecture-reads-20261210T194140Z.json</code> <code>maturity_list</code>; model §3).</li>
+<li><strong>Evidence reviewed.</strong> The 2026-12-22 buildout covered the ArchiMate profile/registry matrix, ADM phases A/D/E/H, architecture roles and capability packs, and governance (contracts, reviews, waivers, Board). No IT-security role, security architecture artefact, security assessment or security-control evidence was added by that buildout; the governance baseline's six compliance categories and waiver cycle (<code>governance-baseline.md</code> §3–§4) and the physical and technology ArchiMate layers (<code>archimate.rs</code>; <code>ADM-PHASES.md</code> §1) do not by themselves evidence clear security roles and responsibilities.</li>
+<li><strong>Hold at 3.</strong> With no new evidence either way, the baseline score 3 is carried forward as a proposal and expressly <strong>not</strong> re-measured live; moving to 4 would need security measurement evidence that does not exist in this tree.</li>
+</ul>
+<h3 id="38-architecture_governance--proposed-3-baseline-2">3.8 <code>architecture_governance</code> — proposed 3 (baseline 2)</h3>
+<ul>
+<li><strong>Adopted baseline and mechanics.</strong> The governance baseline was adopted 2026-12-19 — Board charter, Design Board hand-off, six compliance categories mapped to the review level, waiver / PDCA cycle, four-kind contract chain (<code>governance-baseline.md</code> §1–§5) — with revisions on 2026-12-21 recording the prepared Design Board charter, governance procedure drafts PR-ARCH-11…PR-ARCH-14, the contract-chain <code>trace_link</code> and Phase-G SoI gate, and the stored waiver/PDCA review calendar (<code>migrations/0280_waiver_review_calendar.sql</code>; <code>migrations/0283_waiver_review_calendar_tenant_fk.sql</code>; <code>scripts/ci/tests/governance_followup.sh</code> <code>GOVP.2</code>/<code>GOVP.3</code>). Board, contract, review, waiver, phase-advance and duplicate-removal actions are declared (<code>crates/actions/src/architecture.rs</code>; <code>architecture.board_*</code>, <code>contracts_*</code>, <code>reviews_*</code>, <code>waivers_*</code>, <code>phases_advance</code>, <code>assessments_remove</code> within the 45 <code>architecture.*</code> actions).</li>
+<li><strong>Recorded live state (read-only 2026-12-22, cited not re-probed).</strong> The committed read-only measurement <code>docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md</code> §1 records: 153 live contracts across the four kinds (<code>delivery_contract</code> 54, <code>statement_of_architecture_work</code> 53, <code>statement_of_intent</code> 41, <code>request_for_architecture</code> 5), 175 compliance reviews, 53 live contracts with a review, <strong>100 live contracts without a review</strong> (G-07), 0 waivers and 0 self-reviews. The Board row is live active v2 with recorded decisions (<code>governance-baseline.md</code> §1; <code>t4-board-decide.out</code>).</li>
+<li><strong>Why not 4.</strong> The gaps are explicit and measured: 100 of 153 live contracts carry no review, no live waiver receipt exists (<code>architecture.waivers_close</code> / <code>waivers_renew</code> UNPROVEN), no Design Board row is live (charter prepared), four governance procedures are drafts, and the prepared live proofs for the SoI gate, waiver PDCA and procedure publication are pending (<code>governance-baseline.md</code> §7; <code>docs/evidence/governance-baseline/*-prepared.md</code>). Governance now covers standards, contracts, reviews, Board and the waiver mechanism and is built/tested → Defined (3), not Managed (4).</li>
+</ul>
+<h3 id="39-investment_strategy--proposed-2-baseline-2">3.9 <code>investment_strategy</code> — proposed 2 (baseline 2)</h3>
+<ul>
+<li><strong>What exists.</strong> Delivery adherence to the standards is gated: the four-kind contract chain is live, the Phase-G design gate requires a live delivery contract, its compliance review, the live statement of intent and an active waiver where the level is <code>non_conformant</code>/<code>irrelevant</code> (<code>governance-baseline.md</code> §3, §5); the recorded live read is 153 live contracts and 175 reviews (<code>phase-g-compliance-coverage/README.md</code> §1). Plateau/tranche planning (<code>docs/plans/architecture/plateau-plan.md</code>), the resource-gap analysis (<code>docs/plans/architecture/resource-gap-analysis.md</code>), the RCDA decision cycle and architecture runway (<code>docs/plans/architecture/preliminary/rcda-practice.md</code> §1–§3; <code>PR-ARCH-09</code>/<code>PR-ARCH-10</code> drafts) and the modelled gap closure / candidate solutions (Phase E content in <code>ADM-PHASES.md</code> §2) exist as authored drafts.</li>
+<li><strong>Why it holds at 2.</strong> 100 of 153 live contracts still lack a compliance review and 0 waivers are live; no explicit IT investment and acquisition strategy document or investment-decision evidence exists in the tree; the PT-1 benefit-baseline pack is prepared-live-pending with all five baselines <code>unavailable</code> and no live benefit row (<code>pt1-benefit-baselines/README.md</code> §1); the runway backlog is prepared with status pending / live-pending (<code>docs/evidence/architecture-preliminary/rcda-runway-backlog-prepared.md</code>). Adherence to patterns and standards is partial and mostly drafted → 2 holds.</li>
+</ul>
+<h2 id="4-prepared-recording-path-not-executed-live-pending">4. Prepared recording path (not executed, live-pending)</h2>
+<p>If the Board decides to record the proposed re-assessment, the governed route is <code>architecture.maturity_assess</code> (<code>POST /api/actions/architecture.maturity_assess/invocations</code>), with one stage, all nine dimension keys exactly once, each score 0–5 and evidence references. <strong>No input is executed and no <code>assessment_id</code> is invented here.</strong> The assessor prepares the input; the Board/authorised caller decides and records; the assessor never signs.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Content</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Proposed scores</td>
+<td>Table in §1 (nine keys, scores 0–5)</td>
+<td>prepared — Board-pending</td>
+</tr>
+<tr>
+<td>Evidence refs</td>
+<td>commits/harnesses and committed paths in §3</td>
+<td>prepared</td>
+</tr>
+<tr>
+<td>Recording call</td>
+<td><code>architecture.maturity_assess</code></td>
+<td><strong>live-pending — not invoked</strong></td>
+</tr>
+<tr>
+<td>Recorded row</td>
+<td><code>architecture_maturity</code> rows</td>
+<td><strong>none written by this file</strong></td>
+</tr>
+<tr>
+<td>Board decision</td>
+<td>reviewer <code>Board</code>, review date 2027-01-15</td>
+<td><strong>pending</strong></td>
+</tr>
+<tr>
+<td>Duplicate group ART.16</td>
+<td><code>architecture.assessments_remove</code> (live-pending)</td>
+<td><strong>not removed</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-what-this-does-not-claim">5. What this does not claim</h2>
+<ul>
+<li><strong>No live probe.</strong> No network call, database query, tenant read, live action or cost was run for this file; the recorded live reads cited in §3 are committed evidence packs produced on 2026-12-22 and are not re-probed here.</li>
+<li><strong>No Board decision, approval or adoption.</strong> No owner/Board row, no <code>approved_by</code>, no signature, no approval decision and no adoption of any proposed score exists; the assessor proposes and never signs.</li>
+<li><strong>No <code>architecture_maturity</code> row.</strong> No assessment row is written; recording is <strong>live-pending</strong> via <code>architecture.maturity_assess</code>; the proposed scores are a prepared proposal only.</li>
+<li><strong>No replacement or supersession of the recorded baseline.</strong> The 2026-11-19 baseline (<code>architecture-reads-20261210T194140Z.json</code> <code>maturity_list</code>; model §3) remains the adopted recorded baseline; this file is a proposal and does not demote, rewrite or replace it.</li>
+<li><strong>No target plan.</strong> Target scores and milestones are the Board's dated decision through <code>architecture.maturity_plan</code> (<code>maturity-target-plan-prepared.md</code> is a separate prepared template, status pending).</li>
+<li><strong>No duplicate-group removal claim.</strong> The ART.16 twin assessment groups remain measured as present; the removal path <code>architecture.assessments_remove</code> exists in code with a behavioural test, and any live removal is pending deployment and the governed act (model §3, §6; <code>docs/evidence/t9-live/README.md</code> ART.16).</li>
+<li><strong>No Skills Framework re-assessment.</strong> The seven-category <code>architecture_skill_assessment</code> baseline (<code>architecture-skills-framework.md</code> §2) is not re-assessed here.</li>
+<li><strong>No claim of live publication or approval of authored artefacts.</strong> Procedures are drafts, ADM content is offline prepared content, and the 20 ADM gap rows (<code>ADM-D-GAP-04</code>, <code>ADM-E-GAP-09</code>, <code>ADM-B-GAP-02</code>, <code>ADM-B-GAP-04</code>, <code>ADM-H-GAP-01</code>, <code>ADM-H-GAP-02</code>, <code>ADM-H-GAP-04</code>, <code>ADM-A-GAP-01</code>, <code>ADM-A-GAP-06</code>, <code>ADM-F-GAP-03</code>, <code>ADM-F-GAP-04</code>, <code>ADM-G-GAP-05</code>, <code>ADM-G-GAP-06</code>, <code>ADM-G-GAP-07</code>, <code>ADM-P-GAP-04</code>, <code>ADM-P-GAP-05</code>, <code>ADM-P-GAP-06</code>, <code>ADM-P-GAP-07</code>, <code>ADM-C-GAP-05</code>, <code>ADM-C-GAP-07</code>) stay live-pending.</li>
+<li><strong>No measured score above Defined.</strong> Every proposed score is at most 3; no dimension is claimed Managed (4) or Measured (5), and held dimensions are carried at the recorded baseline, not re-measured live.</li>
+</ul>
+<h2 id="6-sources">6. Sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>What it supports</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/plans/architecture/preliminary/architecture-maturity-model.md</code> §1–§4, §6</td>
+<td>dimension keys, 0–5 scale, recorded baseline, milestones, instrument</td>
+</tr>
+<tr>
+<td><code>docs/plans/architecture/preliminary/architecture-skills-framework.md</code> §1–§6</td>
+<td>seven-category framework (not re-assessed here)</td>
+</tr>
+<tr>
+<td><code>docs/plans/architecture/preliminary/preliminary-phase-assessment.md</code> §2–§3</td>
+<td>six foundations, capability catalogue, decided baseline</td>
+</tr>
+<tr>
+<td><code>docs/plans/architecture/preliminary/governance-baseline.md</code> §1–§7</td>
+<td>Board charter, Design Board hand-off, compliance categories, waiver/PDCA, contract chain, open gaps</td>
+</tr>
+<tr>
+<td><code>docs/evidence/t9-live/architecture-reads-20261210T194140Z.json</code> (<code>maturity_list</code>, <code>profile_get</code>, <code>skills_list</code>)</td>
+<td>recorded 2026-11-19 baseline scores, stage, duplicate assessment ids</td>
+</tr>
+<tr>
+<td><code>docs/evidence/t9-live/README.md</code> ART.16; <code>docs/evidence/t9-live/duplicate-group-20261210T194219Z.json</code></td>
+<td>duplicate maturity group defect and measured duplicate state</td>
+</tr>
+<tr>
+<td><code>crates/domain/src/architecture.rs</code> <code>MATURITY_DIMENSIONS</code> (<code>:45-55</code>)</td>
+<td>the nine-key vocabulary</td>
+</tr>
+<tr>
+<td><code>migrations/0054_architecture.sql:309-335</code>; <code>migrations/0287_skill_assessment_links.sql</code>; <code>migrations/0280_waiver_review_calendar.sql</code>; <code>migrations/0283_waiver_review_calendar_tenant_fk.sql</code>; <code>migrations/0285_phase_d_technology_artifact_types.sql</code>; <code>migrations/0286_architecture_standard_diagram_types.sql</code></td>
+<td>maturity schema, skill links, review calendar, Phase D artifact types, 2026-12-23 standard diagram types</td>
+</tr>
+<tr>
+<td><code>crates/actions/src/architecture.rs</code> (<code>architecture.*</code> 45 actions; <code>architecture.maturity_assess</code>, <code>maturity_plan</code>, <code>maturity_list</code>, <code>assessments_remove</code>)</td>
+<td>governance and maturity action surface</td>
+</tr>
+<tr>
+<td><code>crates/store/src/architecture.rs:722-726</code> <code>seed_standard_tx</code> (64 <code>artifact_type</code> rows)</td>
+<td>seeded artefact standard</td>
+</tr>
+<tr>
+<td><code>docs/plans/architecture/architecture-roles-and-capabilities.md</code> §1–§6</td>
+<td>six specialised roles, two capability packs, LMA-AS-1/CMA-AS-1, what is not claimed</td>
+</tr>
+<tr>
+<td><code>docs/plans/procedures/architecture-and-pm-procedures.md</code>; <code>line-management-architecture-procedures.md</code>; <code>change-management-architecture-procedures.md</code></td>
+<td>20 procedure drafts (PR-ARCH-01…14, PR-LMA-01…03, PR-CMA-01…03)</td>
+</tr>
+<tr>
+<td><code>seed/organisation.json</code>; <code>seed/role-dispositions.json</code>; <code>seed/role-agents.json</code></td>
+<td>active architecture jobs, dispositions (21 bound / 5 governance-only / 12 standby), role texts</td>
+</tr>
+<tr>
+<td><code>crates/domain/src/profile/archimate.rs</code>; <code>scripts/ci/tests/archimate_profile_full.sh</code>; <code>docs/evidence/architecture-buildout/archimate-matrix-crosscheck-2026-12-22/README.md</code></td>
+<td>61 kinds, 11 relationships, 671 matrix rows / 11,443 triples, cross-check PASS</td>
+</tr>
+<tr>
+<td><code>docs/architecture/conveyor-technology/models/technology_hld.archimate.json</code>; <code>docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md</code> §1.4–§1.8, §5; <code>ADM-PHASE-ARTEFACTS.json</code>; <code>scripts/ci/tests/arch_technology_model.sh</code></td>
+<td>Phase D model (37/17/3), three views, ADM A/C/D/E/F/G/H and Preliminary authored content, 53 gap rows (33 closed / 20 live-pending)</td>
+</tr>
+<tr>
+<td><code>docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json</code>; <code>docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md</code></td>
+<td>Motivation/Strategy model (143/263/4) with 17 COA realization, 11 stakeholder influence, 8 constraint influence and 15 requirement edges</td>
+</tr>
+<tr>
+<td><code>docs/plans/architecture-buildout/STATE.md</code> sessions 17–19; <code>docs/plans/architecture-buildout/TOGAF-ARCHIMATE-GAP-INVENTORY.md</code> §1–§5; <code>docs/plans/architecture-buildout/LEGACY-MODEL-REAUTHOR-2026-12-22.md</code></td>
+<td>buildout record: role activation, profile completion, legacy re-author, ADM gap closure, verified counts</td>
+</tr>
+<tr>
+<td><code>docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md</code> §1</td>
+<td>recorded 2026-12-22 read-only measurement: 153 contracts, 175 reviews, 53 covered, 100 uncovered, 0 waivers</td>
+</tr>
+<tr>
+<td><code>docs/evidence/architecture-buildout/live-reads-2026-12-22/journal.md</code> §1–§2</td>
+<td>recorded 2026-12-22 read-only reads: 941 live artefacts, 33 principles entries, tranche 17 and ARCH projects</td>
+</tr>
+<tr>
+<td><code>docs/evidence/architecture-buildout/pt1-benefit-baselines/README.md</code> §1; <code>docs/evidence/architecture-preliminary/rcda-runway-backlog-prepared.md</code></td>
+<td>benefit baselines prepared-live-pending; runway backlog prepared</td>
+</tr>
+<tr>
+<td><code>docs/plans/architecture/current-state.md</code> §4.1 and the <code>to measure</code> register item 3</td>
+<td>324 tables in 13 bounded contexts, 4031 columns, 28 core entities, 246 committed migrations</td>
+</tr>
+<tr>
+<td><code>docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md</code></td>
+<td>separate prepared target-plan template (pending; not adopted)</td>
+</tr>
+<tr>
+<td><code>scripts/ci/tests/arch_maturity_reassessment.sh</code> <code>MATR.1</code></td>
+<td>static check of this pack and the current-state register items 3/9/10</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/maturity-reassessment-2026-12-22.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

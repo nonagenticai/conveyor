@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5A acceptance — paid generation respects the programme budget (M5A.5) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5A/acceptance/budget.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5a-acceptance--paid-generation-respects-the-programme-budget-m5a5">M5A acceptance — paid generation respects the programme budget (M5A.5)</h1>
+<p>Status: acceptance verify record authored from repository evidence, including the local WP-CB build-out (locally built source, preflight pending, live-pending). No live spend, refusal or approval is claimed; every live clause is marked live-pending.</p>
+<h2 id="scenario-m5a5">Scenario (M5A.5)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M5A-content-creation.md</code>:</p>
+<blockquote>
+<p><strong>M5A.5 — paid generation respects the programme budget.</strong> Given a campaign programme with a spend budget, when a paid generation runs within the budget, then it proceeds and the usage is recorded against the programme; when it would cross the budget, then the server refuses before the spend or requires a person's approval.</p>
+</blockquote>
+<h2 id="design-grounded-in-the-repository">Design grounded in the repository</h2>
+<ul>
+<li><strong>The decision and enforcement point are named.</strong> <code>D9</code> (<code>docs/plans/merqi/M0/decisions/D9-autonomous-content-and-budget.md</code>) decides autonomous content with audit and a per-programme spend budget; crossing it needs a person's approval (never a client-side rule). <code>docs/plans/merqi/M2/architecture-design.md</code> §5 fixes the enforcement point as the existing run budget gate and adds no second meter.</li>
+<li><strong>The server-side run spend gate exists.</strong> <code>crates/actions/src/invoke.rs</code> defines <code>enforce_run_budget</code>: a spend-class call with no declared budget is refused <code>429 tool_budget_exceeded</code> before any network call or usage write, and a call that would exceed <code>limits.cost_budget_usd</code> is refused before dispatch. <code>crates/actions/src/broker.rs</code> carries the same check for brokered tool calls (<code>check_spend_budget</code>). The budget is read from the job release's <code>anatomy.limits.cost_budget_usd</code>, the binding's <code>meta.limits</code> override and a run's lower <code>inputs.limits</code> (<code>crates/store/src/inference.rs</code>, <code>crates/actions/src/invoke.rs</code>), and <code>crates/actions/src/produce/run.rs</code> forwards <code>cost_budget_usd</code> into <code>run.inputs.limits</code>. Paid actions declare <code>effect: Spend</code> and <code>captures_usage: true</code> (for example <code>produce.speech</code> and <code>media.transcribe</code> in <code>crates/actions/src/integrations/audio.rs</code>), so the usage/cost ledger row is written.</li>
+<li><strong>The gate is pinned by repository tests.</strong> <code>crates/actions/tests/tool_budget.rs</code> proves the run spend budget is read from the declared sources, refusal happens before the upstream hit and the <code>tool_call</code> ledger carries cost; <code>crates/actions/tests/tool_spend_budget.rs</code> pins the spend-class refusal beside the per-minute rate gate; <code>crates/actions/tests/project_start_budget.rs</code> proves the project-start run declares and passes the spend budget gate; <code>crates/actions/tests/image_budgets.rs</code> pins the shared-host action budgets.</li>
+<li><strong>The campaign-programme budget, roll-up and approval path are locally built source (WP-CB).</strong> Migration <code>migrations/0258_campaign_budget.sql</code> adds one USD budget per campaign programme (<code>campaign_budget</code>, tenant-scoped with ENABLE + FORCE RLS and a tenant-composite FK to <code>campaign</code>) and the append-only crossing link <code>campaign_budget_approval</code> to an existing <code>approval</code> gate row (<code>gate = 'campaign.budget'</code>). <code>crates/store/src/campaign_budget.rs</code> implements budget create/get/list, the read-time usage roll-up over the existing <code>inference_call</code>, <code>tool_call</code> and <code>usage_event</code> ledgers (no second meter), the budget assessment and the crossing/approval helpers. <code>crates/actions/src/campaign_budget.rs</code> adds <code>campaign.budget_set</code>, <code>campaign.budget_get</code>, <code>campaign.budget_list</code>, <code>campaign.usage_get</code> (closed input: <code>campaign_id</code> only, no caller-supplied metric) and <code>campaign.budget_approval_request</code> (opens the existing <code>approvals.*</code> gate; a person decides through <code>approvals.decide</code> and the requester cannot decide; raising the ceiling requires an approved exact-target gate). <code>crates/actions/src/invoke.rs</code> (<code>enforce_run_budget</code>) and <code>crates/actions/src/broker.rs</code> (<code>check_spend_budget</code>) enforce the campaign budget before dispatch, beside the existing per-run ceiling, and leave the behaviour unchanged when no campaign budget exists. Tests <code>crates/actions/tests/campaign_budget.rs</code> and offline harness <code>scripts/ci/tests/merqi_campaign_budget.sh</code> (scenarios CBUDGET.1–3) pin the shape, gate, refusal-before-dispatch, approval and tenant-scoping claims; the design note is <code>docs/plans/merqi/wave-e/campaign-budget.md</code>.</li>
+<li><strong>What remains pending.</strong> This is locally built source, preflight pending, live-pending: the Rust tests are source-complete and their compile/runtime verdict belongs to preflight/CI; no live budget row, live spend, refusal or approval was produced and every live clause below stays live-pending. No approval or owner row is written here.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M5A-content-creation.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D9-autonomous-content-and-budget.md</code></li>
+<li><code>docs/plans/merqi/M2/architecture-design.md</code></li>
+<li><code>crates/actions/src/invoke.rs</code></li>
+<li><code>crates/actions/src/broker.rs</code></li>
+<li><code>crates/actions/src/produce/run.rs</code></li>
+<li><code>crates/actions/src/integrations/audio.rs</code></li>
+<li><code>crates/store/src/inference.rs</code></li>
+<li><code>crates/actions/tests/tool_budget.rs</code></li>
+<li><code>crates/actions/tests/tool_spend_budget.rs</code></li>
+<li><code>crates/actions/tests/project_start_budget.rs</code></li>
+<li><code>crates/actions/tests/image_budgets.rs</code></li>
+<li><code>migrations/0258_campaign_budget.sql</code></li>
+<li><code>crates/store/src/campaign_budget.rs</code></li>
+<li><code>crates/actions/src/campaign_budget.rs</code></li>
+<li><code>crates/actions/tests/campaign_budget.rs</code></li>
+<li><code>scripts/ci/tests/merqi_campaign_budget.sh</code></li>
+<li><code>docs/plans/merqi/wave-e/campaign-budget.md</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The enforcement code, decision, local WP-CB budget/roll-up/approval source and tests exist in the repository (locally built source, preflight pending, live-pending). The offline harness <code>merqi_campaign_budget.sh</code> passes locally; the Rust tests' compile/runtime verdict belongs to preflight/CI and is not claimed here. No live spend, refusal or approval was performed.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A paid generation within a campaign programme's spend budget proceeds on a deployed tenant and records its usage against that programme</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A generation that would cross the programme budget is refused server-side before spend, or routed to a person's approval, on a deployed tenant</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The programme-level budget field, usage roll-up and approval path are present and read back in the live record</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5A/acceptance/budget.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

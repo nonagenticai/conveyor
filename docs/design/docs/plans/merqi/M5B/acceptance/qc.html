@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5B acceptance — the QC action is registered and records findings (M5B.1; GTM G3) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5B/acceptance/qc.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5b-acceptance--the-qc-action-is-registered-and-records-findings-m5b1-gtm-g3">M5B acceptance — the QC action is registered and records findings (M5B.1; GTM G3)</h1>
+<p>Status: acceptance verify record authored from existing repository evidence plus the local <code>campaign.qc_findings_get</code> read model that makes recorded <code>produce.qc</code> verdicts and findings reachable from the campaign record, the deck-output QC input on <code>produce.qc</code> and the direct invocation result read model (local source; compile/runtime verdict belongs to preflight/CI and is not claimed here). No live QC run or live campaign-record read-back is claimed; every live clause is marked live-pending.</p>
+<h2 id="scenario-m5b1">Scenario (M5B.1)</h2>
+<p>From <code>docs/plans/merqi/M0/briefs/M5B-content-analysis.md</code>:</p>
+<blockquote>
+<p><strong>M5B.1 — the QC action is registered and records findings.</strong> Given a produced asset and the QC criteria, when <code>produce.qc</code> runs, then the QC findings are recorded against the asset, and the result is reachable from the campaign record.</p>
+</blockquote>
+<h2 id="user-story">User story</h2>
+<p>As a campaign owner, I want the recorded <code>produce.qc</code> verdicts and findings of my campaign's runs and direct invocations read back from the campaign record with the linkage stated honestly, so that a QC fail is visible against the campaign without inventing a linkage the records do not hold.</p>
+<h2 id="gherkin-acceptance-criteria-local-read-model">Gherkin acceptance criteria (local read model)</h2>
+<pre class="gherkin"><code>Feature: QC findings are reachable from the campaign record
+
+  @verify=CPERF.3
+  Scenario: produce.qc verdicts and findings are read back through the campaign project runs
+    Given a campaign anchored to a project with a produce.qc run_step carrying a verdict and
+      findings
+    When campaign.qc_findings_get runs with the campaign id
+    Then the recorded verdict, findings and evidence are returned with the linkage basis
+      campaign.project_id = run.project_id and run_step.action = &#39;produce.qc&#39;
+    And the source is marked unmeasured with its reason when the campaign has no project anchor
+      or no produce.qc run_step exists
+    And a direct produce.qc invocation outside a procedure run is persisted in the
+      produce_qc_result table and returned by the qc_read read model with the same
+      verdict/findings/evidence/decks shape
+    And the input schema is closed to campaign_id and foreign campaigns are refused 404
+
+  @verify=G3-DECK-QC
+  Scenario: produce.qc judges a stored deck output against slide requirements
+    Given a stored deck document produced by produce.deck (as document), decks.render or
+      media.generate_deck
+    When produce.qc runs with deck_documents and deck_requirements
+    Then the deck content type, byte length, sha256 and slide/page count are judged and returned
+      in QcDeckEvidenceOut with a verdict of pass or fail
+    And a missing document or non-deck content type is a 200 fail with evidence_unavailable or
+      unsupported_evidence
+    And a slide requirement that is unmet is slides_below_min or slides_above_max, and an
+      uncountable slide count is not_measured</code></pre>
+<h2 id="design-grounded-in-the-repository">Design grounded in the repository</h2>
+<ul>
+<li><strong><code>produce.qc</code> is a registered internal action and its judging is deterministic.</strong> <code>crates/actions/src/produce/qc.rs</code> registers <code>produce.qc</code> (<code>kind: internal</code>, scope <code>jobs:read</code>, idempotent, 30,000 ms, <code>effect: read</code>, tenancy tenant). For media it takes 1–32 media job ids whose latest runner attempt reported evidence (kinds <code>media.probe_video</code>, <code>media.analyze_video</code>, <code>media.analyze_audio</code>, statuses <code>reported</code>/<code>succeeded</code>) and optional requirements (<code>min_duration_s</code>, <code>max_duration_s</code>, <code>width</code>, <code>height</code>, <code>require_audio</code>). A missing/non-reported attempt is a 200 finding <code>evidence_unavailable</code>; a non-media job kind is <code>unsupported_evidence</code>. The pure judge in <code>crates/produce/src/qc.rs</code> checks duration, width, height and audio in a fixed order; a required measure that was not measured is a <code>not_measured</code> finding, so silence is not a pass.</li>
+<li><strong>Deck-output QC is wired through the same action (GTM G3).</strong> <code>produce.qc</code> accepts <code>deck_documents: Vec&lt;Uuid&gt;</code> beside <code>jobs</code> (backwards compatible: existing media callers keep sending <code>jobs</code> and <code>requirements</code>). A deck output is the stored <code>document_id</code> returned by <code>produce.deck</code> (<code>as: "document"</code>), <code>decks.render</code> or <code>media.generate_deck</code> (<code>crates/actions/src/deck.rs</code>). The handler reads the stored document through the document store and <code>fetch_bytes</code>, supports the PPTX, POTX, PDF, PNG-ZIP and THMX output content types, and derives the slide/page count from the bytes (OOXML slide parts, <code>slide-N.png</code> entries, PDF page objects; THMX carries 0 slides). <code>deck_requirements</code> (<code>QcDeckRequirements</code>: <code>min_slides</code>, <code>max_slides</code>) yields <code>slides_below_min</code>, <code>slides_above_max</code> or <code>not_measured</code>; a missing document or missing bytes is <code>evidence_unavailable</code> and a non-deck document is <code>unsupported_evidence</code>. The judged evidence is returned in <code>QcOut.decks</code> as <code>QcDeckEvidenceOut</code> (<code>document_id</code>, <code>content_type</code>, <code>bytes</code>, <code>slides</code>, <code>sha256</code>) and the findings carry <code>document_id</code>.</li>
+<li><strong>Findings are returned against the evaluated evidence and judged by the pure module.</strong> <code>crates/produce/tests/qc.rs</code> pins the pure verdict and findings. <code>crates/actions/tests/produce_phases.rs</code> exercises <code>produce.qc</code> over completed probe-job evidence and the asset phases. <code>crates/actions/tests/deck_output_quality.rs</code> exercises deferred deck-output QC over a stored PPTX and PDF. <code>crates/actions/tests/produce_procedures.rs</code> P6.2.2 (<code>a_qc_fail_verdict_fails_the_run</code>) proves a QC fail verdict fails the run that invoked it; <code>seed/content-produce-procedures.json</code> carries the <code>produce.qc</code> stage rows (<code>merqi.produce.final_critique_gate</code>, <code>merqi.stages.audiobook.qa</code> and the <code>web_design_v2</code> verify stage), and <code>seed/content-stages.json</code> carries the folded <code>produce.qc</code> stage rows.</li>
+<li><strong>The recorded verdict/findings live on <code>run_step.output</code> for procedure runs.</strong> <code>produce.qc</code> is an <code>effect: read</code> action; the procedure engine stores its returned <code>QcOut</code> (<code>verdict</code>, <code>findings</code>, <code>evidence</code>, <code>decks</code>) on the <code>run_step.output</code> JSONB row of the step that invoked it (pinned by <code>crates/actions/tests/produce_procedures.rs</code> <code>a_qc_fail_verdict_fails_the_run</code>, P6.2.2). A verdict <code>fail</code> fails the step and the run, so failed steps still carry the findings.</li>
+<li><strong>Direct invocations are persisted in <code>produce_qc_result</code> (GTM G3).</strong> When <code>produce.qc</code> runs outside a procedure step (<code>ctx.usage.run_step_id</code> is absent), the handler writes one append-only tenant-scoped <code>produce_qc_result</code> row (<code>migrations/0289_produce_qc_result.sql</code>: <code>tenant_id</code>, optional <code>project_id</code>, <code>action = 'produce.qc'</code>, <code>request_id</code>, <code>actor_id</code>, <code>verdict</code>, <code>findings</code>, <code>evidence</code>, <code>decks</code>, <code>created_at</code>; RLS ENABLE + FORCE, tenant_isolation policy, tenant-composite FK to <code>project</code>, append-only trigger). The optional <code>project_id</code> input is validated tenant-scoped and anchors the result to a project; absent leaves it tenant-scoped only. The write goes through <code>crates/store/src/qc_read.rs::insert_direct_qc_result_tx</code>; read-back is <code>list_direct_qc_results_tx</code>, which returns <code>QcDirectResultRecord</code> rows with the same verdict/findings/evidence/decks shape as run-step findings, tenant-bound and optionally project-scoped.</li>
+<li><strong>Local read model <code>campaign.qc_findings_get</code> (WP-M5B-M4).</strong> <code>crates/actions/src/campaign_performance.rs</code> registers <code>campaign.qc_findings_get</code> (read, <code>cards:read</code>, idempotent, closed input with only <code>campaign_id</code>, tenant-scoped). <code>crates/store/src/qc_read.rs</code> joins the campaign's project anchor (<code>campaign.project_id = run.project_id</code>) to <code>run_step</code> rows where <code>run_step.action = 'produce.qc'</code> and returns each row's <code>run_step.output</code> verdict, findings and evidence with its per-step source object (table <code>run_step</code>, column <code>output</code>, run and step ids). The response names its linkage basis explicitly, marks the source <code>unmeasured</code> with a reason when the campaign has no project anchor or a source has no rows. Direct <code>produce.qc</code> invocations outside a procedure run persist their verdict, findings, evidence and deck evidence in the append-only <code>produce_qc_result</code> table (migration 0289) and are returned in <code>direct_results</code> / <code>direct_result_count</code> / <code>direct_truncated</code> with the per-row source <code>produce_qc_result</code>; <code>status</code> is <code>measured</code> when a run step or a direct result exists. Foreign campaigns are refused 404 and every query binds <code>tenant_id</code>. No invented campaign-level linkage is claimed: the result is reachable through the campaign's project runs (<code>campaign.project_id = run.project_id</code>, direct results anchored by <code>project_id</code>) and the response says so.</li>
+<li><strong>Wave D D3 deck-output QC — locally built.</strong> The Wave D D3 definition (<code>docs/plans/merqi/wave-d/campaigns.json</code>, <code>README.md</code>) wires step D3.2 <code>produce.qc</code> over the D3.1 <code>produce.deck</code> <code>DeckRenderOut.document_id</code> through <code>deck_documents</code>, with the <code>quality_check</code> recorded as built locally and live-pending.</li>
+<li><strong>Gap stated honestly.</strong> The read model, store, migration, deck-output QC, tests (<code>@verify=CPERF.3</code>, <code>@verify=G3-DECK-QC</code>) and static harnesses exist as locally built source, preflight pending, live-pending; the live campaign-record reachability clause is live-pending and not claimed as live.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M5B-content-analysis.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code></li>
+<li><code>docs/plans/merqi/M2/architecture-design.md</code></li>
+<li><code>crates/actions/src/produce/qc.rs</code></li>
+<li><code>crates/produce/src/qc.rs</code></li>
+<li><code>crates/produce/tests/qc.rs</code></li>
+<li><code>crates/actions/src/deck.rs</code></li>
+<li><code>crates/actions/tests/deck_output_quality.rs</code></li>
+<li><code>crates/actions/tests/produce_phases.rs</code></li>
+<li><code>crates/actions/tests/produce_procedures.rs</code></li>
+<li><code>migrations/0289_produce_qc_result.sql</code></li>
+<li><code>seed/content-produce-procedures.json</code></li>
+<li><code>seed/content-stages.json</code></li>
+<li><code>docs/plans/merqi/M1/procedure-inventory.md</code></li>
+<li><code>crates/actions/src/campaign_performance.rs</code></li>
+<li><code>crates/store/src/qc_read.rs</code></li>
+<li><code>crates/actions/tests/campaign_performance.rs</code></li>
+<li><code>scripts/ci/tests/merqi_campaign_performance.sh</code></li>
+<li><code>docs/plans/merqi/wave-d/README.md</code></li>
+<li><code>docs/plans/merqi/wave-d/campaigns.json</code></li>
+</ul>
+<h2 id="evidence-status">Evidence status</h2>
+<p>The action, pure judge, seed rows, tests, deck-output QC input, <code>produce_qc_result</code> migration and the local <code>campaign.qc_findings_get</code> / <code>qc_read</code> read model exist in the repository. Their compile and runtime verdict belongs to preflight/CI and is not claimed here. No live QC execution or campaign-record read-back was performed.</p>
+<h2 id="live-clauses">Live clauses</h2>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A live <code>produce.qc</code> run over a produced asset records its findings against that asset on a deployed build</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>The QC result is reachable from the live campaign record through <code>campaign.qc_findings_get</code> on a deployed build</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A live <code>produce.qc</code> deck-output judgement over a stored deck document records its deck evidence and findings on a deployed build</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A live direct <code>produce.qc</code> invocation persists its verdict/findings in <code>produce_qc_result</code> and is read back tenant-scoped on a deployed build</td>
+<td>live-pending</td>
+</tr>
+<tr>
+<td>A required measure that was not measured is reported as a finding in the live record, never assumed a pass</td>
+<td>live-pending</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5B/acceptance/qc.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
