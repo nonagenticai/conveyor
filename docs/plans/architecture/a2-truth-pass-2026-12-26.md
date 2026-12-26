@@ -75,8 +75,9 @@ was modified; governed writes stay in A4.
   ARCH-\* projects are mapped as contributing projects in the trace matrix without an owner
   decision. The matrix records the source digest of the A1 register at head `ba0e529f96`
   (`owner_directions_source.sha256` = `f02cc99cb7123550d6453583f485e7a175e9e595df14b4b57ee6e98a41db475f`);
-  when the register file is present on the branch the checker cross-checks its rows against the
-  truth-pass table. The per-row state table follows in § Owner-direction fold.
+  the checker is fail-closed: it requires the register file present at the pinned path with exactly
+  that sha256 and compares every row's requirement, disposition, confirm and derived state against
+  the matrix and the truth-pass table. The per-row state table follows in § Owner-direction fold.
 
 ## B — Business
 
@@ -98,7 +99,10 @@ was modified; governed writes stay in A4.
   list the paused M6; C-12 no longer produces website content and no longer lists M5T or ASSET;
   C-14 no longer lists W1; the C-12 definition names website content as C-15's (A2-F-12).
 - **Trace coverage:** all 75 seed projects and the five `ARCH-*` projects carry one primary
-  capability (the 39 seed projects absent from the model's Delivered-by column are mapped,
+  capability (at baseline 2546fb7273, 42 of the 75 seed projects were named in the model's
+  Delivered-by column after expanding S17–S21 — 39 literal seed-key tokens: 36 simple-key +
+  `BLOG-PROGRAMME` + the range endpoints — leaving 33 absent; reading the range as uncredited
+  gives 37 literal names and 38 absent; the absent projects are mapped,
   A2-F-01/A2-F-02/A2-F-16); every capability's `projects` is `Delivered-by ∪ primary_projects`.
 - **M6** remains a paused project in tranche 15; it is mapped to C-10 but is not a delivering
   project of C-10 or C-11 (A2-F-12).
@@ -205,57 +209,57 @@ baseline stores yet.
 
 ## Owner-direction fold
 
-State of the 48 rows of `docs/plans/owner-direction-register-2026-12-26.md`: 32 `folded`
+State and register disposition of the 48 rows of `docs/plans/owner-direction-register-2026-12-26.md`: 32 `folded`
 (record-derived; their target projects are mapped in the trace matrix) and 16 `pending-owner`
 (judgement calls queued for the owner; recorded pending, no decision invented).
 
-| Direction | State | Confirm |
-|---|---|---|
-| OD-01 | pending-owner | owner |
-| OD-02 | folded | - |
-| OD-03 | folded | - |
-| OD-04 | folded | - |
-| OD-05 | folded | - |
-| OD-06 | folded | - |
-| OD-07 | folded | - |
-| OD-08 | folded | - |
-| OD-09 | folded | - |
-| OD-10 | folded | - |
-| OD-11 | folded | - |
-| OD-12 | folded | - |
-| OD-13 | folded | - |
-| OD-14 | pending-owner | owner |
-| OD-15 | folded | - |
-| OD-16 | folded | - |
-| OD-17 | folded | - |
-| OD-18 | folded | - |
-| OD-19 | folded | - |
-| OD-20 | folded | - |
-| OD-21 | folded | - |
-| OD-22 | pending-owner | owner |
-| OD-23 | folded | - |
-| OD-24 | folded | - |
-| OD-25 | folded | - |
-| OD-26 | folded | - |
-| OD-27 | pending-owner | owner |
-| OD-28 | folded | - |
-| OD-29 | folded | - |
-| OD-30 | folded | - |
-| OD-31 | folded | - |
-| OD-32 | folded | - |
-| OD-33 | pending-owner | owner |
-| OD-34 | pending-owner | owner |
-| OD-35 | pending-owner | owner |
-| OD-36 | pending-owner | owner |
-| OD-37 | pending-owner | owner |
-| OD-38 | pending-owner | owner |
-| OD-39 | pending-owner | owner |
-| OD-40 | pending-owner | owner |
-| OD-41 | pending-owner | owner |
-| OD-42 | pending-owner | owner |
-| OD-43 | pending-owner | owner |
-| OD-44 | pending-owner | owner |
-| OD-45 | folded | - |
-| OD-46 | folded | - |
-| OD-47 | folded | - |
-| OD-48 | folded | - |
+| Direction | State | Disposition | Confirm |
+|---|---|---|---|
+| OD-01 | pending-owner | in-scope-unarchitected | owner |
+| OD-02 | folded | in-scope-architected | - |
+| OD-03 | folded | in-scope-architected | - |
+| OD-04 | folded | in-scope-architected | - |
+| OD-05 | folded | in-scope-architected | - |
+| OD-06 | folded | in-scope-architected | - |
+| OD-07 | folded | in-scope-architected | - |
+| OD-08 | folded | in-scope-architected | - |
+| OD-09 | folded | in-scope-architected | - |
+| OD-10 | folded | in-scope-unarchitected | - |
+| OD-11 | folded | in-scope-unarchitected | - |
+| OD-12 | folded | in-scope-unarchitected | - |
+| OD-13 | folded | in-scope-architected | - |
+| OD-14 | pending-owner | in-scope-unarchitected | owner |
+| OD-15 | folded | in-scope-architected | - |
+| OD-16 | folded | in-scope-architected | - |
+| OD-17 | folded | in-scope-architected | - |
+| OD-18 | folded | in-scope-architected | - |
+| OD-19 | folded | in-scope-architected | - |
+| OD-20 | folded | in-scope-architected | - |
+| OD-21 | folded | in-scope-architected | - |
+| OD-22 | pending-owner | in-scope-architected | owner |
+| OD-23 | folded | in-scope-unarchitected | - |
+| OD-24 | folded | in-scope-architected | - |
+| OD-25 | folded | in-scope-architected | - |
+| OD-26 | folded | in-scope-unarchitected | - |
+| OD-27 | pending-owner | in-scope-unarchitected | owner |
+| OD-28 | folded | supersedes | - |
+| OD-29 | folded | in-scope-architected | - |
+| OD-30 | folded | in-scope-architected | - |
+| OD-31 | folded | in-scope-architected | - |
+| OD-32 | folded | in-scope-architected | - |
+| OD-33 | pending-owner | new-requirement | owner |
+| OD-34 | pending-owner | new-requirement | owner |
+| OD-35 | pending-owner | new-requirement | owner |
+| OD-36 | pending-owner | new-requirement | owner |
+| OD-37 | pending-owner | new-requirement | owner |
+| OD-38 | pending-owner | new-requirement | owner |
+| OD-39 | pending-owner | new-requirement | owner |
+| OD-40 | pending-owner | new-requirement | owner |
+| OD-41 | pending-owner | new-requirement | owner |
+| OD-42 | pending-owner | retire | owner |
+| OD-43 | pending-owner | new-requirement | owner |
+| OD-44 | pending-owner | new-requirement | owner |
+| OD-45 | folded | supersedes | - |
+| OD-46 | folded | supersedes | - |
+| OD-47 | folded | in-scope-architected | - |
+| OD-48 | folded | supersedes | - |

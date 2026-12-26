@@ -8,6 +8,107 @@
   "service_catalogue_blob": "d4aed16036fd1fcf1b72757db755f78d2f3d6e94",
   "snapshot_generated_at": "2026-12-25T10:10:40.957342+00:00"
  },
+ "baseline_trace_coverage": {
+  "absent": [
+   "CODING-DRILL",
+   "CONTENT",
+   "DESIGN-PUBLISH",
+   "GEMBA-WALK",
+   "M0",
+   "M2",
+   "M7",
+   "P0",
+   "PLATFORM",
+   "S00",
+   "S01",
+   "S02",
+   "S03",
+   "S04",
+   "S05",
+   "S06",
+   "S06a",
+   "S07",
+   "S08",
+   "S09",
+   "S10",
+   "S11",
+   "S12",
+   "S13",
+   "S14",
+   "S16",
+   "SPEC-V2",
+   "T12",
+   "T17",
+   "T2",
+   "T4",
+   "T7",
+   "WEBSITE-PROSPECTS"
+  ],
+  "absent_range_expanded": 33,
+  "absent_uncredited_range": 38,
+  "baseline_main": "2546fb7273fe9d1bac4915834cae18fdc2582eb2",
+  "capability_model_blob": "bced8385175d734b46a5cd87c583fa508cef2576",
+  "literal_names_uncredited_range": 37,
+  "literal_tokens_named": 39,
+  "named": [
+   "A1",
+   "ASSET",
+   "BLOG-PROGRAMME",
+   "C1",
+   "C2",
+   "M1",
+   "M3",
+   "M4",
+   "M5A",
+   "M5B",
+   "M5C",
+   "M5T",
+   "M5V",
+   "M6",
+   "M8",
+   "S06b",
+   "S06c",
+   "S06d",
+   "S15",
+   "S17",
+   "S18",
+   "S19",
+   "S20",
+   "S21",
+   "T0",
+   "T1",
+   "T10",
+   "T11",
+   "T13",
+   "T14",
+   "T15",
+   "T16",
+   "T18",
+   "T19",
+   "T19F",
+   "T20",
+   "T3",
+   "T5",
+   "T6",
+   "T8",
+   "T9",
+   "W1"
+  ],
+  "range": "S17\u2013S21",
+  "range_endpoints": [
+   "S17",
+   "S21"
+  ],
+  "range_expanded_keys": [
+   "S18",
+   "S19",
+   "S20"
+  ],
+  "range_expanded_named": 42,
+  "seed_programme_blob": "c382eff3b2006de1169caa9b80b54e8abd20450a",
+  "seed_projects": 75,
+  "simple_key_literal_named": 36
+ },
  "benefits": {
   "B-LOOP": {
    "baseline": {
@@ -1682,247 +1783,343 @@
  "owner_directions": [
   {
    "confirm": "owner",
+   "disposition": "in-scope-unarchitected",
    "id": "OD-01",
+   "requirement": "The Gemba Walk: a separate game-style client of the programme record (Bevy ECS world, nine-floor 3D renderer, own host identity and hostname)",
    "state": "pending-owner"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-02",
+   "requirement": "The real V2 UI is the app, not the design pack",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-03",
+   "requirement": "Decision forums (meetings) and the forum-governance follow-on",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-04",
+   "requirement": "Org charts, the chain of command and the RACI",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-05",
+   "requirement": "Agent layer capability record",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-06",
+   "requirement": "Asset-authoring register",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-07",
+   "requirement": "The conveyor-native blog programme",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-08",
+   "requirement": "Measurement and improvement (the CMMI-5 loop) and the improvement baseline",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-09",
+   "requirement": "Data governance and management (the data maturity roadmap)",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-unarchitected",
    "id": "OD-10",
+   "requirement": "coding-drill \u2014 the live ladder proof",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-unarchitected",
    "id": "OD-11",
+   "requirement": "Content production capability",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-unarchitected",
    "id": "OD-12",
+   "requirement": "M0 \u2014 the merqi programme registration increment",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-13",
+   "requirement": "M1 \u2014 the as-is audit of the merqi applications",
    "state": "folded"
   },
   {
    "confirm": "owner",
+   "disposition": "in-scope-unarchitected",
    "id": "OD-14",
+   "requirement": "M2 \u2014 full capability design: content workspace and fabric orchestration",
    "state": "pending-owner"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-15",
+   "requirement": "M3 \u2014 sales capability",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-16",
+   "requirement": "M4 \u2014 marketing capability",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-17",
+   "requirement": "M5A \u2014 content creation",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-18",
+   "requirement": "M5B \u2014 content analysis",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-19",
+   "requirement": "M5C \u2014 website review and redesign",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-20",
+   "requirement": "M5T \u2014 content tool estate",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-21",
+   "requirement": "M5V \u2014 video editing studio (multi-track NLE)",
    "state": "folded"
   },
   {
    "confirm": "owner",
+   "disposition": "in-scope-architected",
    "id": "OD-22",
+   "requirement": "M6 \u2014 growth and Twenty",
    "state": "pending-owner"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-unarchitected",
    "id": "OD-23",
+   "requirement": "M7 \u2014 w2v cutover and decommission",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-24",
+   "requirement": "M8 \u2014 strategy capability: the strategy and brand set",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-25",
+   "requirement": "W1 \u2014 web presence",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-unarchitected",
    "id": "OD-26",
+   "requirement": "WEBSITE-PROSPECTS \u2014 website prospects",
    "state": "folded"
   },
   {
    "confirm": "owner",
+   "disposition": "in-scope-unarchitected",
    "id": "OD-27",
+   "requirement": "Architecture buildout: five ARCH projects (ARCH-PRELIM, ARCH-PRINCIPLES, ARCH-DATA, ARCH-MODEL, ARCH-BIZ), the TOGAF/ArchiMate surface and the 21-capability catalogue C-01\u2026C-22",
    "state": "pending-owner"
   },
   {
    "confirm": "-",
+   "disposition": "supersedes",
    "id": "OD-28",
+   "requirement": "Re-author the legacy model files under the ArchiMate 3.2 registry relationship matrix (ruleset v2) and drop the legacy permissive-model carve-out; supersedes the legacy carve-out in `scripts/model-artefacts.py`",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-29",
+   "requirement": "Role prompts: the shared recipe is the default, and a binding triggers the role section",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-30",
+   "requirement": "Package A truth surfaces, the BCM seat and homepage gate; Package B governance contracts (absorbed review decisions)",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-31",
+   "requirement": "The budget binding is tenant-default with programme and job overrides",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-32",
+   "requirement": "Seed catalogue decisions (#2115 package C, absorbed unit #2098)",
    "state": "folded"
   },
   {
    "confirm": "owner",
+   "disposition": "new-requirement",
    "id": "OD-33",
+   "requirement": "CR-OD-33: SAFe 6.0 conformance \u2014 portfolio/ART/PI levels, taxonomy, PI commitments, gate kinds and framework version pin (SPEC_V2 D79); the T10 SAFe record for tranches 15-17 (#3654, #3697)",
    "state": "pending-owner"
   },
   {
    "confirm": "owner",
+   "disposition": "new-requirement",
    "id": "OD-34",
+   "requirement": "CR-OD-34: research capability delivered end to end \u2014 store kernel, 119 research.* actions, screens, seed and proof",
    "state": "pending-owner"
   },
   {
    "confirm": "owner",
+   "disposition": "new-requirement",
    "id": "OD-35",
+   "requirement": "CR-OD-35: Strategy contract decision record \u2014 BMC/OM/GTM decision and data contract",
    "state": "pending-owner"
   },
   {
    "confirm": "owner",
+   "disposition": "new-requirement",
    "id": "OD-36",
+   "requirement": "CR-OD-36: HR staffing contract decision record \u2014 staffing-case lifecycle and authority boundary",
    "state": "pending-owner"
   },
   {
    "confirm": "owner",
+   "disposition": "new-requirement",
    "id": "OD-37",
+   "requirement": "CR-OD-37: conversation surface, A2UI canvas, seat-bound conversations, project-request intake, the definition meeting; principal presence contract for the shared player view",
    "state": "pending-owner"
   },
   {
    "confirm": "owner",
+   "disposition": "new-requirement",
    "id": "OD-38",
+   "requirement": "CR-OD-38: three knowledge parts (knowledge, procedure, context), prompt preparation and compaction, and the closed prompt-improvement loop",
    "state": "pending-owner"
   },
   {
    "confirm": "owner",
+   "disposition": "new-requirement",
    "id": "OD-39",
+   "requirement": "CR-OD-39: marketing/GTM core authored inside the architecture buildout lane; no registered project",
    "state": "pending-owner"
   },
   {
    "confirm": "owner",
+   "disposition": "new-requirement",
    "id": "OD-40",
+   "requirement": "CR-OD-40: prepared ADM live-act payloads, 512 KiB model cap, sales-acceptance invoice bridge, CONTENT WP3/WP5 and the ARCH companion projects",
    "state": "pending-owner"
   },
   {
    "confirm": "owner",
+   "disposition": "new-requirement",
    "id": "OD-41",
+   "requirement": "CR-OD-41: conveyor replaces fr, n8n, kanban and w2v \u2014 their functions are absorbed into conveyor and the legacy applications do not return",
    "state": "pending-owner"
   },
   {
    "confirm": "owner",
+   "disposition": "retire",
    "id": "OD-42",
+   "requirement": "CR-OD-42: leave MinIO where it is \u2014 no migration or absorption (upstream archived); retires the MinIO migration and absorption scope",
    "state": "pending-owner"
   },
   {
    "confirm": "owner",
+   "disposition": "new-requirement",
    "id": "OD-43",
+   "requirement": "CR-OD-43: tenant-only licences; member_entitlement dropped (migration 0277); reissue and remint need the expected id",
    "state": "pending-owner"
   },
   {
    "confirm": "owner",
+   "disposition": "new-requirement",
    "id": "OD-44",
+   "requirement": "CR-OD-44: record the owner's decision that the broad MCP grant surface stands; narrowing declined",
    "state": "pending-owner"
   },
   {
    "confirm": "-",
+   "disposition": "supersedes",
    "id": "OD-45",
+   "requirement": "D1 T15 review continue; D2 tranches 16 and 17 authorised; D3 reopen closed tranches with active projects; D4 extension tranches for T18/T20 scope; D5 snapshot refresh after recording; supersedes the 2026-12-22 governance direction (D1 and D2 voided by the 2026-12-25 remediation decision)",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "supersedes",
    "id": "OD-46",
+   "requirement": "The 2026-12-25 remediation decision: nine-gate done standard, record reset, closure-evidence void, tranche-0-first sequence, gate repair, no deferrals; supersedes the 2026-12-22 D1/D2 direction and the 2026-12-21 tranche review burst",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "in-scope-architected",
    "id": "OD-47",
+   "requirement": "No deferrals: every finding executes; no dated instrument or waiver",
    "state": "folded"
   },
   {
    "confirm": "-",
+   "disposition": "supersedes",
    "id": "OD-48",
+   "requirement": "Two permanent clients: the operator UI and the game UI; supersedes ADR 0021 decisions 2 and 7 on candidate primacy",
    "state": "folded"
   }
  ],
  "owner_directions_source": {
-  "note": "A1 register not merged to main at the A2 baseline; its 48 rows are recorded here by id/state from that source; when the file is present the checker cross-checks it.",
+  "note": "The A1 register at the pinned path is required present and its sha256 must equal the pinned digest; the checker compares every row's requirement, disposition and confirm with the matrix and the truth-pass table.",
   "path": "docs/plans/owner-direction-register-2026-12-26.md",
   "ref": "PR #3776 head ba0e529f96e98b6e4e2b10cfe9e97eb4fec42bcf",
   "sha256": "f02cc99cb7123550d6453583f485e7a175e9e595df14b4b57ee6e98a41db475f"
