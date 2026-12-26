@@ -90,7 +90,11 @@ pub struct SurfaceActionIn {
     /// The click time as a UTC ISO-8601 timestamp; missing, malformed, more than 5 minutes in
     /// the future or more than 15 minutes stale is refused.
     #[serde(default)]
-    #[schema(required = true, example = "2026-12-26T12:00:00.000Z")]
+    #[schema(
+        value_type = String,
+        required = true,
+        example = "2026-12-26T12:00:00.000Z"
+    )]
     pub timestamp: Option<String>,
     /// An optional bounded (≤128 characters) replay nonce; a repeated nonce inside the
     /// freshness window is refused `409 surface_action_replayed`. Omitted is admitted.
@@ -1312,7 +1316,9 @@ async fn run_surface_action(
     match dispatch {
         Dispatch::Turn { body } => {
             let accepted = turns::append_user_turn(state, caller, id, &body, false).await?;
-            let finished = turns::run_accepted_turn(state, caller, id, &accepted).await?;
+            let finished =
+                turns::run_accepted_turn_with_trace(state, caller, id, &accepted, Some(request_id))
+                    .await?;
             if let Some((code, status, detail)) = finished.failure {
                 let status =
                     StatusCode::from_u16(status).unwrap_or(StatusCode::SERVICE_UNAVAILABLE);

@@ -111,6 +111,8 @@ pub struct TurnContext {
     pub policy: ScopePolicy,
     /// The machine connector, when the caller is one.
     pub channel: Option<ChannelAuthority>,
+    /// The caller's trace id (`X-Request-Id`), propagated to the turn's invocations.
+    pub trace_id: Option<String>,
 }
 
 impl TurnContext {
@@ -125,7 +127,14 @@ impl TurnContext {
             role: caller.role,
             policy: caller.policy.clone(),
             channel: caller.channel.clone(),
+            trace_id: None,
         }
+    }
+
+    /// Attach the caller's trace id to every invocation this turn makes.
+    fn with_trace_id(mut self, trace_id: Option<&str>) -> Self {
+        self.trace_id = trace_id.map(str::to_owned);
+        self
     }
 
     /// The authority the engine binds for every invocation this turn makes.
@@ -333,7 +342,19 @@ pub(crate) async fn run_accepted_turn(
     conversation_id: Uuid,
     accepted: &AcceptedTurn,
 ) -> Result<Finished, ApiError> {
-    let ctx = TurnContext::from_caller(state, caller);
+    run_accepted_turn_with_trace(state, caller, conversation_id, accepted, None).await
+}
+
+/// [`run_accepted_turn`] carrying the caller's trace id (`X-Request-Id`) into the turn's
+/// invocations (the surface action transport propagates the request's trace id).
+pub(crate) async fn run_accepted_turn_with_trace(
+    state: &AppState,
+    caller: &Caller,
+    conversation_id: Uuid,
+    accepted: &AcceptedTurn,
+    trace_id: Option<&str>,
+) -> Result<Finished, ApiError> {
+    let ctx = TurnContext::from_caller(state, caller).with_trace_id(trace_id);
     let end = run(&ctx, conversation_id, accepted.turn_id, accepted.project_id).await;
     finish_turn(
         &ctx,
@@ -547,6 +568,7 @@ pub async fn drain(
         role,
         policy,
         channel,
+        trace_id: None,
     };
 
     let end = run(&ctx, conversation_id, turn_id, project_id).await;
@@ -1542,7 +1564,7 @@ async fn call_model(
         policy: ctx.policy.clone(),
         authority,
         request_id: None,
-        trace_id: None,
+        trace_id: ctx.trace_id.clone(),
         depth: 0,
         app_key: ctx.app_key.clone(),
         usage: Some(conveyor_actions::UsageContext {
@@ -1711,7 +1733,7 @@ async fn invoke_action(
             policy: ctx.policy.clone(),
             authority,
             request_id: None,
-            trace_id: None,
+            trace_id: ctx.trace_id.clone(),
             depth: 0,
             app_key: ctx.app_key.clone(),
             // A copilot tool call is a real invocation in the turn. The surface includes
