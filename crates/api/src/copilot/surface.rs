@@ -428,6 +428,14 @@ fn surface_audit_entry(
     status: &str,
     code: &str,
 ) -> AuditEntry {
+    // The client supplies `surface_id`: keep the audit record bounded and free of the
+    // email-shaped value the audit scrub refuses, so every outcome can still be recorded.
+    let surface_for_audit: String = surface_id
+        .chars()
+        .filter(|character| !character.is_control())
+        .take(256)
+        .map(|character| if character == '@' { '#' } else { character })
+        .collect();
     AuditEntry {
         actor_id: Some(caller.principal.user_id.as_uuid()),
         actor_kind: caller.principal.kind.as_actor_kind().to_owned(),
@@ -438,7 +446,7 @@ fn surface_audit_entry(
         request_id: Some(request_id.to_owned()),
         details: json!({
             "conversation_id": conversation_id.to_string(),
-            "surface_id": surface_id,
+            "surface_id": surface_for_audit,
             "code": code,
         }),
     }
