@@ -169,7 +169,7 @@ certification or full conformance; what is claimed is testable: the artefacts an
 organisation uses are rows, the process runs, and a deviation is a decision record rather than a
 silent fork.
 
-## 5. The buildout under its own capability — measured 2026-12-25
+## 5. The buildout under its own capability — measured 2026-12-26
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
 from the installed design-pack-data bundle **d0281e071a0f** (`docs/design/data/snapshot.js`) of the
@@ -177,7 +177,7 @@ live programme at **2026-12-25** (the snapshot generated stamp is 2026-12-25T18:
 sha is `3d38a377cf`; the bundle manifest carries generated_at 2026-12-25T18:25:06.822182+00:00 /
 git_sha `3d38a377cf71c0afb8c06846e83e67f083e7143f`, migration **328** `research output guard publication fix`, tenant
 `nonagentic`). The command, the transport and the sha256 of the four source projections are
-committed in `docs/evidence/study-snapshot-2026-12-25/figures.json`; no count below is typed from
+committed in `docs/evidence/study-snapshot-2026-12-26/figures.json`; no count below is typed from
 memory. The 2026-12-16 re-measure answered the daily freshness check (#1708) and the
 bundle refresh: #1977 put the five guide-paired plans and their source document on the record
 (against the 15:12Z measure, documents moved 1,785→1,859, governed assets 277→283 and approved
@@ -251,6 +251,10 @@ unset 5→**6**; programme stage unset 7→**8**); contracts 319→**321** (153 
 with a live contract 53→**54**; live contracts without a compliance review 99→**101**; risk
 register accepted rows absent→**2**; streams' unassigned 21→**22**. Tranches, compliance reviews,
 benefit profiles, measurements, iterations, dependencies and plan bindings unchanged.
+**On 2026-12-26 the ADR 0043 carry** added the seeded ADR 0043 governed asset to the bundle
+d0281e071a0f: governed assets 316→**317**; documents, projects, tranches, contracts, compliance
+reviews, benefit profiles, measurements, registers, streams, iterations, dependencies and plan
+bindings unchanged, committed in `docs/evidence/study-snapshot-2026-12-26/figures.json`.
 
 - **The programme carries 83 projects**: 10 closed, 68 active, 2 paused (`M2`, under the owner's
   2026-12-10 merqi pause, and `M6`), 2 draft (`BLOG-PROGRAMME` and `M7`) and 1 archived
@@ -260,7 +264,7 @@ benefit profiles, measurements, iterations, dependencies and plan bindings uncha
   repair removed the last legacy `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
   `closure-review` closure outputs. **2,227 of 2,227 documents are published**, and the record
-  carries **316 governed assets**.
+  carries **317 governed assets**.
 - **The 18 live tranches (numbers 0–17) are 16 closed / 2 authorised.** Tranche 15
   was authorised at 2026-12-15T10:53:46Z by tranche 14's `continue` review; tranche 17
   (Architecture buildout) was authorised at 2026-12-21T20:42:25Z, and the reconciliation marks
@@ -448,7 +452,7 @@ a benefits discipline is supposed to make visible.
   declares (tranche, brief, ADM phase/plateau, benefits).
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
-- `docs/evidence/study-snapshot-2026-12-25/` — the measured figures behind §5 on the 2026-12-25
+- `docs/evidence/study-snapshot-2026-12-26/` — the measured figures behind §5 on the 2026-12-25
   bundle d0281e071a0f (2,227 documents, 316 governed assets, 16 closed / 2 authorised
   tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 83 live projects),
   the command, the transport and the sha256 of the source projections.

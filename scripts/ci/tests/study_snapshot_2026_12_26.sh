@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
-# Offline contract for the 2026-12-25 study re-measure (conveyor#1750, verified on the
-# snapshot refresh landed by #3723/#3724/#3725: bundle d0281e071a0f, 2,227 documents).
+# Offline contract for the 2026-12-26 study re-measure (conveyor#1750, verified on the
+# snapshot refresh of bundle d0281e071a0f, 2,227 documents).
 #
 # @verify=R1750.P1 the newest study snapshot carries the schema, bundle manifest, four source hashes and 2,227 documents
 # @verify=R1750.P2 the study page §5 states the newest snapshot's figures and names every unlinked project
 # @verify=R1750.P3 the freshness instrument fixture reads and compares the three re-measured sections
 #
 # Offline: reads committed evidence and the page; the freshness fixture is a loopback fixture.
-# Usage: bash scripts/ci/tests/study_snapshot_2026_12_25.sh [R1750.P1|R1750.P2|R1750.P3]
+# Usage: bash scripts/ci/tests/study_snapshot_2026_12_26.sh [R1750.P1|R1750.P2|R1750.P3]
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 only="${1:-}"
 case "$only" in
   ""|R1750.P1|R1750.P2|R1750.P3) ;;
-  *) echo "study_snapshot_2026_12_25.sh: unknown scenario $only (want R1750.P1|R1750.P2|R1750.P3)" >&2; exit 2 ;;
+  *) echo "study_snapshot_2026_12_26.sh: unknown scenario $only (want R1750.P1|R1750.P2|R1750.P3)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 fail=0
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
 
-NEWEST="docs/evidence/study-snapshot-2026-12-25"
+NEWEST="docs/evidence/study-snapshot-2026-12-26"
 PAGE="docs/design/Program_Architecture_and_Benefits_Realization.md"
 PIN="docs/evidence/design-pack-snapshot-pin.json"
 
@@ -49,7 +49,7 @@ ok = (
     and pin.get("generated_at") == d["manifest"]["generated_at"]
     and f["artefacts"]["documents"] == 2227
     and f["artefacts"]["documents_published"] == 2227
-    and f["artefacts"]["governed_assets"] == 316
+    and f["artefacts"]["governed_assets"] == 317
     and f["projects"]["total"] == 83
     and f["projects"]["status"]["active"] == 68
     and f["projects"]["status"]["closed"] == 10
@@ -71,15 +71,15 @@ fi
 if wants R1750.P2; then
   missing=""
   for needle in \
-    "measured 2026-12-25" \
+    "measured 2026-12-26" \
     "bundle **d0281e071a0f**" \
     "2,227 of 2,227 documents" \
     "83 projects" \
     "10 closed, 68 active" \
     "22 unassigned projects" \
     "321 architecture contracts: 153 live and 167 superseded" \
-    "study-snapshot-2026-12-25/figures.json" \
-    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE"; do
+    "study-snapshot-2026-12-26/figures.json" \
+    "PROCESS-FLOW-PROBE-2026-12-24"; do
     grep -qF "$needle" "$PAGE" || missing="$missing '$needle'"
   done
   if grep -qF "2,220 of 2,220 documents" "$PAGE"; then

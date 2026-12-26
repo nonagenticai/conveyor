@@ -86,7 +86,7 @@ SID = sys.argv[2]
 
 PACK = "docs/evidence/rework/T10/2026-12-25-safet-tranches-15-17"
 CLOSURE_PACK = "docs/evidence/rework/T10/2026-12-25-closure-review"
-STUDY_DIR = "docs/evidence/study-snapshot-2026-12-25"
+STUDY_DIR = "docs/evidence/study-snapshot-2026-12-26"
 PIN = "docs/evidence/design-pack-snapshot-pin.json"
 BLOCKER = "docs/evidence/conformance-baseline-blocker.json"
 BASELINE = "docs/evidence/conformance-baseline.json"
@@ -1206,8 +1206,8 @@ def check_safe4() -> str:
     require(section is not None, "study page has no §5 section")
     section_text = section.group(0)
     require(
-        "study-snapshot-2026-12-25" in section_text,
-        "study page §5 does not cite study-snapshot-2026-12-25",
+        "study-snapshot-2026-12-26" in section_text,
+        "study page §5 does not cite study-snapshot-2026-12-26",
     )
     require(
         formatted_count in section_text or str(outputs_count) in section_text,
