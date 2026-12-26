@@ -21,6 +21,10 @@ conveyor-motion = { path = "../motion" }
 # in the server process and stores the encoded outputs as tenant documents. The edge is one-way
 # (media depends on domain/analysis only, never on actions).
 conveyor-media = { path = "../../apps/media" }
+# R5 of the research capability (conveyor#3423): `research.analysis_run` reuses the pure
+# `conveyor_scientific::stats` functions (meta_analysis, confidence_interval, trend) in-process so
+# an analysis run is deterministic and offline; the crate is a library here, not a service edge.
+conveyor-scientific = { path = "../../apps/scientific" }
 # #366: `sheets.export` and `sheets.import` — the workbook model, its writer and its reader.
 conveyor-sheets = { path = "../sheets" }
 conveyor-domain = { path = "../domain" }

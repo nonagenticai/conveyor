@@ -108,6 +108,15 @@ const RAW: &[(&str, &str)] = &[
         "jeveration",
         include_str!("../../../../seed/toolkits/jeveration.json"),
     ),
+    // R8 (#3423): the research capability's own actions (source resolve/capture, citation
+    // verification, search strategy, extraction and appraisal drafts, plus the screening score,
+    // dedupe cluster, manifest build and snapshot verify from R4/R5). Internal destination:
+    // every tool is an engine action dispatched in-process. Draft until deployment records a
+    // dated live probe and one recorded live call (the T14 publication gate).
+    (
+        "research",
+        include_str!("../../../../seed/toolkits/research.json"),
+    ),
     // #3355: the governance ERP register (parties, contracts, commitments, invoices, payments,
     // deliveries). Its tools are the engine's own compiled `erp.*` actions, so it declares
     // `destination: internal` and the broker dispatches them in-process.
@@ -126,7 +135,13 @@ const RAW: &[(&str, &str)] = &[
 /// production family (#2935): its tools must be in-process handlers ([`HandlerRef::Internal`] or
 /// [`HandlerRef::Detached`]) the broker calls directly. Every other manifest is an external
 /// estate service reached over HTTP.
-pub const INTERNAL_TOOLKITS: &[&str] = &[crate::ops::SERVICE, "media_production", "youtube", "erp"];
+pub const INTERNAL_TOOLKITS: &[&str] = &[
+    crate::ops::SERVICE,
+    "media_production",
+    "youtube",
+    "erp",
+    "research",
+];
 
 /// True when `key` is one of the explicitly declared internal toolkits.
 pub fn is_internal_toolkit(key: &str) -> bool {

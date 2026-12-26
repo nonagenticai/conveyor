@@ -1953,6 +1953,202 @@
       "class": "write",
       "target": "crates/api/tests/s07_assets.rs::create_update_transition_then_compare_reports_the_status_change"
     },
+    "research.analysis_decide": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::the_analysis_decide_action_validates_its_vocabulary_and_run"
+    },
+    "research.analysis_run": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r16_actions.rs::probabilistic_analysis_is_deterministic_and_finite"
+    },
+    "research.analysis_spec": {
+      "class": "write",
+      "target": "crates/actions/tests/research_profile_schema.rs::analysis_spec_enforces_the_pinned_profile_enabled_methods"
+    },
+    "research.appraisal_judge": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::the_acceptance_gate_actions_open_one_pending_gate_and_validate_inputs"
+    },
+    "research.appraise_draft": {
+      "class": "write",
+      "target": "crates/actions/tests/research_profile_schema.rs::appraise_draft_enforces_the_pinned_profile_frameworks"
+    },
+    "research.claim_link_evidence": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r16_actions.rs::rights_refuse_store_process_and_display_on_reads"
+    },
+    "research.claim_propose": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r16_actions.rs::custom_profile_scopes_claim_mapping_screening_and_packs"
+    },
+    "research.corpus_add": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r17_actions.rs::corpus_and_evidence_enforce_the_pinned_source_kinds"
+    },
+    "research.corpus_create": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r17_actions.rs::corpus_and_evidence_enforce_the_pinned_source_kinds"
+    },
+    "research.dedupe_cluster": {
+      "class": "write",
+      "target": "crates/actions/tests/research_tools.rs::research_toolkit_declares_closed_schemas_and_effect_classes"
+    },
+    "research.dedupe_run": {
+      "class": "write",
+      "target": "crates/actions/tests/research_compat.rs::dedupe_run_actions_round_trip"
+    },
+    "research.evidence_capture": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r17_actions.rs::corpus_and_evidence_enforce_the_pinned_source_kinds"
+    },
+    "research.evidence_snapshot": {
+      "class": "write",
+      "target": "crates/actions/tests/research_compat.rs::evidence_snapshot_actions_create_and_read_back"
+    },
+    "research.extract_propose": {
+      "class": "write",
+      "target": "crates/actions/tests/research_profile_schema.rs::extract_propose_enforces_the_pinned_profile_extraction_schema"
+    },
+    "research.extraction_accept": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::the_acceptance_gate_actions_open_one_pending_gate_and_validate_inputs"
+    },
+    "research.guideline_register": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r16_actions.rs::guideline_register_requires_authority_type_when_profile_declares_it"
+    },
+    "research.import_create": {
+      "class": "write",
+      "target": "crates/actions/tests/research_compat.rs::an_import_batch_action_imports_and_quarantines"
+    },
+    "research.mapping_accept": {
+      "class": "write",
+      "target": "crates/actions/tests/research_mapping.rs::mapping_release_pin_round_trips_and_diffs_releases"
+    },
+    "research.mapping_propose": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r17_actions.rs::mapping_propose_enforces_the_pinned_claim_kinds"
+    },
+    "research.object_add": {
+      "class": "write",
+      "target": "crates/actions/tests/research_object.rs::object_actions_group_a_study_and_enforce_membership_rules"
+    },
+    "research.object_create": {
+      "class": "write",
+      "target": "crates/actions/tests/research_object.rs::object_actions_group_a_study_and_enforce_membership_rules"
+    },
+    "research.object_revise": {
+      "class": "write",
+      "target": "crates/actions/tests/research_compat.rs::object_revise_opens_the_supersede_gate_and_refuses_bad_pairs"
+    },
+    "research.observation_propose": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::bitemporal_actions_round_trip_and_filter_by_as_of"
+    },
+    "research.output_export": {
+      "class": "write",
+      "target": "crates/actions/tests/research_compat.rs::rights_refuse_display_and_export_with_typed_errors"
+    },
+    "research.output_publish": {
+      "class": "write",
+      "target": "crates/actions/tests/research_profile_schema.rs::ahtapol_profile_signoff_gate_and_bilingual_fields"
+    },
+    "research.output_signoff": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r16_actions.rs::signoff_role_authorities_are_enforced_on_decide"
+    },
+    "research.output_supersede": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::the_output_withdraw_and_supersede_actions_validate_their_targets"
+    },
+    "research.output_withdraw": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::the_output_withdraw_and_supersede_actions_validate_their_targets"
+    },
+    "research.pack_install": {
+      "class": "write",
+      "target": "crates/actions/tests/research_pack.rs::pack_install_get_and_list_round_trip"
+    },
+    "research.profile_activate": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::profile_rights_defaults_frame_search_capture_and_import"
+    },
+    "research.profile_create": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::profile_rights_defaults_frame_search_capture_and_import"
+    },
+    "research.profile_pin": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r16_actions.rs::custom_profile_scopes_claim_mapping_screening_and_packs"
+    },
+    "research.profile_version": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::profile_rights_defaults_frame_search_capture_and_import"
+    },
+    "research.protocol_lock": {
+      "class": "write",
+      "target": "crates/actions/tests/research_governance.rs::a_protocol_lock_needs_a_seated_accountable_who_is_not_the_requester"
+    },
+    "research.protocol_version": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r17_actions.rs::protocol_version_outcome_is_validated_by_the_pinned_profile"
+    },
+    "research.provenance_set": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::provenance_actions_record_and_read_typed_absence"
+    },
+    "research.repo_capture": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r19.rs::repo_capture_reports_a_failed_read_as_omitted"
+    },
+    "research.rights_set": {
+      "class": "write",
+      "target": "crates/actions/tests/research_rights.rs::a_subject_grant_overrides_the_snapshot_and_is_listed_back"
+    },
+    "research.screen_adjudicate": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::screening_unblind_and_adjudicate_refuse_machine_principals"
+    },
+    "research.screen_decide": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r16_actions.rs::custom_profile_scopes_claim_mapping_screening_and_packs"
+    },
+    "research.screen_score": {
+      "class": "write",
+      "target": "crates/actions/tests/research_tools.rs::research_toolkit_declares_closed_schemas_and_effect_classes"
+    },
+    "research.screen_unblind": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::screening_unblind_and_adjudicate_refuse_machine_principals"
+    },
+    "research.search_run": {
+      "class": "write",
+      "target": "crates/actions/tests/research_search.rs::search_run_totals_the_discovery_reported_total"
+    },
+    "research.search_strategy": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::profile_rights_defaults_frame_search_capture_and_import"
+    },
+    "research.source_capture": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::source_capture_retry_reuses_the_existing_evidence_row"
+    },
+    "research.source_register": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r16_actions.rs::rights_refuse_store_process_and_display_on_reads"
+    },
+    "research.source_resolve": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::concurrent_source_resolve_registers_one_source"
+    },
+    "research.surveillance_check": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::surveillance_check_action_reports_change_without_withdrawing"
+    },
+    "research.verification_run": {
+      "class": "write",
+      "target": "crates/actions/tests/research_r20.rs::the_contradiction_and_verification_actions_validate_inputs"
+    },
     "retros.close": {
       "class": "write",
       "target": "crates/actions/tests/demo_credit.rs::a_retro_close_writes_the_lesson_and_a_systemic_candidate"
@@ -2145,6 +2341,10 @@
       "class": "write",
       "target": "crates/actions/tests/portfolio_governance.rs::funding_guardrail"
     },
+    "strategy.brand_fact_cite_research": {
+      "class": "write",
+      "target": "crates/actions/tests/strategy_capability.rs::brand_fact_cites_accepted_research_claims"
+    },
     "strategy.brand_identity_set": {
       "class": "write",
       "target": "crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved"
@@ -2152,6 +2352,10 @@
     "strategy.claim_add": {
       "class": "write",
       "target": "crates/actions/tests/strategy_capability.rs::claim_requires_cited_source"
+    },
+    "strategy.claim_cite_research": {
+      "class": "write",
+      "target": "crates/actions/tests/strategy_capability.rs::strategy_claim_cites_only_accepted_research_claims"
     },
     "strategy.set_create": {
       "class": "write",
@@ -3098,6 +3302,90 @@
     "programmes.project_unassign": {
       "class": "write",
       "reason": "parity sample asserts a refusal; no successful execution exists",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "research.claim_accept": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "research.claim_reject": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "research.claim_supersede": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "research.corpus_seal": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "research.dedupe_resolve": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "research.observation_accept": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "research.observation_reject": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "research.observation_supersede": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "research.output_compile": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "research.output_prepare": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "research.protocol_create": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "research.screen_assign": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "research.screen_complete": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "research.screen_policy_set": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },

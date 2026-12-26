@@ -650,7 +650,7 @@ mod tests {
     fn the_authored_rooms_stay_fixed_and_untouched() {
         let mut building = Building::load();
         let authored = building.rooms.clone();
-        assert_eq!(authored.len(), 72);
+        assert_eq!(authored.len(), 73);
         assert!(
             authored.iter().all(|room| !is_dynamic_room(room)),
             "no authored room id names a dynamic station"
@@ -663,13 +663,13 @@ mod tests {
         let mut population = Population::new();
         population.apply(&reads());
         assert!(population.apply_to_building(&mut building));
-        assert_eq!(building.rooms.len(), 72 + 5);
+        assert_eq!(building.rooms.len(), 73 + 5);
         assert_eq!(
-            &building.rooms[..72],
+            &building.rooms[..73],
             authored.as_slice(),
-            "the 72 authored rooms are unchanged and stay first"
+            "the 73 authored rooms are unchanged and stay first"
         );
-        let dynamic: Vec<&str> = building.rooms[72..]
+        let dynamic: Vec<&str> = building.rooms[73..]
             .iter()
             .map(|room| room.id.as_str())
             .collect();
@@ -701,11 +701,11 @@ mod tests {
         population.apply(&changed);
         assert!(population.apply_to_building(&mut building));
         assert_eq!(
-            &building.rooms[..72],
+            &building.rooms[..73],
             authored.as_slice(),
             "the authored rooms are untouched by a refresh"
         );
-        assert_eq!(building.rooms.len(), 72 + 4);
+        assert_eq!(building.rooms.len(), 73 + 4);
         let project = building
             .rooms
             .iter()
