@@ -96,27 +96,33 @@ class ClassTableTest(unittest.TestCase):
 
 
 class HeadGuardTest(unittest.TestCase):
+    # Measured lane: PR #3706 carries issue/2178-adr-sources-reaudit (PR number != issue number).
     def state(self, **overrides):
         base = {"state": "OPEN", "isCrossRepository": False,
-                "headRefName": "issue/2101-queue-heal", "baseRefName": "main"}
+                "headRefName": "issue/2178-adr-sources-reaudit", "baseRefName": "main"}
         base.update(overrides)
         return base
 
-    def test_open_same_repo_issue_head_is_allowed(self):
-        self.assertIsNone(heal.head_guard(self.state(), 2101))
+    def test_open_same_repo_lane_numbered_by_its_issue_is_allowed(self):
+        self.assertIsNone(heal.head_guard(self.state(), 3706))
+
+    def test_a_lane_whose_issue_and_pr_numbers_match_is_still_allowed(self):
+        self.assertIsNone(heal.head_guard(self.state(headRefName="issue/2101-queue-heal"), 2101))
 
     def test_closed_pr_is_refused(self):
-        self.assertIn("not open", heal.head_guard(self.state(state="CLOSED"), 2101))
+        self.assertIn("not open", heal.head_guard(self.state(state="CLOSED"), 3706))
 
     def test_fork_is_refused(self):
-        self.assertIn("fork", heal.head_guard(self.state(isCrossRepository=True), 2101))
+        self.assertIn("fork", heal.head_guard(self.state(isCrossRepository=True), 3706))
 
     def test_main_is_refused(self):
-        self.assertIn("default branch", heal.head_guard(self.state(headRefName="main"), 2101))
+        self.assertIn("default branch", heal.head_guard(self.state(headRefName="main"), 3706))
 
     def test_a_non_issue_head_is_refused(self):
-        self.assertIn("issue/2101-*",
-                      heal.head_guard(self.state(headRefName="feature/x"), 2101))
+        for ref in ("feature/x", "issue/x-fix", "issue/2178"):
+            with self.subTest(ref=ref):
+                self.assertIn("issue/<n>-*",
+                              heal.head_guard(self.state(headRefName=ref), 3706))
 
 
 class OncePerHeadTest(unittest.TestCase):
@@ -189,7 +195,7 @@ class MarkerFailureTest(unittest.TestCase):
     """
 
     class Args:
-        pr = 2101
+        pr = 3706
         repo = "nonagenticai/conveyor"
         root = "/tmp/unused"
 
@@ -197,10 +203,12 @@ class MarkerFailureTest(unittest.TestCase):
         def __init__(self, rc=0, out="", err=""):
             self.returncode, self.stdout, self.stderr = rc, out, err
 
-    def run_heal(self, comment_rc, comment_err):
+    def run_heal(self, comment_rc, comment_err, head_ref="issue/2178-adr-sources-reaudit"):
         sha = "a" * 40
+        calls = []
 
         def fake_sh(cmd, cwd=None, stdin=None, timeout=300):
+            calls.append(cmd)
             if cmd[:3] == ["gh", "pr", "comment"]:
                 return self.CP(rc=comment_rc, err=comment_err)
             if cmd[:2] == ["git", "-C"] and "rev-parse" in cmd:
@@ -214,10 +222,26 @@ class MarkerFailureTest(unittest.TestCase):
             out, err = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                 rc = heal.commit_and_push(
-                    self.Args(), {"headRefName": "issue/2101-queue-heal"}, entry, "cargo fmt")
+                    self.Args(), {"headRefName": head_ref}, entry, "cargo fmt")
         finally:
             heal.sh = original
+        self.calls = calls
         return rc, out.getvalue(), err.getvalue()
+
+    def test_push_targets_the_cross_numbered_issue_lane(self):
+        rc, _out, err = self.run_heal(0, "")
+        self.assertEqual(rc, 0)
+        self.assertEqual(err, "")
+        pushes = [c for c in self.calls if c[:3] == ["git", "-C", "/tmp/unused"]
+                  and "push" in c]
+        self.assertEqual(
+            pushes, [["git", "-C", "/tmp/unused", "push", "origin",
+                      "HEAD:issue/2178-adr-sources-reaudit"]])
+
+    def test_a_non_issue_head_is_refused_and_never_pushed(self):
+        rc, _out, _err = self.run_heal(0, "", head_ref="feature/x")
+        self.assertEqual(rc, 0)
+        self.assertFalse(any("push" in c for c in self.calls), self.calls)
 
     def test_a_failed_marker_is_a_warning_not_a_clean_success(self):
         rc, out, err = self.run_heal(1, "HTTP 403: Resource not accessible by integration")

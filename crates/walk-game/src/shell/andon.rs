@@ -351,6 +351,7 @@ fn render(
             runtime::write_route(crate::platform::route::Route {
                 level: route.level,
                 room: None,
+                scope: route.scope,
                 dest: Some("/improve".into()),
             });
         },

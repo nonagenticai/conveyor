@@ -2,6 +2,52 @@
 
 Reviewed 2026-12-15 against Bevy baseline `1d88d3bcc4` and the cinematic UI changes in this branch. The review follows the controls in [game.html](../../../design/game.html), their behavior in [game.js](../../../design/game.js), and the [Gemba Walk specification](../../../design/GEMBA-WALK-SPEC.md). The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.
 
+## Cross-wall navigation with scope · 2026-12-25
+
+The game now has one **Walls** switcher (HUD, destination header and palette) that carries a
+project, programme, meeting or work-package scope across the ten operating walls.
+
+- [The wall model](../../../../crates/walk-game/src/model/walls.rs) names the ten walls and their
+  census home destinations, encodes and decodes the four scope kinds, resolves a wall with a
+  scope to its canonical scoped route (`/portfolio/:programme_id`, `/projects/:project_id`,
+  `/projects/:project_id/wp/:card_id`, `/meetings/:id`) or its home carrying the scope, and
+  parses the granted scope reads (`GET /api/projects`, `programmes.list`, `meetings.list`,
+  `runs.list`).
+- [The route grammar](../../../../crates/walk-game/src/platform/route.rs) carries the scope as a
+  `scope/<kind>:<id>` fragment segment, so a reload or a shared link restores the same scoped
+  screen; [the switcher](../../../../crates/walk-game/src/shell/walls.rs) opens from
+  [the HUD](../../../../crates/walk-game/src/shell/hud.rs),
+  [the palette](../../../../crates/walk-game/src/shell/mod.rs) and
+  [the destination header](../../../../crates/walk-game/src/destinations/screen.rs), shows only
+  the granted scope groups, and discards late replies on a session or tenant change.
+- The fixture check in [walls.world.spec.ts](../../../../crates/walk-game/e2e/walls.world.spec.ts)
+  drives Architecture → Project → Portfolio with a project scope, asserts the carried fragment,
+  reloads the scoped screen, and checks an ungranted group is hidden and a malformed id dropped.
+
+**Still open** The wall views themselves (Architecture registers, Portfolio/programme dashboard,
+Kanban flow, Project timeline, Council, Runtime racks, Strategy gate) remain their own gap rows;
+live tenant scopes and physical devices remain unverified while the local API returns 502.
+
+## Principal presence contract · 2026-12-25
+
+The proposed design record
+[GEMBA-WALK-PRINCIPAL-PRESENCE.md](../../../design/GEMBA-WALK-PRINCIPAL-PRESENCE.md) fixes the
+contract the shared player view needs without changing run presence: the authenticated principal
+and tenant identity, a floor and coarse room or bounded-coordinate position payload with no free
+text, a dedicated tenant-scoped action path that refuses a fabricated client heartbeat, explicit
+leave plus a bounded TTL that cannot leave a ghost entry, RLS tenant isolation where another
+tenant sees none of the events, a distinct `people:<tenant>` topic with
+`people.entered`/`people.moved`/`people.left` on the existing SSE surface, and the game client
+contract for remote avatars and the per-floor roster. The owner decisions on the update path and
+the stream topic stay pending, so no server table, action, scope, topic, remote avatar or roster
+is built yet; the offline harness is
+[bevy_game_presence_contract.sh](../../../../scripts/ci/tests/bevy_game_presence_contract.sh).
+
+**Still open** Run presence (`presence.list`, [GEMBA-WALK-PRESENCE.md](../../../design/GEMBA-WALK-PRESENCE.md))
+is unchanged; implementing the principal-presence server and game units waits on the owner
+adopting the record. Live tenant data and physical devices remain unverified while the local API
+returns 502.
+
 ## Shared player conversation · 2026-12-24
 
 The HUD now offers a **Messages** button when the tenant grants `messages.list`. It opens a
@@ -534,7 +580,7 @@ Implementation anchors include [world input and seating](../../../../crates/walk
 
 | Gap | Current Bevy behavior | Acceptance for a later implementation |
 | --- | --- | --- |
-| Player presence and shared view | The mock shows other players, their locations and a player roster by sharing positions across tabs or devices. Bevy renders the local avatar and local colleague figures and receives server events for records. It has no player presence feed, player list or remote avatars. | Two principals in one tenant see each other enter, walk, move floors and leave. A different tenant sees none of those events. Design the production path around authenticated presence. |
+| Player presence and shared view | The mock shows other players, their locations and a player roster by sharing positions across tabs or devices. Bevy renders the local avatar and local colleague figures and receives server events for records. It has no player presence feed, player list or remote avatars; the production contract is proposed in [GEMBA-WALK-PRINCIPAL-PRESENCE.md](../../../design/GEMBA-WALK-PRINCIPAL-PRESENCE.md) with the owner decisions pending, so no presence table, action, topic, remote avatar or roster is built yet. | Two principals in one tenant see each other enter, walk, move floors and leave. A different tenant sees none of those events. Implement the server and game units from the adopted principal-presence record. |
 | Role selection and saved viewpoint | Bevy supports taking and releasing a nearby workstation seat and shows its role while seated. A player with the roster reads can now assume a configured department or position role as a view preset: the HUD and the player's nameplate show it, the walker moves to the role's authored floor, and the role, floor, room and camera mode are restored from `conveyor.walk.prefs.v1` on reload. The action manifest and authorization are untouched. | Verify the live tenant roster and physical-device reload behaviour; the local API returns 502. |
 | Player messages | The mock has a shared player-message list on its Kanban collaboration tab. Bevy implements colleague questions, run-backed responses and an inbox for notifications and requests. The HUD now opens a Messages modal over the existing tenant-scoped `messages.list`, `messages.post`, `messages.open_thread` and `messages.resolve` contract: it lists threads, shows a note log, posts with an intent, opens a card thread and resolves a thread while the colleague inbox and approval requests stay independent. | Verify live tenant conversations against the API (local API returns 502); real-time push is not wired. |
 | Tenant-driven floor population | The mock adds a desk when a work package, portfolio, programme, project or staffed position is created. Bevy reads the job and position estate but renders authored room codes, including seeded work-package rooms. | Create each supported record and reconcile the associated station from authoritative data. Keep position, room IDs and deep links stable across refreshes and avoid duplicates after retry. |
@@ -545,7 +591,7 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 
 | Surface | Gap or partial coverage |
 | --- | --- |
-| Cross-wall navigation | The mock has a common switcher, scope picker and related record links for Architecture, Portfolio, Programme, Kanban, Project, Coach, Kata, Council, Runtime and Strategy. Each station opens its primary destination and offers related workspaces through Tools. There is no common wall view that carries the project, programme, meeting or work-package scope across those destinations. |
+| Cross-wall navigation | Bevy's Walls switcher (HUD, destination header and palette) lists the ten operating walls with a scope picker built from granted reads (projects, programmes, meetings and work-package runs); a wall with a scoped destination opens its canonical route and every other wall carries the scope in the fragment, so a reload restores the same scoped screen. |
 | Architecture | Bevy has architecture, ADM, requirements and models destinations. The mock's phase overview, artefact repository, contracts and waivers, organisation context and related records are grouped in one wall. Verify each register and connect these surfaces through the Architecture Board and the EA desk. |
 | Portfolio and programme | Bevy exposes portfolio, programme, benefits, tranche and planning data and actions. The mock combines the investment queue, budget/capacity summary, delivery timeline, stakeholders and scoped organisation/RACI in a dashboard. Bevy does not have the same integrated timeline and role-context view. |
 | Kanban and coaching | Bevy has a board with card actions and a separate coach queue. The mock co-locates project selection, WIP and flow policy, throughput/blocked summaries and collaboration. Check lane policy and limits against the server contract, then connect these views to the selected board and its coach. |
