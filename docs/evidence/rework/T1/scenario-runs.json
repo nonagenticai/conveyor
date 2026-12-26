@@ -1,64 +1,71 @@
 {
-  "schema": "scenario-runs/v1",
   "project": "T1",
+  "recorded_at": "2026-12-26T22:26:10Z",
+  "runs": [
+    {
+      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.1",
+      "exit": 0,
+      "id": "RULESP1.1",
+      "scenario_keys": [
+        "RULESP1.1"
+      ],
+      "status": "passed"
+    },
+    {
+      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.2",
+      "exit": 0,
+      "id": "RULESP1.2",
+      "scenario_keys": [
+        "RULESP1.2"
+      ],
+      "status": "passed"
+    },
+    {
+      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.1",
+      "exit": 0,
+      "id": "RULESP2.1",
+      "scenario_keys": [
+        "RULESP2.1"
+      ],
+      "status": "passed"
+    },
+    {
+      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.2",
+      "exit": 0,
+      "id": "RULESP2.2",
+      "scenario_keys": [
+        "RULESP2.2"
+      ],
+      "status": "passed"
+    },
+    {
+      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.1",
+      "exit": 0,
+      "id": "RULESP3.1",
+      "scenario_keys": [
+        "RULESP3.1"
+      ],
+      "status": "passed"
+    },
+    {
+      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.2",
+      "exit": 0,
+      "id": "RULESP3.2",
+      "scenario_keys": [
+        "RULESP3.2"
+      ],
+      "status": "passed"
+    }
+  ],
+  "scenario_files": {
+    "acceptance/programme/T1.toml": "sha256:98473318a38ebcd38b30bfe57a6a48846ab0c96b8fa64bffb76457284eb5e93d",
+    "scripts/check-t1-spine-gate.py": "sha256:902b6aaf86cea6bbe894573e368b31c0e6296294f99184fcc89a6398aeeb3fd2",
+    "scripts/ci/tests/t1_t2_declared_rules.sh": "sha256:5d327a3988ae73b382a540bd7b186d70979620b92e81e029c1f66915ce978fd3",
+    "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e"
+  },
+  "schema": "scenario-runs/v1",
   "snapshot": {
     "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
   },
-  "runs": [
-    {
-      "id": "RULESP1.1",
-      "status": "passed",
-      "exit": 0,
-      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.1",
-      "scenario_keys": [
-        "RULESP1.1"
-      ]
-    },
-    {
-      "id": "RULESP1.2",
-      "status": "passed",
-      "exit": 0,
-      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.2",
-      "scenario_keys": [
-        "RULESP1.2"
-      ]
-    },
-    {
-      "id": "RULESP2.1",
-      "status": "passed",
-      "exit": 0,
-      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.1",
-      "scenario_keys": [
-        "RULESP2.1"
-      ]
-    },
-    {
-      "id": "RULESP2.2",
-      "status": "passed",
-      "exit": 0,
-      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.2",
-      "scenario_keys": [
-        "RULESP2.2"
-      ]
-    },
-    {
-      "id": "RULESP3.1",
-      "status": "passed",
-      "exit": 0,
-      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.1",
-      "scenario_keys": [
-        "RULESP3.1"
-      ]
-    },
-    {
-      "id": "RULESP3.2",
-      "status": "passed",
-      "exit": 0,
-      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.2",
-      "scenario_keys": [
-        "RULESP3.2"
-      ]
-    }
-  ],
-  "recorded_at": "2026-12-26T13:52:49Z"
+  "source_sha": "6e0213caff4902914a0a7a8925372df26ea7d828"
 }
