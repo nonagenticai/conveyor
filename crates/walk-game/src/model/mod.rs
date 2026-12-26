@@ -22,6 +22,7 @@ pub mod messages;
 pub mod navigation;
 pub mod observations;
 pub mod picking;
+pub mod population;
 pub mod prefs;
 pub mod programme_dashboard;
 pub mod project_wall;

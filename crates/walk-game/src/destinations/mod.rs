@@ -31,6 +31,8 @@ pub mod improve;
 #[cfg(target_arch = "wasm32")]
 pub mod plugin;
 #[cfg(target_arch = "wasm32")]
+pub mod population;
+#[cfg(target_arch = "wasm32")]
 pub mod programme;
 #[cfg(target_arch = "wasm32")]
 pub mod project_wall;

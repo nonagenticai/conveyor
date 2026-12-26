@@ -28,6 +28,7 @@ mod meetings {
 }
 
 use crate::destinations::council;
+use crate::destinations::population;
 use crate::destinations::screen;
 use crate::destinations::screens;
 use crate::destinations::search;
@@ -92,6 +93,7 @@ impl Plugin for DestinationsPlugin {
                 Update,
                 (
                     route_sync,
+                    population::sync,
                     meetings::sync,
                     council::sync,
                     search::track,
