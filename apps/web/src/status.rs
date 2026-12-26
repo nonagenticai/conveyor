@@ -131,6 +131,7 @@ pub const BUILDING: &[Floor] = &[
             room("Authoring", "/authoring"),
             room("Storyboards", "/storyboards"),
             room("Content studio", "/studio"),
+            room("Content workbench", "/content"),
             room("Documents", "/documents"),
             room("Review", "/review"),
             room("Projects", "/projects"),
