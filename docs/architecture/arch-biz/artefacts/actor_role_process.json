@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-BIZ",
+  "artifact_type_key": "business_footprint",
+  "authoring_key": "arch-biz-actor_role_process-v1",
+  "model": "models/business_hld.archimate.json",
+  "view": "view-actor-role-process",
+  "title": "Conveyor — Business Footprint (Phase B, HLD)",
+  "purpose": "Phase B business footprint view bindings: the DRAFT CONVEYOR-STRATEGY views view-business-footprint and view-actor-role-process, both bound to the seeded business_footprint artifact_type_key by artefacts/business_footprint.json and artefacts/actor_role_process.json; prepared package content, not a live architecture_artifact.",
+  "scope": "Phase B (Business Architecture), plateau HLD; seeded optional type business_footprint (diagram/b/hld); two view bindings citing docs/architecture/conveyor-strategy/ and BUSINESS-VIEWPOINTS.md; no live row or publish claimed",
+  "stakeholders": [
+    "Owner / sponsoring group",
+    "Architecture Board",
+    "programme architect"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Business Footprint",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

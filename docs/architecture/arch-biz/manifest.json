@@ -1,0 +1,43 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-BIZ",
+  "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+  "order": 60,
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §5, §6, §7",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md",
+    "docs/architecture/conveyor-strategy/manifest.json",
+    "docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+  ],
+  "models": [
+    {
+      "path": "models/business_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/business_capability_map.json",
+    "artefacts/business_footprint.json",
+    "artefacts/actor_role_process.json",
+    "artefacts/functional_decomposition.json",
+    "artefacts/value_stream_stages.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The four approved Phase B diagram rows are ArchiMate business views; no use-case, class or sequence subject is bound for this project.",
+      "sources": [
+        "docs/SPEC_V2.md §8.1 — the diagram types the standard binds"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The approved Phase B diagram rows name no process_flow; value-stream stages are an ArchiMate view, not a BPMN process.",
+      "sources": [
+        "docs/SPEC_V2.md §8.1 — the diagram types the standard binds"
+      ]
+    }
+  }
+}

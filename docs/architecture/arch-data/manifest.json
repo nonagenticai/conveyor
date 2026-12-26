@@ -1,0 +1,40 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-DATA",
+  "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+  "order": 62,
+  "sources": [
+    "docs/design/architecture/data-architecture.md §3, §4, §5, §6, §10, §11",
+    "docs/design/architecture/data-entities.json",
+    "docs/SPEC_V2.md §8.1"
+  ],
+  "models": [
+    {
+      "path": "models/data_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/conceptual_data.json",
+    "artefacts/data_dissemination.json",
+    "artefacts/logical_data.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The three approved ARCH-DATA diagram rows are ArchiMate data views; no UML subject is bound for this project.",
+      "sources": [
+        "docs/SPEC_V2.md §8.1 — the diagram types the standard binds"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The three approved ARCH-DATA diagram rows name no process_flow.",
+      "sources": [
+        "docs/SPEC_V2.md §8.1 — the diagram types the standard binds"
+      ]
+    }
+  }
+}

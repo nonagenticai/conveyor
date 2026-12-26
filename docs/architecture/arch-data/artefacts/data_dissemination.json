@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-DATA",
+  "artifact_type_key": "data_dissemination",
+  "authoring_key": "arch-data-data_dissemination-v1",
+  "model": "models/data_hld.archimate.json",
+  "view": "view-data-dissemination",
+  "title": "Conveyor — Data Dissemination Diagram (Phase C, HLD)",
+  "purpose": "A Phase C data dissemination view: the seven external stores outside the record DB and the integration, dissemination, storage-lifecycle and ownership rules that govern exchange and provenance.",
+  "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type data_dissemination (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; every store field comes from data-entities.json external_stores",
+  "stakeholders": [
+    "Architecture Board",
+    "Programme governance seats",
+    "Data owners and stewards"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Data",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}
