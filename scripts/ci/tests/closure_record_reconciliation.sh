@@ -515,7 +515,7 @@ def output_count_problems(rows, figures):
     return problems
 
 
-STUDY_DIR_2026_12_24 = "docs/evidence/study-snapshot-2026-12-24"  # regenerated in place by #3610
+STUDY_DIR_LATEST = "docs/evidence/study-snapshot-2026-12-26"  # newest study evidence (ADR 0043 carry on the 2026-12-24 bundle)
 REFRESH_EVIDENCE = "docs/evidence/rework/3610/snapshot-refresh"
 REFRESH_PIN = "docs/evidence/design-pack-snapshot-pin.json"
 PRIOR_REFRESH_OUTPUTS = 2219  # the #3590 bundle's outputs; the #3610 refresh moves past it
@@ -545,8 +545,8 @@ def check_recon14():
     data = json.loads(text("docs/evidence/claims.json"))
     rows = {r["id"]: r for r in data["rows"]}
     newest = newest_study_dir()
-    assert newest == STUDY_DIR_2026_12_24, f"newest study evidence is {newest}, want {STUDY_DIR_2026_12_24}"
-    figures = json.loads(text(f"{STUDY_DIR_2026_12_24}/figures.json"))["figures"]
+    assert newest == STUDY_DIR_LATEST, f"newest study evidence is {newest}, want {STUDY_DIR_LATEST}"
+    figures = json.loads(text(f"{STUDY_DIR_LATEST}/figures.json"))["figures"]
     assert output_count_problems(rows, figures) == [], f"refreshed record: {output_count_problems(rows, figures)}"
     assert figures["artefacts"]["documents"] > PRIOR_REFRESH_OUTPUTS, "the snapshot document count did not move past the #3590 refresh"
     reg = json.loads(text("docs/evidence/choice-analysis/shortcut-register.json"))
@@ -568,7 +568,7 @@ def check_recon14():
         assert needle in residual, f"snapshot-refresh residual lacks {needle}"
     assert bool(re.search(r"(?i)resolved", residual)), "snapshot-refresh residual does not record the resolution"
     assert refresh_bundle_commit() in residual, "snapshot-refresh residual does not name the resolved bundle"
-    assert STUDY_DIR_2026_12_24 in text("scripts/ci/tests/programme_progress_docs.sh"), (
+    assert STUDY_DIR_LATEST in text("scripts/ci/tests/programme_progress_docs.sh"), (
         "programme_progress_docs.sh no longer names the installed study snapshot"
     )
     # Negative: an output row count that disagrees with the study figures is refused.
@@ -608,8 +608,8 @@ def check_recon15():
     data = json.loads(text("docs/evidence/claims.json"))
     rows = {r["id"]: r for r in data["rows"]}
     newest = newest_study_dir()
-    assert newest == STUDY_DIR_2026_12_24, f"newest study evidence is {newest}"
-    figures = json.loads(text(f"{STUDY_DIR_2026_12_24}/figures.json"))["figures"]
+    assert newest == STUDY_DIR_LATEST, f"newest study evidence is {newest}"
+    figures = json.loads(text(f"{STUDY_DIR_LATEST}/figures.json"))["figures"]
     problems = refreshed_ledger_problems(rows, figures)
     assert problems == [], f"refreshed ledger: {problems}"
     t16 = project_row(rows, "T16")
@@ -660,7 +660,7 @@ def study_record_problems(figures, reg, page, progress, claims27, prog_test):
         problems.append(f"PROGRAMME-PROGRESS does not state {documents_fmt} outputs")
     if str(documents) not in claims27:
         problems.append(f"claims27.sh does not pin the refreshed output count {documents}")
-    if STUDY_DIR_2026_12_24 not in prog_test:
+    if STUDY_DIR_LATEST not in prog_test:
         problems.append("programme_progress_docs.sh does not pin the 2026-12-24 study snapshot")
     return problems
 
@@ -669,14 +669,14 @@ def check_recon16():
     """The 2026-12-24 study snapshot, page §5 figures, progress dossier, shortcut register and
     the count/date pins agree."""
     newest = newest_study_dir()
-    assert newest == STUDY_DIR_2026_12_24, f"newest study evidence is {newest}"
-    figures_doc = json.loads(text(f"{STUDY_DIR_2026_12_24}/figures.json"))
+    assert newest == STUDY_DIR_LATEST, f"newest study evidence is {newest}"
+    figures_doc = json.loads(text(f"{STUDY_DIR_LATEST}/figures.json"))
     figures = figures_doc["figures"]
-    readme = text(f"{STUDY_DIR_2026_12_24}/README.md")
+    readme = text(f"{STUDY_DIR_LATEST}/README.md")
     for needle in ("architecture.iterations", "msp.benefit_dependencies", "msp.plan_bindings"):
         assert needle in readme, f"study README lacks {needle}"
     page = text("docs/design/Program_Architecture_and_Benefits_Realization.md")
-    assert "2026-12-24" in page, "study page is not dated 2026-12-24"
+    assert "2026-12-26" in page, "study page is not dated 2026-12-26"
     progress = text("docs/plans/PROGRAMME-PROGRESS.md")
     reg = json.loads(text("docs/evidence/choice-analysis/shortcut-register.json"))
     claims = json.loads(text("docs/evidence/claims.json"))
@@ -1160,10 +1160,10 @@ def check_recon20():
     )
     pin = json.loads(text(REFRESH_PIN))
     newest = newest_study_dir()
-    assert newest == STUDY_DIR_2026_12_24, (
-        f"newest study evidence is {newest}, want {STUDY_DIR_2026_12_24}"
+    assert newest == STUDY_DIR_LATEST, (
+        f"newest study evidence is {newest}, want {STUDY_DIR_LATEST}"
     )
-    figures_doc = json.loads(text(f"{STUDY_DIR_2026_12_24}/figures.json"))
+    figures_doc = json.loads(text(f"{STUDY_DIR_LATEST}/figures.json"))
     figures = figures_doc["figures"]
     rows = claims_rows()
     reg = json.loads(text("docs/evidence/choice-analysis/shortcut-register.json"))
