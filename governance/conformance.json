@@ -87,6 +87,21 @@
         ]
       }
     },
+    "tranche_exit_unmet": {
+      "severity": "P0",
+      "standard": "MSP",
+      "spec": "\u00a78.3",
+      "artefact": "tranche_review",
+      "scope": "tranche",
+      "owner_project": "T12",
+      "rework": {
+        "title": "Re-run the tranche exit check and record a green exit or pause",
+        "dod": [
+          "python3 scripts/check-tranche-exit.py --tranche N --snapshot <fresh> exits 0: every member project is green with a receipt at the snapshot git_sha",
+          "The audit reports no tranche_exit_unmet gap for that tranche"
+        ]
+      }
+    },
     "project_in_unauthorised_tranche": {
       "severity": "P0",
       "standard": "MSP",
