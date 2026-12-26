@@ -3251,7 +3251,8 @@ async fn retried_nonce_after_committed_decision_invokes_once_and_audits() {
     .expect("surface action audit rows");
     let has = |status: &str, code: &str| {
         rows.iter().any(|(row_status, details)| {
-            row_status == status && details.get("code").and_then(Value::as_str) == Some(code)
+            row_status.as_str() == status
+                && details.get("code").and_then(Value::as_str) == Some(code)
         })
     };
     assert!(
