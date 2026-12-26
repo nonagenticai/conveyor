@@ -8,30 +8,104 @@ long-lived shared local worktree. The remaining buildout is done locally on a sh
 the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C-U4 model chain**. The TOGAF
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
-> **State 2026-12-25 (session 31, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
-> `origin/main` `e1da7b1dc8` merged into the lane at `6244962f7e`; lane HEAD `499906c6a1` (last code
-> commit `489193801d`; GEMBA-WALK gate evidence `499906c6a1`; **no push this session**). Owner answers
-> 2026-12-25: model revision cap **512 KiB**; CONTENT WP3 + WP5 built; ERP invoice bridge wired;
-> plateau rows authored; no GitHub publish and no live writes this session.
-> Data architecture 370 tables / 4613 columns / 28 core / 13 contexts / 1754 glossary terms /
-> 357 force-RLS. **1420 actions** / 221 families. Migrations: **286 files** through
-> `0291_sales_acceptance_invoice_bridge.sql` (lane block `0280`–`0289` + `0291`); next free **0292**.
-> Claims **3819 rows** (3,121 PROVEN / 695 UNPROVEN / 2 HONEST-EMPTY / 1 MISSING); 606 write
-> bindings / 209 residuals.
-> Coverage: **82 project rows** — built 16, planned 14, unproven 50, standing 1, archived 1;
-> proof PROVEN 19 / UNPROVEN 39 / NONE 24; open units 37 with / 45 without; zero-measured 37,
-> zero-actions 48 (`docs/design/data/coverage.json`).
-> **Session-31 local work:** 512 KiB cap; invoice bridge migration 0290 + `erp.invoice_from_acceptance`;
-> CONTENT WP3 (`media.qa_page`, `content.qa_record`, `content.build_verify`) and WP5 (prompt pack,
-> `content_publication` card type + `content.publication` workflow, `content.page_list/get`,
-> `/content` workbench screen, walk route); registry 1419 / served-spec 1485 ops / walk census
-> 89 routes; claims 3819; **42 ADM gap rows closed / 11 open**; ARCH-BIZ/DATA/PRELIM/PRINCIPLES
-> companion projects for the fresh snapshot (peer `t10-safe-record-closure` cherry-picked `489193801d`
-> as `25c8c0a989`; #3654 coverage green on bundle `ff33a12d02`). The 13 design-pack data failures from
-> the pre-fix run were fixed and each re-run green, including `RUP-SHORTCUT.6` after the GEMBA-WALK
-> gate evidence refresh `499906c6a1` (55/55). Full `design-pack --data` rerun pending at ship time.
-> Live-pending: CONVEYOR-STRATEGY publish after the cap raise, 8 content role texts in
-> `role-text.json`, prepared live acts, 11 open ADM rows; preflight pending (no push).
+> **State 2026-12-26 (session 32, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
+> PR #3780 (`issue/3330-rework-pin-refresh`) MERGED 2026-12-26T20:54:12Z as
+> `2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb` (head `bfbe2c5b`, tree `7c65491f` = merge tree) and
+> deployed: image `sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34`, build_time
+> `2026-12-26T21:00:01Z`, `CONVEYOR_GIT_SHA=2cea1ac7…` in all four workloads, **326 migrations**
+> (highest `migrations/0331_tranche_reopen.sql`), 4/4 pods ready, `/health` and `/health/ready` 200,
+> `/api/actions` **1,536** role-filtered incl. the six new content/ERP actions, `/content` 200.
+> Release receipt `docs/evidence/RELEASE-2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb.md` +
+> `docs/evidence/v4-release-receipt-2cea1ac7.json` (validator OK 8/8 probes; rollback 165s drill).
+> **Live acts executed:** 5 architecture capability agents active; 8 content prompt recipes active;
+> contracts F-04 `01a2b151-c138-75b7-8c96-fa0fee57ac8e` and G-05
+> `01a2b151-f44d-7651-89b1-40d4f87680e6` live v2; 14 PR-ARCH procedures published v1; 31 documents
+> published (ARCH-PRELIM 20 / ARCH-BIZ 5 / ARCH-DATA 4 / ARCH-PRINCIPLES 2); profile v4
+> `01a2b171-d8af-7965-a4a1-f84aa26de4c2` adopted v3 (old v3 unchanged); P-series SPEC-V2 completed
+> (T12/T19/T0 and S06c/S16 live-pending); CONVEYOR-STRATEGY model `01a2ab48-538a-7352-9853-81191838d917`
+> published revision `01a2b446-d9ff-7bfc-9eeb-dd134c967eab` seq 1, content_hash
+> `02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5` (exact; brief typo `…088c5`),
+> board approval `01a2b447-0191-79e9-a20d-cc15197420d1`; `models.update` v2→v3 removed DRAFT/Not
+> published (published revision/hash/graph unchanged); content page `01a2b447-36b6-719d-80e8-f4c188460474`
+> + render plan `b0b8c3f7-72f8-5e77-87f8-a60f6b30f85d`; 7/7 content probes PASS; 8 content capability
+> agents active; morning independent verification (08:20:59Z) and final independent verification
+> (21:49:17Z) both PASS with 0 discrepancies. **Design-pack-publish run 52007246998 failed** at
+> `2cea1ac` (T10 stale acceptance receipt, `choice_analysis`, `studio_roadmap` REM.2): `design-pack-live`
+> remains `71a6b629…` (from `c84e2d7b`), served snapshot 317 assets / 122 ADRs / 2258 documents / 84
+> projects / 326 contracts, study freshness DRIFT. Evidence:
+> `docs/evidence/architecture-buildout/session-32-live-acts-2026-12-26/`. Local worktree session-32 evidence commit is
+> `25ab0d5c5c`; next-session branch base `origin/main` `4b68fda4a1` (session 33 alignment).
+
+## Session 32 next steps (2026-12-26)
+
+1. **Resolve the design-pack-publish red at `2cea1ac7` and re-run the publish.**
+   - Run 52007246998 failed step "one atomic ref update, never a pull request" (163/166 checks
+     passed, 3 failed):
+     - `python3 -I scripts/verify-claims.py --check` → `claims: FAIL project:T10: PROVEN project
+       receipt is not proof: the acceptance receipt is stale: it names snapshot
+       3d38a377cf71c0afb8c06846e83e67f083e7143f, the installed snapshot
+       9657884d89bd6a1acd5ec9a572afd4d056f942e8` — refresh the T10 acceptance receipt to the
+       installed snapshot `9657884d…` (do not edit the gate to accept the stale receipt).
+     - `bash scripts/ci/tests/choice_analysis.sh` → `AssertionError: (12, 15)`.
+     - `bash scripts/ci/tests/studio_roadmap.sh REM.2` → `7 passed, 1 failed` (REM.2 requires the
+       claim ledger to pass verify-claims).
+   - State while red: `design-pack-live` = `71a6b6299d0ac8ea48bdb2c7f5a57d0f7040b24b` (`from
+     c84e2d7b4edbf5a24890da7dba40a37901246a61`), `design-pack-data` =
+     `063767246987903d73630c34479132585f5d4c1e`, no `refs/tags/design-pack-data-at/2cea1ac…` tag;
+     live bundle 317 governed assets / 122 ADR rows (expected 315 / 121), 2227 documents / 83
+     projects / 321 contracts; staging bundle 2258 documents / 84 projects / 326 contracts.
+   - Re-run `design-pack-publish`, then **refresh the study snapshot** evidence:
+     `check-study-freshness.py --live` exit 1 DRIFT — 20 figures vs `study-snapshot-2026-12-24`
+     (worktree `e0e8c653`) and 16 figures vs `study-snapshot-2026-12-26` (origin/main `4b68fda4`);
+     live 2258 documents / 317 governed assets / 326 contracts / 84 projects vs evidence
+     2227/315/321/83 (origin/main) and 2220/315/319/82 (worktree). Evidence:
+     `s32-deploy-publish.json`.
+2. **Phase-advance prerequisites (live-pending, exact reasons).** `architecture.phases_advance` is
+   refused for every phase: no ADM phase WBS nodes exist on any ARCH-* project (ARCH-PRELIM 8,
+   ARCH-BIZ 9, ARCH-DATA 7, ARCH-MODEL 10, ARCH-PRINCIPLES 5; all milestone/work_package;
+   `materialise_adm_phases_tx` only via projects create/update/programme_meta/pm.charter/pm.plan);
+   every earlier phase node must be accepted; each (project, phase) needs an approved
+   `architecture.phases_advance` approval gate (none exists); each phase's mandatory approved
+   artefacts must be on the same project (`principles_catalog` is not approved on any project; f
+   `implementation_migration_plan` is on ARCH-BIZ while the F-04 delivery_contract is on
+   ARCH-PRELIM; g needs live delivery_contract + compliance review + statement_of_intent on one
+   project and no compliance review exists). Other live-pending items: ADM-F-GAP-03 plateau (no
+   plateau `artifact_type`; Board Q5/Q8 open), ADM-H-GAP-01 `changes.request` (no approved
+   baseline on ARCH-PRELIM), ADM-H-GAP-02 Design Board (owner-supplied
+   `commissioning_authority`/`members`/`decision_limits` missing; board_decide refuses a stub),
+   ADM-G-GAP-05 waiver cycle (owner acts; no live waiver; deviation review needs chosen contract,
+   distinct reviewer, level/findings/evidence, owner_user_id, reason, impacts, future
+   reassessment_at), ADM-G-GAP-06/07 compliance-coverage templates (102 live contracts without a
+   compliance review at plan read), ADM-B-GAP-02 notation (optional; owner decision).
+3. **P-series authoritative metadata gaps (`#3312 T0`, `#3315 T19`, `#3313 T12`).** All three are
+   live-pending because `change_initiative` has no authoritative source (nothing written; no
+   metadata invented): T12 also lacks `purpose`, `stakeholders`, `scope` (empty/`[]`); T0 and T19
+   have committed stakeholder sources (`docs/evidence/rework/tranche-0/rework-content-T0.json`,
+   `tranche-4/rework-content-T19.json`) but not `change_initiative`; T19's second artifact and 9
+   document updates were skipped; draft successors remain draft (reviewer_id null, no approval
+   references). T0/T19 contracts are live v2; T12 contract none. An authoritative
+   `change_initiative` source or owner decision is needed before re-running. `#3301 S06c` and
+   `#3308 S16` remain live-pending: no live reviewed-record target carries the retired citation
+   (stale citation is only in committed local rework-batch snapshots, targeting T0 SoAW contract
+   `01a1ff45-b2ce-7276-8a88-cf3d744e7976`, handled by #3312). SPEC-V2 (`#3311`) is completed.
+4. **Content workbench delivery/QA next acts.** The content page exists live: document
+   `01a2b447-36b6-719d-80e8-f4c188460474` (`Conveyor — one Rust application`, `site.page_spec/2`,
+   route `/`, `content/pages/home.md`, 5 blocks) with render plan `b0b8c3f7-72f8-5e77-87f8-a60f6b30f85d`
+   (`page_plan_sha` `2038429f3497f9391f2dd3bac24fa8ca09599b02b824d9e735d79c0df1570132`, branch
+   `content/content-pages-home-md`, files `content/index.json` + `content/pages/home.md`,
+   idempotent). Live readback: `review_status: draft`, `delivery: null`, `qa_artifacts: []`,
+   `pr_link: null`. Next acts: run `content.qa_record` browser QA over the page path/viewport
+   matrix, `content.build_verify` on a configured profile, delivery to the repo PR/branch, and
+   review approval; 8 content capability agents are active (`01a2b448-…`) and 7/7 action probes
+   passed. Note `site.inventory` is still unmapped without domains (baseline).
+5. **#3186 benefit baseline (B10 / BL-04).** Profile `01a27f47-4899-7328-aeee-80f416ff1699` is
+   draft v5 with placeholder baseline 0.0; `benefits.baseline` was refused 409
+   `benefit_change_required` and has no change_id input — an approved change request is required
+   before setting a real baseline; two baseline measurement rows exist (`01a29799-d353-7d2c-96d8-914977a11519`,
+   `01a27f96-e359-7e51-98be-0c698af557b1`); no value/target/profile/approval invented.
+6. **No waived items.** No live waiver exists (`architecture.waivers_list` items `[]`); no
+   compliance-waiver or deviation was waived in session 32 and none is to be assumed. Do not
+   invent owner/reviewer/waiver inputs; collect the owner/Board inputs named in item 2 first.
 
 ## Scope boundary — the standard's own evolution
 
@@ -49,7 +123,7 @@ for the standard's own evolution.
 
 | Field | Value |
 |---|---|
-| Branch | `lane/architecture-buildout` (origin `origin/main` `6ab2aa739b`; pushed claim marker `f70a444c07`) |
+| Branch | `lane/architecture-buildout` (origin `origin/main` `6ab2aa739b` at capture; pushed claim marker `f70a444c07`; PR #3780 merged as `2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb`; `origin/main` `4b68fda4a1` at session-32 measurement; local worktree HEAD `e0e8c653d3` — sync before next work) |
 | Worktree | `.worktrees/architecture-buildout` (under the conveyor repo) |
 | Tracking issue | #3176 |
 | Local hook libs | `.githooks/{lib-prepush-remote.sh,lib-rust-gate.sh,lib-secret-scan.sh,prepush-remote-runner.sh}` are gitignored symlinks to `<repo>/.git/hooks/…` (same pattern as `.worktrees/issue-3146-pf1-v5-principles/.githooks/`). Recreate them if the worktree is re-created. |
