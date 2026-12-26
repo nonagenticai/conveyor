@@ -2,10 +2,18 @@
 
 **Status:** DRAFT model, **owner-decided 2026-12-19** (`P-BA-01`, `P-BA-08`;
 `DECISION-REGISTER.md` §2a), with **BA1.3 landed locally in WP-14 (#3164)**: the three missing
-`artifact_type` rows are created by DB migration 0243 and all 5 views are bound (manifest lists 5
-artefact bindings). Still not a published `architecture_artifact`: no `content_hash`, no
-`model_id`, no `view_id`, no `graph_hash`, no `render_sha256`, no live database row. No live
-`models.*` / `architecture.artifacts_*` apply was run.
+`artifact_type` rows are created by DB migration 0282 and all 5 views are bound (manifest lists 5
+artefact bindings). **Session 30 (2026-12-25)** validated the live CONVEYOR-STRATEGY model
+(164 elements / 318 relationships / 5 views synced) but `models.publish` **refused 422**: the
+graph serialises to 329,083 bytes, over the `revision.content` 262,144-byte cap. The revision cap
+was raised locally to **512 KiB** in `crates/domain/src/model.rs` (owner direction 2026-12-25) so
+the model can publish on the next live pass; the Architecture Board model decision was refused
+409 (a model decision needs a published revision). The four Phase B artefact rows
+(`business_capability_map`, `business_footprint`, `functional_decomposition`,
+`value_stream_stages`) were created and **approved live on 2026-12-25** (distinct human approver
+and Architecture Board decision). The Business-layer model **publish and Board decision remain
+live-pending** (`ADM-B-GAP-04` open); no `content_hash`, `published_revision_id` or live model
+row is claimed here.
 
 This directory is the conveyor-tool source of record for the Phase B business model
 (`scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY`, offline). It contains:
@@ -45,7 +53,10 @@ definition (`AP-11`). Reconciliation into the programme model is `P-BA-01`/`P-BA
 
 **External systems are not business actors.** The agent platform (R-E01) and shared website harness (R-E02) are external systems at the envelope edge (`capability-model.md` §3.5), not Business-layer actors; the consumer boundary is recorded in `BUSINESS-ARCHITECTURE.md` §2 and `BS-17` carries no `serving` edge to an external actor.
 
-**Not claimed.** No rendering/SVG/PNG/PDF, no content hash, no live publish or approval, no full
-ArchiMate 3.2 certification, no TOGAF conformance, no second store, no new table. The business
-architecture document (`BUSINESS-ARCHITECTURE.md`) and Mermaid viewpoints
-(`05-model/BUSINESS-VIEWPOINTS.md`) are the human-readable companion.
+**Not claimed.** No rendering/SVG/PNG/PDF, no Business-layer model content hash or live publish
+(the publish was refused 422 at session 30 and the locally raised 512 KiB cap awaits the next
+live pass), no Board decision on the model, no full ArchiMate 3.2 certification, no TOGAF
+conformance, no second store, no new table. The four Phase B artefact rows were approved live on
+2026-12-25 (recorded in `docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/`
+and `ADM-B-GAP-04`). The business architecture document (`BUSINESS-ARCHITECTURE.md`) and Mermaid
+viewpoints (`05-model/BUSINESS-VIEWPOINTS.md`) are the human-readable companion.

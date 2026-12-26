@@ -163,7 +163,7 @@
           "crates/actions/tests/sop_ingestion.rs::a_false_precondition_stops_the_run",
           "crates/actions/tests/sop_ingestion.rs::an_unreviewed_source_cannot_bind"
         ],
-        "output_digest": "sha256:d265d838808664fe1659705de2edfc21413dd14ffc9195c61af66ad91408816a",
+        "output_digest": "sha256:ee1c3d486ca2be7299db8f45b87e527995849ccd511b743c7c6ec2c3202d8a62",
         "schema": "gate-content/v1",
         "script": "scripts/check-t16-sop-gate.py",
         "snapshot": {
@@ -172,7 +172,7 @@
         },
         "source_files": {
           "crates/actions/src/capability/capabilities.rs": "sha256:9d00707d6066a84b0d55d6dcc8f2455916497d1a1df606a4c14df95440364bf9",
-          "crates/actions/src/invoke.rs": "sha256:ad6dade0db422f8337f208437f4187774e6526063c40c1d2a1d73d45236b063d",
+          "crates/actions/src/invoke.rs": "sha256:5a1932f0ad099ed3977c772b583553c325b5a56a6041cd2ff04333afe20d4d65",
           "crates/actions/src/procedure/convert/bpmn.rs": "sha256:06b1a7758c75b3cde661e62e3f2ee9200bb0e07c3dd18d341fafe9a3b574eff4",
           "crates/actions/src/procedure/convert/drawio.rs": "sha256:56328fc4bcf5bf62800456cadfd4cd260c8ed42a69b3a8aacf0a7dd09fc1443d",
           "crates/actions/src/procedure/convert/mod.rs": "sha256:2ba7968fa19c2c9c5a83cd0f277e6565074fde8ec2004c66a893a58b750c1a3e",
@@ -187,7 +187,7 @@
           "crates/actions/src/process/mod.rs": "sha256:68132814266c55db5a8a5f469347aadff5c71a17728fa1af1d6f4715a591e11a",
           "crates/actions/src/process/processes.rs": "sha256:f11abe9f5ca7aa5052191f62ae543c0abf7593e7e2300ad108eddbb84eb00501",
           "crates/actions/src/process/runs.rs": "sha256:b69357a699fa3ff55c4e2c2d7a9bb33351cca55443b68ff44197b0970452342b",
-          "crates/actions/src/process/step.rs": "sha256:47be7240be57e2fae12277a226206574004feca38ca57050bfe78fcc262cef07",
+          "crates/actions/src/process/step.rs": "sha256:5c0331a594c9c7a08e0d30bbb66db43fbc2a8bfe0003353c8eb446d8d1467567",
           "crates/actions/src/process/trace.rs": "sha256:f0ca5cd8bd2ac5d743ef79f9b439618b519ab3154eaedd3464fae33cfa66a4ca",
           "crates/actions/src/process/views.rs": "sha256:9c4a461cc2952f6eb8c7fc9aa9480dde174c717e396edf4e58930731f4f37a4c",
           "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
@@ -226,12 +226,21 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t16-sop-gate: evidence at c2977284dd93fe52cc710bef05943ab61231fd38 covers all 16 named tests\n"
+      "stdout": "t16-sop-gate: evidence at 8282e807b233b69a4e7c557a56de08e4aacece24 covers all 16 named tests\n"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "6 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source 248362324602edcf16a47b1460b1f6904f7cfbfb for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for T16P1.1, T16P1.2, T16P1.3, T16P1.4, T16P1.5, T16P1.6, T16P1.7, T16P1.8",
+      "id": "T16-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T16-project, T16-baseline, T16-charter, T16-contract, T16-review, T16-waivers, T16-pi-cadence, T16-pi-plan, T16-pi-objectives, T16-wsjf, T16-demo-credits, T16-lessons, T16-product, T16-artefact-standard, T16-rework, T16-sop-gate",
+      "detail": "gate discharged by executable checks: T16-project, T16-baseline, T16-charter, T16-contract, T16-review, T16-waivers, T16-pi-cadence, T16-pi-plan, T16-pi-objectives, T16-wsjf, T16-demo-credits, T16-lessons, T16-product, T16-artefact-standard, T16-rework, T16-scope-coverage, T16-sop-gate",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -240,7 +249,7 @@
   ],
   "failures": [],
   "gate": "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds",
-  "generated_at": "2026-12-26T15:42:50.557235+00:00",
+  "generated_at": "2026-12-26T18:12:47.105064+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T16.toml",
   "name": "SOP, RDF/OWL and process-document ingestion",

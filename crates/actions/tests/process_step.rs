@@ -1519,3 +1519,112 @@ async fn a_later_failing_step_does_not_roll_back_the_memory() {
          cannot roll it back — the boundary the CCR records: {rows:?}"
     );
 }
+
+/// `@verify=B023STEP.1` — a failed computed step keeps its `FieldError` field, code and detail
+/// (the run-6 `manifest.title: title_colon_suffix` shape) in the step and run error, while a
+/// refusal with no `errors[]` still records `code: detail` unchanged.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn computed_step_failure_includes_field_error_detail() {
+    let (pg, running, seeded) = fixture().await;
+    let sop = support::publish_sop(&running, "process-step-sop").await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let vocabulary = json!({
+        "content_ref": "e181075b3bc3b1cce6c9fdb9193610d8a51f4afd",
+        "digests": {},
+        "taxonomy": {
+            "beats": ["claim", "classical", "transfer", "mechanism", "evidence", "frontier", "action"],
+            "beat_labels": {},
+            "series": {"research": [1000, 1800]},
+            "audience": ["leader"],
+            "evidence": ["measured"],
+            "stance": ["supports"],
+            "relevance": ["primary"],
+            "topics": ["throughput"]
+        },
+        "roles": ["principal-admin"],
+        "rqs": {},
+        "sources": ["goldratt-goal"],
+        "sources_metadata": {},
+        "i18n_basenames": []
+    });
+    let colon_title = json!({
+        "vocabulary": vocabulary,
+        "manifest": {
+            "title": "A bounded queue: sets the pace",
+            "description": "A measured development note on how a bounded queue sets throughput across the whole line and which local efficiencies do not transfer to it.",
+            "roles": "principal-admin:primary",
+            "topics": "throughput",
+            "evidence": "measured",
+            "share_text": "A bounded queue sets the pace of the whole line and bounds the work in flight."
+        },
+        "slug": "bounded-queue",
+        "claim": "The bounded queue sets the pace of the whole line.",
+        "series": "research",
+        "audience": "leader",
+        "rqs": ["RQ-1:supports"],
+        "sources": ["goldratt-goal"],
+        "published": "2026-12-09",
+        "updated": "2026-12-09"
+    });
+    let process = create_process(
+        &running,
+        "dev-field-error-detail",
+        &sop,
+        json!([
+            {"action": "blog.split_refuse", "on_result": "continue", "input_template": {}},
+            {"action": "blog.contract_build", "input_template": colon_title}
+        ]),
+    )
+    .await;
+    publish(&running, &process).await;
+    let run = start(&running, &card, "dev-field-error-detail", json!({})).await;
+    execute(&pg, &seeded, &run, 1, 1).await;
+    execute(&pg, &seeded, &run, 2, 1).await;
+
+    let (first_status, _, _, _, first_error) = step_row(&pg, &seeded, &run, 1, 1).await;
+    assert_eq!(first_status, "skipped", "{first_error:?}");
+    let first_error = first_error.expect("the continue step keeps its error text");
+    assert_eq!(
+        first_error,
+        "needs_split: the plan refused (needs_split); no node downstream of a split may run",
+        "a refusal with no errors[] keeps the unchanged code: detail text"
+    );
+    assert!(
+        !first_error.contains(" ["),
+        "no field-error suffix is added when errors[] is empty: {first_error}"
+    );
+
+    let (second_status, action, _, _, error) = step_row(&pg, &seeded, &run, 2, 1).await;
+    assert_eq!(second_status, "failed", "{error:?}");
+    assert_eq!(action, "blog.contract_build");
+    let error = error.expect("the failed computed step error");
+    assert!(
+        error.contains("action-invalid-input")
+            && error.contains("the input does not match the action schema"),
+        "the generic refusal is still named: {error}"
+    );
+    assert!(
+        error.contains("manifest.title: title_colon_suffix")
+            && error.contains("title has a colon suffix"),
+        "the FieldError field, code and detail reach the step error: {error}"
+    );
+
+    let (run_state, error_class, error_message): (String, Option<String>, Option<String>) =
+        sqlx::query_as(
+            "SELECT status, error_class, error_message FROM run WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&run).expect("run id"))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the run row");
+    assert_eq!(run_state, "failed");
+    assert_eq!(error_class.as_deref(), Some("process_step_failed"));
+    let error_message = error_message.unwrap_or_default();
+    assert!(
+        error_message.contains("manifest.title: title_colon_suffix")
+            && error_message.contains("title has a colon suffix"),
+        "the run error message carries the FieldError detail: {error_message}"
+    );
+}

@@ -47,13 +47,13 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
   `docs/plans/merqi/V2-ROADMAP.md` and measured in
   `docs/plans/web-presence/site-parity-inventory.md` (§1, §2.2, §3.1); it is not a conveyor
   action or crate in this repository.
-- Local Wave E.1 build-out landed and is registered at HEAD (source-complete; local Rust tests
-  runtime/preflight pending — never claimed compiled or run here; commit `d89a876a4b` wired the
+- Local Wave E.1 build-out landed and is registered at HEAD (source-complete; Rust tests
+  verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25; commit `d89a876a4b` wired the
   module, ledger and registry mirrors): `crates/store/src/sdr.rs`, `crates/actions/src/sdr.rs`,
   `crates/actions/tests/sdr.rs`, `migrations/0248_sdr_conversation.sql`,
   `scripts/ci/tests/merqi_wave_e_sdr.sh`. The five `sdr.*` actions (`sdr.policy_set`,
   `sdr.policy_get`, `sdr.conversation_export`, `sdr.qualify`, `sdr.handover`) are declared in
-  `docs/design/data/actions.json`, local only and not live.
+  `docs/design/data/actions.json`, merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, and not live.
 
 ## What is absent or designed
 
@@ -61,7 +61,7 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
   `docs/design/data/actions.json`), no webchat or widget route/asset in `crates/api/` or
   `apps/web/`, and the external `agent` platform owns the SDR runtime. Before this local
   build-out no `sdr.*` action existed (0 names); the local source family, migration `0248` and
-  registration now exist at HEAD, runtime/preflight pending and not live.
+  registration now exist at HEAD, verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25, and are not live.
 - Designed locally (not built live): an SDR conversation is an external agent-platform session
   whose transcript is stored in conveyor via `conversations.upsert` +
   `conversations.import_turns`, with the conversation anchored to its subject
@@ -137,7 +137,7 @@ Feature: a conversational SDR transcript becomes a qualified, consented lead han
 
 Verify: `bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.1`
 Verify (local SDR harness): `bash scripts/ci/tests/merqi_wave_e_sdr.sh`
-Verify (local Rust tests, runtime/preflight pending — not run/compiled in this session):
+Verify (Rust tests; verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25):
 `crates/actions/tests/sdr.rs` binds the same WVE.1.1–WVE.1.7 ids; the crate merges its
 integration tests into the `integration` target (`crates/actions/Cargo.toml` sets
 `autotests = false`), so the preflight/CI command is `cargo test -p conveyor-actions --test
@@ -170,16 +170,15 @@ live; no live writes were made and no live state claimed. Blocked by owner appro
 ## Non-claims
 
 - SDR is not live and not a V1 capability (ruling 26 deferred it); the local source family is
-  registered at HEAD (module, ledger, `actions.json`, registry/parity tests, grants) but
-  runtime/preflight pending and local only.
+  registered at HEAD (module, ledger, `actions.json`, registry/parity tests, grants) and
+  verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25.
 - No `sdr.*` or `website.*` action is claimed live or shipped; the agent site channel is on the
   external `agent` platform and is not claimed to run in conveyor.
 - No live conversation, lead, qualification, export or handover row is claimed.
 
-## Local implementation (build-out) — runtime/preflight pending
+## Local implementation (build-out) — verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25
 
-Landed in this worktree and registered at HEAD in `d89a876a4b`; compile/runtime verdict belongs
-to preflight/CI and is **not claimed** here.
+Landed in this worktree and registered at HEAD in `d89a876a4b`; compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 and is **not claimed** here.
 
 - **Actions** (`crates/actions/src/sdr.rs`): `sdr.policy_set`, `sdr.policy_get`,
   `sdr.conversation_export`, `sdr.qualify`, `sdr.handover` — all `kind = "internal"`,
@@ -199,7 +198,7 @@ to preflight/CI and is **not claimed** here.
   content_hash)`; `sdr_handover` unique on `(tenant_id, conversation_id)`.
 - **Tests** (`crates/actions/tests/sdr.rs`): source-complete scenarios WVE.1.1–WVE.1.7, including
   the `card.updated` event assertion, the unanchored-conversation qualification-card fallback and
-  the pre-existing `lead_handover` link-path fail-closed cases; runtime pending preflight — never
+  the pre-existing `lead_handover` link-path fail-closed cases; runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25 — never
   claimed compiled or run in this session.
 - **Harness** (`scripts/ci/tests/merqi_wave_e_sdr.sh`): offline static assertions for
   WVE.1.1–WVE.1.7 plus negative fixtures (tampered migration, action source, doc, test and store
@@ -294,6 +293,4 @@ Feature: a conversational SDR transcript becomes a qualified, consented lead han
 | WVE.1.6 | pre-existing `lead_handover` link path fails closed (qualified links deduplicated; unqualified/consent-withdrawn/suppressed/self-owner refused; mismatch `sdr_handover_conflict`), advisory lock keys asserted statically in the harness, no approval/send; harness green | `bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.6` — exit 0 |
 | WVE.1.7 | four tables RLS ENABLE+FORCE + tenant_isolation, tenant-bound queries, FORCE RLS owner test; harness green | `bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.7` — exit 0 |
 
-Rust source/test evidence (`crates/actions/tests/sdr.rs`) is source-complete and runtime/preflight
-pending: compile and runtime verdict belongs to the repository's GitHub-hosted preflight and CI,
-not to this local session; no compiled or runtime pass is claimed.
+Rust source/test evidence (`crates/actions/tests/sdr.rs`) is source-complete; the compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25.

@@ -174,7 +174,7 @@
           "crates/actions/src/broker.rs": "sha256:427b47eeb75af19ddf1f6a886d77fbd5ffb1a9c393820df29f0fa8fcb6ccf757",
           "crates/actions/src/integrations/external.rs": "sha256:3b96f30f360f8d72347f25075a08af2d59c9a779b9f4ba7c8bd2f6beed1a4905",
           "crates/actions/src/integrations/objects.rs": "sha256:47736af4ef18c4fec75a68a21269f65356be85b4e7037d055673e97e105970f7",
-          "crates/actions/src/invoke.rs": "sha256:ad6dade0db422f8337f208437f4187774e6526063c40c1d2a1d73d45236b063d",
+          "crates/actions/src/invoke.rs": "sha256:5a1932f0ad099ed3977c772b583553c325b5a56a6041cd2ff04333afe20d4d65",
           "crates/actions/src/storage.rs": "sha256:97c290d0104f504e10b7226433ed4d0bcbf15b321e5ac3b7007eeef929096758",
           "crates/actions/src/storage_actions.rs": "sha256:f87a9377ab6b3b6dcbf37c11057a40f1185cc2107c86dcc95a9897896df24fe8",
           "crates/actions/src/toolkits/usage.rs": "sha256:95628edce768cfd1dade963347649e5356387f2a2ffc16eded3d97877d78f915",
@@ -223,9 +223,18 @@
       "stdout": "t13-tool-platform-gate: 5 clauses and 16 tests are mapped and bound; 6 reconciled clauses and 14 tests are bound; wire proof S3_WIRE_PROVEN AES256 sha256:33178e99f878034940f57f84791a92b2ffabad32d11441b0f434e0ea521c95ca\n"
     },
     {
+      "check": "scope_coverage",
+      "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "2 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source 248362324602edcf16a47b1460b1f6904f7cfbfb for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for T13P1.1, T13P1.2, T13P2.1, T13P2.2, T13P3.1, T13P3.2, T13P4.1, T13P4.2",
+      "id": "T13-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T13-project, T13-baseline, T13-charter, T13-contract, T13-review, T13-waivers, T13-pi-cadence, T13-pi-plan, T13-pi-objectives, T13-wsjf, T13-demo-credits, T13-lessons, T13-product, T13-artefact-standard, T13-rework, T13-tool-platform-gate",
+      "detail": "gate discharged by executable checks: T13-project, T13-baseline, T13-charter, T13-contract, T13-review, T13-waivers, T13-pi-cadence, T13-pi-plan, T13-pi-objectives, T13-wsjf, T13-demo-credits, T13-lessons, T13-product, T13-artefact-standard, T13-rework, T13-scope-coverage, T13-tool-platform-gate",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -234,7 +243,7 @@
   ],
   "failures": [],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-26T15:42:29.720334+00:00",
+  "generated_at": "2026-12-26T18:12:40.822519+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",

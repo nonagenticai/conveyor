@@ -24,7 +24,7 @@ Source: [`capability-model.md`](../capability-model.md) §5.1,
 | `queues.working_set` | the position queue narrowed to leased-or-live-run cards |
 | `queues.team` | the same predicate over command-chain descendants plus the R/A overlay |
 
-The `queues.*` family is 3 actions in `docs/design/data/actions.json` (1413 actions, version 1).
+The `queues.*` family is 3 actions in `docs/design/data/actions.json` (1420 actions, version 1).
 
 ## User story
 

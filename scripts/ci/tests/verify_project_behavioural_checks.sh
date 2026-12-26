@@ -1,0 +1,854 @@
+#!/usr/bin/env bash
+# Behavioural acceptance checks for scripts/verify-project.py (conveyor#3733, U3.1 of the
+# 2026-12-25 programme remediation).
+#
+# @verify=VPB.1 a paperwork-only manifest is refused while a document-only deliverable is explicit
+# @verify=VPB.2 scope coverage fails an unmapped baseline item or an unpassed scenario
+# @verify=VPB.3 a scenario run is keyed by the spec's @verify id, pinned to the data snapshot, and names the source tree sha it actually ran at
+# @verify=VPB.4 a live surface requires a fresh proven live-probe receipt
+# @verify=VPB.5 CI evidence is pinned to the snapshot merge SHA and a true proof stays green
+#
+# Offline: builds temporary snapshots, manifests and receipts; runs the real verifier functions.
+# Usage: bash scripts/ci/tests/verify_project_behavioural_checks.sh [VPB.1|...|VPB.5]
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+only="${1:-}"
+case "$only" in
+  ""|VPB.1|VPB.2|VPB.3|VPB.4|VPB.5) ;;
+  *) echo "verify_project_behavioural_checks: unknown scenario $only" >&2; exit 2 ;;
+esac
+
+python3 -I - "$only" <<'PY'
+from __future__ import annotations
+
+import copy
+import hashlib
+import importlib.util
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+import tomllib
+
+ROOT = pathlib.Path.cwd()
+ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
+SNAPSHOT_SHA = "a" * 40
+OTHER_SHA = "b" * 40
+SOURCE_SHA = "c" * 40
+SCENARIO_FILE = "fixture-scenario.sh"
+SCENARIO_BODY = b"#!/usr/bin/env bash\necho fixture scenario ok\n"
+KEY = "FIXTURE"
+
+
+def load_verify_project():
+    spec = importlib.util.spec_from_file_location(
+        "verify_project_vpb", ROOT / "scripts" / "verify-project.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+VP = load_verify_project()
+
+
+def scenario_runs_receipt(
+    keys, *, sha=SNAPSHOT_SHA, source_sha=SOURCE_SHA, status="passed", project=KEY
+):
+    return {
+        "schema": "scenario-runs/v1",
+        "project": project,
+        "snapshot": {"git_sha": sha},
+        "source_sha": source_sha,
+        "scenario_files": {
+            SCENARIO_FILE: "sha256:" + hashlib.sha256(SCENARIO_BODY).hexdigest()
+        },
+        "runs": [
+            {
+                "id": "run-1",
+                "status": status,
+                "scenario_keys": list(keys),
+                "exit": 0,
+            }
+        ],
+    }
+
+
+def live_probe_receipt(keys, *, sha=SNAPSHOT_SHA, proven=True, read_back=None, project=KEY):
+    return {
+        "schema": "live-probe/v1",
+        "project": project,
+        "surface": "https://fixture.invalid/api/behaviour",
+        "snapshot": {"git_sha": sha},
+        "proven": proven,
+        "status": "passed",
+        "read_back": {"status": 200, "body": "ok"} if read_back is None else read_back,
+        "scenario_keys": list(keys),
+    }
+
+
+def write_json(path: pathlib.Path, document) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+
+
+def build_fixture(base: pathlib.Path, *, manifest: str, runs=None, probe=None, extras=None):
+    subprocess.run(["git", "init", "-q"], cwd=base, check=False, capture_output=True)
+    (base / SCENARIO_FILE).write_bytes(SCENARIO_BODY)
+    data = base / "docs" / "design" / "data"
+    data.mkdir(parents=True, exist_ok=True)
+    write_json(
+        data / "programme.json",
+        {
+            "projects": [
+                {
+                    "key": KEY,
+                    "id": "project-1",
+                    "programme_id": "prog-1",
+                    "status": "active",
+                    "meta": {"tranche": 0},
+                }
+            ]
+        },
+    )
+    write_json(
+        data / "architecture.json",
+        {"contracts": [], "compliance_reviews": [], "waivers": []},
+    )
+    write_json(data / "work.json", {"approvals": [], "approval_decisions": []})
+    write_json(
+        data / "msp.json",
+        {
+            "project_baselines": [
+                {
+                    "id": "baseline-1",
+                    "project_id": "project-1",
+                    "kind": "scope",
+                    "approved_by": "approver-1",
+                    "taken_by": "taker-1",
+                    "snapshot": {
+                        "frozen": True,
+                        "project_id": "project-1",
+                        "register": [
+                            {
+                                "id": "req-1",
+                                "code": "R1",
+                                "kind": "requirement",
+                                "title": "The gate refuses an unproved call",
+                            },
+                            {
+                                "id": "benefit-1",
+                                "code": "B1",
+                                "kind": "benefit",
+                                "title": "Predictable delivery",
+                            },
+                        ],
+                        "wbs": [
+                            {
+                                "id": "out-1",
+                                "code": "O1",
+                                "kind": "deliverable",
+                                "title": "The delivered behaviour",
+                            }
+                        ],
+                    },
+                }
+            ]
+        },
+    )
+    write_json(data / "artefacts.json", {"documents": []})
+    write_json(
+        data / "manifest.json",
+        {"git_sha": SNAPSHOT_SHA, "generated_at": "2026-12-25T00:00:00Z"},
+    )
+    design_docs = base / "docs" / "design" / "docs"
+    design_docs.mkdir(parents=True, exist_ok=True)
+    (design_docs / "outputs.js").write_text(
+        'window.CONVEYOR_OUTPUTS = {"outputs": []};\n', encoding="utf-8"
+    )
+    evidence = base / "docs" / "evidence" / "rework" / KEY
+    evidence.mkdir(parents=True, exist_ok=True)
+    manifest_path = base / "acceptance" / "programme" / f"{KEY}.toml"
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.write_text(manifest, encoding="utf-8")
+    if runs is not None:
+        write_json(evidence / "scenario-runs.json", runs)
+    if probe is not None:
+        write_json(evidence / "live-probe.json", probe)
+    if extras:
+        for relative, document in extras.items():
+            target = base / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if isinstance(document, bytes):
+                target.write_bytes(document)
+            elif isinstance(document, str):
+                target.write_text(document, encoding="utf-8")
+            else:
+                target.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+    return data, manifest_path, base / "evidence"
+
+
+def run_fixture(data, manifest_path, evidence_dir):
+    return VP.run_project(KEY, data, manifest_path, evidence_dir, quiet=True)
+
+
+GREEN_MANIFEST = '''
+[project]
+key = "FIXTURE"
+name = "Behavioural fixture"
+gate = "the fixture behaviour is delivered and proved"
+evidence_class = "behavioural"
+gate_checks = ["FIXTURE-scope", "FIXTURE-runs", "FIXTURE-probe"]
+
+[[check]]
+id = "FIXTURE-scope"
+check = "scope_coverage"
+severity = "P0"
+
+[[check]]
+id = "FIXTURE-runs"
+check = "scenario_runs"
+scenario_keys = ["FIX.1", "FIX.2", "FIX.L1"]
+severity = "P0"
+
+[[check]]
+id = "FIXTURE-probe"
+check = "live_probe"
+scenario_keys = ["FIX.L1"]
+severity = "P0"
+
+[[scenario]]
+verify = "FIX.1"
+surface = "code"
+
+[[scenario]]
+verify = "FIX.2"
+surface = "code"
+
+[[scenario]]
+verify = "FIX.L1"
+surface = "live"
+probe = "docs/evidence/rework/FIXTURE/live-probe.json"
+
+[[scope]]
+kind = "requirement"
+id = "R1"
+scenarios = ["FIX.1"]
+
+[[scope]]
+kind = "output"
+id = "O1"
+scenarios = ["FIX.2"]
+
+[[scope]]
+kind = "benefit"
+id = "B1"
+scenarios = ["FIX.1"]
+'''
+
+
+def green_fixture(base: pathlib.Path, *, manifest=GREEN_MANIFEST, runs=None, probe=None):
+    runs = runs if runs is not None else scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"])
+    probe = probe if probe is not None else live_probe_receipt(["FIX.L1"])
+    data, manifest_path, evidence_dir = build_fixture(
+        base, manifest=manifest, runs=runs, probe=probe
+    )
+    return data, manifest_path, evidence_dir
+
+
+def failing_rows(evidence, *, identifier=None):
+    rows = evidence.get("checks") or []
+    if identifier:
+        return [row for row in rows if row.get("id") == identifier]
+    return [row for row in rows if row.get("result") == "fail"]
+
+
+def fail(message: str) -> None:
+    print(f"FAIL: {message}")
+    raise SystemExit(1)
+
+
+def ok(identifier: str, reason: str) -> None:
+    print(f"ok: {identifier} {reason}")
+
+
+# ── VPB.1 — paperwork-only manifest refused; document-only deliverable explicit ──────────
+
+
+def scenario_vpb1() -> None:
+    paper_manifest = '''
+[project]
+key = "FIXTURE"
+name = "Paperwork fixture"
+gate = "the fixture behaviour is delivered"
+gate_checks = ["FIXTURE-paper"]
+
+[[check]]
+id = "FIXTURE-paper"
+kind = "command"
+severity = "P0"
+description = "the page file exists and is long enough"
+command = "python3 -c \\"import pathlib; p=pathlib.Path('acceptance/programme/T15.toml'); assert p.is_file(); assert len(p.read_text().splitlines()) >= 1\\""
+'''
+    with tempfile.TemporaryDirectory(prefix="vpb1-") as tmp:
+        base = pathlib.Path(tmp)
+        data, manifest_path, evidence_dir = build_fixture(base, manifest=paper_manifest)
+        result = run_fixture(data, manifest_path, evidence_dir)
+        if result["verdict"] != "red":
+            fail(f"VPB.1 a paperwork-only manifest was {result['verdict']}, expected red")
+        paper_rows = failing_rows(result, identifier="paperwork")
+        if not paper_rows:
+            fail(f"VPB.1 no paperwork finding recorded: {result.get('failures')}")
+        if "page existence proves a page, not a behaviour" not in paper_rows[0]["detail"]:
+            fail(f"VPB.1 paperwork detail does not explain page vs behaviour: {paper_rows[0]['detail']}")
+        if "FIXTURE-paper" not in paper_rows[0]["detail"]:
+            fail(f"VPB.1 paperwork finding does not name the check: {paper_rows[0]['detail']}")
+        if any(row["id"] == "FIXTURE-paper" and row["result"] == "pass" for row in result["checks"]):
+            fail("VPB.1 the paper command was credited as passing evidence")
+
+    # The explicit legacy allowance for a document-only deliverable: evidence_class = "document".
+    with tempfile.TemporaryDirectory(prefix="vpb1-doc-") as tmp:
+        base = pathlib.Path(tmp)
+        document_manifest = paper_manifest.replace(
+            'key = "FIXTURE"', 'key = "FIXTURE"\nevidence_class = "document"'
+        )
+        data, manifest_path, evidence_dir = build_fixture(base, manifest=document_manifest)
+        result = run_fixture(data, manifest_path, evidence_dir)
+        if result["verdict"] != "green":
+            fail(
+                "VPB.1 an explicit document-only deliverable was refused: "
+                f"{result.get('failures')}"
+            )
+    # evidence_class = "legacy" / "governance" / unknown are not aliases and fail by name.
+    for bad_class in ("legacy", "governance", "audit"):
+        with tempfile.TemporaryDirectory(prefix="vpb1-class-") as tmp:
+            base = pathlib.Path(tmp)
+            bad_manifest = paper_manifest.replace(
+                'key = "FIXTURE"', f'key = "FIXTURE"\nevidence_class = "{bad_class}"'
+            )
+            data, manifest_path, evidence_dir = build_fixture(base, manifest=bad_manifest)
+            result = run_fixture(data, manifest_path, evidence_dir)
+            rows = failing_rows(result, identifier="evidence-class")
+            if result["verdict"] != "red" or not rows:
+                fail(
+                    f"VPB.1 evidence_class={bad_class!r} was not refused: "
+                    f"{result.get('failures')}"
+                )
+            if bad_class not in rows[0]["detail"]:
+                fail(f"VPB.1 evidence-class finding does not name {bad_class!r}: {rows[0]['detail']}")
+
+    # Four token-abuse bypass commands must never count as behavioural evidence.
+    needle_text = "pytest --ci-evidence-pin scripts/ci/tests/foo.sh\n"
+    bypass_commands = [
+        ("echo pytest", "not-behavioural"),
+        ("grep -q pytest {needle}", "paperwork"),
+        ("grep -q -- --ci-evidence-pin {needle}", "paperwork"),
+        ("grep -q scripts/ci/tests/foo.sh {needle}", "paperwork"),
+    ]
+    for template, expected_finding in bypass_commands:
+        with tempfile.TemporaryDirectory(prefix="vpb1-bypass-") as tmp:
+            base = pathlib.Path(tmp)
+            needle = base / "needle.txt"
+            needle.write_text(needle_text, encoding="utf-8")
+            command = template.format(needle=needle)
+            if VP.command_evidence_class(command) == "behavioural":
+                fail(f"VPB.1 bypass command classified behavioural: {command}")
+            bypass_manifest = f'''
+[project]
+key = "FIXTURE"
+name = "Bypass fixture"
+gate = "the bypass token is not behavioural evidence"
+gate_checks = ["FIXTURE-bypass"]
+
+[[check]]
+id = "FIXTURE-bypass"
+kind = "command"
+severity = "P0"
+command = \'\'\'{command}\'\'\'
+'''
+            data, manifest_path, evidence_dir = build_fixture(base, manifest=bypass_manifest)
+            result = run_fixture(data, manifest_path, evidence_dir)
+            if result["verdict"] != "red":
+                fail(f"VPB.1 bypass command {template!r} stayed green")
+            rows = failing_rows(result, identifier=expected_finding)
+            if not rows:
+                fail(
+                    f"VPB.1 bypass command {template!r} produced no {expected_finding} finding: "
+                    f"{result.get('failures')}"
+                )
+    ok("VPB.1", "paperwork refused; evidence_class = document allowed explicitly; bypass tokens refused")
+
+
+# ── VPB.2 — scope coverage mapping and missing check ────────────────────────────────────
+
+
+def scenario_vpb2() -> None:
+    with tempfile.TemporaryDirectory(prefix="vpb2-ok-") as tmp:
+        base = pathlib.Path(tmp)
+        data, manifest_path, evidence_dir = green_fixture(base)
+        result = run_fixture(data, manifest_path, evidence_dir)
+        if result["verdict"] != "green":
+            fail(f"VPB.2 the covered green fixture was refused: {result.get('failures')}")
+        row = next(r for r in result["checks"] if r["id"] == "FIXTURE-scope")
+        if "baseline item(s) map to" not in row["detail"] or "passing keyed scenario run(s)" not in row["detail"]:
+            fail(f"VPB.2 scope_coverage detail lacks the measured coverage: {row['detail']}")
+
+    # A baseline benefit with no [[scope]] row fails naming the item.
+    unmapped = GREEN_MANIFEST.replace(
+        '[[scope]]\nkind = "benefit"\nid = "B1"\nscenarios = ["FIX.1"]\n', ""
+    )
+    with tempfile.TemporaryDirectory(prefix="vpb2-unmapped-") as tmp:
+        base = pathlib.Path(tmp)
+        data, manifest_path, evidence_dir = green_fixture(base, manifest=unmapped)
+        result = run_fixture(data, manifest_path, evidence_dir)
+        row = next(r for r in result["checks"] if r["id"] == "FIXTURE-scope")
+        if row["result"] != "fail" or "benefit B1" not in row["detail"]:
+            fail(f"VPB.2 an unmapped baseline benefit did not fail by name: {row}")
+
+    # A mapped scenario with no passing keyed run fails naming the scenario id.
+    partial_runs = scenario_runs_receipt(["FIX.1", "FIX.L1"])
+    with tempfile.TemporaryDirectory(prefix="vpb2-unpassed-") as tmp:
+        base = pathlib.Path(tmp)
+        data, manifest_path, evidence_dir = green_fixture(base, runs=partial_runs)
+        result = run_fixture(data, manifest_path, evidence_dir)
+        if result["verdict"] != "red":
+            fail("VPB.2 a scenario with no passing keyed run did not fail")
+        text = " ".join(result.get("failures") or [])
+        if "FIX.2" not in text or "no passing scenario_keys run" not in text:
+            fail(f"VPB.2 the unpassed scenario was not named: {text}")
+
+    # A behavioural manifest without a scope_coverage check fails missing scope_coverage.
+    without_scope = GREEN_MANIFEST.replace(
+        'gate_checks = ["FIXTURE-scope", "FIXTURE-runs", "FIXTURE-probe"]',
+        'gate_checks = ["FIXTURE-runs", "FIXTURE-probe"]',
+    ).replace(
+        '[[check]]\nid = "FIXTURE-scope"\ncheck = "scope_coverage"\nseverity = "P0"\n\n', ""
+    )
+    with tempfile.TemporaryDirectory(prefix="vpb2-missing-") as tmp:
+        base = pathlib.Path(tmp)
+        data, manifest_path, evidence_dir = green_fixture(base, manifest=without_scope)
+        result = run_fixture(data, manifest_path, evidence_dir)
+        rows = failing_rows(result, identifier="scope-coverage-missing")
+        if result["verdict"] != "red" or not rows:
+            fail(f"VPB.2 a behavioural manifest without scope_coverage did not fail: {result.get('failures')}")
+        if "scope_coverage" not in rows[0]["detail"]:
+            fail(f"VPB.2 missing-scope finding does not name scope_coverage: {rows[0]['detail']}")
+
+    # Completely legacy-shaped manifest (no evidence_class, no scope/scenario tables) with a
+    # real behavioural check still requires scope_coverage: not opt-in.
+    legacy_gate_manifest = '''
+[project]
+key = "FIXTURE"
+name = "Legacy-shaped behavioural gate"
+gate = "the gate is bound to a test gate"
+gate_checks = ["FIXTURE-tool-gate"]
+
+[[check]]
+id = "FIXTURE-tool-gate"
+kind = "command"
+severity = "P0"
+command = "python3 -I scripts/check-t15-tool-gate.py --self-test"
+'''
+    with tempfile.TemporaryDirectory(prefix="vpb2-legacy-") as tmp:
+        base = pathlib.Path(tmp)
+        data, manifest_path, evidence_dir = build_fixture(
+            base, manifest=legacy_gate_manifest
+        )
+        result = run_fixture(data, manifest_path, evidence_dir)
+        rows = failing_rows(result, identifier="scope-coverage-missing")
+        if result["verdict"] != "red" or not rows:
+            fail(
+                "VPB.2 a legacy-shaped behavioural gate without scope_coverage stayed "
+                f"{result['verdict']}: {result.get('failures')}"
+            )
+    ok("VPB.2", "scope coverage maps baseline items; unmapped, unpassed and missing-scope fail")
+
+
+# ── VPB.3 — scenario runs keyed by @verify id and fresh at snapshot git_sha ────────────
+
+
+def scenario_vpb3() -> None:
+    with tempfile.TemporaryDirectory(prefix="vpb3-ok-") as tmp:
+        data, manifest_path, evidence_dir = green_fixture(pathlib.Path(tmp))
+        result = run_fixture(data, manifest_path, evidence_dir)
+        if result["verdict"] != "green":
+            fail(f"VPB.3 the keyed fresh scenario run fixture was refused: {result.get('failures')}")
+        rows = [r for r in result["checks"] if r["id"] == "FIXTURE-runs"]
+        if not rows or rows[0]["result"] != "pass" or "passing keyed scenario run(s)" not in rows[0]["detail"]:
+            fail(f"VPB.3 scenario_runs did not report the keyed runs: {rows}")
+
+    no_source_sha = scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"])
+    no_source_sha.pop("source_sha")
+    no_scenario_files = scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"])
+    no_scenario_files.pop("scenario_files")
+    stale_files = scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"])
+    stale_files["scenario_files"][SCENARIO_FILE] = "sha256:" + "0" * 64
+    cases = [
+        ("stale receipt", scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"], sha=OTHER_SHA), ["stale", OTHER_SHA, SNAPSHOT_SHA]),
+        ("missing source_sha", no_source_sha, ["source_sha", "data pin"]),
+        ("bad source_sha", scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"], source_sha="not-a-sha"), ["40-hex"]),
+        ("missing scenario_files", no_scenario_files, ["scenario_files"]),
+        ("changed scenario file", stale_files, ["scenario file has changed", SCENARIO_FILE]),
+        ("unknown key", scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1", "FIX.99"]), ["FIX.99", "not declared"]),
+        ("failed run", scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"], status="failed"), ["failed or did not pass", "FIX.1"]),
+        ("missing key", scenario_runs_receipt(["FIX.1", "FIX.L1"]), ["FIX.2", "no passing scenario_keys run"]),
+        ("missing scenario_keys", {**scenario_runs_receipt(["FIX.1"]), "runs": [{"id": "run-1", "status": "passed", "scenario_keys": [], "exit": 0}]}, ["no non-empty scenario_keys"]),
+    ]
+    for name, runs, needles in cases:
+        with tempfile.TemporaryDirectory(prefix="vpb3-neg-") as tmp:
+            data, manifest_path, evidence_dir = green_fixture(pathlib.Path(tmp), runs=runs)
+            result = run_fixture(data, manifest_path, evidence_dir)
+            if result["verdict"] != "red":
+                fail(f"VPB.3 {name} stayed {result['verdict']}, expected red")
+            text = " ".join(result.get("failures") or [])
+            for needle in needles:
+                if needle not in text:
+                    fail(f"VPB.3 {name} failure does not name {needle!r}: {text}")
+    # Fail-closed in archive mode: without .git the source provenance cannot be verified.
+    with tempfile.TemporaryDirectory(prefix="vpb3-archive-") as tmp:
+        archive = pathlib.Path(tmp)
+        problems = VP._source_sha_problems({"source_sha": SOURCE_SHA}, archive)
+        if not any("no git repository" in problem for problem in problems):
+            fail(f"VPB.3 archive mode accepted source_sha without .git: {problems}")
+    # A real non-ancestor commit (the post-squash state): content binding decides.
+    with tempfile.TemporaryDirectory(prefix="vpb3-squash-") as tmp:
+        repo = pathlib.Path(tmp)
+        def git(*args):
+            completed = subprocess.run(
+                ["git", "-C", str(repo), *args],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if completed.returncode != 0:
+                raise RuntimeError(f"git {' '.join(args)}: {completed.stderr}")
+            return completed.stdout.strip()
+        git("init", "-q")
+        git("config", "user.email", "fixture@example.com")
+        git("config", "user.name", "Fixture")
+        scenario_path = repo / SCENARIO_FILE
+        scenario_path.write_bytes(SCENARIO_BODY)
+        git("add", SCENARIO_FILE)
+        git("commit", "-q", "-m", "source tree")
+        source_commit = git("rev-parse", "HEAD")
+        git("checkout", "-q", "--orphan", "squashed-main")
+        scenario_path.write_bytes(SCENARIO_BODY + b"# squashed-main edit\n")
+        git("add", SCENARIO_FILE)
+        git("commit", "-q", "-m", "squashed main")
+        # Existing non-ancestor commit with stale scenario content is refused.
+        old_files = {
+            SCENARIO_FILE: "sha256:" + hashlib.sha256(SCENARIO_BODY).hexdigest()
+        }
+        problems = VP._scenario_files_problems({"scenario_files": old_files}, repo)
+        if not any("scenario file has changed" in problem for problem in problems):
+            fail(f"VPB.3 a stale content binding on a non-ancestor commit was not refused: {problems}")
+        # Existing non-ancestor commit with matching content is the squash equivalent and passes.
+        new_body = SCENARIO_BODY + b"# squashed-main edit\n"
+        new_files = {
+            SCENARIO_FILE: "sha256:" + hashlib.sha256(new_body).hexdigest()
+        }
+        if VP._source_sha_problems({"source_sha": source_commit}, repo):
+            fail("VPB.3 non-ancestor source_sha was refused despite squash equivalence")
+        if VP._scenario_files_problems({"scenario_files": new_files}, repo):
+            fail("VPB.3 squash-equivalent scenario content was refused")
+    ok("VPB.3", "keyed scenario runs pass; source_sha + scenario_files binding; stale, archive, non-ancestor stale content, unknown and missing keys fail")
+
+
+# ── VPB.4 — live surface needs a fresh proven live-probe receipt ────────────────────────
+
+
+def scenario_vpb4() -> None:
+    with tempfile.TemporaryDirectory(prefix="vpb4-ok-") as tmp:
+        data, manifest_path, evidence_dir = green_fixture(pathlib.Path(tmp))
+        result = run_fixture(data, manifest_path, evidence_dir)
+        if result["verdict"] != "green":
+            fail(f"VPB.4 the fresh proven live-probe fixture was refused: {result.get('failures')}")
+        row = next(r for r in result["checks"] if r["id"] == "FIXTURE-probe")
+        if row["result"] != "pass" or "live-probe receipt" not in row["detail"]:
+            fail(f"VPB.4 the live probe did not report the fresh proven receipt: {row}")
+
+    with tempfile.TemporaryDirectory(prefix="vpb4-neg-") as tmp:
+        base = pathlib.Path(tmp)
+        data, manifest_path, evidence_dir = build_fixture(
+            base,
+            manifest=GREEN_MANIFEST,
+            runs=scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"]),
+            probe=None,
+        )
+        result = run_fixture(data, manifest_path, evidence_dir)
+        text = " ".join(result.get("failures") or [])
+        if result["verdict"] != "red" or "live-probe.json does not exist" not in text:
+            fail(f"VPB.4 a missing live-probe receipt did not fail: {text}")
+
+    cases = [
+        ("unproven", live_probe_receipt(["FIX.L1"], proven=False), "not proven"),
+        ("read-back null", live_probe_receipt(["FIX.L1"]), "read-back"),
+        ("stale probe", live_probe_receipt(["FIX.L1"], sha=OTHER_SHA), "stale"),
+        ("wrong scenario key", live_probe_receipt(["FIX.1"]), "scenario_keys"),
+    ]
+    for name, probe, needle in cases:
+        if name == "read-back null":
+            probe["read_back"] = None
+        with tempfile.TemporaryDirectory(prefix="vpb4-case-") as tmp:
+            data, manifest_path, evidence_dir = green_fixture(pathlib.Path(tmp), probe=probe)
+            result = run_fixture(data, manifest_path, evidence_dir)
+            if result["verdict"] != "red":
+                fail(f"VPB.4 {name} stayed {result['verdict']}, expected red")
+            text = " ".join(result.get("failures") or [])
+            if needle and needle not in text:
+                fail(f"VPB.4 {name} failure does not name {needle!r}: {text}")
+    for name, falsy in (
+        ("zero", 0), ("false", False), ("empty string", ""), ("empty object", {}), ("empty list", [])
+    ):
+        probe = live_probe_receipt(["FIX.L1"])
+        probe["read_back"] = falsy
+        with tempfile.TemporaryDirectory(prefix="vpb4-falsy-") as tmp:
+            data, manifest_path, evidence_dir = green_fixture(pathlib.Path(tmp), probe=probe)
+            result = run_fixture(data, manifest_path, evidence_dir)
+            text = " ".join(result.get("failures") or [])
+            if result["verdict"] != "red" or "read-back" not in text:
+                fail(f"VPB.4 falsy read_back {name} stayed {result['verdict']}: {text}")
+    ok("VPB.4", "fresh proven live probe passes; missing, unproven, stale, falsy and mismatched fail")
+
+
+# ── VPB.5 — CI evidence pinned to snapshot merge SHA; T15 reference stays green ────────
+
+
+def scenario_vpb5() -> None:
+    test_rel = "crates/actions/tests/vpb_fixture.rs"
+    source_rel = "crates/actions/src/vpb_fixture.rs"
+    test_source = "#[test]\nfn fixture_test_passes() {\n    assert_eq!(2 + 2, 4);\n}\n"
+    source_source = "pub fn fixture_value() -> i32 {\n    42\n}\n"
+    filter_name = test_rel + "::fixture_test_passes"
+
+    def digest(text: str) -> str:
+        return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+    def pin_at(sha: str) -> dict:
+        stdout = "fixture_test_passes passed\n"
+        return {
+            "schema": "gate-evidence/v1",
+            "project": KEY,
+            "check_id": "FIXTURE-ci",
+            "run_id": "424242",
+            "commit": sha,
+            "ran_at": "2026-12-25T00:00:00Z",
+            "filters": [filter_name],
+            "exit": 0,
+            "tests_passed": [filter_name],
+            "test_files": {test_rel: digest(test_source)},
+            "source_files": {source_rel: digest(source_source)},
+            "stdout": stdout,
+            "stderr": "",
+            "output_digest": digest(stdout),
+        }
+
+    ci_manifest = f'''
+[project]
+key = "FIXTURE"
+name = "CI evidence fixture"
+gate = "the fixture behaviour is proved by CI at the merge SHA"
+gate_checks = ["FIXTURE-ci", "FIXTURE-scope"]
+
+[[check]]
+id = "FIXTURE-ci"
+kind = "command"
+severity = "P0"
+description = "the recorded CI evidence pin at the merge SHA discharges the check"
+command = """python3 -I scripts/verify-project.py --ci-evidence-pin FIXTURE --check-id FIXTURE-ci --tree-root {{tree}} --filter '{filter_name}'"""
+
+[[check]]
+id = "FIXTURE-scope"
+check = "scope_coverage"
+severity = "P0"
+
+[[scenario]]
+verify = "FIX.1"
+
+[[scope]]
+kind = "requirement"
+id = "R1"
+scenarios = ["FIX.1"]
+
+[[scope]]
+kind = "output"
+id = "O1"
+scenarios = ["FIX.1"]
+
+[[scope]]
+kind = "benefit"
+id = "B1"
+scenarios = ["FIX.1"]
+'''
+
+    def ci_fixture(base: pathlib.Path, pin_doc: dict, snapshot_sha: str = SNAPSHOT_SHA):
+        (base / test_rel).parent.mkdir(parents=True, exist_ok=True)
+        (base / source_rel).parent.mkdir(parents=True, exist_ok=True)
+        (base / test_rel).write_text(test_source, encoding="utf-8")
+        (base / source_rel).write_text(source_source, encoding="utf-8")
+        manifest = ci_manifest.replace("{tree}", str(base))
+        data, manifest_path, evidence_dir = build_fixture(
+            base,
+            manifest=manifest,
+            runs=scenario_runs_receipt(["FIX.1"], sha=snapshot_sha),
+            extras={
+                "docs/evidence/rework/FIXTURE/ci-evidence.json": pin_doc,
+            },
+        )
+        # set the snapshot git_sha (merge SHA) explicitly
+        (data / "manifest.json").write_text(
+            json.dumps({"git_sha": snapshot_sha, "generated_at": "2026-12-25T00:00:00Z"}),
+            encoding="utf-8",
+        )
+        return data, manifest_path, evidence_dir
+
+    with tempfile.TemporaryDirectory(prefix="vpb5-ok-") as tmp:
+        base = pathlib.Path(tmp)
+        data, manifest_path, evidence_dir = ci_fixture(base, pin_at(SNAPSHOT_SHA))
+        result = run_fixture(data, manifest_path, evidence_dir)
+        if result["verdict"] != "green":
+            fail(f"VPB.5 a valid merge-SHA CI pin was refused: {result.get('failures')}")
+        row = next(r for r in result["checks"] if r["id"] == "FIXTURE-ci")
+        if "pinned CI evidence" not in row["detail"]:
+            fail(f"VPB.5 the pin detail does not record the pinned evidence: {row['detail']}")
+
+    with tempfile.TemporaryDirectory(prefix="vpb5-wrong-sha-") as tmp:
+        base = pathlib.Path(tmp)
+        data, manifest_path, evidence_dir = ci_fixture(base, pin_at(OTHER_SHA))
+        result = run_fixture(data, manifest_path, evidence_dir)
+        if result["verdict"] != "red":
+            fail("VPB.5 a CI pin at another commit stayed green")
+        text = " ".join(result.get("failures") or [])
+        if "merge SHA" not in text or OTHER_SHA not in text or SNAPSHOT_SHA not in text:
+            fail(f"VPB.5 the merge-SHA mismatch was not named: {text}")
+
+    # The T15 reference: its manifest classifies its tool gate as behavioural, has no
+    # paperwork gate check, and its committed receipt is green and content-bound.
+    t15_manifest = tomllib.loads(
+        (ROOT / "acceptance" / "programme" / "T15.toml").read_text(encoding="utf-8")
+    )
+    by_id = {str(c.get("id")): c for c in t15_manifest.get("check", [])}
+    if VP.classify_manifest_check(by_id["T15-tool-gate"]) != "behavioural":
+        fail("VPB.5 T15-tool-gate is not classified behavioural")
+    paper = [
+        ident
+        for ident in t15_manifest["project"]["gate_checks"]
+        if ident in by_id and VP.classify_manifest_check(by_id[ident]) == "paperwork"
+    ]
+    if paper:
+        fail(f"VPB.5 T15 carries paperwork gate checks: {paper}")
+    t15_receipt = json.loads(
+        (ROOT / "docs" / "evidence" / "rework" / "T15.json").read_text(encoding="utf-8")
+    )
+    if t15_receipt.get("verdict") != "green":
+        fail(f"VPB.5 T15 receipt is {t15_receipt.get('verdict')!r}, expected green")
+    tool_gate = next(c for c in t15_receipt["checks"] if c.get("id") == "T15-tool-gate")
+    content = tool_gate.get("content") or {}
+    if content.get("schema") != "gate-content/v1" or not content.get("filters") or tool_gate.get("result") != "pass":
+        fail("VPB.5 T15-tool-gate receipt row is not a passing content-bound test gate")
+
+    # The only scope_coverage exception is T15, explicitly recorded and named.
+    if sorted(VP.SCOPE_COVERAGE_EXCEPTIONS) != ["T15"]:
+        fail(f"VPB.5 the scope_coverage exception is not exactly T15: {VP.SCOPE_COVERAGE_EXCEPTIONS}")
+    if not VP.SCOPE_COVERAGE_EXCEPTIONS["T15"].strip():
+        fail("VPB.5 the T15 scope_coverage exception carries no reason")
+
+    # A T15-shaped content-bound gate command stays green through verify-project when it also
+    # carries the mandatory scope coverage.
+    t15_shaped = '''
+[project]
+key = "FIXTURE"
+name = "T15-shaped gate fixture"
+gate = "the declared gate is bound to named tests"
+gate_checks = ["FIXTURE-tool-gate", "FIXTURE-scope"]
+
+[[check]]
+id = "FIXTURE-tool-gate"
+kind = "command"
+severity = "P0"
+description = "the T15 tool gate binds named tests"
+command = "python3 -I scripts/check-t15-tool-gate.py --self-test"
+
+[[check]]
+id = "FIXTURE-scope"
+check = "scope_coverage"
+severity = "P0"
+
+[[scenario]]
+verify = "FIX.1"
+
+[[scope]]
+kind = "requirement"
+id = "R1"
+scenarios = ["FIX.1"]
+
+[[scope]]
+kind = "output"
+id = "O1"
+scenarios = ["FIX.1"]
+
+[[scope]]
+kind = "benefit"
+id = "B1"
+scenarios = ["FIX.1"]
+'''
+    with tempfile.TemporaryDirectory(prefix="vpb5-t15-") as tmp:
+        base = pathlib.Path(tmp)
+        data, manifest_path, evidence_dir = build_fixture(
+            base,
+            manifest=t15_shaped,
+            runs=scenario_runs_receipt(["FIX.1"]),
+        )
+        result = run_fixture(data, manifest_path, evidence_dir)
+        if result["verdict"] != "green":
+            fail(f"VPB.5 a T15-shaped content-bound gate fixture was refused: {result.get('failures')}")
+
+    # The behavioural harness is wired into the repository's one gate source; a synthetic
+    # file missing VPB.5 is the red fixture for the wiring check itself.
+    expected_commands = [
+        f"bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.{index}"
+        for index in range(1, 6)
+    ]
+
+    def wiring_problems(path: pathlib.Path) -> list[str]:
+        text = path.read_text(encoding="utf-8")
+        return [command for command in expected_commands if f'"{command}"' not in text]
+
+    design_pack = ROOT / "scripts" / "ci" / "design-pack.sh"
+    if wiring_problems(design_pack):
+        fail(f"VPB.5 the harness is not wired into scripts/ci/design-pack.sh DATA: {wiring_problems(design_pack)}")
+    with tempfile.TemporaryDirectory(prefix="vpb5-wiring-") as tmp:
+        red_wiring = pathlib.Path(tmp) / "design-pack.sh"
+        red_wiring.write_text(
+            "\n".join(f'  "{command}"' for command in expected_commands[:-1]) + "\n",
+            encoding="utf-8",
+        )
+        if wiring_problems(red_wiring) != [expected_commands[-1]]:
+            fail("VPB.5 the design-pack wiring red fixture did not name the missing VPB.5 entry")
+
+    self_test = subprocess.run(
+        [sys.executable, "-I", str(ROOT / "scripts" / "verify-project.py"), "--self-test"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if self_test.returncode != 0:
+        fail(f"VPB.5 verify-project --self-test exited {self_test.returncode}: {self_test.stdout}{self_test.stderr}")
+    ok("VPB.5", "merge-SHA CI pin passes; other SHA fails; T15 reference and T15-shaped gate green")
+
+
+SCENARIOS = {
+    "VPB.1": scenario_vpb1,
+    "VPB.2": scenario_vpb2,
+    "VPB.3": scenario_vpb3,
+    "VPB.4": scenario_vpb4,
+    "VPB.5": scenario_vpb5,
+}
+
+selected = [ONLY] if ONLY else list(SCENARIOS)
+for identifier in selected:
+    SCENARIOS[identifier]()
+PY

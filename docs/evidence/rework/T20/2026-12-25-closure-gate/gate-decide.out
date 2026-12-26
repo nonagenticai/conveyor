@@ -1,0 +1,26 @@
+{
+  "http_status": 200,
+  "body": {
+    "duration_ms": 1486,
+    "output": {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-25T18:17:59.534966Z",
+      "decisions": [],
+      "description": "T20 closure gate requested on the 2026-12-23 reconciled closure review 01a2a33d-e184-71f1-915b-ec870b7b4c62 (Open items None.; U1\u2013U7 delivered); the live row stays active and closure is carried by tranche rollup #1256 and the owner.",
+      "expires_at": null,
+      "gate": "closure",
+      "id": "01a2ae6c-9196-7151-8a3d-bf0b228c5c8a",
+      "kind": "pm",
+      "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    "request_id": "f9f8a617-5b9e-40aa-9abf-0c654c8ab7b6"
+  }
+}

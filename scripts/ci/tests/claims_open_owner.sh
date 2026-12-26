@@ -200,8 +200,15 @@ for source in former:
     for row in found:
         detail = (row.get("evidence") or {}).get("detail") or {}
         author = detail.get("author")
-        if row.get("verdict") != "PROVEN":
-            problems.append(f"{source}: successor {row['id']} is {row.get('verdict')}, not PROVEN")
+        # U3.3: a page observation under a resolved gate proves the page, not the claim.
+        if row.get("verdict") != "UNPROVEN":
+            problems.append(f"{source}: successor {row['id']} is {row.get('verdict')}, not UNPROVEN")
+        if row.get("remediation_issue") != "#2997":
+            problems.append(
+                f"{source}: successor {row['id']} remediation_issue is {row.get('remediation_issue')!r}"
+            )
+        if "page existence proves the page" not in str(row.get("reason") or ""):
+            problems.append(f"{source}: successor {row['id']} reason does not name page existence")
         if detail.get("gate_resolved") is not True:
             problems.append(
                 f"{source}: successor {row['id']} gate_resolved is {detail.get('gate_resolved')!r}"
@@ -213,14 +220,19 @@ uncategorised = next(
 )
 if uncategorised is None:
     problems.append("output-category:uncategorised row is absent")
-elif uncategorised.get("verdict") != "PROVEN":
+elif uncategorised.get("verdict") != "UNPROVEN":
     problems.append(
-        f"output-category:uncategorised is {uncategorised.get('verdict')}, not PROVEN"
+        f"output-category:uncategorised is {uncategorised.get('verdict')}, not UNPROVEN"
     )
+elif "not PROVEN" not in str(uncategorised.get("reason") or ""):
+    problems.append("output-category:uncategorised reason does not name its unproven sample")
 if problems:
     print("; ".join(problems[:10]))
     sys.exit(1)
-print("no FALSE rows, no FR Test author; 3 reauth successors PROVEN; uncategorised PROVEN")
+print(
+    "no FALSE rows, no FR Test author; 3 reauth successors UNPROVEN on page existence; "
+    "uncategorised UNPROVEN within its sample"
+)
 PY
 }
 

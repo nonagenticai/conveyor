@@ -26,6 +26,7 @@ use crate::screens::benchmarks::{BenchmarkRunDetail, Benchmarks};
 use crate::screens::boards::{BoardIndex, BoardScreen};
 use crate::screens::chat::{ChatRail, fetch_surface};
 use crate::screens::cockpit::Cockpit;
+use crate::screens::content::ContentWorkbenchScreen;
 use crate::screens::copilot::CopilotScreen;
 use crate::screens::data_governance::DataGovernanceScreen;
 use crate::screens::decision_inbox::DecisionInboxScreen;
@@ -847,6 +848,7 @@ fn DestinationRoutes() -> impl IntoView {
             <Route path=path!("/data") view=DataGovernanceScreen/>
             <Route path=path!("/sales") view=SalesScreen/>
             <Route path=path!("/marketing") view=MarketingScreen/>
+            <Route path=path!("/content") view=ContentWorkbenchScreen/>
             <Route path=path!("/strategy/business-model-canvas") view=BusinessModelCanvasScreen/>
             <Route path=path!("/strategy/operating-model") view=OperatingModelScreen/>
             <Route path=path!("/strategy/go-to-market") view=GoToMarketScreen/>

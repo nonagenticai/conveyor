@@ -24,7 +24,9 @@
 #                 technology_portfolio catalog (30 entries) and the application_technology_matrix
 #                 and system_technology_matrix matrices in ADM-PHASE-ARTEFACTS.json phase_d
 # @verify=ARCHTECH.4 ADM-D-GAP-03 is closed in the package docs (ADM-PHASES.md, ARCHITECTURE-VISION.md,
-#                 gap inventory) and ADM-D-GAP-04 stays open as live-pending with no approval claimed
+#                 gap inventory); ADM-D-GAP-04 records closed 2026-12-25 live-executed (session 30)
+#                 with the session-30 live-act evidence cited, and a tampered copy that claims
+#                 closure without the dated live-executed marker is refused
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -289,15 +291,31 @@ elif tag == "ARCHTECH.4":
     d4 = (gaps.get("ADM-D-GAP-04") or {}).get("text", "")
     if "closed 2026-12-22" not in d3 or "CONVEYOR-TECHNOLOGY" not in d3:
         error("phase_d ADM-D-GAP-03 text does not record the closed CONVEYOR-TECHNOLOGY model")
-    if "closed" in d4.split("—")[0].split(";")[0].lower() or "No live" not in d4:
-        error("phase_d ADM-D-GAP-04 must stay open as live-pending")
+    def d4_closed_live_executed(text):
+        return "closed 2026-12-25" in text and "live-executed" in text and "session 30" in text
+
+    if not d4_closed_live_executed(d4):
+        error("phase_d ADM-D-GAP-04 must record closed 2026-12-25 live-executed (session 30)")
+    d4_source = str((gaps.get("ADM-D-GAP-04") or {}).get("source", ""))
+    if "session-30-live-acts-2026-12-25" not in d4_source:
+        error("phase_d ADM-D-GAP-04 source does not cite the session-30 live-act evidence")
     doc = read(DOC_REL)
     d3_row = next((l for l in doc.splitlines() if l.strip().startswith("| `ADM-D-GAP-03` |")), "")
     d4_row = next((l for l in doc.splitlines() if l.strip().startswith("| `ADM-D-GAP-04` |")), "")
     if not d3_row or "closed 2026-12-22" not in d3_row:
         error("ADM-PHASES.md ADM-D-GAP-03 row does not record closed 2026-12-22")
-    if not d4_row or "live-pending" not in d4_row or "closed" in d4_row:
-        error("ADM-PHASES.md ADM-D-GAP-04 row must stay open live-pending and not claim closed")
+    if not d4_row or not d4_closed_live_executed(d4_row) or "live-pending" in d4_row:
+        error("ADM-PHASES.md ADM-D-GAP-04 row must record closed 2026-12-25 live-executed (session 30) and must not say live-pending")
+    if d4_row and "session-30-live-acts-2026-12-25" not in d4_row:
+        error("ADM-PHASES.md ADM-D-GAP-04 row does not cite the session-30 live-act evidence")
+    # Negative fixture: a tampered copy claiming closure without the dated live-executed marker
+    # must be refused by the same predicate (fail-closed).
+    tampered_payload = d4.replace("closed 2026-12-25", "closed")
+    if tampered_payload == d4 or d4_closed_live_executed(tampered_payload):
+        error("ARCHTECH.4 negative fixture: a tampered ADM-D-GAP-04 payload without 'closed 2026-12-25' was accepted")
+    tampered_row = d4_row.replace("closed 2026-12-25", "closed")
+    if d4_row and (tampered_row == d4_row or d4_closed_live_executed(tampered_row)):
+        error("ARCHTECH.4 negative fixture: a tampered ADM-D-GAP-04 row without 'closed 2026-12-25' was accepted")
     vision = read(VISION_REL)
     if "CONVEYOR-TECHNOLOGY" not in vision and "ADM-D-GAP-03" not in vision:
         error("ARCHITECTURE-VISION.md does not record the Phase D model / ADM-D-GAP-03 closure")

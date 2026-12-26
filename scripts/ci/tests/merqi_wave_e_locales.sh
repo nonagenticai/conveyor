@@ -317,7 +317,8 @@ def common_problems(t):
         "| Small |",
         "| Testable |",
         "Definition of Done",
-        "runtime/preflight pending",
+        "runtime verdict is from pr #3449 ci",
+        "deployed 2026-12-25",
     ):
         if token.lower() not in doc.lower():
             problems.append(f"{DOC}: local build-out record lacks {token!r}")

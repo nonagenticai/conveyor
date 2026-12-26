@@ -4,35 +4,38 @@
   "action": "changes.request",
   "subject_gap": "ADM-H-GAP-01",
   "request": {
+    "project_id": "PLACEHOLDER — live project id the change register item belongs to; resolve via projects.list; not invented",
+    "baseline_id": "PLACEHOLDER — live id of the project's current approved scope baseline (required on the direct route when job_binding_id is omitted); not invented",
     "title": "Close the recorded compliance-review coverage gap (G-07)",
-    "body": "Further architecture work to close the recorded compliance-review coverage gap (G-07)"
+    "body": "Further architecture work to close the recorded compliance-review coverage gap (G-07): 100 of 151 live architecture_contract rows carry no recorded compliance review (measured 2026-12-16); close the coverage gap for live architecture_contract rows through one architecture_compliance_review level per contract (architecture.reviews_record).",
+    "impact": {
+      "scope": "the 100 live architecture_contract rows without a recorded review",
+      "governance": "one architecture_compliance_review level per contract through architecture.reviews_record (governance-baseline §3)",
+      "risk": "governance theatre (SPEC_V2 §14 R5) and a broken claim-to-evidence chain at the delivery gate (01-prior/02 §5 G-07)"
+    }
   },
   "proposed": [
     {
       "field": "project_id",
-      "placeholder": "PLACEHOLDER — live project id the change register item belongs to; resolve via projects.list; not invented"
-    },
-    {
-      "field": "job_binding_id",
-      "placeholder": "PLACEHOLDER — active PM job binding, OR leave unset and supply the project's current approved baseline_id; not invented"
+      "placeholder": "PLACEHOLDER — live project id (the request.project_id string above is a placeholder to replace); resolve via projects.list; not invented"
     },
     {
       "field": "baseline_id",
-      "placeholder": "PLACEHOLDER — approved scope baseline id on the direct route; not invented"
+      "placeholder": "PLACEHOLDER — live approved scope baseline id (the request.baseline_id string above is a placeholder to replace); not invented"
     },
     {
-      "field": "impact",
-      "placeholder": "PLACEHOLDER — scope/schedule/cost/risk impact block (at least one of the four is required); not authored in the package; not invented"
-    },
-    {
-      "field": "code",
-      "placeholder": "PLACEHOLDER — register item human code; not invented"
+      "field": "job_binding_id",
+      "placeholder": "PLACEHOLDER — optional alternative authority: the PM's active job_binding_id on the process route, which still requires baseline_id; omit when using baseline_id alone; not invented"
     }
   ],
-  "notes": "Prepared changes.request payload for Phase-H change unit CHG-01: it creates the project_register_item(kind='change') row with its impact block and the change gate. The alternative Phase-H one typed outcome is a kata candidate routed to the kata lane (kata.open); both are owner/Board acts. CHG-01 is prepared only: no register row, verdict or approval is claimed (live-pending).",
+  "notes": "Prepared changes.request payload for Phase-H change unit CHG-01, shaped to the real ChangeRequestIn input (crates/actions/src/pm/mod.rs): project_id, title, body (the non-empty rationale, else 422 change_rationale_required), impact (an object carrying at least one of scope, schedule, cost or risk), and either an active PM job_binding_id or the project's current approved scope baseline_id (baseline_id is required on the direct route; no authority refuses change_authority_missing). The invalid `code` field was removed — the action writes the register item code as the empty string itself. project_id and baseline_id are PLACEHOLDER strings to resolve live; title, body and the impact block are authored from the committed CHG-01 sources (ADM-PHASE-ARTEFACTS.json phase_h.change_unit; the CHG-01 architecture change request entry). The action creates the project_register_item(kind='change') row with a baseline_ref and the change gate; the alternative Phase-H one typed outcome is a kata candidate routed to the kata lane (kata.open); both are owner/Board acts. CHG-01 is prepared only: no register row, verdict or approval is claimed (live-pending).",
   "sources": [
+    "crates/actions/src/pm/mod.rs ChangeRequestIn (changes.request)",
+    "crates/domain/src/spine.rs validate_change (CHANGE_IMPACT_KEYS scope|schedule|cost|risk)",
     "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_h.change_unit",
+    "docs/evidence/architecture-buildout/live-acts-prepared-2026-12-23/ADM-H-GAP-04-architecture-change-request-create.json (CHG-01 entry)",
     "docs/plans/T9-architecture-capability.md §4.4",
-    "docs/plans/architecture/preliminary/governance-baseline.md §1, §3, §7"
+    "docs/plans/architecture/preliminary/governance-baseline.md §1, §3, §7",
+    "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md (baseline_id required, code invalid)"
   ]
 }

@@ -143,7 +143,7 @@ that are **not** seeded diagram types. They are recorded here as Matrix/Catalog 
    `models.get` (bounded, ≤60 s) until `latest_validation_run.content_hash` equals it. Stop on a
    timeout, a newer hash, or any `severity="error"` finding; never publish around a finding.
 6. **Publish.** `models.publish` freezes the revision and returns `revision_id` and
-   `content_hash`. A graph over the 256 KiB revision cap is split or trimmed by a deliberate
+   `content_hash`. A graph over the 512 KiB revision cap is split or trimmed by a deliberate
    design change, never truncated silently.
 7. **Render.** `models.render` with the `view_id` and `format` `svg`/`png`/`pdf`; assert the
    returned `graph_hash` equals the publish `content_hash`. A mismatch is a post-publish edit:
@@ -242,7 +242,7 @@ NULL-author row is allowed through).
    `view_objects.create` / `view_connections.create` place the subset.
 5. **Validate, then wait.** `models.validate`; poll `models.get` (bounded ≤60 s) for the matching
    `content_hash`; stop on timeout, newer hash or error finding.
-6. **Publish.** `models.publish` (256 KiB revision cap; split or trim, never truncate).
+6. **Publish.** `models.publish` (512 KiB revision cap; split or trim, never truncate).
 7. **Render.** `models.render` (`svg`/`png`/`pdf`); assert `graph_hash == content_hash`.
 8. **Document.** `documents.create`, `documents.request_publish`, `documents.publish`; record the
    published `document_id`.
@@ -314,7 +314,7 @@ governed procedure.
    error finding. Where a BPMN 2.0 XML source is supplied, validate it with
    `scripts/ci/bpmn-validate.py` (official OMG BPMN 2.0 XSD under `vendor/bpmn20/xsd/` plus
    semantic rules; exit 0 clean / 1 findings / 2 unreadable input).
-6. **Publish.** `models.publish` (256 KiB revision cap).
+6. **Publish.** `models.publish` (512 KiB revision cap).
 7. **Render.** `models.render` (`svg`/`png`/`pdf`); assert `graph_hash == content_hash`. The
    model route renders through `models.render`; the renderer draws BPMN shapes per
    `crates/render/src/svg.rs` and `crates/render/tests/bpmn.rs` (the older `bpmn-modeller`

@@ -12,7 +12,7 @@ live_status: live-pending
 
 # The `coverage.*` read family — census, read and diff (WP-M6M2)
 
-Status: **locally built source, preflight pending, live-pending**. No live call, deployment,
+Status: **locally built source, merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending**. No live call, deployment,
 census or diff is claimed; every live clause stays live-pending. No new table and no migration
 are added; no owner or approval row is written here.
 
@@ -32,7 +32,7 @@ rather than a hand-copied figure.
 | Valuable | Grounds the `to create` procedure steps in `docs/plans/procedures/architecture-and-pm-procedures.md` (PR-ARCH-03 step 2, PR-ARCH-05 steps 3–4) in a served read family instead of a design target. |
 | Estimable | Baseline reads named: tenant `project` / `programme` / `programme_tranche` / `programme_tranche_review` / `architecture_artifact` rows, the compiled action registry (`crate::registry()`), and committed snapshots `docs/plans/merqi/M5T/programme-coverage-snapshot-2026-12-22.json`, `docs/plans/merqi/M5T/coverage-register.json` and `docs/design/architecture/data-entities.json` embedded at compile time like `data.catalog_get`. |
 | Small | One read-only action module, one store read module, one test file, one offline harness and this note. |
-| Testable | Every scenario carries a unique `@verify=COVR.<n>` tag; `scripts/ci/tests/merqi_coverage_family.sh` verifies COVR.1–3 offline with fail-closed negative fixtures; `crates/actions/tests/coverage_family.rs` carries the runtime tests (preflight pending). |
+| Testable | Every scenario carries a unique `@verify=COVR.<n>` tag; `scripts/ci/tests/merqi_coverage_family.sh` verifies COVR.1–3 offline with fail-closed negative fixtures; `crates/actions/tests/coverage_family.rs` carries the runtime tests (merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25). |
 
 ```gherkin
 Feature: coverage reads are served, read-only and honest about what is unmeasured
@@ -94,11 +94,11 @@ Feature: coverage reads are served, read-only and honest about what is unmeasure
   `programme`, `programme_tranche`, `architecture_artifact` and
   `programme_tranche_review`, excluding hidden test-residue projects; no write and no table.
 - **Tests and harness.** `crates/actions/tests/coverage_family.rs` binds COVR.1–COVR.3
-  (source-complete; runtime/preflight pending). `scripts/ci/tests/merqi_coverage_family.sh`
+  (CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25). `scripts/ci/tests/merqi_coverage_family.sh`
   checks the source, store, tests, closed schemas, registration/wiring expectations and honest
   docs offline, with negative fixtures that must be refused for the intended reason.
 
-## Integration (main-thread wiring landed; measured at HEAD 1412 actions / 221 families, preflight pending)
+## Integration (main-thread wiring landed; measured at HEAD 1419 actions / 221 families, merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25)
 
 - `pub mod coverage;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`.
 - `#[path = "coverage_family.rs"] mod coverage_family;` (and
@@ -124,20 +124,20 @@ served `coverage.*` family; no `to create` placeholder remains on these lines:
 - §5 "The run path and the action families are targets" (lines 1358–1361): states that the
   coverage census/read/diff in PR-ARCH-03 and PR-ARCH-05 are served by `coverage.census`,
   `coverage.read` and `coverage.diff`, and that every action name in the document resolves in
-  `docs/design/data/actions.json` (1412 actions).
+  `docs/design/data/actions.json` (1419 actions).
 
 The three actions are built locally (`crates/actions/src/coverage.rs`,
 `crates/store/src/coverage.rs`), registered in `docs/design/data/actions.json` and checked by
-`scripts/ci/tests/merqi_coverage_family.sh`; preflight pending and live-pending remain:
+`scripts/ci/tests/merqi_coverage_family.sh`; merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25; live-pending remains:
 registration in the deployed action manifest and a live call are still live-pending.
 
 ## Definition of Done
 
 | Scenario | Evidence at completion | Verify: |
 |---|---|---|
-| COVR.1 | Offline harness accepted the action/store/test/closed-schema/registration expectations and tampered fixtures refused. Rust runtime/preflight pending. | `bash scripts/ci/tests/merqi_coverage_family.sh COVR.1` |
-| COVR.2 | Offline harness accepted the declared/recorded read, explicit unmeasured list and tenant refusal expectations; tampered fixtures refused. Rust runtime/preflight pending. | `bash scripts/ci/tests/merqi_coverage_family.sh COVR.2` |
-| COVR.3 | Offline harness accepted the diff honesty rules (observed counts, criteria unmeasured, no invented figure), docs and live-pending clauses; tampered fixtures refused. Rust runtime/preflight pending. | `bash scripts/ci/tests/merqi_coverage_family.sh COVR.3` |
+| COVR.1 | Offline harness accepted the action/store/test/closed-schema/registration expectations and tampered fixtures refused. Rust verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. | `bash scripts/ci/tests/merqi_coverage_family.sh COVR.1` |
+| COVR.2 | Offline harness accepted the declared/recorded read, explicit unmeasured list and tenant refusal expectations; tampered fixtures refused. Rust verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. | `bash scripts/ci/tests/merqi_coverage_family.sh COVR.2` |
+| COVR.3 | Offline harness accepted the diff honesty rules (observed counts, criteria unmeasured, no invented figure), docs and live-pending clauses; tampered fixtures refused. Rust verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. | `bash scripts/ci/tests/merqi_coverage_family.sh COVR.3` |
 
 ## Live clauses (live-pending)
 

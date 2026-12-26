@@ -4,24 +4,742 @@
   "action": "architecture.artifacts_create",
   "subject_gap": "ADM-F-GAP-03",
   "request": {
-    "entries": []
+    "entries": [
+      {
+        "axis_a": "P-programme-2026",
+        "axis_b": "programme",
+        "value": {
+          "key": "P-programme-2026",
+          "level": "programme",
+          "title": "Programme plateau P-programme-2026 — as-is architecture baseline",
+          "purpose": "As-is programme plateau: the business, application, data and technology architecture as measured; the baseline every seed row is read against (current-state.md §2–§5).",
+          "scope": "Tranches: none (as-is). Projects: none — the baseline reads every seed row. Views fixed: business, application, data, technology.",
+          "tranches": [],
+          "tranches_label": "none (as-is)",
+          "projects": [],
+          "views_fixed": [
+            "business",
+            "application",
+            "data",
+            "technology"
+          ],
+          "definition_of_done": "the as-is description resolves and the coverage record is committed (81 rows)",
+          "gap_to_next": "the tranche-0 outputs are not yet baselined",
+          "source": "docs/plans/architecture/plateau-plan.md §2, §2.1"
+        },
+        "position": 0
+      },
+      {
+        "axis_a": "P-programme-D1-spine",
+        "axis_b": "programme",
+        "value": {
+          "key": "P-programme-D1-spine",
+          "level": "programme",
+          "title": "Programme plateau P-programme-D1-spine — after tranches 0–3",
+          "purpose": "Programme plateau after tranches 0–3: the architecture description fixed after the spine tranches — organisation spine, plan spine, decision ledger, action registry, tool platform and PM job (plateau-plan.md §2).",
+          "scope": "Tranches: 0–3. Projects: DESIGN-PUBLISH, GEMBA-WALK, P0, PLATFORM, S00, S01, SPEC-V2, T0, S02, T1, T11, S03, T2, S04, T13, T3. Views fixed: organisation spine, plan spine, decision ledger, action registry, tool platform, PM job.",
+          "tranches": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "tranches_label": "0–3",
+          "projects": [
+            "DESIGN-PUBLISH",
+            "GEMBA-WALK",
+            "P0",
+            "PLATFORM",
+            "S00",
+            "S01",
+            "SPEC-V2",
+            "T0",
+            "S02",
+            "T1",
+            "T11",
+            "S03",
+            "T2",
+            "S04",
+            "T13",
+            "T3"
+          ],
+          "views_fixed": [
+            "organisation spine",
+            "plan spine",
+            "decision ledger",
+            "action registry",
+            "tool platform",
+            "PM job"
+          ],
+          "definition_of_done": "seed exits T0–T3; coverage regenerated (G-04)",
+          "gap_to_next": "governance, forums, cadence, operations, UI and the agent interface are absent",
+          "source": "docs/plans/architecture/plateau-plan.md §2, §2.1"
+        },
+        "position": 1
+      },
+      {
+        "axis_a": "P-programme-D2-governance",
+        "axis_b": "programme",
+        "value": {
+          "key": "P-programme-D2-governance",
+          "level": "programme",
+          "title": "Programme plateau P-programme-D2-governance — after tranches 4–6",
+          "purpose": "Programme plateau after tranches 4–6: the architecture description fixed after the governance tranches — ADM/artefacts, forums, cadence, board/card, requirements, documents, operations incl. ops.host_*, agent direct interface and procedures (plateau-plan.md §2).",
+          "scope": "Tranches: 4–6. Projects: S05, S07, S09, T4, T9, T10, T14, T16, T18, T19, S06, S08, S17, T7, T17, S06a, S06b, S10, S11, T19F. Views fixed: ADM/artefacts, forums, cadence, board/card, requirements, documents, operations incl. ops.host_*, agent direct interface, procedures.",
+          "tranches": [
+            4,
+            5,
+            6
+          ],
+          "tranches_label": "4–6",
+          "projects": [
+            "S05",
+            "S07",
+            "S09",
+            "T4",
+            "T9",
+            "T10",
+            "T14",
+            "T16",
+            "T18",
+            "T19",
+            "S06",
+            "S08",
+            "S17",
+            "T7",
+            "T17",
+            "S06a",
+            "S06b",
+            "S10",
+            "S11",
+            "T19F"
+          ],
+          "views_fixed": [
+            "ADM/artefacts",
+            "forums",
+            "cadence",
+            "board/card",
+            "requirements",
+            "documents",
+            "operations incl. ops.host_*",
+            "agent direct interface",
+            "procedures"
+          ],
+          "definition_of_done": "seed exits T4–T6; coverage regenerated",
+          "gap_to_next": "knowledge/memory, MCP tasks, connectors, process engine, instruments",
+          "source": "docs/plans/architecture/plateau-plan.md §2, §2.1"
+        },
+        "position": 2
+      },
+      {
+        "axis_a": "P-programme-D3-knowledge",
+        "axis_b": "programme",
+        "value": {
+          "key": "P-programme-D3-knowledge",
+          "level": "programme",
+          "title": "Programme plateau P-programme-D3-knowledge — after tranches 7–9",
+          "purpose": "Programme plateau after tranches 7–9: the architecture description fixed after the knowledge tranches — knowledge and memory, MCP tasks, connectors, one procedure engine, eval/benchmark/hillclimb and compiled prompt (plateau-plan.md §2).",
+          "scope": "Tranches: 7–9. Projects: S06c, S15, S16, S06d, S13, S19, S18, S20, S21. Views fixed: knowledge and memory, MCP tasks, connectors, one procedure engine, eval/benchmark/hillclimb, compiled prompt.",
+          "tranches": [
+            7,
+            8,
+            9
+          ],
+          "tranches_label": "7–9",
+          "projects": [
+            "S06c",
+            "S15",
+            "S16",
+            "S06d",
+            "S13",
+            "S19",
+            "S18",
+            "S20",
+            "S21"
+          ],
+          "views_fixed": [
+            "knowledge and memory",
+            "MCP tasks",
+            "connectors",
+            "one procedure engine",
+            "eval/benchmark/hillclimb",
+            "compiled prompt"
+          ],
+          "definition_of_done": "seed exits T7–T9; coverage regenerated; G-05 one-run-path evidence (T0 gate)",
+          "gap_to_next": "RACI, UI build-out, self-development, tool authoring/BYO, the one loop",
+          "source": "docs/plans/architecture/plateau-plan.md §2, §2.1"
+        },
+        "position": 3
+      },
+      {
+        "axis_a": "P-programme-D4-loop",
+        "axis_b": "programme",
+        "value": {
+          "key": "P-programme-D4-loop",
+          "level": "programme",
+          "title": "Programme plateau P-programme-D4-loop — after tranches 10–13",
+          "purpose": "Programme plateau after tranches 10–13: the architecture description fixed after the loop tranches — accountability/RACI, kata, development project, organisational memory, tool authoring/BYO, one-organisation loop and agent layer record (plateau-plan.md §2).",
+          "scope": "Tranches: 10–13. Projects: S12, T5, T20, S14, T6, T8, T15, A1, T12. Views fixed: accountability/RACI, kata, development project, organisational memory, tool authoring/BYO, one-organisation loop, agent layer record.",
+          "tranches": [
+            10,
+            11,
+            12,
+            13
+          ],
+          "tranches_label": "10–13",
+          "projects": [
+            "S12",
+            "T5",
+            "T20",
+            "S14",
+            "T6",
+            "T8",
+            "T15",
+            "A1",
+            "T12"
+          ],
+          "views_fixed": [
+            "accountability/RACI",
+            "kata",
+            "development project",
+            "organisational memory",
+            "tool authoring/BYO",
+            "one-organisation loop",
+            "agent layer record"
+          ],
+          "definition_of_done": "seed exits T10–T13; T12 acceptance (G-03) with one baselined and measured benefit; coverage regenerated",
+          "gap_to_next": "marketing, sales, content, web, maturity and the product services",
+          "source": "docs/plans/architecture/plateau-plan.md §2, §2.1"
+        },
+        "position": 4
+      },
+      {
+        "axis_a": "P-programme-D5-product",
+        "axis_b": "programme",
+        "value": {
+          "key": "P-programme-D5-product",
+          "level": "programme",
+          "title": "Programme plateau P-programme-D5-product — after tranches 14–15",
+          "purpose": "Programme plateau after tranches 14–15: the architecture description fixed after the product tranches — merqi definition/audit/design, web presence, sales/marketing services, content production/analysis/redesign, content tool estate and video, CMMI-5 loop, blog and asset registers (plateau-plan.md §2).",
+          "scope": "Tranches: 14–15. Projects: CODING-DRILL, M0, M1, M2, W1, WEBSITE-PROSPECTS, ASSET, BLOG-PROGRAMME, C1, C2, CONTENT, M3, M4, M5A, M5B, M5C, M5T, M5V, M6, M8. Views fixed: merqi definition/audit/design, web presence, sales/marketing services, content production/analysis/redesign, content tool estate and video, CMMI-5 loop, blog and asset registers.",
+          "tranches": [
+            14,
+            15
+          ],
+          "tranches_label": "14–15",
+          "projects": [
+            "CODING-DRILL",
+            "M0",
+            "M1",
+            "M2",
+            "W1",
+            "WEBSITE-PROSPECTS",
+            "ASSET",
+            "BLOG-PROGRAMME",
+            "C1",
+            "C2",
+            "CONTENT",
+            "M3",
+            "M4",
+            "M5A",
+            "M5B",
+            "M5C",
+            "M5T",
+            "M5V",
+            "M6",
+            "M8"
+          ],
+          "views_fixed": [
+            "merqi definition/audit/design",
+            "web presence",
+            "sales/marketing services",
+            "content production/analysis/redesign",
+            "content tool estate and video",
+            "CMMI-5 loop",
+            "blog and asset registers"
+          ],
+          "definition_of_done": "seed exits T14–T15; coverage regenerated; licences/metering (TS-09) gate paid calls",
+          "gap_to_next": "the w2v estate is still running",
+          "source": "docs/plans/architecture/plateau-plan.md §2, §2.1"
+        },
+        "position": 5
+      },
+      {
+        "axis_a": "P-programme-TARGET",
+        "axis_b": "programme",
+        "value": {
+          "key": "P-programme-TARGET",
+          "level": "programme",
+          "title": "Programme plateau P-programme-TARGET — after tranche 16",
+          "purpose": "Target programme plateau after tranche 16: retirement with parity evidence; the four product applications untouched (D4) (plateau-plan.md §2).",
+          "scope": "Tranches: 16. Projects: M7. Views fixed: retirement with parity evidence, the four product applications untouched (D4).",
+          "tranches": [
+            16
+          ],
+          "tranches_label": "16",
+          "projects": [
+            "M7"
+          ],
+          "views_fixed": [
+            "retirement with parity evidence",
+            "the four product applications untouched (D4)"
+          ],
+          "definition_of_done": "seed exit T16: parity per service, signed drop register, live probes pass",
+          "gap_to_next": "none",
+          "source": "docs/plans/architecture/plateau-plan.md §2, §2.1"
+        },
+        "position": 6
+      },
+      {
+        "axis_a": "P-tranche-00",
+        "axis_b": "tranche 0",
+        "value": {
+          "key": "P-tranche-00",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-00 — tranche 0 exit",
+          "purpose": "Architecture description at tranche 0's exit: envelope, ownership matrix, plan-spine contract and one-executor rule exist; coverage instrument and seed agree; most rows code-present, proof-thin (plateau-plan.md §3).",
+          "scope": "Tranche 0 (seed state closed); projects: DESIGN-PUBLISH, GEMBA-WALK, P0, PLATFORM, S00, S01, SPEC-V2, T0; exit criteria: T0 exit: every tranche-0 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: GEMBA-WALK PSA-set + HLD-set; next plateau: P-tranche-01.",
+          "tranche": 0,
+          "seed_state": "closed",
+          "architecture_at_exit": "envelope, ownership matrix, plan-spine contract and one-executor rule exist; coverage instrument and seed agree; most rows code-present, proof-thin",
+          "projects": [
+            "DESIGN-PUBLISH",
+            "GEMBA-WALK",
+            "P0",
+            "PLATFORM",
+            "S00",
+            "S01",
+            "SPEC-V2",
+            "T0"
+          ],
+          "exit_criteria": "T0 exit: every tranche-0 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: GEMBA-WALK PSA-set + HLD-set",
+          "artefact_set": "GEMBA-WALK PSA-set + HLD-set",
+          "next_plateau": "P-tranche-01",
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 7
+      },
+      {
+        "axis_a": "P-tranche-01",
+        "axis_b": "tranche 1",
+        "value": {
+          "key": "P-tranche-01",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-01 — tranche 1 exit",
+          "purpose": "Architecture description at tranche 1's exit: plan-spine rows (WBS, baseline, register, dependency, tranche, benefits) and first metrics; the portfolio view reads them (plateau-plan.md §3).",
+          "scope": "Tranche 1 (seed state authorised); projects: S02, T1, T11; exit criteria: T1 exit: every tranche-1 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared; next plateau: P-tranche-02.",
+          "tranche": 1,
+          "seed_state": "authorised",
+          "architecture_at_exit": "plan-spine rows (WBS, baseline, register, dependency, tranche, benefits) and first metrics; the portfolio view reads them",
+          "projects": [
+            "S02",
+            "T1",
+            "T11"
+          ],
+          "exit_criteria": "T1 exit: every tranche-1 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared",
+          "artefact_set": "none declared",
+          "next_plateau": "P-tranche-02",
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 8
+      },
+      {
+        "axis_a": "P-tranche-02",
+        "axis_b": "tranche 2",
+        "value": {
+          "key": "P-tranche-02",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-02 — tranche 2 exit",
+          "purpose": "Architecture description at tranche 2's exit: decision ladder live: rule, laya and human decisions share one audit shape (plateau-plan.md §3).",
+          "scope": "Tranche 2 (seed state planned); projects: S03, T2; exit criteria: T2 exit: every tranche-2 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared; next plateau: P-tranche-03.",
+          "tranche": 2,
+          "seed_state": "planned",
+          "architecture_at_exit": "decision ladder live: rule, laya and human decisions share one audit shape",
+          "projects": [
+            "S03",
+            "T2"
+          ],
+          "exit_criteria": "T2 exit: every tranche-2 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared",
+          "artefact_set": "none declared",
+          "next_plateau": "P-tranche-03",
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 9
+      },
+      {
+        "axis_a": "P-tranche-03",
+        "axis_b": "tranche 3",
+        "value": {
+          "key": "P-tranche-03",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-03 — tranche 3 exit",
+          "purpose": "Architecture description at tranche 3's exit: tool platform (broker, effect classes, credential profiles, MinIO adapter) and the PM job exist (plateau-plan.md §3).",
+          "scope": "Tranche 3 (seed state planned); projects: S04, T13, T3; exit criteria: T3 exit: every tranche-3 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared; next plateau: P-tranche-04.",
+          "tranche": 3,
+          "seed_state": "planned",
+          "architecture_at_exit": "tool platform (broker, effect classes, credential profiles, MinIO adapter) and the PM job exist",
+          "projects": [
+            "S04",
+            "T13",
+            "T3"
+          ],
+          "exit_criteria": "T3 exit: every tranche-3 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared",
+          "artefact_set": "none declared",
+          "next_plateau": "P-tranche-04",
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 10
+      },
+      {
+        "axis_a": "P-tranche-04",
+        "axis_b": "tranche 4",
+        "value": {
+          "key": "P-tranche-04",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-04 — tranche 4 exit",
+          "purpose": "Architecture description at tranche 4's exit: ADM capability and typed artefacts, SAFe/MSP cadence, forums, estate toolkits and the real UI exist; ops.host_* still absent (plateau-plan.md §3).",
+          "scope": "Tranche 4 (seed state planned); projects: S05, S07, S09, T4, T9, T10, T14, T16, T18, T19; exit criteria: T4 exit: every tranche-4 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: T19 PSA-set + HLD-set; next plateau: P-tranche-05.",
+          "tranche": 4,
+          "seed_state": "planned",
+          "architecture_at_exit": "ADM capability and typed artefacts, SAFe/MSP cadence, forums, estate toolkits and the real UI exist; ops.host_* still absent",
+          "projects": [
+            "S05",
+            "S07",
+            "S09",
+            "T4",
+            "T9",
+            "T10",
+            "T14",
+            "T16",
+            "T18",
+            "T19"
+          ],
+          "exit_criteria": "T4 exit: every tranche-4 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: T19 PSA-set + HLD-set",
+          "artefact_set": "T19 PSA-set + HLD-set",
+          "next_plateau": "P-tranche-05",
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 11
+      },
+      {
+        "axis_a": "P-tranche-05",
+        "axis_b": "tranche 5",
+        "value": {
+          "key": "P-tranche-05",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-05 — tranche 5 exit",
+          "purpose": "Architecture description at tranche 5's exit: operations complete, including the host mechanism; tenant asset authoring exists (plateau-plan.md §3).",
+          "scope": "Tranche 5 (seed state planned); projects: S06, S08, S17, T7, T17; exit criteria: T5 exit: every tranche-5 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared; next plateau: P-tranche-06.",
+          "tranche": 5,
+          "seed_state": "planned",
+          "architecture_at_exit": "operations complete, including the host mechanism; tenant asset authoring exists",
+          "projects": [
+            "S06",
+            "S08",
+            "S17",
+            "T7",
+            "T17"
+          ],
+          "exit_criteria": "T5 exit: every tranche-5 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared",
+          "artefact_set": "none declared",
+          "next_plateau": "P-tranche-06",
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 12
+      },
+      {
+        "axis_a": "P-tranche-06",
+        "axis_b": "tranche 6",
+        "value": {
+          "key": "P-tranche-06",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-06 — tranche 6 exit",
+          "purpose": "Architecture description at tranche 6's exit: agent direct interface exists; forum governance is versioned (plateau-plan.md §3).",
+          "scope": "Tranche 6 (seed state planned); projects: S06a, S06b, S10, S11, T19F; exit criteria: T6 exit: every tranche-6 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: T19F PSA-set + HLD-set; next plateau: P-tranche-07.",
+          "tranche": 6,
+          "seed_state": "planned",
+          "architecture_at_exit": "agent direct interface exists; forum governance is versioned",
+          "projects": [
+            "S06a",
+            "S06b",
+            "S10",
+            "S11",
+            "T19F"
+          ],
+          "exit_criteria": "T6 exit: every tranche-6 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: T19F PSA-set + HLD-set",
+          "artefact_set": "T19F PSA-set + HLD-set",
+          "next_plateau": "P-tranche-07",
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 13
+      },
+      {
+        "axis_a": "P-tranche-07",
+        "axis_b": "tranche 7",
+        "value": {
+          "key": "P-tranche-07",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-07 — tranche 7 exit",
+          "purpose": "Architecture description at tranche 7's exit: MCP task surface and knowledge/memory are live (plateau-plan.md §3).",
+          "scope": "Tranche 7 (seed state planned); projects: S06c, S15, S16; exit criteria: T7 exit: every tranche-7 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared; next plateau: P-tranche-08.",
+          "tranche": 7,
+          "seed_state": "planned",
+          "architecture_at_exit": "MCP task surface and knowledge/memory are live",
+          "projects": [
+            "S06c",
+            "S15",
+            "S16"
+          ],
+          "exit_criteria": "T7 exit: every tranche-7 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared",
+          "artefact_set": "none declared",
+          "next_plateau": "P-tranche-08",
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 14
+      },
+      {
+        "axis_a": "P-tranche-08",
+        "axis_b": "tranche 8",
+        "value": {
+          "key": "P-tranche-08",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-08 — tranche 8 exit",
+          "purpose": "Architecture description at tranche 8's exit: interaction connector, retained tool-sequence engine and output-grade instrument exist (plateau-plan.md §3).",
+          "scope": "Tranche 8 (seed state planned); projects: S06d, S13, S19; exit criteria: T8 exit: every tranche-8 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared; next plateau: P-tranche-09.",
+          "tranche": 8,
+          "seed_state": "planned",
+          "architecture_at_exit": "interaction connector, retained tool-sequence engine and output-grade instrument exist",
+          "projects": [
+            "S06d",
+            "S13",
+            "S19"
+          ],
+          "exit_criteria": "T8 exit: every tranche-8 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared",
+          "artefact_set": "none declared",
+          "next_plateau": "P-tranche-09",
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 15
+      },
+      {
+        "axis_a": "P-tranche-09",
+        "axis_b": "tranche 9",
+        "value": {
+          "key": "P-tranche-09",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-09 — tranche 9 exit",
+          "purpose": "Architecture description at tranche 9's exit: eval, benchmark and hillclimb instruments exist (plateau-plan.md §3).",
+          "scope": "Tranche 9 (seed state planned); projects: S18, S20, S21; exit criteria: T9 exit: every tranche-9 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared; next plateau: P-tranche-10.",
+          "tranche": 9,
+          "seed_state": "planned",
+          "architecture_at_exit": "eval, benchmark and hillclimb instruments exist",
+          "projects": [
+            "S18",
+            "S20",
+            "S21"
+          ],
+          "exit_criteria": "T9 exit: every tranche-9 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared",
+          "artefact_set": "none declared",
+          "next_plateau": "P-tranche-10",
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 16
+      },
+      {
+        "axis_a": "P-tranche-10",
+        "axis_b": "tranche 10",
+        "value": {
+          "key": "P-tranche-10",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-10 — tranche 10 exit",
+          "purpose": "Architecture description at tranche 10's exit: second UI wave, kata and org charts/RACI exist; the accountable seat resolves through the chain of command (plateau-plan.md §3).",
+          "scope": "Tranche 10 (seed state planned); projects: S12, T5, T20; exit criteria: T10 exit: every tranche-10 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: T20 PSA-set + HLD-set (register adds capability); next plateau: P-tranche-11.",
+          "tranche": 10,
+          "seed_state": "planned",
+          "architecture_at_exit": "second UI wave, kata and org charts/RACI exist; the accountable seat resolves through the chain of command",
+          "projects": [
+            "S12",
+            "T5",
+            "T20"
+          ],
+          "exit_criteria": "T10 exit: every tranche-10 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: T20 PSA-set + HLD-set (register adds capability)",
+          "artefact_set": "T20 PSA-set + HLD-set (register adds capability)",
+          "next_plateau": "P-tranche-11",
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 17
+      },
+      {
+        "axis_a": "P-tranche-11",
+        "axis_b": "tranche 11",
+        "value": {
+          "key": "P-tranche-11",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-11 — tranche 11 exit",
+          "purpose": "Architecture description at tranche 11's exit: development project (self-development with rollback) and organisational memory exist (plateau-plan.md §3).",
+          "scope": "Tranche 11 (seed state planned); projects: S14, T6, T8; exit criteria: T11 exit: every tranche-11 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared; next plateau: P-tranche-12.",
+          "tranche": 11,
+          "seed_state": "planned",
+          "architecture_at_exit": "development project (self-development with rollback) and organisational memory exist",
+          "projects": [
+            "S14",
+            "T6",
+            "T8"
+          ],
+          "exit_criteria": "T11 exit: every tranche-11 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared",
+          "artefact_set": "none declared",
+          "next_plateau": "P-tranche-12",
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 18
+      },
+      {
+        "axis_a": "P-tranche-12",
+        "axis_b": "tranche 12",
+        "value": {
+          "key": "P-tranche-12",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-12 — tranche 12 exit",
+          "purpose": "Architecture description at tranche 12's exit: tool authoring and BYO are governed (plateau-plan.md §3).",
+          "scope": "Tranche 12 (seed state planned); projects: T15; exit criteria: T12 exit: every tranche-12 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared; next plateau: P-tranche-13.",
+          "tranche": 12,
+          "seed_state": "planned",
+          "architecture_at_exit": "tool authoring and BYO are governed",
+          "projects": [
+            "T15"
+          ],
+          "exit_criteria": "T12 exit: every tranche-12 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared",
+          "artefact_set": "none declared",
+          "next_plateau": "P-tranche-13",
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 19
+      },
+      {
+        "axis_a": "P-tranche-13",
+        "axis_b": "tranche 13",
+        "value": {
+          "key": "P-tranche-13",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-13 — tranche 13 exit",
+          "purpose": "Architecture description at tranche 13's exit: one-organisation loop accepted: strategy → delivery → operations → lesson, audited and within budget (plateau-plan.md §3).",
+          "scope": "Tranche 13 (seed state planned); projects: A1, T12; exit criteria: T13 exit (as seeded): T12 meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared; next plateau: P-tranche-14.",
+          "tranche": 13,
+          "seed_state": "planned",
+          "architecture_at_exit": "one-organisation loop accepted: strategy → delivery → operations → lesson, audited and within budget",
+          "projects": [
+            "A1",
+            "T12"
+          ],
+          "exit_criteria": "T13 exit (as seeded): T12 meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared",
+          "artefact_set": "none declared",
+          "next_plateau": "P-tranche-14",
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 20
+      },
+      {
+        "axis_a": "P-tranche-14",
+        "axis_b": "tranche 14",
+        "value": {
+          "key": "P-tranche-14",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-14 — tranche 14 exit",
+          "purpose": "Architecture description at tranche 14's exit: as-is audit, target design and the publication seam's boundary are defined (plateau-plan.md §3).",
+          "scope": "Tranche 14 (seed state planned); projects: CODING-DRILL, M0, M1, M2, W1, WEBSITE-PROSPECTS; exit criteria: T14 exit: M0's definition set accepted; M1 and M2 publish; W1's boundary defined; review records continue/pause/stop. Artefacts: W1 HLD-set (proposed); next plateau: P-tranche-15.",
+          "tranche": 14,
+          "seed_state": "planned",
+          "architecture_at_exit": "as-is audit, target design and the publication seam's boundary are defined",
+          "projects": [
+            "CODING-DRILL",
+            "M0",
+            "M1",
+            "M2",
+            "W1",
+            "WEBSITE-PROSPECTS"
+          ],
+          "exit_criteria": "T14 exit: M0's definition set accepted; M1 and M2 publish; W1's boundary defined; review records continue/pause/stop. Artefacts: W1 HLD-set (proposed)",
+          "artefact_set": "W1 HLD-set (proposed)",
+          "next_plateau": "P-tranche-15",
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 21
+      },
+      {
+        "axis_a": "P-tranche-15",
+        "axis_b": "tranche 15",
+        "value": {
+          "key": "P-tranche-15",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-15 — tranche 15 exit",
+          "purpose": "Architecture description at tranche 15's exit: Marketing and Sales run as typed-card service contracts; content is produced and analysed; licences and metering gate paid calls; the CMMI-5 loop is standing; the record's data is catalogued, governed, traceable and identity-resolved; web content publishes into the harness (plateau-plan.md §3).",
+          "scope": "Tranche 15 (seed state planned); projects: ASSET, BLOG-PROGRAMME, C1, C2, CONTENT, M3, M4, M5A, M5B, M5C, M5T, M5V, M6, M8; exit criteria: T15 exit: M3, M4, M5A, M5B, M5C, M5T, M5V and M8 meet their BDD acceptance with published evidence; W1, C1, BLOG-PROGRAMME, ASSET and C2 meet theirs; M6 reopens only on a measured case; review records continue/pause/stop. Artefacts: M5T PSA-set + HLD-set (SAW adds capability); next plateau: P-tranche-16.",
+          "tranche": 15,
+          "seed_state": "planned",
+          "architecture_at_exit": "Marketing and Sales run as typed-card service contracts; content is produced and analysed; licences and metering gate paid calls; the CMMI-5 loop is standing; the record's data is catalogued, governed, traceable and identity-resolved; web content publishes into the harness",
+          "projects": [
+            "ASSET",
+            "BLOG-PROGRAMME",
+            "C1",
+            "C2",
+            "CONTENT",
+            "M3",
+            "M4",
+            "M5A",
+            "M5B",
+            "M5C",
+            "M5T",
+            "M5V",
+            "M6",
+            "M8"
+          ],
+          "exit_criteria": "T15 exit: M3, M4, M5A, M5B, M5C, M5T, M5V and M8 meet their BDD acceptance with published evidence; W1, C1, BLOG-PROGRAMME, ASSET and C2 meet theirs; M6 reopens only on a measured case; review records continue/pause/stop. Artefacts: M5T PSA-set + HLD-set (SAW adds capability)",
+          "artefact_set": "M5T PSA-set + HLD-set (SAW adds capability)",
+          "next_plateau": "P-tranche-16",
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 22
+      },
+      {
+        "axis_a": "P-tranche-16",
+        "axis_b": "tranche 16",
+        "value": {
+          "key": "P-tranche-16",
+          "level": "tranche",
+          "title": "Tranche plateau P-tranche-16 — tranche 16 exit",
+          "purpose": "Architecture description at tranche 16's exit: the remaining w2v services retire with measured parity; the old applications are untouched (D4) (plateau-plan.md §3).",
+          "scope": "Tranche 16 (seed state planned); projects: M7; exit criteria: T16 exit: parity evidence per service, signed drop register, live probes pass, old applications untouched. Artefacts: none declared; next plateau: none.",
+          "tranche": 16,
+          "seed_state": "planned",
+          "architecture_at_exit": "the remaining w2v services retire with measured parity; the old applications are untouched (D4)",
+          "projects": [
+            "M7"
+          ],
+          "exit_criteria": "T16 exit: parity evidence per service, signed drop register, live probes pass, old applications untouched. Artefacts: none declared",
+          "artefact_set": "none declared",
+          "next_plateau": null,
+          "source": "docs/plans/architecture/plateau-plan.md §3"
+        },
+        "position": 23
+      }
+    ]
   },
   "proposed": [
     {
       "field": "project_id",
-      "placeholder": "PLACEHOLDER — live project id that owns the plateau artefact row; resolve via projects.list; not invented"
+      "placeholder": "PLACEHOLDER — live project id that owns the plateau artefact container row; resolve via projects.list; not invented"
     },
     {
       "field": "artifact_type_id",
-      "placeholder": "PLACEHOLDER — artifact_type row id chosen for the transition plateau artefact after the Board answers plateau-plan Q5/Q8; not invented"
+      "placeholder": "PLACEHOLDER — artifact_type row id for the plateau artefact container; none of the 64 seeded types in seed_standard_tx is a plateau type (plateau-plan Q8 stays open); not invented"
     },
     {
       "field": "phase_code",
-      "placeholder": "PLACEHOLDER — ADM phase code for the plateau row; not fixed in the package; not invented"
+      "placeholder": "PLACEHOLDER — ADM phase code for the plateau artefact container row; not fixed in the package; not invented"
     },
     {
       "field": "plateau",
-      "placeholder": "PLACEHOLDER — psa | hld | sd for the plateau row; not fixed in the package; not invented"
+      "placeholder": "PLACEHOLDER — psa | hld | sd for the plateau artefact container row; not fixed in the package; not invented"
     },
     {
       "field": "artifact_kind",
@@ -29,24 +747,21 @@
     },
     {
       "field": "title",
-      "placeholder": "PLACEHOLDER — plateau artefact title; not authored in the package; not invented"
+      "placeholder": "PLACEHOLDER — title of the plateau artefact container row; the 24 plateau row titles are authored in request.entries[*].value.title; the Q8 owner/approver and container metadata stay live-pending"
     },
     {
       "field": "purpose",
-      "placeholder": "PLACEHOLDER — plateau artefact purpose; not authored in the package; not invented"
+      "placeholder": "PLACEHOLDER — purpose of the plateau artefact container row; the 24 plateau row purposes are authored in request.entries[*].value.purpose"
     },
     {
       "field": "scope",
-      "placeholder": "PLACEHOLDER — plateau artefact scope (programme/tranche plateau); not authored in the package; not invented"
-    },
-    {
-      "field": "entries",
-      "placeholder": "PLACEHOLDER — plateau roadmap entries; not authored in the package; not invented"
+      "placeholder": "PLACEHOLDER — scope of the plateau artefact container row; the 24 plateau row scopes are authored in request.entries[*].value.scope"
     }
   ],
-  "notes": "Prepared architecture.artifacts_create skeleton for the transition plateau typed rows (ADM-F-GAP-03). The plateau roadmap exists as documents only: 7 programme and 17 tranche plateaus, 6 of 75 projects declare a plateau, 69 declare none, no project declares SD (docs/plans/architecture/plateau-plan.md §5.2). The Board must first answer plateau-plan Q5/Q8; no row, type, phase or approval is invented (live-pending).",
+  "notes": "Prepared architecture.artifacts_create payload for the transition plateau typed rows (ADM-F-GAP-03). Authored 2026-12-25 (session 31) from docs/plans/architecture/plateau-plan.md: request.entries carries the 24 plateau rows — 7 programme plateaus (P-programme-2026, P-programme-D1-spine…D5-product, P-programme-TARGET) and 17 tranche plateaus (P-tranche-00…P-tranche-16) — each with its key, title, purpose, scope, fixed views/projects, exit evidence / definition of done and gap/next plateau from §2–§3 of the plan. Q5 stays open (no project reaches SD in this pack); Q8 stays open (author = architecture role per the plan; Q8's approval is a live Board act). No seeded plateau artifact_type exists among the 64 seed_standard_tx rows, so project_id, artifact_type_id, phase_code, plateau, artifact_kind and the container title/purpose/scope remain PLACEHOLDER live inputs. No live row, approval or content_hash is claimed (live-pending).",
   "sources": [
-    "docs/plans/architecture/plateau-plan.md §5.2",
+    "docs/plans/architecture/plateau-plan.md §1.4, §2, §2.1, §3, §5.2, §6",
+    "crates/store/src/architecture.rs seed_standard_tx (64 seeded artifact_type rows; no plateau type)",
     "migrations/0054_architecture.sql"
   ]
 }

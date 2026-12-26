@@ -1248,6 +1248,13 @@
       "surface": "content.benchmark_record"
     },
     {
+      "disposition": "exempt",
+      "expires": "2027-03-25",
+      "reason": "CONTENT WP3 API-first action (conveyor#2942): the builder runs through the repository-admin sandbox profile; the /content walk route renders the console workbench disposition",
+      "signer": "conveyor#2942 delivery author",
+      "surface": "content.build_verify"
+    },
+    {
       "disposition": "plan",
       "expires": "2027-03-17",
       "reason": "CONTENT WP2 API-first action (conveyor#2943); the walk/workbench surface arrives with WP5 (#2945)",
@@ -1318,6 +1325,20 @@
       "surface": "content.page_commit"
     },
     {
+      "disposition": "exempt",
+      "expires": "2027-03-25",
+      "reason": "web-only: the operator console's content workbench (apps/web/src/screens/content.rs) reads content.page_list and content.page_get; the walk route /content renders the console disposition (apps/walk/src/destinations/content.js)",
+      "signer": "conveyor#2945 delivery author",
+      "surface": "content.page_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-25",
+      "reason": "web-only: the operator console's content workbench (apps/web/src/screens/content.rs) reads content.page_list and content.page_get; the walk route /content renders the console disposition (apps/walk/src/destinations/content.js)",
+      "signer": "conveyor#2945 delivery author",
+      "surface": "content.page_list"
+    },
+    {
       "disposition": "plan",
       "expires": "2027-03-17",
       "reason": "CONTENT WP4 API-first action (conveyor#2944); the walk/workbench surface arrives with WP5 (#2945)",
@@ -1351,6 +1372,13 @@
       "reason": "CONTENT WP4 API-first action (conveyor#2944); the walk/workbench surface arrives with WP5 (#2945)",
       "signer": "conveyor#2944 delivery author",
       "surface": "content.public_link_check"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-25",
+      "reason": "CONTENT WP3 API-first action (conveyor#2942): the QA report is recorded by the QA runner/gate; the /content walk route renders the console workbench disposition",
+      "signer": "conveyor#2942 delivery author",
+      "surface": "content.qa_record"
     },
     {
       "disposition": "plan",
@@ -1974,6 +2002,13 @@
       "reason": "server-side governance ERP register action (#3355): the walk renders no ERP register screen yet; the broker/internal-toolkit surface is API-only",
       "signer": "conveyor#3353-#3356 delivery author",
       "surface": "erp.invoice_create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-25",
+      "reason": "ERP invoice bridge API-first action (session 31, owner-directed): creates the ERP invoice from a sales contract acceptance; the console has no invoice surface, so the walk carries no destination",
+      "signer": "conveyor#3176 delivery author",
+      "surface": "erp.invoice_from_acceptance"
     },
     {
       "disposition": "exempt",
@@ -2835,6 +2870,13 @@
       "reason": "image prepare action delivered by conveyor#2711 F6; the walk has no image-preparation surface yet, follow-up grounding when one exists",
       "signer": "conveyor#2711 delivery author",
       "surface": "media.prepare_image"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-25",
+      "reason": "CONTENT WP3 API-first browser QA runner action (conveyor#2942); the browser QA job runs in the media runner image, not a walk destination",
+      "signer": "conveyor#2942 delivery author",
+      "surface": "media.qa_page"
     },
     {
       "disposition": "plan",
@@ -4480,6 +4522,13 @@
       "reason": "web-first: the studio's programme tranche surface; the walk's portfolio wing adopts it when the programme destination is next ported",
       "signer": "conveyor#1702 delivery author",
       "surface": "tranches.list"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-06",
+      "reason": "web-first: the studio's programme tranche surface; the walk's portfolio wing adopts it when the programme destination is next ported",
+      "signer": "conveyor#3728 delivery author",
+      "surface": "tranches.reopen"
     },
     {
       "disposition": "plan",

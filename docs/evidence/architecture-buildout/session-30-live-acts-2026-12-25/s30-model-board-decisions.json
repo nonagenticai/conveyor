@@ -1,0 +1,17 @@
+{
+ "PROGRAMME": {
+  "rc": 0,
+  "stdout": "{\n  \"approval_id\": \"01a2ac6c-cf2e-7e42-acd8-1e58d63f0100\"\n}\n",
+  "stderr": "Defaulted container \"conveyor\" out of: conveyor, design-pack-sync, ca-bundle (init), migrate (init), design-pack-seed (init)\n"
+ },
+ "TECH": {
+  "rc": 0,
+  "stdout": "{\n  \"approval_id\": \"01a2ac6c-d702-75db-8211-7fa848242a57\"\n}\n",
+  "stderr": "Defaulted container \"conveyor\" out of: conveyor, design-pack-sync, ca-bundle (init), migrate (init), design-pack-seed (init)\n"
+ },
+ "BIZ": {
+  "rc": 1,
+  "stdout": "",
+  "stderr": "Defaulted container \"conveyor\" out of: conveyor, design-pack-sync, ca-bundle (init), migrate (init), design-pack-seed (init)\nerror: architecture.board_decide refused (409): the board decision: a model decision needs a published model revision\ncommand terminated with exit code 1\n"
+ }
+}

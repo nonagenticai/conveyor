@@ -201,4 +201,13 @@ export default [
     spec: "e2e/procedures-governance/audit.spec.ts",
     load: () => import("../../destinations/audit.js"),
   },
+  // CONTENT WP5 (conveyor#2945) — the content workbench is a web console surface; the
+  // destination renders the planned state that names the console, never a second workbench.
+  {
+    walk: "/content",
+    app: "/content",
+    room: "governance",
+    spec: "e2e/procedures-governance/content.spec.ts",
+    load: () => import("../../destinations/content.js"),
+  },
 ];

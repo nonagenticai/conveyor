@@ -94,7 +94,7 @@ From `docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md`:
 ## Evidence status
 
 The inventory, seed row sets, blueprints, actions and tests exist in the repository. Their
-compile and runtime verdict belongs to preflight/CI and is not claimed here; the live database
+compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25; the live database
 rows of a deployed tenant are not inspected.
 
 ## Live clauses

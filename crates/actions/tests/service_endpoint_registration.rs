@@ -172,7 +172,7 @@ async fn an_admin_registers_a_service_endpoint_and_credential_and_a_member_canno
     let rows = body["output"]["services"]
         .as_array()
         .expect("the services array");
-    assert_eq!(rows.len(), 17, "seventeen canonical services");
+    assert_eq!(rows.len(), 18, "eighteen canonical services");
     let keys: Vec<&str> = rows
         .iter()
         .filter_map(|row| row["service"].as_str())
@@ -195,6 +195,7 @@ async fn an_admin_registers_a_service_endpoint_and_credential_and_a_member_canno
             "unlimited_svg",
             "jeveration",
             "docling",
+            "media_discovery",
             "strata_rag",
             "strata_ingest",
         ]
@@ -204,8 +205,10 @@ async fn an_admin_registers_a_service_endpoint_and_credential_and_a_member_canno
     assert_eq!(rows[1]["destination_url"], "https://router.example/v1");
     assert_eq!(rows[9]["service"], "tts");
     assert_eq!(rows[9]["source"], "unconfigured");
-    assert_eq!(rows[15]["service"], "strata_rag");
-    assert_eq!(rows[15]["source"], "standard_dependency");
+    assert_eq!(rows[15]["service"], "media_discovery");
+    assert_eq!(rows[15]["source"], "unconfigured");
+    assert_eq!(rows[16]["service"], "strata_rag");
+    assert_eq!(rows[16]["source"], "standard_dependency");
 
     // A member cannot register, and nothing moves.
     let (status, body) = running
@@ -455,7 +458,7 @@ async fn vlm_and_ocr_are_registrable() {
     let rows = body["output"]["services"]
         .as_array()
         .expect("the services array");
-    assert_eq!(rows.len(), 17);
+    assert_eq!(rows.len(), 18);
     let vlm = rows
         .iter()
         .find(|row| row["service"] == "vlm")
@@ -852,4 +855,74 @@ async fn clear_token_on_a_first_save_does_not_create_a_tokenless_row() {
     .await
     .expect("count the refused secret");
     assert_eq!(secrets, 0, "a refused first save writes no secret");
+}
+
+/// @verify=TSF3.4.2 — a `service_endpoint.*` action schema refusal carries the tenant-services
+/// contract code at both levels: an unknown input field is `invalid_field`, a missing required
+/// field is `missing_required_field`, and the response is an RFC 9457 problem document.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn action_schema_refusal_uses_contract_codes() {
+    let pg = support::Pg::fresh().await;
+    let _alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, headers, body) = running
+        .invoke_full(
+            "service_endpoint.set",
+            "dev:alice",
+            json!({
+                "service": "tts",
+                "destination_url": "https://tts.example/",
+                "not_a_field": true,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(
+        headers.get("content-type").map(String::as_str),
+        Some("application/problem+json"),
+        "the refusal is an RFC 9457 problem: {body}"
+    );
+    assert_eq!(body["type"], "invalid_field", "{body}");
+    let errors = body["errors"].as_array().expect("a field error list");
+    assert!(
+        errors
+            .iter()
+            .any(|error| { error["field"] == "not_a_field" && error["code"] == "invalid_field" }),
+        "the unknown field error carries invalid_field: {body}"
+    );
+
+    let (status, headers, body) = running
+        .invoke_full(
+            "service_endpoint.set",
+            "dev:alice",
+            json!({
+                "destination_url": "https://tts.example/",
+                "token": "tok-missing-service",
+                "model": "tts-1",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(
+        headers.get("content-type").map(String::as_str),
+        Some("application/problem+json"),
+        "the refusal is an RFC 9457 problem: {body}"
+    );
+    assert_eq!(body["type"], "missing_required_field", "{body}");
+    let errors = body["errors"].as_array().expect("a field error list");
+    assert!(
+        errors.iter().any(|error| {
+            error["field"] == "service" && error["code"] == "missing_required_field"
+        }),
+        "the missing required field error carries missing_required_field: {body}"
+    );
+
+    running.shutdown().await;
 }

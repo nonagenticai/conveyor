@@ -682,7 +682,7 @@ async fn stub_speech_host() -> SpeechStub {
     SpeechStub { base, hits, bodies }
 }
 
-/// Seal the tenant's `licence.token`, the credential the speech host's gate introspects.
+/// Seal the tenant's canonical `tts.token`, the credential the speech host's gate introspects.
 async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
         .await

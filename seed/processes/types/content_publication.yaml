@@ -1,0 +1,174 @@
+# content_publication — one checked content page is one card and one work package (CONTENT WP5,
+# conveyor#2945).
+#
+# The four list-stage processes are the standard matrix (READY, DOING, QA, DONE). The card is
+# delivered only after the deterministic checks pass, the QA report is passing, a fresh editor
+# critique quotes its finding text or screenshot region, the rewrite loop stays within three
+# attempts on failing parts only, and the PR is opened as exactly one non-draft PR never merged.
+# Builder and certifier are distinct principals; model prose never overrides a deterministic
+# finding. The process agent's allowed actions are a strict read/compose list: no delivery,
+# approval, merge or send action is reachable from the card ladder.
+card_type: content_publication
+capability: design
+outputs:
+  - page_plan_document_id
+  - qa_report_document_id
+  - delivery_document_id
+
+agent:
+  key: content_publication
+  role: process_agent
+  prompt: agent
+  model: local-llm
+  max_iterations: 12
+  timeout_secs: 300
+  allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment, content.page_list, content.page_get]
+
+sops:
+  - key: content_publication.ready
+    title: Content publication — definition of ready
+    definition_of_ready: {checks: [brief_within_card_scope]}
+    definition_of_done: {checks: [evidence_pinned]}
+    acceptance_criteria:
+      - {name: brief_within_card_scope, text: "The content brief names channel, audience, goals, claims, caveats, i18n policy and target; no claim exceeds the brief."}
+      - {name: evidence_pinned, text: "Evidence is pinned to a committed repository and full 40-hex commit; an absent path is a typed absence open question, never an invented value."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: []
+
+  - key: content_publication.doing
+    title: Content publication — definition of doing
+    definition_of_ready: {checks: [evidence_pinned]}
+    definition_of_done: {checks: [figures_rendered, deterministic_checks_pass]}
+    acceptance_criteria:
+      - {name: figures_rendered, text: "Every figure is rendered from the evidence ledger with provenance, alt text, caption, dimensions and source/render sha256; no field absent from the ledger is invented."}
+      - {name: deterministic_checks_pass, text: "The copy, evidence, figure and SEO/a11y checks return ok with the pinned checklist_version; warning findings do not block and error findings block."}
+      - {name: copy_public_safe, text: "Public copy carries no API route, port literal, commit hash, internal hostname, private IP, localhost, tenant id, environment prefix, private path or developer diary."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: []
+
+  - key: content_publication.qa
+    title: Content publication — definition of QA
+    definition_of_ready: {checks: [deterministic_checks_pass]}
+    definition_of_done: {checks: [qa_report_passing, fresh_review_quoted]}
+    acceptance_criteria:
+      - {name: qa_report_passing, text: "A passing content.qa_report/1 binds the page_plan_sha and the committed build outputs digest; a failed or missing check cannot claim pass."}
+      - {name: fresh_review_quoted, text: "A fresh editor critique quotes its finding text or the screenshot region it answers; the rewrite loop is at most three attempts on the failing parts only, re-rendering and re-checking each attempt."}
+      - {name: no_prose_override, text: "A deterministic check failure blocks and is never overridden by model prose."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: []
+
+  - key: content_publication.done
+    title: Content publication — definition of done
+    definition_of_ready: {checks: [qa_report_passing]}
+    definition_of_done: {checks: [delivery_opened_no_merge, builder_certifier_distinct]}
+    acceptance_criteria:
+      - {name: delivery_opened_no_merge, text: "Exactly one non-draft PR is opened carrying the plan sha and DoD evidence; the PR is never merged automatically and merge is a separately approved human gate."}
+      - {name: builder_certifier_distinct, text: "The builder and the certifier are distinct principals; the verifier never certifies its own build and a distinct reviewer decides the gate."}
+    inspection: {kind: checker, rule: non_empty}
+    outputs: []
+
+  - key: content_publication.system
+    title: Content publication — a computed move has no quality question
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: []}
+    acceptance_criteria: []
+    inspection: {kind: checker, rule: always}
+    outputs: []
+
+processes:
+  - key: content_publication.READY
+    list: ready
+    title: Content publication — ready
+    outputs: []
+    steps:
+      - position: 1
+        kind: agent
+        actor: process_agent
+        action: agent.run
+        process_agent: content_publication
+        sop: content_publication.ready
+        on_result: fail
+        max_attempts: 1
+        input_template: {stage: ready, phase: readying}
+      - position: 2
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: content_publication.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.active}}"
+          _version: "{{card.version}}"
+
+  - key: content_publication.DOING
+    list: doing
+    title: Content publication — doing
+    outputs: []
+    steps:
+      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: content_publication, sop: content_publication.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: readying, brief_document_id: "{{run.inputs.brief_document_id}}"}}
+      - {position: 2, kind: agent, actor: process_agent, action: agent.run, process_agent: content_publication, sop: content_publication.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: doing}}
+      - {position: 3, kind: agent, actor: process_agent, action: agent.run, process_agent: content_publication, sop: content_publication.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: inspecting}}
+      - {position: 4, kind: agent, actor: process_agent, action: agent.run, process_agent: content_publication, sop: content_publication.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: releasing}}
+      - position: 5
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: content_publication.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.waiting}}"
+          _version: "{{card.version}}"
+
+  - key: content_publication.QA
+    list: qa
+    title: Content publication — QA
+    outputs: []
+    steps:
+      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: content_publication, sop: content_publication.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: readying}}
+      - {position: 2, kind: agent, actor: process_agent, action: agent.run, process_agent: content_publication, sop: content_publication.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: doing}}
+      - {position: 3, kind: agent, actor: process_agent, action: agent.run, process_agent: content_publication, sop: content_publication.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: inspecting}}
+      - {position: 4, kind: agent, actor: process_agent, action: agent.run, process_agent: content_publication, sop: content_publication.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: releasing}}
+      - position: 5
+        kind: gate
+        actor: system
+        gate_kind: human_approval
+        sop: content_publication.system
+        on_result: fail
+        max_attempts: 1
+        input_template: {id: "{{card.id}}"}
+      - position: 6
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: content_publication.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.done}}"
+          _version: "{{card.version}}"
+
+  - key: content_publication.DONE
+    list: done
+    title: Content publication — done
+    outputs: []
+    steps:
+      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: content_publication, sop: content_publication.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: readying}}
+      - {position: 2, kind: agent, actor: process_agent, action: agent.run, process_agent: content_publication, sop: content_publication.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: doing}}
+      - {position: 3, kind: agent, actor: process_agent, action: agent.run, process_agent: content_publication, sop: content_publication.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: inspecting}}
+      - {position: 4, kind: agent, actor: process_agent, action: agent.run, process_agent: content_publication, sop: content_publication.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: releasing}}
+      - position: 5
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: content_publication.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.archive}}"
+          _version: "{{card.version}}"

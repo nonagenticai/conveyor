@@ -372,6 +372,7 @@ class VerifyProjectIntegration(unittest.TestCase):
         manifest.write_text(
             "[project]\n"
             'key = "FIXTURE"\n'
+            'evidence_class = "document"\n'
             'name = "gate evidence fixture"\n'
             'gate = "the fixture gate is discharged by content-bound evidence"\n'
             'gate_checks = ["FIXTURE-gate"]\n\n'

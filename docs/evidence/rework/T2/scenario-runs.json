@@ -1,0 +1,61 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "T2",
+  "snapshot": {
+    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+  },
+  "runs": [
+    {
+      "id": "RULESP4.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.1",
+      "scenario_keys": [
+        "RULESP4.1"
+      ]
+    },
+    {
+      "id": "RULESP4.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.2",
+      "scenario_keys": [
+        "RULESP4.2"
+      ]
+    },
+    {
+      "id": "RULESP4.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.3",
+      "scenario_keys": [
+        "RULESP4.3"
+      ]
+    },
+    {
+      "id": "CLOWN.T2.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/closure_t2_decision_ladder.sh CLOWN.T2.1",
+      "scenario_keys": [
+        "CLOWN.T2.1"
+      ]
+    },
+    {
+      "id": "CLOWN.T2.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/closure_t2_decision_ladder.sh CLOWN.T2.2",
+      "scenario_keys": [
+        "CLOWN.T2.2"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-26T18:12:32Z",
+  "source_sha": "248362324602edcf16a47b1460b1f6904f7cfbfb",
+  "scenario_files": {
+    "scripts/ci/tests/t1_t2_declared_rules.sh": "sha256:5d327a3988ae73b382a540bd7b186d70979620b92e81e029c1f66915ce978fd3",
+    "scripts/ci/tests/closure_t2_decision_ladder.sh": "sha256:ecb0480b825a3dc75b397cfa0c8c995e493602face4967b7097a86c53fa284d5",
+    "acceptance/programme/T2.toml": "sha256:a597f46f8680c9530fb5c4bb893e24aaec7fb362c54268c179938c959d8ac698"
+  }
+}

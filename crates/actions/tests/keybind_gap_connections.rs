@@ -1307,8 +1307,8 @@ async fn conn_p5_1_the_services_screen_renders_one_row_per_registrable_service()
         .collect();
     assert_eq!(
         expected.len(),
-        17,
-        "the frozen catalogue carries seventeen registrable services"
+        18,
+        "the frozen catalogue carries eighteen registrable services"
     );
 
     let secret = "tok-p51-list-secret";
@@ -1389,7 +1389,7 @@ async fn conn_p5_1_the_services_screen_renders_one_row_per_registrable_service()
 
     // The screen renders one row per list entry with the same source, destination and badge.
     let spec = read_repo("apps/web/e2e/settings-services.spec.ts");
-    assert!(spec.contains(r#"await expect(page.getByTestId("service-row")).toHaveCount(17);"#));
+    assert!(spec.contains(r#"await expect(page.getByTestId("service-row")).toHaveCount(18);"#));
     assert!(spec.contains("data-source"));
     assert!(spec.contains("token_present"));
     for key in &expected {

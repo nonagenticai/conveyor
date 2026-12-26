@@ -5,7 +5,7 @@
       "command": "python3 -I scripts/check-blog-programme-gate.py --self-test",
       "content": {
         "check_id": "BLOG-PROGRAMME-capability-gate",
-        "exit": 1,
+        "exit": 0,
         "filters": [
           "crates/actions/tests/blog_seam.rs::seam_runs_end_to_end",
           "crates/actions/tests/blog_seam.rs::replay_is_byte_identical",
@@ -14,47 +14,52 @@
           "crates/actions/tests/blog_verify_retrieval.rs::reads_merge_sha",
           "crates/actions/tests/blog_verify_retrieval.rs::retrieval_confirmed_after_merge"
         ],
-        "output_digest": "sha256:b2abf4a1041ce608cf892369786e8d4c33bf0fec7e082c7c989beccb4ad0d757",
+        "output_digest": "sha256:7ccbe67a0c171a1873fc3989f141eb02d363822d7192b24f8dc50181517d35b8",
         "schema": "gate-content/v1",
         "script": "scripts/check-blog-programme-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-21T08:18:20Z",
-          "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45"
+          "generated_at": "2026-12-24T15:24:35.500425+00:00",
+          "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129"
         },
         "source_files": {},
         "test_files": {
-          "crates/actions/tests/blog_seam.rs": "sha256:3dee95504cd9a7365e67706be277acc8119cd7184f43b636272fd08af1548988",
-          "crates/actions/tests/blog_seam_variable.rs": "sha256:762083305b11c8259e1ede5c1288af7f339d20f622e7640e91bd1fb5a27f4b45",
+          "crates/actions/tests/blog_seam.rs": "sha256:c04cd8953af7a7140aca62cc9f5a6cf1e1c98899cfc6c93211dae6c1a3604f96",
+          "crates/actions/tests/blog_seam_variable.rs": "sha256:c6d6001e79369b7b925964ad6497ef9e35589860ed2779f7e1723ce84703b4c4",
           "crates/actions/tests/blog_verify_retrieval.rs": "sha256:10b4e1b988d41d18e8118492ab452149b9f3ffc78376eb8e7aaedf29ea329113"
         },
-        "tests_passed": []
+        "tests_passed": [
+          "crates/actions/tests/blog_seam.rs::seam_runs_end_to_end",
+          "crates/actions/tests/blog_seam.rs::replay_is_byte_identical",
+          "crates/actions/tests/blog_seam_variable.rs::research_lane_drives_eight_items_through_real_actions",
+          "crates/actions/tests/blog_seam_variable.rs::review_lane_drives_six_verifiers_through_real_actions",
+          "crates/actions/tests/blog_verify_retrieval.rs::reads_merge_sha",
+          "crates/actions/tests/blog_verify_retrieval.rs::retrieval_confirmed_after_merge"
+        ]
       },
       "description": "the declared BLOG-PROGRAMME gate is discharged by executed offline checks (check-blog-plans.py and model-artefacts.py --check --project BLOG-PROGRAMME, both exit 0), the ten area plans and register records, and six sha256-pinned non-ignored production-seam tests",
-      "detail": "exit 1: blog-gate: crates/actions/tests/blog_seam.rs changed since it was pinned (3dee95504cd9 != a2d5e2f93cd9); update docs/evidence/rework/BLOG-PROGRAMME/test-pins.json in the same change",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "BLOG-PROGRAMME-capability-gate",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "blog-gate: crates/actions/tests/blog_seam.rs changed since it was pinned (3dee95504cd9 != a2d5e2f93cd9); update docs/evidence/rework/BLOG-PROGRAMME/test-pins.json in the same change\n",
-      "stdout": ""
+      "stderr": "",
+      "stdout": "ok: BLOG-PROGRAMME gate \u2014 1 clause, 6 pinned seam tests (not ignored), 10 area plans, plan checker exit 0, register check exit 0\n"
     }
   ],
-  "failures": [
-    "BLOG-PROGRAMME-capability-gate (P0): exit 1: blog-gate: crates/actions/tests/blog_seam.rs changed since it was pinned (3dee95504cd9 != a2d5e2f93cd9); update docs/evidence/rework/BLOG-PROGRAMME/test-pins.json in the same change"
-  ],
+  "failures": [],
   "gate": "the blog production seam publishes a commissioned article end to end",
-  "generated_at": "2026-12-22T14:16:27.534742+00:00",
+  "generated_at": "2026-12-25T11:01:38.884901+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/BLOG-PROGRAMME.toml",
   "name": "BLOG-PROGRAMME \u2014 the conveyor-native blog programme",
   "project": "BLOG-PROGRAMME",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-21T08:18:20Z",
-    "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45",
+    "generated_at": "2026-12-24T15:24:35.500425+00:00",
+    "git_sha": "e4cf308a0d36703257601af4cb2479f18fb95129",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

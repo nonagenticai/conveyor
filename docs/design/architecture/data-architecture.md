@@ -277,7 +277,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-419 tables in 13 bounded contexts; 5262 columns; 28 core entities.
+419 tables in 13 bounded contexts; 5264 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -338,7 +338,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `erp_commitment` | delivery | force | mutable | 15 | `0243_erp_register.sql` |
 | `erp_contract` | delivery | force | mutable | 13 | `0243_erp_register.sql` |
 | `erp_delivery` | delivery | force | mutable | 13 | `0243_erp_register.sql` |
-| `erp_invoice` | delivery | force | mutable | 15 | `0243_erp_register.sql` |
+| `erp_invoice` | delivery | force | mutable | 16 | `0243_erp_register.sql` |
 | `erp_party` | delivery | force | mutable | 11 | `0243_erp_register.sql` |
 | `erp_payment` | delivery | force | mutable | 17 | `0243_erp_register.sql` |
 | `feature` | delivery | force | mutable | 14 | `0145_safe_work_items.sql` |
@@ -360,7 +360,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `programme_cadence` | delivery | force | mutable | 14 | `0044_plan_spine.sql` |
 | `programme_demo_credit` | delivery | force | append-only | 7 | `0056_cadence_tranche.sql` |
 | `programme_stream` | delivery | force | mutable | 10 | `0140_programme_streams.sql` |
-| `programme_tranche` | delivery | force | mutable | 16 | `0044_plan_spine.sql` |
+| `programme_tranche` | delivery | force | mutable | 17 | `0044_plan_spine.sql` |
 | `programme_tranche_review` | delivery | force | append-only | 9 | `0051_tranche_review.sql` |
 | `project` | delivery | force | mutable | 22 | `0002_domain.sql` |
 | `project_baseline` | delivery | force | mutable | 12 | `0044_plan_spine.sql` |

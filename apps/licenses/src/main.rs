@@ -11,9 +11,9 @@ use clap::{Parser, Subcommand};
 use conveyor_licenses::SERVICE_NAME;
 use conveyor_licenses::auth::JwtVerifier;
 use conveyor_licenses::commands::{
-    ensure_kali_app, expire_stale, provision_bdd_playwright, provision_service_token, reap_expired,
-    reconcile_metering, require_active_kali_licence, revoke_expired_tokens, seed_apps,
-    seed_offerings,
+    close_dormant_terms, ensure_kali_app, expire_stale, provision_bdd_playwright,
+    provision_service_token, reap_expired, reconcile_metering, require_active_kali_licence,
+    revoke_expired_tokens, seed_apps, seed_offerings, seed_tenant_terms, terms_common,
 };
 use conveyor_licenses::config::Config;
 use conveyor_licenses::db;
@@ -90,6 +90,17 @@ enum Command {
     /// Prints the active licence line and exits 0, or the refusal on stderr and exits 1;
     /// exit 2 missing `DATABASE_URL`. Never mints or writes.
     RequireActiveKaliLicence,
+    /// Put each listed tenant on the standard rate card via billing's own API: the Rust
+    /// replacement for the gitops `seed-tenant-terms` ConfigMap script. Prints plain-text lines;
+    /// exit 0 all listed tenants have terms (an empty list is a no-op) / 1 any refused or not
+    /// fully configured / 2 no token or no accepted role. Idempotent — the endpoint's own check.
+    SeedTenantTerms(terms_common::TenantsFileArgs),
+    /// Close the listed dormant tenants' commercial terms and the shadowed provider_pricing row
+    /// through billing's own API: the Rust replacement for the gitops `close-dormant-terms`
+    /// ConfigMap script. Prints plain-text lines; exit 0 all listed rows closed or already closed
+    /// / 1 any refusal, persistence failure, empty list or vacuous run / 2 no token or a missing
+    /// writer/admin role. Idempotent by skip.
+    CloseDormantTerms(terms_common::TenantsFileArgs),
 }
 
 /// The four CronJob commands and the argv contract of the reference scripts.
@@ -242,6 +253,8 @@ fn main() -> ExitCode {
         Command::ProvisionBddPlaywright => provision_bdd_playwright_cli(),
         Command::EnsureKaliApp => ensure_kali_app_cli(),
         Command::RequireActiveKaliLicence => require_active_kali_licence_cli(),
+        Command::SeedTenantTerms(args) => seed_tenant_terms_cli(args),
+        Command::CloseDormantTerms(args) => close_dormant_terms_cli(args),
     }
 }
 
@@ -671,4 +684,59 @@ fn require_active_kali_licence_cli() -> ExitCode {
         eprint!("{}", outcome.stderr);
         ExitCode::from(u8::try_from(outcome.code).unwrap_or(1))
     })
+}
+
+/// `seed-tenant-terms`: mints the service-account token, asserts the pricing-writer role and
+/// `POST`s an empty terms body per listed tenant. Exit codes: 0 all tenants have terms (empty
+/// list is a no-op) / 1 any refused or not fully configured / 2 config, token or role refusal.
+fn seed_tenant_terms_cli(args: terms_common::TenantsFileArgs) -> ExitCode {
+    let runtime = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            eprintln!("error: cannot start the async runtime: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let settings = match terms_common::Settings::from_env(args.tenants_file) {
+        Ok(settings) => settings,
+        Err(error) => {
+            eprintln!("FATAL {error}");
+            return ExitCode::from(2);
+        }
+    };
+    let outcome = runtime.block_on(seed_tenant_terms::run(&settings));
+    print!("{}", outcome.stdout);
+    eprint!("{}", outcome.stderr);
+    ExitCode::from(u8::try_from(outcome.code).unwrap_or(1))
+}
+
+/// `close-dormant-terms`: mints the service-account token, asserts both the pricing-writer and
+/// pricing-admin role sets, then reads the OPEN sets and closes each matching row with a
+/// zero-width interval. Exit codes: 0 all listed rows closed or already closed / 1 any refusal,
+/// persistence failure, empty list or vacuous run / 2 config, token or role refusal.
+fn close_dormant_terms_cli(args: terms_common::TenantsFileArgs) -> ExitCode {
+    let runtime = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            eprintln!("error: cannot start the async runtime: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let settings = match terms_common::Settings::from_env(args.tenants_file) {
+        Ok(settings) => settings,
+        Err(error) => {
+            eprintln!("FATAL {error}");
+            return ExitCode::from(2);
+        }
+    };
+    let outcome = runtime.block_on(close_dormant_terms::run(&settings));
+    print!("{}", outcome.stdout);
+    eprint!("{}", outcome.stderr);
+    ExitCode::from(u8::try_from(outcome.code).unwrap_or(1))
 }

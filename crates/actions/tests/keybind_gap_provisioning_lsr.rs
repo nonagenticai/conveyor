@@ -284,14 +284,24 @@ struct ProjectFixture {
 fn project_fixture(command: &str) -> ProjectFixture {
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path().to_path_buf();
+    // The scenario-run provenance check requires a git repository marker at the evidence root.
+    std::fs::create_dir_all(root.join(".git")).expect("create the fixture git marker");
+    write_file(&root, "scripts/ci/tests/fixture.sh", "exit 0\n");
     write_file(
         &root,
         "data/programme.json",
         r#"{"projects":[{"key":"FIXTURE","id":"p1","status":"active","meta":{}}]}"#,
     );
-    for name in ["architecture", "work", "msp", "artefacts"] {
+    for name in ["architecture", "work", "artefacts"] {
         write_file(&root, &format!("data/{name}.json"), "{}");
     }
+    // A behavioural gate requires an approved, frozen scope baseline whose requirement,
+    // output and benefit all map to a @verify scenario (U3.1 behavioural acceptance).
+    write_file(
+        &root,
+        "data/msp.json",
+        r#"{"project_baselines":[{"id":"baseline-1","project_id":"p1","kind":"scope","approved_by":"approver-1","snapshot":{"frozen":true,"register":[{"id":"req-1","code":"R1","kind":"requirement","title":"The fixture gate proves behaviour"},{"id":"ben-1","code":"B1","kind":"benefit","title":"Predictable delivery"}],"wbs":[{"id":"out-1","code":"O1","title":"The delivered behaviour"}]}}]}"#,
+    );
     write_file(
         &root,
         "data/manifest.json",
@@ -302,11 +312,16 @@ fn project_fixture(command: &str) -> ProjectFixture {
         "docs/outputs.js",
         "window.CONVEYOR_OUTPUTS = {\"outputs\": []};\n",
     );
+    write_file(
+        &root,
+        "docs/evidence/rework/FIXTURE/scenario-runs.json",
+        r#"{"schema":"scenario-runs/v1","project":"FIXTURE","snapshot":{"git_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"source_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","scenario_files":{"scripts/ci/tests/fixture.sh":"sha256:28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320"},"runs":[{"id":"run-1","status":"passed","exit":0,"scenario_keys":["FIXTURE.1"]}]}"#,
+    );
     let manifest = root.join("FIXTURE.toml");
     std::fs::write(
         &manifest,
         format!(
-            "[project]\nkey = \"FIXTURE\"\ngate = \"fixture gate\"\ngate_checks = [\"FIXTURE-ok\"]\n\n[[check]]\nid = \"FIXTURE-ok\"\nkind = \"command\"\nseverity = \"P0\"\ncommand = \"{command}\"\n"
+            "[project]\nkey = \"FIXTURE\"\ngate = \"fixture gate\"\nevidence_class = \"behavioural\"\ngate_checks = [\"FIXTURE-scope\", \"FIXTURE-ok\"]\n\n[[check]]\nid = \"FIXTURE-scope\"\ncheck = \"scope_coverage\"\nseverity = \"P0\"\n\n[[check]]\nid = \"FIXTURE-ok\"\nkind = \"command\"\nseverity = \"P0\"\ncommand = \"{command}\"\n\n[[scenario]]\nverify = \"FIXTURE.1\"\n\n[[scope]]\nkind = \"requirement\"\nid = \"R1\"\nscenarios = [\"FIXTURE.1\"]\n\n[[scope]]\nkind = \"output\"\nid = \"O1\"\nscenarios = [\"FIXTURE.1\"]\n\n[[scope]]\nkind = \"benefit\"\nid = \"B1\"\nscenarios = [\"FIXTURE.1\"]\n"
         ),
     )
     .expect("write the fixture manifest");
