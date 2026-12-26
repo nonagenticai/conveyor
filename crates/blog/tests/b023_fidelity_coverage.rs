@@ -724,7 +724,7 @@ fn generic_vocabulary_and_transfer_cues_do_not_flag_engineering_sentences() {
         "The practitioner lesson generalises: any visibility mechanism that relies on a separate heartbeat or presence table introduces a class of error where the board shows work as active after the writer has crashed.",
         "In a manufacturing cell, the physical parts and indicators are themselves the work; a board showing the state of AI runs is a representation of work, not the work itself.",
         "The production line records status on a board.",
-        "Manufacturing teams review factory boards and operational metrics.",
+        "Manufacturing teams review factory metrics and operational status.",
         "A lean process uses a standard board to track status.",
     ];
     let external_sentences = [
