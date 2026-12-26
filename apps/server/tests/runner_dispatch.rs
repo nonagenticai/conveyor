@@ -127,6 +127,55 @@ async fn dispatch_then_poll_finishes_the_job() {
     assert_eq!(run.status, "succeeded");
 }
 
+/// @verify=runner-dispatch.attempt-before-job
+///
+/// A fast-starting pod must find its attempt row already committed when the Job object exists.
+///
+/// The stub holds the Job create response while the test reads the ledger: a dispatch that writes
+/// `runner_run` only after `create_job` returns leaves the row absent here, and the live pod's
+/// first `/api/jobs/{id}/inputs` call is refused `job_token_refused` (measured 2026-12-24).
+#[tokio::test]
+async fn the_attempt_row_exists_before_the_job_is_created() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db.runtime).await;
+    let (stub, api_url) = start_stub().await;
+    stub.hold_jobs();
+    let cluster = cluster(&api_url);
+    let config = config();
+    let job = a_claimed_job(&db.runtime, tenant).await;
+    let job_id = job.id;
+
+    let pool = db.runtime.clone();
+    let spawned_cluster = cluster.clone();
+    let step = tokio::spawn(async move {
+        runner_dispatch::step_with(&pool, &config, tenant, &job, &spawned_cluster).await
+    });
+
+    stub.wait_for_job_post().await;
+    let recorded = store::runner::attempt(&db.runtime, tenant, job_id, 1)
+        .await
+        .expect("read the attempt");
+    let recorded = recorded.expect(
+        "runner_run must be committed before the Kubernetes Job exists, or a fast pod is fenced out",
+    );
+    assert_eq!(recorded.status, "dispatched");
+    assert!(
+        stub.job_names().is_empty(),
+        "the Job create has not answered yet"
+    );
+    stub.release_job_post();
+
+    let failure = step
+        .await
+        .expect("the dispatch task joins")
+        .expect_err("a dispatch defers, it does not finish");
+    assert!(
+        failure.deferred,
+        "the dispatch still comes back on the same attempt"
+    );
+    assert_eq!(stub.job_names().len(), 1, "one Job was created");
+}
+
 /// A kind with no image is not a runner kind: the step refuses it permanently and names the gap.
 #[tokio::test]
 async fn a_kind_without_an_image_is_permanent() {
