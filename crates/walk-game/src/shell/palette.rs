@@ -260,6 +260,7 @@ pub(crate) fn activate(
     active: Res<ActiveFloor>,
     mut directory_state: ResMut<directory::DirectoryState>,
     mut lab_state: ResMut<lab::LabState>,
+    mut walls_state: ResMut<super::walls::WallsPanelState>,
     mut pending_destination: ResMut<crate::destinations::plugin::PendingDestination>,
 ) {
     let Some(index) = state.activate.take() else {
@@ -304,6 +305,7 @@ pub(crate) fn activate(
             active.level,
         ),
         "lab" => lab::open(&mut commands, &theme.tokens, &mut stack, &mut lab_state),
+        "walls" => super::walls::toggle(&mut commands, &theme.tokens, &mut stack, &mut walls_state),
         "contrast" => config.contrast = config.contrast.toggled(),
         "zoom-in" => scale.0 = (scale.0 + 0.1).clamp(0.7, 2.0),
         "zoom-out" => scale.0 = (scale.0 - 0.1).clamp(0.7, 2.0),
