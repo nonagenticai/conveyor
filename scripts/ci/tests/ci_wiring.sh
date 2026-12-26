@@ -83,6 +83,12 @@ grep -q 'bash scripts/ci/tests/programme_rebaseline_record.sh all' .github/workf
   || { echo "FAIL: ci-public.yml does not run programme_rebaseline_record.sh in a CI step"; fail=1; }
 grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_rebaseline_record.sh' scripts/ci/early-gate.sh \
   || { echo "FAIL: early-gate.sh does not run the programme_rebaseline_record fixture"; fail=1; }
+# The ADR 0043 work-package backfill mapping harness (#3833) must have a fixed CI step (the always-on
+# policy job) and the commit-time fixture route.
+grep -q 'bash scripts/ci/tests/wp_backfill.sh all' .github/workflows/ci-public.yml \
+  || { echo "FAIL: ci-public.yml does not run wp_backfill.sh in a CI step"; fail=1; }
+grep -q 'job_fixture wp_backfill scripts/ci/tests/wp_backfill.sh' scripts/ci/early-gate.sh \
+  || { echo "FAIL: early-gate.sh does not run the wp_backfill fixture"; fail=1; }
 
 [ "$fail" -eq 0 ] || exit 1
 

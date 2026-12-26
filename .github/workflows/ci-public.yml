@@ -1183,6 +1183,11 @@ jobs:
       - name: "lint: A4 acceptance dossier and re-baseline recorder"
         id: lint_a4_rebaseline
         run: bash scripts/ci/tests/programme_rebaseline_record.sh all
+      # Always-on static gate for the ADR 0043 work-package backfill mapping harness (#3833).
+      # Offline and seconds; runs in the policy job so a docs-only change still executes it.
+      - name: "lint: work-package backfill mapping fixtures"
+        id: lint_wp_backfill
+        run: bash scripts/ci/tests/wp_backfill.sh all
       - name: "lint: workflow cancel guard"
         id: lint_cancel_guard
         run: bash scripts/ci/tests/workflow_cancel_guard.sh
