@@ -1,16 +1,19 @@
 # Review ownership. GitHub reads the last matching pattern.
 #
 # `@nonagenticai/maintainers` is the owner of record: the team exists, and the repository owner is
-# a maintainer of it. `main` branch protection requires a code-owner review
-# (`require_code_owner_reviews: true`, armed 2026-12-24, #241), so a pull request touching one of
-# the sensitive paths below waits for that team's approval; the owner decision (#93) is a
-# code-owner review on the **sensitive paths only**.
+# a maintainer of it. The sensitive paths below are owned by the team, so GitHub still requests
+# the team's review on a pull request that touches one (`delivery.yml` keeps those requests).
+#
+# `main` branch protection does NOT require a code-owner review:
+# `require_code_owner_reviews: false` — dropped by the owner on 2026-12-25 (the gate was enabled
+# 2026-12-24 under #241; #3688, #3652 and #3648 were then blocked by self-approval). The owner
+# decision (#93) was a code-owner review on the **sensitive paths only**.
 #
 # The blanket `* @nonagenticai/maintainers` line was removed on 2026-11-17: it requested the team
 # on every pull request, including the automated registry refreshes, and nothing could dismiss
 # that request — the Actions token cannot resolve an org team node, so the request reached the
-# owner's inbox and blocked nothing. Do not re-add `*`: code-owner review is armed on the
-# sensitive paths below only; a blanket gate would be a separate owner decision.
+# owner's inbox and blocked nothing. Do not re-add `*`: the sensitive paths below are the only
+# team requests.
 
 # Sensitive paths: the CI definitions and the review policy itself.
 /.github/workflows/** @nonagenticai/maintainers

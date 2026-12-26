@@ -73,16 +73,24 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          updated="$(gh pr list --repo "$REPO" --state open --limit 100 \
-            --json headRefName,updatedAt \
-            --jq '[.[] | select(.headRefName | startswith("automation/issue-registry"))] | sort_by(.updatedAt) | last | .updatedAt // empty' 2>/dev/null || true)"
+          row="$(gh pr list --repo "$REPO" --state open --limit 100 \
+            --json headRefName,updatedAt,createdAt \
+            --jq '[.[] | select(.headRefName | startswith("automation/issue-registry"))] | sort_by(.updatedAt) | last // {} | "\(.updatedAt // "")\t\(.createdAt // "")"' 2>/dev/null || true)"
+          updated="${row%%$'\t'*}"
+          created="${row##*$'\t'}"
           updated_epoch=""
           if [ -n "$updated" ]; then
             updated_epoch="$(date -u -d "$updated" +%s 2>/dev/null || true)"
           fi
-          decision="$(bash scripts/ci/registry-throttle.sh "$EVENT_NAME" "$(date -u +%s)" "$updated_epoch" 1800)"
+          created_epoch=""
+          if [ -n "$created" ]; then
+            created_epoch="$(date -u -d "$created" +%s 2>/dev/null || true)"
+          fi
+          # 1800 s debounces an event burst; 7200 s is the hard age after which an open refresh
+          # PR is superseded whatever its updatedAt says (#3674; REG.1b's TTL is 24 h).
+          decision="$(bash scripts/ci/registry-throttle.sh "$EVENT_NAME" "$(date -u +%s)" "$updated_epoch" 1800 "$created_epoch" 7200)"
           echo "decision=$decision" >> "$GITHUB_OUTPUT"
-          echo "issue-registry: throttle decision=${decision} (open refresh PR updated ${updated:-none})"
+          echo "issue-registry: throttle decision=${decision} (open refresh PR updated ${updated:-none}, created ${created:-none})"
 
       - name: mint the ci-bot App token (branch push, pull request, auto-merge)
         if: ${{ steps.throttle.outputs.decision != 'skip' }}
@@ -109,12 +117,53 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          # An earlier refresh PR is still in flight (checks or merge queue): leave it to land.
-          open="$(gh pr list --repo "$REPO" --state open --limit 100 --json headRefName \
-            --jq '[.[] | select(.headRefName | startswith("automation/issue-registry"))] | length')"
-          if [ "$open" != "0" ]; then
-            echo "issue-registry: a refresh PR is already open; nothing to do"
-            exit 0
+          # An earlier refresh PR is still in flight: leave a fresh healthy one to land, and
+          # supersede a stale-red one so it cannot block every later refresh forever (#3674).
+          open_json="$(gh pr list --repo "$REPO" --state open --limit 100 \
+            --json headRefName,number,createdAt,statusCheckRollup \
+            --jq '[.[] | select(.headRefName | startswith("automation/issue-registry"))]')"
+          result="$(python3 - "$open_json" <<'PY'
+          import datetime
+          import json
+          import sys
+          import time
+
+          now = time.time()
+          prs = json.loads(sys.argv[1] or "[]")
+          red = {"FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"}
+          stale = []
+          for pr in prs:
+              try:
+                  created = datetime.datetime.fromisoformat(
+                      str(pr.get("createdAt") or "").replace("Z", "+00:00")
+                  ).timestamp()
+              except ValueError:
+                  created = 0
+              failed = any(
+                  str((check or {}).get("conclusion") or "").upper() in red
+                  for check in (pr.get("statusCheckRollup") or [])
+              )
+              if failed or (created and now - created >= 7200):
+                  stale.append(str(pr.get("number")))
+          print(f"{len(prs)} {' '.join(stale)}")
+          PY
+          )"
+          open_count="${result%% *}"
+          supersede="${result#* }"
+          if [ "$open_count" != "0" ]; then
+            if [ -z "$supersede" ]; then
+              echo "issue-registry: a fresh refresh PR is already open; nothing to do"
+              exit 0
+            fi
+            for number in $supersede; do
+              echo "issue-registry: superseding stale-red refresh PR #${number}"
+              gh pr close "$number" --repo "$REPO" --delete-branch \
+                --comment "Superseded: this refresh PR was red or older than the 2 h hard-age window and blocked later refreshes (#3674). A fresh refresh run opens its replacement." || true
+            done
+            if [ "$(printf '%s' "$supersede" | wc -w)" -lt "$open_count" ]; then
+              echo "issue-registry: a fresh refresh PR is still open; leaving it"
+              exit 0
+            fi
           fi
           before="$(mktemp)"
           trap 'rm -f "$before"' EXIT
@@ -160,7 +209,9 @@ jobs:
           git checkout -b "$branch"
           # #3125: a registry move can change a project's measured status; refresh the claims
           # ledger's claimed_status in the same commit or design-pack reds test_verify_claims.
-          python3 -I scripts/verify-claims.py --projects
+          # #3674: --claimed-status-only; a bare checkout has no design pack, and a full
+          # --projects probe would rewrite PROVEN verdicts to UNPROVEN and red design-data.
+          python3 -I scripts/verify-claims.py --projects --claimed-status-only
           git add docs/design/data/issues.json docs/evidence/claims.json
           git -c user.name="issue registry" -c user.email="issue-registry@nonagentic.ai" \
             commit --signoff -m "registry: refresh the published issue registry (${stamp})"
