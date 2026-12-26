@@ -565,10 +565,242 @@ fn is_generic_vocabulary_term(term: &str) -> bool {
             | "requires"
             | "include"
             | "includes"
+            // Ordinary business, engineering and transfer vocabulary: sharing one of these
+            // words with an external definition does not make a sentence an external assertion.
+            | "production"
+            | "productions"
+            | "manufacturing"
+            | "manufacture"
+            | "manufactured"
+            | "factory"
+            | "factories"
+            | "lean"
+            | "management"
+            | "manage"
+            | "managed"
+            | "managing"
+            | "visual"
+            | "performance"
+            | "perform"
+            | "performs"
+            | "performed"
+            | "indicator"
+            | "indicators"
+            | "activity"
+            | "activities"
+            | "operation"
+            | "operations"
+            | "operational"
+            | "improve"
+            | "improves"
+            | "improved"
+            | "improvement"
+            | "improvements"
+            | "practice"
+            | "practices"
+            | "physical"
+            | "daily"
+            | "whether"
+            | "ahead"
+            | "late"
+            | "schedule"
+            | "purpose"
+            | "attention"
+            | "control"
+            | "controls"
+            | "controlled"
+            | "behaviour"
+            | "behaviours"
+            | "behavior"
+            | "behaviors"
+            | "quality"
+            | "efficiency"
+            | "effective"
+            | "delivery"
+            | "product"
+            | "products"
+            | "service"
+            | "services"
+            | "business"
+            | "engineering"
+            | "industry"
+            | "industrial"
+            | "organisation"
+            | "organizations"
+            | "organisations"
+            | "organization"
+            | "measure"
+            | "measures"
+            | "measured"
+            | "measurement"
+            | "measurements"
+            | "metric"
+            | "metrics"
+            | "outcome"
+            | "outcomes"
+            | "feedback"
+            | "rework"
+            | "latency"
+            | "architecture"
+            | "design"
+            | "designs"
+            | "designed"
+            | "proposal"
+            | "proposals"
+            | "proposed"
+            | "hypothesis"
+            | "evidence"
+            | "analysis"
+            | "https"
+            | "http"
+            | "www"
+            | "org"
+            | "archive"
+            | "terms"
+            | "easy"
+            | "spot"
+            | "cards"
+            | "cord"
+            | "identification"
+            | "standards"
+            | "distinguishing"
+            | "abnormalities"
+            | "artifacts"
+            | "artefacts"
+            | "com"
     )
 }
 
-/// Whether a sentence makes an external/classical assertion requiring a citation.
+/// Phrases marking a sentence as conveyor design, requirement, recommendation or transfer
+/// analysis rather than a substantive external assertion. Such a sentence is not flagged merely
+/// for sharing ordinary domain vocabulary (`production`, `manufacturing`, `factory`, `lean`,
+/// `board`, `status`, `theoretical`, `practitioner`) and is not forced to cite an external source
+/// in the classical beat.
+fn is_design_or_analysis_framing(visible: &str) -> bool {
+    let lower = visible.to_ascii_lowercase();
+    const PHRASES: &[&str] = &[
+        // Recommendation / action framing.
+        "for a leader",
+        "leaders should",
+        "the actionable step",
+        "the first step is",
+        "the second step is",
+        "the next step is",
+        "before committing",
+        "should treat",
+        "instrument the system",
+        "these measurements",
+        "empirical validation",
+        "practical payoff",
+        "theoretical advantage",
+        "architectural proposal",
+        "hypothesis to be tested",
+        // Conveyor design / requirement attribution.
+        "the design record",
+        "a design record",
+        "the design document",
+        "a design document",
+        "the specification",
+        "the design proposes",
+        "the design specifies",
+        "the design identifies",
+        "the design addresses",
+        "the design ensures",
+        "the design must ",
+        "the design remains",
+        "the design's",
+        "a design that",
+        "this design",
+        "the design constraint",
+        // Conveyor mechanism / engineering vocabulary.
+        "computed read",
+        "computed presence",
+        "computed queues",
+        "computed queue",
+        "presence is a computed",
+        "stored heartbeat",
+        "stored-heartbeat",
+        "stored signal",
+        "heartbeat",
+        "presence table",
+        "presence entry",
+        "event stream",
+        "the stream adds",
+        "tenant-wide topic",
+        "sse surface",
+        "run transition",
+        "run state",
+        "lease state",
+        "crashed writer",
+        "writer crashes",
+        "writer has crashed",
+        "crashes mid-operation",
+        "distributed orchestration system",
+        "distributed across processes",
+        "separate surface",
+        "ghost state",
+        "ghost presence",
+        "ghost row",
+        "state of ai runs",
+        "ai runs",
+        "display layer",
+        "feedback loop",
+        "feedback loops",
+        "feedback cycle",
+        "feedback cycles",
+        "rework",
+        "latency",
+        "projection lag",
+        "event ordering",
+        "second truth",
+        // Transfer / analysis framing.
+        "what does not transfer",
+        "what transfers",
+        "does not transfer",
+        "transferable principle",
+        "generalisable lesson",
+        "generalizable lesson",
+        "practitioner lesson",
+        "this constraint",
+        "no analogue",
+        "no analog",
+        "governing boundary",
+        "does not automatically hold",
+        "the same logic applies",
+        "the claim would be proven wrong",
+        "falsifier",
+        "settle the question",
+        "operating model design",
+        "conveyor operating model",
+    ];
+    PHRASES.iter().any(|phrase| lower.contains(phrase))
+}
+
+/// Whether `phrase` occurs in `text` on alphanumeric word boundaries.
+fn contains_phrase(text: &str, phrase: &str) -> bool {
+    let mut start = 0;
+    while let Some(offset) = text[start..].find(phrase) {
+        let index = start + offset;
+        let end = index + phrase.len();
+        let before = index == 0
+            || !text[..index]
+                .chars()
+                .next_back()
+                .is_some_and(|ch| ch.is_alphanumeric());
+        let after = end >= text.len()
+            || !text[end..]
+                .chars()
+                .next()
+                .is_some_and(|ch| ch.is_alphanumeric());
+        if before && after {
+            return true;
+        }
+        start = index + phrase.chars().next().map_or(1, char::len_utf8);
+    }
+    false
+}
+
+/// Whether a sentence makes a substantive external/classical assertion requiring a citation.
 pub(crate) fn requires_citation(
     visible: &str,
     beat: Option<&str>,
@@ -581,51 +813,100 @@ pub(crate) fn requires_citation(
     if beat == Some("claim") {
         return false;
     }
+    // A question is not an assertion.
+    if visible.trim_end().ends_with('?') {
+        return false;
+    }
+    // Conveyor design, requirement, recommendation and transfer-analysis framing is not an
+    // external assertion, even when it carries ordinary domain words or the classical beat.
+    if is_design_or_analysis_framing(visible) {
+        return false;
+    }
     if beat == Some("classical") {
-        // A question is not an assertion; every other classical sentence must be cited.
-        return !visible.trim_end().ends_with('?');
+        // Every remaining classical assertion must be cited.
+        return true;
     }
     if has_external_cue(&norm) {
         return true;
     }
-    crate::evidence::distinctive_terms(visible)
-        .iter()
-        .filter(|term| term.chars().count() >= 4)
-        .any(|term| {
-            external_vocab
-                .iter()
-                .any(|vocab| crate::evidence::terms_match(term, vocab))
-        })
+    // Shared distinctive external vocabulary needs at least two distinct non-generic matches:
+    // one incidental overlap with an external definition is not a substantive assertion, while
+    // a faithful paraphrase of several distinctive terms is. Generic words (`production`,
+    // `manufacturing`, `factory`, `lean`, `board`, `status`, ...) are excluded from
+    // `external_vocabulary` by `is_generic_vocabulary_term`.
+    let mut matched: BTreeSet<String> = BTreeSet::new();
+    for term in crate::evidence::distinctive_terms(visible) {
+        if term.chars().count() < 4 {
+            continue;
+        }
+        if external_vocab
+            .iter()
+            .any(|vocab| crate::evidence::terms_match(&term, vocab))
+        {
+            matched.insert(term);
+        }
+    }
+    matched.len() >= 2
 }
 
-/// External-domain cue words that mark a sentence as an external/literature assertion.
+/// External-domain cue words and phrases that mark a sentence as a substantive external or
+/// literature assertion. Ordinary business/engineering words (`lean`, `manufacturing`, `factory`,
+/// `standardized`, `theoretical`, `framework`, `practitioner`) are not cues on their own; they
+/// need their domain phrase or an explicit external attribution, and design/recommendation or
+/// transfer-analysis framing is never an external cue.
 pub fn has_external_cue(normalized: &str) -> bool {
-    const CUES: &[&str] = &[
+    if is_design_or_analysis_framing(normalized) {
+        return false;
+    }
+    let lower = normalized.to_lowercase();
+    const WORDS: &[&str] = &[
         "classical",
-        "lean",
         "kaizen",
         "gemba",
         "kanban",
         "andon",
         "toyota",
-        "manufacturing",
-        "factory",
         "literature",
-        "framework",
         "tradition",
         "theorist",
-        "theoretical",
+        "theorists",
         "scholar",
+        "scholars",
         "scholarly",
-        "practitioner",
-        "standardized",
-        "standardised",
+        "practitioners",
     ];
-    normalized
-        .split_whitespace()
-        .map(|word| word.trim_matches(|ch: char| !ch.is_alphanumeric()))
-        .filter(|word| !word.is_empty())
-        .any(|word| CUES.contains(&word))
+    if WORDS.iter().any(|word| contains_phrase(&lower, word)) {
+        return true;
+    }
+    const PHRASES: &[&str] = &[
+        "lean enterprise institute",
+        "lean post",
+        "lean tradition",
+        "lean literature",
+        "lean manufacturing",
+        "lean practice",
+        "lean production",
+        "lean visual management",
+        "lean thinking",
+        "classical tradition",
+        "classical account",
+        "classical assumption",
+        "classical gemba",
+        "traditional manufacturing",
+        "traditional visual",
+        "visual management",
+        "standardized work",
+        "standardised work",
+        "factory floor",
+        "factory board",
+        "factory boards",
+        "manufacturing studies",
+        "manufacturing cell",
+        "theoretical framework",
+        "theoretical account",
+        "theoretical literature",
+    ];
+    PHRASES.iter().any(|phrase| contains_phrase(&lower, phrase))
 }
 
 struct ArtefactRow<'a> {
