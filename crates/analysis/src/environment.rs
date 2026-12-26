@@ -1165,7 +1165,7 @@ mod tests {
         );
         assert_eq!(classify_probe_recipient("*"), ProbeRecipient::Pattern);
         assert_eq!(
-            classify_probe_recipient("ü@example.org"),
+            classify_probe_recipient("run@ü.example.org"),
             ProbeRecipient::Invalid
         );
         assert_eq!(
