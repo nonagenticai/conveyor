@@ -66,15 +66,15 @@ control. Never sign the decision.
    whose `snapshot.git_sha` is that head, whose `verdict` is `green` and whose `checks` carry
    at least one passing check. A red, stale, malformed, checkless or missing member exits 1
    and **refuses** the passing review/authorisation — record `pause` instead (it authorises
-   nothing). `scripts/programme-record.py` enforces this precondition for those acts: pass
+   nothing). The programme-record write path enforces this precondition for those acts: pass
    `--gate-snapshot <fresh> --gate-head-sha <fresh-head-sha>` and the write is invoked only
    when the gate exits 0; receipts come from the repository default `docs/evidence/rework` or
    the snapshot's own `evidence/` directory (any other `--gate-evidence-dir` is refused). A
    recorded `continue`/`close` review over an unmet exit fails the audit rule
-   `tranche_exit_unmet`. Boundary: this gate covers the `programme-record.py` write path only;
-   direct HTTP/MCP action invocation and `scripts/promote-record.py --apply` replay bypass it
-   until the engine boundary enforces the same exit — never use those bypasses for a passing
-   review or authorisation.
+   `tranche_exit_unmet`. Boundary: this gate covers the programme-record write path only;
+   direct HTTP/MCP `/api/actions` invocation and `scripts/promote-record.py --apply` replay
+   bypass it until the engine boundary enforces the same exit — never use those bypasses for a
+   passing review or authorisation.
 5. **Prepare the review document** to P0's `tranche-review` category: Evidence, Benefit status,
    Risk and issue register, Decision. Leave the Decision block **blank**; the sponsoring group
    fills it. A review row without a `document_id`/URL is incomplete.
