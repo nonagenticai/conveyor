@@ -3,9 +3,162 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-26T20:55:06Z"
+    "generated_at": "2026-12-26T22:17:49Z"
   },
   "issues": [
+    {
+      "number": 3828,
+      "title": "fix: bind scenario_files to the scenario command scripts and acceptance manifest (verify-project provenance follow-up)",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/3828",
+      "createdAt": "2026-12-26T22:16:43Z",
+      "updatedAt": "2026-12-26T22:16:43Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme auditor relying on `scripts/verify-project.py` scenario-run receipts, I want `scenario_files` to bind every scenario command script and the acceptance manifest (and the checker scripts its command checks reference) by sha256 at HEAD, so that a receipt cannot pass the scope-coverage gate by hashing an unrelated file while the scenario definitions or framework that ran are mutated.",
+        "scenarios": [
+          {
+            "key": "VPB.6",
+            "name": "a receipt listing README.md while the T16 scenario script is mutated fails",
+            "part": "P1",
+            "given": [
+              "a T16 scenario-runs/v1 receipt whose scenario_files lists README.md with its correct sha256 and omits the required script entries",
+              "scripts/ci/tests/t16_t17_ingest_authoring.sh is mutated at HEAD"
+            ],
+            "when": [
+              "verify-project validates the scenario runs"
+            ],
+            "then": [
+              "the receipt fails naming the omitted required scenario command file",
+              "a receipt listing the T16 scenario script with its pre-mutation digest fails naming the changed scenario file"
+            ]
+          },
+          {
+            "key": "VPB.7",
+            "name": "omitting a required command script or manifest checker script fails",
+            "part": "P1",
+            "given": [
+              "a correct T16 scenario-runs/v1 receipt"
+            ],
+            "when": [
+              "its scenario_files entry for scripts/ci/tests/t16_t17_ingest_authoring.sh is removed"
+            ],
+            "then": [
+              "verify-project fails naming the omitted required command script",
+              "removing scripts/check-t16-sop-gate.py referenced by a T16 manifest command check also fails naming the omitted checker script"
+            ]
+          },
+          {
+            "key": "VPB.8",
+            "name": "a correct receipt still passes with no ancestry requirement, content-bound to HEAD",
+            "part": "P1",
+            "given": [
+              "a T16 scenario-runs/v1 receipt listing every required script and the manifest with its HEAD sha256 and a source_sha that is not an ancestor of HEAD"
+            ],
+            "when": [
+              "verify-project validates the scenario runs at HEAD"
+            ],
+            "then": [
+              "the receipt passes",
+              "the committed T13, T16 and T2 scenario-run receipts pass against their HEAD files",
+              "mutating the T16 scenario script after the receipt fails the content binding"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; lands with the verifier change, the VPB harness and its DATA wiring, the three scenario-run receipts and the fixture callers in `scripts/ci/tests/merqi_ci_evidence_pin.sh` and `crates/actions/tests/keybind_gap_provisioning_lsr.rs`; no other unit's file is required.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (required entries derived from `runs[].command`, the acceptance manifest and manifest command-check scripts; sha256 at HEAD; refuse omissions and mismatches); the extractor implementation and finding wording are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the validated #3780 bypass where a receipt listing only `README.md` with a valid sha256 passed scope coverage while `scripts/ci/tests/t16_t17_ingest_authoring.sh` and `acceptance/programme/T16.toml` were mutated.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@4b68fda4a1`; `_scenario_files_problems` is ~40 lines at `scripts/verify-project.py:1506-1545`; the required scripts for T13/T16/T2 are derived from their real manifests and receipts; fixtures live in `scripts/ci/tests/verify_project_behavioural_checks.sh`.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one verifier function and its callers, one harness scenario group, fixture adjustments and three receipt `scenario_files` updates; one issue, one branch, one PR.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "VPB.6, VPB.7 and VPB.8 each carry `@verify` and a `Verify:` harness command; `python3 -I scripts/verify-project.py --self-test` and `python3 -I scripts/ci/tests/test_verify_claims.py` must also pass.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "VPB.6",
+            "evidence": "`bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.6` \u2192 `ok: VPB.6 ...`, exit 0 at the PR head; red-before at `4b68fda4a1` failed because the README-only receipt was accepted",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.6",
+            "verify_column": true
+          },
+          {
+            "scenario": "VPB.7",
+            "evidence": "`bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.7` \u2192 `ok: VPB.7 ...`, exit 0 at the PR head; red-before at `4b68fda4a1` failed because the omitted script receipt was accepted",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.7",
+            "verify_column": true
+          },
+          {
+            "scenario": "VPB.8",
+            "evidence": "`bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.8` \u2192 `ok: VPB.8 ...`, exit 0 at the PR head; correct T16/T13/T2 receipts and non-ancestor `source_sha` pass while a mutated script fails",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.8",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "VPB.6",
+            "route": "harness"
+          },
+          {
+            "id": "VPB.7",
+            "route": "harness"
+          },
+          {
+            "id": "VPB.8",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
     {
       "number": 3820,
       "title": "record: refresh the T10 receipt, value_stream_stages mapping and snapshot evidence (follow-up to #3805)",
@@ -340,7 +493,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T16:41:19Z",
-          "updatedAt": "2026-12-26T17:47:15Z"
+          "updatedAt": "2026-12-26T22:11:25Z"
         }
       ],
       "readiness": {
@@ -3729,7 +3882,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3772",
       "createdAt": "2026-12-26T06:35:24Z",
-      "updatedAt": "2026-12-26T15:50:09Z",
+      "updatedAt": "2026-12-26T21:49:59Z",
       "labels": [
         {
           "name": "unit",
@@ -4024,113 +4177,113 @@
         "dod": [
           {
             "scenario": "SLOT-SYNC-REPLAY.1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::replayed_failed_row_becomes_pending_and_drains",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.1.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::replay_folds_into_existing_pending_row",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.1.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::non_failed_and_unknown_rows_are_refused",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.1.4",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::replaying_pending_row_is_idempotent",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.2.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::replay_requires_tenant_admin_authority",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.2.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::replay_records_actor_and_audit_without_secret",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.2.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::slot_sync_list_is_tenant_scoped_and_bounded",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.3.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::failed_row_is_not_retried_automatically",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.3.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::replay_preserves_attempt_history_and_last_error",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.4.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::replay_races_enqueue_and_second_replay_safely",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.4.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::fold_links_source_and_target_rows",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.5.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::list_filters_paginates_and_counts_beyond_bound",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.5.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::replay_appends_history_row",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.6.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::last_error_secret_is_redacted_in_row_and_audit",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.6.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::cross_tenant_and_non_admin_are_refused",
             "verify_column": true
           },
           {
             "scenario": "SLOT-SYNC-REPLAY.6.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration slot_sync_replay:: -- --test-threads=1` (16 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/slot_sync_replay.rs::unknown_service_is_422_unknown_service",
             "verify_column": true
           }
@@ -4203,25 +4356,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `SLOT-SYNC-REPLAY.1.1` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.1.2` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.1.3` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.1.4` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.2.1` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.2.2` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.2.3` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.3.1` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.3.2` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.4.1` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.4.2` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.5.1` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.5.2` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.6.1` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.6.2` has no evidence",
-          "the DoD row for `SLOT-SYNC-REPLAY.6.3` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -4232,7 +4368,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3771",
       "createdAt": "2026-12-26T06:10:41Z",
-      "updatedAt": "2026-12-26T15:51:50Z",
+      "updatedAt": "2026-12-26T21:48:26Z",
       "labels": [
         {
           "name": "unit",
@@ -4545,120 +4681,120 @@
         "dod": [
           {
             "scenario": "MEDIA-PROMOTE.1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_queued_media_submits_to_documents_ingest",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.1.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_without_store_stays_queued",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.2.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_refuses_non_queued_artifact",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.2.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::concurrent_promote_creates_one_ingest_job",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.3.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::listing_sources_does_not_promote_queued_media",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.4.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_route_and_explicit_store_id_validate",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.4.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_retry_reuses_job_idempotency_key",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.5.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_classifies_terminal_and_transient_failures",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.5.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::failed_artifact_can_be_promoted_and_hint_exposed",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.6.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promotion_records_actor_job_id_and_audit",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.6.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::concurrent_promotion_creates_one_job",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.7.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_recovers_ingesting_row_from_document_external_ref",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.7.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_slow_ingest_completes_without_timeout",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.8.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_wrong_intake_or_foreign_tenant_artifact_is_404",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.8.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promotion_provenance_columns_and_ledger",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.9.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_assistant:: -- --test-threads=1` (25 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_assistant.rs::promote_classifies_401_terminal_502_queued",
             "verify_column": true
           },
           {
             "scenario": "MEDIA-PROMOTE.9.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration authoring_promote_registry:: -- --test-threads=1` (1 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/authoring_promote_registry.rs::promote_action_registry_parity_and_openapi_lockstep",
             "verify_column": true
           }
@@ -4735,26 +4871,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `MEDIA-PROMOTE.1.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.1.2` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.2.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.2.2` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.3.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.4.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.4.2` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.5.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.5.2` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.6.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.6.2` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.7.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.7.2` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.8.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.8.2` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.9.1` has no evidence",
-          "the DoD row for `MEDIA-PROMOTE.9.2` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -4765,7 +4883,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3770",
       "createdAt": "2026-12-26T06:10:39Z",
-      "updatedAt": "2026-12-26T15:51:45Z",
+      "updatedAt": "2026-12-26T21:48:24Z",
       "labels": [
         {
           "name": "unit",
@@ -5120,141 +5238,141 @@
         "dod": [
           {
             "scenario": "REC-TRUTH.1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::accepting_a_stale_recommendation_is_refused",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.1.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::accepting_an_up_to_date_recommendation_succeeds",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.2.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::unresolvable_accepted_ref_is_refused",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.2.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::live_accepted_ref_is_accepted",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.3.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::recommendation_without_registered_followup_is_suppressed",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.3.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::archived_subjects_are_dismissed_not_recommended",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.4.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::evidence_fingerprint_is_stored_and_recomputed",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.4.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::concurrent_accept_is_version_guarded",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.5.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::recommendation_output_names_registered_followup_and_hint",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.5.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::accepted_ref_kind_check_and_attribution_recorded",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.5.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::wrong_kind_accepted_ref_is_refused",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.6.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::archived_closed_subjects_excluded_from_all_signals",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.6.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::stale_and_suppressed_counts_are_reported",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.7.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::concurrent_recommend_passes_upsert_without_unique_violation",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.7.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::accepted_recommendation_cannot_be_redecided",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.8.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::recommendations_page_reports_truncation",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.8.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::legacy_recommendation_without_fingerprint_is_handled",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.8.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::stale_accept_emits_recommendation_stale_event",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.9.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::retired_and_draft_capabilities_and_closed_programmes_excluded",
             "verify_column": true
           },
           {
             "scenario": "REC-TRUTH.9.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration portfolio_recommend:: -- --test-threads=1` (24 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/portfolio_recommend.rs::archived_project_runs_and_deliverables_do_not_count",
             "verify_column": true
           }
@@ -5343,29 +5461,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `REC-TRUTH.1.1` has no evidence",
-          "the DoD row for `REC-TRUTH.1.2` has no evidence",
-          "the DoD row for `REC-TRUTH.2.1` has no evidence",
-          "the DoD row for `REC-TRUTH.2.2` has no evidence",
-          "the DoD row for `REC-TRUTH.3.1` has no evidence",
-          "the DoD row for `REC-TRUTH.3.2` has no evidence",
-          "the DoD row for `REC-TRUTH.4.1` has no evidence",
-          "the DoD row for `REC-TRUTH.4.2` has no evidence",
-          "the DoD row for `REC-TRUTH.5.1` has no evidence",
-          "the DoD row for `REC-TRUTH.5.2` has no evidence",
-          "the DoD row for `REC-TRUTH.5.3` has no evidence",
-          "the DoD row for `REC-TRUTH.6.1` has no evidence",
-          "the DoD row for `REC-TRUTH.6.2` has no evidence",
-          "the DoD row for `REC-TRUTH.7.1` has no evidence",
-          "the DoD row for `REC-TRUTH.7.2` has no evidence",
-          "the DoD row for `REC-TRUTH.8.1` has no evidence",
-          "the DoD row for `REC-TRUTH.8.2` has no evidence",
-          "the DoD row for `REC-TRUTH.8.3` has no evidence",
-          "the DoD row for `REC-TRUTH.9.1` has no evidence",
-          "the DoD row for `REC-TRUTH.9.2` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -5376,7 +5473,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3769",
       "createdAt": "2026-12-26T06:10:37Z",
-      "updatedAt": "2026-12-26T15:51:39Z",
+      "updatedAt": "2026-12-26T21:50:04Z",
       "labels": [
         {
           "name": "unit",
@@ -5745,148 +5842,148 @@
         "dod": [
           {
             "scenario": "JUDGE-ROUTER.1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::router_inspection_publishes_and_maps_to_judge_kind",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.1.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::router_judge_calls_completions_create_and_records_verdict",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.2.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::unlisted_tenant_falls_back_to_laya",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.2.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::transient_router_failure_waits_and_retries",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.3.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::judge_equal_to_subject_is_refused",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.4.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::tenant_settings_opt_in_judges_and_records_evidence",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.4.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::router_judge_remints_401_and_meters_usage",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.4.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::settings_off_falls_back_to_laya",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.5.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration service_endpoint_attribution:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_attribution.rs::attribution_headers_only_sent_to_exact_router_host",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.5.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration service_endpoint_attribution:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_attribution.rs::spoofed_hosts_and_byo_endpoints_receive_no_attribution_headers",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.5.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration service_endpoint_attribution:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_attribution.rs::cross_host_redirect_drops_attribution_headers",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.6.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration timeout_budget:: -- --test-threads=1` (2 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/timeout_budget.rs::nested_timeout_budgets_are_strictly_ordered",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.6.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration timeout_budget:: -- --test-threads=1` (2 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/timeout_budget.rs::no_zero_margin_equality_between_levels",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.7.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration service_endpoint_attribution:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_attribution.rs::external_clients_refuse_redirects",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.8.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::judge_equal_to_subject_refused_from_step_model",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.8.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::subject_output_injection_cannot_flip_verdict",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.9.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::transient_retry_bounded_by_deadline",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.9.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::quota_refusal_not_retried",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.9.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::malformed_settings_fall_back_to_laya",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.10.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration judge_router:: -- --test-threads=1` (15 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/judge_router.rs::router_judge_evidence_pins_hashes_and_redacts_secrets",
             "verify_column": true
           },
           {
             "scenario": "JUDGE-ROUTER.10.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration service_endpoint_attribution:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_attribution.rs::estate_probe_uses_internal_health_not_api_health",
             "verify_column": true
           }
@@ -5979,30 +6076,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `JUDGE-ROUTER.1.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.1.2` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.2.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.2.2` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.3.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.4.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.4.2` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.4.3` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.5.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.5.2` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.5.3` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.6.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.6.2` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.7.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.8.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.8.2` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.9.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.9.2` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.9.3` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.10.1` has no evidence",
-          "the DoD row for `JUDGE-ROUTER.10.2` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -6303,7 +6378,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3767",
       "createdAt": "2026-12-26T06:10:31Z",
-      "updatedAt": "2026-12-26T16:18:30Z",
+      "updatedAt": "2026-12-26T21:48:21Z",
       "labels": [
         {
           "name": "unit",
@@ -6660,141 +6735,141 @@
         "dod": [
           {
             "scenario": "AGUI.1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::completed_turn_emits_deterministic_message_and_run_finished",
             "verify_column": true
           },
           {
             "scenario": "AGUI.1.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::failed_turn_closes_with_terminal_run_error",
             "verify_column": true
           },
           {
             "scenario": "AGUI.2.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::state_snapshot_names_conversation_surface_and_cursor",
             "verify_column": true
           },
           {
             "scenario": "AGUI.2.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::state_snapshot_without_surface_invents_nothing",
             "verify_column": true
           },
           {
             "scenario": "AGUI.3.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_parity:: -- --test-threads=1` (2 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_parity.rs::one_completed_turn_serializes_to_the_golden_frames",
             "verify_column": true
           },
           {
             "scenario": "AGUI.4.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_reasoning:: -- --test-threads=1` (7 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_reasoning.rs::think_trace_and_reasoning_prefix_are_stripped",
             "verify_column": true
           },
           {
             "scenario": "AGUI.4.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_reasoning:: -- --test-threads=1` (7 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_reasoning.rs::reasoning_only_reply_fails_with_terminal_run_error",
             "verify_column": true
           },
           {
             "scenario": "AGUI.4.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_reasoning:: -- --test-threads=1` (7 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_reasoning.rs::planning_prelude_only_dropped_from_first_paragraph",
             "verify_column": true
           },
           {
             "scenario": "AGUI.4.4",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_reasoning:: -- --test-threads=1` (7 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_reasoning.rs::tool_call_reply_allows_empty_content",
             "verify_column": true
           },
           {
             "scenario": "AGUI.5.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::full_event_sequence_is_ordered",
             "verify_column": true
           },
           {
             "scenario": "AGUI.5.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::activity_snapshot_only_for_changed_surfaces",
             "verify_column": true
           },
           {
             "scenario": "AGUI.6.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::run_agent_input_maps_to_turn",
             "verify_column": true
           },
           {
             "scenario": "AGUI.6.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::version_selector_chooses_v1_and_legacy_is_default",
             "verify_column": true
           },
           {
             "scenario": "AGUI.7.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::frames_never_contain_reasoning_or_tool_payloads",
             "verify_column": true
           },
           {
             "scenario": "AGUI.7.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::control_chars_are_stripped_from_text_and_error",
             "verify_column": true
           },
           {
             "scenario": "AGUI.7.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::large_body_is_chunked_under_frame_cap",
             "verify_column": true
           },
           {
             "scenario": "AGUI.8.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration agui_v1:: -- --test-threads=1` (12 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/agui_v1.rs::serialization_is_deterministic_across_calls",
             "verify_column": true
           },
           {
             "scenario": "AGUI.8.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_reasoning:: -- --test-threads=1` (7 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_reasoning.rs::every_status_ends_with_one_terminal_event",
             "verify_column": true
           },
           {
             "scenario": "AGUI.9.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_reasoning:: -- --test-threads=1` (7 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_reasoning.rs::content_parts_filter_thought_and_join_text",
             "verify_column": true
           },
           {
             "scenario": "AGUI.9.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_reasoning:: -- --test-threads=1` (7 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_reasoning.rs::repeated_and_unclosed_think_blocks_strip_to_empty",
             "verify_column": true
           }
@@ -6883,29 +6958,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `AGUI.1.1` has no evidence",
-          "the DoD row for `AGUI.1.2` has no evidence",
-          "the DoD row for `AGUI.2.1` has no evidence",
-          "the DoD row for `AGUI.2.2` has no evidence",
-          "the DoD row for `AGUI.3.1` has no evidence",
-          "the DoD row for `AGUI.4.1` has no evidence",
-          "the DoD row for `AGUI.4.2` has no evidence",
-          "the DoD row for `AGUI.4.3` has no evidence",
-          "the DoD row for `AGUI.4.4` has no evidence",
-          "the DoD row for `AGUI.5.1` has no evidence",
-          "the DoD row for `AGUI.5.2` has no evidence",
-          "the DoD row for `AGUI.6.1` has no evidence",
-          "the DoD row for `AGUI.6.2` has no evidence",
-          "the DoD row for `AGUI.7.1` has no evidence",
-          "the DoD row for `AGUI.7.2` has no evidence",
-          "the DoD row for `AGUI.7.3` has no evidence",
-          "the DoD row for `AGUI.8.1` has no evidence",
-          "the DoD row for `AGUI.8.2` has no evidence",
-          "the DoD row for `AGUI.9.1` has no evidence",
-          "the DoD row for `AGUI.9.2` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -6916,7 +6970,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3766",
       "createdAt": "2026-12-26T06:10:29Z",
-      "updatedAt": "2026-12-26T16:18:25Z",
+      "updatedAt": "2026-12-26T21:48:20Z",
       "labels": [
         {
           "name": "unit",
@@ -7288,148 +7342,148 @@
         "dod": [
           {
             "scenario": "SURFACE-CAPS.1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration surface_hardening:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/surface_hardening.rs::over_component_cap_is_refused_and_dropped",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.1.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration surface_hardening:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/surface_hardening.rs::byte_cap_boundary_is_enforced",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.2.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::missing_or_malformed_action_timestamp_is_refused",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.2.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::stale_or_future_action_timestamp_is_refused",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.3.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::undeclared_context_key_is_refused",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.3.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::context_values_are_bounded_and_redacted",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.4.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration surface_hardening:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/surface_hardening.rs::update_components_over_cap_is_refused",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.4.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration surface_hardening:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/surface_hardening.rs::operation_cap_and_delete_surface_are_refused",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.4.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-actions --test integration surface_hardening:: -- --test-threads=1` (5 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/actions/tests/surface_hardening.rs::unrooted_or_cyclic_component_graph_is_refused",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.5.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::replayed_action_nonce_is_refused",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.5.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::distinct_action_nonces_pass_and_expired_are_pruned",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.6.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::undeclared_context_key_refused_in_every_dispatch_branch",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.6.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::context_values_are_bounded_and_redacted_everywhere",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.6.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::context_refusal_is_audited_without_raw_value",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.7.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-web --test integration surface_action_caps:: -- --test-threads=1` (1 passed, 0 failed) and `cargo-guard.py test -p conveyor-web --lib build_action_carries_timestamp_and_nonce` (1 passed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "apps/web/src/surface/actions.rs::build_action_carries_timestamp_and_nonce",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.7.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::openapi_documents_409_and_required_timestamp",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.8.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::concurrent_same_nonce_dispatches_once_and_cross_tenant_is_isolated",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.8.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::retried_nonce_after_committed_decision_invokes_once_and_audits",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.9.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::context_over_total_size_or_depth_is_refused_before_hydration",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.9.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::ownerless_conversation_surface_action_requires_explicit_policy",
             "verify_column": true
           },
           {
             "scenario": "SURFACE-CAPS.9.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `cargo-guard.py test -p conveyor-api --test integration copilot_surface_transport:: -- --test-threads=1` (29 passed, 0 failed) at `771e9ed4e4`",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_surface_transport.rs::feedback_turn_body_uses_declared_keys_only",
             "verify_column": true
           }
@@ -7522,41 +7576,19 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `SURFACE-CAPS.1.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.1.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.2.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.2.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.3.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.3.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.4.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.4.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.4.3` has no evidence",
-          "the DoD row for `SURFACE-CAPS.5.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.5.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.6.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.6.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.6.3` has no evidence",
-          "the DoD row for `SURFACE-CAPS.7.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.7.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.8.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.8.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.9.1` has no evidence",
-          "the DoD row for `SURFACE-CAPS.9.2` has no evidence",
-          "the DoD row for `SURFACE-CAPS.9.3` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
       "number": 3765,
       "title": "copilot: dedupe a retried turn before quota and usage metering",
-      "state": "OPEN",
-      "state_reason": "reopened",
-      "stateReason": "REOPENED",
+      "state": "CLOSED",
+      "state_reason": "completed",
+      "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3765",
       "createdAt": "2026-12-26T06:10:27Z",
-      "updatedAt": "2026-12-26T16:50:56Z",
+      "updatedAt": "2026-12-26T22:12:29Z",
       "labels": [
         {
           "name": "unit",
@@ -7850,106 +7882,106 @@
         "dod": [
           {
             "scenario": "TURN-DEDUPE.1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::retried_turn_with_same_key_returns_existing_turn`; merge_group ci run 51974234054 shard 5 PASS 5.365s; PR head a7ac83c63e run 51970072665 shard 5 PASS 8.598s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::retried_turn_with_same_key_returns_existing_turn",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.1.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::retried_turn_at_quota_cap_is_deduped_before_quota`; merge_group ci run 51974234054 shard 1 PASS 3.802s; PR head a7ac83c63e run 51970072665 shard 1 PASS 4.733s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::retried_turn_at_quota_cap_is_deduped_before_quota",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.2.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::same_key_different_body_is_refused`; merge_group ci run 51974234054 shard 3 PASS 6.215s; PR head a7ac83c63e run 51970072665 shard 3 PASS 4.488s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::same_key_different_body_is_refused",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.2.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::same_key_in_another_conversation_is_a_separate_turn`; merge_group ci run 51974234054 shard 2 PASS 5.684s; PR head a7ac83c63e run 51970072665 shard 2 PASS 4.809s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::same_key_in_another_conversation_is_a_separate_turn",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.3.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-store --test integration turn_dedupe::failed_turn_releases_the_key`; merge_group ci run 51974234054 shard 1 PASS 2.545s; PR head a7ac83c63e run 51970072665 shard 1 PASS 3.226s",
+            "evidenced": true,
             "verify": "crates/store/tests/turn_dedupe.rs::failed_turn_releases_the_key",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.3.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-store --test integration turn_dedupe::concurrent_duplicate_requests_create_one_turn`; merge_group ci run 51974234054 shard 8 PASS 3.505s; PR head a7ac83c63e run 51970072665 shard 8 PASS 4.773s",
+            "evidenced": true,
             "verify": "crates/store/tests/turn_dedupe.rs::concurrent_duplicate_requests_create_one_turn",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.4.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::retried_completed_turn_returns_stored_terminal_turn`; merge_group ci run 51974234054 shard 6 PASS 3.466s; PR head a7ac83c63e run 51970072665 shard 6 PASS 4.518s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::retried_completed_turn_returns_stored_terminal_turn",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.4.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::retried_in_flight_turn_returns_existing_turn_without_second_drain`; merge_group ci run 51974234054 shard 8 PASS 3.892s; PR head a7ac83c63e run 51970072665 shard 8 PASS 5.370s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::retried_in_flight_turn_returns_existing_turn_without_second_drain",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.5.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::async_retry_does_not_enqueue_second_drain_event`; merge_group ci run 51974234054 shard 3 PASS 5.298s; PR head a7ac83c63e run 51970072665 shard 3 PASS 3.783s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::async_retry_does_not_enqueue_second_drain_event",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.5.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::surface_submit_retry_reuses_turn`; merge_group ci run 51974234054 shard 4 PASS 7.656s; PR head a7ac83c63e run 51970072665 shard 4 PASS 5.684s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::surface_submit_retry_reuses_turn",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.6.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-store --test integration turn_dedupe::concurrent_duplicate_admission_creates_one_turn`; merge_group ci run 51974234054 shard 6 PASS 2.643s; PR head a7ac83c63e run 51970072665 shard 6 PASS 3.383s",
+            "evidenced": true,
             "verify": "crates/store/tests/turn_dedupe.rs::concurrent_duplicate_admission_creates_one_turn",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.6.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::invalid_key_and_changed_body_refusals_write_nothing`; merge_group ci run 51974234054 shard 4 PASS 6.264s; PR head a7ac83c63e run 51970072665 shard 4 PASS 4.593s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::invalid_key_and_changed_body_refusals_write_nothing",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.6.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::quota_refusal_leaves_key_free`; merge_group ci run 51974234054 shard 7 PASS 3.751s; PR head a7ac83c63e run 51970072665 shard 7 PASS 6.064s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::quota_refusal_leaves_key_free",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.7.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-api --test integration copilot_turn_dedupe::dedupe_hit_is_recorded_without_body`; merge_group ci run 51974234054 shard 2 PASS 5.185s; PR head a7ac83c63e run 51970072665 shard 2 PASS 4.239s",
+            "evidenced": true,
             "verify": "crates/api/tests/copilot_turn_dedupe.rs::dedupe_hit_is_recorded_without_body",
             "verify_column": true
           },
           {
             "scenario": "TURN-DEDUPE.7.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS 920992907b \u2014 `cargo nextest run -p conveyor-store --test integration turn_dedupe::cleanup_prunes_terminal_keys_past_retention`; merge_group ci run 51974234054 shard 7 PASS 2.757s; PR head a7ac83c63e run 51970072665 shard 7 PASS 4.274s",
+            "evidenced": true,
             "verify": "crates/store/tests/turn_dedupe.rs::cleanup_prunes_terminal_keys_past_retention",
             "verify_column": true
           }
@@ -8018,24 +8050,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `TURN-DEDUPE.1.1` has no evidence",
-          "the DoD row for `TURN-DEDUPE.1.2` has no evidence",
-          "the DoD row for `TURN-DEDUPE.2.1` has no evidence",
-          "the DoD row for `TURN-DEDUPE.2.2` has no evidence",
-          "the DoD row for `TURN-DEDUPE.3.1` has no evidence",
-          "the DoD row for `TURN-DEDUPE.3.2` has no evidence",
-          "the DoD row for `TURN-DEDUPE.4.1` has no evidence",
-          "the DoD row for `TURN-DEDUPE.4.2` has no evidence",
-          "the DoD row for `TURN-DEDUPE.5.1` has no evidence",
-          "the DoD row for `TURN-DEDUPE.5.2` has no evidence",
-          "the DoD row for `TURN-DEDUPE.6.1` has no evidence",
-          "the DoD row for `TURN-DEDUPE.6.2` has no evidence",
-          "the DoD row for `TURN-DEDUPE.6.3` has no evidence",
-          "the DoD row for `TURN-DEDUPE.7.1` has no evidence",
-          "the DoD row for `TURN-DEDUPE.7.2` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -8071,7 +8087,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -8887,7 +8903,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -8896,7 +8912,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T21:00:50Z"
         }
       ],
       "readiness": {
@@ -9484,7 +9500,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -9776,7 +9792,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -9785,7 +9801,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T21:00:50Z"
         }
       ],
       "readiness": {
@@ -10047,7 +10063,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -10056,7 +10072,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T21:00:50Z"
         }
       ],
       "readiness": {
@@ -10288,7 +10304,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -10297,7 +10313,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T21:00:50Z"
         }
       ],
       "readiness": {
@@ -10667,7 +10683,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -10947,7 +10963,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -10956,7 +10972,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T21:00:50Z"
         }
       ],
       "readiness": {
@@ -11107,7 +11123,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -11116,7 +11132,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T21:00:50Z"
         }
       ],
       "readiness": {
@@ -11267,7 +11283,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -11276,7 +11292,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T21:00:50Z"
         }
       ],
       "readiness": {
@@ -11384,7 +11400,7 @@
       "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3722",
       "createdAt": "2026-12-25T18:01:17Z",
-      "updatedAt": "2026-12-26T20:54:28Z",
+      "updatedAt": "2026-12-26T22:08:32Z",
       "labels": [
         {
           "name": "unit",
@@ -11422,7 +11438,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T04:28:03Z",
-          "updatedAt": "2026-12-26T07:21:51Z"
+          "updatedAt": "2026-12-26T21:56:44Z"
         },
         {
           "number": 3780,
@@ -11431,7 +11447,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -11549,37 +11565,37 @@
         "dod": [
           {
             "scenario": "REF.4",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `crates/store/tests/s08_models.rs::the_revision_cap_is_a_refusal_not_a_truncation` passed in checks-shard Rust tests at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
+            "verify": "cargo test -p conveyor-store --test integration s08_models::the_revision_cap_is_a_refusal_not_a_truncation",
             "verify_column": true
           },
           {
             "scenario": "REF.5",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `crates/actions/tests/sales_invoice_bridge.rs::pricing_4_acceptance_bridges_to_receivable_invoice` passed in checks-shard Rust tests at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
+            "verify": "cargo test -p conveyor-actions --test integration sales_invoice_bridge::pricing_4_acceptance_bridges_to_receivable_invoice",
             "verify_column": true
           },
           {
             "scenario": "LIVEACT.1",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.1` exit 0 at origin/main 4b68fda4a1: ok, 143 live-act JSON payloads parse, status live-pending",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.1",
             "verify_column": true
           },
           {
             "scenario": "LIVEACT.3",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.3` exit 0 at origin/main 4b68fda4a1: ok, PR-ARCH-01..14 structured procedures",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.3",
             "verify_column": true
           },
           {
             "scenario": "COMPANION.1",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `bash scripts/ci/tests/arch_companion_projects.sh COMPANION.1` exit 0 at origin/main 4b68fda4a1: ok, four companion projects bind models/artefacts, coverage --complete exit 0",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_companion_projects.sh COMPANION.1",
             "verify_column": true
           }
         ],
@@ -11607,14 +11623,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `REF.4` has no evidence",
-          "the DoD row for `REF.5` has no evidence",
-          "the DoD row for `LIVEACT.1` has no evidence",
-          "the DoD row for `LIVEACT.3` has no evidence",
-          "the DoD row for `COMPANION.1` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -11668,7 +11678,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -11677,7 +11687,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T21:00:50Z"
         }
       ],
       "readiness": {
@@ -14413,7 +14423,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -14790,7 +14800,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         },
         {
           "number": 3824,
@@ -14799,7 +14809,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T20:34:32Z",
-          "updatedAt": "2026-12-26T20:34:33Z"
+          "updatedAt": "2026-12-26T21:00:50Z"
         }
       ],
       "readiness": {
@@ -15029,7 +15039,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -15935,7 +15945,7 @@
       "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3643",
       "createdAt": "2026-12-25T03:10:35Z",
-      "updatedAt": "2026-12-26T20:54:25Z",
+      "updatedAt": "2026-12-26T22:09:14Z",
       "labels": [
         {
           "name": "unit",
@@ -15965,7 +15975,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T00:06:22Z",
-          "updatedAt": "2026-12-26T07:21:38Z"
+          "updatedAt": "2026-12-26T20:54:58Z"
         },
         {
           "number": 3780,
@@ -15974,7 +15984,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -44684,7 +44694,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -44795,7 +44805,7 @@
       "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3330",
       "createdAt": "2026-12-22T05:54:19Z",
-      "updatedAt": "2026-12-26T20:54:14Z",
+      "updatedAt": "2026-12-26T22:09:11Z",
       "labels": [
         {
           "name": "unit",
@@ -44820,7 +44830,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -44934,36 +44944,36 @@
         "dod": [
           {
             "scenario": "PINREFRESH.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.1` exit 0: BLOG-PROGRAMME pin matches blog_seam_variable.rs and gate+audit exit 0 (bundle d0281e071a0f); CI checks-build + checks-shard 1\u20138 green at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.1",
             "verify_column": true
           },
           {
             "scenario": "PINREFRESH.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.2` exit 0: CODING-DRILL pin matches coding_jobs.rs, gate+presence exit 0; CI green at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.2",
             "verify_column": true
           },
           {
             "scenario": "PINREFRESH.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.3` exit 0: P0 pin matches seed_programme_definition.rs, gate self-test exit 0; CI green at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.3",
             "verify_column": true
           },
           {
             "scenario": "PINREFRESH.4",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.4` exit 0: PLATFORM pin matches ci_shard_contract.sh (292af678c357 after #3717), gate self-test exit 0; CI green at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.4",
             "verify_column": true
           },
           {
             "scenario": "PINREFRESH.5",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.5` exit 0: P0 output-provenance record matches live pack, 211 P0 outputs, 0 placeholder/test-identity owners, bundle d0281e071a0f; CI green at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/gate_evidence_truth.sh PINREFRESH.5",
             "verify_column": true
           }
@@ -44992,14 +45002,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `PINREFRESH.1` has no evidence",
-          "the DoD row for `PINREFRESH.2` has no evidence",
-          "the DoD row for `PINREFRESH.3` has no evidence",
-          "the DoD row for `PINREFRESH.4` has no evidence",
-          "the DoD row for `PINREFRESH.5` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -59005,7 +59009,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3181",
       "createdAt": "2026-12-20T08:24:14Z",
-      "updatedAt": "2026-12-26T15:46:02Z",
+      "updatedAt": "2026-12-26T22:09:44Z",
       "labels": [
         {
           "name": "unit",
@@ -59030,7 +59034,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 3827,
+          "url": "https://github.com/nonagenticai/conveyor/pull/3827",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-26T22:09:42Z",
+          "updatedAt": "2026-12-26T22:09:43Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As the conveyor programme owner, I want the first job set staffed, the development gates and seats armed, the repository and programme registered under an authorised tranche, and session access granted, so that conveyor can run and gate its own development units without operator hand-editing.",
@@ -90886,7 +90900,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/2945",
       "createdAt": "2026-12-16T20:18:26Z",
-      "updatedAt": "2026-12-22T12:58:17Z",
+      "updatedAt": "2026-12-26T21:56:42Z",
       "labels": [
         {
           "name": "unit",
@@ -91789,7 +91803,7 @@
       "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/2942",
       "createdAt": "2026-12-16T20:18:06Z",
-      "updatedAt": "2026-12-26T20:54:27Z",
+      "updatedAt": "2026-12-26T22:08:27Z",
       "labels": [
         {
           "name": "unit",
@@ -91827,7 +91841,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T04:28:03Z",
-          "updatedAt": "2026-12-26T07:21:51Z"
+          "updatedAt": "2026-12-26T21:56:44Z"
         },
         {
           "number": 3780,
@@ -91836,7 +91850,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -91957,37 +91971,37 @@
         "dod": [
           {
             "scenario": "contentwp3.1",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `crates/actions/tests/content_qa.rs::qa_page_runner_viewport_matrix` passed in checks-shard Rust tests at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
+            "verify": "crates/actions/tests/content_qa.rs::qa_page_runner_viewport_matrix",
             "verify_column": true
           },
           {
             "scenario": "contentwp3.2",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `crates/actions/tests/content_qa.rs::qa_report_and_gate` passed in checks-shard Rust tests at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
+            "verify": "crates/actions/tests/content_qa.rs::qa_report_and_gate",
             "verify_column": true
           },
           {
             "scenario": "contentwp3.3",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `crates/actions/tests/content_qa.rs::qa_plan_sha_gate` passed in checks-shard Rust tests at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
+            "verify": "crates/actions/tests/content_qa.rs::qa_plan_sha_gate",
             "verify_column": true
           },
           {
             "scenario": "contentwp3.4",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `crates/actions/tests/content_build_verify.rs::sandbox_profile_only` passed in checks-shard Rust tests at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
+            "verify": "crates/actions/tests/content_build_verify.rs::sandbox_profile_only",
             "verify_column": true
           },
           {
             "scenario": "contentwp3.5",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill",
+            "evidence": "pass \u2014 `crates/actions/tests/content_build_verify.rs::report_and_changed_outputs` passed in checks-shard Rust tests at bfbe2c5bc8 (PR #3780 head), merged 2cea1ac75e",
+            "evidenced": true,
+            "verify": "crates/actions/tests/content_build_verify.rs::report_and_changed_outputs",
             "verify_column": true
           }
         ],
@@ -92015,14 +92029,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `contentwp3.1` has no evidence",
-          "the DoD row for `contentwp3.2` has no evidence",
-          "the DoD row for `contentwp3.3` has no evidence",
-          "the DoD row for `contentwp3.4` has no evidence",
-          "the DoD row for `contentwp3.5` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -158787,7 +158795,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -167579,7 +167587,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -168071,7 +168079,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -168213,7 +168221,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -169077,7 +169085,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -169807,7 +169815,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -170465,7 +170473,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
@@ -170863,7 +170871,7 @@
           "merged": true,
           "mergedAt": "2026-12-26T20:54:12Z",
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T20:54:14Z"
+          "updatedAt": "2026-12-26T21:56:41Z"
         }
       ],
       "readiness": {
