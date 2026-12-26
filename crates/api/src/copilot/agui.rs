@@ -176,7 +176,7 @@ pub fn v1_frames(turn_id: Uuid, meta: &TurnMeta, body: &str, input: &V1Input<'_>
         .map(|id| {
             let mut names = BTreeSet::new();
             for surface in input.actions {
-                if cleaner.clean(&surface.surface_id) != *id {
+                if cleaner.clean(&surface.surface_id) != id.as_str() {
                     continue;
                 }
                 for name in &surface.actions {
@@ -197,10 +197,10 @@ pub fn v1_frames(turn_id: Uuid, meta: &TurnMeta, body: &str, input: &V1Input<'_>
         .collect();
 
     let mut snapshot = Map::new();
-    snapshot.insert("threadId".to_owned(), json!(&thread_id));
-    snapshot.insert("runId".to_owned(), json!(&run_id));
-    snapshot.insert("conversationId".to_owned(), json!(&conversation_id));
-    snapshot.insert("cursor".to_owned(), json!(&cursor));
+    snapshot.insert("threadId".to_owned(), json!(thread_id));
+    snapshot.insert("runId".to_owned(), json!(run_id));
+    snapshot.insert("conversationId".to_owned(), json!(conversation_id));
+    snapshot.insert("cursor".to_owned(), json!(cursor));
     if let Some(id) = &surface_id {
         snapshot.insert("surfaceId".to_owned(), json!(id));
         snapshot.insert("surfaceIds".to_owned(), json!([id]));
@@ -217,7 +217,7 @@ pub fn v1_frames(turn_id: Uuid, meta: &TurnMeta, body: &str, input: &V1Input<'_>
     }
 
     let mut events = vec![
-        json!({"type": "RUN_STARTED", "threadId": &thread_id, "runId": &run_id}),
+        json!({"type": "RUN_STARTED", "threadId": thread_id, "runId": run_id}),
         json!({"type": "STATE_SNAPSHOT", "snapshot": Value::Object(snapshot)}),
     ];
 
@@ -232,19 +232,19 @@ pub fn v1_frames(turn_id: Uuid, meta: &TurnMeta, body: &str, input: &V1Input<'_>
             let message_id = format!("msg-{run_id}");
             events.push(json!({
                 "type": "TEXT_MESSAGE_START",
-                "messageId": &message_id,
+                "messageId": message_id,
                 "role": "assistant",
             }));
             for chunk in chunk_text(&message_id, &cleaned_body) {
                 events.push(json!({
                     "type": "TEXT_MESSAGE_CONTENT",
-                    "messageId": &message_id,
+                    "messageId": message_id,
                     "delta": chunk,
                 }));
             }
             events.push(json!({
                 "type": "TEXT_MESSAGE_END",
-                "messageId": &message_id,
+                "messageId": message_id,
             }));
         }
     }
@@ -258,15 +258,15 @@ pub fn v1_frames(turn_id: Uuid, meta: &TurnMeta, body: &str, input: &V1Input<'_>
         let name = cleaner.clean(&call.action);
         events.push(json!({
             "type": "TOOL_CALL_START",
-            "toolCallId": &id,
-            "toolCallName": &name,
+            "toolCallId": id,
+            "toolCallName": name,
         }));
         events.push(json!({
             "type": "TOOL_CALL_ARGS",
-            "toolCallId": &id,
+            "toolCallId": id,
             "delta": Value::Null,
         }));
-        events.push(json!({"type": "TOOL_CALL_END", "toolCallId": &id}));
+        events.push(json!({"type": "TOOL_CALL_END", "toolCallId": id}));
     }
 
     if input.surface_changed
@@ -300,14 +300,14 @@ pub fn v1_frames(turn_id: Uuid, meta: &TurnMeta, body: &str, input: &V1Input<'_>
         TurnStatus::Completed | TurnStatus::Proposed => {
             let mut result = Map::new();
             result.insert("status".to_owned(), json!(meta.status.as_str()));
-            result.insert("conversationId".to_owned(), json!(&conversation_id));
+            result.insert("conversationId".to_owned(), json!(conversation_id));
             if !citations.is_empty() {
                 result.insert("citations".to_owned(), Value::Array(citations));
             }
             events.push(json!({
                 "type": "RUN_FINISHED",
-                "threadId": &thread_id,
-                "runId": &run_id,
+                "threadId": thread_id,
+                "runId": run_id,
                 "result": Value::Object(result),
             }));
         }
@@ -341,10 +341,10 @@ pub fn v1_frames(turn_id: Uuid, meta: &TurnMeta, body: &str, input: &V1Input<'_>
             events.push(json!({
                 "type": "RUN_ERROR",
                 "code": code,
-                "message": &detail,
-                "detail": &detail,
-                "threadId": &thread_id,
-                "runId": &run_id,
+                "message": detail,
+                "detail": detail,
+                "threadId": thread_id,
+                "runId": run_id,
             }));
         }
     }
@@ -361,7 +361,7 @@ fn chunk_text(message_id: &str, text: &str) -> Vec<String> {
         "delta": "",
     }))
     .map(|serialized| serialized.len())
-    .unwrap_or(0);
+    .unwrap_or_default();
     let mut chunks = Vec::new();
     let mut current = String::new();
     let mut used = 0usize;
@@ -471,7 +471,7 @@ fn strip_control_chars(text: &str) -> String {
                 return true;
             }
             let code = ch as u32;
-            !(code < 0x20 || matches!(code, 0x7F | 0x85 | 0x2028 | 0x2029))
+            code >= 0x20 && !matches!(code, 0x7F | 0x85 | 0x2028 | 0x2029)
         })
         .collect()
 }

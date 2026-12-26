@@ -79,6 +79,12 @@ pub struct TurnRequest {
 }
 
 impl TurnRequest {
+    /// Whether this request carries the standard AG-UI `RunAgentInput` shape rather than the
+    /// legacy `{body}` shape.
+    fn is_run_agent_input(&self) -> bool {
+        !self.messages.is_empty() || self.thread_id.is_some() || self.run_id.is_some()
+    }
+
     /// Map either request shape to the turn body and the client-supplied run id (P6): the last
     /// user message is the turn body, and `runId` seeds the deterministic `msg-<run_id>`.
     fn resolve(&self) -> Result<(String, Option<String>), ApiError> {
@@ -235,6 +241,7 @@ pub async fn create(
     Json(input): Json<TurnRequest>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let (body, run_id) = input.resolve()?;
+    let run_agent_input = input.is_run_agent_input();
     let queued = mode.is_async()?;
     let accepted = append_user_turn(&state, &caller, conversation_id, &body, queued).await?;
     if queued {
@@ -262,6 +269,15 @@ pub async fn create(
                 )
                 .await,
             )),
+        ));
+    }
+    // A standard `RunAgentInput` request without the v1 selector gets the legacy eight-type
+    // adapter frames by default — byte for byte what `agui::frames` has always produced (P3/P6).
+    if run_agent_input {
+        let meta = TurnMeta::from_value(&finished.turn.meta);
+        return Ok((
+            StatusCode::OK,
+            Json(Value::Array(agui::frames(finished.turn.id, &meta))),
         ));
     }
     // A failed turn is durable AND reported: the row records the failure, and the response is the

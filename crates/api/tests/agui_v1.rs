@@ -584,6 +584,12 @@ async fn version_selector_chooses_v1_and_legacy_is_default() {
     let model = copilot::Model::start().await;
     let running = copilot::boot(&pg, &model).await;
 
+    let run_input = json!({
+        "threadId": "thread-1",
+        "runId": "r-1",
+        "messages": [{"role": "user", "content": "hello"}],
+    });
+
     // ?agui=1 selects the standard AG-UI 1.0 sequence.
     let selected = copilot::conversation(&running, "dev:alice").await;
     model.text("Selected reply.");
@@ -593,7 +599,7 @@ async fn version_selector_chooses_v1_and_legacy_is_default() {
             &format!("/api/copilot/conversations/{selected}/turns?agui=1"),
             Some("dev:alice"),
             &[],
-            Some(json!({"body": "hello"})),
+            Some(run_input.clone()),
         )
         .await;
     assert_eq!(status, 200, "{selected_body}");
@@ -604,8 +610,17 @@ async fn version_selector_chooses_v1_and_legacy_is_default() {
         "RUN_FINISHED"
     );
     assert!(selected_types.contains(&"TEXT_MESSAGE_CONTENT"));
+    assert!(
+        selected_body
+            .as_array()
+            .expect("events")
+            .iter()
+            .any(|event| event["type"] == "TEXT_MESSAGE_START" && event["messageId"] == "msg-r-1"),
+        "{selected_body}"
+    );
 
-    // No selector keeps the legacy default response byte-stable.
+    // Without the v1 selector the same RunAgentInput gets the legacy eight-type golden frames
+    // byte for byte.
     let legacy = copilot::conversation(&running, "dev:alice").await;
     model.text("Legacy reply.");
     let (status, legacy_body) = running
@@ -614,23 +629,13 @@ async fn version_selector_chooses_v1_and_legacy_is_default() {
             &format!("/api/copilot/conversations/{legacy}/turns"),
             Some("dev:alice"),
             &[],
-            Some(json!({"body": "hello"})),
+            Some(run_input),
         )
         .await;
-    assert_eq!(status, 201, "{legacy_body}");
-    assert!(legacy_body.get("turn").is_some(), "{legacy_body}");
-    assert_eq!(legacy_body["turn"]["role"], "assistant", "{legacy_body}");
-    assert_eq!(
-        legacy_body["turn"]["meta"]["status"], "completed",
-        "{legacy_body}"
-    );
-    let turn_id =
-        Uuid::parse_str(legacy_body["turn"]["id"].as_str().expect("turn id")).expect("a turn uuid");
-    let stored_meta = TurnMeta::from_value(&legacy_body["turn"]["meta"]);
-    let legacy_frames = Value::Array(agui::frames(turn_id, &stored_meta));
+    assert_eq!(status, 200, "{legacy_body}");
     let golden = json!([{"type": "done", "reason": "complete"}]);
     assert_eq!(
-        serde_json::to_string(&legacy_frames).expect("serialize"),
+        serde_json::to_string(&legacy_body).expect("serialize"),
         serde_json::to_string(&golden).expect("serialize"),
         "the legacy frames stay byte-for-byte the golden frames"
     );
