@@ -498,6 +498,8 @@ mod job_catalogue_list;
 mod jobs_get;
 #[path = "judge.rs"]
 mod judge;
+#[path = "judge_router.rs"]
+mod judge_router;
 #[path = "kata_adopt.rs"]
 mod kata_adopt;
 #[path = "kata_benchmark.rs"]
@@ -880,6 +882,8 @@ mod scientific_tools;
 mod seed_process_publish;
 #[path = "service_endpoint_admin.rs"]
 mod service_endpoint_admin;
+#[path = "service_endpoint_attribution.rs"]
+mod service_endpoint_attribution;
 #[path = "service_endpoint_engine.rs"]
 mod service_endpoint_engine;
 #[path = "service_endpoint_probe.rs"]
@@ -970,6 +974,8 @@ mod tenant_services_gaps;
 mod test_decision_kinds;
 #[path = "timeout.rs"]
 mod timeout;
+#[path = "timeout_budget.rs"]
+mod timeout_budget;
 #[path = "togaf_artifact_requirements.rs"]
 mod togaf_artifact_requirements;
 #[path = "togaf_close_gate.rs"]

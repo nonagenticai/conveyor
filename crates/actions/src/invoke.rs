@@ -100,6 +100,13 @@ pub const BREAKER_WINDOW: Duration = Duration::from_secs(30);
 /// rollback already happened, and a second stuck statement must not become the outage.
 pub const BOOKKEEPING_TIMEOUT_MS: u32 = 2_000;
 
+// Compile-time ordering guard (conveyor#3769 P6): every action declares at least a 5 s bound
+// (the smallest compiled declaration is 5,000 ms), so the bookkeeping transaction always fits.
+const _: () = assert!(
+    BOOKKEEPING_TIMEOUT_MS < 5_000,
+    "BOOKKEEPING_TIMEOUT_MS must fit inside every action's bound"
+);
+
 /// A caller's precondition: `If-Match` over HTTP, `_version` over MCP or a process step.
 ///
 /// Two shapes exist because two shapes are real. Every mutable table carries `version bigint`
@@ -4332,7 +4339,7 @@ async fn invoke_external(
             return Err(error);
         }
     };
-    let Some(base) = base else {
+    let Some(mut base) = base else {
         let elapsed = started.elapsed().as_millis() as i32;
         record_failure(
             pool,
@@ -4410,6 +4417,14 @@ async fn invoke_external(
                 None
             }
         });
+        // conveyor#3769 P5/P10: an estate `inference_router` destination is called at the
+        // operator's in-cluster router URL when one is configured; a tenant BYO destination
+        // keeps its stored URL and receives no attribution headers.
+        if let Some(internal) =
+            crate::service_endpoint::attribution::internal_router_base(&base, &format)
+        {
+            base = internal;
+        }
         let registration = crate::service_endpoint::gateway::ModelRegistration {
             service: canonical_service.clone(),
             destination_url: base.clone(),
@@ -4565,7 +4580,14 @@ async fn invoke_external(
         };
         return Err(error);
     }
-    let client = if is_model_service || catalogued {
+    let client = if is_model_service
+        && crate::service_endpoint::attribution::estate_router_destination(&base)
+    {
+        crate::service_endpoint::attribution::internal_router_client(None).map_err(|error| {
+            tracing::error!(%error, "build the internal router client");
+            ActionError::internal()
+        })?
+    } else if is_model_service || catalogued {
         match crate::service_endpoint::probe::guarded_client(&base, None).await {
             Ok(client) => client,
             Err(crate::service_endpoint::probe::ClientError::Refused(refusal)) => {
@@ -4611,7 +4633,15 @@ async fn invoke_external(
             }
         }
     } else {
-        reqwest::Client::new()
+        // conveyor#3769 P7: a tenant/BYO destination client never follows a redirect, so a 3xx
+        // to another host can never forward the attribution headers or a bearer.
+        reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .map_err(|error| {
+                tracing::error!(%error, "build the external client");
+                ActionError::internal()
+            })?
     };
     let correlation = request
         .usage
@@ -4808,28 +4838,34 @@ async fn invoke_external(
                 == crate::integrations::strata_dependency::StrataService::Ingest
     );
     if call.tenancy == Tenancy::Tenant && !strata_ingest_dependency {
-        // The estate's licence gates read the credential from `X-Tenant-Id: Bearer <token>`
-        // first and `Authorization` second. A licence-auth action therefore puts its bearer in
-        // this header too: the bare tenant id every other external call sends is itself read as
-        // a token by the transcription gate, which is why the call answered `token_not_found`
-        // (#410, measured 2026-11-19). The gate resolves the tenant from the token, so the
-        // attribution this header normally carries is unchanged.
-        let tenant_header = match (&bearer, auth) {
-            (Some(token), Some(_)) if licence_gated_auth(auth) => format!("Bearer {token}"),
-            _ => ctx.tenant.to_string(),
-        };
-        headers.push((TENANT_HEADER.to_owned(), tenant_header));
-        // Model calls also carry the attribution identity. Without the actor the router books
-        // the cost event with no actor at all (its fallback is the router's own service
-        // account); without the project it books no project, which is exactly what the two
-        // `service_key=inference-router` coverage floors fire on. The project value is the
-        // tenant-level id the billing owner ruling defines for an app with no fr project.
         if call.captures_usage {
-            headers.push((ACTOR_HEADER.to_owned(), ctx.actor_id.to_string()));
-            headers.push((
-                PROJECT_HEADER.to_owned(),
-                tenant_level_project_id(ctx.tenant).to_string(),
-            ));
+            // conveyor#3769 P5: a model call carries the attribution trio (`X-Tenant-Id`,
+            // `X-Actor-Id`, `X-Project-Id`) ONLY when its destination is the exact configured
+            // estate inference-router host; a BYO `service_endpoint` destination gets none.
+            for (name, value) in crate::service_endpoint::attribution::attribution_headers(
+                url.as_str(),
+                ctx.tenant,
+                Some(ctx.actor_id),
+                tenant_level_project_id(ctx.tenant),
+            ) {
+                headers.push((name.to_owned(), value));
+            }
+            // The estate's licence gates read their credential from `X-Tenant-Id: Bearer <token>`
+            // (#410). That is the credential contract, not attribution, so a licence-gated
+            // host keeps it even when its host is not the inference-router.
+            if licence_gated_auth(auth)
+                && let Some(token) = &bearer
+            {
+                headers.push((TENANT_HEADER.to_owned(), format!("Bearer {token}")));
+            }
+        } else {
+            // Non-model tenant calls (coding, media, ...) keep the tenant id for scoping and the
+            // licence-gated Bearer credential contract.
+            let tenant_header = match (&bearer, auth) {
+                (Some(token), Some(_)) if licence_gated_auth(auth) => format!("Bearer {token}"),
+                _ => ctx.tenant.to_string(),
+            };
+            headers.push((TENANT_HEADER.to_owned(), tenant_header));
         }
     }
     // The strata_rag dependency rule sends the same identity headers as the `Strata` client:
@@ -5162,7 +5198,7 @@ async fn invoke_external(
         )
         .await;
     }
-    if (gateway_prepared.is_some() || catalogued) && status.is_redirection() {
+    if status.is_redirection() {
         return failure(
             ActionError::new(
                 422,

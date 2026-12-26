@@ -54,6 +54,7 @@ pub(crate) struct HealthAnswer {
 pub(crate) fn probe_client() -> Result<reqwest::Client, ActionError> {
     reqwest::Client::builder()
         .timeout(PROBE_TIMEOUT)
+        .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|error| {
             tracing::error!(%error, "probe: build the HTTP client");

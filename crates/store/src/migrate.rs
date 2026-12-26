@@ -1266,6 +1266,10 @@ mod tests {
                 // publication fields in the immutable snapshot tuple
                 // (0328_research_output_guard_publication_fix.sql).
                 (328, "research output guard publication fix".to_owned()),
+                // conveyor#3769 P6: the capability_agent timeout bound moves 60 s above the
+                // 1,500 s tool ceiling to 1,560 s
+                // (0329_capability_agent_timeout_bound_1560.sql).
+                (329, "capability agent timeout bound 1560".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

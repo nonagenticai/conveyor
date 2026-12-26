@@ -567,6 +567,14 @@ pub fn deployment_standard_urls(service: &str) -> Vec<String> {
     if let Some(fallback) = env_fallback_url(canonical) {
         urls.push(fallback);
     }
+    // conveyor#3769 P5: the operator-configured internal router is an estate standard
+    // destination for the model services, so a licence-sourced envelope may reach it.
+    if matches!(canonical, "llm_small" | "llm_medium" | "llm_large")
+        && let Ok(Some(internal)) =
+            crate::service_endpoint::attribution::internal_inference_router_url()
+    {
+        urls.push(internal);
+    }
     urls
 }
 

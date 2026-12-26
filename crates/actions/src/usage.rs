@@ -39,7 +39,10 @@ pub async fn drain(pool: &PgPool, tenant: TenantId) -> Result<usize, DrainError>
         return Err(DrainError::Unconfigured);
     };
     let url = format!("{}/api/usage/rollup", base.trim_end_matches('/'));
-    let client = reqwest::Client::new();
+    let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(DrainError::Transport)?;
 
     let mut tx = store::begin_scoped(pool, tenant).await?;
     let events = store::usage::undrained_for_update_tx(&mut tx, tenant).await?;

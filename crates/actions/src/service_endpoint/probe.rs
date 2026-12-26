@@ -375,31 +375,68 @@ pub(crate) async fn test_endpoint_core(
         ));
     }
 
-    let client = match guarded_client(&destination_url, Some(PROBE_TIMEOUT)).await {
-        Ok(client) => client,
-        Err(ClientError::Refused(refusal)) => {
-            return Ok(probe_answer(
-                found.key,
-                source,
-                Some(destination_url),
-                DESTINATION_NOT_ALLOWED,
-                Some(format!("{}: {}", refusal.reason_code, refusal.detail)),
-            ));
-        }
-        Err(ClientError::Unreachable(detail)) => {
+    // conveyor#3769 P10.2: an estate `inference_router` destination with the operator's
+    // internal router configured is probed at the internal origin's `/health` path (not
+    // `/api/health`), and the result never echoes the internal URL. Every other destination
+    // keeps the tenant destination policy path unchanged.
+    let internal_endpoint = crate::service_endpoint::attribution::internal_router_base(
+        &destination_url,
+        format.as_deref().unwrap_or_default(),
+    );
+    let (client, probe_url) = if let Some(internal) = &internal_endpoint {
+        let client =
+            match crate::service_endpoint::attribution::internal_router_client(Some(PROBE_TIMEOUT))
+            {
+                Ok(client) => client,
+                Err(_) => {
+                    return Ok(probe_answer(
+                        found.key,
+                        source,
+                        Some(destination_url),
+                        UNREACHABLE,
+                        Some("internal_endpoint".to_owned()),
+                    ));
+                }
+            };
+        let Some(probe_url) = crate::service_endpoint::attribution::internal_health_url(internal)
+        else {
             return Ok(probe_answer(
                 found.key,
                 source,
                 Some(destination_url),
                 UNREACHABLE,
-                Some(detail),
+                Some("internal_endpoint".to_owned()),
             ));
-        }
+        };
+        (client, probe_url)
+    } else {
+        let client = match guarded_client(&destination_url, Some(PROBE_TIMEOUT)).await {
+            Ok(client) => client,
+            Err(ClientError::Refused(refusal)) => {
+                return Ok(probe_answer(
+                    found.key,
+                    source,
+                    Some(destination_url),
+                    DESTINATION_NOT_ALLOWED,
+                    Some(format!("{}: {}", refusal.reason_code, refusal.detail)),
+                ));
+            }
+            Err(ClientError::Unreachable(detail)) => {
+                return Ok(probe_answer(
+                    found.key,
+                    source,
+                    Some(destination_url),
+                    UNREACHABLE,
+                    Some(detail),
+                ));
+            }
+        };
+        let format_name = format.as_deref().unwrap_or_default();
+        let path = found.probe_path(format_name);
+        (client, join_endpoint(&destination_url, path))
     };
 
     let format_name = format.as_deref().unwrap_or_default();
-    let path = found.probe_path(format_name);
-    let probe_url = join_endpoint(&destination_url, path);
     let auth = AuthHeader::for_format(format_name);
     let mut request = client.get(&probe_url);
     if let Some(token) = token.as_deref() {
@@ -429,13 +466,18 @@ pub(crate) async fn test_endpoint_core(
             } else {
                 UNEXPECTED_STATUS
             };
-            let detail = match state {
-                REACHABLE => None,
-                UNAUTHORIZED => Some(format!("the destination answered {code}")),
-                _ if status.is_redirection() => Some(format!(
-                    "the destination answered {code}; a redirect is not followed"
-                )),
-                _ => Some(format!("the destination answered {code}")),
+            let detail = if internal_endpoint.is_some() {
+                // Never echo the internal URL; the detail names the lane only.
+                Some("internal_endpoint".to_owned())
+            } else {
+                match state {
+                    REACHABLE => None,
+                    UNAUTHORIZED => Some(format!("the destination answered {code}")),
+                    _ if status.is_redirection() => Some(format!(
+                        "the destination answered {code}; a redirect is not followed"
+                    )),
+                    _ => Some(format!("the destination answered {code}")),
+                }
             };
             Ok(ServiceProbeOut {
                 service: found.key.to_owned(),
@@ -450,7 +492,11 @@ pub(crate) async fn test_endpoint_core(
         }
         Err(error) => {
             let latency_ms = Some(i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX));
-            let message = error.to_string();
+            let message = if internal_endpoint.is_some() {
+                String::new()
+            } else {
+                error.to_string()
+            };
             let state =
                 if message.contains("dns_rebinding") || message.contains("destination refused") {
                     DESTINATION_NOT_ALLOWED
@@ -465,7 +511,9 @@ pub(crate) async fn test_endpoint_core(
                 http_status: None,
                 status_class: None,
                 latency_ms,
-                detail: Some(if state == DESTINATION_NOT_ALLOWED {
+                detail: Some(if internal_endpoint.is_some() {
+                    "internal_endpoint".to_owned()
+                } else if state == DESTINATION_NOT_ALLOWED {
                     message
                 } else {
                     format!("the request failed: {error}")
@@ -487,14 +535,20 @@ pub(crate) async fn execute_prepared(
     token: Option<&str>,
     attribution: Option<&ModelAttribution>,
 ) -> Result<Value, GatewayError> {
-    let client = guarded_client(base_url, None)
-        .await
-        .map_err(|error| match error {
-            ClientError::Refused(refusal) => {
-                GatewayError::Destination(format!("{}: {}", refusal.reason_code, refusal.detail))
-            }
-            ClientError::Unreachable(detail) => GatewayError::Transport(detail),
-        })?;
+    let client = if crate::service_endpoint::attribution::estate_router_destination(base_url) {
+        crate::service_endpoint::attribution::internal_router_client(None)
+            .map_err(GatewayError::Transport)?
+    } else {
+        guarded_client(base_url, None)
+            .await
+            .map_err(|error| match error {
+                ClientError::Refused(refusal) => GatewayError::Destination(format!(
+                    "{}: {}",
+                    refusal.reason_code, refusal.detail
+                )),
+                ClientError::Unreachable(detail) => GatewayError::Transport(detail),
+            })?
+    };
     let joined = join_endpoint(base_url, &prepared.path);
     let url = reqwest::Url::parse(&joined).map_err(|_| {
         GatewayError::Destination(format!("the destination URL {joined:?} is not absolute"))
@@ -509,13 +563,15 @@ pub(crate) async fn execute_prepared(
         builder = builder.header(*name, *value);
     }
     if let Some(attribution) = attribution {
-        builder = builder.header(crate::invoke::TENANT_HEADER, attribution.tenant.to_string());
-        builder = builder.header(
-            crate::invoke::PROJECT_HEADER,
-            attribution.project_id().to_string(),
-        );
-        if let Some(actor) = attribution.actor {
-            builder = builder.header(crate::invoke::ACTOR_HEADER, actor.to_string());
+        // conveyor#3769 P5: attribution headers go ONLY to the exact estate inference-router;
+        // a BYO service_endpoint receives none of them.
+        for (name, value) in crate::service_endpoint::attribution::attribution_headers(
+            url.as_str(),
+            attribution.tenant,
+            attribution.actor,
+            attribution.project_id(),
+        ) {
+            builder = builder.header(name, value);
         }
     }
     if let Some(token) = token {
