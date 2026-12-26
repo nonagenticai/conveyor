@@ -749,6 +749,9 @@ DATA=(
   "bash scripts/ci/tests/arch_programme_model_core.sh CU9.2"
   "bash scripts/ci/tests/arch_programme_model_core.sh CU9.3"
   "bash scripts/ci/tests/arch_companion_projects.sh COMPANION.1"
+  # 2026-12-26: source-deck provenance, the A1-A10 architecture capability practice
+  # draft and the gap register (ARCHPRAC.1-3; static, offline).
+  "bash scripts/ci/tests/architecture_capability_practice.sh"
   "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1"
   "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.2"
   "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.3"
