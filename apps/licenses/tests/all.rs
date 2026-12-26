@@ -20,6 +20,8 @@ mod catalogue_apps;
 mod catalogue_offerings;
 #[path = "catalogue_plans.rs"]
 mod catalogue_plans;
+#[path = "close_dormant_terms.rs"]
+mod close_dormant_terms;
 #[path = "command_argv.rs"]
 mod command_argv;
 #[path = "command_expire_stale.rs"]
@@ -78,6 +80,8 @@ mod revoke;
 mod seed_apps;
 #[path = "seed_offerings.rs"]
 mod seed_offerings;
+#[path = "seed_tenant_terms.rs"]
+mod seed_tenant_terms;
 #[path = "tenant_erase.rs"]
 mod tenant_erase;
 #[path = "tenant_offerings.rs"]

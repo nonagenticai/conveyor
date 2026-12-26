@@ -155,7 +155,7 @@ documents still carry no category.)
 
 ## Local implementation — WP-IGC: ICP/profiling and GTM strategy artefacts
 
-Status: local source only — **preflight pending**; **live-pending**. No live ICP profile, persona,
+Status: built source — **merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25**; **live-pending**. No live ICP profile, persona,
 segment, evidence read or strategy artefact is written or claimed. The M8 strategy capability
 above remains as shipped (#2779 / PR #2849); this work package adds the evidence-backed ICP and
 strategic-artefact surfaces locally and records the G8 read gap honestly.
@@ -197,12 +197,11 @@ strategic-artefact surfaces locally and records the G8 read gap honestly.
   `source_unapproved`); a cited claim is validated with the canonical `strategy.claim_use`
   approval holds (409 `claim_unapproved` naming the claim; 422 `claim_missing` for an absent or
   foreign-set claim).
-- **Tests** `crates/actions/tests/icp_gtm.rs` (ICPGTM.1–ICPGTM.3; source-complete, runtime
-  verdict belongs to preflight/CI).
+- **Tests** `crates/actions/tests/icp_gtm.rs` (ICPGTM.1–ICPGTM.3; source-complete, runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25).
 - **Harness** `scripts/ci/tests/merqi_icp_gtm.sh` (ICPGTM.1–ICPGTM.3 + fail-closed negative
   fixtures; offline, no network/clock/database).
 - **G8 status**: `docs/plans/merqi/M0/owner-vision-coverage.md` records the local read gap as
-  closed in source (locally built, preflight pending); deployed rendering and live reads remain
+  closed in source (locally built, merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25); deployed rendering and live reads remain
   live-pending.
 
 ### BDD delivery item (WP-IGC)
@@ -249,14 +248,14 @@ Feature: ICP/profiling and GTM strategy artefacts are evidence-backed, governed 
 | Valuable | Closes the G8 strategy read gap in source and gives M8 real, evidence-backed, versioned ICP/persona/segment and strategic-artefact records without a second document store or invented metrics. |
 | Estimable | One migration (six tables + one additive key), two store modules, nine actions in `strategy.rs`, one test module and one offline harness; bounded by the existing strategy claim and document primitives. |
 | Small | One work package on the lane; no existing strategy action changes and `seed/output-standard.json` is read, never edited. |
-| Testable | `scripts/ci/tests/merqi_icp_gtm.sh` checks migration, actions, store, tests and docs offline with negative fixtures; `crates/actions/tests/icp_gtm.rs` binds ICPGTM.1–ICPGTM.3 (preflight pending). |
+| Testable | `scripts/ci/tests/merqi_icp_gtm.sh` checks migration, actions, store, tests and docs offline with negative fixtures; `crates/actions/tests/icp_gtm.rs` binds ICPGTM.1–ICPGTM.3 (merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25). |
 
 #### Definition of Done (per scenario)
 
 | Scenario | Command | Result |
 |---|---|---|
-| ICPGTM.1 | `bash scripts/ci/tests/merqi_icp_gtm.sh ICPGTM.1` | pass locally; `crates/actions/tests/icp_gtm.rs` runtime/preflight pending |
-| ICPGTM.2 | `bash scripts/ci/tests/merqi_icp_gtm.sh ICPGTM.2` | pass locally; `crates/actions/tests/icp_gtm.rs` runtime/preflight pending |
+| ICPGTM.1 | `bash scripts/ci/tests/merqi_icp_gtm.sh ICPGTM.1` | pass locally; `crates/actions/tests/icp_gtm.rs` verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 |
+| ICPGTM.2 | `bash scripts/ci/tests/merqi_icp_gtm.sh ICPGTM.2` | pass locally; `crates/actions/tests/icp_gtm.rs` verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 |
 | ICPGTM.3 | `bash scripts/ci/tests/merqi_icp_gtm.sh ICPGTM.3` | pass locally; negative fixtures refused; live clauses live-pending |
 
 ## Live clauses — WP-IGC (local source only)

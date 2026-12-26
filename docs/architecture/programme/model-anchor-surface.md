@@ -18,7 +18,7 @@ portfolio.
 ```gherkin
 @verify=CU6.10
 Scenario: the model store carries programme and portfolio anchors
-  Given migration 0242 provides model.programme_id, model.portfolio_id and model_scope_anchor_check
+  Given migration 0281 provides model.programme_id, model.portfolio_id and model_scope_anchor_check
   When a model is created or updated through the store with a programme or portfolio anchor
   Then the anchor is stored and read back on ModelRecord
   And an update may set, clear or switch an anchor

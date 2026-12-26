@@ -77,6 +77,7 @@ erDiagram
     process ||--o{ process_step : "references"
     tool ||--o{ process_step : "references"
     app_user ||--o{ programme : "references"
+    approval ||--o{ programme_tranche : "references"
     programme ||--o{ programme_tranche : "references"
     tenant ||--o{ programme_tranche : "references"
     app_user ||--o{ project : "references"

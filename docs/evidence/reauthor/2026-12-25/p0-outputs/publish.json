@@ -1,0 +1,67 @@
+{
+  "actor_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "dry_run": false,
+  "failed": [],
+  "generated_at": "2026-12-25T11:08:15+00:00",
+  "items": [
+    {
+      "approval_id": "01a2ace1-1c9c-7cea-8bfa-347d7f506567",
+      "authoring_artefact": null,
+      "decision": "approved",
+      "document_id": "01a2ace0-f552-7749-9939-282e4ed355b7",
+      "gate": "01a2ace1-1c9c-7cea-8bfa-347d7f506567",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-25T11:08:21.280079Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a29783-8ccc-722c-acdf-0780c3a02efe",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a2ace1-56e9-7677-ae15-bddb8961cb72",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-25/p0-outputs",
+      "decision": "approved",
+      "document_id": "01a2ace1-3562-7486-a694-a13760f0a4b7",
+      "gate": "01a2ace1-56e9-7677-ae15-bddb8961cb72",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-25T11:08:35.474735Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a29792-4362-726f-bdb3-8c7a9d1eb9dc",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a2ace1-8bff-729d-9bec-30855610e32b",
+      "authoring_artefact": null,
+      "decision": "approved",
+      "document_id": "01a2ace1-6cb4-749c-b896-cc6487aebc65",
+      "gate": "01a2ace1-8bff-729d-9bec-30855610e32b",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-25T11:08:50.595739Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a29a56-7c1e-765f-a5d1-26d1741f3d59",
+      "state": "published",
+      "version": 1
+    }
+  ],
+  "population": 3,
+  "routed": [],
+  "schema": "reauth-publish-receipt/v2",
+  "skipped": [],
+  "tenant": "nonagentic"
+}

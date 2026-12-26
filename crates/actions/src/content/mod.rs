@@ -22,6 +22,7 @@
 //!   no render action or render output.
 
 pub mod benchmarks;
+pub mod build_verify;
 pub mod checks;
 pub mod common;
 pub mod delivery;
@@ -29,5 +30,7 @@ pub mod evidence;
 pub mod figures;
 pub mod newsletter;
 pub mod public_links;
+pub mod qa;
 pub mod video_inputs;
 pub mod website_adapter;
+pub mod workbench;

@@ -1455,6 +1455,10 @@
             "max_side_effect": "read"
           },
           {
+            "op": "tranches.reopen",
+            "max_side_effect": "write"
+          },
+          {
             "op": "tranches.resume",
             "max_side_effect": "write"
           },

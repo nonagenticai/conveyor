@@ -1586,6 +1586,218 @@ async fn manifest_frozen_evidence_failure_fails_fast() {
     assert_eq!(citation.body["output"]["beat"], json!("evidence"));
 }
 
+/// `@verify=B023INCO.1` — the run-7 shape: an editor row-`evidence` reason naming the declared
+/// manifest `sources` list ("requires a citation to a declared manifest source ...") is a fixable
+/// citation defect, not frozen-manifest incoherence, so `blog.review_target` returns the five
+/// convergence beat targets and never `contract_evidence_incoherence`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_target_citation_manifest_reason_returns_convergence_targets() {
+    let fixture = fixture().await;
+    let beat_order = [
+        "claim",
+        "classical",
+        "transfer",
+        "mechanism",
+        "evidence",
+        "frontier",
+        "action",
+    ];
+    let sentences = [
+        (
+            "classical",
+            "The lean tradition has long recognised visual management as a way to make work visible.",
+        ),
+        (
+            "transfer",
+            "Standardized work in lean manufacturing does not transfer unchanged.",
+        ),
+        (
+            "mechanism",
+            "The board reflects presence from live run state.",
+        ),
+        (
+            "evidence",
+            "The lean literature describes visual management at a glance.",
+        ),
+        (
+            "action",
+            "Teams can start a gemba walk and visual management review.",
+        ),
+    ];
+    let mut beats = std::collections::BTreeMap::new();
+    beats.insert(
+        "claim".to_owned(),
+        "Conveyor makes AI work visible on its boards without asking.".to_owned(),
+    );
+    beats.insert(
+        "frontier".to_owned(),
+        "A shallower queue that still saturates would prove the claim wrong.".to_owned(),
+    );
+    for (beat, sentence) in sentences {
+        beats.insert(beat.to_owned(), sentence.to_owned());
+    }
+    let sections = conveyor_blog::ArticleSections {
+        order: beat_order.iter().map(|beat| (*beat).to_owned()).collect(),
+        beats,
+    };
+    let mut beat_slices = std::collections::BTreeMap::new();
+    for beat in beat_order {
+        let created = call(
+            &fixture,
+            "documents.compose",
+            json!({
+                "title": format!("slice {beat}"),
+                "body": format!(
+                    "[meta]\nslug = \"target\"\ntitle = \"slice {beat}\"\n\n[[source]]\nid = \"imai-gemba-kaizen\"\n"
+                ),
+            }),
+        )
+        .await
+        .expect("the slice document is stored");
+        assert_eq!(created.status, 201, "{}", created.body);
+        beat_slices.insert(
+            beat.to_owned(),
+            created.body["output"]["id"]
+                .as_str()
+                .expect("document id")
+                .to_owned(),
+        );
+    }
+    let failing: Vec<Value> = sentences
+        .iter()
+        .map(|(beat, sentence)| {
+            json!({
+                "sentence": sentence,
+                "reason": format!("uncited_external: the {beat} external assertion carries no citation")
+            })
+        })
+        .collect();
+    let editor_reason = "The lean tradition has long recognised ... requires a citation to a \
+        declared manifest source (imai-gemba-kaizen) but carries none.";
+    let target = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "fail",
+                "quote": "The lean tradition has long recognised ...",
+                "reason": editor_reason
+            },
+            "convergence": {"ok": false, "failing": failing, "resolved": 1},
+            "check": {
+                "slug": "target",
+                "ok": false,
+                "findings": [{
+                    "rule": "sources.external_uncited",
+                    "level": "error",
+                    "slug": "target",
+                    "message": "blog/target.html: section 'classical' makes an external assertion without a citation to a dossier source claim: The lean tradition has long recognised visual management as a way to make work visible."
+                }],
+                "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}
+            },
+            "sections": sections.clone(),
+            "beat_slices": beat_slices.clone(),
+            "dossier_toml": "[meta]\nslug = \"target\"\ntitle = \"whole dossier\"\n"
+        }),
+    )
+    .await
+    .expect("a citation-shaped manifest reason must not fail fast");
+    assert_eq!(target.status, 200, "{}", target.body);
+    let targets = target.body["output"]["targets"]
+        .as_array()
+        .expect("targets carries the per-beat list");
+    let target_beats: Vec<&str> = targets
+        .iter()
+        .map(|item| item["beat"].as_str().expect("target beat"))
+        .collect();
+    assert_eq!(
+        target_beats,
+        vec!["classical", "transfer", "mechanism", "evidence", "action"],
+        "the five convergence beats are returned deterministically: {}",
+        target.body["output"]
+    );
+
+    // A bare "declared manifest source" reason (no word "citation") with a citation check finding
+    // also derives the evidence beat instead of failing fast.
+    let citation = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "fail",
+                "quote": "The lean literature describes visual management at a glance.",
+                "reason": "requires a declared manifest source (imai-gemba-kaizen) but carries none"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {
+                "slug": "target",
+                "ok": false,
+                "findings": [{
+                    "rule": "sources.declared_not_cited",
+                    "level": "error",
+                    "slug": "target",
+                    "message": "lists 'imai-gemba-kaizen' in sources: but never cites it (a book list is not a citation)"
+                }],
+                "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}
+            },
+            "sections": sections,
+            "beat_slices": beat_slices,
+            "dossier_toml": "[meta]\nslug = \"target\"\ntitle = \"whole dossier\"\n"
+        }),
+    )
+    .await
+    .expect("a declared manifest source citation failure derives the evidence beat");
+    assert_eq!(citation.body["output"]["beat"], json!("evidence"));
+}
+
+/// `@verify=B023INCO.2` — an explicit evidence-level / RQ-stance incoherence keeps failing fast
+/// with `contract_evidence_incoherence` even when the deterministic check also reports a
+/// citation finding.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn hypothesis_evidence_rq_incoherence_fails_fast_even_with_citation_finding() {
+    let fixture = fixture().await;
+    let sections = live_review_sections();
+    let failed = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "fail",
+                "quote": "The evidence available today is a design record.",
+                "reason": "Evidence level is hypothesis but the dossier declares RQ-8:supports"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {
+                "slug": "target",
+                "ok": false,
+                "findings": [{
+                    "rule": "sources.declared_not_cited",
+                    "level": "error",
+                    "slug": "target",
+                    "message": "lists 'imai-gemba-kaizen' in sources: but never cites it (a book list is not a citation)"
+                }],
+                "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}
+            },
+            "sections": sections,
+            "beat_slices": {}
+        }),
+    )
+    .await
+    .expect_err("explicit evidence-level and RQ incoherence remains a contract error");
+    assert_eq!(failed.status, 422, "{failed:?}");
+    assert_eq!(failed.code, "contract_evidence_incoherence", "{failed:?}");
+    assert!(
+        failed.detail.contains("frozen manifest evidence/RQ fields")
+            && failed.detail.contains("hypothesis")
+            && failed.detail.contains("RQ-8:supports"),
+        "the contract error names the frozen fields and the editor reason: {}",
+        failed.detail
+    );
+}
+
 /// `@verify=B023REV.5` — a leaking dossier open question fails fast with
 /// `dossier_process_leak`; a process-leak article sentence with a clean dossier still targets
 /// its containing beat and names `process_leak`.

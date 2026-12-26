@@ -238,6 +238,15 @@
       }
     },
     {
+      "key": "media_qa_page",
+      "action": "media.qa_page",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
       "key": "media_record_browser",
       "action": "media.record_browser",
       "idempotency": "required",

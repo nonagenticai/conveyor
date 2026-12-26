@@ -29,7 +29,7 @@
 #                 crates/actions/tests/capability_catalogue.rs and docs/plans/architecture/
 #                 capability-model.md; the Motivation spine and AP-01..AP-33 (PF-1 v5 uid/version
 #                 from catalogue.v5.json, no retired principle ids) are present; endpoints and
-#                 views resolve; the file is <= 262,144 bytes; models.validate and models.publish
+#                 views resolve; the file is <= 524,288 bytes; models.validate and models.publish
 #                 source is present in crates/actions/src/model/models.rs. Live validate/publish
 #                 results are live-pending.
 # @verify=CU9.2 COA-01..COA-07 are kind course_of_action and the model description/meta is
@@ -85,8 +85,8 @@ PACKAGE_DRAFT_REL = (
     "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
 )
 
-# revision.content cap: crates/domain/src/model.rs REVISION_CONTENT_MAX_BYTES = 256 * 1024.
-MAX_BYTES = 262144
+# revision.content cap: crates/domain/src/model.rs REVISION_CONTENT_MAX_BYTES = 512 * 1024.
+MAX_BYTES = 524288
 
 # Current model counts as minimums (later BA1.3/WP-14 may extend the model with profile-legal
 # Business-layer elements and extra views; required kernels must not shrink).
@@ -293,8 +293,8 @@ def business_layer_errors(model):
     if not isinstance(ref_path, str) or not ref_path.strip():
         errs.append("meta.business_layer.model must name the split Business-layer model path")
         return errs
-    if "256 KiB" not in str(ref.get("split_reason", "")):
-        errs.append("meta.business_layer.split_reason must state the 256 KiB revision.content cap")
+    if "revision.content cap" not in str(ref.get("split_reason", "")):
+        errs.append("meta.business_layer.split_reason must state the revision.content cap it was split under")
     if not str(ref.get("status", "")).strip():
         errs.append("meta.business_layer.status must be non-empty")
     target = ROOT / ref_path
@@ -412,9 +412,9 @@ def model_action_source_errors(src):
 
 
 def content_cap_source_errors(src):
-    if "REVISION_CONTENT_MAX_BYTES: usize = 256 * 1024;" not in src:
+    if "REVISION_CONTENT_MAX_BYTES: usize = 512 * 1024;" not in src:
         return [
-            "crates/domain/src/model.rs does not define REVISION_CONTENT_MAX_BYTES as 256 * 1024"
+            "crates/domain/src/model.rs does not define REVISION_CONTENT_MAX_BYTES as 512 * 1024"
         ]
     return []
 
@@ -447,7 +447,7 @@ def cu91_model_errors(
             e(f"header: {field} must be a list")
     size = len(raw_text.encode("utf-8"))
     if size > MAX_BYTES:
-        e(f"model file is {size} bytes, over the 256 KiB revision.content cap ({MAX_BYTES})")
+        e(f"model file is {size} bytes, over the 512 KiB revision.content cap ({MAX_BYTES})")
 
     if len(profile_els) != 61:
         e(f"profile archimate.rs parsed {len(profile_els)} element kinds, expected 61")
@@ -1296,7 +1296,7 @@ if tag == "CU9.1":
             (duplicate_view_position, "duplicate object positions in a view"),
             (rename_required_view, "a model missing the required view-strategy-capability-map key"),
             (drop_business_layer_ref, "a model without the meta.business_layer split reference"),
-            (oversized, "a model over the 256 KiB cap"),
+            (oversized, "a model over the 512 KiB cap"),
         )
         for mutate, label in fixtures:
             if not tamper_and_run(model, mutate, check_cu91, "arch-programme-cu91-"):

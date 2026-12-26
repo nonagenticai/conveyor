@@ -547,7 +547,8 @@ def m8_problems(text):
         ("crates/store/src/strategy_artefact.rs", "documentation must name the artefact store module"),
         ("crates/actions/tests/icp_gtm.rs", "documentation must name the ICP test module"),
         ("scripts/ci/tests/merqi_icp_gtm.sh", "documentation must name the ICP harness"),
-        ("preflight pending", "documentation must state preflight pending"),
+        ("merged in PR #3449", "documentation must state merged in PR #3449"),
+        ("deployed 2026-12-25", "documentation must state deployed 2026-12-25"),
         ("live-pending", "documentation must keep every live clause live-pending"),
     ):
         if needle not in text:
@@ -575,7 +576,8 @@ def m0_problems(text):
             ("strategy.icp_set", "G8 row must name strategy.icp_set"),
             ("strategy.icp_match", "G8 row must name strategy.icp_match"),
             ("0259", "G8 row must name migration 0259"),
-            ("preflight pending", "G8 row must state preflight pending"),
+            ("merged in PR #3449", "G8 row must state merged in PR #3449"),
+            ("deployed 2026-12-25", "G8 row must state deployed 2026-12-25"),
             ("live-pending", "G8 row must keep the live clause live-pending"),
         ):
             if needle not in row:
@@ -594,7 +596,8 @@ def m0_problems(text):
         row = target.group(0)
         for needle, message in (
             ("strategy.artefact_set", "Strategy target row must name strategy.artefact_set"),
-            ("preflight pending", "Strategy target row must state preflight pending"),
+            ("merged in PR #3449", "Strategy target row must state merged in PR #3449"),
+            ("deployed 2026-12-25", "Strategy target row must state deployed 2026-12-25"),
             ("live-pending", "Strategy target row must keep the live clause live-pending"),
         ):
             if needle not in row:
@@ -959,9 +962,9 @@ else:
             ),
         ),
         (
-            "M8 preflight pending dropped",
-            "state preflight pending",
-            replace_in(M8, "preflight pending", "pending"),
+            "M8 PR merge status dropped",
+            "merged in PR #3449",
+            replace_in(M8, "merged in PR #3449", "pending"),
         ),
         (
             "M8 scenario removed",

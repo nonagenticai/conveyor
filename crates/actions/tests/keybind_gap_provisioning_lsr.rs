@@ -284,6 +284,9 @@ struct ProjectFixture {
 fn project_fixture(command: &str) -> ProjectFixture {
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path().to_path_buf();
+    // The scenario-run provenance check requires a git repository marker at the evidence root.
+    std::fs::create_dir_all(root.join(".git")).expect("create the fixture git marker");
+    write_file(&root, "scripts/ci/tests/fixture.sh", "exit 0\n");
     write_file(
         &root,
         "data/programme.json",
@@ -312,7 +315,7 @@ fn project_fixture(command: &str) -> ProjectFixture {
     write_file(
         &root,
         "docs/evidence/rework/FIXTURE/scenario-runs.json",
-        r#"{"schema":"scenario-runs/v1","project":"FIXTURE","snapshot":{"git_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"runs":[{"id":"run-1","status":"passed","exit":0,"scenario_keys":["FIXTURE.1"]}]}"#,
+        r#"{"schema":"scenario-runs/v1","project":"FIXTURE","snapshot":{"git_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"source_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","scenario_files":{"scripts/ci/tests/fixture.sh":"sha256:28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320"},"runs":[{"id":"run-1","status":"passed","exit":0,"scenario_keys":["FIXTURE.1"]}]}"#,
     );
     let manifest = root.join("FIXTURE.toml");
     std::fs::write(

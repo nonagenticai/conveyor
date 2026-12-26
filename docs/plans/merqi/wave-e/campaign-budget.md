@@ -16,9 +16,9 @@ live_status: live-pending
 
 WP-CB closes the stated M5A.5 / M3.3 acceptance gap (D9): the campaign-programme spend budget,
 the read-time programme usage roll-up and the "crossing needs a person's approval" path are
-**locally built source, preflight pending, live-pending**. The implementation is in repository
+**locally built source, merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending**. The implementation is in repository
 source and the offline harness passes locally; the Rust tests are source-complete and their
-compile/runtime verdict belongs to preflight/CI and is not claimed. No live budget row, live
+compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. No live budget row, live
 spend, refusal or approval was produced, and no approval or owner row is written here.
 
 ## BDD delivery item
@@ -118,7 +118,7 @@ Feature: a campaign programme respects its spend budget
 | Scenario | Evidence at completion | Verify: |
 |---|---|---|
 | CBUDGET.1 | Locally run harness accepted the migration shape, RLS, composite FKs, append-only guard and expand-only constraints; tampered migration fixtures refused for the intended reasons. | `bash scripts/ci/tests/merqi_campaign_budget.sh CBUDGET.1` |
-| CBUDGET.2 | Locally run harness accepted the action/store/invoke/broker wiring, gate reachability, approval path and test presence; tampered fixtures refused. Runtime Rust tests are source-complete, preflight pending; `rustfmt --edition 2024 --check` passes. | `bash scripts/ci/tests/merqi_campaign_budget.sh CBUDGET.2` |
+| CBUDGET.2 | Locally run harness accepted the action/store/invoke/broker wiring, gate reachability, approval path and test presence; tampered fixtures refused. Runtime Rust tests are source-complete, merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25; `rustfmt --edition 2024 --check` passes. | `bash scripts/ci/tests/merqi_campaign_budget.sh CBUDGET.2` |
 | CBUDGET.3 | Locally run harness accepted the honest local record and live-pending clauses in the M5A and M3 acceptance docs and this note; tampered docs refused. | `bash scripts/ci/tests/merqi_campaign_budget.sh CBUDGET.3` |
 
 ## Live clauses (live-pending)

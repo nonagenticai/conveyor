@@ -30,8 +30,9 @@
 #   - the preflight reusable-workflow SHA pin against scripts/ci/workflow-pins.json
 #   - the offline fixtures merge_proven.sh, commit_msg_signoff.sh, board.sh, lane_truth.sh, install_hooks.sh,
 #     hook_lib_link.sh, install_hooks_libs.sh, push_check.sh, gate_remediation_wiring.sh,
-#     gate_affected_fixes.sh, architecture_trace_matrix.sh, tranche_exit_gate.sh, sequencing_enforcement.sh,
-#     programme_rebaseline_record.sh, principles (check-principles.sh) and the
+#     gate_affected_fixes.sh, architecture_trace_matrix.sh, tranche_exit_gate.sh,
+#     sequencing_enforcement.sh, programme_rebaseline_record.sh, principles
+#     (check-principles.sh) and the
 #     hook suites test-unfinished-push-range.py and test-foreign-claim.py (each path-gated)
 #
 # Prints ok: <check>, FAIL: <check> and SKIP: <check> (missing optional tool, exit 0).
@@ -793,7 +794,7 @@ set_fixture_run 20 programme_rebaseline_record
 
 # Launch slowest first so the oldest-pid wait does not stall idle slots; output order is fixed
 # by the canonical index below, not by completion order.
-for idx in 8 20 19 14 4 11 15 16 17 18 7 9 10 5 6 12 13 0 1 2 3; do
+for idx in 8 14 4 11 15 16 17 18 19 20 7 9 10 5 6 12 13 0 1 2 3; do
   [ "${is_run[$idx]:-0}" = "1" ] || continue
   while [ "$active" -ge "$MAX_JOBS" ]; do
     wait_one

@@ -1,0 +1,3 @@
+# BA-04 Programme owner (the owner)
+
+Action `model_elements.create` (business_actor) in model 01a2ab48-538a-7352-9853-81191838d917. Source docs/architecture/conveyor-strategy/models/business_hld.archimate.json.

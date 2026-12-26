@@ -130,8 +130,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE programme_tranche",
-        "migrations: V2 shape present (16 columns, primary key, tenant_id)",
-        "migrations: ALTER TABLE programme_tranche ADD COLUMN retired_reason, authorised_at, authorisation_review_id, name"
+        "migrations: V2 shape present (17 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE programme_tranche ADD COLUMN retired_reason, authorised_at, authorisation_review_id, name, authorisation_approval_id"
       ]
     },
     {

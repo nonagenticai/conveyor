@@ -61,8 +61,8 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
 
 ## Local implementation — target discovery/enrichment recording (WP-M5B-M4)
 
-Status: locally built source, preflight pending, live-pending. Runtime/compile verdict belongs
-to preflight/CI and is not claimed here; no live discovery run is claimed.
+Status: locally built source, merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending. Runtime/compile verdict is from
+PR #3449 CI; no live discovery run is claimed.
 
 - **Seeded procedure definition.** `docs/plans/merqi/M4/discovery-procedure.json` defines the
   database-resident procedure `merqi.marketing.target_discovery`: step 1 `research.web_capture`
@@ -134,10 +134,9 @@ to preflight/CI and is not claimed here; no live discovery run is claimed.
 The cited source modules, migrations, tests and decisions exist in the repository at this
 revision, including the local `discovery.record` / `discovery.get` / `discovery.list` family,
 the `discovery_record` table, the seeded procedure definition and the `DISC.1`–`DISC.3`
-tests and harness. Their compile and runtime verdict belongs to the repository's preflight/CI
-gate and is not claimed by this document. The end-to-end discovery procedure and its live
+tests and harness. Their compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 by this document. The end-to-end discovery procedure and its live
 read-back are not executed here; the discovery recording surface is locally built source,
-preflight pending, live-pending.
+merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending.
 
 ## Live clauses
 

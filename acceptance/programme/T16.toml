@@ -1,8 +1,9 @@
 [project]
 key = "T16"
 name = "SOP, RDF/OWL and process-document ingestion"
-gate = "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds"
-gate_checks = ["T16-project", "T16-baseline", "T16-charter", "T16-contract", "T16-review", "T16-waivers", "T16-pi-cadence", "T16-pi-plan", "T16-pi-objectives", "T16-wsjf", "T16-demo-credits", "T16-lessons", "T16-product", "T16-artefact-standard", "T16-rework", "T16-sop-gate"]
+evidence_class = "behavioural"
+gate ="a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds"
+gate_checks = ["T16-project", "T16-baseline", "T16-charter", "T16-contract", "T16-review", "T16-waivers", "T16-pi-cadence", "T16-pi-plan", "T16-pi-objectives", "T16-wsjf", "T16-demo-credits", "T16-lessons", "T16-product", "T16-artefact-standard", "T16-rework", "T16-scope-coverage", "T16-sop-gate"]
 [[check]]
 id = "T16-project"
 check = "project"
@@ -111,3 +112,79 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds"
 command = "python3 -I scripts/check-t16-sop-gate.py --check"
+
+[[scenario]]
+id = "T16P1.1"
+surface = "code"
+description = "a draw.io export becomes a procedure draft on procedures.ingest_process"
+
+[[scenario]]
+id = "T16P1.2"
+surface = "code"
+description = "a Visio (.vsdx) export becomes a procedure draft on the same path"
+
+[[scenario]]
+id = "T16P1.3"
+surface = "code"
+description = "a malformed/unsupported diagram is refused and every converted draft stays gated"
+
+[[scenario]]
+id = "T16P1.4"
+surface = "code"
+description = "a real SOP becomes a PDDL procedure draft through procedures.ingest_sop"
+
+[[scenario]]
+id = "T16P1.5"
+surface = "code"
+description = "RDF/OWL/Turtle is imported as a strata knowledge pack bound by knowledge_pack_ref"
+
+[[scenario]]
+id = "T16P1.6"
+surface = "code"
+description = "the draft is published behind a human gate; the drafting job cannot publish its own procedure"
+
+[[scenario]]
+id = "T16P1.7"
+surface = "code"
+description = "a re-ingest creates the next draft version while the published row keeps its source and pack"
+
+[[scenario]]
+id = "T16P1.8"
+surface = "code"
+description = "a bound job runs the PDDL steps and an unreviewed source never binds"
+
+[[scope]]
+kind = "output"
+id = "01a22212-4c04-7064-89df-263fb6a27bc9"
+scenarios = ["T16P1.4"]
+
+[[scope]]
+kind = "output"
+id = "01a22212-4c07-7b17-955c-fb1ceb703e4b"
+scenarios = ["T16P1.5"]
+
+[[scope]]
+kind = "output"
+id = "01a22212-4c0a-7dc2-9127-96aefa36d6d2"
+scenarios = ["T16P1.1", "T16P1.2", "T16P1.3"]
+
+[[scope]]
+kind = "output"
+id = "01a22212-4c0e-7a1f-af13-c756cffb6e9b"
+scenarios = ["T16P1.3", "T16P1.6"]
+
+[[scope]]
+kind = "output"
+id = "01a22212-4c19-7843-b599-4862cc4caa9f"
+scenarios = ["T16P1.7"]
+
+[[scope]]
+kind = "output"
+id = "01a22212-4c1d-7ddb-8a2c-dc71d41556dc"
+scenarios = ["T16P1.8"]
+
+[[check]]
+id = "T16-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"

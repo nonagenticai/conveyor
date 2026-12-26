@@ -161,13 +161,13 @@ source exists locally only; published pages and the external `websites` reposito
   repository remain `live-pending`.
 - The i18n locale catalogue tables and actions exist as local source
   (`migrations/0257_locale_catalog.sql`, `crates/store/src/i18n.rs`,
-  `crates/actions/src/i18n.rs`) and are wired into `lib.rs`, `actions.json` (1412 actions / 221
+  `crates/actions/src/i18n.rs`) and are wired into `lib.rs`, `actions.json` (1419 actions / 221
   families) and the compiled registry at HEAD; no live catalogue row or live action invocation
   is claimed.
-- No locale is deleted; book editions are not Wave E locales; no live publish is claimed; no
-  local Rust compilation or runtime verdict is claimed (preflight pending).
+- No locale is deleted; book editions are not Wave E locales; no live publish is claimed; the
+  runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25.
 
-## Local implementation (landed locally; preflight pending)
+## Local implementation (landed locally; merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25)
 
 Landed locally in the shared worktree (branch `lane/architecture-buildout`) — local source and
 shared wiring landed locally, per owner lifting ruling 26 on 2026-12-22. Live clauses stay
@@ -180,14 +180,14 @@ pending: no live write and no live state claimed.
 | Actions | `crates/actions/src/i18n.rs` — `i18n.catalog_set` (key-complete gating, missing keys fail 422 `catalogue_incomplete` named before any write; `publish` flag), `i18n.catalog_get`, `i18n.catalog_list`, `i18n.locale_list` (the closed valid set `ar, de, en, es, fr, he, nl, pl` with `rtl` for `ar`/`he`) |
 | Site locale seam | `crates/actions/src/site/locale.rs` — `SUPPORTED_LOCALES`, `RTL_LOCALES`, `valid_locale`, `is_rtl`, `direction`, `target_path`; `crates/actions/src/site/plan.rs` validates locale rows against the closed set and keeps deterministic `<locale>/<route>/index.html` / `<locale>/index.html` targets |
 | Publish rtl emission | `crates/actions/src/site/publish.rs` — `<html lang="<locale>">` plus `dir="rtl"` for `ar` and `he`; ltr locales carry only `lang` |
-| Tests | `crates/actions/tests/locales_i18n.rs` — WVE.5.1 declared locale rows, WVE.5.2 key-complete catalog gating, WVE.5.3 `lang` + `dir="rtl"` emission, WVE.5.4 unknown/upper-case locale refusal (source-complete; runtime pending preflight) |
+| Tests | `crates/actions/tests/locales_i18n.rs` — WVE.5.1 declared locale rows, WVE.5.2 key-complete catalog gating, WVE.5.3 `lang` + `dir="rtl"` emission, WVE.5.4 unknown/upper-case locale refusal (source-complete; runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25) |
 | Harness | `scripts/ci/tests/merqi_wave_e_locales.sh` — offline static checks + negative fixtures, `ok: WVE.5.1`–`WVE.5.4` |
-| Shared wiring (landed in the integration pass) | `pub mod i18n;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`; `(257, "locale catalog".to_owned())` in `crates/store/src/migrate.rs`; `locales_i18n.rs` module in `crates/actions/tests/all.rs`; the four `i18n.*` actions in `docs/design/data/actions.json` (1412 actions / 221 families) and parity samples; registry mirrors/count pins |
+| Shared wiring (landed in the integration pass) | `pub mod i18n;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`; `(257, "locale catalog".to_owned())` in `crates/store/src/migrate.rs`; `locales_i18n.rs` module in `crates/actions/tests/all.rs`; the four `i18n.*` actions in `docs/design/data/actions.json` (1419 actions / 221 families) and parity samples; registry mirrors/count pins |
 
-Runtime/preflight status: **pending** — no Rust compilation was run locally (owner direction
-2026-11-20); the action/store modules are wired into `lib.rs` at HEAD, so the tests are
-compiled and executed by the repository preflight, whose verdict is pending. The offline
-harness and `rustfmt --check` are the only local checks run.
+Runtime/compile status: **CI-verified** — no Rust compilation was run locally (owner direction
+2026-11-20); the action/store modules are wired into `lib.rs` at HEAD, and the tests compiled and
+executed in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. The offline harness and `rustfmt
+--check` are the only local checks run.
 
 ## Pending owner/peer coordination
 
@@ -224,10 +224,10 @@ without any locale being deleted and while live publication stays pending.
 
 | Scenario | Local evidence | Verify command | Result at completion |
 |---|---|---|---|
-| WVE.5.1 | Closed locale set and deterministic targets in `site::locale`/`site.plan`; test `wve_5_1_declared_locale_rows_plan_deterministic_targets` | `bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.1` | exit 0 (local static harness); Rust runtime/preflight pending |
-| WVE.5.2 | `i18n.catalog_set|get|list` + `i18n.locale_list` and `i18n_catalogue`/`i18n_catalogue_entry` key-complete gating; test `wve_5_2_key_complete_catalog_gating` | `bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.2` | exit 0 (local static harness); Rust runtime/preflight pending |
-| WVE.5.3 | `site.publish` emits `<html lang>` plus `dir="rtl"` for `ar`/`he`; test `wve_5_3_publish_emits_lang_and_rtl_dir` | `bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.3` | exit 0 (local static harness); Rust runtime/preflight pending |
-| WVE.5.4 | `site.plan` and `i18n.catalog_set` refuse unknown/upper-case locales naming the supported set; test `wve_5_4_unknown_and_uppercase_locales_refused`; live-pending honesty | `bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.4` | exit 0 (local static harness); Rust runtime/preflight pending |
+| WVE.5.1 | Closed locale set and deterministic targets in `site::locale`/`site.plan`; test `wve_5_1_declared_locale_rows_plan_deterministic_targets` | `bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.1` | exit 0 (local static harness); Rust verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 |
+| WVE.5.2 | `i18n.catalog_set|get|list` + `i18n.locale_list` and `i18n_catalogue`/`i18n_catalogue_entry` key-complete gating; test `wve_5_2_key_complete_catalog_gating` | `bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.2` | exit 0 (local static harness); Rust verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 |
+| WVE.5.3 | `site.publish` emits `<html lang>` plus `dir="rtl"` for `ar`/`he`; test `wve_5_3_publish_emits_lang_and_rtl_dir` | `bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.3` | exit 0 (local static harness); Rust verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 |
+| WVE.5.4 | `site.plan` and `i18n.catalog_set` refuse unknown/upper-case locales naming the supported set; test `wve_5_4_unknown_and_uppercase_locales_refused`; live-pending honesty | `bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.4` | exit 0 (local static harness); Rust verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 |
 
 The live acceptance (authored and published localized pages through the shared `websites`
 repository and a locale re-home from merqi.nl) remains `live-pending`; no scenario's live

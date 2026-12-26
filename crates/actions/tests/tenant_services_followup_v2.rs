@@ -21,9 +21,9 @@ use axum::http::HeaderMap;
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
 
-const CATALOGUE_SHA: &str = "55917435d05f837bea30ecc2d882777dba11350bf2733b7aaddc6b71e1575d61";
+const CATALOGUE_SHA: &str = "2693128a1813a4e67dbeae6c94f044424b2e96984b03ccca041296c9415db909";
 const DESTINATION_POLICY_SHA: &str =
-    "bf1d9082552955492bfe56c9337a523827de2ac1bf3d7702491f6e7170f729b4";
+    "dbc6f095fb67fb3c70e08a050d7e4c97c9e8642db2d876ebc7ccc4ffcaa14f0f";
 const MINTED_TTS: &str =
     r#"{"token":"minted-tts-token","expires_at":"2030-01-01T00:00:00Z","source":"licences"}"#;
 
@@ -417,16 +417,16 @@ fn minted_envelope_to_deployment_url_is_allowed() {
         "a minted envelope is refused for a tenant host"
     );
 
-    // The strata deployment fallback may be an internal HTTP URL carrying a base path.
+    // The strata deployment fallback is an internal HTTPS URL carrying a base path.
     let mut env = support::EnvGuard::new();
     env.set(
         "CONVEYOR_EXTERNAL_STRATA_RAG_URL",
-        "http://strata-rag.internal:8080/api",
+        "https://strata-rag.internal:8080/api",
     );
     for destination in [
-        "http://strata-rag.internal:8080/api",
-        "http://strata-rag.internal:8080/api/",
-        "http://strata-rag.internal:8080/api/v1",
+        "https://strata-rag.internal:8080/api",
+        "https://strata-rag.internal:8080/api/",
+        "https://strata-rag.internal:8080/api/v1",
     ] {
         assert!(
             is_deployment_standard_destination("strata_rag", destination),
@@ -439,8 +439,12 @@ fn minted_envelope_to_deployment_url_is_allowed() {
         );
     }
     assert!(
-        !is_deployment_standard_destination("strata_rag", "http://tenant.example:8080/api"),
+        !is_deployment_standard_destination("strata_rag", "https://tenant.example:8080/api"),
         "a tenant host is refused even with the same path"
+    );
+    assert!(
+        !is_deployment_standard_destination("strata_rag", "http://strata-rag.internal:8080/api"),
+        "a plain HTTP deployment URL is not a standard destination"
     );
 }
 

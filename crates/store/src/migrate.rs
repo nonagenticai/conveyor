@@ -1266,7 +1266,19 @@ mod tests {
                 // publication fields in the immutable snapshot tuple
                 // (0328_research_output_guard_publication_fix.sql).
                 (328, "research output guard publication fix".to_owned()),
+                // copilot turn idempotency key (conveyor#3765, 0329_turn_client_key.sql).
                 (329, "turn client key".to_owned()),
+                // Owner direction 2026-12-25: the sales-acceptance → ERP invoice bridge; an
+                // `erp_invoice` may record the accepted `sales_contract_acceptance` it was
+                // generated from (0330_sales_acceptance_invoice_bridge.sql, renumbered from
+                // 0290 after #3728 reserved 0290 and the research lane took 0290-0328).
+                (330, "sales acceptance invoice bridge".to_owned()),
+                // conveyor#3728: the approved `tranche.reopen` gate that re-authorised a tranche
+                // through the governed `tranches.reopen` action, renumbered from 0290 to 0329 over
+                // the research lane's 0290-0328 at the 2026-12-26 batch-3 merge, then to 0331 over
+                // main's 0329_turn_client_key at the 2026-12-26 origin/main merge
+                // (0331_tranche_reopen.sql).
+                (331, "tranche reopen".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

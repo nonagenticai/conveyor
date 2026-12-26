@@ -1,0 +1,3 @@
+# PgBouncer v1.26.1-p0 transaction-mode pooler
+
+Action `model_elements.create` (system_software) in model 01a2ab51-d8f7-7e13-b522-4c76cce01a3c. Source docs/architecture/conveyor-technology/models/technology_hld.archimate.json.

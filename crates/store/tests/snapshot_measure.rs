@@ -797,6 +797,91 @@ async fn a_linked_authorisation_review_authorises_a_closed_tranche() {
     assert_eq!(row["projects"]["closed"], 1);
 }
 
+/// A genesis tranche reopened to `authorised` under an approved `tranche.reopen` gate has no
+/// review row; the snapshot projection carries `authorisation_approval_id` and the derived
+/// `authorisation_approval_approved`, and the reconciliation reads it authorised without a
+/// `review_missing` flag.
+#[tokio::test]
+async fn a_reopened_authorised_genesis_tranche_is_authorised_without_review_missing() {
+    let (db, tenant, programme, _project) = programme_fixture().await;
+    let reviewer = reviewer(&db).await;
+    let tranche: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, state, authorised_at)
+         VALUES ($1, $2, 0, 'authorised', now()) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the reopened genesis tranche");
+    let approval: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, meta)
+         VALUES ($1, 'tranche.reopen', 'gate', 'approved',
+                 jsonb_build_object('target', $2::text))
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(tranche.to_string())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the reopen gate");
+    sqlx::query(
+        "INSERT INTO approval_decision
+             (tenant_id, approval_id, approver_id, decision, decided_by_kind)
+         VALUES ($1, $2, $3, 'approve', 'human')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval)
+    .bind(reviewer)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the approve decision");
+    sqlx::query(
+        "UPDATE programme_tranche SET authorisation_approval_id = $1
+          WHERE tenant_id = $2 AND id = $3",
+    )
+    .bind(approval)
+    .bind(tenant.as_uuid())
+    .bind(tranche)
+    .execute(&db.super_pool)
+    .await
+    .expect("link the reopen gate");
+
+    let data = snapshot(&db, tenant).await;
+    let tranches = data.msp["tranches"]
+        .as_array()
+        .expect("msp.tranches is an array");
+    let row = tranches
+        .iter()
+        .find(|row| row["number"] == serde_json::json!(0))
+        .expect("tranche 0 row");
+    assert_eq!(
+        row["authorisation_approval_id"],
+        serde_json::json!(approval.to_string()),
+        "{row}"
+    );
+    assert_eq!(row["authorisation_approval_approved"], true, "{row}");
+
+    let recon = data.msp["tranche_reconciliation"]
+        .as_array()
+        .expect("tranche_reconciliation is an array");
+    let entry = recon
+        .iter()
+        .find(|row| row["number"] == serde_json::json!(0))
+        .expect("tranche 0 reconciliation");
+    assert_eq!(entry["authorised"], true, "{entry}");
+    assert_eq!(
+        entry["authorisation_approval_id"],
+        serde_json::json!(approval.to_string()),
+        "{entry}"
+    );
+    assert_eq!(entry["authorisation_approval_approved"], true, "{entry}");
+    assert!(
+        entry["flags"].as_array().expect("flags").is_empty(),
+        "{entry}"
+    );
+}
+
 /// #2253: a paused or draft project is in flight. The reconciliation's `active` bucket is every
 /// non-closed, non-archived project; the paused and draft counts are kept as detail, and the three
 /// buckets are exhaustive over the project status vocabulary.

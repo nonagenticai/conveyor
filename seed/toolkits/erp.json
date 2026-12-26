@@ -124,6 +124,12 @@
       "verification": "invoice_get"
     },
     {
+      "key": "invoice_from_acceptance",
+      "action": "erp.invoice_from_acceptance",
+      "idempotency": "required",
+      "verification": "invoice_get"
+    },
+    {
       "key": "invoice_get",
       "action": "erp.invoice_get"
     },

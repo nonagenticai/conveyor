@@ -7,7 +7,7 @@
 //! against nothing.
 //!
 //! **Publish is the only writer of a revision** (Part B decision 3): the graph is snapshotted,
-//! hashed and frozen in one transaction, and a graph over `revision.content`'s 256 KiB cap is
+//! hashed and frozen in one transaction, and a graph over `revision.content`'s 512 KiB cap is
 //! refused rather than truncated. Every other edit bumps `version` and nothing else.
 //!
 //! **Validate is post-commit by construction**: the action hashes the graph it read inside its

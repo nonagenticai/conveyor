@@ -2510,3 +2510,98 @@ this session. Shared worktree with peer `land-conveyor-worktree-prs` (no overlap
 - **Validated at the ledger HEAD (local only; no GitHub writes):** workspace clippy `--locked --workspace --all-targets -- -D warnings` 0 three times (pre-third-merge after touching stale shared-target render/domain rlibs; at `93ab8e983c` in 9m46s; at the fourth-merge tree `20d13dfc9f` in 14m19s including shared-target lock wait — only pre-existing manifest unused-dependency warnings each time); merged-tree binary `/tmp/s29-conveyor` (1,469 operations; served-spec lock `--check` 0); fresh PG19 `s29-pg` + Redis `s29-redis`: `scripts/db-roles.sql`, **282 migrations + `--dev-seed`** (277 applied, max version 283), `--test-tenant fixtures/conveyor-test.json`, `--process-catalogue --tenant dev-a`, `--seed --tenant kata` all exit 0; proof checks (`conveyor-spec-ir contracts --check`, six `--check` scripts, six test suites, `proof_bridge.sh`) 0; T16/T2/T4 evidence checks 0; `gate_evidence_refresh.sh all` 0; `shortcut_rollup.sh all` 14/14; `ignored_tests_honesty.sh all` 0; ignored-tests 35/28/7; `check-registers.py --check` 0 findings / 121 adr rows on the installed pinned bundle; `seed_adr_register.sh`, `register_review.sh`, `record_hygiene.sh`, `d100_live_register.sh` 0; claims `verify-claims.py --check` 0 (3807 rows), `check-claims-feed.py` 0, `action-residuals.py --check` 0 (311), `test_verify_claims.py` OK; `check-registry-invariants` 1412/221, `check-migration-ledger` 277, `check-data-architecture` clean (370/4612), `check-skills` 40/4, `check-agent-wiring`, `model-artefacts --check` all six projects, `build-coverage --check`, `build-v2-coverage --check`, ADM package `check_adm_phases.py` + `check_package.py` PASS, `data_architecture_review.sh` 10/10, migration_reservation, WFK/DU4/CU1/CU4/CU6/CU9/BA/MSH/GOVP/ARCHTECH/ARCHVP/ARCHPROF/ADMC/PGST/LIVEACT/ADMP/SVCBDD harnesses, `design_pack.sh --self-test` 10/10, `design-pack.sh` harness, `check_gemba-walk-gate.py --check` 55/55, `build-docs.py --check` (2,523 sources after the fourth merge) + `check-docs.cjs` 13/13 after rebuild, `early-gate.sh` 0, `git diff --check` 0; `PACK_DATA_PIN=1 DESIGN_PACK_REPORT_ALL=1 bash scripts/ci/design-pack.sh --data` at `20d13dfc9f`: 528 commands, **525 passed / 3 failed**, the three failures all the same transient cause — the ledger was edited after `build-design-pack` rendered the docs index (`programme_progress_docs.sh all` PROGDOC.7 build-docs/check-docs, `node docs/design/scripts/check-docs.cjs`, `python3 docs/design/scripts/build-docs.py --check`: NEXT-SESSION/STATE changed since index); `check-data.cjs` 2,276 checks passed; after the final ledger rebuild the three pass; targeted integration tests on the compiled merged test binary (sales_pipeline, demo_film, service_endpoint_probe/slot_sync_followup/truthfulness, content_newsletter) **68 passed / 1 failed in 756 s**; the one failure is environment-only on m4 — `demo_film_ffmpeg::real_ffmpeg_demo_film_burn_in_and_custom_loudness` panics with `No such filter: 'subtitles'` because `/opt/homebrew/bin/ffmpeg` 9.1 has no libass (`ffmpeg -hide_banner -filters | grep -c ' subtitles '` = 0); the test and action are main's #3554, untouched by the lane.
 - **Independent audit (`validator-deep`, read-only): PASS** across pin, tranche, migrations, ignored-tests, proof/classification, study freshness, T16/T2/T4, M3, harness wiring, merge survival, counts. One finding fixed in `d540423ae9`: `_tranche_authorisation_review` now requires `programme_id` on both rows and equality for the previous-tranche link (SQL NULL fails closed), compares `tenant_id` across tranche/review/previous tranche when present, fixtures carry `programme_id`, and TRANCHE.1/2 add matching-tenant positive + unrelated-programme, non-continue, missing-programme_id and foreign-tenant negatives; resolver header text aligned to the committed self-expiring fallback; `validator-fast` re-verified the fix (PASS). Residual notes: `preflight_affected_tests.sh` PFAFF.3/4 (main-owned, unchanged) can exceed its 12 s wall budget under host load — `ci_wiring.sh` timed out once under load and passed alone; a pin may name an older bundle commit reachable from the staging tip (by design: the pinned sha is explicit and manifest-verified).
 - **Open / next session:** no push, PR edit or issue write this session. Before pushing the lane: the operator pushes the pinned bundle commit `472a5de788f219bd330c2f09bc829bb02a6f560f` to `refs/heads/design-pack-data` (force-with-lease; runbook `docs/evidence/architecture-buildout/adr-0042-seed/prepared-live-act.md` §4b) so CI's `resolve-design-pack-data.sh` accepts the pin — the newest base tags `design-pack-data-at/ac2f0305aa` (bundle `a19769362f`) and `design-pack-data-at/c2142093fc` (bundle `a538e79a73`) still carry **119 ADR rows with no adr-0042**, so the staging push stays required until the post-merge publisher runs; then FF-push `lane/architecture-buildout` HEAD → `issue/3151-architecture-model-chain` (clears the CONFLICTING state), apply the prepared PR body update (`/tmp/s29-pr-3449-body-update.md`, validated with `pr_contract.py` at the merged HEAD including #3561's `Verify`-column rules), let preflight/web-gate/checks run; after merge dispatch `design-pack-publish` with `data_ref=refs/heads/design-pack-data` (§4c) and run `python3 scripts/ci/check-study-freshness.py --live`. Full Playwright was not re-run: `apps/web` has 0 file changes since the session-28 full-suite validated tree (`4d01eddc3d..HEAD`); the live/web acts remain live-pending.
+
+### Session 30 (2026-12-25) — PR #3449 merged, b9b96 deployed (284 migrations), live ADM acts executed, release receipt filed
+
+- **Ship:** PR #3449 MERGED 2026-12-25T02:57:09Z as `b9b96f98498a9100e40c5ad7c14a1a578d8c70e9` (all 9 required contexts green on head `4e9c811cbf`; merge queue ci/walk/web success; code-owner approval recorded by georgiedekker; source branch `issue/3151-architecture-model-chain` deleted). Main push run 51713154762 success (image job success).
+- **Deploy:** image `sha256:554abea0beb74c5bcb2cc744ce914001ffbe0a34db9104282cf3858a2e8b12bf`; `CONVEYOR_GIT_SHA=b9b96f98...`; migrator log `migrations applied and runtime grants re-applied`, `migrations: 284`; `architecture.profile_get` standard 64 rows including `terminology_register`, `project_plan`, `technology_portfolio`, `conceptual_data`, `principle_derivation`; `/health` and `/health/ready` 200. Later main commits `eed4db4e81`, `5c60e87679`, `e1da7b1dc8` deployed over it (now image `sha256:31956946...`); b9b96 remains an ancestor.
+- **Release receipt:** `docs/evidence/RELEASE-b9b96f98498a9100e40c5ad7c14a1a578d8c70e9.md` + `docs/evidence/v4-release-receipt-b9b96f98.json` (validator: 8/8 probes PASS, rollback 165s drill); attached to PR #3449. Live-act evidence in `docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/` (README + machine JSON).
+- **Live acts executed and read back:** A-01 SoAW `01a2ab51-01d4-7076-9b2f-655f40470ccb` live; H-02 request_for_architecture `01a2ab51-3d24-73b6-9fc9-53b2367a08f4` live (both approved by distinct human approver under Board decision/delegation `01a2757e-5905-778d-bf46-25155d50a106`); PROGRAMME model `01a2ab51-cb22-77fb-acf9-c52f017375ac` published `2bceed08d382…` (156/230/4) + Board decision; CONVEYOR-TECHNOLOGY model `01a2ab51-d8f7-7e13-b522-4c76cce01a3c` published `f2eb045224e4…` (37/17/3) + Board decision; **31 architecture artefacts approved** (A-06 4, B-04 4, C-05 3, C-07 1, D-04 7, E-09 4, F-04 1, G-06 1, H-04 2, P-GAP-04 1, P-GAP-05 1, P-GAP-07 2), each with composed document + distinct approver + Board decision (readback in `s30-live-readback.json`: ARCH-PRELIM 20/20, ARCH-PRINCIPLES 2/2, ARCH-DATA 4/4, ARCH-BIZ 5/5); **12 P-series refactors** documents.update v1→v2 (S06,S06b,S06d,S08,S10,S11,S13,S15,S17,S19,T17,T19F; 5→5 citation replacement, 0 stale, reviews unchanged, check-principles rc 0; issues commented, reopened by issue-integrity pending linked PR; 6 remain live-pending with reasons).
+- **Refused / live-pending (no fabrication):** BL-04 baseline on B10 refused 409 `benefit_change_required` (approved profile with complete placeholder baseline needs an approved change request; BL-01/03/05 B8 collision unique reference; BL-02 unavailable) — #3186 commented, open; CONVEYOR-STRATEGY model synced + validated but publish refused 422 (329,083 bytes > 262,144 revision cap); its Board decision refused 409 (needs published revision); diagrams/catalogues B-04 created from prepared payloads without model binding; artifact documents remain compose drafts (`documents.publish` 409 approval_required, no gate opened); A-01/H-02 remaining design-board open, F-03/F-04/G-05/H-01/procedures/waiver templates left live-pending with exact reasons in README.
+- **Post-merge defect:** `design-pack-publish` runs 51713154865 / 51717510980 / 51720228978 failed DBT.2 under `fetch-depth: 2` (cannot see seed-script deletion commit `5a7d02ddd5`); open PRs #3648/#3647 already fix it; duplicate hotfix PR #3651 / issue #3650 closed/deleted. `design-pack-live` remains 1635d215ed71 pending that fix; `check-study-freshness.py --live` not re-run after publish failure. Also noticed local inventory prose stale counts (TOGAF-ARCHIMATE-GAP-INVENTORY §3.1 `1412`/`282`/`277`/next free `0288`; data-maturity-roadmap `282 files`) — follow-up docs cleanup.
+
+### Session 31 (2026-12-25) — merge `origin/main`, 512 KiB model cap, ERP invoice bridge, CONTENT WP3/WP5, truth sweep, ARCH-* companion projects; local only (no push)
+
+- **Merge:** `origin/main` `e1da7b1dc8` (post-PR #3449 squash `b9b96f9849`) merged into the lane at
+  `6244962f7e`; one add/add conflict in `STATE.md`, resolved keeping the Session 30 section; baseline
+  checkers 0. Owner answers (AskUserQuestion, 2026-12-25): raise the model revision cap to **512 KiB**;
+  **build CONTENT WP3 + WP5**; **wire the sales-acceptance → ERP invoice bridge**; **author the
+  ADM-F-GAP-03 plateau rows from plateau-plan**. Owner rule: **no GitHub publish this session** (no
+  push, PR, issue/label/comment or workflow writes) and no live DB/host writes.
+- **Commits (merge `6244962f7e` → `489193801d`, then gate-evidence + this ledger):**
+  - `2f503d9572` `REVISION_CONTENT_MAX_BYTES = 512 * 1024` in `crates/domain/src/model.rs` (+ boundary
+    tests, `s08_models` fixture, harness literals, docs); the CONVEYOR-STRATEGY business model
+    (329,083 B) fits the cap; the committed published model JSON was not edited.
+  - `b079020ada` prepared live-act authoring: PR-ARCH-01..14 structured procedures fields, F-04/G-05
+    contract bodies, H-01 changes.payload, ADM-F-GAP-03 plateau rows; `LIVEACT.3` + fixtures.
+  - `12ee7a0eef` invoice bridge: migration `0291_sales_acceptance_invoice_bridge.sql`,
+    `erp.invoice_from_acceptance` (one tx: draft `erp_contract` + receivable invoice), refusals and
+    `sales_invoice_bridge.rs` tests, PRICING.4; docs truth (PR #3449 is CI-verified/deployed; the
+    bridge is local, preflight-pending).
+  - `7485a542b2` gap register from session-30 evidence: **42 closed / 11 open**; PROGRAMME and
+    CONVEYOR-TECHNOLOGY model mirrors published; `check-programme-model-mirror.py` and harness pins.
+  - `c00f1e1356`, `e346a9c645`, `76b4191671` CONTENT WP3: `media.qa_page` runner, `content.qa_record`
+    + QA gate, `content.build_verify` sandboxed build/verify, tests and `content_wp3.sh`.
+  - `686f668fa5` CONTENT WP5: prompt/checklist pack + 8 roles in `seed/role-agents.json`,
+    `content_publication` card type + `content.publication` workflow, `content.page_list/get`, web
+    `/content` workbench screen, walk `/content` disposition + spec, tests and `content_wp5.sh`.
+  - `300f46aedd` registry/media-kind/parity/test-module/design-pack DATA wiring for the 6 new actions;
+    `6b0f1ee5da` `docs/design/data/actions.json` **1419**, served-spec lock **1485 ops**, walk census
+    **89 routes / 1420 actions** with the `/content` route and exemptions.
+  - `0cf746a2ea`, `9704b4b9cc`, `52cf4ffdfd` measured pins (286 migrations / 4613 columns / 1419
+    actions), PRICING.3 needles, claims ledger **3819 rows** (3,121 PROVEN / 695 UNPROVEN / 2
+    HONEST-EMPTY / 1 MISSING), 606 bindings / 209 residuals; `b3dfaeb9b6` stale-doc truth sweep.
+  - `6b4fe88ee7` validator and design-pack findings: `pub mod content;`, parity `expecting` wrappers,
+    workflow manifest count, real `content.build_report/1` shape, PRICING wording, docs rebuild,
+    `PROGRAMME-PROGRESS.md` regenerated (3,819 claims rows, 1420 actions / 221 families), 1413→1419
+    sweep, 8 content role texts recorded live-pending in `role-text.json`, qa_page internal-link field
+    rename (no-private-refs), db-truth remainder 0290/0291, STDTPL.1 ledger pin 290, V2-ROADMAP
+    standing-queue heading, current-state-domains re-render (light+dark+stamp).
+  - `489193801d` ARCH-BIZ / ARCH-DATA / ARCH-PRELIM / ARCH-PRINCIPLES companion manifests, models,
+    bindings, notation determinations and offline evidence READMEs + `"value_stream_stages":
+    "archimate"` in `NOTATION_BY_KEY`; peer `t10-safe-record-closure` cherry-picked it as
+    `25c8c0a989` and reported #3654 coverage green on bundle `ff33a12d02`.
+- **Validation (local, measured):**
+  - `bash scripts/ci/early-gate.sh` 0; `cargo fmt --all -- --check` 0; `git diff --check` 0; `bash
+    scripts/ci/push-check.sh` 0; `bash scripts/ci/served-spec-lock.sh --binary /tmp/s31-conveyor
+    --check` 0 (1485 ops).
+  - Server binary `/tmp/s31-conveyor` built via cargo-guard at `76b4191671` (286 migrations; 0
+    warnings); later edits are tests/docs and the qa_page field rename — preflight pending (no push).
+  - Static harness sweep `/tmp/s31-sweep.sh`: 79/80 passed; the one failure was a wrong script path
+    (`python3 scripts/check-modelling-skills.py --all`); `python3 scripts/ci/check-modelling-skills.py
+    --all` passes.
+  - Claims: `verify-claims.py --check` 0 (3819 observations), `scripts/ci/check-claims-feed.py` 0,
+    `action-residuals.py --check` 0 (247), `generate-write-bindings.py --check` 0 (606/209),
+    `test_verify_claims.py` 64 OK.
+  - Docs: `build-docs.py` 2538 documents, `--check` 0; `check-docs.cjs` 13 checks; `check-data.cjs`
+    2281 checks; `check-architecture.cjs` 284 checks; `check-architecture-diagram-renders.py` 30
+    renders; `PROGDOC.7`/`.11`/`T0-REC.4` 0; `blog_programme_register.sh` 15/15; `REM.2` 8/8;
+    `GOVP.1–3`, `RCDAP.1–2`, `PREAG.1–2`, `LIVE.1`, `ARCHROLE.*` 0; `DBT.2` 0; `STDTPL.1–2` 0;
+    `PU3.5` 0; `architecture_sources.sh` 0 (549 citations); `architecture_roles_split.sh` all 0.
+  - `model-artefacts.py --coverage --complete` 0 (148 typed rows satisfied / 57 determinations under
+    the lane pin `17b17c4c6d`; **163 satisfied / 61 determinations / 0 outstanding / 0 unclassified
+    under the fresh bundle `ff33a12d02`**); `--coverage --check` 0; `--check --project` 0 for
+    PROGRAMME, CONVEYOR-TECHNOLOGY, CONVEYOR-STRATEGY, STUDIO, W2V-GAP; all four ARCH-* projects pass
+    `check_project` against `ff33a12d02`; `check-record-asset-authoring-untracked.sh` and
+    `check-record-analysis-page-untracked.sh` 0 after regeneration.
+  - `bash scripts/ci/tests/design-pack.sh --self-test` 10/10.
+  - **Design-pack `--data` run against the lane pin (`17b17c4c6d`)** (background, 2026-12-25 ~12:24–12:45):
+    `design-pack: FAILED (data)` with 13 data checks; 12 were defects from this session's changes and
+    were fixed above (PU3.5, blog register, PROGDOC.7/.11/T0-REC.4, LIVE.1, PREAG.2, GOVP.1, RCDAP.1,
+    REM.2, DBT.2, STDTPL.1, build-docs/check-docs) and re-run individually green; the 13th was
+    `shortcut_rollup.sh` RUP-SHORTCUT.6 (the GEMBA-WALK gate evidence committed at `3e05ad0aef` binds
+    the old hashes of `scripts/build-walk-coverage.py`, `apps/walk/src/router/routes/procedures-governance.js`
+    and `docs/evidence/walk-census.json`, all changed by the `/content` walk route).
+  - **GEMBA-WALK gate refreshed locally** (`python3 -I scripts/check-gemba-walk-gate.py --run`, machine
+    browser lease held; fresh Postgres 19 `s31-gemba-pg` on 55432 + Redis `s31-gemba-redis` on 56379,
+    serve on 8940, walk dev server 8941, `migrate --dev-seed` + `--test-tenant fixtures/conveyor-test.json`):
+    first run `exit 1` — presence spec timed out because the local worker claimed every `run.execute`
+    job first; second run with the worker deliberately not started: `exit 0`, 55/55 named checks/tests (3 shell scripts, 7 node test files, the full 356-test Playwright suite), evidence committed `499906c6a1`; `RUP-SHORTCUT.6` PASS.
+- **Peer:** `t10-safe-record-closure` asked whether this lane lands the ARCH-* manifests/bundling for
+  the fresh snapshot `ff33a12d02`; committed locally `489193801d` and replied (no push this session);
+  peer cherry-picked `25c8c0a989` and reported `--coverage --complete`/`--check` green.
+- **Live-pending / CI-pending (not claimed):** CONVEYOR-STRATEGY model publish after the 512 KiB cap
+  raise; prepared live acts (F-04/G-05 contracts, H-01, plateau rows, PR-ARCH procedures); 11 open ADM
+  gap rows; 8 content role texts not yet created live (recorded live-pending in `role-text.json`); the
+  6 new actions' live proofs; no push/PR/workflow dispatch this session (owner rule); preflight and the
+  full design-pack data rerun come with the next ship session.

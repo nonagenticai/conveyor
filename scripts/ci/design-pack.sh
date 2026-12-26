@@ -657,6 +657,9 @@ DATA=(
   # session 29 (2026-12-24): wire the orphan CONTENT harnesses (WP2 8 scenarios, WP4 10).
   "bash scripts/ci/tests/content_wp2.sh"
   "bash scripts/ci/tests/content_wp4.sh"
+  # session 31 (2026-12-25): CONTENT WP3 (5 scenarios) and WP5 (7 scenarios).
+  "bash scripts/ci/tests/content_wp3.sh"
+  "bash scripts/ci/tests/content_wp5.sh"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.4"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.5"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.6"
@@ -745,6 +748,7 @@ DATA=(
   "bash scripts/ci/tests/arch_programme_model_core.sh CU9.1"
   "bash scripts/ci/tests/arch_programme_model_core.sh CU9.2"
   "bash scripts/ci/tests/arch_programme_model_core.sh CU9.3"
+  "bash scripts/ci/tests/arch_companion_projects.sh COMPANION.1"
   "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1"
   "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.2"
   "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.3"
@@ -872,6 +876,16 @@ DATA=(
   "bash scripts/ci/tests/studio_claims.sh P4.1"
   "bash scripts/ci/tests/studio_claims.sh P5.1"
   "bash scripts/ci/tests/studio_claims.sh P5.2"
+  # #3735 U3.4: studio / build-programme-progress evidence-based completion, provenance.commit,
+  # declared tranche timeline, latest-closure-review truth and the programme truth summary /
+  # per-project what-is-still-todo view (positive and negative fixtures).
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.COMPLETE.1"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.COMPLETE.2"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.PROVENANCE.1"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.TIMELINE.1"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.CLOSURE.1"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.TRUTH.1"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.TRUTH.2"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.1"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.2"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.3"
@@ -892,6 +906,7 @@ DATA=(
   "bash scripts/ci/tests/arch_service_bdd.sh SVCBDD.2"
   "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.1"
   "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.2"
+  "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.3"
   # session 29 (2026-12-24): wire the orphan architecture harnesses — the TOGAF artifact
   # taxonomy and mandatory metadata standard (META.1–2) and the twelve TOGAF artefact
   # instances (TI.1–3). Static/offline with fail-closed negative fixtures.
@@ -909,8 +924,8 @@ DATA=(
   "python3 scripts/check-standards-coverage.py --check --static-only"
   # wave-2 acceptance truth (issues #3723/#3724/#3725): the superseding T1 and T2 closure
   # reviews with Open items None., the T20 closure gate approved by the distinct human
-  # approver, project:T1/T2 PROVEN on behavioural receipts and project:T20 honestly UNPROVEN
-  # on its missing succeeded work-package scenario run. Static/offline with negative fixtures.
+  # approver, and project:T1/T2/T20 PROVEN in the claims ledger. Static/offline with
+  # negative fixtures.
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T1.1"
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T1.2"
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T2.1"

@@ -1,0 +1,15 @@
+{
+  "01a29792-4362-726f-bdb3-8c7a9d1eb9dc": {
+    "body_file": "docs/evidence/reauthor/2026-12-25/p0-outputs/body-01a29792-4362-726f-bdb3-8c7a9d1eb9dc.md",
+    "category": "tranche-review",
+    "rationale": "authored from the live tranche 1 row (authorised_at 2026-11-21T01:11:46Z, review_at 2026-11-21T19:51:16Z, state closed, exit criteria S02/T1/T11) and the current measured coverage; validated against check_authored",
+    "required_headings": [
+      "Evidence",
+      "Benefit status",
+      "Risk and issue register",
+      "Decision"
+    ],
+    "sha256": "137b1e7ba4e31f02809f23c54c0866a77a9c98022a071e1880a494a39bf368ec",
+    "source": "worklist:docs/evidence/reauthor/2026-12-25/p0-outputs"
+  }
+}

@@ -5,10 +5,12 @@
 //! what [`crate::validate`] checks — one shape, so a published model, a validated model and
 //! an imported model cannot disagree about what "the model" is.
 //!
-//! It is capped at **256 KiB** by the data architecture; a caller that would exceed it must
-//! refuse the publish rather than truncate. [`ModelSnapshot::content_value`] is the document
-//! whose SHA-256 is `revision.content_hash`, and [`ModelSnapshot::normalize`] sorts every
-//! collection by id so the hash cannot depend on the order a query returned rows in.
+//! It is capped at **512 KiB** by the data architecture (raised from 256 KiB by owner
+//! direction 2026-12-25 so the validated CONVEYOR-STRATEGY business model, 329,083 bytes, can
+//! be published); a caller that would exceed it must refuse the publish rather than truncate.
+//! [`ModelSnapshot::content_value`] is the document whose SHA-256 is `revision.content_hash`,
+//! and [`ModelSnapshot::normalize`] sorts every collection by id so the hash cannot depend on
+//! the order a query returned rows in.
 //!
 //! [`layout`] is the one placement algorithm. It lives here, not in `crates/render`, because
 //! `model_views.generate` needs it in a slice where the renderer does not exist yet, and the
@@ -167,7 +169,7 @@ impl ModelSnapshot {
         crate::compare::content_hash(&self.content_value())
     }
 
-    /// The serialised size in bytes — what the 256 KiB revision cap is measured against.
+    /// The serialised size in bytes — what the 512 KiB revision cap is measured against.
     pub fn content_len(&self) -> usize {
         crate::compare::canonical_json(&self.content_value()).len()
     }
@@ -183,8 +185,10 @@ impl ModelSnapshot {
     }
 }
 
-/// The revision cap: `revision.content` may not exceed this (data-arch §5).
-pub const REVISION_CONTENT_MAX_BYTES: usize = 256 * 1024;
+/// The revision cap: `revision.content` may not exceed this (data-arch §5). Raised from 256 KiB
+/// to 512 KiB by owner direction 2026-12-25 so the validated CONVEYOR-STRATEGY business model
+/// (329,083 bytes) can be published.
+pub const REVISION_CONTENT_MAX_BYTES: usize = 512 * 1024;
 
 /// A placed element. Canvas units; the origin is the top-left of the diagram.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -364,7 +368,15 @@ mod tests {
     }
 
     #[test]
-    fn the_revision_cap_is_two_hundred_and_fifty_six_kibibytes() {
-        assert_eq!(REVISION_CONTENT_MAX_BYTES, 262_144);
+    fn the_revision_cap_is_five_hundred_and_twelve_kibibytes() {
+        assert_eq!(REVISION_CONTENT_MAX_BYTES, 524_288);
+    }
+
+    #[test]
+    fn the_revision_cap_bounds_the_serialised_snapshot() {
+        let mut probe = snapshot(vec![element("node", Uuid::now_v7())]);
+        assert!(probe.content_len() < REVISION_CONTENT_MAX_BYTES);
+        probe.elements[0].documentation = "x".repeat(REVISION_CONTENT_MAX_BYTES);
+        assert!(probe.content_len() > REVISION_CONTENT_MAX_BYTES);
     }
 }

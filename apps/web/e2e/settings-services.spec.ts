@@ -51,6 +51,7 @@ const CATALOGUE_KEYS = [
   "unlimited_svg",
   "jeveration",
   "docling",
+  "media_discovery",
   "strata_rag",
   "strata_ingest",
 ] as const;
@@ -72,6 +73,7 @@ const GROUPS: { title: string; services: string[] }[] = [
       "unlimited_svg",
       "jeveration",
       "docling",
+      "media_discovery",
     ],
   },
   { title: "Data plane", services: ["strata_rag", "strata_ingest"] },
@@ -314,7 +316,7 @@ test("@verify=TSVC.P3.1 @verify=services-page-saves-and-tests services-page-save
 
   await page.goto("/settings/services");
   await expect(page.getByRole("heading", { name: "Services", exact: true })).toBeVisible();
-  await expect(page.getByTestId("service-row")).toHaveCount(17);
+  await expect(page.getByTestId("service-row")).toHaveCount(18);
 
   const llm = row(page, "llm_small");
   await expect(llm).toHaveAttribute("data-source", "unconfigured");

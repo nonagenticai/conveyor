@@ -74,7 +74,7 @@ From `docs/plans/merqi/M0/briefs/M5A-content-creation.md`:
 ## Evidence status
 
 The registered actions, seed rows, pure catalogue and tests exist in the repository. Their runtime
-verdict belongs to the preflight/CI gate and is not claimed here; no live TTS call or usage
+verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25; no live TTS call or usage
 ledger row was produced for this record.
 
 ## Live clauses

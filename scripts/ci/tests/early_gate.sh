@@ -41,8 +41,8 @@ out="$(EARLY_GATE_ALL=1 bash scripts/ci/early-gate.sh 2>&1)" && rc=0 || rc=$?
 all_named=1
 for needle in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link \
               install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes \
-              architecture_trace tranche_exit_gate sequencing_enforcement unfinished_push_range \
-              foreign_claim programme_rebaseline_record; do
+              architecture_trace tranche_exit_gate unfinished_push_range foreign_claim \
+              sequencing_enforcement programme_rebaseline_record; do
   case "$out" in
     *"ok: fixture $needle"$'\n'*|*"ok: fixture $needle") ;;
     *) all_named=0 ;;

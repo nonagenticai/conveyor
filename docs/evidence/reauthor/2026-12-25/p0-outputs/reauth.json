@@ -1,0 +1,106 @@
+{
+  "buckets": {
+    "blocked": 0,
+    "byteauthor": 0,
+    "needs-authoring": 1,
+    "readyauthor": 2,
+    "skip": 0
+  },
+  "dry_run": false,
+  "evidence": "/tmp/3330-reauthor.json.evidence.md",
+  "failed": [],
+  "gate": "documents.publish",
+  "generated_at": "2026-12-25T11:05:49+00:00",
+  "items": [
+    {
+      "approval_id": "01a2ace1-1c9c-7cea-8bfa-347d7f506567",
+      "authoring_artefact": null,
+      "body_sha256": "8743cd7e2047762b17508fb3596f212a3e17cab46582fcb3f952c36b4973fed5",
+      "bucket": "readyauthor",
+      "category": "tranche-review",
+      "claim_id": "output:01a29783-8ccc-722c-acdf-0780c3a02efe",
+      "decision": null,
+      "document_id": "01a2ace0-f552-7749-9939-282e4ed355b7",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-25T11:05:58.652524Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Evidence",
+        "Benefit status",
+        "Risk and issue register",
+        "Decision"
+      ],
+      "source_id": "01a29783-8ccc-722c-acdf-0780c3a02efe",
+      "state": "in review: approval pending",
+      "title": "Tranche review \u2014 tranche 10 addendum: T20 U6's T12 re-run accountable-seat copy",
+      "version": 1
+    },
+    {
+      "approval_id": "01a2ace1-56e9-7677-ae15-bddb8961cb72",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-25/p0-outputs",
+      "body_sha256": "137b1e7ba4e31f02809f23c54c0866a77a9c98022a071e1880a494a39bf368ec",
+      "bucket": "needs-authoring",
+      "category": "tranche-review",
+      "claim_id": "output:01a29792-4362-726f-bdb3-8c7a9d1eb9dc",
+      "decision": null,
+      "document_id": "01a2ace1-3562-7486-a694-a13760f0a4b7",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-25T11:06:14.397163Z",
+      "published_at": null,
+      "published_version": null,
+      "recovered": {
+        "body_file": "docs/evidence/reauthor/2026-12-25/p0-outputs/body-01a29792-4362-726f-bdb3-8c7a9d1eb9dc.md",
+        "rationale": "authored from the live tranche 1 row (authorised_at 2026-11-21T01:11:46Z, review_at 2026-11-21T19:51:16Z, state closed, exit criteria S02/T1/T11) and the current measured coverage; validated against check_authored",
+        "sha256": "137b1e7ba4e31f02809f23c54c0866a77a9c98022a071e1880a494a39bf368ec",
+        "source": "worklist:docs/evidence/reauthor/2026-12-25/p0-outputs"
+      },
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Evidence",
+        "Benefit status",
+        "Risk and issue register",
+        "Decision"
+      ],
+      "source_id": "01a29792-4362-726f-bdb3-8c7a9d1eb9dc",
+      "state": "in review: approval pending",
+      "title": "Tranche 1 review \u2014 continue and authorise tranche 2",
+      "version": 1
+    },
+    {
+      "approval_id": "01a2ace1-8bff-729d-9bec-30855610e32b",
+      "authoring_artefact": null,
+      "body_sha256": "b8d65a04716334503b21a51af39e6ec1308220826e60747c725068504df67231",
+      "bucket": "readyauthor",
+      "category": "tranche-review",
+      "claim_id": "output:01a29a56-7c1e-765f-a5d1-26d1741f3d59",
+      "decision": null,
+      "document_id": "01a2ace1-6cb4-749c-b896-cc6487aebc65",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-25T11:06:27.943239Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Evidence",
+        "Benefit status",
+        "Risk and issue register",
+        "Decision"
+      ],
+      "source_id": "01a29a56-7c1e-765f-a5d1-26d1741f3d59",
+      "state": "in review: approval pending",
+      "title": "Tranche 16 review \u2014 continue (Tranche 17 \u2014 Architecture buildout authorised)",
+      "version": 1
+    }
+  ],
+  "limit": 25,
+  "population": 3,
+  "recover": "docs/evidence/reauthor/2026-12-25/p0-outputs/recover.json",
+  "schema": "reauthor-receipt/v2",
+  "skipped": [],
+  "tenant": "nonagentic"
+}

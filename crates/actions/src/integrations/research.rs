@@ -11,9 +11,10 @@
 //! by preference: two binaries, two toolkits.
 //!
 //! What remains true of the media surface is *only* the path shape. The media service takes the
-//! licence bearer in `X-Tenant-Id` (or `Authorization`) since #688, which is exactly what the
-//! engine sends (`apps/research/src/media/tenant.rs:71-95`, `crates/actions/src/invoke.rs:2483-2501`),
-//! so the auth objection that once stood in this comment is no longer accurate. The by-id
+//! tenant's `media_discovery.token` bearer in `X-Tenant-Id` (or `Authorization`) since #688,
+//! which is exactly what the engine sends for the canonical BYO service
+//! (`apps/research/src/media/tenant.rs:71-95`, `crates/actions/src/invoke.rs`), so the auth
+//! objection that once stood in this comment is no longer accurate. The by-id
 //! operations (`/api/items/{item_id}`, `/api/collections/{collection_id}`,
 //! `/api/score/report/{session_id}`) still cannot be declared: `HandlerRef` has no path templating
 //! and a GET carries no body. They stay provenance `DROP` until the service serves body-carrying

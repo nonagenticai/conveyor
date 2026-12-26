@@ -1,0 +1,3 @@
+# Rust 1.100.0 toolchain on Debian 12 slim
+
+Action `model_elements.create` (system_software) in model 01a2ab51-d8f7-7e13-b522-4c76cce01a3c. Source docs/architecture/conveyor-technology/models/technology_hld.archimate.json.

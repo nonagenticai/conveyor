@@ -1,0 +1,3 @@
+# BP-02 Architecture development (ADM) cycle
+
+Action `model_elements.create` (business_process) in model 01a2ab48-538a-7352-9853-81191838d917. Source docs/architecture/conveyor-strategy/models/business_hld.archimate.json.

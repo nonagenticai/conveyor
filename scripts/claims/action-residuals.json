@@ -417,6 +417,18 @@
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
+    "content.page_get": {
+      "class": "unclassified",
+      "reason": "action added 2026-12-25 (session 31); no live probe or test execution recorded yet",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "content.page_list": {
+      "class": "unclassified",
+      "reason": "action added 2026-12-25 (session 31); no live probe or test execution recorded yet",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "content.page_status": {
       "class": "missing",
       "reason": "new CONTENT WP4 action (#2944); declared at main after the 06:37 intake sweep; awaiting a deployed revision sweep",

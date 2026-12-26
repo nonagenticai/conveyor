@@ -50,7 +50,7 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
   source labels in `crates/actions/tests/lead_capture.rs` and
   `crates/actions/tests/lead_qualification_handover.rs`. Deployment manifests live outside this
   repository (`gitops-production`) and are not modified here.
-- Local retirement guard built in this work package (local only, not live): the machine-readable
+- Local retirement guard built in this work package (merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25; not live): the machine-readable
   parity checklist `docs/plans/merqi/wave-e/u7-retirement-parity.json` records all eight locales
   (`ar`, `de`, `en`, `es`, `fr`, `he`, `nl`, `pl`) as `re_authored: false` with status
   `live-pending`, the replacement `site.verify` and release receipt `live-pending`, archived

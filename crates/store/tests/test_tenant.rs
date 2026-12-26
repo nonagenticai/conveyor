@@ -542,7 +542,7 @@ async fn fixture_rows_and_membership_are_scoped_to_the_test_tenant() {
 }
 
 /// @verify=PLANDEL.3.1 — registering the test tenant installs the full runtime catalogue as
-/// ordinary database rows: 81 card-type process families (324 type processes), named processes,
+/// ordinary database rows: 82 card-type process families (328 type processes), named processes,
 /// workflows, maps, agents, SOPs, capabilities and catalogue entries.
 #[tokio::test(flavor = "multi_thread")]
 async fn test_tenant_carries_the_full_runtime_catalogue_as_db_rows() {
@@ -555,15 +555,15 @@ async fn test_tenant_carries_the_full_runtime_catalogue_as_db_rows() {
 
     assert_eq!(
         catalogue.types.len(),
-        81,
-        "81 card-type files in the runtime catalogue (the 73 inherited plus the 8 research families)"
+        82,
+        "82 card-type files in the runtime catalogue (the 73 inherited plus content_publication and the 8 research families)"
     );
     let expected_type_processes: usize = catalogue
         .types
         .iter()
         .map(|file| file.processes.len())
         .sum();
-    assert_eq!(expected_type_processes, 324, "81 × 4 type processes");
+    assert_eq!(expected_type_processes, 328, "82 × 4 type processes");
 
     let type_processes: i64 = sqlx::query_scalar(
         "SELECT count(*)

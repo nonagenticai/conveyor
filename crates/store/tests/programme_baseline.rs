@@ -97,6 +97,12 @@ async fn the_snapshot_is_frozen_when_the_rows_change() {
     assert_eq!(taken.snapshot["programme"]["name"], "P");
     assert_eq!(taken.snapshot["projects"][0]["key"], "PRJ-1");
     assert_eq!(taken.snapshot["tranches"][0]["number"], 0);
+    assert!(
+        taken.snapshot["tranches"][0]
+            .get("authorisation_approval_id")
+            .is_some(),
+        "the baseline tranche projection carries authorisation_approval_id"
+    );
 
     // The threat model: the rows change afterwards. A direct row edit is the strongest form.
     sqlx::query("UPDATE project SET name = 'Renamed after the baseline' WHERE id = $1")

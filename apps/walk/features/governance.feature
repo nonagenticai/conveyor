@@ -102,6 +102,13 @@ Feature: the walk's governance routes are grounded
     And I expect no ".problem" element
     And I expect not to see "No walk destination for"
 
+  @route=/content
+  Scenario: /content mounts its destination
+    Given I open "{{WALK_ORIGIN}}/content"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
   @route=/strategy/business-model-canvas
   Scenario: /strategy/business-model-canvas mounts its destination
     Given I open "{{WALK_ORIGIN}}/strategy/business-model-canvas"

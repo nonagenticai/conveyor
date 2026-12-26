@@ -59,10 +59,16 @@ deliverable declares `evidence_class = "document"` explicitly and is exempt.
     id = "X-scope"
     check = "scope_coverage"              # also scenario_runs / live_probe
 
-Receipts are tree-relative JSON recorded AT the snapshot's `git_sha`; an older receipt is
-stale, not green:
-  * `docs/evidence/rework/<KEY>/scenario-runs.json` (`scenario-runs/v1`) — `runs[]` with
-    `status` passing, `exit` 0 and non-empty `scenario_keys` naming the declared `@verify` ids;
+Receipts are tree-relative JSON recorded against the snapshot's data pin (`snapshot.git_sha`);
+an older receipt is stale, not green. A scenario-run receipt also records the source tree
+commit (`source_sha`) where the commands actually ran — the data pin is not a source tree:
+  * `docs/evidence/rework/<KEY>/scenario-runs.json` (`scenario-runs/v1`) — `snapshot.git_sha`
+    equals the installed design-pack data pin; `source_sha` is the 40-hex source commit whose
+    tree was tested (provenance only — squash merges rewrite ancestry and may drop the branch
+    commit, so ancestry is NOT required); `scenario_files` binds sha256 digests of the
+    scenario command scripts and manifest at HEAD (the enforced content binding that survives
+    squash and archive verification); `runs[]` carry `status` passing, `exit` 0 and non-empty
+    `scenario_keys` naming the declared `@verify` ids;
   * `docs/evidence/rework/<KEY>/live-probe.json` (`live-probe/v1`) — `proven: true`, a
     non-null `read_back`, the live `surface` and its `scenario_keys`;
   * `docs/evidence/rework/<KEY>/ci-evidence.json` (`gate-evidence/v1`) — its `commit` /
@@ -79,6 +85,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import importlib.util
 import json
 import os
@@ -129,6 +136,7 @@ UNRESOLVED_PACKAGE_STATES = ("open", "suppressed")
 # pinned to the merge/snapshot SHA, or a content-bound test gate. File-shape and
 # file-existence checks are paperwork: page existence proves a page, not a behaviour.
 SCENARIO_RUNS_SCHEMA = "scenario-runs/v1"
+GIT_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 LIVE_PROBE_SCHEMA = "live-probe/v1"
 PASSING_RUN_STATUSES = frozenset(
     {"passed", "pass", "success", "succeeded", "ok", "green", "exit 0"}
@@ -1478,19 +1486,91 @@ def scope_baseline_items(
     return items, ""
 
 
+def _source_sha_problems(document: dict[str, Any], root: Path) -> list[str]:
+    """Problems with a scenario-run receipt's `source_sha` provenance.
+
+    `snapshot.git_sha` is the design-pack DATA pin; it is not a source tree. A scenario run
+    names the 40-hex source commit whose tree was tested, but the merge queue squashes PRs,
+    so that commit is NOT required to be an ancestor of HEAD (or even to survive as a branch
+    object after squash). The enforced binding is `scenario_files` (checked separately):
+    content digests of the scenario commands at HEAD. An exported archive with no `.git`
+    cannot verify source provenance at all and is refused fail-closed.
+    """
+    raw = document.get("source_sha")
+    if not isinstance(raw, str) or not raw.strip():
+        return [
+            "records no source_sha for the source tree where the scenarios ran "
+            "(snapshot.git_sha is the design-pack data pin, not a source tree)"
+        ]
+    value = raw.strip()
+    if not GIT_SHA_RE.fullmatch(value):
+        return [f"source_sha {value!r} is not a 40-hex commit sha"]
+    if not (Path(root) / ".git").exists():
+        return [
+            "cannot verify source_sha provenance: no git repository (.git) at the evidence "
+            "root (an exported archive is refused fail-closed)"
+        ]
+    return []
+
+
+def _scenario_files_problems(document: dict[str, Any], root: Path) -> list[str]:
+    """Problems with the scenario-run receipt's HEAD content binding.
+
+    `scenario_files` maps repo-relative scenario command script / manifest paths to their
+    `sha256:...` digest in the tree being verified. This is the binding that survives a
+    squash merge and binds the recorded runs to the actual scenario definitions at HEAD.
+    """
+    raw = document.get("scenario_files")
+    if not isinstance(raw, dict) or not raw:
+        return [
+            "records no scenario_files content digests for the scenario commands at HEAD"
+        ]
+    problems: list[str] = []
+    root = Path(root).resolve()
+    for relative, expected in sorted(raw.items()):
+        if (
+            not isinstance(relative, str)
+            or not relative.strip()
+            or Path(relative).is_absolute()
+            or ".." in Path(relative).parts
+        ):
+            problems.append(
+                f"scenario_files entry {relative!r} is not a tree-relative path"
+            )
+            continue
+        path = (root / relative).resolve()
+        try:
+            path.relative_to(root)
+        except ValueError:
+            problems.append(f"scenario file {relative} escapes the repository root")
+            continue
+        if not path.is_file():
+            problems.append(f"scenario file {relative} does not exist at HEAD")
+            continue
+        actual = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+        if expected != actual:
+            problems.append(
+                f"a scenario file has changed since the receipt was recorded: {relative}"
+            )
+    return problems
+
+
 def evaluate_scenario_runs(
     document: dict[str, Any],
     *,
     project_key: str,
     snapshot_sha: str,
+    source_root: Path | None = None,
     declared_ids: set[str] | None = None,
     label: str = "scenario-run receipt",
 ) -> tuple[set[str], set[str], list[str]]:
     """(passed keys, failed keys, problems) for a `scenario-runs/v1` receipt.
 
     A run is keyed by the spec's `@verify` ids in `scenario_keys`; it passes only when its
-    status/result is passing (and any recorded exit is 0). A receipt recorded at another
-    `snapshot.git_sha` is stale, never green.
+    status/result is passing (and any recorded exit is 0). `snapshot.git_sha` must equal the
+    installed design-pack data pin, while `source_sha` names the source commit whose tree
+    actually ran the scenarios; a receipt recorded against another data snapshot is stale,
+    never green.
     """
     problems: list[str] = []
     passed: set[str] = set()
@@ -1513,6 +1593,10 @@ def evaluate_scenario_runs(
             f"{label}: stale — recorded at snapshot {recorded_sha or 'no git sha'}, "
             f"not the snapshot {snapshot_sha}"
         )
+    source_problems = _source_sha_problems(document, source_root or ROOT)
+    problems.extend(f"{label}: {problem}" for problem in source_problems)
+    file_problems = _scenario_files_problems(document, source_root or ROOT)
+    problems.extend(f"{label}: {problem}" for problem in file_problems)
     runs = document.get("runs")
     if not isinstance(runs, list) or not runs:
         problems.append(f"{label}: records no scenario runs")
@@ -1632,6 +1716,7 @@ def _scenario_runs_result(
         document,
         project_key=key,
         snapshot_sha=_snapshot_sha(snapshot),
+        source_root=_evidence_root(snapshot),
         declared_ids=declared_ids or None,
         label=display,
     )
@@ -1649,7 +1734,8 @@ def _scenario_runs_result(
     if problems:
         return False, "; ".join(problems)
     return True, (
-        f"{len(passed & required)} passing keyed scenario run(s) at "
+        f"{len(passed & required)} passing keyed scenario run(s) at source "
+        f"{str(document.get('source_sha') or '').strip()} for data snapshot "
         f"{_snapshot_sha(snapshot)} for {', '.join(sorted(required))}"
     )
 
@@ -1809,6 +1895,7 @@ def check_scope_coverage(
     required = set(declared_ids)
     for row in valid_rows:
         required.update(row.get("scenarios") or [])
+    runs_summary = ""
     if not required:
         problems.append("no @verify scenario is declared or mapped by the manifest")
     else:
@@ -1817,6 +1904,8 @@ def check_scope_coverage(
         )
         if not runs_ok:
             problems.append(runs_detail)
+        else:
+            runs_summary = runs_detail
         live_rows = [row for row in scenario_rows if row.get("surface") == "live"]
         if live_rows:
             live_ok, live_detail = check_live_probe(snapshot, key, params)
@@ -1827,7 +1916,7 @@ def check_scope_coverage(
     live_count = sum(1 for row in scenario_rows if row.get("surface") == "live")
     return True, (
         f"{len(items)} baseline item(s) map to {len(required)} @verify scenario(s); "
-        f"{len(required)} passing keyed scenario run(s) at {_snapshot_sha(snapshot)}"
+        f"{runs_summary or f'{len(required)} passing keyed scenario run(s) at {_snapshot_sha(snapshot)}'}"
         + (f"; {live_count} live-surface scenario(s) backed by a fresh live-probe receipt" if live_count else "")
     )
 
@@ -4193,10 +4282,18 @@ scenarios = ["BEH.1"]
 """,
         encoding="utf-8",
     )
+    scenario_file = beh / "scenario-proof.sh"
+    scenario_body = b"#!/bin/sh\necho fixture scenario ok\n"
+    scenario_file.write_bytes(scenario_body)
+    (beh / ".git").mkdir()
     runs_doc = {
         "schema": SCENARIO_RUNS_SCHEMA,
         "project": "BEH",
         "snapshot": {"git_sha": bsha},
+        "source_sha": "e" * 40,
+        "scenario_files": {
+            "scenario-proof.sh": "sha256:" + hashlib.sha256(scenario_body).hexdigest()
+        },
         "runs": [{"id": "r", "status": "passed", "exit": 0, "scenario_keys": ["BEH.1", "BEH.2"]}],
     }
     (bev / "scenario-runs.json").write_text(json.dumps(runs_doc), encoding="utf-8")
@@ -4212,6 +4309,27 @@ scenarios = ["BEH.1"]
         "stale" in str(row.get("detail")) for row in stale["checks"]
     ):
         failures.append(f"a stale scenario-run receipt was not refused as stale: {stale.get('failures')}")
+    # A receipt with only the data snapshot pin and no source tree commit is refused.
+    no_source = {key: value for key, value in runs_doc.items() if key != "source_sha"}
+    (bev / "scenario-runs.json").write_text(json.dumps(no_source), encoding="utf-8")
+    nosrc = run_project("BEH", bdata, beh_manifest, beh / "ev-nosrc", quiet=True)
+    if nosrc["verdict"] != "red" or not any(
+        "source_sha" in str(row.get("detail")) for row in nosrc["checks"]
+    ):
+        failures.append(
+            f"a scenario-run receipt with no source_sha was not refused: {nosrc.get('failures')}"
+        )
+    # A changed scenario command file at HEAD fails the scenario_files content binding.
+    scenario_file.write_bytes(scenario_body + b"# changed\n")
+    (bev / "scenario-runs.json").write_text(json.dumps(runs_doc), encoding="utf-8")
+    changed = run_project("BEH", bdata, beh_manifest, beh / "ev-changed", quiet=True)
+    if changed["verdict"] != "red" or not any(
+        "scenario file has changed" in str(row.get("detail")) for row in changed["checks"]
+    ):
+        failures.append(
+            f"a changed scenario file was not refused: {changed.get('failures')}"
+        )
+    scenario_file.write_bytes(scenario_body)
     (bev / "scenario-runs.json").write_text(json.dumps(runs_doc), encoding="utf-8")
     # A paperwork-only gate is refused; evidence_class = document is the explicit allowance.
     paper_manifest = beh / "BEH-paper.toml"

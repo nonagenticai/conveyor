@@ -128,23 +128,6 @@ async fn complete_job(
         .expect("the job is finished");
 }
 
-/// Seal the tenant's `licence.token` — the credential the external service gate introspects.
-async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
-    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
-        .await
-        .expect("scoped tx");
-    conveyor_store::secret::create_secret_tx(
-        &mut tx,
-        seeded.tenant,
-        "licence.token",
-        b"parity-media-licence-token",
-        "tenant",
-    )
-    .await
-    .expect("seal the licence token");
-    tx.commit().await.expect("commit the licence token");
-}
-
 /// The destination stub that counts every request and names the path it was given.
 async fn answer(
     axum::extract::State(hits): axum::extract::State<Arc<AtomicUsize>>,
@@ -384,7 +367,6 @@ async fn the_source_ingest_actions_are_proven() {
     conveyor_store::seed::catalogue(&pg.owner)
         .await
         .expect("the catalogue seed");
-    seal_licence_token(&pg, &seeded).await;
 
     let hits = Arc::new(AtomicUsize::new(0));
     let app = axum::Router::new()

@@ -1,0 +1,3 @@
+# ST-09 Strategy + brand set
+
+Action `model_elements.create` (value_stream) in model 01a2ab48-538a-7352-9853-81191838d917. Source docs/architecture/conveyor-strategy/models/business_hld.archimate.json.

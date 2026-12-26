@@ -54,8 +54,7 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
 - Local cross-tenant proof and harness: `scripts/ci/tests/merqi_tenant_bc_content.sh`
   (scenarios `WVE.4.1`–`WVE.4.4`, static offline checks with negative fixtures) and
   `crates/actions/tests/merqi_tenant_bc.rs` (source-complete Postgres-backed test file for the
-  runtime-testable anchors, RLS isolation, strategy action reuse and no live claim; compile and
-  runtime pending preflight; module line in `crates/actions/tests/all.rs` landed in the
+  runtime-testable anchors, RLS isolation, strategy action reuse and no live claim; compile and runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25; module line in `crates/actions/tests/all.rs` landed in the
   integration pass).
 
 ## What is absent or designed
@@ -88,8 +87,7 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
 - **Local packages and proof:** tenant B (`docs/plans/merqi/M8/tenant-b/`) and tenant C
   (`docs/plans/merqi/M8/tenant-c/`) packages are authored locally as local definitions —
   live-pending; `scripts/ci/tests/merqi_tenant_bc_content.sh` runs the offline static checks and
-  `crates/actions/tests/merqi_tenant_bc.rs` is the source-complete runtime test (compile pending
-  preflight). No live write or live state is claimed.
+  `crates/actions/tests/merqi_tenant_bc.rs` is the source-complete runtime test (compile CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25). No live write or live state is claimed.
 
 ## Acceptance criteria
 

@@ -6,8 +6,9 @@
 //! loads the committed blueprints against the live registry and asserts the six S9 rows are gone.
 //!
 //! The fixture is the one `media_discovery_tools.rs` established: a fresh Postgres, a seeded
-//! tenant, one counting destination stub behind both external service URLs, and the tenant's
-//! sealed licence token. The stub is the instrument for "the declaration reached its path".
+//! tenant, one counting destination stub, the webscraper's environment URL and the tenant's
+//! canonical `media_discovery` row + sealed `media_discovery.token`. The stub is the instrument
+//! for "the declaration reached its path".
 
 use crate::support;
 
@@ -24,7 +25,6 @@ use uuid::Uuid;
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 const WEBSCRAPER_URL: &str = "CONVEYOR_EXTERNAL_WEBSCRAPER_URL";
-const MEDIA_URL: &str = "CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL";
 
 /// A destination stub that counts every request and names the path it was given.
 struct Stub {
@@ -81,7 +81,8 @@ impl Fixture {
         let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
         let stub = Stub::start().await;
         support::set_env(WEBSCRAPER_URL, &stub.base);
-        support::set_env(MEDIA_URL, &stub.base);
+        support::register_service_endpoint(&pg, seeded.tenant, "media_discovery", &stub.base, None)
+            .await;
         let running = support::Running::start(&pg).await;
         Fixture {
             pg,
@@ -97,21 +98,21 @@ impl Fixture {
             .await
     }
 
-    /// Seal the tenant's `licence.token` — the credential the media service's gate introspects.
-    async fn seal_licence_token(&self) {
+    /// Seal the tenant's canonical `media_discovery.token` credential.
+    async fn seal_media_token(&self) {
         let mut tx = begin_scoped(&self.pg.runtime, self.seeded.tenant)
             .await
             .expect("scoped tx");
         store::secret::create_secret_tx(
             &mut tx,
             self.seeded.tenant,
-            "licence.token",
-            b"parity-media-licence-token",
+            "media_discovery.token",
+            b"parity-media-tenant-token",
             "tenant",
         )
         .await
-        .expect("seal the licence token");
-        tx.commit().await.expect("commit the licence token");
+        .expect("seal the media_discovery token");
+        tx.commit().await.expect("commit the media token");
     }
 
     /// One completed `media.probe_video` job in the shape the executor reports.
@@ -219,7 +220,7 @@ fn phase_action<'a>(
 async fn the_asset_qc_and_delivery_phases_execute() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;
-    fixture.seal_licence_token().await;
+    fixture.seal_media_token().await;
 
     // ── the asset phases reuse the existing actions and reach their declared paths ─────────
     let (status, body) = fixture
