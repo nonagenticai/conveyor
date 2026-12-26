@@ -112,7 +112,10 @@ name the skill.
 
 Order: A → B → C → D in the conveyor; E in a parallel homepage session. One branch and one PR per
 unit — a work package is one such unit (`03-DELIVERY.md` § The unit, "One rule covers both"); the
-issues carry the story, Gherkin, INVEST and DoD.
+issues carry the story, Gherkin, INVEST and DoD. From 2026-12-27 (owner direction 2026-12-27,
+ADR 0043) a work package is delivered as one PR on `wp/<project-key>-<wp8>-<slug>` from an anchor
+issue (`work-package` + `wp:<uuid>`), with tasks as commits or nested issues; in-flight
+pre-2026-12-27 lanes keep the legacy unit branch.
 
 ## The standard
 
@@ -257,7 +260,9 @@ unit detail; `check-data.cjs` asserts the exact key set and still no body. It do
 
 ## Phase 3 — the finish line (owner direction 2026-11-30, fourth round)
 
-The remaining work after C, with the same standard: one issue, one branch, one PR.
+The remaining work after C, with the same standard: one issue, one branch, one PR. *(Historical
+record; for new work from 2026-12-27 see the work-package PR lineage in
+`docs/decisions/0043-work-package-pr-lineage.md`.)*
 
 | Unit | Issue | Scope | State |
 |---|---|---|---|

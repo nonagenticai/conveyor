@@ -10,6 +10,16 @@ anything. The shape is `.github/ISSUE_TEMPLATE/unit.md`. Load `bdd-delivery` bef
 body: one story, a Gherkin scenario with `@verify` per part, six INVEST rows with the unit's own
 evidence, and one DoD row per scenario are what this skill writes.
 
+**Work-package PR lineage — owner direction 2026-12-27 (ADR 0043).** For new work from
+2026-12-27 the delivery unit is a **work package = one PR**: create or join the anchor issue
+(`work-package` label + `wp:<uuid>` from the WBS record) and the work-package branch
+`wp/<project-key>-<wp8>-<slug>`, and create `task` issues (`task` +
+`wp:<uuid>`) nested under the anchor for each task — a task is a light issue (title and scope)
+and never gets its own branch or PR. The four BDD artefacts (story, Gherkin, INVEST DoR,
+per-scenario DoD) bind to the work-package PR body (`docs/plans/work-package-pr-lineage.md` §2.2);
+the unit-issue contract below stays the legacy protocol for in-flight pre-2026-12-27 lanes and
+the anchor's own record.
+
 ## Steps
 
 **Before you start:** if the source is a proposed project with no P0 §4 brief or P0 §5 inception,
@@ -61,7 +71,9 @@ live register, not a plan's status label, decides whether the project is propose
    `block-duplicate-pr.py` denies a PR that overlaps ≥2 files with a recent PR, so overlapping issues
    are sequenced with `status:blocked`.
 
-5. **Write the contract body, not a summary.** Every section, in order:
+5. **Write the contract body, not a summary.** (For a new `task` issue the body is the light task
+   scope; the four BDD artefacts live on the work-package PR. The full unit contract below is the
+   legacy unit/anchor form — owner direction 2026-12-27.) Every section, in order:
    Goal (one sentence, the remaining outcome) · Plan/audit source (links) · References (table with
    the ref it resolves at) · Baseline (sha + date + doc blob shas) · Current state (one row per part:
    DONE / PARTIAL / ABSENT / CARRIED-BY-#9, with evidence) · User story (**exactly one per unit**:
@@ -77,7 +89,7 @@ live register, not a plan's status label, decides whether the project is propose
    own evidence**, never the template's phrase: Independent — no `blocked-by`, lands without
    another unit's files; Negotiable — outcome fixed, implementation settled at delivery; Valuable
    — the `so that` names a benefit or a named gap; Estimable — the baseline and every file are
-   named; Small — one issue, one branch, one PR; Testable — every scenario carries `@verify` and a
+   named; Small — one work package or issue, one branch, one PR; Testable — every scenario carries `@verify` and a
    `Verify:`) · Definition of done (a table with **one row per scenario**, keyed by its `@verify`
    id, each naming the evidence and the `Verify:` that passed at the PR head; one row per part, or
    a prose checklist, is not the DoD) · Out
@@ -132,6 +144,9 @@ live register, not a plan's status label, decides whether the project is propose
    gh issue create --title "<verb>: <deliverable>" \
      --label unit --label S## --label status:ready|blocked|needs-human \
      --body-file -
+   # new work from 2026-12-27 (owner direction 2026-12-27, ADR 0043): anchor / task
+   gh issue create --title "<verb>: <work package>" --label work-package --label wp:<uuid> --label T<n> --body-file -
+   gh issue create --title "<verb>: <task>" --label task --label wp:<uuid> --body-file -
    ```
    A unit that delivers a WBS work package adds `--label wp:<node-uuid>` (the node id from
    `docs/design/data/msp.json`, never invented); an issue with only a project-key label is
@@ -187,7 +202,8 @@ mechanics; this card ends at a DoR-green issue.
 
 - Create an issue for work whose branch/PR/commit already exists.
 - Split one plan into per-work-package issues; one plan is one issue unless the independence
-  exception is written down (max 5).
+  exception is written down (max 5). From 2026-12-27 new work is one work-package PR (anchor +
+  tasks), never one issue-per-branch-per-PR.
 - Create a batch without checking each item against the live train.
 - Pad the body with analysis that is already in the plan — link it.
 - Create an issue whose acceptance is prose with no `Verify:` line.

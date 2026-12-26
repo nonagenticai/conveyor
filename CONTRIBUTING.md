@@ -36,8 +36,12 @@ commit.
 
 The small-fix path is for human and external contributors. The repository's own agent sessions keep
 the stricter session contract in [`CLAUDE.md`](CLAUDE.md) — a unit issue and an
-`issue/<n>-<slug>` branch — and their local guard enforces it; that guard is not a requirement for
-your pull request.
+`issue/<n>-<slug>` branch (from 2026-12-27, owner direction 2026-12-27 and ADR
+[`0043`](docs/decisions/0043-work-package-pr-lineage.md), new work is a work package = one PR on
+`wp/<project-key>-<wp8>-<slug>` from an anchor issue carrying `work-package` + `wp:<uuid>`, with
+tasks as commits or nested issues; in-flight pre-2026-12-27 lanes keep the legacy
+`issue/<n>-<slug>` branch) — and their local guard enforces it; that guard is not a requirement
+for your pull request.
 
 Anything that changes behaviour or adds a feature starts from a report or a unit issue. A maintainer
 triages an accepted report into a `unit` issue — the full contract, with the definition of ready,
@@ -53,7 +57,9 @@ acceptance criteria and definition of done — and links the report rather than 
 - **Claim it.** With write access, push `issue/<n>-<slug>`; the pushed branch is the lock. Without
   write access, comment your plan on the unit issue; a maintainer applies `status:claimed`, and the
   branch lives in your fork as `<you>:issue/<n>-<slug>`.
-- One issue = one branch `issue/<n>-<slug>` = one pull request with `Closes #<n>`.
+- One issue = one branch `issue/<n>-<slug>` = one pull request with `Closes #<n>` (legacy form,
+  kept for in-flight pre-2026-12-27 lanes; the new work-package PR lineage is in
+  [`CLAUDE.md`](CLAUDE.md) and ADR [`0043`](docs/decisions/0043-work-package-pr-lineage.md)).
 
 ## Workflow
 
