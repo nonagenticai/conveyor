@@ -773,7 +773,7 @@ fn is_design_or_analysis_framing(visible: &str) -> bool {
         "operating model design",
         "conveyor operating model",
     ];
-    PHRASES.iter().any(|phrase| lower.contains(phrase))
+    PHRASES.iter().any(|phrase| lower.contains(*phrase))
 }
 
 /// Whether `phrase` occurs in `text` on alphanumeric word boundaries.
@@ -795,7 +795,7 @@ fn contains_phrase(text: &str, phrase: &str) -> bool {
         if before && after {
             return true;
         }
-        start = index + phrase.chars().next().map_or(1, char::len_utf8);
+        start = index + phrase.chars().next().map_or(1, |ch| ch.len_utf8());
     }
     false
 }
@@ -875,7 +875,7 @@ pub fn has_external_cue(normalized: &str) -> bool {
         "scholarly",
         "practitioners",
     ];
-    if WORDS.iter().any(|word| contains_phrase(&lower, word)) {
+    if WORDS.iter().any(|word| contains_phrase(&lower, *word)) {
         return true;
     }
     const PHRASES: &[&str] = &[
@@ -906,7 +906,9 @@ pub fn has_external_cue(normalized: &str) -> bool {
         "theoretical account",
         "theoretical literature",
     ];
-    PHRASES.iter().any(|phrase| contains_phrase(&lower, phrase))
+    PHRASES
+        .iter()
+        .any(|phrase| contains_phrase(&lower, *phrase))
 }
 
 struct ArtefactRow<'a> {
