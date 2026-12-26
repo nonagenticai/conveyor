@@ -246,7 +246,7 @@ async fn token_without_pricing_writer_role_exits_two_without_writes() {
 }
 
 /// @verify=STT-1.6
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn binary_exposes_seed_tenant_terms_subcommand() {
     let help = Command::new(env!("CARGO_BIN_EXE_conveyor-licenses"))
         .args(["seed-tenant-terms", "--help"])

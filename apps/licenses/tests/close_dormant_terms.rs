@@ -436,7 +436,7 @@ async fn empty_tenant_file_exits_one() {
 }
 
 /// @verify=CDT-1.7
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn binary_exposes_close_dormant_terms_subcommand() {
     let help = Command::new(env!("CARGO_BIN_EXE_conveyor-licenses"))
         .args(["close-dormant-terms", "--help"])
