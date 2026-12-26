@@ -277,7 +277,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-419 tables in 13 bounded contexts; 5260 columns; 28 core entities.
+419 tables in 13 bounded contexts; 5262 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -642,7 +642,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `contact` | work | force | mutable | 11 | `0247_sales_pipeline.sql` |
 | `contact_company_link` | work | force | append-only | 9 | `0247_sales_pipeline.sql` |
 | `conversation` | work | force | mutable | 15 | `0018_copilot.sql` |
-| `conversation_turn` | work | force | mutable | 13 | `0018_copilot.sql` |
+| `conversation_turn` | work | force | mutable | 15 | `0018_copilot.sql` |
 | `custom_field` | work | force | mutable | 12 | `0004_board.sql` |
 | `custom_field_value` | work | force | mutable | 7 | `0004_board.sql` |
 | `deal` | work | force | mutable | 14 | `0247_sales_pipeline.sql` |
