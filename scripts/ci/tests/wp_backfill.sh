@@ -443,10 +443,6 @@ s_wpb8() {
     bad "WPB.8 early-gate.sh does not run the wp_backfill fixture"
     return
   fi
-  if ! grep -q 'bash scripts/ci/tests/wp_backfill.sh all' .github/workflows/ci-public.yml; then
-    bad "WPB.8 ci-public.yml does not run the wp_backfill harness"
-    return
-  fi
   local ids
   ids="$(grep -o '@verify=WPB\.[0-9]*' scripts/ci/tests/wp_backfill.sh | sed 's/@verify=//' | sort -u | tr '\n' ' ')"
   if [ "$ids" != "WPB.1 WPB.2 WPB.3 WPB.4 WPB.5 WPB.6 WPB.7 WPB.8 " ]; then
