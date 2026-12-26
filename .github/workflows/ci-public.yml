@@ -1177,6 +1177,12 @@ jobs:
           python3 -I scripts/check-architecture-trace.py --check
           python3 -I scripts/check-architecture-trace.py --self-test
           bash scripts/ci/tests/architecture_trace_matrix.sh all
+      # Always-on static gate for the A4 acceptance dossier and governed re-baseline recorder
+      # (remediation A4). Offline and sub-second; runs in the policy job so a docs-only change
+      # (which skips the checks-fast shards) still executes it.
+      - name: "lint: A4 acceptance dossier and re-baseline recorder"
+        id: lint_a4_rebaseline
+        run: bash scripts/ci/tests/programme_rebaseline_record.sh all
       - name: "lint: workflow cancel guard"
         id: lint_cancel_guard
         run: bash scripts/ci/tests/workflow_cancel_guard.sh
@@ -1351,7 +1357,7 @@ jobs:
           fi
           bash scripts/ci/conformance-gate.sh
 
-      # The policy job carries fourteen gate steps; this turns their outcomes into one
+      # The policy job carries fifteen gate steps; this turns their outcomes into one
       # `conveyor.ci-report/1` record so the `checks` aggregate can name every failing gate from
       # one artifact instead of one job log at a time. `always()` so an earlier failed step
       # (fast-stop) still produces the report; the reporter exits 0 because the red already came
@@ -1370,6 +1376,7 @@ jobs:
           --step lint_migration_ledger=${{ steps.lint_migration_ledger.outcome }}
           --step lint_gate_text=${{ steps.lint_gate_text.outcome }}
           --step lint_cancel_guard=${{ steps.lint_cancel_guard.outcome }}
+          --step lint_a4_rebaseline=${{ steps.lint_a4_rebaseline.outcome }}
           --step dco=${{ steps.dco.outcome }}
           --step design_pack=${{ steps.design_pack.outcome }}
           --step evidence_ratchet=${{ steps.evidence_ratchet.outcome }}
