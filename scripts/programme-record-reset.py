@@ -886,20 +886,17 @@ def request_gates(
         if ident in pending_tranche:
             requested.append({"tranche": ident, "status": "already-pending"})
             continue
+        # The gate carries a literal target only: `tranches.reopen` declares no
+        # `approval_target`, and `approvals.request` refuses a gate opened `for an action`
+        # when the action names no approval target (crates/actions/src/control/approvals.rs
+        # `resolve_request_target`) or when `action != gate`.
         payload = {
             "gate": "tranche.reopen",
             "kind": "gate",
             "target": ident,
-            "action": REOPEN_ACTION,
-            "input": {
-                "tranche_id": ident,
-                "to_state": "planned",
-                "reason": REASON,
-                "decision_ref": decision_ref,
-            },
             "description": (
                 f"Request the tranche.reopen gate for tranche {tranche['number']} under the "
-                "2026-12-25 remediation reset (R5)"
+                "2026-12-25 remediation reset (R5); decision {decision_ref}"
             ),
         }
         output = harness_write(

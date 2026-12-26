@@ -7,6 +7,7 @@
 #   bash scripts/ci/tests/programme_record_reset.sh RESET.4
 #   bash scripts/ci/tests/programme_record_reset.sh RESET.5
 #   bash scripts/ci/tests/programme_record_reset.sh RESET.6
+#   bash scripts/ci/tests/programme_record_reset.sh RESET.7
 #   bash scripts/ci/tests/programme_record_reset.sh all
 #
 # @verify=RESET.1 the dry run prints the U2 plan from the snapshot and writes nothing
@@ -15,6 +16,7 @@
 # @verify=RESET.4 the weak-evidence WBS nodes return to open and the orphan phases cancel
 # @verify=RESET.5 the membership swap is fixed and the probe rows are reported blocked without a write
 # @verify=RESET.6 the runbook and dry-run evidence exist and match the measured snapshot
+# @verify=RESET.7 request-gates opens the tranche and change gates without an action and is idempotent
 #
 # Offline: a fixture snapshot in a temp directory and a stub transport passed through
 # PROGRAMME_RECORD_CMD. No network, no database, no clock, no cargo compile.
@@ -25,8 +27,8 @@ cd "$ROOT" || exit 1
 SCRIPT="$ROOT/scripts/programme-record-reset.py"
 only="${1:-all}"
 case "$only" in
-  all|RESET.1|RESET.2|RESET.3|RESET.4|RESET.5|RESET.6) ;;
-  *) echo "usage: bash scripts/ci/tests/programme_record_reset.sh [RESET.1|...|RESET.6|all]" >&2; exit 2 ;;
+  all|RESET.1|RESET.2|RESET.3|RESET.4|RESET.5|RESET.6|RESET.7) ;;
+  *) echo "usage: bash scripts/ci/tests/programme_record_reset.sh [RESET.1|...|RESET.7|all]" >&2; exit 2 ;;
 esac
 wants() { [ "$only" = "all" ] || [ "$only" = "$1" ]; }
 
@@ -289,6 +291,11 @@ import sys
 argv = sys.argv[1:]
 raw = sys.stdin.read() or "{}"
 payload = json.loads(raw) if raw.strip() else {}
+# programme-record.py wraps a payload that carries its own `input` key in the admin
+# envelope; the CLI unwraps it before the action sees it (approvals.request carries an
+# `input` field), so the stub unwraps the same shape here.
+if isinstance(payload, dict) and set(payload.keys()) == {"input"} and isinstance(payload["input"], dict):
+    payload = payload["input"]
 name = argv[argv.index("--name") + 1] if "--name" in argv else ""
 if_match = int(argv[argv.index("--if-match") + 1]) if "--if-match" in argv else None
 approval_arg = argv[argv.index("--approval-id") + 1] if "--approval-id" in argv else None
@@ -481,6 +488,30 @@ if name == "wbs.update":
     out({"id": ident, "status": current["status"], "version": current["version"]})
 
 if name == "approvals.request":
+    # The engine's approvals.request validation (crates/actions/src/control/approvals.rs):
+    #   gate and kind non-empty;
+    #   `action` present must equal `gate` (422 "a gate opened for an action must carry that
+    #   action's name as its gate") and must declare an approval_target (422 "declares no
+    #   approval target"), and naming an action requires its `input`;
+    #   a parent (project_id/card_id/run_id) or a literal target is required.
+    gate_name = str(payload.get("gate") or "").strip()
+    kind_name = str(payload.get("kind") or "").strip()
+    if not gate_name:
+        refuse("a gate name is required")
+    if not kind_name:
+        refuse("a gate kind is required")
+    if payload.get("action") is not None:
+        if payload.get("action") != gate_name:
+            refuse("a gate opened for an action must carry that action's name as its gate")
+        if payload.get("action") != "documents.publish":
+            refuse(f"{payload.get('action')} declares no approval target, so a gate cannot authorise it")
+        if payload.get("input") is None:
+            refuse("naming an action requires the input it will be invoked with")
+    if not any(payload.get(key) for key in ("project_id", "card_id", "run_id", "target")):
+        refuse(
+            "an approval must belong to a project, a card or a run, or name a destructive "
+            "action (with its input) whose computed target it authorises"
+        )
     nxt = state["next"]
     state["next"] = nxt + 1
     row = {
@@ -530,6 +561,7 @@ from pathlib import Path
 
 snap = Path(sys.argv[1])
 out = Path(sys.argv[2])
+mode = sys.argv[3] if len(sys.argv) > 3 else "with-gates"
 msp = json.loads((snap / "msp.json").read_text(encoding="utf-8"))
 prog = json.loads((snap / "programme.json").read_text(encoding="utf-8"))
 by_key = {p["key"]: p for p in prog["projects"]}
@@ -558,9 +590,9 @@ for cell in msp["stream_matrix"]["cells"]:
             "stream_id": cell["stream_id"],
         }
 
-# 18 approved tranche.reopen gates (one per tranche)
+# 18 approved tranche.reopen gates (one per tranche), skipped for the no-gates fixture
 gate_index = 0
-for t in msp["tranches"]:
+for t in (msp["tranches"] if mode != "no-gates" else []):
     gate_index += 1
     state["approvals"].append({
         "id": f"eeeeeeee-0000-4000-8000-{gate_index:012d}",
@@ -576,7 +608,7 @@ for t in msp["tranches"]:
     })
 
 # approved change gates for the four WBS projects that hold an approved scope baseline
-for index, (baseline) in enumerate(msp["project_baselines"], 1):
+for index, (baseline) in enumerate(msp["project_baselines"] if mode != "no-gates" else [], 1):
     change_id = f"dddddddd-0000-4000-8000-{index:012d}"
     approval_id = f"eeeeeeee-0000-4000-8000-{500 + index:012d}"
     state["changes"][change_id] = {
@@ -620,7 +652,7 @@ run_reset() {
 }
 
 reset_state() {
-  python3 -I "$TMP/make_state.py" "$SNAP" "$STATE" || exit 1
+  python3 -I "$TMP/make_state.py" "$SNAP" "$STATE" "${1:-with-gates}" || exit 1
   : > "$LOG"
 }
 
@@ -839,10 +871,63 @@ PY
   if [ -n "$problems" ]; then note_fail "RESET.6:$problems"; else ok RESET.6; fi
 fi
 
+# ── RESET.7 ──────────────────────────────────────────────────────────────────────────────
+if wants RESET.7; then
+  problems=""
+  reset_state no-gates
+  out="$(run_reset -- --snapshot "$SNAP" --request-gates --decision-ref "$DECISION" --evidence "$EVIDENCE_FILE" --json "$TMP/gates7.json" 2>"$TMP/err7")"
+  rc=$?
+  [ $rc -ne 0 ] && problems="$problems exit=$rc:$(tail -c 500 "$TMP/err7")"
+  python3 -I - "$LOG" "$TMP/gates7.json" "$SNAP" <<'PY' || problems="$problems request-gates-check-failed"
+import json, sys
+log, receipt_path, snap = sys.argv[1], sys.argv[2], sys.argv[3]
+msp = json.load(open(snap + "/msp.json", encoding="utf-8"))
+tranche_ids = {t["id"] for t in msp["tranches"]}
+baseline_by_project = {b["project_id"]: b["id"] for b in msp["project_baselines"]}
+calls = [json.loads(line) for line in open(log, encoding="utf-8") if line.strip()]
+req = [c for c in calls if c["name"] == "approvals.request"]
+assert len(req) == 18, len(req)
+targets = set()
+for c in req:
+    p = c["input"]
+    assert p.get("gate") == "tranche.reopen", p
+    assert p.get("kind") == "gate", p
+    assert p.get("target") in tranche_ids, p
+    assert p.get("description"), p
+    # the approvals.request contract: no action/input, because tranches.reopen declares no
+    # approval_target and the engine refuses action != gate and an action with no target
+    assert "action" not in p and "input" not in p, p
+    targets.add(p["target"])
+assert targets == tranche_ids, (len(targets), len(tranche_ids))
+changes = [c for c in calls if c["name"] == "changes.request"]
+assert len(changes) == 4, len(changes)
+for c in changes:
+    p = c["input"]
+    assert p.get("project_id") in baseline_by_project, p
+    assert p.get("baseline_id") == baseline_by_project[p["project_id"]], p
+assert not any(c["name"] in ("approvals.decide", "tranches.reopen") for c in calls), \
+    [c["name"] for c in calls]
+receipt = json.load(open(receipt_path, encoding="utf-8"))
+assert len([r for r in receipt["requested"] if r.get("status") == "requested"]) == 22, receipt
+PY
+  # idempotent: the second run sees the pending gates and requests nothing
+  : > "$LOG"
+  run_reset -- --snapshot "$SNAP" --request-gates --decision-ref "$DECISION" --evidence "$EVIDENCE_FILE" >"$TMP/out7b" 2>&1
+  rc2=$?
+  [ $rc2 -ne 0 ] && problems="$problems rerun-exit=$rc2:$(tail -c 300 "$TMP/out7b")"
+  python3 -I - "$LOG" <<'PY' || problems="$problems rerun-requested-again"
+import json, sys
+calls = [json.loads(line) for line in open(sys.argv[1], encoding="utf-8") if line.strip()]
+assert not any(c["name"] in ("approvals.request", "changes.request") for c in calls), \
+    [c["name"] for c in calls]
+PY
+  if [ -n "$problems" ]; then note_fail "RESET.7:$problems"; else ok RESET.7; fi
+fi
+
 echo
 if [ "$FAILURES" -gt 0 ]; then
   echo "programme_record_reset: FAILED ($FAIL_NAMES)"
   exit 1
 fi
-echo "programme_record_reset: OK — plan, preflight, apply, re-adjudication, membership and docs"
+echo "programme_record_reset: OK — plan, preflight, apply, re-adjudication, membership, docs and gate requests"
 exit 0

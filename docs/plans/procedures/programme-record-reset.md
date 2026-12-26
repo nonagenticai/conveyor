@@ -95,6 +95,13 @@ This opens, and only opens, the pending gates the acts need:
   (PLATFORM, T7, T16, P0) — the `wbs.update` change guard requires an approved `change` gate whose
   change row names that baseline.
 
+Each tranche gate is opened through the `approvals.request` contract with a **literal** target:
+`{gate: "tranche.reopen", kind: "gate", target: "<tranche id>", description}` — no `action` and no
+`input`. `tranches.reopen` declares no `approval_target`, so the engine refuses a gate opened for
+it (`422`: `action != gate`, and `resolve_request_target` refuses an action that declares no
+approval target); the gate is matched by `meta.target` = the tranche id. The harness stub mirrors
+that validation (RESET.7), so a payload carrying `action` fails offline.
+
 A distinct approver decides each gate (`approvals.decide` or the console). The reset never decides
 its own gate; `--request-gates` skips gates that are already approved or pending.
 
