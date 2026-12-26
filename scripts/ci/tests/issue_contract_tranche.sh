@@ -216,6 +216,58 @@ PY
   else
     bad "TRANCHE.1 a matching tenant_id on the tranche, previous tranche and review was refused (rc=$rc17t): $out17t"
   fi
+
+  # A genesis tranche reopened to authorised under an approved tranche.reopen gate has no
+  # review row; its authorisation_approval_id + snapshot-derived authorisation_approval_approved
+  # stand in for the review, so the contract accepts it without a review_missing gap. Without
+  # the approved flag the same row fails closed as review-missing.
+  approval_fixture="$tmp/tranches-reopen-approval.json"
+  cat >"$approval_fixture" <<'JSON'
+{
+  "tranches": [
+    {"id": "tranche-genesis", "number": 0, "programme_id": "programme-main", "name": "Tranche 0",
+     "state": "authorised", "authorised_at": "2026-12-25T00:00:00+00:00", "review_at": null,
+     "authorisation_review_id": null, "authorisation_approval_id": "approval-reopen",
+     "authorisation_approval_approved": true}
+  ],
+  "tranche_reviews": [],
+  "tranche_reconciliation": [
+    {"number": 0, "flags": [], "authorised": true, "authorisation_approval_id": "approval-reopen",
+     "authorisation_approval_approved": true, "review": null}
+  ]
+}
+JSON
+  reopened="$tmp/tranche-0-reopen-approval.md"
+  write_body 0 "$reopened"
+  rc_ra=0
+  out_ra=$($B --contract-body "$reopened" --tranche-table "$approval_fixture" --json 2>&1) || rc_ra=$?
+  if [ "$rc_ra" -eq 0 ] && [[ "$out_ra" == *'"ready": true'* ]] && [[ "$out_ra" != *"review-missing"* ]]; then
+    ok "TRANCHE.1 an approved tranche.reopen authorisation approval authorises a reopened genesis tranche without a review row"
+  else
+    bad "TRANCHE.1 a reopened genesis tranche authorised by an approved tranche.reopen gate was refused (rc=$rc_ra): $out_ra"
+  fi
+
+  unapproved_fixture="$tmp/tranches-reopen-unapproved.json"
+  python3 -I - "$approval_fixture" "$unapproved_fixture" <<'PY'
+import json, sys
+table = json.load(open(sys.argv[1], encoding="utf-8"))
+row = table["tranches"][0]
+recon = table["tranche_reconciliation"][0]
+row["authorisation_approval_approved"] = False
+row["authorisation_approval_id"] = None
+recon["authorisation_approval_approved"] = False
+recon["authorisation_approval_id"] = None
+recon["authorised"] = False
+recon["flags"] = ["review_missing"]
+json.dump(table, open(sys.argv[2], "w", encoding="utf-8"))
+PY
+  rc_ru=0
+  out_ru=$($B --contract-body "$reopened" --tranche-table "$unapproved_fixture" --json 2>&1) || rc_ru=$?
+  if [ "$rc_ru" -eq 1 ] && [[ "$out_ru" == *'"ready": false'* ]] && [[ "$out_ru" == *"review-missing"* ]]; then
+    ok "TRANCHE.1 an unapproved reopen approval does not authorise the tranche (review-missing refused)"
+  else
+    bad "TRANCHE.1 a tranche without an approved reopen approval was not refused as review-missing (rc=$rc_ru): $out_ru"
+  fi
 fi
 
 # ---------------------------------------------------------------- TRANCHE.2

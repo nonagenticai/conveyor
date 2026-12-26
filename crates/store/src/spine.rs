@@ -2653,6 +2653,22 @@ pub async fn reopen_tranche_tx(
             PlanError::TrancheReopenApprovalMissing { approval_id },
         ));
     }
+    if let Some(decision_ref) = decision_ref {
+        let published: Option<i32> = sqlx::query_scalar(
+            "SELECT 1 FROM document
+              WHERE tenant_id = $1 AND id = $2
+                AND status = 'active' AND published_at IS NOT NULL AND category = 'decision'",
+        )
+        .bind(tenant.as_uuid())
+        .bind(decision_ref)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if published.is_none() {
+            return Err(PlanStoreError::Illegal(
+                PlanError::TrancheReopenDecisionInvalid { decision_ref },
+            ));
+        }
+    }
     if to_state == "authorised" {
         // The genesis tranche is the programme's lowest-numbered tranche: re-authorising any
         // later tranche by reopen would bypass its predecessor's `continue` review.

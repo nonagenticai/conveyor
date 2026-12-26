@@ -342,6 +342,15 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
                  genesis tranche can be reopened to authorised"
             ),
         ),
+        PlanStoreError::Illegal(PlanError::TrancheReopenDecisionInvalid { decision_ref }) => {
+            invalid(
+                "decision_ref",
+                "decision_ref_invalid",
+                format!(
+                    "decision {decision_ref} is not a published decision document in this tenant"
+                ),
+            )
+        }
         PlanStoreError::Illegal(PlanError::RetroFindingWithoutLesson(key)) => invalid(
             "cadence_id",
             "retro_finding_without_lesson",

@@ -11,6 +11,9 @@
 #   * `served-spec.lock.json` carries `POST /api/actions/tranches.reopen/invocations`.
 #
 # Offline: reads committed files only; no network, database, clock or cargo compile.
+# Presence-only: this harness checks that the mirrors carry the action. The HTTP/MCP parity
+# sample and the served-spec lock check actually execute in CI (checks-fast/checks-shard), so
+# a reading of this file must not treat it as running those suites.
 # Usage: bash scripts/ci/tests/tranche_reopen_surface.sh
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"

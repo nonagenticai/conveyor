@@ -275,6 +275,12 @@ pub enum PlanError {
         /// The tranche number that was refused.
         number: i32,
     },
+    /// The cited decision document is not an active, published decision in this tenant.
+    #[error("decision {decision_ref} is not a published decision document in this tenant")]
+    TrancheReopenDecisionInvalid {
+        /// The decision document the caller cited.
+        decision_ref: Uuid,
+    },
     /// The cadence's kind does not match the operation that reads it.
     #[error("the cadence is {actual:?}; this operation needs {expected:?}")]
     CadenceWrongKind {

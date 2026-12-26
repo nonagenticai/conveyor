@@ -18,7 +18,8 @@ THE RULES (docs/plans/03-DELIVERY.md § "Issue content contract", SPEC_V2 §5.8)
   review), a recorded review and no review-missing flag. A `review_missing` flag does not refuse
   a tranche whose `authorisation_review_id` names a `continue` review of the tranche itself or
   its previous tranche in the same programme -- the store's engine rule
-  (`assert_project_tranche_authorised_tx`).
+  (`assert_project_tranche_authorised_tx`) -- or whose `authorisation_approval_id` names an
+  approved `tranche.reopen` gate (the snapshot marks `authorisation_approval_approved`).
 - Every `### P<n>` part carries a `Verify:` line.
 - A unit created on/after `INVEST_SINCE` names the six INVEST criteria with its own evidence —
   a row that restates the template's generic explanation is not evidence.
@@ -445,6 +446,30 @@ def _tranche_authorisation_review(
     return None
 
 
+def _tranche_authorisation_approval(row: dict, recon: dict | None = None) -> bool:
+    """Whether an approved ``tranche.reopen`` gate authorises ``row``.
+
+    A genesis tranche reopened to ``authorised`` records the approving gate in
+    ``authorisation_approval_id``; the snapshot projection sets
+    ``authorisation_approval_approved`` only when that approval is approved, is gate
+    ``tranche.reopen`` and names this tranche in ``meta.target`` (mirroring
+    ``assert_project_tranche_authorised_tx``). Both the id and the flag are required so a
+    bare boolean fails closed.
+    """
+    for container in (row, recon):
+        if not isinstance(container, dict):
+            continue
+        approval_id = container.get("authorisation_approval_id")
+        if approval_id is None or (isinstance(approval_id, str) and not approval_id.strip()):
+            continue
+        flag = container.get("authorisation_approval_approved")
+        if flag is True or (
+            isinstance(flag, str) and flag.strip().lower() in {"true", "yes", "1"}
+        ):
+            return True
+    return False
+
+
 def _tranche_tenant(row: dict) -> str | None:
     value = row.get("tenant_id")
     if value is None:
@@ -552,15 +577,19 @@ def _tranche_gaps(
     tranches_list = tranches if isinstance(tranches, list) else []
     # The store's engine rule (`assert_project_tranche_authorised_tx`): the tranche's
     # `authorisation_review_id` names a `continue` review of the tranche itself or its previous
-    # tranche in the same programme. That record is the tranche's recorded review, so a
-    # `review_missing` flag from the reconciliation snapshot does not refuse it on its own.
+    # tranche in the same programme, or its `authorisation_approval_id` names an approved
+    # `tranche.reopen` gate. Either record authorises the tranche, so a `review_missing` flag
+    # from the reconciliation snapshot does not refuse it on its own.
     authorisation_review = _tranche_authorisation_review(row, tranches_list, reviews_list)
-    recorded_review = authorisation_review is not None or _tranche_has_review(
-        row, reviews_list, recon
+    authorisation_approval = _tranche_authorisation_approval(row, recon)
+    recorded_review = (
+        authorisation_review is not None
+        or authorisation_approval
+        or _tranche_has_review(row, reviews_list, recon)
     )
     gaps: list[str] = []
     if any("review" in flag and "missing" in flag for flag in flags):
-        if authorisation_review is None:
+        if authorisation_review is None and not authorisation_approval:
             gaps.append(
                 f"`Programme` Tranche {number} is {state} and review-missing "
                 "(review_missing flag)"

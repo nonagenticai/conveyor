@@ -128,6 +128,64 @@ async fn gate_approval(
     id
 }
 
+/// An active document the reopen may cite as its decision; `published` controls whether it is
+/// a valid published decision when inserted.
+async fn decision_document(
+    pg: &support::Pg,
+    tenant_id: Uuid,
+    publisher: Uuid,
+    published: bool,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, title, kind, status, category, published_at, published_by)
+         VALUES ($1, 'tranche reopen decision', 'document', 'active', 'decision',
+                 CASE WHEN $2::boolean THEN now() ELSE NULL END,
+                 CASE WHEN $2::boolean THEN $3 ELSE NULL END)
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(published)
+    .bind(publisher)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the decision document")
+}
+
+/// An approved `tranche.reopen` gate whose approve decision is a `rule` decision, optionally
+/// naming a `delegation_ref`.
+async fn rule_gate(
+    pg: &support::Pg,
+    tenant_id: Uuid,
+    target: &str,
+    delegation_ref: Option<&str>,
+) -> Uuid {
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, meta)
+         VALUES ($1, $2, 'gate', 'approved', jsonb_build_object('target', $3::text))
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(TRANCHE_REOPEN_GATE)
+    .bind(target.to_owned())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the rule gate");
+    let via = delegation_ref.map(|reference| json!({"delegation_ref": reference}));
+    sqlx::query(
+        "INSERT INTO approval_decision
+             (tenant_id, approval_id, approver_id, decision, decided_by_kind, via)
+         VALUES ($1, $2, $3, 'approve', 'rule', $4)",
+    )
+    .bind(tenant_id)
+    .bind(id)
+    .bind(support::reviewer_id(pg).await)
+    .bind(via)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the rule decision");
+    id
+}
+
 /// The tranche row's state, authorisation fields and version as one JSON object.
 async fn tranche_row(pg: &support::Pg, tenant_id: Uuid, tranche: Uuid) -> Value {
     sqlx::query_scalar(
@@ -235,7 +293,7 @@ async fn a_closed_tranche_reopens_to_planned_under_its_gate() {
     .expect("seed the prior authorisation fields");
     let before = tranche_row(&pg, seeded.tenant_id, tranche).await;
     let version_before = before["version"].as_i64().expect("a version");
-    let decision_ref = Uuid::now_v7();
+    let decision_ref = decision_document(&pg, seeded.tenant_id, seeded.user_id, true).await;
 
     // `to_state` omitted defaults to planned.
     let outcome = invoke(
@@ -737,4 +795,179 @@ async fn a_non_genesis_tranche_cannot_be_authorised_by_reopen() {
             .is_none(),
         "a refused reopen recorded a reopen on its approval"
     );
+}
+
+/// A cited `decision_ref` must name an active, published `decision` document in the tenant;
+/// a dangling UUID, an unpublished document or a non-decision document is refused without
+/// writing the tranche or the approval.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_decision_ref_must_name_a_published_decision_document() {
+    let (pg, seeded) = fixture().await;
+    let programme = programme(&pg, seeded.tenant_id).await;
+    let tranche = tranche(&pg, seeded.tenant_id, programme, 0, "closed").await;
+    let gate = gate_approval(
+        &pg,
+        seeded.tenant_id,
+        TRANCHE_REOPEN_GATE,
+        "approved",
+        &tranche.to_string(),
+        Some(("approve", "human")),
+    )
+    .await;
+    let before = tranche_row(&pg, seeded.tenant_id, tranche).await;
+    let dangling = Uuid::now_v7();
+    let unpublished = decision_document(&pg, seeded.tenant_id, seeded.user_id, false).await;
+    let not_a_decision = decision_document(&pg, seeded.tenant_id, seeded.user_id, true).await;
+    sqlx::query("UPDATE document SET category = 'note' WHERE id = $1")
+        .bind(not_a_decision)
+        .execute(&pg.super_pool)
+        .await
+        .expect("change the category");
+
+    for (label, reference) in [
+        ("a dangling uuid", dangling),
+        ("an unpublished decision", unpublished),
+        ("a non-decision document", not_a_decision),
+    ] {
+        let error = invoke(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            reopen_request(
+                seeded.user_id,
+                tranche,
+                gate,
+                None,
+                "invalid decision reference",
+                Some(reference),
+            ),
+        )
+        .await
+        .expect_err("a decision_ref that is not a published decision is refused");
+        assert_eq!(error.status, 422, "{label}: {}", error.detail);
+        assert_eq!(error.errors.len(), 1, "{label}: {:?}", error.errors);
+        assert_eq!(
+            error.errors[0].field, "decision_ref",
+            "{label}: {:?}",
+            error.errors
+        );
+        assert_eq!(
+            error.errors[0].code, "decision_ref_invalid",
+            "{label}: {:?}",
+            error.errors
+        );
+        assert_eq!(
+            tranche_row(&pg, seeded.tenant_id, tranche).await,
+            before,
+            "{label}: a refused reopen changed the tranche row"
+        );
+        assert!(
+            approval_meta(&pg, seeded.tenant_id, gate)
+                .await
+                .get("reopen")
+                .is_none(),
+            "{label}: a refused reopen recorded a reopen on its approval"
+        );
+    }
+}
+
+/// Mirror of `spine_gates::a_delegated_rule_decision_resumes_under_a_published_decision` for
+/// the reopen gate: a rule decision naming an active published `decision` delegation is
+/// accepted, while a rule without a delegation and a rule naming an unpublished document are
+/// refused as approval_missing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_delegated_rule_decision_reopens_under_a_published_decision() {
+    let (pg, seeded) = fixture().await;
+    let programme = programme(&pg, seeded.tenant_id).await;
+    let tranche = tranche(&pg, seeded.tenant_id, programme, 0, "closed").await;
+    let target = tranche.to_string();
+    let delegation = decision_document(&pg, seeded.tenant_id, seeded.user_id, false).await;
+
+    let no_delegation = rule_gate(&pg, seeded.tenant_id, &target, None).await;
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        reopen_request(
+            seeded.user_id,
+            tranche,
+            no_delegation,
+            None,
+            "a rule without a delegation",
+            None,
+        ),
+    )
+    .await
+    .expect_err("a rule decision without a delegation cannot reopen a tranche");
+    assert_approval_missing(&error);
+
+    let unpublished = rule_gate(
+        &pg,
+        seeded.tenant_id,
+        &target,
+        Some(&delegation.to_string()),
+    )
+    .await;
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        reopen_request(
+            seeded.user_id,
+            tranche,
+            unpublished,
+            None,
+            "an unpublished delegation",
+            None,
+        ),
+    )
+    .await
+    .expect_err("a rule decision under an unpublished delegation cannot reopen a tranche");
+    assert_approval_missing(&error);
+
+    sqlx::query("UPDATE document SET published_at = now(), published_by = $2 WHERE id = $1")
+        .bind(delegation)
+        .bind(seeded.user_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("publish the delegation");
+    let published = rule_gate(
+        &pg,
+        seeded.tenant_id,
+        &target,
+        Some(&delegation.to_string()),
+    )
+    .await;
+
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        reopen_request(
+            seeded.user_id,
+            tranche,
+            published,
+            None,
+            "a delegated rule decision reopens the tranche",
+            None,
+        ),
+    )
+    .await
+    .expect("a delegated rule decision reopens the tranche");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert_eq!(
+        output(&outcome.body)["state"],
+        "planned",
+        "{}",
+        outcome.body
+    );
+
+    let (kind, via): (String, Value) =
+        sqlx::query_as("SELECT decided_by_kind, via FROM approval_decision WHERE approval_id = $1")
+            .bind(published)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the delegated decision");
+    assert_eq!(kind, "rule", "a delegated decision is a rule, never human");
+    assert_eq!(via["delegation_ref"], json!(delegation.to_string()));
 }
