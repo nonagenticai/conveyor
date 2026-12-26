@@ -39,6 +39,38 @@
       "meta": {
         "tranche": 0
       }
+    },
+    {
+      "id": "p2",
+      "key": "PRE",
+      "status": "closed",
+      "meta": {
+        "tranche": 1
+      }
+    },
+    {
+      "id": "p3",
+      "key": "NEEDSDONE",
+      "status": "active",
+      "meta": {
+        "tranche": 2
+      }
+    },
+    {
+      "id": "p4",
+      "key": "OPENPRE",
+      "status": "active",
+      "meta": {
+        "tranche": 1
+      }
+    },
+    {
+      "id": "p5",
+      "key": "NEEDSOPEN",
+      "status": "active",
+      "meta": {
+        "tranche": 2
+      }
     }
   ],
   "wbs_nodes": [
@@ -51,7 +83,7 @@
     },
     {
       "id": "wp-pre",
-      "project_id": "p1",
+      "project_id": "p2",
       "kind": "work_package",
       "title": "Accepted prerequisite WP",
       "status": "accepted"
@@ -103,6 +135,27 @@
       "kind": "work_package",
       "title": "Other tranche WP",
       "status": "open"
+    },
+    {
+      "id": "wp-needs-done",
+      "project_id": "p3",
+      "kind": "work_package",
+      "title": "Dependent on accepted prerequisite project",
+      "status": "open"
+    },
+    {
+      "id": "wp-needs-open",
+      "project_id": "p5",
+      "kind": "work_package",
+      "title": "Dependent on open prerequisite project",
+      "status": "open"
+    },
+    {
+      "id": "wp-openpre",
+      "project_id": "p4",
+      "kind": "work_package",
+      "title": "Open prerequisite project WP",
+      "status": "open"
     }
   ],
   "project_baselines": [
@@ -149,6 +202,75 @@
           }
         ]
       }
+    },
+    {
+      "id": "b3",
+      "project_id": "p3",
+      "kind": "scope",
+      "approved_by": "u-approver",
+      "taken_by": "u-taker",
+      "taken_at": "2026-12-21T00:00:00+00:00",
+      "snapshot": {
+        "frozen": true,
+        "wbs": [
+          {
+            "id": "wp-needs-done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "b5",
+      "project_id": "p5",
+      "kind": "scope",
+      "approved_by": "u-approver",
+      "taken_by": "u-taker",
+      "taken_at": "2026-12-21T00:00:00+00:00",
+      "snapshot": {
+        "frozen": true,
+        "wbs": [
+          {
+            "id": "wp-needs-open"
+          }
+        ]
+      }
     }
-  ]
+  ],
+  "dependencies": {
+    "counts": {
+      "needs": 3,
+      "blocks": 0,
+      "informs": 0,
+      "supersedes": 0
+    },
+    "edges": [
+      {
+        "from": "T1",
+        "to": "PRE",
+        "kind": "needs",
+        "typed": true
+      },
+      {
+        "from": "NEEDSDONE",
+        "to": "PRE",
+        "kind": "needs",
+        "typed": true
+      },
+      {
+        "from": "NEEDSOPEN",
+        "to": "OPENPRE",
+        "kind": "needs",
+        "typed": true
+      },
+      {
+        "from": "T0",
+        "to": "PRE",
+        "kind": null,
+        "typed": false
+      }
+    ],
+    "cycles": [],
+    "unknown_targets": [],
+    "untyped": 1
+  }
 }

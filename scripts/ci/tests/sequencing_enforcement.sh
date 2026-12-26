@@ -119,6 +119,43 @@ json.dump(list(sys.argv[2:]), open(out, "w", encoding="utf-8"))
 PY
 }
 
+write_snapshot_dir() { # source-combined-json dir
+  python3 - "$1" "$2" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+out = Path(sys.argv[2])
+out.mkdir(parents=True, exist_ok=True)
+msp = {key: value for key, value in data.items() if key != "projects"}
+json.dump(msp, open(out / "msp.json", "w", encoding="utf-8"))
+json.dump({"projects": data.get("projects", [])},
+          open(out / "programme.json", "w", encoding="utf-8"))
+PY
+}
+
+write_pinned_issue() { # body labels out number
+  python3 - "$1" "$2" "$3" "$4" <<'PY'
+import json
+import sys
+
+body = open(sys.argv[1], encoding="utf-8").read()
+labels = json.load(open(sys.argv[2], encoding="utf-8"))
+json.dump(
+    {
+        "number": int(sys.argv[4]),
+        "labels": [{"name": name} for name in labels],
+        "createdAt": "2026-12-27T00:00:00Z",
+        "body": body,
+    },
+    open(sys.argv[3], "w", encoding="utf-8"),
+)
+PY
+}
+
+ONLINE_ENV_OPEN='[{"number":3721,"title":"remediation","body":"","labels":[{"name":"unit"}]}]'
+
 # ---------------------------------------------------------------- SEQ.1
 if runs SEQ.1; then
   body="$tmp/claim.md"
@@ -142,9 +179,60 @@ if runs SEQ.1; then
   check_refused T0 wp:wp-other 'not the authorised active tranche 2'
   check_refused T1 wp:wp-unlisted "not in project T1's accepted scope baseline"
   check_refused T1 wp:wp-blocked 'not accepted'
+  check_refused T1 wp:wp-needs-open 'of prerequisite project OPENPRE'
   check_refused T1 '' 'no `wp:<uuid>` work-package label'
+
+  # The online claim path: `--tranche-table` naming the real snapshot shape (.../msp.json)
+  # loads its sibling programme.json and applies sequencing, including on the issue-dor path.
+  snap="$tmp/snap"
+  write_snapshot_dir "$SEQ_JSON" "$snap"
+  labels_file "$tmp/labels.json" unit T0 wp:wp-other
+  write_pinned_issue "$body" "$tmp/labels.json" "$tmp/claim-red.json" 9101
+  rc=0
+  out=$(BOARD_CLAIM_ISSUE_JSON="$(cat "$tmp/claim-red.json")" \
+    BOARD_LANE_COUNT_JSON='{"count":0,"cap":50,"lanes":[]}' \
+    BOARD_OPEN_UNITS_JSON="$ONLINE_ENV_OPEN" \
+    $B --repo nonagenticai/conveyor --claim-check 9101 \
+    --tranche-table "$snap/msp.json" 2>&1) || rc=$?
+  if [ "$rc" -ne 1 ] || [[ "$out" != *"not ready"* ]] \
+    || [[ "$out" != *"not the authorised active tranche 2"* ]]; then
+    ok1=0
+    bad "SEQ.1 the online claim-check with --tranche-table msp.json did not refuse the out-of-sequence unit (rc=$rc): $out"
+  fi
+  # Direct readiness_verdict guard: dropping the sequencing kwargs from the claim path fails.
+  if ! python3 -I - "$snap/msp.json" "$tmp/claim-red.json" <<'PY'
+import json
+import sys
+
+sys.path.insert(0, "scripts/ci")
+import board
+import sequencing
+
+path = sys.argv[1]
+raw = json.load(open(sys.argv[2], encoding="utf-8"))
+table, error = sequencing.load_sequencing_table(path.rsplit("/", 1)[0])
+assert error is None, error
+tranche = board.tranche_context(path)
+code, gaps, _message = board.readiness_verdict(
+    "fixture/repo",
+    raw,
+    tranche=tranche,
+    open_issues=[{"number": 3721, "title": "remediation", "body": "", "labels": [{"name": "unit"}]}],
+    sequencing={
+        "sequencing_table": table,
+        "sequencing_source": path.rsplit("/", 1)[0],
+        "sequencing_error": None,
+    },
+)
+assert code == 1, (code, gaps)
+assert any("not the authorised active tranche 2" in gap for gap in gaps), gaps
+PY
+  then
+    ok1=0
+    bad "SEQ.1 readiness_verdict with a sequencing context did not refuse the out-of-sequence unit"
+  fi
   if [ "$ok1" -eq 1 ]; then
-    ok "SEQ.1 out-of-sequence claims (wrong tranche, absent baseline, unaccepted prerequisite, no WP label) are refused"
+    ok "SEQ.1 out-of-sequence claims (wrong tranche, absent baseline, unaccepted direct and project prerequisite, no WP label) are refused on the offline and online claim paths"
   fi
 fi
 
@@ -152,34 +240,95 @@ fi
 if runs SEQ.2; then
   body="$tmp/claim.md"
   write_claim_body 2 "$body"
-  labels_file "$tmp/labels.json" unit T1 wp:wp-ok
+  ok2=1
+  for wp in wp:wp-ok wp:wp-dep wp:wp-needs-done; do
+    labels_file "$tmp/labels.json" unit T1 "$wp"
+    rc=0
+    out=$($B --contract-body "$body" --tranche-table "$SEQ_JSON" \
+      --sequencing-table "$SEQ_JSON" --labels "$tmp/labels.json" --json 2>&1) || rc=$?
+    if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+      ok2=0
+      bad "SEQ.2 in-sequence offline claim ($wp) was refused (rc=$rc): $out"
+    fi
+  done
+  snap="$tmp/snap"
+  write_snapshot_dir "$SEQ_JSON" "$snap"
+  labels_file "$tmp/labels.json" unit T1 wp:wp-dep
+  write_pinned_issue "$body" "$tmp/labels.json" "$tmp/claim-green.json" 9102
   rc=0
-  out=$($B --contract-body "$body" --tranche-table "$SEQ_JSON" \
-    --sequencing-table "$SEQ_JSON" --labels "$tmp/labels.json" --json 2>&1) || rc=$?
-  rc2=0
-  labels_file "$tmp/labels2.json" unit T1 wp:wp-dep
-  out2=$($B --contract-body "$body" --tranche-table "$SEQ_JSON" \
-    --sequencing-table "$SEQ_JSON" --labels "$tmp/labels2.json" --json 2>&1) || rc2=$?
-  if [ "$rc" -eq 0 ] && [ "$rc2" -eq 0 ] \
-    && [[ "$out" == *'"ready": true'* ]] && [[ "$out2" == *'"ready": true'* ]]; then
-    ok "SEQ.2 an in-sequence claim (WP in the active tranche baseline, and a dependent with an accepted prerequisite) is accepted"
-  else
-    bad "SEQ.2 an in-sequence claim was refused (rc=$rc/$rc2): $out $out2"
+  out=$(BOARD_CLAIM_ISSUE_JSON="$(cat "$tmp/claim-green.json")" \
+    BOARD_LANE_COUNT_JSON='{"count":0,"cap":50,"lanes":[]}' \
+    BOARD_OPEN_UNITS_JSON="$ONLINE_ENV_OPEN" \
+    $B --repo nonagenticai/conveyor --claim-check 9102 \
+    --tranche-table "$snap/msp.json" 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ] || [[ "$out" != *"claim #9102 allowed"* ]]; then
+    ok2=0
+    bad "SEQ.2 the online claim-check with --tranche-table msp.json refused the in-sequence unit (rc=$rc): $out"
+  fi
+  if ! python3 -I - "$snap/msp.json" "$tmp/claim-green.json" <<'PY'
+import json
+import sys
+
+sys.path.insert(0, "scripts/ci")
+import board
+import sequencing
+
+path = sys.argv[1]
+raw = json.load(open(sys.argv[2], encoding="utf-8"))
+table, error = sequencing.load_sequencing_table(path.rsplit("/", 1)[0])
+assert error is None, error
+tranche = board.tranche_context(path)
+code, gaps, _message = board.readiness_verdict(
+    "fixture/repo",
+    raw,
+    tranche=tranche,
+    open_issues=[{"number": 3721, "title": "remediation", "body": "", "labels": [{"name": "unit"}]}],
+    sequencing={
+        "sequencing_table": table,
+        "sequencing_source": path.rsplit("/", 1)[0],
+        "sequencing_error": None,
+    },
+)
+assert code == 0, (code, gaps)
+PY
+  then
+    ok2=0
+    bad "SEQ.2 readiness_verdict with a sequencing context refused the in-sequence unit"
+  fi
+  if [ "$ok2" -eq 1 ]; then
+    ok "SEQ.2 in-sequence claims (in-baseline WP, accepted direct prerequisite, accepted prerequisite project) are accepted on the offline and online claim paths"
   fi
 fi
 
 # ---------------------------------------------------------------- SEQ.3
 if runs SEQ.3; then
-  body="$tmp/claim-exempt.md"
-  write_claim_body 2 "$body" "- 2026-12-25 remediation decision (R2 gate-repair unit)."
+  body="$tmp/claim.md"
+  write_claim_body 2 "$body"
   labels_file "$tmp/labels.json" unit T0 wp:wp-other
+  ok3=1
+  # The allowlisted Phase R gate-repair unit issue is exempt even when out-of-sequence.
   rc=0
   out=$($B --contract-body "$body" --tranche-table "$SEQ_JSON" \
-    --sequencing-table "$SEQ_JSON" --labels "$tmp/labels.json" --json 2>&1) || rc=$?
-  if [ "$rc" -eq 0 ] && [[ "$out" == *'"ready": true'* ]]; then
-    ok "SEQ.3 a Phase R gate-repair unit citing the 2026-12-25 remediation is exempt from sequencing"
-  else
-    bad "SEQ.3 the Phase R gate-repair unit was refused (rc=$rc): $out"
+    --sequencing-table "$SEQ_JSON" --labels "$tmp/labels.json" \
+    --issue-number 3788 --json 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+    ok3=0
+    bad "SEQ.3 the allowlisted Phase R gate-repair unit #3788 was not exempt (rc=$rc): $out"
+  fi
+  # A non-allowlisted brief merely mentioning the remediation plan or "remediation A4" does not bypass.
+  mention="$tmp/claim-mention.md"
+  write_claim_body 2 "$mention" "- Fixes remediation A4; cites docs/plans/programme-remediation-2026-12-25.md and the 2026-12-25 remediation decision."
+  rc=0
+  out=$($B --contract-body "$mention" --tranche-table "$SEQ_JSON" \
+    --sequencing-table "$SEQ_JSON" --labels "$tmp/labels.json" \
+    --issue-number 9001 --json 2>&1) || rc=$?
+  if [ "$rc" -ne 1 ] || [[ "$out" != *'"ready": false'* ]] \
+    || [[ "$out" != *"not the authorised active tranche 2"* ]]; then
+    ok3=0
+    bad "SEQ.3 a non-allowlisted brief mentioning the remediation plan bypassed sequencing (rc=$rc): $out"
+  fi
+  if [ "$ok3" -eq 1 ]; then
+    ok "SEQ.3 only the allowlisted Phase R gate-repair unit is exempt; a brief merely mentioning the remediation plan does not bypass"
   fi
 fi
 
@@ -358,10 +507,13 @@ for rule in ("tranche_closed_with_open_projects", "task_before_prerequisite_done
              "wbs_accepted_without_verified_dod", "unsequenced_pr"):
     assert f'expect(open_project_in_closed_tranche, "{rule}"' in audit or \
            f'expect(accepted_task_before_prerequisite, "{rule}"' in audit or \
+           f'expect(accepted_task_before_project_prerequisite, "{rule}"' in audit or \
            f'expect(unsequenced_pr_without_baseline, "{rule}"' in audit or \
            f'expect(accepted_wp_without_dod, "{rule}"' in audit, f"no red fixture for {rule}"
     assert f'expect_absent(compliant_accepted_wp, "wbs_accepted_without_verified_dod")' in audit or \
-           f'expect_absent(in_sequence_pr, "unsequenced_pr")' in audit, \
+           f'expect_absent(accepted_deliverable_without_dod, "wbs_accepted_without_verified_dod")' in audit or \
+           f'expect_absent(in_sequence_pr, "unsequenced_pr")' in audit or \
+           f'expect_absent(exempt_phase_r_unit, "unsequenced_pr")' in audit, \
            f"no green fixture for {rule}"
 sys.exit(0)
 PY

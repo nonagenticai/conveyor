@@ -991,6 +991,7 @@ def main(argv: list[str] | None = None) -> int:
                 issue_body,
                 issue_labels,
                 sequencing_table,
+                issue_number=number,
                 sequencing_source=None if sequencing_table is not None else sequencing_source,
                 sequencing_error=sequencing_error if sequencing_table is None else None,
             )

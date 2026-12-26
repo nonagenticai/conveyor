@@ -11,6 +11,7 @@ plain dict those rules take:
       "wbs_nodes": [...],         # msp.json wbs_nodes (id, project_id, kind, status, ...)
       "project_baselines": [...], # msp.json project_baselines (kind=scope, approved_by, snapshot)
       "wbs_dependencies": [...],  # optional typed work-package edges ({from, to, kind: needs})
+      "dependencies": {...},      # msp.json dependencies ({edges: [{from, to, kind}]} over project keys)
       "source": "<source label>",
     }
 
@@ -70,6 +71,11 @@ def normalize_table(
     wbs_dependencies = _list_field(msp, "wbs_dependencies")
     if wbs_dependencies is None:
         return None, "`wbs_dependencies` is not an array"
+    dependencies = msp.get("dependencies")
+    if dependencies is None:
+        dependencies = {}
+    if not isinstance(dependencies, dict):
+        return None, "`dependencies` is not an object"
     projects: list = []
     if programme is not None:
         if not isinstance(programme, dict):
@@ -89,6 +95,7 @@ def normalize_table(
             "wbs_nodes": wbs_nodes,
             "project_baselines": project_baselines,
             "wbs_dependencies": wbs_dependencies,
+            "dependencies": dependencies,
             "source": source,
         },
         None,

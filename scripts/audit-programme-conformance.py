@@ -951,6 +951,11 @@ class Audit:
             number = tranche_by_id.get(str(project.get("tranche_id")))
         return number
 
+    # Coordination with sibling U3.2 (#3736, origin/issue/3736-sequencing-conformance-rules):
+    # that branch adds `tranche_closed_with_open_projects` and `wbs_accepted_without_verified_dod`
+    # under the same rule ids. These implementations are gated on the sequencing record being in
+    # force (one authorised active tranche), which keeps the base-pinned strict conformance gate
+    # green; at rebase keep exactly one implementation of each shared rule.
     def tranche_closed_with_open_projects(self) -> None:
         """A closed tranche carrying projects that are not closed is a sequencing drift."""
         table = self.sequencing_table()
@@ -994,51 +999,44 @@ class Audit:
             )
 
     def task_before_prerequisite_done(self) -> None:
-        """An accepted task whose `needs` prerequisite work package is not accepted."""
+        """An accepted work package whose `needs` prerequisite is not accepted.
+
+        Reads both edge sources through the shared resolver: direct work-package `needs` edges
+        and the real project-key `needs` edges in the snapshot's `dependencies.edges`
+        (`project.meta.depends_on`): every work-package node of a prerequisite project must be
+        accepted.
+        """
         table = self.sequencing_table()
         if table is None:
             return
         if self._sequencing_active(table) is None:
             return
-        nodes = {
-            str(node.get("id")): node
-            for node in table.get("wbs_nodes") or []
-            if isinstance(node, dict) and node.get("id") is not None
-        }
-        edges = issue_contract_rules.wp_needs_edges(table)
         project_keys = {
             str(project.get("id")): project.get("key") or project.get("id")
             for project in self.data.projects
         }
-        for node_id, prerequisites in sorted(edges.items()):
-            node = nodes.get(node_id)
-            if node is None:
+        nodes = [
+            node
+            for node in table.get("wbs_nodes") or []
+            if isinstance(node, dict)
+            and node.get("id") is not None
+            and str(node.get("kind") or "").strip().lower() == "work_package"
+            and str(node.get("status") or "").strip().lower() == "accepted"
+        ]
+        for node in sorted(nodes, key=lambda row: str(row.get("id"))):
+            node_id = str(node.get("id"))
+            problems = issue_contract_rules.wp_prerequisite_gaps(node_id, table)
+            if not problems:
                 continue
-            if str(node.get("status") or "").strip().lower() != "accepted":
-                continue
-            problems: list[str] = []
-            for prereq_id in prerequisites:
-                prereq = nodes.get(prereq_id)
-                if prereq is None:
-                    problems.append(f"prerequisite {prereq_id} is absent from the WBS record")
-                    continue
-                status = str(prereq.get("status") or "").strip().lower()
-                if status != "accepted":
-                    title = prereq.get("title") or prereq_id
-                    problems.append(
-                        f"prerequisite {prereq_id} ({title}) is "
-                        f"{prereq.get('status') or 'unknown'}, not accepted"
-                    )
-            if problems:
-                project_key = project_keys.get(str(node.get("project_id")))
-                subject = f"{project_key or node.get('project_id')}:{node.get('title') or node_id}"
-                self.add(
-                    "task_before_prerequisite_done",
-                    "P1",
-                    subject,
-                    "accepted task has an unaccepted needs prerequisite: "
-                    + "; ".join(problems),
-                )
+            project_key = project_keys.get(str(node.get("project_id")))
+            subject = f"{project_key or node.get('project_id')}:{node.get('title') or node_id}"
+            self.add(
+                "task_before_prerequisite_done",
+                "P1",
+                subject,
+                "accepted work package has an unaccepted needs prerequisite: "
+                + "; ".join(dict.fromkeys(problems)),
+            )
 
     def evidence_values(self, evidence: Any) -> list[str]:
         """The string paths an evidence value carries (str, dict or nested list)."""
@@ -1157,7 +1155,11 @@ class Audit:
         return problems
 
     def wbs_accepted_without_verified_dod(self) -> None:
-        """An accepted WBS node carries in-tree evidence and a verified scenario DoD."""
+        """An accepted work-package WBS node carries in-tree evidence and a verified scenario DoD.
+
+        Narrowed to `work_package` nodes: deliverables and phases are containers, not accepted
+        work packages.
+        """
         table = self.sequencing_table()
         if table is None:
             return
@@ -1169,6 +1171,8 @@ class Audit:
         }
         for node in table.get("wbs_nodes") or []:
             if not isinstance(node, dict):
+                continue
+            if str(node.get("kind") or "").strip().lower() != "work_package":
                 continue
             if str(node.get("status") or "").strip().lower() != "accepted":
                 continue
@@ -1195,6 +1199,15 @@ class Audit:
         issues = self.data.issues.get("issues", self.data.issues)
         if not isinstance(issues, list):
             return
+        if issues and not any(isinstance(row, dict) and "prs" in row for row in issues):
+            # The published registry strips PR links on some snapshots; report that the rule
+            # cannot be measured rather than reading an unmeasured set as zero unsequenced PRs.
+            self.unprovable(
+                "unsequenced_pr",
+                "issues.prs",
+                "the issue registry carries no prs links; open PRs cannot be sequenced",
+            )
+            return
         for issue in issues:
             if not isinstance(issue, dict):
                 continue
@@ -1205,9 +1218,7 @@ class Audit:
             ]
             if not open_prs:
                 continue
-            title = str(issue.get("title") or "")
-            body = str(issue.get("body") or "")
-            if issue_contract_rules.phase_r_exempt(title) or issue_contract_rules.phase_r_exempt(body):
+            if issue_contract_rules.phase_r_exempt(issue.get("number")):
                 continue
             labels = issue_contract_rules.normalize_labels(issue.get("labels"))
             gaps = issue_contract_rules.wp_baseline_gaps(labels, table)
@@ -3586,7 +3597,7 @@ def self_test() -> None:
         }
         issues = {
             "issues": [
-                {"number": 435, "body": "generated by scripts/build-coverage.py"}
+                {"number": 435, "body": "generated by scripts/build-coverage.py", "prs": []}
             ]
         }
         manifest = {"schema": "design-snapshot/v1", "git_sha": "test", "generated_at": "test"}
@@ -3756,6 +3767,57 @@ def self_test() -> None:
 
     expect(accepted_task_before_prerequisite, "task_before_prerequisite_done", "P1")
 
+    def project_dependency_fixture(data: Dataset, prerequisite_status: str) -> None:
+        data.projects.append(
+            {
+                "id": "pre",
+                "key": "PRE",
+                "status": "closed",
+                "created_at": "2026-11-10T00:00:00+00:00",
+                "meta": {
+                    "track": "v2",
+                    "tranche": 0,
+                    "adm_phase": "a",
+                    "plateau": "psa",
+                    "expected_outputs": [],
+                    "closure_outputs": [],
+                    "measured_status": "built",
+                },
+            }
+        )
+        data.msp["wbs_nodes"] = [
+            {
+                "id": "wp-pre",
+                "project_id": "pre",
+                "kind": "work_package",
+                "title": "prerequisite project WP",
+                "status": prerequisite_status,
+            },
+            {
+                "id": "wp-t1",
+                "project_id": "t1",
+                "kind": "work_package",
+                "title": "accepted dependent",
+                "status": "accepted",
+                "evidence": ["docs/SPEC.md"],
+            },
+        ]
+        # The real snapshot's edge source is project-key `dependencies.edges` (rendered from
+        # project.meta.depends_on); no per-WP edge section exists there.
+        data.msp["dependencies"] = {
+            "edges": [{"from": "T1", "to": "PRE", "kind": "needs", "typed": True}]
+        }
+
+    def accepted_task_before_project_prerequisite(data: Dataset) -> None:
+        project_dependency_fixture(data, "open")
+
+    expect(accepted_task_before_project_prerequisite, "task_before_prerequisite_done", "P1")
+
+    def accepted_task_after_project_prerequisite_done(data: Dataset) -> None:
+        project_dependency_fixture(data, "accepted")
+
+    expect_absent(accepted_task_after_project_prerequisite_done, "task_before_prerequisite_done")
+
     def accepted_wp_without_dod(data: Dataset) -> None:
         data.msp["wbs_nodes"] = [
             {
@@ -3804,6 +3866,20 @@ def self_test() -> None:
 
     expect_absent(compliant_accepted_wp, "wbs_accepted_without_verified_dod")
 
+    def accepted_deliverable_without_dod(data: Dataset) -> None:
+        data.msp["wbs_nodes"] = [
+            {
+                "id": "d-phase",
+                "project_id": "t1",
+                "kind": "deliverable",
+                "title": "Phase preliminary",
+                "status": "accepted",
+                "evidence": ["/tmp/outside.json"],
+            }
+        ]
+
+    expect_absent(accepted_deliverable_without_dod, "wbs_accepted_without_verified_dod")
+
     def in_sequence_pr(data: Dataset) -> None:
         data.msp["wbs_nodes"] = [
             {
@@ -3829,6 +3905,7 @@ def self_test() -> None:
             {
                 "number": 9001,
                 "title": "a unit",
+                "body": "Fixes remediation A4; cites docs/plans/programme-remediation-2026-12-25.md",
                 "state": "OPEN",
                 "labels": [{"name": "unit"}, {"name": "wp:wp-1"}],
                 "prs": [{"number": 9002, "state": "OPEN"}],
@@ -3842,6 +3919,13 @@ def self_test() -> None:
         data.msp["project_baselines"] = []
 
     expect(unsequenced_pr_without_baseline, "unsequenced_pr", "P1")
+
+    def exempt_phase_r_unit(data: Dataset) -> None:
+        in_sequence_pr(data)
+        data.msp["project_baselines"] = []
+        data.issues["issues"][-1]["number"] = 3788
+
+    expect_absent(exempt_phase_r_unit, "unsequenced_pr")
 
     def unsequenced_pr_wrong_tranche(data: Dataset) -> None:
         in_sequence_pr(data)

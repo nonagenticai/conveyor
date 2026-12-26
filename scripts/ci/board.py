@@ -5237,9 +5237,18 @@ def main() -> int:
     if explicit_sequencing is not None:
         online_sequencing = explicit_sequencing
     elif args.tranche_table:
-        # An explicit --tranche-table is the offline fixture mode: the fixture stays hermetic
-        # and sequencing runs only when --sequencing-table names its record too.
-        online_sequencing = {}
+        # `--tranche-table` may name the real rendered snapshot (`docs/design/data/msp.json`,
+        # the issue-dor workflow passes it): its directory carries programme.json too, so the
+        # sequencing record is that snapshot directory. Only a fixture table that is not the
+        # snapshot's `msp.json` is the hermetic offline mode (sequencing runs there only when
+        # `--sequencing-table` names its record too).
+        tranche_path = Path(args.tranche_table).expanduser()
+        if not tranche_path.is_absolute():
+            tranche_path = REPO_ROOT / tranche_path
+        if tranche_path.name == "msp.json":
+            online_sequencing = sequencing_context(str(tranche_path.parent))
+        else:
+            online_sequencing = {}
     else:
         online_sequencing = online_sequencing_context(None)
     if args.contract_body is not None:

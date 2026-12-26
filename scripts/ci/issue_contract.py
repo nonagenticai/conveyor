@@ -1550,27 +1550,28 @@ def package_gaps(
 # the queue.
 ACTIVE_TRANCHE_STATES = frozenset({"authorised", "in_review"})
 WP_LABEL_PREFIX = "wp:"
-REMEDIATION_MARKERS = (
-    "docs/plans/programme-remediation-2026-12-25.md",
-    "i-m-reading-https-conveyor-nonagentic-ai-floofy-pizza.md",
-    "2026-12-25 remediation",
+# The plan exempts only Phase R gate-repair units. The exemption is an explicit allowlist of
+# the existing unit issues (2026-12-25 remediation U3.1-U3.5 and R2) — never a text match: a
+# brief that merely cites the remediation plan or says "remediation A4" does not bypass the gate.
+PHASE_R_GATE_REPAIR_UNITS = frozenset(
+    {
+        3733,  # U3.1 verify-project behavioural checks
+        3734,  # U3.5 tranche-exit gate
+        3735,  # U3.4 studio evidence-based completion
+        3736,  # U3.2 sequencing conformance rules
+        3737,  # U3.3 claims proof
+        3788,  # R2 sequencing enforcement mechanics
+    }
 )
-REMEDIATION_UNIT_RE = re.compile(
-    r"\bremediation\s+(?:[A-Z]?[0-9]+(?:\.[0-9]+)?|[A-Z])\b", re.IGNORECASE
-)
 
 
-def phase_r_exempt(text: str) -> bool:
-    """Whether a brief names the 2026-12-25 remediation (a Phase R gate-repair unit).
-
-    Only Phase R gate-repair units are exempt from the sequencing gate; their briefs cite the
-    remediation decision document, the approved remediation plan slug or name a remediation unit
-    (`remediation A1`, `remediation R2`, `remediation U3.2`, ...).
-    """
-    lowered = (text or "").lower()
-    if any(marker in lowered for marker in REMEDIATION_MARKERS):
-        return True
-    return bool(REMEDIATION_UNIT_RE.search(text or ""))
+def phase_r_exempt(issue_number) -> bool:
+    """Whether this unit issue is an allowlisted Phase R gate-repair unit."""
+    try:
+        number = int(issue_number)
+    except (TypeError, ValueError):
+        return False
+    return number in PHASE_R_GATE_REPAIR_UNITS
 
 
 def normalize_labels(labels) -> list[str]:
@@ -1802,6 +1803,124 @@ def wp_needs_edges(sequencing_table) -> dict[str, list[str]]:
     return edges
 
 
+def project_needs_edges(sequencing_table) -> dict[str, list[str]]:
+    """Project-key `needs` prerequisite edges: dependent project key -> prerequisite keys.
+
+    The real snapshot's edge source is `msp.dependencies.edges` (`{from, to, kind}` over
+    project keys; `crates/store/src/snapshot.rs` renders it from `project.meta.depends_on`),
+    so the sequencing record reads that section first and each project's `meta.depends_on`
+    typed `needs` entries as the fallback. Untyped string declarations are not `needs` edges.
+    """
+    edges: dict[str, list[str]] = {}
+
+    def add(dependent, prerequisite) -> None:
+        if dependent is None or prerequisite is None:
+            return
+        source = str(dependent).strip()
+        target = str(prerequisite).strip()
+        if not source or not target or source == target:
+            return
+        bucket = edges.setdefault(source, [])
+        if target not in bucket:
+            bucket.append(target)
+
+    table = sequencing_table if isinstance(sequencing_table, dict) else {}
+    dependencies = table.get("dependencies")
+    if isinstance(dependencies, dict):
+        for edge in dependencies.get("edges") or []:
+            if not isinstance(edge, dict):
+                continue
+            if str(edge.get("kind") or "").strip().lower() != "needs":
+                continue
+            add(edge.get("from"), edge.get("to"))
+    for project in table.get("projects") or []:
+        if not isinstance(project, dict) or not project.get("key"):
+            continue
+        meta = project.get("meta") if isinstance(project.get("meta"), dict) else {}
+        for item in meta.get("depends_on") or []:
+            if not isinstance(item, dict):
+                continue
+            if str(item.get("kind") or "").strip().lower() != "needs":
+                continue
+            add(project.get("key"), item.get("to") or item.get("project"))
+    return edges
+
+
+def wp_prerequisite_gaps(wp_id, sequencing_table, *, label: str | None = None) -> list[str]:
+    """Why a work package's `needs` prerequisites are not accepted (empty = accepted).
+
+    Reads both edge sources: direct work-package `needs` edges (`wbs_dependencies` / node
+    `meta.depends_on`/`needs`) and the real project-key `needs` edges in the snapshot's
+    `dependencies.edges` (every work-package node of a prerequisite project must be accepted).
+    """
+    if not isinstance(sequencing_table, dict):
+        return []
+    nodes = _wbs_nodes(sequencing_table)
+    projects = _project_lookup(sequencing_table)
+    subject = label or f"work package {wp_id}"
+    node = nodes.get(str(wp_id))
+    if node is None:
+        return [f"{subject} is absent from the WBS record"]
+
+    def status_of(row: dict) -> str:
+        return str(row.get("status") or "").strip().lower()
+
+    gaps: list[str] = []
+    for prerequisite in wp_needs_edges(sequencing_table).get(str(wp_id), []):
+        pre_node = nodes.get(prerequisite)
+        if pre_node is None:
+            gaps.append(
+                f"`needs` prerequisite work package {prerequisite} for {subject} is absent "
+                "from the WBS record"
+            )
+            continue
+        if status_of(pre_node) != "accepted":
+            title = pre_node.get("title") or prerequisite
+            gaps.append(
+                f"`needs` prerequisite work package {prerequisite} ({title}) for {subject} "
+                f"is {pre_node.get('status') or 'unknown'}, not accepted"
+            )
+    project = projects.get(str(node.get("project_id")))
+    project_key = project.get("key") if isinstance(project, dict) else None
+    if project_key:
+        projects_by_key = {
+            str(row.get("key")): row for row in projects.values() if row.get("key")
+        }
+        for prerequisite_key in project_needs_edges(sequencing_table).get(str(project_key), []):
+            prerequisite_project = projects_by_key.get(str(prerequisite_key))
+            if prerequisite_project is None:
+                gaps.append(
+                    f"`needs` prerequisite project {prerequisite_key} for {subject} is absent "
+                    "from the programme record"
+                )
+                continue
+            prerequisite_wps = sorted(
+                (
+                    row
+                    for row in nodes.values()
+                    if str(row.get("project_id")) == str(prerequisite_project.get("id"))
+                    and str(row.get("kind") or "").strip().lower() == "work_package"
+                ),
+                key=lambda row: str(row.get("id")),
+            )
+            if not prerequisite_wps:
+                gaps.append(
+                    f"`needs` prerequisite project {prerequisite_key} for {subject} has no "
+                    "work_package node whose acceptance can be verified"
+                )
+                continue
+            for pre_node in prerequisite_wps:
+                if status_of(pre_node) == "accepted":
+                    continue
+                title = pre_node.get("title") or pre_node.get("id")
+                gaps.append(
+                    f"`needs` prerequisite work package {pre_node.get('id')} ({title}) of "
+                    f"prerequisite project {prerequisite_key} for {subject} is "
+                    f"{pre_node.get('status') or 'unknown'}, not accepted"
+                )
+    return list(dict.fromkeys(gaps))
+
+
 def wp_baseline_gaps(labels, sequencing_table) -> list[str]:
     """Why the issue's `wp:<uuid>` labels are outside the active tranche's accepted baseline.
 
@@ -1817,7 +1936,6 @@ def wp_baseline_gaps(labels, sequencing_table) -> list[str]:
     nodes = _wbs_nodes(sequencing_table)
     projects = _project_lookup(sequencing_table)
     tranche_by_id = _tranche_number_by_id(sequencing_table)
-    edges = wp_needs_edges(sequencing_table)
     wp_ids = wp_label_ids(labels)
     if not wp_ids:
         return [
@@ -1872,22 +1990,10 @@ def wp_baseline_gaps(labels, sequencing_table) -> list[str]:
                 f"baseline ({baseline_id})"
             )
             continue
-        for prerequisite in edges.get(wp_id, []):
-            pre_node = nodes.get(prerequisite)
-            if pre_node is None:
-                gaps.append(
-                    f"`needs` prerequisite work package {prerequisite} for `{label}` is absent "
-                    "from the WBS record"
-                )
-                continue
-            pre_status = str(pre_node.get("status") or "").strip().lower()
-            if pre_status != "accepted":
-                title = pre_node.get("title") or prerequisite
-                gaps.append(
-                    f"`needs` prerequisite work package {prerequisite} ({title}) for `{label}` "
-                    f"is {pre_node.get('status') or 'unknown'}, not accepted"
-                )
-    return gaps
+        gaps.extend(
+            wp_prerequisite_gaps(wp_id, sequencing_table, label=f"`{label}`")
+        )
+    return list(dict.fromkeys(gaps))
 
 
 def _programme_tranche_value(body: str) -> str | None:
@@ -1910,6 +2016,7 @@ def sequencing_gaps(
     labels=None,
     sequencing_table=None,
     *,
+    issue_number: int | None = None,
     sequencing_source: str | None = None,
     sequencing_error: str | None = None,
 ) -> list[str]:
@@ -1917,11 +2024,12 @@ def sequencing_gaps(
 
     `sequencing_table=None` with no configured source keeps the pre-sequencing contract intact
     (callers without a programme record). A configured but unreadable source fails closed
-    naming it. A Phase R gate-repair brief (it cites the 2026-12-25 remediation) is exempt.
-    With no unique authorised active tranche the gate is not in force and returns no gap.
-    Otherwise the Programme Tranche must be the active tranche and every `wp:<uuid>` work
+    naming it. Only an allowlisted Phase R gate-repair unit issue (`issue_number` in
+    `PHASE_R_GATE_REPAIR_UNITS`) is exempt — a brief that merely mentions the remediation plan
+    is not. With no unique authorised active tranche the gate is not in force and returns no
+    gap. Otherwise the Programme Tranche must be the active tranche and every `wp:<uuid>` work
     package must belong to the active tranche's accepted scope baseline with accepted `needs`
-    prerequisites.
+    prerequisites (direct work-package edges and the real project-key `dependencies.edges`).
     """
     if sequencing_table is None and sequencing_source is None:
         return []
@@ -1933,7 +2041,7 @@ def sequencing_gaps(
     if not isinstance(sequencing_table, dict):
         source = sequencing_source or "sequencing table"
         return [f"programme sequencing record {source} is unreadable (not a JSON object)"]
-    if phase_r_exempt(body or ""):
+    if phase_r_exempt(issue_number):
         return []
     active, _reason = active_tranche(sequencing_table)
     if active is None:
@@ -2043,6 +2151,7 @@ def contract_gaps(
                 body,
                 labels or [],
                 sequencing_table,
+                issue_number=current,
                 sequencing_source=sequencing_source,
                 sequencing_error=sequencing_error,
             )
