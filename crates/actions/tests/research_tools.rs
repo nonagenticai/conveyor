@@ -239,3 +239,132 @@ async fn an_unset_scraper_destination_is_a_typed_refusal() {
     assert_eq!(fixture.stub.hits(), 0, "no HTTP call leaves the process");
     support::set_env(WEBSCRAPER_URL, &fixture.stub.base);
 }
+
+// ── R8 (#3423) — the research toolkit and its tools ────────────────────────────────────────
+
+/// R8.1 — every research toolkit tool names a registered internal action with a closed input
+/// schema and a declared effect class, and the toolkit binds all thirteen tools (the ten R8
+/// tools plus the three R15 tools).
+///
+/// @verify=R8.1
+#[test]
+fn research_toolkit_declares_closed_schemas_and_effect_classes() {
+    use conveyor_actions::registry::registry;
+    use conveyor_actions::spec::{ActionKind, Effect};
+    use conveyor_actions::toolkits::manifest;
+
+    let embedded = manifest::manifests().expect("the embedded manifests validate");
+    let toolkit = embedded
+        .iter()
+        .find(|toolkit| toolkit.key == "research")
+        .expect("the research toolkit is embedded");
+    assert_eq!(toolkit.destination.as_deref(), Some("internal"));
+    assert_eq!(
+        toolkit.status, "draft",
+        "draft until a live probe receipt exists"
+    );
+    assert_eq!(
+        toolkit.tools.len(),
+        13,
+        "all thirteen research tools are bound"
+    );
+
+    let expected: [(&str, &str, Effect); 13] = [
+        ("source_resolve", "research.source_resolve", Effect::Write),
+        ("source_capture", "research.source_capture", Effect::Write),
+        ("citation_verify", "research.citation_verify", Effect::Read),
+        ("search_strategy", "research.search_strategy", Effect::Write),
+        ("extract_propose", "research.extract_propose", Effect::Write),
+        ("appraise_draft", "research.appraise_draft", Effect::Write),
+        ("screen_score", "research.screen_score", Effect::Write),
+        ("dedupe_cluster", "research.dedupe_cluster", Effect::Write),
+        ("manifest_build", "research.manifest_build", Effect::Read),
+        ("snapshot_verify", "research.snapshot_verify", Effect::Read),
+        ("repo_capture", "research.repo_capture", Effect::Write),
+        (
+            "guideline_register",
+            "research.guideline_register",
+            Effect::Write,
+        ),
+        ("output_signoff", "research.output_signoff", Effect::Write),
+    ];
+    for (key, action, effect) in expected {
+        let tool = toolkit
+            .tools
+            .iter()
+            .find(|tool| tool.key == key)
+            .unwrap_or_else(|| panic!("the research toolkit binds {key}"));
+        assert_eq!(tool.action, action, "{key} dispatches {action}");
+        let spec = registry()
+            .get(action)
+            .unwrap_or_else(|| panic!("{action} is registered"));
+        assert_eq!(
+            spec.kind,
+            ActionKind::Internal,
+            "{action} is an engine action"
+        );
+        assert_eq!(spec.effect, effect, "{action} declares its effect class");
+        assert!(
+            !spec.scope_names().is_empty(),
+            "{action} declares its scope"
+        );
+        let schema = spec.input_schema();
+        assert_eq!(
+            schema.get("additionalProperties").and_then(Value::as_bool),
+            Some(false),
+            "{action}: the input schema is closed"
+        );
+        assert!(
+            schema
+                .get("properties")
+                .and_then(Value::as_object)
+                .is_some(),
+            "{action}: the closed schema names its input members"
+        );
+    }
+}
+
+/// R8.2 — an unavailable lookup backend returns a typed `unavailable`, never an empty success.
+///
+/// @verify=R8.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unavailable_lookup_backend_is_a_typed_unavailable() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+    // The discovery URL is process-global: save the previous value and restore it so another
+    // suite (discovery_tools) never observes this test's empty value.
+    let previous = std::env::var("CONVEYOR_EXTERNAL_DISCOVERY_URL").ok();
+    support::set_env("CONVEYOR_EXTERNAL_DISCOVERY_URL", "");
+
+    let (status, body) = fixture
+        .invoke(
+            "research.source_resolve",
+            json!({"identifier": "doi:10.1000/xyz"}),
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        body["output"]["status"], "unavailable",
+        "an unconfigured discovery service is a typed unavailable: {body}"
+    );
+    assert!(
+        body["output"].get("source").is_none(),
+        "an unavailable lookup never returns an empty source record: {body}"
+    );
+
+    let (status, body) = fixture
+        .invoke(
+            "research.citation_verify",
+            json!({"identifier": "doi:10.1000/xyz"}),
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        body["output"]["status"], "unavailable",
+        "an unconfigured discovery service is a typed unavailable, not unresolved: {body}"
+    );
+    match previous {
+        Some(value) => support::set_env("CONVEYOR_EXTERNAL_DISCOVERY_URL", &value),
+        None => support::unset_env("CONVEYOR_EXTERNAL_DISCOVERY_URL"),
+    }
+}

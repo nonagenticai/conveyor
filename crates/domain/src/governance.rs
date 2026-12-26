@@ -86,6 +86,8 @@ pub enum AssetKind {
     ProgrammePlan,
     /// The programme preparation plan (MSP; migration 0136).
     PreparationPlan,
+    /// A research output publication (R6; migration 0244).
+    Publication,
 }
 
 impl AssetKind {
@@ -93,7 +95,7 @@ impl AssetKind {
     /// 0101's vocabulary forward): a kind the column accepts but the domain cannot parse makes
     /// `governed_assets.list` a 500 the moment one row carries it (measured 2026-11-26 on the
     /// `minutes` kind).
-    pub const ALL: [AssetKind; 32] = [
+    pub const ALL: [AssetKind; 33] = [
         AssetKind::Requirement,
         AssetKind::Principle,
         AssetKind::Adr,
@@ -126,6 +128,7 @@ impl AssetKind {
         AssetKind::ResourcePlan,
         AssetKind::ProgrammePlan,
         AssetKind::PreparationPlan,
+        AssetKind::Publication,
     ];
 
     /// The stored `governed_asset.kind`.
@@ -163,6 +166,7 @@ impl AssetKind {
             AssetKind::ResourcePlan => "resource_plan",
             AssetKind::ProgrammePlan => "programme_plan",
             AssetKind::PreparationPlan => "preparation_plan",
+            AssetKind::Publication => "publication",
         }
     }
 }

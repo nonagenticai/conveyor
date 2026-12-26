@@ -23,6 +23,7 @@ test("the shell shows the nav groups and the permitted destinations", async ({ p
     "Knowledge & memory",
     "Measure & improve",
     "Operations",
+    "Research",
     "Strategy & growth",
   ]);
   // The destinations whose reads the tenant can make are links.

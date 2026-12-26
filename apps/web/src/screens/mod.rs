@@ -53,6 +53,7 @@ pub mod proofs;
 pub mod recipes;
 pub mod repositories;
 pub mod requirements;
+pub mod research;
 pub mod review;
 pub mod risks;
 pub mod roles;

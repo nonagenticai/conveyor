@@ -425,7 +425,7 @@ async fn applying_the_catalogue_twice_inserts_nothing_and_creates_no_version_two
     assert!(first.sops >= 5, "created: {first:?}");
     assert!(first.agents >= 1, "created: {first:?}");
     assert!(first.card_types >= 1, "created: {first:?}");
-    assert_eq!(first.maps, 3, "maps.yaml ships three maps: {first:?}");
+    assert_eq!(first.maps, 4, "maps.yaml ships four maps: {first:?}");
 
     let process_ids: Vec<Uuid> =
         sqlx::query_scalar("SELECT id FROM process WHERE tenant_id = $1 ORDER BY id")
@@ -558,7 +558,7 @@ async fn applying_the_catalogue_twice_inserts_nothing_and_creates_no_version_two
     .fetch_all(&db.super_pool)
     .await
     .expect("the published process maps");
-    assert_eq!(maps.len(), 3, "maps.yaml ships exactly three maps");
+    assert_eq!(maps.len(), 4, "maps.yaml ships exactly four maps");
 
     // The key, its project type and the exact phase sequence, in order — the loader resolved
     // every node against the project type's `meta.phases`, so a silent drift shows here. The
@@ -648,7 +648,7 @@ async fn applying_the_catalogue_twice_inserts_nothing_and_creates_no_version_two
             .fetch_all(&db.super_pool)
             .await
             .expect("re-read the map ids");
-    assert_eq!(maps_after.len(), 3, "the second run creates no map");
+    assert_eq!(maps_after.len(), 4, "the second run creates no map");
     map_ids.sort_unstable();
     assert_eq!(maps_after, map_ids, "the second run changes no map id");
 
@@ -930,7 +930,8 @@ fn a_step_whose_kind_and_fields_disagree_is_refused_at_parse_time() {
 /// loader will apply and what the test tenant owns.
 ///
 /// @verify=COD-DUP5-MANIFEST — the index includes code_duplication_analysis's four processes
-/// exactly and the runtime catalogue counts 74 types × 4 = 296.
+/// exactly and the runtime catalogue counts 82 types × 4 = 328 (74 runtime types plus the
+/// eight research phase card types of R12, conveyor#3423).
 /// @verify=PLANDEL.3.2 — the manifest index agrees with the test tenant's card-type process rows.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_manifest_matches_the_type_files_exactly() {
@@ -968,8 +969,8 @@ async fn the_manifest_matches_the_type_files_exactly() {
 
     assert_eq!(
         expected.len(),
-        296,
-        "four processes for each of the 74 types"
+        328,
+        "four processes for each of the 82 types"
     );
     assert_eq!(manifest.processes, expected, "the manifest is stale");
 
@@ -1206,18 +1207,18 @@ fn runtime_catalogue_reads_runtime_directory_without_embedding() {
     let repo_root = process_seed::catalogue_dir().expect("catalogue_dir resolves");
     let catalogue = process_seed::catalogue_from(&repo_root)
         .expect("catalogue_from reads the runtime directory");
-    assert_eq!(catalogue.types.len(), 74, "74 card-type files");
+    assert_eq!(catalogue.types.len(), 82, "82 card-type files");
     assert_eq!(
         catalogue
             .types
             .iter()
             .map(|file| file.processes.len())
             .sum::<usize>(),
-        296,
+        328,
         "four processes per card type"
     );
     assert!(catalogue.named.is_some(), "named.yaml is read when present");
-    assert_eq!(catalogue.maps.len(), 3, "maps.yaml carries three maps");
+    assert_eq!(catalogue.maps.len(), 4, "maps.yaml carries four maps");
     assert_eq!(
         catalogue.workflows.len(),
         7,
@@ -1257,7 +1258,7 @@ fn runtime_catalogue_reads_runtime_directory_without_embedding() {
         "types are read in sorted file-path order"
     );
     assert!(temp.named.is_some(), "optional named.yaml is read");
-    assert_eq!(temp.maps.len(), 3, "optional maps.yaml is read");
+    assert_eq!(temp.maps.len(), 4, "optional maps.yaml is read");
     assert_eq!(temp.workflows.len(), 7, "workflows/ is read");
 
     let missing = process_seed::catalogue_from(&base.join("missing"))

@@ -1058,10 +1058,8 @@ mod tests {
                 // conveyor#3533 P2: a change to a slot-synced `<service>.token` secret enqueues
                 // slot sync (0272_slot_sync_secret_trigger.sql).
                 (272, "slot sync secret trigger".to_owned()),
-                // Owner decision 2026-12-22: price the Jeveration image surface at $0.04 per
-                // image, mirroring the `image_gen` gpt-image-1 unit rate in 0047
-                // (0273_jeveration_price.sql; renumbered from 0269 over main's 0269-0272 at the
-                // 2026-12-24 merge).
+                // conveyor#3517: price the Jeveration image surface at $0.04 per image
+                // (0273_jeveration_price.sql).
                 (273, "jeveration price".to_owned()),
                 // Prompt-management follow-up: active `project_tranche_membership` rows
                 // backfilled from pre-existing `project.tranche_id` assignments
@@ -1121,15 +1119,163 @@ mod tests {
                 // GTM G3: the append-only tenant-scoped read model for direct `produce.qc`
                 // invocation verdicts/findings/evidence (0289_produce_qc_result.sql).
                 (289, "produce qc result".to_owned()),
+                // Lane migrations renumbered 0247–0260 over main's 0239–0246 at the 2026-12-23 merge.
+                // R1 of the research capability (conveyor#3423): the tenant research profile,
+                // its immutable versioned definitions and the project pin
+                // (0290_research_profile.sql).
+                (290, "research profile".to_owned()),
+                // R2 of the research capability (conveyor#3423): the research source, the
+                // versioned lockable protocol and the versioned sealable corpus with its
+                // members (0291_research_protocol_corpus.sql).
+                (291, "research protocol corpus".to_owned()),
+                // R3 of the research capability (conveyor#3423): the evidence spine — the
+                // hash-pinned evidence location, the typed observation, the typed claim and
+                // the claim->evidence link (0292_research_evidence.sql).
+                (292, "research evidence".to_owned()),
+                // R4 of the research capability (conveyor#3423): the PRISMA screening kernel —
+                // assignments, blinded decisions, conflicts and adjudication, computed flow,
+                // the auto-exclusion policy and score stream, the completion snapshot and the
+                // duplicate-cluster proposal/resolution tables (0293_research_screening.sql).
+                (293, "research screening".to_owned()),
+                // R5 of the research capability (conveyor#3423): the content-addressed
+                // analysis specification, the append-only analysis run and its manifest
+                // (0294_research_analysis.sql).
+                (294, "research analysis".to_owned()),
+                // R6 of the research capability (conveyor#3423): the prepared output snapshot,
+                // the compiled hash-pinned documents and the publication gate
+                // (0295_research_output.sql).
+                (295, "research output".to_owned()),
+                // R7 of the research capability (conveyor#3423): the terminology mapping of a
+                // mapping claim — the legal research profile's structured cross-vocabulary link
+                // (0296_research_terminology_mapping.sql).
+                (296, "research terminology mapping".to_owned()),
+                // R8 of the research capability (conveyor#3423): the research tools'
+                // proposal-only stores — the search strategy, the extraction proposal and the
+                // appraisal draft (0297_research_tools.sql).
+                (297, "research tools".to_owned()),
+                // R9-A of the research capability (conveyor#3423): the strategy_claim consumer
+                // link to accepted research claims and evidence (0298_research_consumers.sql).
+                (298, "research consumers".to_owned()),
+                // R9-B of the research capability (conveyor#3423): the apps/scientific
+                // evidence-review compatibility primitives — the import batch and its records,
+                // and the sealed export bundle over a published output
+                // (0299_research_compat.sql).
+                (299, "research compat".to_owned()),
+                // R12 of the research capability (conveyor#3423): the remaining
+                // evidence-review compatibility primitives — the immutable evidence spine
+                // snapshot and the recorded dedupe pass (0300_research_compat_gaps.sql).
+                (300, "research compat gaps".to_owned()),
+                // R13-A of the research capability (conveyor#3423): the capability-pack
+                // primitive — one append-only tenant row per installed pack
+                // (0301_research_packs.sql).
+                (301, "research packs".to_owned()),
+                // R13-B of the research capability (conveyor#3423): the search execution
+                // record — one append-only run per executed search strategy
+                // (0302_research_search_run.sql).
+                (302, "research search run".to_owned()),
+                // R13-C of the research capability (conveyor#3423): the wider analysis method
+                // vocabulary — diagnostic accuracy, decision tree, Markov cohort and experiment
+                // engines (0303_research_analysis_methods.sql).
+                (303, "research analysis methods".to_owned()),
+                // R14-B of the research capability (conveyor#3423): the AHTAPol healthcare
+                // depth — cost-effectiveness, budget-impact and rate-meta engines
+                // (0304_research_analysis_methods_2.sql).
+                (304, "research analysis methods 2".to_owned()),
+                // R15-D of the research capability (conveyor#3423): the brand-fact citation
+                // link and the ordinary (non-canonical) guideline registry
+                // (0305_research_brand_guideline.sql).
+                (305, "research brand guideline".to_owned()),
+                // R16-0 of the research capability (conveyor#3423): department names are unique
+                // per industry rather than per tenant, so a research template installs over an
+                // HTA tenant that shares a department name (0306_department_industry_name.sql).
+                (306, "department industry name".to_owned()),
+                // R16-0 of the research capability (conveyor#3423): the dedupe cluster row is
+                // append-only at the trigger too, while UPDATE stays granted for its FOR UPDATE
+                // resolution lock (0307_dedupe_cluster_append_only.sql).
+                (307, "dedupe cluster append only".to_owned()),
+                // R16-A of the research capability (conveyor#3423): widen the source-kind and
+                // screening-decision vocabularies to the profile vocabularies and `uncertain`
+                // (0308_research_vocabularies.sql).
+                (308, "research vocabularies".to_owned()),
+                // R16-A of the research capability (conveyor#3423): the probabilistic analysis
+                // method and the EtD / model-structure appraisal frameworks
+                // (0309_research_analysis_psa_appraisal.sql).
+                (309, "research analysis psa appraisal".to_owned()),
+                // R16-A of the research capability (conveyor#3423): mapping validity interval
+                // and licence/display class (0310_research_terminology_mapping_metadata.sql).
+                (310, "research terminology mapping metadata".to_owned()),
+                // R16-A of the research capability (conveyor#3423): job catalogue keys are
+                // unique per industry rather than per tenant (0311_job_industry_key.sql).
+                (311, "job industry key".to_owned()),
+                // R16 audit fix: a reopened screening conflict clears its prior unblinding
+                // record so a fresh unblinding can proceed (0312_research_screening_conflict_reopen.sql).
+                (312, "research screening conflict reopen".to_owned()),
+                // R16 audit fix: runtime DELETE is revoked on the research parent rows and the
+                // immutable version rows refuse DELETE so no cascade removes history
+                // (0313_research_immutable_parent_delete.sql).
+                (313, "research immutable parent delete".to_owned()),
+                // R19-A audit fix: the research lifecycle and settlement state machines are
+                // enforced at the database (protocol/profile lifecycle triggers, frozen
+                // settlement stamps) and the import record carries the `rights_denied`
+                // quarantine reason (0314_research_r19_guards.sql).
+                (314, "research r19 guards".to_owned()),
+                // R20-AUDIT-15: the database gate guards verify the named approval is an
+                // approved research.observation.accept / research.claim.accept /
+                // research.output.publish gate on the acceptance and publication transitions
+                // (0315_research_r20_gate_guards.sql).
+                (315, "research r20 gate guards".to_owned()),
+                // R20-A (conveyor#3423): per-(action x use_basis) content-rights grants
+                // (0316_research_rights_grant.sql).
+                (316, "research rights grant".to_owned()),
+                // R20-C (conveyor#3423): analysis use_mode and the append-only diagnostic
+                // decision (0317_research_diagnostic_decision.sql).
+                (317, "research diagnostic decision".to_owned()),
+                // R20-D (conveyor#3423): withdraw/supersede states, the successor link and the
+                // widened output lifecycle (0318_research_output_withdraw.sql).
+                (318, "research output withdraw".to_owned()),
+                // R20-P (conveyor#3423): the extraction-acceptance and appraisal-judgement
+                // outcome rows of the two human-only phase gates
+                // (0319_research_acceptance_gates.sql).
+                (319, "research acceptance gates".to_owned()),
+                // R20-Q (conveyor#3423): the append-only Chain-of-Verification pass record
+                // (0320_research_verification_run.sql).
+                (320, "research verification run".to_owned()),
+                // R20-I (conveyor#3423): the optional release pin (system, release) on both
+                // sides of a terminology mapping (0321_research_terminology_release_pin.sql).
+                (321, "research terminology release pin".to_owned()),
+                // R20-O (conveyor#3423): the rich ProposalBundle fields on the extraction
+                // proposal and appraisal draft rows (0322_research_proposal_bundle.sql).
+                (322, "research proposal bundle".to_owned()),
+                // R20-M (conveyor#3423): the append-only field-provenance row with typed
+                // absence and completeness claims (0323_research_field_provenance.sql).
+                (323, "research field provenance".to_owned()),
+                // R20-N (conveyor#3423): the half-open valid-time and knowledge-time intervals
+                // on claims, observations and ordinary guidelines (0324_research_bitemporal.sql).
+                (324, "research bitemporal".to_owned()),
+                // R20-G (conveyor#3423): the ResearchObject study grouping and its
+                // included-only, citation-preconditioned members (0325_research_object.sql).
+                (325, "research object".to_owned()),
+                // R20-K (conveyor#3423): the source authority-verification level and the
+                // append-only surveillance check record (0326_research_source_surveillance.sql).
+                (326, "research source surveillance".to_owned()),
+                // R20-H + R20-J (conveyor#3423): the evidence-synthesis depth and the
+                // survival/economic method vocabulary
+                // (0327_research_synthesis_survival_methods.sql).
+                (327, "research synthesis survival methods".to_owned()),
+                // Session-12 deep-validation fix (conveyor#3423): the output guard froze the
+                // publication fields in the immutable snapshot tuple
+                // (0328_research_output_guard_publication_fix.sql).
+                (328, "research output guard publication fix".to_owned()),
                 // conveyor#3728: the approved `tranche.reopen` gate that re-authorised a tranche
-                // through the governed `tranches.reopen` action
-                // (0290_tranche_reopen.sql).
-                (290, "tranche reopen".to_owned()),
+                // through the governed `tranches.reopen` action, renumbered from 0290 over the
+                // research lane's 0290-0328 at the 2026-12-26 batch-3 merge
+                // (0329_tranche_reopen.sql).
+                (329, "tranche reopen".to_owned()),
                 // Owner direction 2026-12-25: the sales-acceptance → ERP invoice bridge; an
                 // `erp_invoice` may record the accepted `sales_contract_acceptance` it was
-                // generated from (0291_sales_acceptance_invoice_bridge.sql, renumbered from
-                // 0290 after #3728 reserved 0290 for the tranche reopen).
-                (291, "sales acceptance invoice bridge".to_owned()),
+                // generated from (0330_sales_acceptance_invoice_bridge.sql, renumbered from
+                // 0290 after #3728 reserved 0290 and the research lane took 0290-0328).
+                (330, "sales acceptance invoice bridge".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

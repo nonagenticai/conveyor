@@ -114,6 +114,13 @@ pub const BUILDING: &[Floor] = &[
             room("Services", "/settings/services"),
         ],
         change: &[
+            room("Research protocols", "/research/protocols"),
+            room("Research corpus", "/research/corpus"),
+            room("Research screening", "/research/screening"),
+            room("Research evidence", "/research/evidence"),
+            room("Research analysis", "/research/analysis"),
+            room("Research outputs", "/research/outputs"),
+            room("Business research", "/research/business"),
             room("Plan", "/plan"),
             room("Risks", "/risks"),
             room("Governance", "/governance"),
@@ -524,6 +531,51 @@ pub const NAV: &[Group] = &[
             ),
             gated("Platform", "/platform", Gate::SuperAdmin),
             gated("Feedback", "/feedback", Gate::Action("feedback.list")),
+        ],
+    },
+    Group {
+        label: "Research",
+        items: &[
+            gated(
+                "Research protocols",
+                "/research/protocols",
+                Gate::Action("research.protocol_list"),
+            ),
+            gated(
+                "Research corpus",
+                "/research/corpus",
+                Gate::Action("research.corpus_get"),
+            ),
+            gated(
+                "Research screening",
+                "/research/screening",
+                Gate::Action("research.screen_queue"),
+            ),
+            gated(
+                "Research evidence",
+                "/research/evidence",
+                Gate::Action("research.claim_list"),
+            ),
+            gated(
+                "Research analysis",
+                "/research/analysis",
+                Gate::Action("research.analysis_get"),
+            ),
+            gated(
+                "Research outputs",
+                "/research/outputs",
+                Gate::Action("research.output_get"),
+            ),
+            gated(
+                "Business research",
+                "/research/business",
+                Gate::Any(&[
+                    "strategy.claim_research",
+                    "strategy.brand_fact_research",
+                    "strategy.claim_by_research",
+                    "strategy.brand_fact_by_research",
+                ]),
+            ),
         ],
     },
     Group {
