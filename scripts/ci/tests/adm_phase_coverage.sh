@@ -1287,8 +1287,8 @@ elif tag == "ADMC.5":
                       ("committed_migration_files", 325), ("highest_version", 330), ("migrate_rs_pin", 330)):
         if ms.get(key) != want:
             error(f"Phase C measured_state.{key} is {ms.get(key)!r}, expected {want!r}")
-    if ms.get("measured_head") != "0000000000":
-        error(f"Phase C measured_head is {ms.get('measured_head')!r}, expected 0000000000")
+    if ms.get("measured_head") != "68cb69f25a":
+        error(f"Phase C measured_head is {ms.get('measured_head')!r}, expected 68cb69f25a")
     if ms.get("highest_committed_migration") != "migrations/0330_sales_acceptance_invoice_bridge.sql":
         error(f"Phase C highest_committed_migration is {ms.get('highest_committed_migration')!r}")
     want_contexts = {"delivery": 57, "spine": 46, "work": 87, "knowledge": 99, "architecture": 39,
@@ -1394,7 +1394,7 @@ elif tag == "ADMC.5":
         "419 tables",
         "5262 columns",
         "0330_sales_acceptance_invoice_bridge.sql",
-        "0000000000",
+        "68cb69f25a",
         "closed 2026-12-22",
         "open — live-pending",
     ):
@@ -1744,7 +1744,7 @@ elif tag == "ADMC.4":
     print(
         "ok: ADMC.4 Phase F carries a prepared implementation_migration_plan catalogue (26 "
         "entries: evolution phases 0-4, waves 1-4, measured migration files and the plateau "
-        "roadmap) with highest committed migration 0330_sales_acceptance_invoice_bridge.sql measured at HEAD 0000000000; Phase G carries a "
+        "roadmap) with highest committed migration 0330_sales_acceptance_invoice_bridge.sql measured at HEAD 68cb69f25a; Phase G carries a "
         "prepared compliance_review catalogue (13 entries: six compliance levels, review/waiver/"
         "PDCA calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 live "
         "acts and contract chain); gaps are closed or live-pending with no approval or live "

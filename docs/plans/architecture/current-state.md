@@ -230,7 +230,7 @@ The spec also names reused-not-created rows: `programme`, `project`, `card`, `ru
 §11.8. The four computed views `chain_of_command`, `position_queue`, `working_set` and `team_queue`
 are **computed, never stored** (§10.3, §4.7).
 
-Measured footprint (2026-12-26, HEAD `0000000000`; `python3 -I scripts/check-data-architecture.py --root . --check` and
+Measured footprint (2026-12-26, HEAD `68cb69f25a`; `python3 -I scripts/check-data-architecture.py --root . --check` and
 `ls migrations/*.sql | wc -l`): **325 migration files** under `migrations/` through `0330_sales_acceptance_invoice_bridge.sql` (main's `0267`–`0279` keep their numbers; the research lane's block is `0290`–`0328`; the lane's block is `0280`–`0289` with `0329_tranche_reopen.sql` and `0330_sales_acceptance_invoice_bridge.sql` renumbered at the 2026-12-26 merge; `0289_produce_qc_result.sql` adds the direct `produce.qc` result read model and `0330_sales_acceptance_invoice_bridge.sql` links `erp_invoice` to `sales_contract_acceptance`); the catalogue
 `docs/design/architecture/data-entities.json` derives **419 tables in 13 bounded contexts**, 28 core entities, **406 force-RLS tables and 13 globally allowlisted tables** (`app_user`,
 `commercial_price`, `data_classification_class`, `data_retention_class`, `dependency_registry`,
