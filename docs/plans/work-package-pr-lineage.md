@@ -54,20 +54,21 @@ Source: `repos/nonagenticai/conveyor/pulls?state=closed` (1,660 merged PRs), bod
 
 ### 1.3 Record ↔ GitHub lineage drift
 
-Source: `python3 scripts/ci/programme_hierarchy.py --record docs/design/data` and
-`docs/design/data/issues.json` (1868 issues, 1756 `unit`).
+Source: `python3 scripts/ci/programme_hierarchy.py --record docs/design/data` over the
+committed `docs/design/data/issues.json` at `f25214670a` (1,910 issues, 1,797 `unit`) and the
+`docs/design/data` snapshot.
 
 | Measure | Value |
 |---|---:|
-| Programme projects / tranches | 83 / 18 |
+| Programme projects / tranches | 82 / 18 |
 | WBS `work_package` nodes | 54 (4 accepted, 50 open) |
 | Work packages with a linked issue | 9 of 54 (45 with no issue) |
-| Unit issues carrying `wp:<uuid>` | 1 of 1,756 |
-| Projects with no WBS work package | 71 of 83 |
-| Unit issues with a project-key label | 1,217 of 1,756 (539 with none) |
-| Registry issues resolving to no project | 631 of 1,868 |
-| Projects with tranche membership disagreement | 63 |
-| Open unit issues with a `wp:` label | 0 of 169 open units |
+| Unit issues carrying `wp:<uuid>` | 1 of 1,797 (issue #3) |
+| Projects with no WBS work package | 70 of 82 |
+| Unit issues with a project-key label | 1,253 of 1,797 (544 with none) |
+| Registry issues resolving to no project | 637 of 1,910 |
+| Projects with tranche membership disagreement | 2 (`BLOG-PROGRAMME`, `CODING-DRILL`; 64 hierarchy gap rows: 2 projects, 62 issues) |
+| Open unit issues with a `wp:` label | 0 of 160 open units |
 
 The WBS work package — the node the programme record calls a work package — is not the object
 the delivery protocol uses. The 2026-12-01 "delivery work package" rule (one issue absorbing
@@ -79,7 +80,7 @@ object: `grep -rn 'projectV2\|GitHub Project'` over `*.py`/`*.rs` returns nothin
 ### 1.4 Current mechanics (what exists)
 
 - **Record:** `seed/programme.json` (75 projects), `seed/programme-definition.json` (12 benefits,
-  4 jobs, 16 links, 17 tranches), `docs/design/data/programme.json` + `msp.json` (83 projects, 18
+  4 jobs, 16 links, 17 tranches), `docs/design/data/programme.json` + `msp.json` (82 projects, 18
   tranches, 177 WBS nodes of which 54 `work_package`, 203 `project_dependencies` edges — 28
   untyped), `scripts/programme-record.py` (governed action writes with read-back).
 - **GitHub linkage:** `scripts/ci/programme_hierarchy.py` resolves an issue to project key label
@@ -241,8 +242,8 @@ it was claimed under; it is never reopened or re-branched for the new model.
   branch for an already-open legacy unit continues `issue/<n>-<slug>`. No force-push, no rebase
   under an in-flight batch.
 - **Legacy record gaps are not backfilled automatically:** 45 work packages without an issue,
-  71 projects with no work package, 539 unit issues with no project label, 63 membership
-  disagreements. A3's WBS skeleton assigns work packages; legacy issues without `wp:` labels stay
+  70 projects with no work package, 544 unit issues with no project label, 2 projects
+  (62 issues) with a membership disagreement. A3's WBS skeleton assigns work packages; legacy issues without `wp:` labels stay
   informational (the 2026-12-22 hierarchy binding is already forward-only). Never invent a node
   id.
 - **Labels and milestones:** keep the project-key label, `T<n>` tranche label and `T<n>`

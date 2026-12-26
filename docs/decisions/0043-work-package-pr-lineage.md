@@ -27,11 +27,13 @@
   closed by more than one PR** (39 by two, one by three; 41 extra PRs), and 29 issues reused the
   same `issue/<n>-*` branch prefix for a second PR. The live batch head (PR **#3780**, batch 3)
   closes **27 issues** from one branch — a de-facto work-package PR in the current shape.
-- **Lineage record drift:** the programme snapshot has 83 projects, 18 tranches and **54 WBS
-  `work_package` nodes** (4 accepted); only **9 work packages have a linked issue**, only **1
-  unit issue carries a `wp:<uuid>` label**, **45 work packages have no issue** and **71 projects
-  have no work package**. Of 1,756 unit issues, **539 carry no project label**; 631 of 1,868
-  registry issues resolve to no project; 63 projects carry a membership disagreement.
+- **Lineage record drift** (`docs/design/data/issues.json` at `f25214670a` + the
+  `docs/design/data` snapshot): **82 projects**, 18 tranches and **54 WBS `work_package` nodes**
+  (4 accepted); only **9 work packages have a linked issue**, only **1 unit issue carries a
+  `wp:<uuid>` label** (issue #3), **45 work packages have no issue** and **70 projects have no
+  work package**. Of **1,797 unit issues**, **544 carry no project label**; **637 of 1,910
+  registry issues** resolve to no project; **2 projects** (`BLOG-PROGRAMME`, `CODING-DRILL`)
+  carry a tranche membership disagreement (64 hierarchy gap rows: 2 projects, 62 issues).
 - **No observable project board:** no GitHub Projects v2 integration exists;
   `docs/plans/delivery-system-rework.md` (2026-11-26) declared Projects V2 out of scope. In flight
   on 2026-12-26: 51 remote `issue/*` branches, 5 open PRs (#3780, #3796, #3798, #3799, #3720).
@@ -106,8 +108,9 @@ stays in the conveyor record and the evidence ledger:
   walk 927 / 6,347; preflight 1,051 / 14,079; 182 merged PRs; 262 PR branches, 683 PR runs, 129
   branches >1 run; PR→merge median 3.0 h, p90 12.2 h; 40 issues closed by >1 PR).
 - Record measurements: `python3 scripts/ci/programme_hierarchy.py --record docs/design/data`
-  (83 projects, 18 tranches, 54 work packages, 4 accepted, 9 with an issue, 45 without,
-  539 unit issues with no project label).
+  (82 projects, 18 tranches, 54 work packages, 4 accepted, 9 with an issue, 45 without,
+  544 unit issues with no project label; 637 of 1,910 issues resolve to no project; 2 projects
+  with a membership disagreement / 64 hierarchy gap rows).
 - Contract and action evidence: `scripts/ci/issue_contract.py:contract_gaps@5d24b6d218`,
   `scripts/ci/pr_contract.py:contract_gaps@019c69ed45`,
   `scripts/ci/board.py:readiness_verdict@2591e5ed09`,

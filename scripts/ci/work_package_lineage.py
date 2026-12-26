@@ -1103,7 +1103,15 @@ def receipt_gaps(
     """Every scenario id needs a passing receipt at one of the expected SHAs."""
     gaps: list[Gap] = []
     normalised = _normalise_receipts(receipts)
-    expected = {str(sha) for sha in expected_shas if sha}
+    expected = {str(sha) for sha in (expected_shas or []) if sha}
+    if scenario_ids and not expected:
+        return [
+            Gap(
+                "scenario_receipt_sha_required",
+                "no head or merge SHA was supplied to bind the scenario receipts; "
+                "refusing an unbound receipt",
+            )
+        ]
     for verify_id in scenario_ids:
         receipt = normalised.get(verify_id)
         if receipt is None:
@@ -1254,6 +1262,33 @@ def acceptance_gaps(
                 f"acceptance names work package {wp_id!r}, which is not a WBS work_package node",
             )
         )
+    if node is not None and _string(node.get("status")).strip().lower() == "accepted":
+        gaps.append(
+            Gap(
+                "work_package_already_accepted",
+                f"work package {wp_id} is already accepted; an accepted status may not be "
+                "re-applied",
+            )
+        )
+    if wp_id is not None:
+        for candidate in pull_requests or []:
+            if not isinstance(candidate, dict):
+                continue
+            if _wp_id_of_pr(candidate) != str(wp_id):
+                continue
+            candidate_merged = (
+                bool(candidate.get("merged_at"))
+                or _string(candidate.get("state")).upper() == "MERGED"
+                or candidate.get("merged") is True
+            )
+            if not candidate_merged:
+                gaps.append(
+                    Gap(
+                        "acceptance_open_work_package_pr",
+                        f"open PR #{candidate.get('number')} still delivers work package "
+                        f"{wp_id}; close or land it before acceptance",
+                    )
+                )
     evidence = acc.get("evidence")
     if not isinstance(evidence, dict) or not evidence:
         gaps.append(
@@ -1361,15 +1396,40 @@ def acceptance_verdict(
     }
 
 
-def _board_state(node: dict[str, Any], pr: dict[str, Any] | None, merged: bool) -> str:
+def _work_package_blocked(record: dict[str, Any], wp_id: str) -> bool:
+    """Whether a `needs` prerequisite work package is not accepted (or absent)."""
+    edges = wp_needs_edges(record)
+    nodes = _nodes_by_id(record)
+    return any(
+        _string((nodes.get(prerequisite) or {}).get("status")).strip().lower() != "accepted"
+        for prerequisite in edges.get(str(wp_id), [])
+    )
+
+
+def _board_state(
+    node: dict[str, Any],
+    pr: dict[str, Any] | None,
+    merged: bool,
+    blocked: bool = False,
+) -> str:
+    """Board state: Ready | In delivery | Accepted | Blocked (+ Cancelled).
+
+    A merged PR whose WBS row is still unaccepted leaves the acceptance gate outstanding, so
+    the board reports Blocked until `wbs.update status=accepted` records the receipt; an
+    unaccepted `needs` prerequisite also reports Blocked.
+    """
     status = _string(node.get("status")).strip().lower()
     if status == "accepted":
         return "Accepted"
     if status == "cancelled":
         return "Cancelled"
-    if pr is not None:
-        return "In delivery"
-    return "Ready"
+    if blocked:
+        return "Blocked"
+    if pr is None:
+        return "Ready"
+    if merged:
+        return "Blocked"
+    return "In delivery"
 
 
 def project_board(
@@ -1482,7 +1542,9 @@ def project_board(
             ),
             key=lambda issue: _int_value(issue.get("number")) or 0,
         )
-        state = _board_state(node, pr, merged)
+        state = _board_state(
+            node, pr, merged, blocked=_work_package_blocked(record, wp_id)
+        )
         fields = {
             "Project": key,
             "Tranche": tranche,

@@ -13,7 +13,11 @@
 # @verify=WPPR.7 one conveyor project projects to one GitHub Project board
 # @verify=WPPR.8 in-flight legacy work is grandfathered and new work must carry the identity
 set -uo pipefail
-cd "$(git rev-parse --show-toplevel)"
+root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
+  echo "work_package_lineage.sh: not inside a git work tree" >&2
+  exit 2
+}
+cd "$root" || exit 2
 
 only="${1:-}"
 case "$only" in
@@ -187,6 +191,16 @@ write("record_no_active.json", dict(record, tranches=[dict(t, state="closed") fo
 write(
     "record_multi_active.json",
     dict(record, tranches=tranches + [{"id": "t3", "number": 3, "state": "authorised"}]),
+)
+write(
+    "record_accepted.json",
+    dict(
+        record,
+        wbs_nodes=[
+            dict(node, status="accepted") if node["id"] == WPS["ok"] else node
+            for node in wbs_nodes
+        ],
+    ),
 )
 
 issues = [
@@ -409,6 +423,23 @@ pr_wrong_wp = pr(
     project="T0", tranche=0, closes=("#5017",), milestone="T0",
     state="MERGED", merged_at="2026-12-27T10:00:00Z", merge_commit_sha="abc1234",
 )
+pr_good_no_sha = dict(pr_good)
+pr_good_no_sha.pop("head_sha", None)
+pr_merged_no_sha = dict(pr_merged)
+pr_merged_no_sha.pop("head_sha", None)
+# The forward-only boundary: 2026-12-26 is still legacy, 2026-12-27 is enforced.
+pr_boundary_legacy = dict(
+    pr_legacy_old,
+    number=2169,
+    head_ref="issue/2167-boundary-legacy",
+    created_at="2026-12-26T23:59:59Z",
+)
+pr_boundary_enforced = dict(
+    pr_legacy_old,
+    number=2170,
+    head_ref="issue/2167-boundary-enforced",
+    created_at="2026-12-27T00:00:00Z",
+)
 
 for name, payload in {
     "pr_good.json": pr_good,
@@ -435,13 +466,19 @@ for name, payload in {
     "pr_no_task_close.json": pr_no_task_close,
     "pr_legacy_old.json": pr_legacy_old,
     "pr_wrong_wp.json": pr_wrong_wp,
+    "pr_good_no_sha.json": pr_good_no_sha,
+    "pr_merged_no_sha.json": pr_merged_no_sha,
+    "pr_boundary_legacy.json": pr_boundary_legacy,
+    "pr_boundary_enforced.json": pr_boundary_enforced,
 }.items():
     write(name, payload)
 
 write("prs_one.json", [pr_good])
 write("prs_duplicate.json", [pr_good, pr_duplicate])
 write("prs_merged.json", [pr_merged])
+write("prs_merged_no_sha.json", [pr_merged_no_sha])
 write("prs_unmerged.json", [dict(pr_merged, state="OPEN", merged_at=None)])
+write("prs_open_sibling.json", [pr_merged, pr_duplicate])
 write("prs_wrong_wp.json", [pr_wrong_wp])
 write("prs_board.json", [pr_merged, pr_other])
 
@@ -473,6 +510,14 @@ write(
 write(
     "acceptance_no_evidence.json",
     {"work_package_id": WPS["ok"], "status": "accepted", "evidence": "done"},
+)
+write(
+    "acceptance_no_merge_sha.json",
+    {
+        "work_package_id": WPS["ok"],
+        "status": "accepted",
+        "evidence": {"pr_number": 4001},
+    },
 )
 write(
     "acceptance_wrong_sha.json",
@@ -696,7 +741,21 @@ if wants WPPR.6; then
   run_cli "$tmp/o6nf" --record "$tmp/record.json" --acceptance "$tmp/acceptance_not_found.json" \
     --prs "$tmp/prs_merged.json" --receipts "$tmp/receipts.json" --json
   expect_refused "$tmp/o6nf" acceptance_pr_not_found "WPPR.6 PR not found" || w6=0
-  [ "$w6" -eq 1 ] && ok "WPPR.6 work-package acceptance requires a merged PR at the merge SHA with every scenario receipt passing at that SHA"
+  # Fail-closed SHA binding: no head/merge SHA supplied must refuse, never skip.
+  run_cli "$tmp/o6nobind" --record "$tmp/record.json" --pr "$tmp/pr_good_no_sha.json" \
+    --issues "$tmp/issues.json" --receipts "$tmp/receipts_stale.json" --json
+  expect_refused "$tmp/o6nobind" scenario_receipt_sha_required "WPPR.6 unbound receipt (no head_sha) refused" || w6=0
+  run_cli "$tmp/o6nomerge" --record "$tmp/record.json" --acceptance "$tmp/acceptance_no_merge_sha.json" \
+    --prs "$tmp/prs_merged_no_sha.json" --receipts "$tmp/receipts_stale.json" --json
+  expect_refused "$tmp/o6nomerge" scenario_receipt_sha_required "WPPR.6 unbound acceptance receipt refused" || w6=0
+  # Accepted only once, and no open sibling PR.
+  run_cli "$tmp/o6accepted" --record "$tmp/record_accepted.json" --acceptance "$tmp/acceptance_good.json" \
+    --prs "$tmp/prs_merged.json" --receipts "$tmp/receipts.json" --json
+  expect_refused "$tmp/o6accepted" work_package_already_accepted "WPPR.6 already-accepted work package refused" || w6=0
+  run_cli "$tmp/o6open" --record "$tmp/record.json" --acceptance "$tmp/acceptance_good.json" \
+    --prs "$tmp/prs_open_sibling.json" --receipts "$tmp/receipts.json" --json
+  expect_refused "$tmp/o6open" acceptance_open_work_package_pr "WPPR.6 open sibling PR refused" || w6=0
+  [ "$w6" -eq 1 ] && ok "WPPR.6 work-package acceptance requires a merged PR at the merge SHA, bound scenario receipts, a non-accepted node and no open sibling PR"
 fi
 
 # ---------------------------------------------------------------- WPPR.7
@@ -721,7 +780,14 @@ if wants WPPR.7; then
   else
     bad "WPPR.7 T0 board projection failed (rc=$RC): $(head -c 400 "$tmp/o7t0")"; w7=0
   fi
-  [ "$w7" -eq 1 ] && ok "WPPR.7 one conveyor project projects to one GitHub Project board with its work packages, delivery PRs, anchor and nested tasks only"
+  if [ "$w7" -eq 1 ]; then
+    expect_field "$tmp/o7t1" "any(i['id'] == '$WPS_OK' and i['fields']['State'] == 'Blocked' for i in p['items'])" "WPPR.7 merged-awaiting-acceptance is Blocked" || w7=0
+    expect_field "$tmp/o7t1" "any(i['id'] == '55555555-5555-4555-8555-555555555555' and i['fields']['State'] == 'Blocked' for i in p['items'])" "WPPR.7 unaccepted prerequisite is Blocked" || w7=0
+    expect_field "$tmp/o7t1" "any(i['id'] == '22222222-2222-4222-8222-222222222222' and i['fields']['State'] == 'Accepted' for i in p['items'])" "WPPR.7 accepted WP state" || w7=0
+    expect_field "$tmp/o7t1" "any(i['id'] == '66666666-6666-4666-8666-666666666666' and i['fields']['State'] == 'Ready' for i in p['items'])" "WPPR.7 ready WP state" || w7=0
+    expect_field "$tmp/o7t0" "p['items'][0]['fields']['State'] == 'In delivery'" "WPPR.7 open PR is In delivery" || w7=0
+  fi
+  [ "$w7" -eq 1 ] && ok "WPPR.7 one conveyor project projects to one GitHub Project board with its work packages, delivery PRs, anchor and nested tasks only, and Ready/In delivery/Accepted/Blocked states"
 fi
 
 # ---------------------------------------------------------------- WPPR.8
@@ -748,6 +814,22 @@ if wants WPPR.8; then
   run_cli "$tmp/o8orphan" --record "$tmp/record.json" --pr "$tmp/pr_new_legacy_unknown.json" \
     --issues "$tmp/issues.json" --json
   expect_refused "$tmp/o8orphan" legacy_branch_without_anchor "WPPR.8 new legacy branch without anchor" || w8=0
+  run_cli "$tmp/o8boundary_legacy" --record "$tmp/record.json" --pr "$tmp/pr_boundary_legacy.json" \
+    --issues "$tmp/issues.json" --json
+  if [ "$RC" -eq 0 ] && grep -Fq '"status": "legacy"' "$tmp/o8boundary_legacy" \
+     && grep -Fq '"ready": true' "$tmp/o8boundary_legacy"; then
+    :
+  else
+    bad "WPPR.8 2026-12-26T23:59:59Z boundary is not legacy (rc=$RC): $(head -c 400 "$tmp/o8boundary_legacy")"; w8=0
+  fi
+  run_cli "$tmp/o8boundary_enforced" --record "$tmp/record.json" --pr "$tmp/pr_boundary_enforced.json" \
+    --issues "$tmp/issues.json" --json
+  if [ "$RC" -eq 1 ] && ! grep -Fq '"status": "legacy"' "$tmp/o8boundary_enforced" \
+     && grep -Fq '"code": "no_work_package_identity"' "$tmp/o8boundary_enforced"; then
+    :
+  else
+    bad "WPPR.8 2026-12-27T00:00:00Z boundary is not enforced (rc=$RC): $(head -c 400 "$tmp/o8boundary_enforced")"; w8=0
+  fi
   since=$(python3 - <<'PY'
 import sys
 sys.path.insert(0, "scripts/ci")
@@ -756,7 +838,7 @@ print(work_package_lineage.EFFECTIVE_SINCE)
 PY
 )
   [ "$since" = "2026-12-27" ] || { w8=0; bad "WPPR.8 effective date is $since, expected 2026-12-27"; }
-  [ "$w8" -eq 1 ] && ok "WPPR.8 in-flight legacy PRs are grandfathered with no target-model gap; new work must carry the work-package identity from 2026-12-27"
+  [ "$w8" -eq 1 ] && ok "WPPR.8 in-flight legacy PRs are grandfathered with no target-model gap; the 2026-12-26/27 boundary is pinned; new work must carry the work-package identity from 2026-12-27"
 fi
 
 if [ "$fail" -eq 0 ]; then
