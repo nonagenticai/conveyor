@@ -2008,7 +2008,10 @@ fn m5t_p3_2_the_contract_request_and_phase_g_review_are_prepared_and_pending() {
     assert!(contract.contains("Closes #1725"));
     assert!(contract.contains("board.py --contract 1725"));
 
-    // The scenario is recorded in the served issue registry for #1725.
+    // The scenario is recorded in the served issue registry for #1725 through the 2026-12-25
+    // re-audit (#3666): that issue body now carries R1725.P1, which binds all 18 M5T keys
+    // (including M5T.P3.2) as literal @verify tags on this test file, replacing the closed
+    // unit's original M5T.* scenario list.
     let issues = read_repo_json("docs/design/data/issues.json");
     let issue = issues["issues"]
         .as_array()
@@ -2022,8 +2025,8 @@ fn m5t_p3_2_the_contract_request_and_phase_g_review_are_prepared_and_pending() {
     assert!(
         scenarios
             .iter()
-            .any(|scenario| scenario["key"] == "M5T.P3.2"),
-        "M5T.P3.2 is a recorded scenario"
+            .any(|scenario| scenario["key"] == "R1725.P1"),
+        "R1725.P1 (the M5T re-audit that records all 18 M5T keys) is a recorded scenario"
     );
 }
 
@@ -3026,7 +3029,10 @@ fn m5t_p9_1_the_gates_and_one_pr_contract_hold() {
     let delivery = read_repo("docs/plans/03-DELIVERY.md");
     assert!(delivery.contains("Closes #<unit>"));
 
-    // The closed-unit record carries the scenario.
+    // The closed-unit record carries the scenario through the 2026-12-25 re-audit (#3666):
+    // #1725's current registry entry carries R1725.P1, which binds all 18 M5T keys (including
+    // M5T.P9.1) as literal @verify tags on this test file, replacing the closed unit's original
+    // M5T.* scenario list.
     let issues = read_repo_json("docs/design/data/issues.json");
     let issue = issues["issues"]
         .as_array()
@@ -3040,8 +3046,8 @@ fn m5t_p9_1_the_gates_and_one_pr_contract_hold() {
     assert!(
         scenarios
             .iter()
-            .any(|scenario| scenario["key"] == "M5T.P9.1"),
-        "M5T.P9.1 is a recorded scenario"
+            .any(|scenario| scenario["key"] == "R1725.P1"),
+        "R1725.P1 (the M5T re-audit that records all 18 M5T keys) is a recorded scenario"
     );
 }
 
