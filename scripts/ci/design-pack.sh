@@ -924,8 +924,8 @@ DATA=(
   "python3 scripts/check-standards-coverage.py --check --static-only"
   # wave-2 acceptance truth (issues #3723/#3724/#3725): the superseding T1 and T2 closure
   # reviews with Open items None., the T20 closure gate approved by the distinct human
-  # approver, and project:T1/T2/T20 PROVEN in the claims ledger. Static/offline with
-  # negative fixtures.
+  # approver, project:T1/T2 PROVEN on behavioural receipts and project:T20 honestly UNPROVEN
+  # on its missing succeeded work-package scenario run. Static/offline with negative fixtures.
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T1.1"
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T1.2"
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T2.1"

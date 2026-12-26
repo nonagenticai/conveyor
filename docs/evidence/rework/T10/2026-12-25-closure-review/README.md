@@ -41,3 +41,11 @@ unpublished and replaced as described in `superseded-fr-test/README.md`.
 - `compose.out`, `request-publish.out`, `gate-request.out`, `gate-decide.out`, `publish.out`,
   `documents-get.json` — raw outputs and read-backs; `.err` files are empty on success.
 - `superseded-fr-test/` — the unedited first attempt.
+
+## 2026-12-26 U3.1/U3.3 re-probe note
+
+The receipt `docs/evidence/rework/T10.json` was re-probed at the same installed snapshot
+(`git_sha 3d38a377cf71c0afb8c06846e83e67f083e7143f`) after `acceptance/programme/T10.toml`
+gained `[[scenario]]`/`[[scope]]` coverage and fresh keyed
+`docs/evidence/rework/T10/scenario-runs.json` receipts. It is green with 19 checks and 0
+failures; the published closure-review body remains immutable.

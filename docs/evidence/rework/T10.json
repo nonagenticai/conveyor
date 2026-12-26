@@ -184,7 +184,7 @@
           "crates/store/tests/benefit_transition.rs": "sha256:1ffdc3e606f1b0441bb68cfe8ed81e3b56f20d90b169ef9b7fb57f54d707b68e",
           "crates/store/tests/demo_gate.rs": "sha256:2cd34320bbc3351d17b7bf4c9c83765e586694e739af1407cf9b569386660f08",
           "crates/store/tests/programme_cadence.rs": "sha256:1bbc15a1010dde68e0a9b4ba0a69bc521fa668638f16b2fcc9d419597d6e4498",
-          "crates/store/tests/tranche_review.rs": "sha256:2ccf38778be3d4fe41d9e9a018fad26d67be1820a367774eb45d8c2057c2fb98"
+          "crates/store/tests/tranche_review.rs": "sha256:7afd31726abec9a8609301dd4ad29dbe370a628256112b5a0d722a670cbfcf1f"
         },
         "tests_passed": [
           "crates/store/tests/programme_cadence.rs::materialisation_respects_wip_slots",
@@ -231,9 +231,18 @@
       "stdout": "ok: T10P1.1 \u2014 19 PI cadences materialised with timebox/tranche/board metadata and 19 human approvals\nok: T10P1.2 \u2014 all ten SAFe concepts populated and linked on the live snapshot/read-backs\nok: T10P1.3 \u2014 592 demo credits reconcile snapshot and cadences.credit_list on cadences.demo approvals\nok: T10P1.4 \u2014 16 retros closed; 37 retro lessons all belong to closed retros\nok: T10P1.5 \u2014 18 refinement cadences materialised; shared implementation proved by the Rust test\nok: T10P2.1 \u2014 18 tranche reviews carry 4-class UUID evidence, pinned sha, published document and approved gates\nok: T10P2.2 \u2014 13 benefit profiles are six-group complete, register-linked and approval-gated\nok: T10P2.3 \u2014 13 transitions measured; approved realization plan names a post-closure job\nok: T10P2.4 \u2014 13 benefit profiles agree with their realisation rows and metrics/snapshot report zero disagreements\nok: T10P2.5 \u2014 governance memo marks 24 never-refused gate(s) broken and clears on refusals/rejections\n"
     },
     {
+      "check": "scope_coverage",
+      "description": "the approved scope baseline output maps to declared @verify scenarios, and every declared scenario has a passing keyed run in docs/evidence/rework/T10/scenario-runs.json at the snapshot git_sha",
+      "detail": "1 baseline item(s) map to 13 @verify scenario(s); 13 passing keyed scenario run(s) at 3d38a377cf71c0afb8c06846e83e67f083e7143f",
+      "id": "T10-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T10-project, T10-baseline, T10-charter, T10-contract, T10-review, T10-waivers, T10-pi-cadence, T10-pi-plan, T10-pi-objectives, T10-wsjf, T10-demo-credits, T10-lessons, T10-product, T10-artefact-standard, T10-rework, T10-cadence-gate, T10-live-governance",
+      "detail": "gate discharged by executable checks: T10-project, T10-baseline, T10-charter, T10-contract, T10-review, T10-waivers, T10-pi-cadence, T10-pi-plan, T10-pi-objectives, T10-wsjf, T10-demo-credits, T10-lessons, T10-product, T10-artefact-standard, T10-rework, T10-cadence-gate, T10-live-governance, T10-scope-coverage",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -242,7 +251,7 @@
   ],
   "failures": [],
   "gate": "PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized",
-  "generated_at": "2026-12-25T18:34:13.314651+00:00",
+  "generated_at": "2026-12-26T13:48:46.602994+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T10.toml",
   "name": "SAFe cadence and MSP tranches",

@@ -1257,7 +1257,9 @@ def _evidence_root(snapshot: Snapshot) -> Path:
         candidates.append(base.parents[depth])
     candidates.append(ROOT)
     for candidate in candidates:
-        if (candidate / "docs" / "evidence").is_dir():
+        # The design pack itself carries docs/design/docs/evidence/*.html pages; the
+        # repository evidence root is the tree that holds docs/evidence/rework receipts.
+        if (candidate / "docs" / "evidence" / "rework").is_dir():
             return candidate
     return ROOT
 

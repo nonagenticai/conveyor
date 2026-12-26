@@ -2,7 +2,7 @@
 key = "T10"
 name = "SAFe cadence and MSP tranches"
 gate = "PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized"
-gate_checks = ["T10-project", "T10-baseline", "T10-charter", "T10-contract", "T10-review", "T10-waivers", "T10-pi-cadence", "T10-pi-plan", "T10-pi-objectives", "T10-wsjf", "T10-demo-credits", "T10-lessons", "T10-product", "T10-artefact-standard", "T10-rework", "T10-cadence-gate", "T10-live-governance"]
+gate_checks = ["T10-project", "T10-baseline", "T10-charter", "T10-contract", "T10-review", "T10-waivers", "T10-pi-cadence", "T10-pi-plan", "T10-pi-objectives", "T10-wsjf", "T10-demo-credits", "T10-lessons", "T10-product", "T10-artefact-standard", "T10-rework", "T10-cadence-gate", "T10-live-governance", "T10-scope-coverage"]
 [[check]]
 id = "T10-project"
 check = "project"
@@ -121,3 +121,79 @@ kind = "command"
 severity = "P0"
 description = "the ten T10 live-governance scenarios are bound to their proving tests, source markers and gate clauses, and to the live snapshot/action read-backs when committed under docs/evidence/t10/live/"
 command = "bash scripts/ci/tests/t10_live_governance.sh --all"
+
+[[check]]
+id = "T10-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "the approved scope baseline output maps to declared @verify scenarios, and every declared scenario has a passing keyed run in docs/evidence/rework/T10/scenario-runs.json at the snapshot git_sha"
+
+[[scenario]]
+verify = "T10P1.1"
+surface = "code"
+purpose = "PI cadences materialised with timebox/tranche/board metadata and human approvals"
+
+[[scenario]]
+verify = "T10P1.2"
+surface = "code"
+purpose = "all ten SAFe concepts populated and linked on the live snapshot/read-backs"
+
+[[scenario]]
+verify = "T10P1.3"
+surface = "code"
+purpose = "demo credits reconcile the snapshot and cadences.credit_list on cadences.demo approvals"
+
+[[scenario]]
+verify = "T10P1.4"
+surface = "code"
+purpose = "retros closed and every retro lesson belongs to a closed retro"
+
+[[scenario]]
+verify = "T10P1.5"
+surface = "code"
+purpose = "refinement cadences materialised and shared implementation proved by the Rust test"
+
+[[scenario]]
+verify = "T10P2.1"
+surface = "code"
+purpose = "tranche reviews carry typed UUID evidence, pinned sha, published document and approved gates"
+
+[[scenario]]
+verify = "T10P2.2"
+surface = "code"
+purpose = "benefit profiles are six-group complete, register-linked and approval-gated"
+
+[[scenario]]
+verify = "T10P2.3"
+surface = "code"
+purpose = "benefit transitions measured and approved realization plan names a post-closure job"
+
+[[scenario]]
+verify = "T10P2.4"
+surface = "code"
+purpose = "benefit profiles agree with their realisation rows and metrics/snapshot report zero disagreements"
+
+[[scenario]]
+verify = "T10P2.5"
+surface = "code"
+purpose = "governance memo marks never-refused gates broken and clears on refusals/rejections"
+
+[[scenario]]
+verify = "T10SAFE.1"
+surface = "code"
+purpose = "three PI cadences materialised with human plan approval, three refinement cadences, tranche-16 retro lesson and act pack present"
+
+[[scenario]]
+verify = "T10SAFE.2"
+surface = "code"
+purpose = "five PI outputs published (PI plan tranche-16/17, PI objectives tranche-15/16/17) and tranche 15-17 conformance gaps absent"
+
+[[scenario]]
+verify = "T10SAFE.5"
+surface = "code"
+purpose = "live-governance harness passes under T10_REQUIRE_LIVE, claims27 states the snapshot count and the four negative fixtures refuse"
+
+[[scope]]
+kind = "output"
+id = "01a20289-78c8-70b5-98ce-784f39be9408"
+scenarios = ["T10P1.1", "T10P1.2", "T10P1.3", "T10P1.4", "T10P1.5", "T10P2.1", "T10P2.2", "T10P2.3", "T10P2.4", "T10P2.5", "T10SAFE.1", "T10SAFE.2", "T10SAFE.5"]

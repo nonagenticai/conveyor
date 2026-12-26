@@ -158,6 +158,11 @@ def build_fixture(base: pathlib.Path, *, manifest: str, runs=None, probe=None, e
     (design_docs / "outputs.js").write_text(
         'window.CONVEYOR_OUTPUTS = {"outputs": []};\n', encoding="utf-8"
     )
+    # The design pack carries its own docs/evidence HTML pages; the evidence root must still
+    # resolve to the repository tree that holds docs/evidence/rework (regression: #3780).
+    design_evidence = design_docs / "evidence"
+    design_evidence.mkdir(parents=True, exist_ok=True)
+    (design_evidence / "design-page.html").write_text("<p>design</p>\n", encoding="utf-8")
     evidence = base / "docs" / "evidence" / "rework" / KEY
     evidence.mkdir(parents=True, exist_ok=True)
     manifest_path = base / "acceptance" / "programme" / f"{KEY}.toml"
