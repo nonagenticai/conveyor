@@ -44,11 +44,13 @@ struct StubReply {
     body: Value,
 }
 
+type RecordedRequests = Arc<Mutex<Vec<(HashMap<String, String>, Value)>>>;
+
 #[derive(Clone, Default)]
 struct RouterStubState {
     replies: Arc<Mutex<VecDeque<StubReply>>>,
     hits: Arc<AtomicUsize>,
-    requests: Arc<Mutex<Vec<(HashMap<String, String>, Value)>>>,
+    requests: RecordedRequests,
 }
 
 struct RouterStub {

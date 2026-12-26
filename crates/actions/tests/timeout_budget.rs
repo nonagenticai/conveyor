@@ -33,18 +33,28 @@ fn nested_timeout_budgets_are_strictly_ordered() {
     assert_eq!(INFERENCE_CHAT_TIMEOUT_MS, 1_200_000);
     assert_eq!(AGENT_MAX_TIMEOUT_MS, 1_260_000);
     assert_eq!(DEFINITION_MAX_TIMEOUT_MS, 1_320_000);
-    assert!(ROUTER_JUDGE_DEADLINE_MS < COMPLETIONS_CREATE_TIMEOUT_MS);
-    assert!(COMPLETIONS_CREATE_TIMEOUT_MS < INFERENCE_CHAT_TIMEOUT_MS);
+    const {
+        assert!(ROUTER_JUDGE_DEADLINE_MS < COMPLETIONS_CREATE_TIMEOUT_MS);
+    };
+    const {
+        assert!(COMPLETIONS_CREATE_TIMEOUT_MS < INFERENCE_CHAT_TIMEOUT_MS);
+    };
     assert!(i64::from(INFERENCE_CHAT_TIMEOUT_MS) < AGENT_MAX_TIMEOUT_MS);
-    assert!(AGENT_MAX_TIMEOUT_MS < DEFINITION_MAX_TIMEOUT_MS);
+    const {
+        assert!(AGENT_MAX_TIMEOUT_MS < DEFINITION_MAX_TIMEOUT_MS);
+    };
     // A tenant-configured deadline is clamped below completions.create.
     assert_eq!(ROUTER_JUDGE_MAX_DEADLINE_MS, 55_000);
-    assert!(ROUTER_JUDGE_MAX_DEADLINE_MS < COMPLETIONS_CREATE_TIMEOUT_MS);
+    const {
+        assert!(ROUTER_JUDGE_MAX_DEADLINE_MS < COMPLETIONS_CREATE_TIMEOUT_MS);
+    };
 
     // laya default 1,500 ms strictly below its 3,000 ms hard bound.
     assert_eq!(LAYA_DEFAULT_TIMEOUT_MS, 1_500);
     assert_eq!(LAYA_HARD_TIMEOUT_MS, 3_000);
-    assert!(LAYA_DEFAULT_TIMEOUT_MS < LAYA_HARD_TIMEOUT_MS);
+    const {
+        assert!(LAYA_DEFAULT_TIMEOUT_MS < LAYA_HARD_TIMEOUT_MS);
+    };
 
     // Bookkeeping 2 s fits inside every registered action's bound.
     assert_eq!(BOOKKEEPING_TIMEOUT_MS, 2_000);
@@ -67,7 +77,9 @@ fn nested_timeout_budgets_are_strictly_ordered() {
     // Tool cap 1,500 s strictly below the capability ceiling 1,560 s.
     assert_eq!(TOOL_TIMEOUT_SECS_CAP, 1_500);
     assert_eq!(MAX_TIMEOUT_SECS, 1_560);
-    assert!(TOOL_TIMEOUT_SECS_CAP < MAX_TIMEOUT_SECS);
+    const {
+        assert!(TOOL_TIMEOUT_SECS_CAP < MAX_TIMEOUT_SECS);
+    };
 }
 
 /// @verify=JUDGE-ROUTER.6.2
