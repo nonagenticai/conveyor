@@ -1,0 +1,270 @@
+{
+  "claimed_issues": [
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/1163#issuecomment-8106568896",
+      "marker_present": true,
+      "number": 1163,
+      "title": "fix: the acceptance manifest declares the ruleset's design-pack and web-gate contexts",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1163"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/2997#issuecomment-8106569694",
+      "marker_present": true,
+      "number": 2997,
+      "title": "claims: the residual non-PROVEN action and screen claims stay owned by an open unit",
+      "url": "https://github.com/nonagenticai/conveyor/issues/2997"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3067#issuecomment-8106570459",
+      "marker_present": true,
+      "number": 3067,
+      "title": "closure: T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3067"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3069#issuecomment-8106571229",
+      "marker_present": true,
+      "number": 3069,
+      "title": "closure: remaining open closure-review items have one open catch-all owner unit",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3069"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3350#issuecomment-8106572093",
+      "marker_present": true,
+      "number": 3350,
+      "title": "record: publish fresh design-pack-data snapshot (2,209 outputs) and rebuild claims, study and progress",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3350"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3736#issuecomment-8106573039",
+      "marker_present": true,
+      "number": 3736,
+      "title": "programme: sequencing conformance rules \u2014 closed tranche, authorisation review, prerequisite order, accepted-WBS DoD, work-package DoR and scenario verification (2026-12-25 remediation U3.2)",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3736"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3766#issuecomment-8106573773",
+      "marker_present": true,
+      "number": 3766,
+      "title": "surface: cap emitted A2UI documents and validate surface action freshness and context",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3766"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3767#issuecomment-8106574536",
+      "marker_present": true,
+      "number": 3767,
+      "title": "copilot: AG-UI 1.0 conformance with deterministic message ids and terminal RUN_ERROR",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3767"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3769#issuecomment-8106575318",
+      "marker_present": true,
+      "number": 3769,
+      "title": "process: judge an inspection with the tenant inference-router model with Laya fallback",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3769"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3770#issuecomment-8106576013",
+      "marker_present": true,
+      "number": 3770,
+      "title": "portfolio: truthful recommendations \u2014 stale evidence refused, accepted_ref resolved, non-actionable suppressed",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3770"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3771#issuecomment-8106576861",
+      "marker_present": true,
+      "number": 3771,
+      "title": "authoring: promote a queued audio/video source to documents.ingest explicitly",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3771"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3772#issuecomment-8106577620",
+      "marker_present": true,
+      "number": 3772,
+      "title": "tenant-services: operator replay of failed slot_sync_outbox rows",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3772"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3828#issuecomment-8106578374",
+      "marker_present": true,
+      "number": 3828,
+      "title": "fix: bind scenario_files to the scenario command scripts and acceptance manifest (verify-project provenance follow-up)",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3828"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3831#issuecomment-8106579093",
+      "marker_present": true,
+      "number": 3831,
+      "title": "wave-2: record the behavioural acceptance truth for T1/T2/T10 on the installed 2026-12-26 bundle (T20 honest residual)",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3831"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3832#issuecomment-8106579813",
+      "marker_present": true,
+      "number": 3832,
+      "title": "ci: work-package PR CI budget \u2014 per-PR supersession, wp/** preflight and duplicate-run guards",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3832"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3833#issuecomment-8106580614",
+      "marker_present": true,
+      "number": 3833,
+      "title": "programme: deterministic work-package backfill mapping, lineage report and guarded label apply (ADR 0043 follow-up)",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3833"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3834#issuecomment-8106581597",
+      "marker_present": true,
+      "number": 3834,
+      "title": "programme: adopt ADR 0043 and enforce work-package PR lineage at the claim gate, PR contract and conformance audit",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3834"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3835#issuecomment-8106582883",
+      "marker_present": true,
+      "number": 3835,
+      "title": "programme: record-side work-package lineage actions \u2014 WBS needs edges, typed acceptance, programme-definition jobs",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3835"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3840#issuecomment-8106583960",
+      "marker_present": true,
+      "number": 3840,
+      "title": "record: land the post-reset U2 ledgers, receipts, snapshot records and seed on main (2026-12-25 remediation U2)",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3840"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3842#issuecomment-8106585043",
+      "marker_present": true,
+      "number": 3842,
+      "title": "fix: live issue-registry refresh pagination budget covers the measured 58 pages (issues truncated at 24 calls)",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3842"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3843#issuecomment-8106585988",
+      "marker_present": true,
+      "number": 3843,
+      "title": "fix: B-023 external citation classifier leaves design, recommendation and analysis prose uncited",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3843"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3844#issuecomment-8106587159",
+      "marker_present": true,
+      "number": 3844,
+      "title": "fix: B-023 review fixer prompt source locator, citation beat routing and word-band guard",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3844"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3848#issuecomment-8106587936",
+      "marker_present": true,
+      "number": 3848,
+      "title": "docs: align session entry contract, skills and delivery plan with the work-package PR lineage (ADR 0043)",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3848"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3849#issuecomment-8106588719",
+      "marker_present": true,
+      "number": 3849,
+      "title": "programme: rework GitHub issues to the work-package lineage structure \u2014 labels, anchor links, titles and report",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3849"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3850#issuecomment-8106589437",
+      "marker_present": true,
+      "number": 3850,
+      "title": "programme: A3 work-package anchor issues \u2014 idempotent create script and lineage report",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3850"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3851#issuecomment-8106610108",
+      "marker_present": true,
+      "number": 3851,
+      "title": "programme: rework in-flight open PRs to the work-package PR lineage (ADR 0043) \u2014 disposition, labels and migration comments",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3851"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3852#issuecomment-8106610845",
+      "marker_present": true,
+      "number": 3852,
+      "title": "programme: in-flight work lineage map onto the ADR 0043 work-package structure",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3852"
+    }
+  ],
+  "counts": {
+    "already_present": 36,
+    "claimed_issues": 27,
+    "missing": 0,
+    "open_prs": 9,
+    "posted": 0,
+    "total": 36
+  },
+  "marker": "<!-- work-package-lineage-migration-2026-12-27 -->",
+  "open_prs": [
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/pull/3822#issuecomment-8106561915",
+      "head": "issue/3817-live-refresh-2026-12-26",
+      "marker_present": true,
+      "number": 3822,
+      "url": "https://github.com/nonagenticai/conveyor/pull/3822"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/pull/3824#issuecomment-8106562683",
+      "head": "issue/3723-wave2-acceptance-truth",
+      "marker_present": true,
+      "number": 3824,
+      "url": "https://github.com/nonagenticai/conveyor/pull/3824"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/pull/3837#issuecomment-8106563519",
+      "head": "issue/3832-work-package-ci-budget",
+      "marker_present": true,
+      "number": 3837,
+      "url": "https://github.com/nonagenticai/conveyor/pull/3837"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/pull/3838#issuecomment-8106564297",
+      "head": "issue/3833-wp-backfill",
+      "marker_present": true,
+      "number": 3838,
+      "url": "https://github.com/nonagenticai/conveyor/pull/3838"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/pull/3841#issuecomment-8106565674",
+      "head": "issue/3835-work-package-lineage-record",
+      "marker_present": true,
+      "number": 3841,
+      "url": "https://github.com/nonagenticai/conveyor/pull/3841"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/pull/3845#issuecomment-8106566426",
+      "head": "issue/3840-u2-post-reset-ledgers",
+      "marker_present": true,
+      "number": 3845,
+      "url": "https://github.com/nonagenticai/conveyor/pull/3845"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/pull/3846#issuecomment-8106567221",
+      "head": "issue/3842-live-registry-pagination-budget",
+      "marker_present": true,
+      "number": 3846,
+      "url": "https://github.com/nonagenticai/conveyor/pull/3846"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/pull/3847#issuecomment-8106568023",
+      "head": "issue/3834-work-package-lineage",
+      "marker_present": true,
+      "number": 3847,
+      "url": "https://github.com/nonagenticai/conveyor/pull/3847"
+    },
+    {
+      "comment_url": "https://github.com/nonagenticai/conveyor/pull/3853#issuecomment-8106604225",
+      "head": "automation/issue-registry-20261226T234133Z",
+      "marker_present": true,
+      "number": 3853,
+      "url": "https://github.com/nonagenticai/conveyor/pull/3853"
+    }
+  ],
+  "recorded_at": "2026-12-26T23:42:47Z",
+  "repo": "nonagenticai/conveyor",
+  "schema": "work-package-lineage-migration-notice/v1"
+}
