@@ -5,7 +5,7 @@
 //! `fully_configured` predicate on the committed response. The stub serves the token endpoint and
 //! records every billing call.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -132,13 +132,13 @@ fn tenant_file(text: &str) -> PathBuf {
     path
 }
 
-fn settings(base: &str, file: &PathBuf) -> Settings {
+fn settings(base: &str, file: &Path) -> Settings {
     Settings {
         metering_url: base.to_owned(),
         token_url: format!("{base}/token"),
         client_id: "service-account-licenses".to_owned(),
         client_secret: "secret".to_owned(),
-        tenants_file: file.clone(),
+        tenants_file: file.to_path_buf(),
     }
 }
 
