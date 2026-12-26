@@ -76,9 +76,9 @@
     },
     "step2_source_inspection_and_proposal": {
       "source_files": [
-        "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout/crates/actions/src/model/documents.rs",
-        "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout/crates/actions/src/model/models.rs",
-        "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout/crates/store/src/model.rs"
+        "crates/actions/src/model/documents.rs",
+        "crates/actions/src/model/models.rs",
+        "crates/store/src/model.rs"
       ],
       "before_title": "CONVEYOR-STRATEGY — DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
       "proposed_title": "CONVEYOR-STRATEGY — Phase B business architecture (Business layer + Strategy reference slice)",

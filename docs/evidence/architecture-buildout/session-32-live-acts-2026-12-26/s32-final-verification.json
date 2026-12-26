@@ -2,7 +2,7 @@
   "schema": "s32.final-verification/1",
   "verified_at": "2026-12-26T21:49:17Z",
   "verifier": "fresh read-only final verifier agent (separation of duties; own reads; no live writes)",
-  "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout",
+  "worktree": "<repo>",
   "target_sha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
   "method": [
     "ssh kubectl read (pods, exec printenv CONVEYOR_GIT_SHA, logs -c migrate, get deploy)",

@@ -2,7 +2,7 @@
   "schema": "s32-agent-results/release/v1",
   "agent": "release-manager",
   "generated_at": "2026-12-26T21:44:00Z",
-  "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout",
+  "worktree": "<repo>",
   "branch": "lane/architecture-buildout",
   "merge": {
     "pr": 3780,

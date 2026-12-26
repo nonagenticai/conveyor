@@ -4,7 +4,7 @@
     "collected_at_utc": "2026-12-26T07:24:27Z",
     "tenant": "nonagentic",
     "base_url": "https://conveyor.nonagentic.ai",
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout",
+    "worktree": "<repo>",
     "branch": "lane/architecture-buildout",
     "head": "e0e8c653d361bf7105c6c84828502fa392ac2007",
     "origin_main": "9226a38fe9dc87e86c87f13fca383e05f126b4b1",
