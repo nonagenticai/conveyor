@@ -37,6 +37,24 @@ fail=0
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
 
+# EVERY scenario runs with a fake `gh` first in PATH: no scenario may ever reach a real GitHub.
+# The shim only records its argv; any unexpected call is caught by the per-scenario log check.
+fake_bin="$tmp/fake-bin"
+mkdir -p "$fake_bin"
+cat >"$fake_bin/gh" <<'SH'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"${FAKE_GH_LOG:?}"
+exit 0
+SH
+chmod +x "$fake_bin/gh"
+export PATH="$fake_bin:$PATH"
+export FAKE_GH_LOG="$tmp/fake-gh.log"
+: >"$FAKE_GH_LOG"
+if [ "$(command -v gh 2>/dev/null || true)" != "$fake_bin/gh" ]; then
+  echo "wp_backfill.sh: fake gh is not first in PATH (got '$(command -v gh 2>/dev/null || true)')" >&2
+  exit 2
+fi
+
 # fixture_plan DIR — two projects, four work packages (two share a topic), two typed needs edges.
 fixture_plan() {
   python3 - "$1/plan.json" <<'PY'
@@ -334,24 +352,29 @@ PY
 # ---------------------------------------------------------------- WPB.6 apply idempotent
 s_wpb6() {
   local d="$tmp/wpb6"
-  mkdir -p "$d/bin"
+  mkdir -p "$d"
   fixture_plan "$d"
-  local reg
+  local reg conflict
   reg="$(registry_issue 102 'T1 — clean label apply' OPEN 'unit')"
-  fixture_registry "$d" "[$reg]"
-  gh_issue 102 'T1 — clean label apply' OPEN 'unit' "work package $P_ONE" >"$d/gh-issues.json"
-  gh_issue 102 'T1 — clean label apply' OPEN "unit,T1,wp:$P_ONE" "work package $P_ONE" >"$d/gh-issues-added.json"
-  cat >"$d/bin/gh" <<'SH'
-#!/usr/bin/env bash
-printf '%s\n' "$*" >>"${FAKE_GH_LOG:?}"
-exit 0
-SH
-  chmod +x "$d/bin/gh"
-  local log="$d/gh.log"
-  rm -f "$log"
+  conflict="$(registry_issue 103 'T1 — conflicting wp label' OPEN "unit,wp:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")"
+  fixture_registry "$d" "[$reg,$conflict]"
+  gh_issue 102 'T1 — clean label apply' OPEN 'unit' "work package $P_ONE" >"$d/g102.json"
+  gh_issue 102 'T1 — clean label apply' OPEN "unit,T1,wp:$P_ONE" "work package $P_ONE" >"$d/g102-added.json"
+  gh_issue 103 'T1 — conflicting wp label' OPEN "unit,wp:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" "work package $P_ONE" >"$d/g103.json"
+  python3 - "$d" <<'PY'
+import json, sys
+d = sys.argv[1]
+g102 = json.load(open(f"{d}/g102.json"))
+g102a = json.load(open(f"{d}/g102-added.json"))
+g103 = json.load(open(f"{d}/g103.json"))
+json.dump([g102, g103], open(f"{d}/gh-issues.json", "w"))
+json.dump([g102a, g103], open(f"{d}/gh-issues-added.json", "w"))
+PY
+  local log="$FAKE_GH_LOG"
+  : >"$log"
 
-  # dry-run default: no gh write call, one planned change
-  if ! PATH="$d/bin:$PATH" FAKE_GH_LOG="$log" $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues.json" --repo fixture/repo --report "$d/dry.json" >/dev/null 2>"$d/dry.err"; then
+  # dry-run default: no gh write call, one planned change; the conflicting wp label skips 103
+  if ! $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues.json" --repo fixture/repo --report "$d/dry.json" >/dev/null 2>"$d/dry.err"; then
     bad "WPB.6 dry-run failed: $(head -c 300 "$d/dry.err")"
     return
   fi
@@ -360,13 +383,14 @@ SH
     return
   fi
   py_assert "$d/dry.json" 'p["apply"]["dry_run"] is True and len(p["apply"]["planned"]) == 1 and p["apply"]["planned"][0]["number"] == 102 and p["apply"]["planned"][0]["add_labels"] == ["T1", "wp:11111111-1111-4111-8111-111111111111"] and p["apply"]["applied"] == []' "WPB.6 dry-run plan" || return
+  py_assert "$d/dry.json" 'any(x["number"] == 103 and x["reason"] == "existing_wp_label" for x in p["apply"]["skipped_other"])' "WPB.6 conflicting wp label skipped whole candidate" || return
 
-  # first apply: one gh issue edit with both labels, no body edit
-  if ! PATH="$d/bin:$PATH" FAKE_GH_LOG="$log" $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues.json" --repo fixture/repo --apply --report "$d/applied.json" >/dev/null 2>"$d/apply.err"; then
+  # first apply: one gh issue edit with both labels, no body edit, no call for 103
+  if ! $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues.json" --repo fixture/repo --apply --report "$d/applied.json" >/dev/null 2>"$d/apply.err"; then
     bad "WPB.6 apply failed: $(head -c 300 "$d/apply.err")"
     return
   fi
-  if ! grep -Fqx 'issue edit 102 --repo fixture/repo --add-label T1 --add-label wp:11111111-1111-4111-8111-111111111111' "$log"; then
+  if [ "$(wc -l <"$log" | tr -d ' ')" != "1" ] || ! grep -Fqx 'issue edit 102 --repo fixture/repo --add-label T1 --add-label wp:11111111-1111-4111-8111-111111111111' "$log"; then
     bad "WPB.6 first apply calls unexpected: $(cat "$log" 2>/dev/null | head -c 300)"
     return
   fi
@@ -378,7 +402,7 @@ SH
 
   # second apply against the post-apply state: zero gh calls (idempotent)
   : >"$log"
-  if ! PATH="$d/bin:$PATH" FAKE_GH_LOG="$log" $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues-added.json" --repo fixture/repo --apply --report "$d/again.json" >/dev/null 2>"$d/again.err"; then
+  if ! $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues-added.json" --repo fixture/repo --apply --report "$d/again.json" >/dev/null 2>"$d/again.err"; then
     bad "WPB.6 second apply failed: $(head -c 300 "$d/again.err")"
     return
   fi
@@ -387,7 +411,7 @@ SH
     return
   fi
   py_assert "$d/again.json" 'p["apply"]["planned"] == [] and p["apply"]["applied"] == []' "WPB.6 idempotent record" || return
-  ok "WPB.6 guarded apply (dry-run makes no gh call; --apply adds only the missing labels; second apply is a no-op; no body rewrite)"
+  ok "WPB.6 guarded apply (dry-run makes no gh call; --apply adds only the missing labels; conflicting wp label skips the candidate; second apply is a no-op; no body rewrite)"
 }
 
 # ---------------------------------------------------------------- WPB.7 protected issues
@@ -395,22 +419,26 @@ s_wpb7() {
   local d="$tmp/wpb7"
   mkdir -p "$d"
   fixture_plan "$d"
-  local s301 s302 s303 s304 s305
+  local s301 s302 s303 s304 s305 s306 s307
   s301="$(registry_issue 301 'T1 — superseded legacy item' CLOSED 'unit')"
   s302="$(registry_issue 302 'T1 — decision item' CLOSED 'unit')"
   s303="$(registry_issue 303 'record: T1 snapshot' CLOSED 'unit')"
   s304="$(registry_issue 304 'T1 — ordinary closed item' CLOSED 'unit')"
   s305="$(registry_issue 305 'T1 — ordinary open item' OPEN 'unit')"
-  fixture_registry "$d" "[$s301,$s302,$s303,$s304,$s305]"
+  s306="$(registry_issue 306 'T1 — missing state item' '' 'unit')"
+  s307="$(registry_issue 307 'T1 — unknown state item' MYSTERY 'unit')"
+  fixture_registry "$d" "[$s301,$s302,$s303,$s304,$s305,$s306,$s307]"
   gh_issue 301 'T1 — superseded legacy item' CLOSED 'unit' 'superseded by #999' >"$d/a.json"
   gh_issue 302 'T1 — decision item' CLOSED 'unit' '<!-- decision -->' >"$d/b.json"
   gh_issue 303 'record: T1 snapshot' CLOSED 'unit' 'declares T1:alpha output' >"$d/c.json"
   gh_issue 304 'T1 — ordinary closed item' CLOSED 'unit' 'ordinary work' >"$d/d.json"
   gh_issue 305 'T1 — ordinary open item' OPEN 'unit' 'ordinary work' >"$d/e.json"
+  gh_issue 306 'T1 — missing state item' '' 'unit' 'ordinary work' >"$d/f.json"
+  gh_issue 307 'T1 — unknown state item' MYSTERY 'unit' 'ordinary work' >"$d/g.json"
   python3 - "$d" <<'PY'
 import json, sys
 d = sys.argv[1]
-rows = [json.load(open(f"{d}/{x}.json")) for x in "abcde"]
+rows = [json.load(open(f"{d}/{x}.json")) for x in "abcdefg"]
 json.dump(rows, open(f"{d}/gh-issues.json", "w"))
 PY
   $M --plan "$d/plan.json" --issues "$d/issues.json" --gh-issues "$d/gh-issues.json" --report "$d/out.json" >/dev/null 2>"$d/err"
@@ -421,8 +449,9 @@ PY
   fi
   py_assert "$d/out.json" 'any(x["number"] == 301 and x["reason"] == "superseded" for x in p["apply"]["skipped_protected"]) and any(x["number"] == 302 and x["reason"] == "decision" for x in p["apply"]["skipped_protected"]) and any(x["number"] == 303 and x["reason"] == "record" for x in p["apply"]["skipped_protected"])' "WPB.7 protected reasons" || return
   py_assert "$d/out.json" 'any(x["number"] == 304 and x["reason"] == "closed_issue" for x in p["apply"]["skipped_closed"])' "WPB.7 closed skipped" || return
+  py_assert "$d/out.json" 'any(x["number"] == 306 and x["reason"] == "state_not_open" and x.get("state") == "missing" for x in p["apply"]["skipped_other"]) and any(x["number"] == 307 and x["reason"] == "state_not_open" and x.get("state") == "MYSTERY" for x in p["apply"]["skipped_other"])' "WPB.7 missing/unknown state refused" || return
   py_assert "$d/out.json" '[x["number"] for x in p["apply"]["planned"]] == [305]' "WPB.7 only open ordinary planned" || return
-  ok "WPB.7 protected issues (closed superseded/decision/record never touched; ordinary closed excluded; only the open ordinary issue planned)"
+  ok "WPB.7 protected/state issues (closed superseded/decision/record never touched; ordinary closed excluded; missing/unknown state refused; only the explicit OPEN ordinary issue planned)"
 }
 
 # ---------------------------------------------------------------- WPB.8 offline harness + wiring
@@ -449,11 +478,12 @@ s_wpb8() {
     bad "WPB.8 harness header declares unexpected ids: $ids"
     return
   fi
-  ok "WPB.8 offline harness and wiring (WPB.1-WPB.7 scenarios run offline; early-gate + ci-public carry the harness)"
+  ok "WPB.8 offline harness and wiring (WPB.1-WPB.7 scenarios run with a fake gh only; early-gate.sh carries the path-gated fixture; no PR CI job wiring)"
 }
 
 for id in WPB.1 WPB.2 WPB.3 WPB.4 WPB.5 WPB.6 WPB.7 WPB.8; do
   wants "$id" || continue
+  : >"$FAKE_GH_LOG"
   case "$id" in
     WPB.1) s_wpb1 ;;
     WPB.2) s_wpb2 ;;
@@ -464,6 +494,9 @@ for id in WPB.1 WPB.2 WPB.3 WPB.4 WPB.5 WPB.6 WPB.7 WPB.8; do
     WPB.7) s_wpb7 ;;
     WPB.8) s_wpb8 ;;
   esac
+  if [ "$id" != "WPB.6" ] && [ -s "$FAKE_GH_LOG" ]; then
+    bad "$id called gh unexpectedly: $(head -c 300 "$FAKE_GH_LOG")"
+  fi
 done
 if [ "$fail" -ne 0 ]; then
   exit 1

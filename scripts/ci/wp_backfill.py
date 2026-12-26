@@ -47,12 +47,15 @@ PR for a project/work package:
 
 APPLY (dry-run by default; `--apply` is the explicit flag)
 -----------------------------------------------------------
-Only `unit` issues that are OPEN, unprotected and unambiguously matched are candidates:
+Only `unit` issues whose state is explicitly `OPEN`, that are unprotected and unambiguously
+matched are candidates:
 - add the plain project-key label when the issue carries no project-key / `project:<KEY>` label;
 - add `wp:<uuid>` when the work package matched and no `wp:` label is already present; an
-  existing different/stale `wp:` label is left alone and the candidate is skipped;
-- closed issues are never touched (`closed_issue`); issues closed as superseded/decision/record
-  are reported `protected` regardless of state; bodies are NEVER rewritten (no code path).
+  existing different/stale `wp:` label skips the whole candidate (`existing_wp_label`) so no
+  project label is added either — the conflicting label is never stacked with a second one;
+- a missing or unknown state is refused fail-closed (`state_not_open`); closed issues are never
+  touched (`closed_issue`); issues closed as superseded/decision/record are reported `protected`
+  regardless of state; bodies are NEVER rewritten (no code path).
 The apply is idempotent: labels already present on the issue record need no call, so a second
 run makes zero `gh` calls.
 
@@ -121,8 +124,11 @@ def _issue_labels(item: dict) -> list[str]:
 
 
 def _state(item: dict) -> str:
-    state = str(item.get("state") or "OPEN").upper()
-    return "CLOSED" if state == "CLOSED" else "OPEN"
+    """The issue state, explicitly — missing or blank is empty (never a default OPEN)."""
+    raw = item.get("state")
+    if not isinstance(raw, str) or not raw.strip():
+        return ""
+    return raw.strip().upper()
 
 
 def _state_reason(item: dict) -> str:
@@ -1141,19 +1147,24 @@ def _apply_section(
             and f"wp:{wp_id}" not in labels
             and not existing_wp_labels
         )
-        if not needs_project_label and not needs_wp_label:
+        if not needs_project_label and not needs_wp_label and not wp_conflict:
             continue
         if number in protected:
             skipped_protected.append({"number": number, "reason": protected[number]})
             continue
-        if _state(raw) != "OPEN":
+        state = _state(raw)
+        if state == "CLOSED":
             skipped_closed.append({"number": number, "reason": "closed_issue"})
             continue
-        add_labels: list[str] = []
-        if needs_project_label and project:
-            add_labels.append(project)
-        if needs_wp_label and wp_id:
-            add_labels.append(f"wp:{wp_id}")
+        if state != "OPEN":
+            skipped_other.append(
+                {
+                    "number": number,
+                    "reason": "state_not_open",
+                    "state": state or "missing",
+                }
+            )
+            continue
         if wp_conflict:
             skipped_other.append(
                 {
@@ -1162,6 +1173,12 @@ def _apply_section(
                     "labels": existing_wp_labels,
                 }
             )
+            continue
+        add_labels: list[str] = []
+        if needs_project_label and project:
+            add_labels.append(project)
+        if needs_wp_label and wp_id:
+            add_labels.append(f"wp:{wp_id}")
         if not add_labels:
             continue
         planned.append(
@@ -1176,7 +1193,7 @@ def _apply_section(
         )
     return {
         "dry_run": True,
-        "policy": "open unit issues only; protected (superseded/decision/record) and closed issues never touched; bodies never rewritten",
+        "policy": "only unit issues with an explicit OPEN state; protected (superseded/decision/record), closed and missing/unknown-state issues never touched; conflicting wp labels skip the candidate; bodies never rewritten",
         "planned": planned,
         "applied": [],
         "skipped_protected": skipped_protected,
