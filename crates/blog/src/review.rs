@@ -364,30 +364,117 @@ pub fn beat_for_check_rule(rule: &str) -> Option<&'static str> {
     }
 }
 
-/// The structural beat a deterministic `blog.check` finding names, preferring the article
-/// section named in a `sources.external_uncited` finding's message over the rule's fallback beat.
-pub fn beat_for_check_finding(rule: &str, message: &str) -> Option<String> {
-    if rule == crate::contract::rules::SOURCES_EXTERNAL_UNCITED {
-        if let Some(rest) = message.split("section '").nth(1)
-            && let Some(section) = rest.split('\'').next()
-        {
-            let section = section.trim();
-            if matches!(
-                section,
-                "claim"
-                    | "classical"
-                    | "transfer"
-                    | "mechanism"
-                    | "evidence"
-                    | "frontier"
-                    | "action"
-            ) {
-                return Some(section.to_owned());
-            }
+/// Whether a deterministic check rule is a citation/source-parity rule whose finding may name
+/// an article section or carry a citation span.
+fn is_citation_finding_rule(rule: &str) -> bool {
+    matches!(
+        rule,
+        crate::contract::rules::SOURCES_DECLARED_NOT_CITED
+            | crate::contract::rules::SOURCES_CITED_NOT_DECLARED
+            | crate::contract::rules::SOURCES_CITATION_OUTSIDE_SPAN
+            | crate::contract::rules::SOURCES_EXTERNAL_UNCITED
+    )
+}
+
+/// The article beat section named in a check finding message (`section '<beat>'`), when it is a
+/// real beat id.
+fn beat_section_from_message(message: &str) -> Option<&str> {
+    let rest = message.split("section '").nth(1)?;
+    let section = rest.split('\'').next()?.trim();
+    crate::render::BEATS
+        .iter()
+        .find(|beat| **beat == section)
+        .copied()
+}
+
+/// The citation span text embedded in a ledger finding message (`... citation (<inner>) ...`).
+fn citation_inner_from_message(message: &str) -> Option<&str> {
+    let rest = message.split_once("citation (")?.1;
+    let inner = rest.split(')').next()?.trim();
+    (!inner.is_empty()).then_some(inner)
+}
+
+fn collapse_ws(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Whether authored beat text carries a `{{cite:<inner>}}` marker or a rendered citation span
+/// with exactly the given citation text.
+fn text_has_citation(text: &str, target: &str) -> bool {
+    let mut rest = text;
+    while let Some(start) = rest.find("{{cite:") {
+        let after = &rest[start + "{{cite:".len()..];
+        let Some(end) = after.find("}}") else {
+            break;
+        };
+        if collapse_ws(after[..end].trim()) == target {
+            return true;
         }
-        return beat_for_check_rule(rule).map(str::to_owned);
+        rest = &after[end + 2..];
+    }
+    let mut rest = text;
+    const OPEN: &str = "<span class=\"cite\">(";
+    const CLOSE: &str = ")</span>";
+    while let Some(start) = rest.find(OPEN) {
+        let after = &rest[start + OPEN.len()..];
+        let Some(end) = after.find(CLOSE) else {
+            break;
+        };
+        if collapse_ws(after[..end].trim()) == target {
+            return true;
+        }
+        rest = &after[end + CLOSE.len()..];
+    }
+    false
+}
+
+/// Locate the authored beat that carries the citation span named in a check finding message.
+fn beat_for_citation_inner(sections: &ArticleSections, inner: &str) -> Option<String> {
+    let target = collapse_ws(inner);
+    sections
+        .order
+        .iter()
+        .find(|beat| {
+            sections
+                .beats
+                .get(*beat)
+                .is_some_and(|text| text_has_citation(text, &target))
+        })
+        .cloned()
+}
+
+/// The structural beat a deterministic `blog.check` finding names, preferring the article
+/// section named in a citation finding's message over the rule's fallback beat.
+pub fn beat_for_check_finding(rule: &str, message: &str) -> Option<String> {
+    if is_citation_finding_rule(rule)
+        && let Some(section) = beat_section_from_message(message)
+    {
+        return Some(section.to_owned());
     }
     beat_for_check_rule(rule).map(str::to_owned)
+}
+
+/// The structural beat a deterministic `blog.check` finding names, using the finding message's
+/// named section and then the authored beat slices to locate the offending citation span before
+/// falling back to the rule's structural beat. This keeps a citation URL mismatch in `mechanism`
+/// routed to `mechanism` instead of the `evidence` fallback.
+pub fn beat_for_check_finding_with_sections(
+    rule: &str,
+    message: &str,
+    sections: &ArticleSections,
+) -> Option<String> {
+    if is_citation_finding_rule(rule)
+        && let Some(section) = beat_section_from_message(message)
+    {
+        return Some(section.to_owned());
+    }
+    if is_citation_finding_rule(rule)
+        && let Some(inner) = citation_inner_from_message(message)
+        && let Some(beat) = beat_for_citation_inner(sections, inner)
+    {
+        return Some(beat);
+    }
+    beat_for_check_finding(rule, message)
 }
 
 // ── the bounded re-check ────────────────────────────────────────────────────────────────────
