@@ -2875,11 +2875,13 @@ async fn context_refusal_is_audited_without_raw_value() {
         "the audit row names the conversation: {details}"
     );
     assert_eq!(
-        details["surface_id"], surface_id,
+        details.get("surface_id").and_then(Value::as_str),
+        Some(surface_id.as_str()),
         "the audit row names the surface"
     );
     assert_eq!(
-        details["code"], "undeclared_context_key",
+        details.get("code").and_then(Value::as_str),
+        Some("undeclared_context_key"),
         "the refusal code is recorded"
     );
     assert_eq!(refusal.2.as_deref(), Some("conversation"));
@@ -2910,8 +2912,9 @@ fn openapi_documents_409_and_required_timestamp() {
     let post = spec
         .pointer(&format!("/paths/{encoded}/post"))
         .expect("the surface action route is in the OpenAPI document");
-    let responses = post["responses"]
-        .as_object()
+    let responses = post
+        .get("responses")
+        .and_then(Value::as_object)
         .expect("the route has responses");
     assert!(
         responses.contains_key("409"),
@@ -2920,7 +2923,8 @@ fn openapi_documents_409_and_required_timestamp() {
     assert!(
         responses
             .get("403")
-            .and_then(|response| response["description"].as_str())
+            .and_then(|response| response.get("description"))
+            .and_then(Value::as_str)
             .is_some_and(|description| description.contains("surface_action_forbidden")),
         "403 documents surface_action_forbidden"
     );
@@ -2928,8 +2932,9 @@ fn openapi_documents_409_and_required_timestamp() {
     let schema = spec
         .pointer("/components/schemas/SurfaceActionIn")
         .expect("SurfaceActionIn schema");
-    let required: BTreeSet<&str> = schema["required"]
-        .as_array()
+    let required: BTreeSet<&str> = schema
+        .get("required")
+        .and_then(Value::as_array)
         .expect("required list")
         .iter()
         .filter_map(Value::as_str)
@@ -2938,12 +2943,17 @@ fn openapi_documents_409_and_required_timestamp() {
         required.contains("timestamp"),
         "timestamp is required in the schema: {required:?}"
     );
-    assert!(schema["properties"].get("timestamp").is_some());
-    assert!(schema["properties"].get("action_nonce").is_some());
+    let properties = schema
+        .get("properties")
+        .and_then(Value::as_object)
+        .expect("schema properties");
+    assert!(properties.contains_key("timestamp"));
+    assert!(properties.contains_key("action_nonce"));
 
     let description = responses
         .get("422")
-        .and_then(|response| response["description"].as_str())
+        .and_then(|response| response.get("description"))
+        .and_then(Value::as_str)
         .expect("422 description");
     let marker = "Refusal codes: ";
     let start = description
@@ -3084,7 +3094,8 @@ async fn concurrent_same_nonce_dispatches_once_and_cross_tenant_is_isolated() {
         "the other loses as a replay: {results:?}"
     );
     assert_eq!(
-        replayed.1["type"], "surface_action_replayed",
+        replayed.1.get("type").and_then(Value::as_str),
+        Some("surface_action_replayed"),
         "{replayed:?}"
     );
     assert_eq!(
