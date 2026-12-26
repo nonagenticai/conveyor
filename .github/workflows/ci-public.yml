@@ -3764,9 +3764,9 @@ jobs:
   # push.
   #
   # ⛔ `conveyor-licenses` publishes to its OWN package. `image:` must stay `conveyor-licenses` and
-  # never `licenses`: the `licenses` package belongs to the archived Python service (#95). Its last
-  # cluster reference and its Flux ImagePolicy were retired with conveyor#3763, so that package
-  # must not be republished with this binary.
+  # never `licenses`: the `licenses` package's `latest` is Flux-tracked by the Python service's
+  # Deployment and its four CronJobs, so pushing this binary there would auto-deploy the rewrite on
+  # the next reconcile (measured constraint, #95).
   publish-service-images:
     needs: classify
     # The service images carry no generated file (they copy one binary), so a generated-only push
