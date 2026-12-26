@@ -50,6 +50,40 @@ project, programme, meeting or work-package scope across the ten operating walls
 Kanban flow, Project timeline, Council, Runtime racks, Strategy gate) remain their own gap rows;
 live tenant scopes and physical devices remain unverified while the local API returns 502.
 
+## Kanban board flow · 2026-12-25
+
+The Board screen at `/board/:board_id` now carries a **Board flow** panel beside its lanes and
+cards, reading `boards.get`, `metrics.flow`, `coach.list` and `messages.list` beside the board and
+cards GETs:
+
+- [The board flow model](../../../../crates/walk-game/src/model/board_flow.rs) parses each lane's
+  server `wip_limit` against its `card_count` (a lane without a limit says `no WIP limit`), the
+  flow summary from `metrics.flow` (WIP, throughput, blocked and lead times, flow efficiency,
+  rework and every figure the server reports unavailable with its reason; a null figure is
+  `not computed`, never zero), the blocked cards on the board (a card carrying a checklist task
+  whose server `status` is `blocked`, with its blocker), the board's coach queue items (the
+  `coach.list` rows whose interrupted or coach card is on the board, with state, triage class and
+  remedy class), and the board's collaboration threads (`messages.list` threads whose subject is a
+  board card).
+- [The board flow panel](../../../../crates/walk-game/src/destinations/board_flow.rs) draws each
+  section loading, denied, empty or the server's refusal verbatim; a denied or failed read never
+  hides the granted sections and the board's lanes and cards stay usable. Each coach item carries
+  an **Open in Improve** button that opens `/improve`.
+- The fixture check in
+  [board_flow.world.spec.ts](../../../../crates/walk-game/e2e/board_flow.world.spec.ts) drives
+  the WIP policy rows, flow and blocked summaries, the coach queue with its Improve link, the
+  collaboration threads, a refused coach read shown verbatim and an ungranted read shown denied.
+
+**Still open** The local API returns 502, so live tenant boards, flow metrics and coach queues
+remain unverified. `coach.list` carries no board or project filter, so the panel scopes items to
+the board by the cards page's own ids; there is no tenant-wide board collaboration read, so the
+panel reads the `messages.list` threads whose subject is a board card.
+
+**Contract notes** Lane `wip_limit` and `card_count` are read from `boards.get`; changing a limit
+stays on the existing lane `lists.update` action (out of scope for this read-only panel).
+`metrics.predictability` and `metrics.threshold_get` exist but the acceptance scenario asks for
+the throughput and blocked summaries from `metrics.flow`, so they are not read here.
+
 ## Principal presence contract · 2026-12-25
 
 The proposed design record
@@ -679,7 +713,7 @@ The mock's wall selector has ten entries with tabs and scope selection. Bevy has
 | Cross-wall navigation | Bevy's Walls switcher (HUD, destination header and palette) lists the ten operating walls with a scope picker built from granted reads (projects, programmes, meetings and work-package runs); a wall with a scoped destination opens its canonical route and every other wall carries the scope in the fragment, so a reload restores the same scoped screen. |
 | Architecture | Bevy's Architecture wall at `/design/adm` (Architecture Board station) and `/architecture` (EA desk station) groups the adopted profile's phase overview, the artefact repository and search, contracts and waivers, reviews, organisation context and related board records from the existing `architecture.*`, `positions.chart` and `departments.list` reads; denied or refused reads are shown honestly and the station sheets name the wall. |
 | Portfolio and programme | Bevy exposes portfolio, programme, benefits, tranche and planning data and actions. The mock combines the investment queue, budget/capacity summary, delivery timeline, stakeholders and scoped organisation/RACI in a dashboard. Bevy does not have the same integrated timeline and role-context view. |
-| Kanban and coaching | Bevy has a board with card actions and a separate coach queue. The mock co-locates project selection, WIP and flow policy, throughput/blocked summaries and collaboration. Check lane policy and limits against the server contract, then connect these views to the selected board and its coach. |
+| Kanban and coaching | The Board screen at `/board/:board_id` carries a Board flow panel beside its lanes and cards: each lane's server `wip_limit` against its `card_count` (a lane without a limit says so), the flow summary from `metrics.flow` and the blocked cards (blocked checklist tasks), the board's coach queue items with an **Open in Improve** button, and the board's collaboration threads; a denied or refused read stays honest and the board stays usable. Changing a lane limit remains on `lists.update`; live tenant boards, metrics and coach queues are unverified (local API 502). |
 | Project workspace | Bevy has project WBS, baseline, register and change actions. The mock's project wall brings these together with a Gantt-style timeline, scenario/evidence rollup, done-without-proof state, closure and scoped organisation. Bevy does not expose that combined delivery/evidence view. |
 | Work-package room and intake | The seeded O1 work-package stations open their package's gallery: the screen shows the user story, acceptance scenarios, INVEST readiness, per-scenario evidence and live record links from the existing reads, and a station without a resolvable package degrades to the projects catalogue. Intake-to-review writes (artifacts, delegation and closure) remain with the card and board screens. | Verify live tenant work-package specs and record links; the local API returns 502. |
 | HR staffing | The mock walks an HR request through research, candidate review and acquisition, then adds a staffed position in the building. Bevy has organisation, role, position, job and agent screens; no staffing-case lifecycle is linked to a new in-world desk. [The staffing contract decision record](../../../design/GEMBA-WALK-STAFFING-CONTRACT.md) states the measured partial state over the existing position, job, binding, member, invite and research actions, the three options with their reads and writes, and the authority boundary (role assumption never grants hiring authority); the owner decision is pending with the honest-gate default — the HR desk stays an honest gate until the owner decides. | Verify the owner decision; the local API returns 502. |

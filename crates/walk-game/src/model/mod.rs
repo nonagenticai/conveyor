@@ -3,6 +3,7 @@
 pub mod activity;
 pub mod architecture_wall;
 pub mod art;
+pub mod board_flow;
 pub mod building;
 pub mod camera;
 pub mod chain;

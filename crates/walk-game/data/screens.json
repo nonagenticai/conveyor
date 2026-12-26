@@ -695,6 +695,104 @@
           }
         }
       ],
+      "reads": [
+        {
+          "action": "boards.get",
+          "input": {
+            "id": "$board_id"
+          },
+          "title": "Board lanes",
+          "columns": [
+            {
+              "label": "Lane",
+              "key": "list.name"
+            },
+            {
+              "label": "Cards",
+              "key": "card_count"
+            },
+            {
+              "label": "WIP limit",
+              "key": "list.wip_limit"
+            }
+          ]
+        },
+        {
+          "action": "metrics.flow",
+          "input": {
+            "project_id": "@0:/board/project_id"
+          },
+          "title": "Flow summary",
+          "columns": [
+            {
+              "label": "WIP",
+              "key": "wip"
+            },
+            {
+              "label": "Throughput",
+              "key": "throughput"
+            },
+            {
+              "label": "Blocked seconds",
+              "key": "block_time_seconds"
+            },
+            {
+              "label": "Lead seconds",
+              "key": "lead_time_seconds"
+            },
+            {
+              "label": "Flow efficiency",
+              "key": "flow_efficiency"
+            }
+          ]
+        },
+        {
+          "action": "coach.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Coach queue",
+          "columns": [
+            {
+              "label": "State",
+              "key": "state"
+            },
+            {
+              "label": "Signature",
+              "key": "signature"
+            },
+            {
+              "label": "Triaged",
+              "key": "triage_class"
+            },
+            {
+              "label": "Remedy",
+              "key": "remedy.remedy_class"
+            }
+          ]
+        },
+        {
+          "action": "messages.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Collaboration threads",
+          "columns": [
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Subject kind",
+              "key": "subject_kind"
+            },
+            {
+              "label": "Subject",
+              "key": "subject_id"
+            }
+          ]
+        }
+      ],
       "write": {
         "action": "cards.create",
         "label": "New card",
