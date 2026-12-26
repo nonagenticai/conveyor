@@ -1,0 +1,36 @@
+[
+  {
+    "number": 4001,
+    "head_ref": "wp/T1-22222222-delivery",
+    "head_sha": "abc1234",
+    "state": "OPEN",
+    "body": "Closes #5001\n\n## Programme\n\n| Field | Value |\n|---|---|\n| Project | T1 |\n| Tranche | 2 |\n| Work package | `wp:22222222-2222-4222-8222-222222222222` |\n\n## User story\nAs a reviewer, I want the board projection, so that work stays observable.\n\n## Acceptance criteria\n```gherkin\n@verify=DELIV.1\nScenario: the work-package PR carries one passing scenario\n  Given a work package in the programme record\n  When the board projection runs\n  Then the state is derived from the lineage rules\n```\nVerify: `bash scripts/ci/tests/project_board.sh DELIV.1`\n\n## Definition of done\n| Scenario | Command / test | Result | SHA | Verify |\n|---|---|---|---|---|\n| `@verify=DELIV.1` | `bash scripts/ci/tests/project_board.sh DELIV.1` | pass | `abc1234` | `bash scripts/ci/tests/project_board.sh DELIV.1` |\n",
+    "labels": [
+      "wp:22222222-2222-4222-8222-222222222222",
+      "T1"
+    ],
+    "created_at": "2026-12-27T09:00:00Z",
+    "user": {
+      "login": "bob"
+    },
+    "html_url": "https://github.com/nonagenticai/conveyor/pull/4001"
+  },
+  {
+    "number": 4002,
+    "head_ref": "wp/T1-33333333-merged",
+    "head_sha": "def5678",
+    "state": "MERGED",
+    "merged_at": "2026-12-27T10:00:00Z",
+    "merge_commit_sha": "abc1234",
+    "body": "Closes #5016\n\n## Programme\n\n| Field | Value |\n|---|---|\n| Project | T1 |\n| Tranche | 2 |\n| Work package | `wp:33333333-3333-4333-8333-333333333333` |\n\n## User story\nAs a reviewer, I want the board projection, so that work stays observable.\n\n## Acceptance criteria\n```gherkin\n@verify=MERGED.1\nScenario: the work-package PR carries one passing scenario\n  Given a work package in the programme record\n  When the board projection runs\n  Then the state is derived from the lineage rules\n```\nVerify: `bash scripts/ci/tests/project_board.sh MERGED.1`\n\n## Definition of done\n| Scenario | Command / test | Result | SHA | Verify |\n|---|---|---|---|---|\n| `@verify=MERGED.1` | `bash scripts/ci/tests/project_board.sh MERGED.1` | pass | `abc1234` | `bash scripts/ci/tests/project_board.sh MERGED.1` |\n",
+    "labels": [
+      "wp:33333333-3333-4333-8333-333333333333",
+      "T1"
+    ],
+    "created_at": "2026-12-27T09:10:00Z",
+    "user": {
+      "login": "carol"
+    },
+    "html_url": "https://github.com/nonagenticai/conveyor/pull/4002"
+  }
+]
