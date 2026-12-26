@@ -436,10 +436,7 @@ impl Cleaner<'_> {
 /// all reasoning and leaves nothing. Linear scan, no regex.
 fn strip_think_blocks(text: &str) -> &str {
     let mut rest = text.trim_start();
-    loop {
-        let Some(prefix) = rest.get(..7) else {
-            break;
-        };
+    while let Some(prefix) = rest.get(..7) {
         if !prefix.eq_ignore_ascii_case("<think>") {
             break;
         }

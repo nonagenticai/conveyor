@@ -1960,10 +1960,7 @@ fn strip_planning_prelude(text: &str) -> &str {
 /// regex (P9).
 pub fn strip_think(text: &str) -> &str {
     let mut rest = text.trim_start();
-    loop {
-        let Some(prefix) = rest.get(..7) else {
-            break;
-        };
+    while let Some(prefix) = rest.get(..7) {
         if !prefix.eq_ignore_ascii_case("<think>") {
             break;
         }

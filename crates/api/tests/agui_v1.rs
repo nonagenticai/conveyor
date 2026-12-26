@@ -450,7 +450,7 @@ fn control_chars_are_stripped_from_text_and_error() {
 #[test]
 fn large_body_is_chunked_under_frame_cap() {
     let turn_id = uuid("0197a0c0-7000-7000-8000-0000000000aa");
-    let body = vec!["The quick brown fox jumps over the lazy dog."; 200].join("\n");
+    let body = ["The quick brown fox jumps over the lazy dog."; 200].join("\n");
     let input = V1Input {
         conversation_id: "conv-1",
         ..V1Input::default()
