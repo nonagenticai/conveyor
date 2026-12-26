@@ -5,11 +5,13 @@
 //! `kubectl logs` IS the audit trail. Each command therefore keeps the script's key names rather
 //! than inventing Rust-shaped ones.
 
+pub mod ensure_kali_app;
 pub mod expire_stale;
 pub mod provision_bdd_playwright;
 pub mod provision_service_token;
 pub mod reap_expired;
 pub mod reconcile_metering;
+pub mod require_active_kali_licence;
 pub mod revoke_expired_tokens;
 pub mod seed_apps;
 pub mod seed_offerings;

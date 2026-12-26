@@ -11,8 +11,9 @@ use clap::{Parser, Subcommand};
 use conveyor_licenses::SERVICE_NAME;
 use conveyor_licenses::auth::JwtVerifier;
 use conveyor_licenses::commands::{
-    expire_stale, provision_bdd_playwright, provision_service_token, reap_expired,
-    reconcile_metering, revoke_expired_tokens, seed_apps, seed_offerings,
+    ensure_kali_app, expire_stale, provision_bdd_playwright, provision_service_token, reap_expired,
+    reconcile_metering, require_active_kali_licence, revoke_expired_tokens, seed_apps,
+    seed_offerings,
 };
 use conveyor_licenses::config::Config;
 use conveyor_licenses::db;
@@ -80,6 +81,15 @@ enum Command {
     /// lines on stdout; exit 0 ok / 1 bad bundle / 2 bad input / 3 refused / 4 bad tenant /
     /// 6 unmetered / 7 both 3 and 6.
     ProvisionBddPlaywright,
+    /// Ensure the `kali` app row and its `kali-mcp` plan exist on the licences schema: the Rust
+    /// replacement for the archived `ensure_kali_app.py`. Prints plain-text lines; exit 0 ok /
+    /// 1 DB failure / 2 missing `DATABASE_URL`. Idempotent — a re-run writes nothing.
+    EnsureKaliApp,
+    /// Refuse the kali reconcile mint when no active `kali` licence exists for subject
+    /// `svc-kali-mcp`: the Rust replacement for the archived `require_active_kali_licence.py`.
+    /// Prints the active licence line and exits 0, or the refusal on stderr and exits 1;
+    /// exit 2 missing `DATABASE_URL`. Never mints or writes.
+    RequireActiveKaliLicence,
 }
 
 /// The four CronJob commands and the argv contract of the reference scripts.
@@ -230,6 +240,8 @@ fn main() -> ExitCode {
         Command::SeedOfferings => seed_offerings_cli(),
         Command::ProvisionServiceToken(args) => provision_service_token_cli(args),
         Command::ProvisionBddPlaywright => provision_bdd_playwright_cli(),
+        Command::EnsureKaliApp => ensure_kali_app_cli(),
+        Command::RequireActiveKaliLicence => require_active_kali_licence_cli(),
     }
 }
 
@@ -578,6 +590,82 @@ fn provision_bdd_playwright_cli() -> ExitCode {
         };
         let meter = conveyor_licenses::billing::metering::MeteringProvisioner::from_env();
         let outcome = provision_bdd_playwright::run(&pool, meter.as_ref()).await;
+        pool.close().await;
+        print!("{}", outcome.stdout);
+        eprint!("{}", outcome.stderr);
+        ExitCode::from(u8::try_from(outcome.code).unwrap_or(1))
+    })
+}
+
+/// `ensure-kali-app`: connects to `DATABASE_URL` and ensures the `kali` app and its `kali-mcp`
+/// plan exist, printing the archived script's lines on stdout and errors on stderr. Exit codes:
+/// 0 ok / 1 DB failure / 2 missing `DATABASE_URL`.
+fn ensure_kali_app_cli() -> ExitCode {
+    let runtime = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            eprintln!("ERROR: cannot start the async runtime: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    runtime.block_on(async move {
+        let Some(url) = std::env::var("DATABASE_URL")
+            .ok()
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+        else {
+            eprintln!("ERROR: DATABASE_URL is required");
+            return ExitCode::from(2);
+        };
+        let pool = match db::connect(&url, 2).await {
+            Ok(pool) => pool,
+            Err(error) => {
+                eprintln!("ERROR: cannot connect: {error}");
+                return ExitCode::from(1);
+            }
+        };
+        let outcome = ensure_kali_app::run(&pool).await;
+        pool.close().await;
+        print!("{}", outcome.stdout);
+        eprint!("{}", outcome.stderr);
+        ExitCode::from(u8::try_from(outcome.code).unwrap_or(1))
+    })
+}
+
+/// `require-active-kali-licence`: connects to `DATABASE_URL` and refuses when no active `kali`
+/// licence exists for subject `svc-kali-mcp`, printing the active licence line on stdout or the
+/// refusal on stderr. Exit codes: 0 ok / 1 refused or DB failure / 2 missing `DATABASE_URL`.
+fn require_active_kali_licence_cli() -> ExitCode {
+    let runtime = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            eprintln!("ERROR: cannot start the async runtime: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    runtime.block_on(async move {
+        let Some(url) = std::env::var("DATABASE_URL")
+            .ok()
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+        else {
+            eprintln!("ERROR: DATABASE_URL is required");
+            return ExitCode::from(2);
+        };
+        let pool = match db::connect(&url, 2).await {
+            Ok(pool) => pool,
+            Err(error) => {
+                eprintln!("ERROR: cannot connect: {error}");
+                return ExitCode::from(1);
+            }
+        };
+        let outcome = require_active_kali_licence::run(&pool).await;
         pool.close().await;
         print!("{}", outcome.stdout);
         eprint!("{}", outcome.stderr);

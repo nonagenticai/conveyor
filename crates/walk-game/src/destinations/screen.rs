@@ -426,6 +426,7 @@ fn spawn(
         runtime::write_route(crate::platform::route::Route {
             level: route.level,
             room: route.room,
+            scope: route.scope,
             dest: None,
         });
     });
@@ -442,6 +443,27 @@ fn spawn(
     commands
         .entity(refresh)
         .observe(|_: On<Activate>| state::refetch());
+    // The wall switcher stays reachable from inside a destination: it carries the current
+    // record scope to another operating wall without leaving the deep link (#3658).
+    let walls = button::spawn_button(
+        commands,
+        header,
+        tokens,
+        &ButtonSpec {
+            key: "dest.walls".to_string(),
+            label: "Walls".to_string(),
+            kind: ButtonKind::Ghost,
+        },
+    );
+    commands.entity(walls).observe(
+        |_: On<Activate>,
+         mut commands: Commands,
+         theme: Res<Theme>,
+         mut stack: ResMut<crate::ui::render::widgets::modal::ModalStack>,
+         mut panel: ResMut<crate::shell::walls::WallsPanelState>| {
+            crate::shell::walls::toggle(&mut commands, &theme.tokens, &mut stack, &mut panel);
+        },
+    );
 
     style::spawn_accent_rule(commands, root, tokens);
 
@@ -1003,6 +1025,7 @@ fn spawn_storyboard_library(commands: &mut Commands, root: Entity, tokens: &Toke
                     runtime::write_route(crate::platform::route::Route {
                         level: route.level,
                         room: route.room,
+                        scope: route.scope,
                         dest: Some(dest.clone()),
                     });
                 });
@@ -1027,6 +1050,7 @@ fn spawn_storyboard_detail(commands: &mut Commands, root: Entity, tokens: &Token
         runtime::write_route(crate::platform::route::Route {
             level: route.level,
             room: route.room,
+            scope: route.scope,
             dest: Some("/storyboards".to_string()),
         });
     });

@@ -25,6 +25,12 @@ For every open, non-draft, same-repo PR:
       required contexts: classic protection plus the ruleset) and, when the verdict is `ready`
       and mergeable is `MERGEABLE`, call `enqueuePullRequest` and verify a non-null
       `mergeQueueEntry`. A PR with a blocker or a conflict is never enqueued.
+  P2b #3674: the workflow's GITHUB_TOKEN cannot read classic branch protection (it is
+      admin-only, HTTP 403) and the ci-bot App token is refused an administration scope
+      (REG.4), so on a classic-protection read failure readiness falls back to the documented
+      fail-closed rule: a clean merge tree, mergeable=MERGEABLE, every ruleset-required context
+      PASS, and both aggregate contexts `checks` and `checks-fast` completed success on the
+      head. Any missing, pending or failed aggregate context refuses the enqueue by name.
 
 INVARIANT: it never pushes, merges, approves or labels. Its only writes are the conflict
 comment, the non-required `merge-conflict` check run, and the queue enqueue of a required-green
@@ -222,6 +228,58 @@ def read_pr_state(n: int, repo: str, cwd: str) -> dict:
     return data
 
 
+FALLBACK_CONTEXTS = ("checks", "checks-fast")
+SUCCESS_CONCLUSIONS = {"success", "neutral", "skipped"}
+
+
+def latest_by_name(runs: list[dict]) -> dict[str, dict]:
+    """The latest check run per name (highest id; the API returns newest first)."""
+    latest: dict[str, dict] = {}
+    for item in runs:
+        name = item.get("name")
+        if not isinstance(name, str):
+            continue
+        previous = latest.get(name)
+        if previous is None or (item.get("id") or 0) > (previous.get("id") or 0):
+            latest[name] = item
+    return latest
+
+
+def fallback_readiness(state: dict, runs: list[dict]) -> tuple[bool, str]:
+    """Documented fail-closed readiness when classic branch protection cannot be read (#3674).
+
+    The nine required contexts live in classic protection, which needs administration:read; the
+    sweep's workflow token cannot read it (403). Enqueue only when the head is MERGEABLE (the
+    clean merge tree is already proved by merge-tree), every ruleset-required context is PASS,
+    and both aggregate contexts `checks` and `checks-fast` completed success on the head.
+    """
+    latest = latest_by_name(runs)
+    missing: list[str] = []
+    for context in FALLBACK_CONTEXTS:
+        item = latest.get(context)
+        if item is None:
+            missing.append(f"{context} ABSENT")
+            continue
+        status = str(item.get("status") or "")
+        conclusion = str(item.get("conclusion") or "").lower()
+        if status != "completed":
+            missing.append(f"{context} {status or 'pending'}")
+        elif conclusion not in SUCCESS_CONCLUSIONS:
+            missing.append(f"{context} {conclusion or 'failed'}")
+    nonpass = [
+        str(row.get("context"))
+        for row in (state.get("required_contexts") or [])
+        if row.get("state") != "PASS"
+    ]
+    if nonpass:
+        missing.append("ruleset context(s) " + ", ".join(nonpass))
+    if state.get("mergeable") != "MERGEABLE":
+        missing.append(f"mergeable={state.get('mergeable')}")
+    if missing:
+        return False, "; ".join(missing)
+    return True, "checks and checks-fast PASS on the head, mergeable=MERGEABLE"
+
+
 def queue_entry(repo: str, n: int) -> dict | None:
     owner, name = repo.split("/", 1)
     gql = gh_json(["api", "graphql", "-f", f"query={QUEUE_Q}",
@@ -290,6 +348,20 @@ def sweep_one(pr: dict, repo: str, base: str, base_ref: str, cwd: str,
     state = read_pr_state(n, repo, cwd)
     verdict = state.get("verdict")
     mergeable = state.get("mergeable")
+    classic = state.get("classic_protection") or {}
+    if classic.get("read_failed"):
+        ready, detail = fallback_readiness(state, runs)
+        if ready:
+            if not apply:
+                return "would-enqueue", f"fallback readiness: {detail} (dry-run)"
+            ok, queued = enqueue_pr(repo, n)
+            if not ok:
+                raise FlowError(f"PR #{n}: enqueue not verified: {queued}")
+            return "enqueued", f"fallback readiness: {detail}; merge-queue {queued}"
+        return "blocked", (
+            f"classic branch protection unreadable ({classic.get('error')}); "
+            f"fallback not ready: {detail}"
+        )
     if verdict == "ready" and mergeable == "MERGEABLE":
         if not apply:
             return "would-enqueue", "required contexts PASS; verdict ready (dry-run)"
