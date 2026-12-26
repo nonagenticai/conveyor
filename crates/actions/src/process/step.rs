@@ -1046,7 +1046,7 @@ enum JudgeCall {
         /// The verdict document recorded on the step.
         verdict: judge::Verdict,
         /// The call's pins for the decision row.
-        evidence: DecisionEvidence,
+        evidence: Box<DecisionEvidence>,
     },
     /// No decision — an unreachable or unconfigured judge, or an answer with no verdict in it.
     /// Never a reject, and never an accept.
@@ -1060,7 +1060,7 @@ enum EvalJudge {
         /// The verdict document recorded on the step.
         verdict: judge::Verdict,
         /// The grade's eval version for the decision row.
-        evidence: DecisionEvidence,
+        evidence: Box<DecisionEvidence>,
     },
     /// The grade exists and is still running; the caller parks this attempt on it.
     Pending(Uuid),
@@ -1236,7 +1236,7 @@ pub(crate) async fn judge_and_record(
                         judge: "laya",
                         sop_version: sop.version,
                         eval_id: None,
-                        evidence,
+                        evidence: *evidence,
                     };
                     settle(
                         pool,
@@ -1281,7 +1281,7 @@ pub(crate) async fn judge_and_record(
                         judge: "eval",
                         sop_version: sop.version,
                         eval_id: Some(eval_id),
-                        evidence,
+                        evidence: *evidence,
                     };
                     settle(
                         pool,
@@ -1373,7 +1373,7 @@ pub(crate) async fn judge_and_record(
                                 judge: "laya",
                                 sop_version: sop.version,
                                 eval_id: None,
-                                evidence,
+                                evidence: *evidence,
                             };
                             return settle(
                                 pool,
@@ -1461,7 +1461,7 @@ pub(crate) async fn judge_and_record(
                         judge: "router",
                         sop_version: sop.version,
                         eval_id: None,
-                        evidence,
+                        evidence: *evidence,
                     };
                     settle(
                         pool,
@@ -1508,7 +1508,7 @@ pub(crate) async fn judge_and_record(
                         judge: "action",
                         sop_version: sop.version,
                         eval_id: None,
-                        evidence,
+                        evidence: *evidence,
                     };
                     settle(
                         pool,
@@ -1697,7 +1697,7 @@ async fn router_plan(
     inspection_model_ref: &str,
 ) -> Result<RouterPlan, StepFailure> {
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(database)?;
-    let tenant_row = store::actions::tenant_get(&mut *tx, tenant)
+    let tenant_row = store::actions::tenant_get(&mut tx, tenant)
         .await
         .map_err(database)?;
     tx.commit().await.map_err(database)?;
@@ -2015,7 +2015,7 @@ async fn router_verdict(
                     Ok(verdict) => {
                         return Ok(JudgeCall::Verdict {
                             verdict,
-                            evidence: DecisionEvidence {
+                            evidence: Box::new(DecisionEvidence {
                                 laya_invocation_id: outcome.invocation_id,
                                 laya_request_hash: Some(request_sha.clone()),
                                 laya_response_hash: Some(conveyor_domain::compare::content_hash(
@@ -2026,7 +2026,7 @@ async fn router_verdict(
                                 prompt_sha: Some(prompt_sha.clone()),
                                 usage: answer.get("usage").cloned(),
                                 ..DecisionEvidence::default()
-                            },
+                            }),
                         });
                     }
                     Err(error) => {
@@ -2170,14 +2170,14 @@ async fn laya_verdict(
             match judge::parse_verdict(answer, threshold) {
                 Ok(verdict) => Ok(JudgeCall::Verdict {
                     verdict,
-                    evidence: DecisionEvidence {
+                    evidence: Box::new(DecisionEvidence {
                         laya_invocation_id: outcome.invocation_id,
                         // The invocation's own canonical request hash (0086's shape); the
                         // response hash is the sha256 of laya's answer document.
                         laya_request_hash: Some(store::idempotency::request_hash(&request_body)),
                         laya_response_hash: Some(conveyor_domain::compare::content_hash(answer)),
                         ..DecisionEvidence::default()
-                    },
+                    }),
                 }),
                 // The judge answered, but not in a shape that carries a verdict. A garbled answer
                 // is evidence of nothing: the step waits.
@@ -2258,7 +2258,7 @@ async fn action_verdict(
             match judge::action_verdict(answer) {
                 Ok(verdict) => Ok(JudgeCall::Verdict {
                     verdict,
-                    evidence: DecisionEvidence::default(),
+                    evidence: Box::new(DecisionEvidence::default()),
                 }),
                 Err(_) => Ok(JudgeCall::Unavailable(format!(
                     "the action judge {action} answered without an `accepted` verdict"
@@ -2324,10 +2324,10 @@ async fn eval_verdict(
                         "threshold": threshold,
                     }),
                 },
-                evidence: DecisionEvidence {
+                evidence: Box::new(DecisionEvidence {
                     eval_version_id: Some(grade.version_id),
                     ..DecisionEvidence::default()
-                },
+                }),
             },
             // A grader failure was never a verdict on the output (eval_grade's own rule): the
             // step waits for a judge that can decide — on the grade it already owns, never a
