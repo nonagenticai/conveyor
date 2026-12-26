@@ -16,9 +16,10 @@ use std::time::Duration;
 
 use axum::Json;
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -61,6 +62,9 @@ pub use conveyor_actions::prompt_audit::COPILOT_SYSTEM_PROMPT as SYSTEM_PROMPT;
 pub struct TurnIn {
     /// The user's message.
     pub body: String,
+    /// Optional client turn key (also accepted as the `Idempotency-Key` header).
+    #[serde(default)]
+    pub client_turn_id: Option<String>,
 }
 
 /// `?mode=async` — accept the turn, queue `copilot.turn.drain`, answer before the model runs.
@@ -174,13 +178,57 @@ pub async fn create(
     _licence: RequireLicence,
     Path(conversation_id): Path<Uuid>,
     Query(mode): Query<TurnMode>,
+    headers: HeaderMap,
     Json(input): Json<TurnIn>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     if input.body.trim().is_empty() {
         return Err(ApiError::bad_request("body: must not be empty"));
     }
     let queued = mode.is_async()?;
-    let accepted = append_user_turn(&state, &caller, conversation_id, &input.body, queued).await?;
+    let client_key = client_turn_id_for(&input, &headers)?;
+    let admission = append_user_turn(
+        &state,
+        &caller,
+        conversation_id,
+        &input.body,
+        queued,
+        client_key.as_deref(),
+    )
+    .await?;
+    let accepted = match admission {
+        Admission::Accepted(accepted) => accepted,
+        Admission::Replay(turn) => {
+            let status = turn
+                .meta
+                .get("status")
+                .and_then(Value::as_str)
+                .unwrap_or("streaming")
+                .to_owned();
+            if queued || status == "streaming" {
+                return Ok((
+                    StatusCode::ACCEPTED,
+                    Json(json!({
+                        "conversation": conversation_id,
+                        "turn_id": turn.id,
+                        "status": status,
+                    })),
+                ));
+            }
+            let proposal_id = turn
+                .meta
+                .get("approval_id")
+                .and_then(Value::as_str)
+                .and_then(|raw| Uuid::parse_str(raw).ok());
+            return Ok((
+                StatusCode::CREATED,
+                Json(json!({
+                    "conversation": conversation_id,
+                    "turn": turn_out(&turn),
+                    "proposal_id": proposal_id,
+                })),
+            ));
+        }
+    };
     if queued {
         return Ok((
             StatusCode::ACCEPTED,
@@ -218,6 +266,67 @@ pub(crate) struct AcceptedTurn {
     pub(crate) project_id: Option<Uuid>,
 }
 
+/// The outcome of admitting a request: a fresh accepted turn or the stored turn a client key
+/// already identifies (#3765).
+pub(crate) enum Admission {
+    Accepted(AcceptedTurn),
+    Replay(copilot::Turn),
+}
+
+/// The longest accepted client turn key.
+pub const CLIENT_TURN_ID_MAX_CHARS: usize = 255;
+
+/// How long a completed turn keeps its client key before the reap sweep prunes it (#3765 P7).
+pub const CLIENT_KEY_RETENTION_SECS: i64 = 7 * 24 * 3600;
+
+/// Validate a client turn key: trimmed, non-empty, at most [`CLIENT_TURN_ID_MAX_CHARS`].
+pub(crate) fn normalise_client_key(raw: Option<&str>) -> Result<Option<String>, ApiError> {
+    let Some(raw) = raw else {
+        return Ok(None);
+    };
+    let key = raw.trim();
+    if key.is_empty() || key.chars().count() > CLIENT_TURN_ID_MAX_CHARS {
+        return Err(ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "client_turn_id_invalid",
+            format!("client_turn_id must be 1..={CLIENT_TURN_ID_MAX_CHARS} characters"),
+        ));
+    }
+    Ok(Some(key.to_owned()))
+}
+
+/// The body-or-header client turn key of one turn request.
+pub(crate) fn client_turn_id_for(
+    input: &TurnIn,
+    headers: &HeaderMap,
+) -> Result<Option<String>, ApiError> {
+    let raw = match input.client_turn_id.as_deref() {
+        Some(value) => Some(value),
+        None => headers
+            .get("idempotency-key")
+            .and_then(|value| value.to_str().ok()),
+    };
+    normalise_client_key(raw)
+}
+
+/// A stable request hash for one turn body, stored beside the key to refuse a changed body.
+pub(crate) fn request_hash(body: &str) -> String {
+    let digest = Sha256::digest(format!("copilot-turn:v1:{body}").as_bytes());
+    let mut out = String::with_capacity(digest.len() * 2);
+    for byte in digest {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
+}
+
+pub(crate) fn idempotency_conflict(key: &str) -> ApiError {
+    ApiError::new(
+        StatusCode::CONFLICT,
+        "idempotency_key_conflict",
+        format!("client_turn_id {key:?} was already used with a different body"),
+    )
+}
+
 /// Append a user turn and its streaming assistant twin (and, when `queued`, the drain job) in
 /// one transaction, after the quota and ownership checks.
 ///
@@ -230,11 +339,22 @@ pub(crate) async fn append_user_turn(
     conversation_id: Uuid,
     body: &str,
     queued: bool,
-) -> Result<AcceptedTurn, ApiError> {
+    client_key: Option<&str>,
+) -> Result<Admission, ApiError> {
     if body.trim().is_empty() {
         return Err(ApiError::bad_request("body: must not be empty"));
     }
     let tenant = caller.tenant;
+    let hash = request_hash(body);
+
+    // #3765: a retry carrying the same client turn key replays the turn already accepted, and
+    // the lookup runs before the quota check and before any metering.
+    if let Some(key) = client_key
+        && let Some(existing) =
+            replay_existing_turn(state, caller, conversation_id, key, &hash).await?
+    {
+        return Ok(Admission::Replay(existing));
+    }
 
     // #2443 P2: the tenant-wide `turn` cap must hold BEFORE `conversation_turn` append, which
     // writes the turn row and its `usage_event` in its own transaction. Checking here refuses a
@@ -265,6 +385,28 @@ pub(crate) async fn append_user_turn(
                 || conversation.user_id == Some(caller.principal.user_id.as_uuid())
         })
         .ok_or_else(|| ApiError::not_found("no such conversation in this tenant"))?;
+    if let Some(key) = client_key {
+        // Serialise admission on the conversation row before re-checking the key: the same
+        // FOR UPDATE lock append_turn_tx takes, so two concurrent requests with one key see one
+        // accepted turn and exactly one charge.
+        sqlx::query("SELECT id FROM conversation WHERE tenant_id = $1 AND id = $2 FOR UPDATE")
+            .bind(tenant.as_uuid())
+            .bind(conversation_id)
+            .fetch_optional(&mut *tx)
+            .await?;
+        if let Some(existing) =
+            copilot::find_turn_by_client_key_tx(&mut tx, tenant, conversation_id, key).await?
+        {
+            let stored = copilot::turn_request_hash_tx(&mut tx, tenant, existing.id).await?;
+            if stored.as_deref() != Some(hash.as_str()) {
+                tx.rollback().await?;
+                return Err(idempotency_conflict(key));
+            }
+            record_dedupe_hit(&mut tx, tenant, conversation_id, existing.id, key).await?;
+            tx.commit().await?;
+            return Ok(Admission::Replay(existing));
+        }
+    }
     copilot::append_turn_tx(
         &mut tx,
         tenant,
@@ -307,6 +449,9 @@ pub(crate) async fn append_user_turn(
         },
     )
     .await?;
+    if let Some(key) = client_key {
+        copilot::set_turn_client_key_tx(&mut tx, tenant, assistant.id, key, &hash).await?;
+    }
     if queued {
         conveyor_store::jobs::enqueue_tx(
             &mut tx,
@@ -328,10 +473,77 @@ pub(crate) async fn append_user_turn(
         })?;
     }
     tx.commit().await?;
-    Ok(AcceptedTurn {
+    Ok(Admission::Accepted(AcceptedTurn {
         turn_id: assistant.id,
         project_id: conversation.project_id,
-    })
+    }))
+}
+
+/// Look up a stored turn by client key before the quota check; matches the body hash or refuses
+/// a changed body, and records the dedupe hit without the body (#3765 P1/P2/P7).
+async fn replay_existing_turn(
+    state: &AppState,
+    caller: &Caller,
+    conversation_id: Uuid,
+    key: &str,
+    hash: &str,
+) -> Result<Option<copilot::Turn>, ApiError> {
+    let tenant = caller.tenant;
+    let mut tx = begin(state, tenant).await?;
+    copilot::conversation(&mut tx, tenant, conversation_id)
+        .await?
+        .filter(|conversation| {
+            conversation.user_id.is_none()
+                || conversation.user_id == Some(caller.principal.user_id.as_uuid())
+        })
+        .ok_or_else(|| ApiError::not_found("no such conversation in this tenant"))?;
+    let Some(existing) =
+        copilot::find_turn_by_client_key_tx(&mut tx, tenant, conversation_id, key).await?
+    else {
+        tx.rollback().await?;
+        return Ok(None);
+    };
+    let stored = copilot::turn_request_hash_tx(&mut tx, tenant, existing.id).await?;
+    if stored.as_deref() != Some(hash) {
+        tx.rollback().await?;
+        return Err(idempotency_conflict(key));
+    }
+    record_dedupe_hit(&mut tx, tenant, conversation_id, existing.id, key).await?;
+    tx.commit().await?;
+    Ok(Some(existing))
+}
+
+/// Record one dedupe hit on the conversation's event stream — never the body or the reply.
+async fn record_dedupe_hit(
+    tx: &mut sqlx::PgConnection,
+    tenant: TenantId,
+    conversation_id: Uuid,
+    turn_id: Uuid,
+    client_key: &str,
+) -> Result<(), ApiError> {
+    outbox::append_occurrence(
+        tx,
+        tenant,
+        &NewEvent {
+            topic: format!("conversation:{conversation_id}"),
+            event_type: "conversation_turn.dedupe_recorded".to_owned(),
+            aggregate_type: "conversation_turn".to_owned(),
+            aggregate_id: turn_id,
+            payload: json!({
+                "conversation_id": conversation_id,
+                "turn_id": turn_id,
+                "client_turn_id": client_key,
+            }),
+            correlation_id: None,
+            causation_id: None,
+        },
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "appending the dedupe-hit event");
+        ApiError::internal("the dedupe hit could not be recorded")
+    })?;
+    Ok(())
 }
 
 /// Run an accepted turn to its terminal state and record it (the sync half shared by the turns
@@ -443,6 +655,14 @@ async fn finish_turn(
         tx.rollback().await?;
         return Err(ApiError::conflict("the turn was already finished"));
     };
+    // #3765 P3: a failed or refused turn does not hold its client turn key, so a retry with the
+    // same key starts a fresh turn; a completed or proposed turn keeps it for a replay.
+    if matches!(
+        meta.status,
+        TurnStatus::Failed | TurnStatus::Refused | TurnStatus::Interrupted
+    ) {
+        copilot::release_turn_client_key_tx(&mut tx, tenant, turn_id).await?;
+    }
     outbox::append_occurrence(
         &mut tx,
         tenant,
@@ -1823,6 +2043,9 @@ pub async fn reap(
     let rows = copilot::reap_streaming_tx(&mut tx, tenant, older_than_secs)
         .await
         .map_err(|error| format!("reap: {error}"))?;
+    copilot::prune_turn_client_keys_tx(&mut tx, tenant, CLIENT_KEY_RETENTION_SECS)
+        .await
+        .map_err(|error| format!("prune client keys: {error}"))?;
     for turn in &rows {
         outbox::append_occurrence(
             &mut tx,

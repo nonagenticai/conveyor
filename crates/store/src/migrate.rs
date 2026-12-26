@@ -1266,6 +1266,9 @@ mod tests {
                 // publication fields in the immutable snapshot tuple
                 // (0328_research_output_guard_publication_fix.sql).
                 (328, "research output guard publication fix".to_owned()),
+                // Turn idempotency (#3765): the per-conversation client turn key
+                // (0329_turn_client_key.sql).
+                (329, "turn client key".to_owned()),
                 // Surface action replay containment (#3766 P5/P8): the tenant-scoped nonce
                 // store with its composite unique key and RLS
                 // (0331_surface_action_nonce.sql).
