@@ -1265,7 +1265,7 @@ class ProjectAcceptance(unittest.TestCase):
             evidence_dir = base / "evidence"
             manifest_path = base / "FIXTURE.toml"
             manifest_path.write_text(
-                '[project]\nkey = "FIXTURE"\ngate = "fixture gate"\n'
+                '[project]\nkey = "FIXTURE"\nevidence_class = "document"\ngate = "fixture gate"\n'
                 'gate_checks = ["FIXTURE-ok"]\n\n'
                 '[[check]]\nid = "FIXTURE-ok"\nkind = "command"\nseverity = "P0"\n'
                 'command = "exit 0"\n',
@@ -1282,7 +1282,7 @@ class ProjectAcceptance(unittest.TestCase):
             for check in stored["checks"]:
                 self.assertIn("result", check)
             manifest_path.write_text(
-                '[project]\nkey = "FIXTURE"\ngate = "fixture gate"\n'
+                '[project]\nkey = "FIXTURE"\nevidence_class = "document"\ngate = "fixture gate"\n'
                 'gate_checks = ["FIXTURE-ok"]\n\n'
                 '[[check]]\nid = "FIXTURE-ok"\nkind = "command"\nseverity = "P0"\n'
                 'command = "exit 1"\n',

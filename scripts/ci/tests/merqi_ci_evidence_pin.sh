@@ -96,10 +96,49 @@ def write_fixture(base: Path, mutate_pin=None, mutate_tree=None, pin_calls: int 
         ),
         encoding="utf-8",
     )
-    for name in ("architecture", "work", "msp", "artefacts"):
+    for name in ("architecture", "work", "artefacts"):
         (data / f"{name}.json").write_text("{}", encoding="utf-8")
+    (data / "msp.json").write_text(
+        json.dumps(
+            {
+                "project_baselines": [
+                    {
+                        "id": "baseline-1",
+                        "project_id": "project-1",
+                        "kind": "scope",
+                        "approved_by": "approver-1",
+                        "snapshot": {
+                            "frozen": True,
+                            "project_id": "project-1",
+                            "register": [
+                                {"id": "req-1", "code": "R1", "kind": "requirement", "title": "req"},
+                                {"id": "benefit-1", "code": "B1", "kind": "benefit", "title": "benefit"},
+                            ],
+                            "wbs": [{"id": "out-1", "code": "O1", "title": "output"}],
+                        },
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    evidence_dir = base / "docs" / "evidence" / "rework" / KEY
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+    (evidence_dir / "scenario-runs.json").write_text(
+        json.dumps(
+            {
+                "schema": "scenario-runs/v1",
+                "project": KEY,
+                "snapshot": {"git_sha": HEAD_SHA},
+                "runs": [
+                    {"id": "run-1", "status": "passed", "exit": 0, "scenario_keys": ["FIXTURE.1"]}
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
     (data / "manifest.json").write_text(
-        json.dumps({"git_sha": "b" * 40, "generated_at": "2026-12-22T00:00:00Z"}),
+        json.dumps({"git_sha": HEAD_SHA, "generated_at": "2026-12-22T00:00:00Z"}),
         encoding="utf-8",
     )
     (snapshot / "docs" / "outputs.js").write_text(
@@ -167,14 +206,32 @@ def write_fixture(base: Path, mutate_pin=None, mutate_tree=None, pin_calls: int 
         f'key = "{KEY}"\n'
         'name = "CI evidence pin fixture"\n'
         'gate = "the fixture gate is discharged by a recorded CI evidence pin"\n'
-        'gate_checks = ["FIXTURE-gate"]\n\n'
+        'gate_checks = ["FIXTURE-gate", "FIXTURE-scope"]\n\n'
         "[[check]]\n"
         'id = "FIXTURE-gate"\n'
         'kind = "command"\n'
         'severity = "P0"\n'
         'description = "a valid recorded CI evidence pin discharges the check without '
         'local compilation"\n'
-        "command = '''" + command + "'''\n",
+        "command = '''" + command + "'''\n\n"
+        "[[check]]\n"
+        'id = "FIXTURE-scope"\n'
+        'check = "scope_coverage"\n'
+        'severity = "P0"\n\n'
+        "[[scenario]]\n"
+        'verify = "FIXTURE.1"\n\n'
+        "[[scope]]\n"
+        'kind = "requirement"\n'
+        'id = "R1"\n'
+        'scenarios = ["FIXTURE.1"]\n\n'
+        "[[scope]]\n"
+        'kind = "output"\n'
+        'id = "O1"\n'
+        'scenarios = ["FIXTURE.1"]\n\n'
+        "[[scope]]\n"
+        'kind = "benefit"\n'
+        'id = "B1"\n'
+        'scenarios = ["FIXTURE.1"]\n',
         encoding="utf-8",
     )
     return {

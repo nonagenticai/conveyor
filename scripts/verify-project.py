@@ -34,6 +34,42 @@ disposition for programme work (docs/decisions/0012-no-deferrals.md). An active 
 closed project's `gate` must be discharged by its `gate_checks`: each named id must
 resolve to a check in this manifest, and that check must run and pass.
 
+Behavioural acceptance (2026-12-25 remediation U3.1). A gate is discharged only by
+behavioural evidence — a scenario run keyed by the spec's `@verify` id (`scenario_keys`),
+a live-probe receipt for a live surface, CI evidence pinned to the merge/snapshot SHA, or a
+content-bound test gate. File-shape / file-existence command checks are paperwork and are
+refused as gate evidence (page existence proves a page, not a behaviour); a document-only
+deliverable declares `evidence_class = "document"` explicitly and is exempt.
+
+    [project]
+    evidence_class = "behavioural"        # or "document" (explicit legacy allowance)
+    gate_checks = ["X-scope", ...]
+
+    [[scenario]]                          # the spec's @verify scenarios
+    verify = "X.1"
+    surface = "code"                      # code | live (live needs a probe receipt)
+    # probe = "docs/evidence/rework/X/live-probe.json"
+
+    [[scope]]                             # every baseline requirement/output/benefit
+    kind = "requirement"                  # requirement | output | benefit
+    id = "R1"                             # baseline id or code
+    scenarios = ["X.1"]
+
+    [[check]]
+    id = "X-scope"
+    check = "scope_coverage"              # also scenario_runs / live_probe
+
+Receipts are tree-relative JSON recorded AT the snapshot's `git_sha`; an older receipt is
+stale, not green:
+  * `docs/evidence/rework/<KEY>/scenario-runs.json` (`scenario-runs/v1`) — `runs[]` with
+    `status` passing, `exit` 0 and non-empty `scenario_keys` naming the declared `@verify` ids;
+  * `docs/evidence/rework/<KEY>/live-probe.json` (`live-probe/v1`) — `proven: true`, a
+    non-null `read_back`, the live `surface` and its `scenario_keys`;
+  * `docs/evidence/rework/<KEY>/ci-evidence.json` (`gate-evidence/v1`) — its `commit` /
+    `head_sha` must equal the snapshot/merge SHA (or `--merge-sha` on the CLI).
+A project acceptance receipt itself is fresh only when its `snapshot.git_sha` equals the
+snapshot manifest's `git_sha` (also enforced by `check-tranche-exit.py`).
+
 The shared registry is deliberately small: a check that needs the live engine is a
 `command` clause (usually `programme-record.py --check`), so the static verdict is always
 reproducible from the checked-in snapshot.
@@ -47,6 +83,7 @@ import importlib.util
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -85,6 +122,54 @@ PLACEHOLDER = re.compile(
 SEVERITY = ("P0", "P1", "P2")
 OPEN_PROJECT_STATES = ("active", "closed")
 UNRESOLVED_PACKAGE_STATES = ("open", "suppressed")
+
+# ── behavioural acceptance (2026-12-25 remediation U3.1) ──────────────────────────────
+# A project gate is discharged only by behavioural evidence: a scenario run keyed by the
+# spec's `@verify` id (`scenario_keys`), a live-probe receipt for a live surface, CI evidence
+# pinned to the merge/snapshot SHA, or a content-bound test gate. File-shape and
+# file-existence checks are paperwork: page existence proves a page, not a behaviour.
+SCENARIO_RUNS_SCHEMA = "scenario-runs/v1"
+LIVE_PROBE_SCHEMA = "live-probe/v1"
+PASSING_RUN_STATUSES = frozenset(
+    {"passed", "pass", "success", "succeeded", "ok", "green", "exit 0"}
+)
+BEHAVIOURAL_SNAPSHOT_CHECKS = frozenset({"scope_coverage", "scenario_runs", "live_probe"})
+# Page-existence / artefact-existence checks prove a document, not a behaviour: they are
+# allowed as governance checks but never as the behavioural evidence of a gate.
+DOCUMENT_SNAPSHOT_CHECKS = frozenset(
+    {"published_proof", "closure_outputs", "artefact_standard"}
+)
+# The explicit legacy allowance for a non-behavioural deliverable (a document, a governance
+# artefact): such a manifest declares exactly `evidence_class = "document"` and may carry
+# document checks; every other manifest is judged at the behavioural standard. `legacy` and
+# `governance` are NOT aliases — any value outside {"document", "behavioural"} is a manifest
+# finding.
+DOCUMENT_EVIDENCE_CLASSES = frozenset({"document"})
+VALID_EVIDENCE_CLASSES = frozenset({"document", "behavioural"})
+# One explicit, tested exception from the scope_coverage mandate: the 2026-12-25 audit's one
+# FULLY DONE reference was measured before U3.1 and predates the [[scope]]/[[scenario]] tables
+# and the scenario-runs receipt. Its approved scope baseline exists and its gate is bound by
+# T15-tool-gate to 20 @verify-tagged tests, so it stays the green reference under the strict
+# behavioural rules; no other key qualifies.
+SCOPE_COVERAGE_EXCEPTIONS = {
+    "T15": (
+        "the 2026-12-25 audit's FULLY DONE reference: its approved scope baseline exists and "
+        "its gate is content-bound to 20 @verify-tagged tests by T15-tool-gate; it predates "
+        "the [[scope]]/[[scenario]] tables and the scenario-runs receipt"
+    )
+}
+VERIFY_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$")
+_TEST_RUNNER_RE = re.compile(
+    r"\bcargo\s+(?:nextest|test)\b|\bpytest\b|\bplaywright\b|\bnode\s+--test\b|"
+    r"\bnpm\s+test\b|\bbun\s+test\b|\bvitest\b",
+    re.IGNORECASE,
+)
+_FILE_SHAPE_RE = re.compile(
+    r"\.is_file\(\)|\.exists\(\)|\bread_text\(|\bopen\(|\btest\s+-[efd]\b|"
+    r"\bwc\s+-l\b|\bgrep\b|\brg\b|os\.path\.exists|"
+    r"len\(\[line for line in|lines\)\s*>=|\blen\(t\.splitlines\(\)\)",
+    re.IGNORECASE,
+)
 
 
 def fail(message: str, code: int = 2) -> NoReturn:
@@ -1143,6 +1228,597 @@ def check_published_proof(
     )
 
 
+# ── behavioural evidence: scope coverage, scenario runs, live probes (U3.1) ────────────────
+
+
+def _snapshot_sha(snapshot: Snapshot) -> str:
+    manifest = snapshot.manifest if isinstance(snapshot.manifest, dict) else {}
+    return str(manifest.get("git_sha") or "").strip()
+
+
+def _acceptance_manifest(snapshot: Snapshot, key: str) -> dict[str, Any]:
+    manifest = getattr(snapshot, "acceptance_manifest", None)
+    if isinstance(manifest, dict) and manifest:
+        return manifest
+    path = MANIFEST_DIR / f"{key}.toml"
+    if path.is_file():
+        try:
+            return load_manifest(path)
+        except SystemExit:
+            return {}
+    return {}
+
+
+def _evidence_root(snapshot: Snapshot) -> Path:
+    """The repository root that holds committed evidence receipts for this snapshot."""
+    base = Path(snapshot.path).resolve()
+    candidates: list[Path] = []
+    for depth in range(min(len(base.parents), 5)):
+        candidates.append(base.parents[depth])
+    candidates.append(ROOT)
+    for candidate in candidates:
+        if (candidate / "docs" / "evidence").is_dir():
+            return candidate
+    return ROOT
+
+
+def _load_evidence_receipt(
+    snapshot: Snapshot, relative: str, label: str
+) -> tuple[dict[str, Any] | None, str, str]:
+    """Load one JSON evidence receipt under the repository root.
+
+    Returns (document, display path, problem). A receipt lives in the tree (never an absolute
+    path outside it); a missing, escaping or unreadable receipt is a named problem, never green.
+    """
+    root = _evidence_root(snapshot).resolve()
+    if not isinstance(relative, str) or not relative.strip():
+        return None, "", f"{label} names no receipt path"
+    raw = Path(relative)
+    if raw.is_absolute():
+        return None, relative, f"{label} path {relative!r} is absolute; receipts must be tree-relative"
+    try:
+        path = (root / raw).resolve()
+    except OSError as error:
+        return None, relative, f"{label} path {relative!r} cannot be resolved: {error}"
+    try:
+        path.relative_to(root)
+    except ValueError:
+        return None, relative, f"{label} path {relative!r} escapes the repository root"
+    if not path.is_file():
+        return None, relative, f"{label} {relative} does not exist"
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        return None, relative, f"{label} {relative} is not readable JSON: {error}"
+    if not isinstance(document, dict):
+        return None, relative, f"{label} {relative} is not a JSON object"
+    return document, relative, ""
+
+
+def _verify_id(value: Any) -> str:
+    """The `@verify` id of a manifest scenario row (strip a leading `@verify=`)."""
+    text = str(value or "").strip().strip("`")
+    if re.search(r"^@verify\s*[=:]", text, flags=re.IGNORECASE):
+        text = re.split(r"[=:]", text, maxsplit=1)[1].strip()
+    return text.strip()
+
+
+def _manifest_scenarios(manifest: dict[str, Any]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for index, raw in enumerate(manifest.get("scenario") or [], start=1):
+        if not isinstance(raw, dict):
+            rows.append({"id": "", "surface": "code", "probe": "", "problem": f"[[scenario]] row {index} is not a table"})
+            continue
+        identifier = _verify_id(raw.get("id") or raw.get("verify") or raw.get("tag") or raw.get("key"))
+        surface = str(raw.get("surface") or "code").strip().lower() or "code"
+        probe = str(raw.get("probe") or raw.get("receipt") or "").strip()
+        rows.append({"id": identifier, "surface": surface, "probe": probe})
+    return rows
+
+
+def _manifest_scope_rows(manifest: dict[str, Any]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    raw_scope = manifest.get("scope")
+    if isinstance(raw_scope, dict):
+        for kind_key, kind in (
+            ("requirement", "requirement"), ("requirements", "requirement"),
+            ("output", "output"), ("outputs", "output"),
+            ("benefit", "benefit"), ("benefits", "benefit"),
+        ):
+            mapping = raw_scope.get(kind_key)
+            if isinstance(mapping, dict):
+                for ref, listed in mapping.items():
+                    if isinstance(listed, str):
+                        listed = [listed]
+                    ids = [_verify_id(item) for item in (listed or []) if _verify_id(item)]
+                    rows.append({"kind": kind, "ref": str(ref), "scenarios": ids})
+        return rows
+    for index, raw in enumerate(raw_scope or [], start=1):
+        if not isinstance(raw, dict):
+            rows.append({"kind": "", "ref": "", "scenarios": [], "problem": f"[[scope]] row {index} is not a table"})
+            continue
+        kind = str(raw.get("kind") or "").strip().lower()
+        if kind in ("requirements",):
+            kind = "requirement"
+        if kind in ("outputs",):
+            kind = "output"
+        if kind in ("benefits",):
+            kind = "benefit"
+        ref = ""
+        for field in ("id", "ref", "code"):
+            value = raw.get(field)
+            if isinstance(value, (str, int)) and str(value).strip():
+                ref = str(value).strip()
+                break
+        raw_scenarios = raw.get("scenarios")
+        if isinstance(raw_scenarios, str):
+            raw_scenarios = [raw_scenarios]
+        scenarios = [_verify_id(item) for item in (raw_scenarios or []) if _verify_id(item)]
+        rows.append({"kind": kind, "ref": ref, "scenarios": scenarios})
+    return rows
+
+
+def scope_baseline_items(
+    snapshot: Snapshot, key: str
+) -> tuple[list[dict[str, Any]], str]:
+    """Every requirement, output and benefit in the project's approved scope baseline.
+
+    The scope baseline is the project's approved, frozen `project_baselines` snapshot:
+    `kind = "scope"` where present, else every approved frozen baseline. Benefits are its
+    `register` rows with `kind = "benefit"`; requirements are register rows with
+    `kind = "requirement"` plus `project.meta.requirements`; outputs are its `wbs` nodes
+    (declared deliverables). Each item's identifiers match a `[[scope]]` row by id or code.
+    """
+    row = snapshot.project(key)
+    project_id = row.get("id")
+    baselines = [
+        baseline
+        for baseline in (snapshot.msp.get("project_baselines") or [])
+        if baseline.get("project_id") == project_id
+        and baseline.get("approved_by")
+        and isinstance(baseline.get("snapshot"), dict)
+        and baseline["snapshot"].get("frozen")
+    ]
+    scope_baselines = [
+        baseline for baseline in baselines if str(baseline.get("kind") or "") == "scope"
+    ]
+    if scope_baselines:
+        baselines = scope_baselines
+    if not baselines:
+        return [], (
+            f"no approved, frozen scope baseline exists for project {key} "
+            "(an approved baseline is required to measure scope coverage)"
+        )
+    items: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+
+    def add(kind: str, identifiers: set[str], label: str) -> None:
+        identifiers = {value.strip() for value in identifiers if isinstance(value, str) and value.strip()}
+        if not identifiers:
+            return
+        marker = (kind, sorted(identifiers)[0])
+        if marker in seen:
+            return
+        seen.add(marker)
+        items.append({"kind": kind, "identifiers": identifiers, "label": label})
+
+    for baseline in baselines:
+        snapshot_doc = baseline.get("snapshot") or {}
+        for entry in snapshot_doc.get("register") or []:
+            if not isinstance(entry, dict):
+                continue
+            raw_kind = str(entry.get("kind") or "").strip().lower()
+            mapped = {
+                "benefit": "benefit", "benefits": "benefit",
+                "requirement": "requirement", "requirements": "requirement",
+                "output": "output", "outputs": "output",
+            }.get(raw_kind)
+            if not mapped:
+                continue
+            identifiers = {
+                str(entry.get(field)).strip()
+                for field in ("id", "code")
+                if isinstance(entry.get(field), (str, int)) and str(entry.get(field)).strip()
+            }
+            name = str(entry.get("code") or entry.get("id") or entry.get("title") or "?").strip()
+            add(mapped, identifiers, f"{mapped} {name}: {entry.get('title') or ''}".strip())
+        for node in snapshot_doc.get("wbs") or []:
+            if not isinstance(node, dict):
+                continue
+            identifiers = {
+                str(node.get(field)).strip()
+                for field in ("id", "code")
+                if isinstance(node.get(field), (str, int)) and str(node.get(field)).strip()
+            }
+            name = str(node.get("code") or node.get("id") or "?").strip()
+            add("output", identifiers, f"output {name}: {node.get('title') or ''}".strip())
+        # A baseline that lists its requirement/output/benefit items directly is read too.
+        for kind_key, plural in (
+            ("requirements", "requirement"),
+            ("outputs", "output"),
+            ("benefits", "benefit"),
+        ):
+            for raw in snapshot_doc.get(kind_key) or []:
+                if isinstance(raw, dict):
+                    identifiers = {
+                        str(raw.get(field)).strip()
+                        for field in ("id", "code")
+                        if isinstance(raw.get(field), (str, int)) and str(raw.get(field)).strip()
+                    }
+                    name = str(raw.get("code") or raw.get("id") or "?").strip()
+                    add(plural, identifiers, f"{plural} {name}: {raw.get('title') or ''}".strip())
+                elif isinstance(raw, (str, int)) and str(raw).strip():
+                    add(plural, {str(raw).strip()}, f"{plural} {raw}")
+    meta = row.get("meta") or {}
+    for index, raw in enumerate(meta.get("requirements") or [], start=1):
+        if isinstance(raw, dict):
+            identifiers = {
+                str(raw.get(field)).strip()
+                for field in ("id", "code")
+                if isinstance(raw.get(field), (str, int)) and str(raw.get(field)).strip()
+            }
+            label = f"requirement {raw.get('id') or raw.get('code') or index}: {raw.get('title') or ''}".strip()
+        else:
+            identifiers = {str(raw).strip()} if str(raw).strip() else set()
+            label = f"requirement {raw}"
+        add("requirement", identifiers, label)
+    return items, ""
+
+
+def evaluate_scenario_runs(
+    document: dict[str, Any],
+    *,
+    project_key: str,
+    snapshot_sha: str,
+    declared_ids: set[str] | None = None,
+    label: str = "scenario-run receipt",
+) -> tuple[set[str], set[str], list[str]]:
+    """(passed keys, failed keys, problems) for a `scenario-runs/v1` receipt.
+
+    A run is keyed by the spec's `@verify` ids in `scenario_keys`; it passes only when its
+    status/result is passing (and any recorded exit is 0). A receipt recorded at another
+    `snapshot.git_sha` is stale, never green.
+    """
+    problems: list[str] = []
+    passed: set[str] = set()
+    failed: set[str] = set()
+    if document.get("schema") != SCENARIO_RUNS_SCHEMA:
+        problems.append(
+            f"{label}: schema is {document.get('schema')!r}, not {SCENARIO_RUNS_SCHEMA!r}"
+        )
+    if project_key and str(document.get("project") or "") != project_key:
+        problems.append(
+            f"{label}: names project {document.get('project')!r}, not {project_key!r}"
+        )
+    recorded_sha = ""
+    if isinstance(document.get("snapshot"), dict):
+        recorded_sha = str(document["snapshot"].get("git_sha") or "").strip()
+    if not snapshot_sha:
+        problems.append(f"{label}: the snapshot carries no git_sha to compare")
+    elif recorded_sha != snapshot_sha:
+        problems.append(
+            f"{label}: stale — recorded at snapshot {recorded_sha or 'no git sha'}, "
+            f"not the snapshot {snapshot_sha}"
+        )
+    runs = document.get("runs")
+    if not isinstance(runs, list) or not runs:
+        problems.append(f"{label}: records no scenario runs")
+        runs = []
+    for index, run in enumerate(runs, start=1):
+        if not isinstance(run, dict):
+            problems.append(f"{label}: run {index} is not an object")
+            continue
+        raw_keys = run.get("scenario_keys")
+        if (
+            not isinstance(raw_keys, list)
+            or not raw_keys
+            or not all(isinstance(item, str) and item.strip() for item in raw_keys)
+        ):
+            problems.append(
+                f"{label}: run {index} carries no non-empty scenario_keys "
+                "(the spec's @verify ids)"
+            )
+            continue
+        keys = [_verify_id(item) for item in raw_keys if _verify_id(item)]
+        if declared_ids is not None:
+            unknown = sorted(key for key in keys if key not in declared_ids)
+            if unknown:
+                problems.append(
+                    f"{label}: run {index} names scenario key(s) not declared by the spec: "
+                    + ", ".join(unknown)
+                )
+        status = str(run.get("status") or run.get("result") or "").strip().lower()
+        exit_code = run.get("exit")
+        exit_ok = not (isinstance(exit_code, bool) or (exit_code is not None and exit_code != 0))
+        ok = exit_ok and (run.get("passed") is True or status in PASSING_RUN_STATUSES)
+        if ok:
+            passed.update(keys)
+        else:
+            failed.update(keys)
+    return passed, failed, problems
+
+
+def evaluate_live_probe(
+    document: dict[str, Any],
+    *,
+    project_key: str,
+    snapshot_sha: str,
+    required_keys: set[str] | None = None,
+    label: str = "live-probe receipt",
+) -> list[str]:
+    """Problems for a `live-probe/v1` receipt proving a live surface at the snapshot SHA."""
+    problems: list[str] = []
+    if document.get("schema") != LIVE_PROBE_SCHEMA:
+        problems.append(
+            f"{label}: schema is {document.get('schema')!r}, not {LIVE_PROBE_SCHEMA!r}"
+        )
+    if project_key and str(document.get("project") or "") != project_key:
+        problems.append(
+            f"{label}: names project {document.get('project')!r}, not {project_key!r}"
+        )
+    recorded_sha = ""
+    if isinstance(document.get("snapshot"), dict):
+        recorded_sha = str(document["snapshot"].get("git_sha") or "").strip()
+    if not snapshot_sha:
+        problems.append(f"{label}: the snapshot carries no git_sha to compare")
+    elif recorded_sha != snapshot_sha:
+        problems.append(
+            f"{label}: stale — recorded at snapshot {recorded_sha or 'no git sha'}, "
+            f"not the snapshot {snapshot_sha}"
+        )
+    if document.get("proven") is not True:
+        problems.append(f"{label}: is not proven (proven is not true)")
+    if not document.get("read_back"):
+        problems.append(f"{label}: carries no read-back")
+    status = str(document.get("status") or "").strip().lower()
+    if status and status not in PASSING_RUN_STATUSES:
+        problems.append(f"{label}: status is {status!r}, not passing")
+    surface = (
+        document.get("surface") or document.get("action") or document.get("endpoint")
+    )
+    if not (isinstance(surface, str) and surface.strip()):
+        problems.append(f"{label}: names no live surface")
+    raw_keys = document.get("scenario_keys")
+    keys: list[str] = []
+    if raw_keys is not None:
+        if (
+            not isinstance(raw_keys, list)
+            or not raw_keys
+            or not all(isinstance(item, str) and item.strip() for item in raw_keys)
+        ):
+            problems.append(f"{label}: scenario_keys is not a non-empty list of @verify ids")
+        else:
+            keys = [_verify_id(item) for item in raw_keys if _verify_id(item)]
+    if required_keys:
+        missing = sorted(required_keys - set(keys))
+        if missing:
+            problems.append(
+                f"{label}: does not carry scenario_keys for " + ", ".join(missing)
+            )
+    return problems
+
+
+def _scenario_runs_result(
+    snapshot: Snapshot,
+    key: str,
+    manifest: dict[str, Any],
+    params: dict[str, Any],
+    required: set[str],
+    declared_ids: set[str],
+) -> tuple[bool, str]:
+    relative = str(
+        params.get("receipt")
+        or f"docs/evidence/rework/{key}/scenario-runs.json"
+    )
+    document, display, problem = _load_evidence_receipt(
+        snapshot, relative, f"scenario-run receipt for {key}"
+    )
+    if problem:
+        return False, problem
+    passed, failed, problems = evaluate_scenario_runs(
+        document,
+        project_key=key,
+        snapshot_sha=_snapshot_sha(snapshot),
+        declared_ids=declared_ids or None,
+        label=display,
+    )
+    failed_required = sorted(failed & required)
+    if failed_required:
+        problems.append(
+            "scenario run failed or did not pass for @verify id(s): "
+            + ", ".join(failed_required)
+        )
+    missing = sorted(required - passed)
+    if missing:
+        problems.append(
+            "no passing scenario_keys run for @verify id(s): " + ", ".join(missing)
+        )
+    if problems:
+        return False, "; ".join(problems)
+    return True, (
+        f"{len(passed & required)} passing keyed scenario run(s) at "
+        f"{_snapshot_sha(snapshot)} for {', '.join(sorted(required))}"
+    )
+
+
+def check_scenario_runs(
+    snapshot: Snapshot, key: str, params: dict[str, Any]
+) -> tuple[bool, str]:
+    """Every scenario has a passing run whose `scenario_keys` carry its `@verify` id, fresh at
+    the snapshot `git_sha`."""
+    manifest = _acceptance_manifest(snapshot, key)
+    declared_rows = _manifest_scenarios(manifest)
+    bad_rows = [row.get("problem") for row in declared_rows if row.get("problem")]
+    if bad_rows:
+        return False, "; ".join(str(item) for item in bad_rows)
+    declared_ids = {row["id"] for row in declared_rows if row.get("id")}
+    if len(declared_ids) != len([row for row in declared_rows if row.get("id")]):
+        return False, "two [[scenario]] rows declare the same @verify id"
+    for identifier in declared_ids:
+        if not VERIFY_ID_RE.fullmatch(identifier):
+            return False, f"scenario id {identifier!r} is not a valid @verify id"
+    raw_required = params.get("scenario_keys") or params.get("scenarios")
+    if isinstance(raw_required, str):
+        raw_required = [raw_required]
+    requested = {_verify_id(item) for item in (raw_required or []) if _verify_id(item)}
+    required = requested | declared_ids
+    if not required:
+        return False, "no scenario is declared or requested for the scenario run check"
+    return _scenario_runs_result(snapshot, key, manifest, params, required, declared_ids)
+
+
+def check_live_probe(
+    snapshot: Snapshot, key: str, params: dict[str, Any]
+) -> tuple[bool, str]:
+    """A live surface has a proven live-probe receipt at the snapshot `git_sha`."""
+    manifest = _acceptance_manifest(snapshot, key)
+    declared_rows = _manifest_scenarios(manifest)
+    live_rows = [row for row in declared_rows if row.get("surface") == "live"]
+    required_param = params.get("scenario_keys") or params.get("scenarios") or []
+    if isinstance(required_param, str):
+        required_param = [required_param]
+    default_relative = str(
+        params.get("receipt") or f"docs/evidence/rework/{key}/live-probe.json"
+    )
+    targets: dict[str, set[str]] = {}
+    if live_rows:
+        for row in live_rows:
+            relative = str(row.get("probe") or default_relative)
+            keys = targets.setdefault(relative, set())
+            if row.get("id"):
+                keys.add(row["id"])
+            keys.update(_verify_id(item) for item in required_param if _verify_id(item))
+    else:
+        targets.setdefault(default_relative, set()).update(
+            _verify_id(item) for item in required_param if _verify_id(item)
+        )
+    problems: list[str] = []
+    checked: list[str] = []
+    for relative, keys in sorted(targets.items()):
+        document, display, problem = _load_evidence_receipt(
+            snapshot, relative, f"live-probe receipt for {key}"
+        )
+        if problem:
+            problems.append(problem)
+            continue
+        found = evaluate_live_probe(
+            document,
+            project_key=key,
+            snapshot_sha=_snapshot_sha(snapshot),
+            required_keys=keys or None,
+            label=display,
+        )
+        problems.extend(found)
+        if not found:
+            checked.append(display)
+    if problems:
+        return False, "; ".join(problems)
+    if not checked:
+        return False, "no live-probe receipt was checked"
+    return True, (
+        f"{len(checked)} live-probe receipt(s) proven at {_snapshot_sha(snapshot)}: "
+        + ", ".join(checked)
+    )
+
+
+def check_scope_coverage(
+    snapshot: Snapshot, key: str, params: dict[str, Any]
+) -> tuple[bool, str]:
+    """Every baseline requirement/output/benefit maps to a `@verify` scenario, and every
+    scenario has a passing keyed run (and a fresh live-probe receipt on a live surface)."""
+    manifest = _acceptance_manifest(snapshot, key)
+    problems: list[str] = []
+    scenario_rows = _manifest_scenarios(manifest)
+    for row in scenario_rows:
+        if row.get("problem"):
+            problems.append(str(row["problem"]))
+    for row in scenario_rows:
+        identifier = str(row.get("id") or "")
+        if not identifier:
+            problems.append("a [[scenario]] row carries no @verify id")
+        elif not VERIFY_ID_RE.fullmatch(identifier):
+            problems.append(f"scenario id {identifier!r} is not a valid @verify id")
+    declared_ids = {row["id"] for row in scenario_rows if row.get("id")}
+    duplicates = [
+        identifier
+        for identifier in declared_ids
+        if sum(1 for row in scenario_rows if row.get("id") == identifier) > 1
+    ]
+    if duplicates:
+        problems.append("duplicate [[scenario]] @verify id(s): " + ", ".join(sorted(duplicates)))
+    scope_rows = _manifest_scope_rows(manifest)
+    valid_rows: list[dict[str, Any]] = []
+    for row in scope_rows:
+        if row.get("problem"):
+            problems.append(str(row["problem"]))
+            continue
+        kind = str(row.get("kind") or "")
+        ref = str(row.get("ref") or "")
+        if kind not in ("requirement", "output", "benefit"):
+            problems.append(
+                f"[[scope]] row {ref or '(no ref)'} names kind {kind!r}; expected requirement, output or benefit"
+            )
+            continue
+        if not ref:
+            problems.append(f"[[scope]] {kind} row carries no id/ref")
+            continue
+        if not row.get("scenarios"):
+            problems.append(f"scope {kind} {ref} maps to no @verify scenario")
+            continue
+        unknown = sorted(item for item in row["scenarios"] if item not in declared_ids)
+        if unknown:
+            problems.append(
+                f"scope {kind} {ref} names @verify scenario(s) no [[scenario]] declares: "
+                + ", ".join(unknown)
+            )
+        valid_rows.append(row)
+    items, baseline_problem = scope_baseline_items(snapshot, key)
+    if baseline_problem:
+        problems.append(baseline_problem)
+    elif not items:
+        problems.append(
+            "the approved scope baseline declares no requirement, output or benefit to cover"
+        )
+    else:
+        for item in items:
+            matching = [
+                row
+                for row in valid_rows
+                if row["kind"] == item["kind"]
+                and set(row.get("scenarios") or [])
+                and (not item["identifiers"] or item["identifiers"] & {row["ref"]})
+            ]
+            if not matching:
+                problems.append(
+                    f"baseline {item['label']} maps to no @verify scenario "
+                    "(no matching [[scope]] row with scenarios)"
+                )
+    required = set(declared_ids)
+    for row in valid_rows:
+        required.update(row.get("scenarios") or [])
+    if not required:
+        problems.append("no @verify scenario is declared or mapped by the manifest")
+    else:
+        runs_ok, runs_detail = _scenario_runs_result(
+            snapshot, key, manifest, params, required, declared_ids
+        )
+        if not runs_ok:
+            problems.append(runs_detail)
+        live_rows = [row for row in scenario_rows if row.get("surface") == "live"]
+        if live_rows:
+            live_ok, live_detail = check_live_probe(snapshot, key, params)
+            if not live_ok:
+                problems.append(live_detail)
+    if problems:
+        return False, "; ".join(problems)
+    live_count = sum(1 for row in scenario_rows if row.get("surface") == "live")
+    return True, (
+        f"{len(items)} baseline item(s) map to {len(required)} @verify scenario(s); "
+        f"{len(required)} passing keyed scenario run(s) at {_snapshot_sha(snapshot)}"
+        + (f"; {live_count} live-surface scenario(s) backed by a fresh live-probe receipt" if live_count else "")
+    )
+
+
 CHECKS: dict[str, Callable[[Snapshot, str, dict[str, Any]], tuple[bool, str]]] = {
     "project": check_project,
     "project_baseline": check_project_baseline,
@@ -1163,6 +1839,9 @@ CHECKS: dict[str, Callable[[Snapshot, str, dict[str, Any]], tuple[bool, str]]] =
     "rework_resolution": check_rework_resolution,
     "delegation_provenance": check_delegation_provenance,
     "published_proof": check_published_proof,
+    "scope_coverage": check_scope_coverage,
+    "scenario_runs": check_scenario_runs,
+    "live_probe": check_live_probe,
 }
 
 
@@ -1348,6 +2027,7 @@ def ci_evidence_pin_problems(
     required_filters: list[str],
     project_key: str = "",
     check_id: str = "",
+    merge_sha: str = "",
 ) -> list[str]:
     """Validate a recorded CI evidence pin against the current tree using gate_evidence."""
     problems: list[str] = []
@@ -1452,6 +2132,12 @@ def ci_evidence_pin_problems(
         and commit.strip() != str(pin.get("head_sha")).strip()
     ):
         problems.append("the CI evidence pin's commit and head_sha disagree")
+    merge = str(merge_sha or "").strip()
+    if merge and isinstance(head, str) and head.strip() and head.strip() != merge:
+        problems.append(
+            f"the CI evidence pin's head {head.strip()} is not the merge SHA {merge}: "
+            "CI evidence at another commit does not prove this snapshot"
+        )
 
     if "stdout" not in pin and "stderr" not in pin:
         problems.append(
@@ -1477,7 +2163,11 @@ def ci_evidence_pin_problems(
 
 
 def ci_evidence_pin_cli(
-    key: str, filters: list[str], check_id: str, tree_root: Path | None
+    key: str,
+    filters: list[str],
+    check_id: str,
+    tree_root: Path | None,
+    merge_sha: str | None = None,
 ) -> int:
     """Validate one manifest key's CI evidence pin; 0 pass, 1 invalid/stale, 3 absent."""
     if not _SAFE_KEY_RE.fullmatch(str(key or "")):
@@ -1511,6 +2201,20 @@ def ci_evidence_pin_cli(
     if not isinstance(pin, dict):
         print(f"verify-project: CI evidence pin {display} is not a JSON object", file=sys.stderr)
         return 1
+    resolved_merge = str(merge_sha or "").strip()
+    if not resolved_merge:
+        snapshot_env = os.environ.get("VERIFY_SNAPSHOT")
+        if snapshot_env:
+            snapshot_manifest = Path(snapshot_env) / "manifest.json"
+            if snapshot_manifest.is_file():
+                try:
+                    snapshot_doc = json.loads(
+                        snapshot_manifest.read_text(encoding="utf-8")
+                    )
+                except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                    snapshot_doc = {}
+                if isinstance(snapshot_doc, dict):
+                    resolved_merge = str(snapshot_doc.get("git_sha") or "").strip()
     problems = ci_evidence_pin_problems(
         pin,
         pin_path,
@@ -1518,6 +2222,7 @@ def ci_evidence_pin_cli(
         required_filters=list(filters),
         project_key=key,
         check_id=check_id,
+        merge_sha=resolved_merge,
     )
     if problems:
         for problem in problems:
@@ -1672,6 +2377,154 @@ def missing_project_evidence(
     return evidence
 
 
+# ── behavioural evidence classification and paperwork refusal (U3.1) ─────────────────────
+
+_GATE_BINDING_CACHE: dict[str, bool] = {}
+
+
+def _gate_script_is_behavioural(command: str) -> bool:
+    """Whether the command invokes a `scripts/check-*-gate.py` whose binding names tests."""
+    try:
+        script = gate_evidence.gate_script_from_command(ROOT, command)
+    except Exception:
+        return False
+    if script is None:
+        return False
+    cache_key = str(Path(script).resolve())
+    if cache_key in _GATE_BINDING_CACHE:
+        return _GATE_BINDING_CACHE[cache_key]
+    try:
+        binding = gate_evidence.binding_from_script(ROOT, script)
+    except Exception:
+        _GATE_BINDING_CACHE[cache_key] = False
+        return False
+    filters = binding.get("filters") if isinstance(binding, dict) else None
+    result = isinstance(filters, list) and bool(filters)
+    _GATE_BINDING_CACHE[cache_key] = result
+    return result
+
+
+_SHELL_PREFIX_KEYWORDS = frozenset(
+    {"if", "then", "else", "elif", "fi", "do", "done", "!", "{", "}", "case", "esac",
+     "while", "for", "until"}
+)
+_ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+_HARNESS_PATH_RE = re.compile(r"^(?:\./)?scripts/ci/tests/[A-Za-z0-9_.-]+\.sh$")
+_GATE_SCRIPT_PATH_RE = re.compile(r"^(?:\./)?scripts/check-[A-Za-z0-9_.-]+-gate\.py$")
+
+
+def _command_segments(command: str) -> list[list[str]]:
+    """Simple commands of a shell command line, with leading keywords/env assignments removed."""
+    segments: list[list[str]] = []
+    for raw in re.split(r"\n|;|&&|\|\||\|", str(command or "")):
+        text = raw.strip()
+        if not text:
+            continue
+        try:
+            tokens = shlex.split(text, posix=True)
+        except ValueError:
+            tokens = text.split()
+        while tokens and (
+            tokens[0] in _SHELL_PREFIX_KEYWORDS or _ENV_ASSIGN_RE.match(tokens[0])
+        ):
+            tokens = tokens[1:]
+        if tokens:
+            segments.append(tokens)
+    return segments
+
+
+def _python_script_token(tokens: list[str]) -> tuple[str, list[str]]:
+    """(script path, tail tokens) for a `python3 [-I ...] <script>` simple command, else ('', [])."""
+    if not tokens:
+        return "", []
+    executable = Path(tokens[0]).name
+    if executable not in ("python", "python3") and not re.fullmatch(
+        r"python3\.\d+", executable
+    ):
+        return "", []
+    rest = tokens[1:]
+    index = 0
+    while index < len(rest) and rest[index].startswith("-"):
+        if rest[index] == "-c":
+            return "", rest
+        index += 1
+    if index >= len(rest):
+        return "", rest
+    return rest[index], rest[index + 1 :]
+
+
+def _segment_behavioural(tokens: list[str]) -> bool:
+    """Whether one simple command actually invokes a behavioural runner/gate/CI pin."""
+    if not tokens:
+        return False
+    executable = Path(tokens[0]).name
+    rest = tokens[1:]
+    if _HARNESS_PATH_RE.fullmatch(tokens[0]):
+        return True
+    if executable in ("bash", "sh"):
+        return bool(rest and _HARNESS_PATH_RE.fullmatch(rest[0]))
+    script, tail = _python_script_token(tokens)
+    if script:
+        if _HARNESS_PATH_RE.fullmatch(script):
+            return True
+        if script.rstrip("/") == "scripts/verify-project.py" and "--ci-evidence-pin" in tail:
+            return True
+        if _GATE_SCRIPT_PATH_RE.fullmatch(script):
+            return _gate_script_is_behavioural(" ".join(tokens))
+    if executable == "cargo" and rest and rest[0] in ("nextest", "test"):
+        return True
+    if executable in ("pytest", "playwright", "vitest"):
+        return True
+    if executable in ("npx", "bun") and rest and rest[0] in ("playwright", "test", "vitest"):
+        return True
+    if executable in ("node", "npm") and rest and rest[0] in ("--test", "test"):
+        return True
+    return False
+
+
+def _segment_governance(tokens: list[str]) -> bool:
+    script, _tail = _python_script_token(tokens)
+    return script.rstrip("/") == "scripts/programme-record.py"
+
+
+def command_evidence_class(command: str) -> str:
+    """Classify a command check: behavioural | paperwork | governance | other.
+
+    behavioural: a real execution binding at a command position — a CI evidence pin script,
+    a test runner (`cargo nextest`, `pytest`, …), a `scripts/ci/tests/*.sh` harness, or a
+    `scripts/check-*-gate.py` instrument whose binding names tests.
+    paperwork: any remaining file-shape / file-existence command (reads a file and asserts
+    existence, line count or needles): a token such as `pytest`, `--ci-evidence-pin` or a
+    harness path appearing inside `grep`/`echo` is NOT an execution binding and is refused as
+    paperwork. Page existence proves a page, not a behaviour.
+    governance: a live-engine record query (`programme-record.py`).
+    """
+    text = str(command or "")
+    segments = _command_segments(text)
+    if any(_segment_behavioural(tokens) for tokens in segments):
+        return "behavioural"
+    if _FILE_SHAPE_RE.search(text):
+        return "paperwork"
+    if any(_segment_governance(tokens) for tokens in segments):
+        return "governance"
+    return "other"
+
+
+def classify_manifest_check(check: dict[str, Any]) -> str:
+    """The evidence class of one manifest check row."""
+    kind = str(check.get("kind") or ("command" if "command" in check else "snapshot"))
+    if kind == "command":
+        return command_evidence_class(str(check.get("command") or ""))
+    name = str(check.get("check") or "")
+    if name in BEHAVIOURAL_SNAPSHOT_CHECKS:
+        return "behavioural"
+    if name in DOCUMENT_SNAPSHOT_CHECKS:
+        return "document"
+    if name in CHECKS:
+        return "governance"
+    return "other"
+
+
 def run_project(
     key: str,
     snapshot_dir: Path,
@@ -1684,6 +2537,7 @@ def run_project(
     snapshot = Snapshot(snapshot_dir)
     row = snapshot.project(key)
     manifest = load_manifest(manifest_path)
+    snapshot.acceptance_manifest = manifest
     declared = manifest.get("project", {})
     if str(declared.get("key", key)) != key:
         fail(f"the manifest names {declared.get('key')!r}, not {key!r}")
@@ -1827,16 +2681,31 @@ def run_project(
                 {"command": command, "exit": exit_code, "stdout": stdout, "stderr": stderr}
             )
             pin_evidence = parse_ci_evidence_pin_outputs(stdout)
-            if pin_evidence and ok:
-                record["ci_evidence_pins"] = pin_evidence
-                if len(pin_evidence) == 1:
-                    record["ci_evidence_pin"] = pin_evidence[0]
-                detail = "exit 0 — pinned CI evidence " + "; ".join(
-                    f"{pinned.get('path')} run {pinned.get('run_id')} "
-                    f"head {pinned.get('commit')} output_digest {pinned.get('output_digest')}"
-                    for pinned in pin_evidence
-                )
             snapshot_manifest = snapshot.manifest if isinstance(snapshot.manifest, dict) else {}
+            snapshot_sha = str(snapshot_manifest.get("git_sha") or "").strip()
+            if pin_evidence and ok:
+                mismatched = [
+                    pinned
+                    for pinned in pin_evidence
+                    if snapshot_sha
+                    and str(pinned.get("commit") or "").strip() != snapshot_sha
+                ]
+                if mismatched:
+                    ok = False
+                    detail = (
+                        f"the CI evidence pin head {mismatched[0].get('commit') or 'no sha'} "
+                        f"is not the snapshot/merge SHA {snapshot_sha}: CI evidence at another "
+                        "commit does not prove this snapshot"
+                    )
+                else:
+                    record["ci_evidence_pins"] = pin_evidence
+                    if len(pin_evidence) == 1:
+                        record["ci_evidence_pin"] = pin_evidence[0]
+                    detail = "exit 0 — pinned CI evidence " + "; ".join(
+                        f"{pinned.get('path')} run {pinned.get('run_id')} "
+                        f"head {pinned.get('commit')} output_digest {pinned.get('output_digest')}"
+                        for pinned in pin_evidence
+                    )
             content = gate_evidence.content_block_for_command(
                 ROOT,
                 command,
@@ -1863,6 +2732,133 @@ def run_project(
             target.append(f"{identifier} ({severity}): {detail}")
         if not quiet:
             print(f"{'PASS' if ok else 'FAIL'}  {identifier}  {detail}")
+    # Behavioural acceptance (2026-12-25 remediation U3.1): a gate is discharged only by
+    # behavioural evidence, never by file-shape/file-existence paperwork; a behavioural manifest
+    # carries a scope_coverage check. A document-only deliverable says so explicitly with
+    # `evidence_class = "document"`.
+    evidence_class = str(declared.get("evidence_class") or "").strip().lower()
+    document_only = evidence_class in DOCUMENT_EVIDENCE_CLASSES
+    manifest_checks = manifest.get("check", []) or []
+    check_by_id: dict[str, dict[str, Any]] = {}
+    for index, check in enumerate(manifest_checks, start=1):
+        identifier = str(check.get("id") or f"check-{index}")
+        check_by_id[identifier] = check
+    gate_ids = [str(item) for item in (declared.get("gate_checks") or [])]
+
+    def manifest_finding(identifier: str, description: str, detail: str) -> None:
+        checks.append(
+            {
+                "id": identifier,
+                "check": None,
+                "kind": "manifest",
+                "severity": "P0",
+                "description": description,
+                "result": "fail",
+                "detail": detail,
+            }
+        )
+        failures.append(f"{identifier} (P0): {detail}")
+        if not quiet:
+            print(f"FAIL  {identifier}  {detail}")
+
+    if evidence_class and evidence_class not in VALID_EVIDENCE_CLASSES:
+        manifest_finding(
+            "evidence-class",
+            "evidence_class is behavioural or document",
+            f"evidence_class {evidence_class!r} is not a recognised value; only "
+            "'document' is the explicit non-behavioural allowance and 'behavioural' is the "
+            "strict gate standard",
+        )
+
+    if not document_only:
+        paper_ids = [
+            identifier
+            for identifier in gate_ids
+            if identifier in check_by_id
+            and classify_manifest_check(check_by_id[identifier]) == "paperwork"
+        ]
+        if paper_ids:
+            manifest_finding(
+                "paperwork",
+                "no file-shape or file-existence check discharges a behavioural gate",
+                "gate check(s) "
+                + ", ".join(paper_ids)
+                + " are file-shape/file-existence checks: page existence proves a page, not a "
+                "behaviour; declare evidence_class = \"document\" for a document-only "
+                "deliverable or replace them with behavioural evidence",
+            )
+            # The paper check is not behavioural evidence: its row cannot stay pass and
+            # discharge the gate through gate_problem.
+            paper_detail = (
+                "file-shape/file-existence check is not behavioural evidence: "
+                "page existence proves a page, not a behaviour"
+            )
+            for record in checks:
+                if record.get("id") in paper_ids and record.get("result") == "pass":
+                    record["result"] = "fail"
+                    record["detail"] = paper_detail
+                    failures.append(
+                        f"{record.get('id')} (P0): {paper_detail}"
+                    )
+                    if not quiet:
+                        print(f"FAIL  {record.get('id')}  {paper_detail}")
+        behavioural_ids = [
+            identifier
+            for identifier in gate_ids
+            if identifier in check_by_id
+            and classify_manifest_check(check_by_id[identifier]) == "behavioural"
+        ]
+        if not behavioural_ids:
+            manifest_finding(
+                "not-behavioural",
+                "the gate is discharged by behavioural evidence",
+                "the gate is discharged by no behavioural check (a scenario run keyed by "
+                "@verify id, a live-probe receipt for a live surface, CI evidence pinned to the "
+                "merge SHA, or a content-bound test gate)"
+                + (
+                    ""
+                    if evidence_class
+                    else '; declare evidence_class = "document" for a document-only deliverable'
+                ),
+            )
+        # scope_coverage is mandatory for every behavioural gate (only evidence_class =
+        # "document" is exempt; T15 is the one explicit, tested exception below).
+        scope_ids = [
+            str(check.get("id") or "")
+            for check in manifest_checks
+            if str(check.get("check") or "") == "scope_coverage"
+        ]
+        if not scope_ids:
+            exception = SCOPE_COVERAGE_EXCEPTIONS.get(key)
+            if exception:
+                checks.append(
+                    {
+                        "id": "scope-coverage-exception",
+                        "check": None,
+                        "kind": "manifest",
+                        "severity": "P0",
+                        "description": "the one explicit, recorded scope_coverage exception",
+                        "result": "pass",
+                        "detail": f"scope_coverage exception for {key}: {exception}",
+                    }
+                )
+                if not quiet:
+                    print(f"PASS  scope-coverage-exception  scope_coverage exception for {key}")
+            else:
+                manifest_finding(
+                    "scope-coverage-missing",
+                    "a behavioural gate carries a scope_coverage check",
+                    "every behavioural gate requires a scope_coverage check in the manifest "
+                    "and in gate_checks: every baseline requirement/output/benefit maps to a "
+                    "@verify scenario and every scenario has a passing keyed run",
+                )
+        elif not any(identifier in gate_ids for identifier in scope_ids):
+            manifest_finding(
+                "scope-coverage-missing",
+                "a behavioural gate carries a scope_coverage check",
+                f"the scope_coverage check ({', '.join(scope_ids)}) is not listed in "
+                "gate_checks, so the gate is not discharged by scope coverage",
+            )
     required, gate_detail = gate_problem(manifest, row, checks)
     if required and gate_detail:
         checks.append(
@@ -2178,6 +3174,7 @@ def self_test() -> int:
         """
 [project]
 key = "TEST"
+evidence_class = "document"
 name = "Self-test project"
 gate = "a closed project has published closure outputs"
 gate_checks = ["project", "outputs"]
@@ -2270,6 +3267,7 @@ expires = "2027-02-18"
         """
 [project]
 key = "TEST"
+evidence_class = "document"
 name = "Self-test gate missing"
 gate = "a gate with no executable checks"
 
@@ -2286,6 +3284,7 @@ severity = "P0"
         """
 [project]
 key = "TEST"
+evidence_class = "document"
 name = "Self-test gate unknown"
 gate = "a gate naming a check that does not exist"
 gate_checks = ["missing-check"]
@@ -2303,6 +3302,7 @@ severity = "P0"
         """
 [project]
 key = "TEST"
+evidence_class = "document"
 name = "Self-test gate passing"
 gate = "a gate discharged by one executable check"
 gate_checks = ["ok"]
@@ -2321,6 +3321,7 @@ severity = "P0"
         """
 [project]
 key = "TEST"
+evidence_class = "document"
 name = "Self-test gate failing"
 gate = "a gate whose check fails"
 gate_checks = ["bad"]
@@ -2340,6 +3341,7 @@ severity = "P0"
         """
 [project]
 key = "TEST"
+evidence_class = "document"
 name = "Self-test project"
 gate = "a command check"
 gate_checks = ["ok"]
@@ -2374,6 +3376,7 @@ severity = "P2"
         """
 [project]
 key = "TEST"
+evidence_class = "document"
 name = "Self-test SAFe"
 gate = "the SAFe cadence, plan, demo and retro"
 gate_checks = ["pi-cadence", "benefit-baseline", "wsjf", "demo", "lessons", "pi-plan", "pi-objectives"]
@@ -2514,6 +3517,7 @@ severity = "P0"
         """
 [project]
 key = "TEST"
+evidence_class = "document"
 name = "Self-test product findings"
 gate = "no open P0 product finding remains for the project"
 gate_checks = ["product"]
@@ -2568,6 +3572,7 @@ severity = "P0"
         """
 [project]
 key = "TEST"
+evidence_class = "document"
 name = "Self-test hardening"
 gate = "each check proves its TOML description"
 gate_checks = ["baseline", "contract", "review", "closure-gate", "lessons"]
@@ -3088,6 +4093,167 @@ severity = "P0"
     ):
         failures.append("a manifest whose project is absent did not produce a red evidence row")
 
+    # ── behavioural acceptance (U3.1): paperwork refused; scope/run/probe fresh ────────
+    beh = workdir / "behavioural"
+    bdata = beh / "docs" / "design" / "data"
+    bdata.mkdir(parents=True)
+    (beh / "docs" / "design" / "docs").mkdir(parents=True)
+    (beh / "docs" / "design" / "docs" / "outputs.js").write_text(
+        'window.CONVEYOR_OUTPUTS = {"outputs": []};\n', encoding="utf-8"
+    )
+    bsha = "c" * 40
+    (bdata / "programme.json").write_text(
+        json.dumps({"projects": [{"key": "BEH", "id": "beh-1", "status": "active", "meta": {}}]}),
+        encoding="utf-8",
+    )
+    for name in ("architecture", "work", "artefacts"):
+        (bdata / f"{name}.json").write_text("{}", encoding="utf-8")
+    (bdata / "msp.json").write_text(
+        json.dumps(
+            {
+                "project_baselines": [
+                    {
+                        "id": "b1",
+                        "project_id": "beh-1",
+                        "kind": "scope",
+                        "approved_by": "approver-1",
+                        "snapshot": {
+                            "frozen": True,
+                            "register": [
+                                {"id": "r1", "code": "R1", "kind": "requirement", "title": "req"},
+                                {"id": "b1", "code": "B1", "kind": "benefit", "title": "benefit"},
+                            ],
+                            "wbs": [{"id": "o1", "code": "O1", "title": "output"}],
+                        },
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    (bdata / "manifest.json").write_text(
+        json.dumps({"git_sha": bsha, "generated_at": "2026-12-25T00:00:00Z"}),
+        encoding="utf-8",
+    )
+    bev = beh / "docs" / "evidence" / "rework" / "BEH"
+    bev.mkdir(parents=True)
+    beh_manifest = beh / "BEH.toml"
+    beh_manifest.write_text(
+        """
+[project]
+key = "BEH"
+name = "Behavioural self-test"
+gate = "the behaviour is proved"
+evidence_class = "behavioural"
+gate_checks = ["BEH-scope", "BEH-runs"]
+
+[[check]]
+id = "BEH-scope"
+check = "scope_coverage"
+severity = "P0"
+
+[[check]]
+id = "BEH-runs"
+check = "scenario_runs"
+severity = "P0"
+
+[[scenario]]
+verify = "BEH.1"
+
+[[scenario]]
+verify = "BEH.2"
+
+[[scope]]
+kind = "requirement"
+id = "R1"
+scenarios = ["BEH.1"]
+
+[[scope]]
+kind = "output"
+id = "O1"
+scenarios = ["BEH.2"]
+
+[[scope]]
+kind = "benefit"
+id = "B1"
+scenarios = ["BEH.1"]
+""",
+        encoding="utf-8",
+    )
+    runs_doc = {
+        "schema": SCENARIO_RUNS_SCHEMA,
+        "project": "BEH",
+        "snapshot": {"git_sha": bsha},
+        "runs": [{"id": "r", "status": "passed", "exit": 0, "scenario_keys": ["BEH.1", "BEH.2"]}],
+    }
+    (bev / "scenario-runs.json").write_text(json.dumps(runs_doc), encoding="utf-8")
+    beh_green = run_project("BEH", bdata, beh_manifest, beh / "ev", quiet=True)
+    if beh_green["verdict"] != "green":
+        failures.append(f"behavioural green fixture was red: {beh_green.get('failures')}")
+    # Stale scenario-run receipt (older snapshot git_sha) is stale, not green.
+    (bev / "scenario-runs.json").write_text(
+        json.dumps({**runs_doc, "snapshot": {"git_sha": "d" * 40}}), encoding="utf-8"
+    )
+    stale = run_project("BEH", bdata, beh_manifest, beh / "ev-stale", quiet=True)
+    if stale["verdict"] != "red" or not any(
+        "stale" in str(row.get("detail")) for row in stale["checks"]
+    ):
+        failures.append(f"a stale scenario-run receipt was not refused as stale: {stale.get('failures')}")
+    (bev / "scenario-runs.json").write_text(json.dumps(runs_doc), encoding="utf-8")
+    # A paperwork-only gate is refused; evidence_class = document is the explicit allowance.
+    paper_manifest = beh / "BEH-paper.toml"
+    paper_body = """
+[project]
+key = "BEH"
+name = "Paperwork self-test"
+gate = "the page exists"
+gate_checks = ["BEH-paper"]
+
+[[check]]
+id = "BEH-paper"
+kind = "command"
+severity = "P0"
+command = '''python3 -c "import pathlib; assert pathlib.Path('docs/plans/03-DELIVERY.md').is_file()"'''
+"""
+    paper_manifest.write_text(paper_body, encoding="utf-8")
+    paper = run_project("BEH", bdata, paper_manifest, beh / "ev-paper", quiet=True)
+    if paper["verdict"] != "red" or not any(
+        row.get("id") == "paperwork" and row.get("result") == "fail" for row in paper["checks"]
+    ):
+        failures.append(f"a paperwork-only gate was not refused: {paper.get('failures')}")
+    paper_manifest.write_text(
+        paper_body.replace('key = "BEH"', 'key = "BEH"\nevidence_class = "document"'),
+        encoding="utf-8",
+    )
+    document_ok = run_project("BEH", bdata, paper_manifest, beh / "ev-doc", quiet=True)
+    if document_ok["verdict"] != "green":
+        failures.append(f"an explicit document deliverable was refused: {document_ok.get('failures')}")
+    if command_evidence_class("python3 -c \"import pathlib; assert pathlib.Path('x').is_file()\"") != "paperwork":
+        failures.append("a file-existence command was not classified paperwork")
+    if command_evidence_class("python3 -I scripts/verify-project.py --ci-evidence-pin X --filter a") != "behavioural":
+        failures.append("a CI evidence pin command was not classified behavioural")
+    if command_evidence_class("echo pytest") == "behavioural":
+        failures.append("an echoed runner token was classified behavioural")
+    if command_evidence_class("grep -q -- --ci-evidence-pin docs/x.md") != "paperwork":
+        failures.append("a grep of a pin token was not classified paperwork")
+    if sorted(SCOPE_COVERAGE_EXCEPTIONS) != ["T15"]:
+        failures.append("the scope_coverage exception is not exactly T15")
+    if evaluate_live_probe(
+        {
+            "schema": LIVE_PROBE_SCHEMA,
+            "project": "BEH",
+            "surface": "live",
+            "snapshot": {"git_sha": bsha},
+            "proven": True,
+            "read_back": {"ok": True},
+            "scenario_keys": ["BEH.1"],
+        },
+        project_key="BEH",
+        snapshot_sha=bsha,
+        required_keys={"BEH.1"},
+    ):
+        failures.append("a fresh proven live-probe receipt was refused")
+
     _REWORK_CACHE, _REWORK_ERROR = saved_cache, saved_error
 
     if failures:
@@ -3131,11 +4297,20 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help="tree whose file digests the pin is checked against (default: repository root)",
     )
+    parser.add_argument(
+        "--merge-sha",
+        default="",
+        help="merge/snapshot SHA the CI evidence pin must name (default: the snapshot manifest's git_sha when VERIFY_SNAPSHOT is set)",
+    )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
     if args.ci_evidence_pin is not None:
         return ci_evidence_pin_cli(
-            args.ci_evidence_pin, args.pin_filters, args.check_id, args.tree_root
+            args.ci_evidence_pin,
+            args.pin_filters,
+            args.check_id,
+            args.tree_root,
+            args.merge_sha,
         )
     if args.self_test:
         return self_test()

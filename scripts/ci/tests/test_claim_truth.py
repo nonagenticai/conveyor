@@ -74,6 +74,7 @@ def manifest_text(
         f"key = {json.dumps(key)}",
         f"name = {json.dumps(key)}",
         f"gate = {json.dumps(gate_text)}",
+        'evidence_class = "document"',
     ]
     if acceptance_open is not None:
         lines.append("acceptance_open = " + json.dumps(acceptance_open))

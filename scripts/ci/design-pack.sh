@@ -559,6 +559,13 @@ DATA=(
   "bash scripts/ci/tests/merqi_request_publish_gate.sh RPUB.2"
   "bash scripts/ci/tests/merqi_ci_evidence_pin.sh PIN.1"
   "bash scripts/ci/tests/merqi_ci_evidence_pin.sh PIN.2"
+  # conveyor#3733 U3.1: verify-project requires behavioural scenario-keyed evidence, mandatory
+  # scope coverage, fresh live-probe receipts and merge-SHA CI pins; refuses paperwork.
+  "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.1"
+  "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.2"
+  "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.3"
+  "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.4"
+  "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.5"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.1"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.3"
