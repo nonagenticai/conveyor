@@ -2035,6 +2035,10 @@ pub static LAYA_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 /// all probe/endpoint test modules share this one lock rather than each holding a private mutex.
 pub static PROBE_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
+/// Serializes every test that points `CONVEYOR_INTERNAL_INFERENCE_ROUTER_URL` (or checks the
+/// attribution gating with it) at a stub. Process-global across the merged binary.
+pub static ROUTER_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// A laya stub: one answer document (re-settable) at `/v1/systemone`, with a call counter.
 ///
 /// The document is what `process::judge` reads — `{"answers": {"accept": {...}}}` — not the

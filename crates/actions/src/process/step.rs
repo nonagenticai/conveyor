@@ -52,7 +52,7 @@ use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
-use crate::invoke::{Authority, InvokeRequest, invoke};
+use crate::invoke::{Authority, InvokeRequest, UsageContext, invoke};
 use crate::process::judge;
 use crate::registry::registry;
 
@@ -988,16 +988,40 @@ pub(crate) fn database(error: impl std::fmt::Display) -> StepFailure {
 /// call's latency.
 #[derive(Clone, Debug, Default)]
 struct DecisionEvidence {
-    /// The verified `laya.judge` invocation behind a laya answer.
+    /// The verified judge invocation behind a model-judged answer (laya or the router judge).
     laya_invocation_id: Option<Uuid>,
-    /// The sha256 of the `laya.judge` request document.
+    /// The sha256 of the judge request document.
     laya_request_hash: Option<String>,
-    /// The sha256 of laya's answer document.
+    /// The sha256 of the judge's answer document.
     laya_response_hash: Option<String>,
     /// The eval version the settled grade was produced against.
     eval_version_id: Option<Uuid>,
+    /// The judge kind (`laya | router`), when the evidence pins it (conveyor#3769 P10).
+    judge_kind: Option<&'static str>,
+    /// The router model the judge used (conveyor#3769 P10).
+    model_ref: Option<String>,
+    /// The sha256 of the router judge's prompt messages (conveyor#3769 P10).
+    prompt_sha: Option<String>,
+    /// The usage block the router judge response carried (conveyor#3769 P4/P10).
+    usage: Option<Value>,
     /// The judge call's wall-clock latency.
     latency_ms: Option<i32>,
+}
+
+/// How the step executor resolves a router-model inspection (conveyor#3769 P2/P4/P9).
+enum RouterPlan {
+    /// The tenant opted in with a usable registration: judge with the router model.
+    Router {
+        /// The effective judge model, registered inside this tenant's `llm_medium` row.
+        model_ref: String,
+        /// The bounded per-call deadline in milliseconds.
+        deadline_ms: u32,
+        /// The tenant's registered `llm_medium` model (the subject model of a model step).
+        registered_model: Option<String>,
+    },
+    /// Not opted in, malformed settings, no usable registration, or a cross-tenant model_ref:
+    /// the existing `laya.judge` path runs unchanged.
+    Fallback(String),
 }
 
 /// Who decided, and what the decision row pins (v1-p101-1).
@@ -1022,7 +1046,7 @@ enum JudgeCall {
         /// The verdict document recorded on the step.
         verdict: judge::Verdict,
         /// The call's pins for the decision row.
-        evidence: DecisionEvidence,
+        evidence: Box<DecisionEvidence>,
     },
     /// No decision — an unreachable or unconfigured judge, or an answer with no verdict in it.
     /// Never a reject, and never an accept.
@@ -1036,7 +1060,7 @@ enum EvalJudge {
         /// The verdict document recorded on the step.
         verdict: judge::Verdict,
         /// The grade's eval version for the decision row.
-        evidence: DecisionEvidence,
+        evidence: Box<DecisionEvidence>,
     },
     /// The grade exists and is still running; the caller parks this attempt on it.
     Pending(Uuid),
@@ -1212,7 +1236,7 @@ pub(crate) async fn judge_and_record(
                         judge: "laya",
                         sop_version: sop.version,
                         eval_id: None,
-                        evidence,
+                        evidence: *evidence,
                     };
                     settle(
                         pool,
@@ -1257,7 +1281,7 @@ pub(crate) async fn judge_and_record(
                         judge: "eval",
                         sop_version: sop.version,
                         eval_id: Some(eval_id),
-                        evidence,
+                        evidence: *evidence,
                     };
                     settle(
                         pool,
@@ -1308,6 +1332,165 @@ pub(crate) async fn judge_and_record(
                 }
             }
         }
+        // conveyor#3769 P1/P2: a router-judged step calls `completions.create` on the tenant's
+        // `llm_medium` registration when the tenant opted in; otherwise the existing Laya judge
+        // runs unchanged.
+        judge::JudgeKind::Router {
+            model_ref,
+            threshold,
+        } => {
+            let started = std::time::Instant::now();
+            let plan = router_plan(pool, tenant, &model_ref).await?;
+            let (judge_model, deadline_ms, registered_model) = match plan {
+                RouterPlan::Fallback(reason) => {
+                    tracing::info!(
+                        run = %row.run_id,
+                        position = row.position,
+                        attempt = row.attempt,
+                        %reason,
+                        "router judge falls back to the existing laya.judge"
+                    );
+                    match laya_verdict(
+                        pool,
+                        tenant,
+                        app_key,
+                        process,
+                        step,
+                        row,
+                        &output,
+                        &sop.acceptance_criteria,
+                        threshold,
+                    )
+                    .await?
+                    {
+                        JudgeCall::Verdict {
+                            verdict,
+                            mut evidence,
+                        } => {
+                            evidence.latency_ms = Some(elapsed_ms(started));
+                            let decided = StepDecision {
+                                rung: conveyor_domain::ladder::Rung::Laya,
+                                judge: "laya",
+                                sop_version: sop.version,
+                                eval_id: None,
+                                evidence: *evidence,
+                            };
+                            return settle(
+                                pool,
+                                tenant,
+                                context,
+                                step,
+                                row,
+                                output,
+                                verdict,
+                                &sop.acceptance_criteria,
+                                max_rejects,
+                                next_position,
+                                &decided,
+                            )
+                            .await;
+                        }
+                        JudgeCall::Unavailable(detail) => {
+                            return park_judge(
+                                pool,
+                                tenant,
+                                row,
+                                output,
+                                json!({"decision": "unavailable", "detail": detail}),
+                                store::process_judge::JUDGE_WAIT_TAG,
+                            )
+                            .await;
+                        }
+                    }
+                }
+                RouterPlan::Router {
+                    model_ref: judge_model,
+                    deadline_ms,
+                    registered_model,
+                } => (judge_model, deadline_ms, registered_model),
+            };
+            // conveyor#3769 P3/P8: the judge may not be the subject; refused 422 before any
+            // token is spent, resolving the effective subject model from the step's input or
+            // the tenant's llm_medium registration.
+            let subject_model =
+                effective_subject_model(row, &row.action, registered_model.as_deref());
+            if let Some(subject) = subject_model.as_deref()
+                && let Err(error) = crate::eval::graders::assert_judge_is_not_subject(
+                    Some(subject),
+                    Some(&judge_model),
+                    "judge_router",
+                )
+            {
+                return refuse_judge_subject(
+                    pool,
+                    tenant,
+                    context,
+                    step,
+                    row,
+                    next_position,
+                    error,
+                    subject,
+                    &judge_model,
+                )
+                .await;
+            }
+            match router_verdict(
+                pool,
+                tenant,
+                app_key,
+                process,
+                step,
+                row,
+                &output,
+                &sop.acceptance_criteria,
+                &judge_model,
+                threshold,
+                deadline_ms,
+            )
+            .await?
+            {
+                JudgeCall::Verdict {
+                    verdict,
+                    mut evidence,
+                } => {
+                    evidence.latency_ms = Some(elapsed_ms(started));
+                    let decided = StepDecision {
+                        // The router judge is a model judge: the Laya rung with the router
+                        // invocation/hashes pinned in the decision row's evidence columns.
+                        rung: conveyor_domain::ladder::Rung::Laya,
+                        judge: "router",
+                        sop_version: sop.version,
+                        eval_id: None,
+                        evidence: *evidence,
+                    };
+                    settle(
+                        pool,
+                        tenant,
+                        context,
+                        step,
+                        row,
+                        output,
+                        verdict,
+                        &sop.acceptance_criteria,
+                        max_rejects,
+                        next_position,
+                        &decided,
+                    )
+                    .await
+                }
+                JudgeCall::Unavailable(detail) => {
+                    park_judge(
+                        pool,
+                        tenant,
+                        row,
+                        output,
+                        json!({"decision": "unavailable", "detail": detail}),
+                        store::process_judge::JUDGE_WAIT_TAG,
+                    )
+                    .await
+                }
+            }
+        }
         // §B08.8: a registered action decides. It is invoked in-process like any other call,
         // with the step output as its input, and answers `{accepted, detail}`.
         judge::JudgeKind::Action { action } => {
@@ -1325,7 +1508,7 @@ pub(crate) async fn judge_and_record(
                         judge: "action",
                         sop_version: sop.version,
                         eval_id: None,
-                        evidence,
+                        evidence: *evidence,
                     };
                     settle(
                         pool,
@@ -1502,6 +1685,425 @@ fn with_evidence(request: Value, evidence: Value) -> Value {
     Value::Object(merged)
 }
 
+/// Resolve the router-judge plan for a router-inspected step (conveyor#3769 P2/P4/P9).
+///
+/// The opt-in is the tenant's own settings document (`tenant.settings -> judge_router`),
+/// default off. Malformed settings, no usable `llm_medium` registration, or a model_ref that
+/// does not resolve inside this tenant's registration all fall back to the existing Laya judge
+/// unchanged.
+async fn router_plan(
+    pool: &PgPool,
+    tenant: TenantId,
+    inspection_model_ref: &str,
+) -> Result<RouterPlan, StepFailure> {
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(database)?;
+    let tenant_row = store::actions::tenant_get(&mut tx, tenant)
+        .await
+        .map_err(database)?;
+    tx.commit().await.map_err(database)?;
+    let settings = tenant_row.map(|row| row.settings).unwrap_or(Value::Null);
+    let (settings_model_ref, deadline_ms) = match judge::parse_router_settings(&settings) {
+        judge::RouterSettings::Off => {
+            return Ok(RouterPlan::Fallback(
+                "judge_router is not enabled for this tenant".to_owned(),
+            ));
+        }
+        judge::RouterSettings::Malformed(reason) => {
+            return Ok(RouterPlan::Fallback(format!(
+                "judge_router settings are malformed: {reason}"
+            )));
+        }
+        judge::RouterSettings::Enabled {
+            model_ref,
+            deadline_ms,
+        } => (model_ref, deadline_ms),
+    };
+    let registration = match crate::service_endpoint::registry::load_for_tenant(
+        pool,
+        tenant,
+        "llm_medium",
+    )
+    .await
+    {
+        Ok(Some(row)) => row,
+        Ok(None) => {
+            return Ok(RouterPlan::Fallback(
+                "the tenant has no llm_medium registration".to_owned(),
+            ));
+        }
+        Err(error) => return Err(database(error)),
+    };
+    let usable = registration
+        .destination_url
+        .as_deref()
+        .is_some_and(|url| !url.trim().is_empty())
+        && registration
+            .api_format
+            .as_deref()
+            .is_some_and(|format| !format.trim().is_empty());
+    if !usable {
+        return Ok(RouterPlan::Fallback(
+            "the tenant llm_medium registration is not usable".to_owned(),
+        ));
+    }
+    let requested = settings_model_ref
+        .as_deref()
+        .unwrap_or(inspection_model_ref);
+    let model_ref = match judge::resolve_router_model(requested, registration.model.as_deref()) {
+        Ok(model) => model,
+        Err(reason) => return Ok(RouterPlan::Fallback(reason)),
+    };
+    Ok(RouterPlan::Router {
+        model_ref,
+        deadline_ms,
+        registered_model: registration.model,
+    })
+}
+
+/// The effective subject model of one step (conveyor#3769 P3/P8): an explicit `model` or
+/// `model_ref` in the step input, or — for a step that itself calls the tenant's model — the
+/// model the tenant's `llm_medium` registration serves.
+fn effective_subject_model(
+    row: &RunStepRecord,
+    action: &str,
+    registered_model: Option<&str>,
+) -> Option<String> {
+    for key in ["model", "model_ref"] {
+        if let Some(model) = row
+            .input
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|model| !model.is_empty())
+        {
+            return Some(model.to_owned());
+        }
+    }
+    if matches!(
+        action,
+        "completions.create" | "inference.chat" | "agent.run"
+    ) && let Some(model) = registered_model
+        .map(str::trim)
+        .filter(|model| !model.is_empty())
+    {
+        return Some(model.to_owned());
+    }
+    None
+}
+
+/// Refuse a router judge that is the subject model, 422 `judge_is_subject`, before any token is
+/// spent (conveyor#3769 P3/P8).
+#[allow(clippy::too_many_arguments)]
+async fn refuse_judge_subject(
+    pool: &PgPool,
+    tenant: TenantId,
+    context: &RunContext,
+    step: &ProcessStepRecord,
+    row: &RunStepRecord,
+    next_position: Option<i32>,
+    error: crate::invoke::ActionError,
+    subject_model: &str,
+    judge_model: &str,
+) -> Result<(), StepFailure> {
+    let document = json!({
+        "decision": "refused",
+        "status": error.status,
+        "code": error.code,
+        "detail": error.detail,
+        "judge_kind": "router",
+        "judge_model": judge_model,
+        "subject_model": subject_model,
+    });
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(database)?;
+    store::process_judge::set_verdict_tx(&mut tx, tenant, row.id, &document)
+        .await
+        .map_err(database)?;
+    Box::pin(record_and_chain(
+        &mut tx,
+        tenant,
+        context,
+        step,
+        row,
+        Outcome::failed(format!("{} {}: {}", error.status, error.code, error.detail)),
+        next_position,
+    ))
+    .await?;
+    tx.commit().await.map_err(database)?;
+    Ok(())
+}
+
+/// Build the licence-sync client for the router-judge token re-mint, mirroring the strata
+/// bundle-token client (optional service-account credentials).
+fn remint_licence_client(base: &str) -> Result<conveyor_auth::LicenceSyncClient, String> {
+    let id = std::env::var("BUNDLE_MINTER_CLIENT_ID")
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty());
+    let secret = std::env::var("BUNDLE_MINTER_CLIENT_SECRET")
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty());
+    let token_url = std::env::var("SERVICE_TOKEN_URL")
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty());
+    match (id, secret, token_url) {
+        (None, None, None) => conveyor_auth::LicenceSyncClient::new(base)
+            .map_err(|error| format!("building the licences client failed: {error}")),
+        (Some(id), Some(secret), Some(token_url)) => {
+            let credentials = conveyor_auth::ClientCredentials::new(&token_url, &id, &secret)
+                .map_err(|error| format!("bundle minter credentials are unusable: {error}"))?;
+            conveyor_auth::LicenceSyncClient::with_credentials(base, credentials)
+                .map_err(|error| format!("building the licences client failed: {error}"))
+        }
+        _ => Err("bundle minter credential is incomplete".to_owned()),
+    }
+}
+
+/// Re-mint the tenant's inference token after a 401 — at most once, and only when the sealed
+/// envelope is `licences`-sourced (conveyor#3769 P4/P9). Returns the reason on refusal.
+async fn remint_inference_token(pool: &PgPool, tenant: TenantId) -> Result<(), String> {
+    const SECRET: &str = "llm_medium.token";
+    const LICENCE_APP: &str = "inference-router";
+    const TTL_MINUTES: u32 = 60;
+    let mut tx = store::begin_scoped(pool, tenant)
+        .await
+        .map_err(|error| format!("database: {error}"))?;
+    let opened = store::secret::open_named_tx(&mut tx, tenant, SECRET).await;
+    let bytes = match opened {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            let _ = tx.rollback().await;
+            return Err(format!("opening the inference token failed: {error}"));
+        }
+    };
+    let source =
+        crate::invoke::bearer_and_source_from_secret(bytes).and_then(|(_token, source)| source);
+    if source.as_deref() != Some("licences") {
+        let _ = tx.rollback().await;
+        return Err("the inference token is not licence-sourced; not re-minting".to_owned());
+    }
+    let base = std::env::var("LICENCES_BASE_URL")
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| "LICENCES_BASE_URL is not configured".to_owned())?;
+    let client = remint_licence_client(&base)?;
+    let minted = client
+        .mint_bundle_token(tenant, LICENCE_APP, TTL_MINUTES)
+        .await
+        .map_err(|error| format!("the licence bundle-token mint failed: {error}"))?;
+    let token = minted.token.trim().to_owned();
+    if token.is_empty() {
+        let _ = tx.rollback().await;
+        return Err("the licences mint returned an empty token".to_owned());
+    }
+    let envelope = json!({
+        "token": token,
+        "expires_at": minted.expires_at,
+        "source": "licences",
+    });
+    let bytes = serde_json::to_vec(&envelope).map_err(|error| error.to_string())?;
+    store::secret::delete_named_tx(&mut tx, tenant, SECRET)
+        .await
+        .map_err(|error| format!("deleting the stale inference token: {error}"))?;
+    store::secret::create_secret_tx(&mut tx, tenant, SECRET, &bytes, "tenant")
+        .await
+        .map_err(|error| format!("sealing the re-minted inference token: {error}"))?;
+    tx.commit()
+        .await
+        .map_err(|error| format!("committing the re-minted token: {error}"))?;
+    Ok(())
+}
+
+/// Ask the tenant's inference-router model to judge one output through `completions.create`
+/// (conveyor#3769 P1/P4/P9/P10).
+///
+/// Temperature 0, JSON-object response, a deadline strictly below `completions.create`'s bound,
+/// transient 5xx/timeout retry bounded by the remaining deadline, at most one 401 re-mint for a
+/// licence-sourced credential, and non-retryable 429/quota refusals. A failure is always an
+/// outage-shaped wait, never a rejection.
+#[allow(clippy::too_many_arguments)]
+async fn router_verdict(
+    pool: &PgPool,
+    tenant: TenantId,
+    app_key: &str,
+    process: &ProcessRecord,
+    step: &ProcessStepRecord,
+    row: &RunStepRecord,
+    output: &Value,
+    acceptance_criteria: &Value,
+    judge_model: &str,
+    threshold: Option<f64>,
+    deadline_ms: u32,
+) -> Result<JudgeCall, StepFailure> {
+    let facts = conveyor_domain::prompt::StepFacts {
+        position: row.position,
+        attempt: row.attempt,
+        action: row.action.clone(),
+        node_id: None,
+        on_result: Some(step.on_result.clone()),
+        action_text: step.action_text.clone(),
+        input: Some(row.input.clone()),
+        outputs: step.outputs.clone(),
+        gate: step.gate_kind.clone(),
+    };
+    let request_document = facts.request().unwrap_or(Value::Null);
+    let case_input =
+        judge_case_input(pool, tenant, request_document, &row.input, row.run_id).await?;
+    let request_body =
+        judge::router_request(judge_model, output, acceptance_criteria, Some(&case_input));
+    let prompt_sha = conveyor_domain::compare::content_hash(&request_body["messages"]);
+    let request_sha = store::idempotency::request_hash(&request_body);
+    let deadline =
+        tokio::time::Instant::now() + std::time::Duration::from_millis(u64::from(deadline_ms));
+    let mut attempt = 1_u32;
+    let mut remint_used = false;
+    loop {
+        if deadline
+            .saturating_duration_since(tokio::time::Instant::now())
+            .is_zero()
+        {
+            return Ok(JudgeCall::Unavailable(
+                "the router judge deadline expired before a verdict".to_owned(),
+            ));
+        }
+        let request = InvokeRequest {
+            credential_alias: None,
+            action: "completions.create".to_owned(),
+            input: request_body.clone(),
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id: process.owner_user_id.unwrap_or(Uuid::nil()),
+            actor_kind: "service".to_owned(),
+            role: Role::KataExecutor,
+            policy: Default::default(),
+            authority: Authority::Internal,
+            request_id: Some(format!(
+                "process.step.judge:{}:{}:{}:router:{}",
+                row.run_id, row.position, row.attempt, attempt
+            )),
+            trace_id: Some(format!("run:{}", row.run_id)),
+            depth: 1,
+            app_key: app_key.to_owned(),
+            usage: Some(UsageContext {
+                caller_kind: conveyor_domain::inference::CallerKind::ProcessStep,
+                run_id: Some(row.run_id),
+                run_step_id: Some(row.id),
+                conversation_turn_id: None,
+                eval_run_id: None,
+                prompt_ref: Some("process.judge.router".to_owned()),
+                prompt_version: Some("v1".to_owned()),
+                prompt_sha256: Some(prompt_sha.clone()),
+                call_role: Some("judge".to_owned()),
+                correlation_id: Some(format!("run:{}", row.run_id)),
+                benchmark_case_id: None,
+            }),
+        };
+        let result =
+            tokio::time::timeout_at(deadline, invoke(pool, registry(), tenant, request)).await;
+        match result {
+            Err(_) => {
+                return Ok(JudgeCall::Unavailable(
+                    "the router judge deadline expired before a verdict".to_owned(),
+                ));
+            }
+            Ok(Ok(outcome)) => {
+                let answer = outcome.body.get("output").unwrap_or(&outcome.body);
+                match judge::parse_router_verdict(answer, threshold) {
+                    Ok(verdict) => {
+                        return Ok(JudgeCall::Verdict {
+                            verdict,
+                            evidence: Box::new(DecisionEvidence {
+                                laya_invocation_id: outcome.invocation_id,
+                                laya_request_hash: Some(request_sha.clone()),
+                                laya_response_hash: Some(conveyor_domain::compare::content_hash(
+                                    answer,
+                                )),
+                                judge_kind: Some("router"),
+                                model_ref: Some(judge_model.to_owned()),
+                                prompt_sha: Some(prompt_sha.clone()),
+                                usage: answer.get("usage").cloned(),
+                                ..DecisionEvidence::default()
+                            }),
+                        });
+                    }
+                    Err(error) => {
+                        tracing::warn!(
+                            run = %row.run_id,
+                            position = row.position,
+                            attempt = row.attempt,
+                            %error,
+                            "the router judge answered without a readable verdict"
+                        );
+                        return Ok(JudgeCall::Unavailable(error.to_string()));
+                    }
+                }
+            }
+            Ok(Err(error)) => {
+                let detail = format!("{}: {}", error.code, error.detail);
+                // 429/quota refusals are non-retryable typed refusals (conveyor#3769 P9).
+                if matches!(
+                    error.code,
+                    "action-upstream-throttled" | "usage_quota_exceeded"
+                ) {
+                    tracing::warn!(
+                        run = %row.run_id,
+                        position = row.position,
+                        attempt = row.attempt,
+                        code = error.code,
+                        "the router judge refused quota/throttle"
+                    );
+                    return Ok(JudgeCall::Unavailable(format!(
+                        "router_judge_quota: {detail}"
+                    )));
+                }
+                // A 401 re-mints at most once, and only for a licence-sourced credential.
+                let unauthorized = matches!(
+                    error.code,
+                    "action-upstream-unauthenticated" | "action-licence-refused"
+                );
+                if unauthorized && error.detail.contains("401") {
+                    if !remint_used && remint_inference_token(pool, tenant).await.is_ok() {
+                        remint_used = true;
+                        tracing::info!(
+                            run = %row.run_id,
+                            position = row.position,
+                            "re-minted the inference token after a 401; retrying the router judge"
+                        );
+                        continue;
+                    }
+                    return Ok(JudgeCall::Unavailable(format!(
+                        "router_judge_unauthorized: {detail}"
+                    )));
+                }
+                // Transient 5xx/timeout/unreachable: retry bounded by the remaining deadline.
+                let transient = matches!(
+                    error.code,
+                    "action-upstream-failed" | "action-timeout" | "action-upstream-unreachable"
+                );
+                if transient && attempt < judge::ROUTER_JUDGE_MAX_ATTEMPTS {
+                    let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+                    if let Some(wait) = judge::router_retry_delay(attempt, remaining) {
+                        tokio::time::sleep(wait).await;
+                        attempt += 1;
+                        continue;
+                    }
+                }
+                tracing::warn!(
+                    run = %row.run_id,
+                    position = row.position,
+                    attempt = row.attempt,
+                    code = error.code,
+                    "the router judge could not decide"
+                );
+                return Ok(JudgeCall::Unavailable(detail));
+            }
+        }
+    }
+}
+
 /// Ask laya to judge one output through the registered `laya.judge` action.
 #[allow(clippy::too_many_arguments)]
 async fn laya_verdict(
@@ -1568,14 +2170,14 @@ async fn laya_verdict(
             match judge::parse_verdict(answer, threshold) {
                 Ok(verdict) => Ok(JudgeCall::Verdict {
                     verdict,
-                    evidence: DecisionEvidence {
+                    evidence: Box::new(DecisionEvidence {
                         laya_invocation_id: outcome.invocation_id,
                         // The invocation's own canonical request hash (0086's shape); the
                         // response hash is the sha256 of laya's answer document.
                         laya_request_hash: Some(store::idempotency::request_hash(&request_body)),
                         laya_response_hash: Some(conveyor_domain::compare::content_hash(answer)),
                         ..DecisionEvidence::default()
-                    },
+                    }),
                 }),
                 // The judge answered, but not in a shape that carries a verdict. A garbled answer
                 // is evidence of nothing: the step waits.
@@ -1656,7 +2258,7 @@ async fn action_verdict(
             match judge::action_verdict(answer) {
                 Ok(verdict) => Ok(JudgeCall::Verdict {
                     verdict,
-                    evidence: DecisionEvidence::default(),
+                    evidence: Box::new(DecisionEvidence::default()),
                 }),
                 Err(_) => Ok(JudgeCall::Unavailable(format!(
                     "the action judge {action} answered without an `accepted` verdict"
@@ -1722,10 +2324,10 @@ async fn eval_verdict(
                         "threshold": threshold,
                     }),
                 },
-                evidence: DecisionEvidence {
+                evidence: Box::new(DecisionEvidence {
                     eval_version_id: Some(grade.version_id),
                     ..DecisionEvidence::default()
-                },
+                }),
             },
             // A grader failure was never a verdict on the output (eval_grade's own rule): the
             // step waits for a judge that can decide — on the grade it already owns, never a
@@ -1887,6 +2489,18 @@ fn new_step_decision(
     if let Some(version_id) = decided.evidence.eval_version_id {
         meta["eval_version_id"] = json!(version_id);
     }
+    if let Some(kind) = decided.evidence.judge_kind {
+        meta["judge_kind"] = json!(kind);
+    }
+    if let Some(model_ref) = &decided.evidence.model_ref {
+        meta["model_ref"] = json!(model_ref);
+    }
+    if let Some(sha) = &decided.evidence.prompt_sha {
+        meta["prompt_sha"] = json!(sha);
+    }
+    if let Some(usage) = &decided.evidence.usage {
+        meta["usage"] = usage.clone();
+    }
     if let Some(grade_id) = verdict.raw.get("grade_id") {
         meta["grade_id"] = grade_id.clone();
     }
@@ -1957,7 +2571,7 @@ async fn settle(
     // traces use, so an identical replay hashes equal. Without it "accepted" is an opinion with
     // no reproducible subject: the criteria could be edited afterwards and the output could not
     // be re-hashed from the run.
-    let document = json!({
+    let mut document = json!({
         "decision": if verdict.accepted { "accept" } else { "reject" },
         "score": verdict.score,
         "reason": verdict.reason,
@@ -1967,6 +2581,32 @@ async fn settle(
         ),
         "raw": verdict.raw,
     });
+    // conveyor#3769 P10: a hash-bound judge record pins the judge kind, model_ref, prompt sha,
+    // invocation id and request/response sha plus usage attribution — never the raw prompt,
+    // raw output or any bearer.
+    if let Some(object) = document.as_object_mut() {
+        if let Some(kind) = decided.evidence.judge_kind {
+            object.insert("judge_kind".to_owned(), json!(kind));
+        }
+        if let Some(model_ref) = &decided.evidence.model_ref {
+            object.insert("model_ref".to_owned(), json!(model_ref));
+        }
+        if let Some(sha) = &decided.evidence.prompt_sha {
+            object.insert("prompt_sha".to_owned(), json!(sha));
+        }
+        if let Some(invocation) = decided.evidence.laya_invocation_id {
+            object.insert("invocation_id".to_owned(), json!(invocation));
+        }
+        if let Some(sha) = &decided.evidence.laya_request_hash {
+            object.insert("request_sha".to_owned(), json!(sha));
+        }
+        if let Some(sha) = &decided.evidence.laya_response_hash {
+            object.insert("response_sha".to_owned(), json!(sha));
+        }
+        if let Some(usage) = &decided.evidence.usage {
+            object.insert("usage".to_owned(), usage.clone());
+        }
+    }
     if verdict.accepted {
         return record_success(
             pool,

@@ -77,6 +77,7 @@ pub async fn probe_live_check(
     }
     let client = Client::builder()
         .timeout(Duration::from_millis(LIVE_CHECK_TIMEOUT_MS))
+        .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|error| ProbeError::Unavailable(error.to_string()))?;
     let response = client

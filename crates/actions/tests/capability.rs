@@ -564,25 +564,25 @@ async fn agent_create_validates_the_spec() {
     assert_eq!(created["allowed_actions"].as_array().map(Vec::len), Some(0));
     assert_eq!(created["version"].as_i64(), Some(1));
 
-    // CONTRACT §17 (2026-12-24 budget alignment, conveyor#3563): the ceiling is 1500 s, and a
-    // row AT the ceiling is accepted by the domain and the database alike (the CHECK is the
-    // database's copy of it).
+    // conveyor#3769 P6: the ceiling is 1560 s (60 s above the 1,500 s tool cap), and a row AT
+    // the ceiling is accepted by the domain and the database alike (the CHECK is the database's
+    // copy of it).
     let (status, _headers, body) = create_agent(
         &running,
         TOKEN,
         &capability_id,
         "at-the-ceiling",
-        json!({"timeout_secs": 1500}),
+        json!({"timeout_secs": 1560}),
     )
     .await;
     assert_eq!(status, 201, "{body}");
-    assert_eq!(output(&body)["timeout_secs"].as_i64(), Some(1500));
+    assert_eq!(output(&body)["timeout_secs"].as_i64(), Some(1560));
 
     // Every ceiling is refused as a 422 naming the field, never a 500 from the CHECK.
     for (overrides, field) in [
         (json!({"max_iterations": 33}), "max_iterations"),
         (json!({"max_iterations": 0}), "max_iterations"),
-        (json!({"timeout_secs": 1501}), "timeout_secs"),
+        (json!({"timeout_secs": 1561}), "timeout_secs"),
         (json!({"prompt_ref": "missing"}), "prompt_ref"),
         (json!({"prompt_ref": "missing@0"}), "prompt_ref"),
         (json!({"model_ref": "   "}), "model_ref"),

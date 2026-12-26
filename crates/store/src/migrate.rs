@@ -1285,6 +1285,10 @@ mod tests {
                 // index and the (tenant, service) advisory lock on enqueue
                 // (0334_slot_sync_replay.sql).
                 (334, "slot sync replay".to_owned()),
+                // conveyor#3769 P6: the capability_agent timeout bound moves 60 s above the
+                // 1,500 s tool ceiling to 1,560 s
+                // (0335_capability_agent_timeout_bound_1560.sql).
+                (335, "capability agent timeout bound 1560".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

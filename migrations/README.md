@@ -87,7 +87,9 @@ reserved for the lane's whole life; unused numbers are released only when the la
 
 | `issue/3772-slot-sync-replay` | `0334`–`0334` | `0334_slot_sync_replay.sql` |
 
-The next free number after the reserved blocks is `0335`.
+| `issue/3769-router-judge` | `0335`–`0335` | `0335_capability_agent_timeout_bound_1560.sql` |
+
+The next free number after the reserved blocks is `0336`.
 ### Observed unmerged migrations pending renumber
 
 The table below records collisions observed on 2026-12-22 on other active lane branches. These
@@ -100,5 +102,5 @@ Only the **Reserved blocks** table above claims numbers.
 | `lane/prompt-management-followup` | `0240`–`0242` | pending renumber |
 | `issue/3353-agent-platform-adoption` | `0244`–`0246` | pending renumber |
 
-The latest migration is `0334_slot_sync_replay.sql`; the next free number is
-`0335`.
+The latest migration is `0335_capability_agent_timeout_bound_1560.sql`; the next free number is
+`0336`.

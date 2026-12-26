@@ -117,6 +117,10 @@ pub struct Config {
     pub game_public_url: Option<String>,
     /// `LICENCES_BASE_URL` (S02b's licence.sync).
     pub licences_base_url: Option<String>,
+    /// `CONVEYOR_INTERNAL_INFERENCE_ROUTER_URL` — the operator-configured in-cluster
+    /// inference-router base URL (`*.svc.cluster.local`, plain http), validated at boot
+    /// (conveyor#3769 P5). Invalid fails boot naming the variable.
+    pub internal_inference_router_url: Option<String>,
     /// `APP_KEY`; the licence is looked up for this application.
     pub app_key: String,
     /// `SERVICE_TOKEN_URL` — the secure-apps token endpoint the S2S credential mints from.
@@ -370,6 +374,18 @@ impl Config {
                 get("CONVEYOR_GAME_HOSTS"),
             ),
             licences_base_url: get("LICENCES_BASE_URL"),
+            internal_inference_router_url: match get("CONVEYOR_INTERNAL_INFERENCE_ROUTER_URL") {
+                None => None,
+                Some(raw) => Some(
+                    conveyor_actions::service_endpoint::attribution::validate_internal_router_url(
+                        &raw,
+                    )
+                    .map_err(|reason| ConfigError::Invalid {
+                        name: "CONVEYOR_INTERNAL_INFERENCE_ROUTER_URL",
+                        reason,
+                    })?,
+                ),
+            },
             app_key: get("APP_KEY").unwrap_or_else(|| "conveyor".into()),
             service_token_url: get("SERVICE_TOKEN_URL"),
             service_client_id: get("SERVICE_CLIENT_ID"),
