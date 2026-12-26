@@ -1,0 +1,793 @@
+{
+ "acceptance": {
+  "accepted_at": null,
+  "binding": "the decision document must be published, active, category decision, and its title/body/meta must name CR-A4-01 or (2026-12-26 and re-baseline/rebaseline); an unrelated published decision (e.g. \"accept the re-baseline of Q1 pricing\") is refused by preflight and request-gates",
+  "decision_ref": null,
+  "document": "docs/plans/architecture/a4-owner-decision-request-2026-12-26.md",
+  "note": "the owner has not accepted the re-baseline and has not decided the 27 pending decisions; no owner, approved_by or SRO row is written",
+  "signed_by": null,
+  "status": "unsigned"
+ },
+ "benefit_baselines": {
+  "measured": 13,
+  "measured_seed_benefits": 11,
+  "note": "seed B8 (M3/M4 marketing and sales) has no live profile because the live B8 profile is the GEMBA-WALK benefit (A2-F-04); A4 re-labels the live profile B8-LIVE-GEMBA and needs a B8 profile from the owner/BCM before linking M3/M4",
+  "pre_transition_assertion": "every measured baseline is recorded measured_before_transition in the A2 trace matrix; no post-transition reading is claimed as baseline",
+  "records": 14,
+  "unmeasured": [
+   "B8"
+  ],
+  "unmeasured_seed_benefit": "B8"
+ },
+ "change_control": {
+  "architecture_contracts": "one contracts_request per traced project (statement_of_architecture_work / delivery_contract / statement_of_intent / request_for_architecture by ADM phase); Board approval by a distinct approver",
+  "change_request": "CR-A4-01",
+  "distinct_approver": "the owner/Board signs the acceptance and approves the baselines and contracts; the recorder never writes owner, approved_by or SRO or decides a gate",
+  "programme_baseline_action": "external precondition, NOT called by the recorder: programmes.baseline then programmes.baseline_approve by a distinct approver; preflight reads the approved baseline id and tranches.update cites it",
+  "programme_baselines": [
+   "management",
+   "governance",
+   "boundary"
+  ],
+  "rationale": "The 2026-12-25 evidence audit found the programme record did not represent a proven baseline. A1 dispositioned every owner addition after the programme start, A2 verified the architecture truth and built the machine-checked trace matrix, A3 re-derived the plan, the typed topological tranche sequence and the WBS skeleton. This change requests the owner accept the re-baseline as the programme baseline and authorise its governed recording.",
+  "recorder_calls_programme_baseline": false,
+  "scope": "record projects (tranche, adm_phase, output_class, typed needs depends_on), tranches 0-13 re-baselined with rows 14-17 as superseded history, 80 architecture contract requests, the 80-project WBS skeleton, 80 scope baselines, benefit profile relabels and links, and authorise tranche 0 on the accepted baseline",
+  "scope_baselines": "projects.baseline kind=scope per project after its charter gate is approved; baseline gate decided by a distinct approver",
+  "title": "Programme re-baseline accepted: record the A3 re-derived plan, sequence, architecture contracts, WBS skeleton and scope baselines",
+  "tranche_plan": "14 tranches 0-13 (A3 topological sequence); old rows 14-17 retired as superseded history (tranches.retire); rows 0-13 updated in place (tranches.update)"
+ },
+ "counts": {
+  "a1_owner_confirmation_rows": 16,
+  "a1_register_rows": 48,
+  "before_claimed_status_violation_clusters": 3,
+  "before_orphan_phases": 9,
+  "before_projects_without_work_package": 71,
+  "before_same_tranche_edges": 6,
+  "before_untyped_edges": 28,
+  "benefit_projects_without_deliverable": 0,
+  "benefit_records": 14,
+  "capabilities": 22,
+  "capability_owners": 22,
+  "cycles": 0,
+  "deliverables": 80,
+  "dependency_edges": 203,
+  "duplicate_owners": 0,
+  "orphan_benefits": 0,
+  "orphan_outputs": 0,
+  "orphan_projects": 0,
+  "orphan_requirements": 0,
+  "orphan_wbs_phases": 0,
+  "owner_decisions_pending": 27,
+  "owner_subjects": 138,
+  "phases": 160,
+  "requirements": 22,
+  "same_tranche_edges": 0,
+  "trace_rows": 40,
+  "traced_projects": 80,
+  "tranche_inversions": 0,
+  "tranches": 14,
+  "typed_needs_edges": 203,
+  "untranched_rows": 3,
+  "untyped_edges": 0,
+  "wbs_dependency_edges": 3155,
+  "work_packages": 294
+ },
+ "generated_at": "2026-12-26",
+ "independent_checks": [
+  "203 dependency edges all kind needs; 0 inversions against the re-baselined tranche numbers; 0 cycles by depth-first search",
+  "534 WBS nodes (160 phase, 294 work_package, 80 deliverable), 3,155 WBS needs edges, 0 orphan phases, 0 projects without a work package",
+  "138 owner subjects each with one canonical owner project, 0 duplicate owners; 22 capabilities each with one owner",
+  "40 trace rows, 0 orphan requirements, 0 orphan outputs, 0 orphan benefits, 0 orphan projects",
+  "14 benefit records each with a pre-transition baseline; 11 of 12 seed benefits measured, only seed B8 unmeasured (the live GEMBA profile is measured; A2-F-04/A2-F-23)",
+  "A1 register 48 rows, 16 owner-confirmation rows; A3 records 27 owner decisions pending-owner and none decided",
+  "3 untranched snapshot rows dispositioned archive-in-A4; 9 orphan WBS phases dispositioned"
+ ],
+ "known_findings": [
+  {
+   "class": "untraced-project",
+   "disposition": "each seed project mapped to one primary capability in `a2-trace-matrix.json` `projects[].capability`; every capability's `projects` is `Delivered-by \u222a primary_projects`; `baseline_trace_coverage` in the matrix records the 42/33 sets and `--check` verifies the numbers; trace zero-orphan check passes",
+   "id": "A2-F-01",
+   "severity": "P1",
+   "status": "closed",
+   "subject": "33 of 75 seed projects absent from `capability-model.md` Delivered-by"
+  },
+  {
+   "class": "untraced-project",
+   "disposition": "mapped C-04, C-09, C-12, C-01, C-02, C-09, C-10; the five ARCH-* projects mapped C-02/C-19/C-22/C-18/C-02",
+   "id": "A2-F-02",
+   "severity": "P1",
+   "status": "closed",
+   "subject": "7 later-added projects untraced (A1 finding 1): GEMBA-WALK, CODING-DRILL, CONTENT, M0, M2, M7, WEBSITE-PROSPECTS"
+  },
+  {
+   "class": "orphan-benefit",
+   "disposition": "B1's projects resolved through its links (T2, T18) in the trace matrix; B7 already names T19 and its links also cover T19F and T20; A4 records B1's project_key on the live profile",
+   "id": "A2-F-03",
+   "severity": "P1",
+   "status": "closed-routed-A4",
+   "subject": "seed benefit profile B1 carries `project_key: null` (B7 names T19)"
+  },
+  {
+   "class": "incompatible-interface",
+   "disposition": "trace matrix separates `B8` (seed, M3/M4) from `B8-LIVE-GEMBA` (GEMBA-WALK); one canonical meaning per record; A4 re-labels the live profile",
+   "id": "A2-F-04",
+   "severity": "P1",
+   "status": "closed-routed-A4",
+   "subject": "B8 reference collision: seed B8 (marketing/sales) vs live B8 (GEMBA-WALK enabling benefit) and live links M3/M4 attached to the GEMBA profile id `01a21af9-...`"
+  },
+  {
+   "class": "incompatible-interface",
+   "disposition": "excluded from the B7 trace; B7 traces to T19/T19F/T20; A4 re-links or retires the live link",
+   "id": "A2-F-05",
+   "severity": "P2",
+   "status": "closed-routed-A4",
+   "subject": "B7 link `output_ref` `01a20277-8d10-702f-a975-4dd6469e7b1d` is the T13 tool-platform deliverable (inference ledger), mis-filed under B7"
+  },
+  {
+   "class": "incompatible-interface",
+   "disposition": "retained as real output `wbs:01a26f28...` with kind `wbs_work_package`; A4 links the deliverable once T20 delivers",
+   "id": "A2-F-06",
+   "severity": "P3",
+   "status": "closed",
+   "subject": "B7 link `output_ref` `01a26f28-ed8e-7c0e-a1d3-5f958eeecd58` is a T20 `work_package`, not a deliverable"
+  },
+  {
+   "class": "duplicate",
+   "disposition": "accepted `01a20277-...` is the canonical B2 output; the open duplicate is flagged for the A4 WBS cleanup",
+   "id": "A2-F-07",
+   "severity": "P2",
+   "status": "closed-routed-A4",
+   "subject": "T13 declares two WBS deliverables with the same title (accepted `01a20277-...`, open `01a20279-...`)"
+  },
+  {
+   "class": "stale-count",
+   "disposition": "corrected in-tree to the measured 83 projects / 18 tranches / 13 benefit profiles (2026-12-25 snapshot) with the 2026-12-16 73/17/13 baseline noted as history; `programme/manifest.json` hashes updated",
+   "id": "A2-F-08",
+   "severity": "P1",
+   "status": "closed",
+   "subject": "published P0 outputs state the historical 48-project / 14-tranche / 7-profile baseline as current"
+  },
+  {
+   "class": "stale-count",
+   "disposition": "corrected to `campaign.*` (27) in `capability-model.md`; check reads `actions.json`",
+   "id": "A2-F-09",
+   "severity": "P2",
+   "status": "closed",
+   "subject": "`capability-model.md` \u00a75.3 states `campaign.*` (3) while `actions.json` has 27 and `service-catalogue.md` states 27"
+  },
+  {
+   "class": "duplicate",
+   "disposition": "technology standards are namespaced `TECH-STD-01\u2026TECH-STD-20` in the trace matrix owners; `capability-model.md` TS-nn stays the service namespace; A4 renames the ADM standards ids",
+   "id": "A2-F-10",
+   "severity": "P2",
+   "status": "closed-routed-A4",
+   "subject": "namespace collision: `capability-model.md` technology services TS-01\u2026TS-09 vs `ADM-PHASES.md` \u00a71.3 technology standards TS-01\u2026TS-20"
+  },
+  {
+   "class": "stale-count",
+   "disposition": "truth pass records the current namespace; the 2026-12-19 package remains dated history",
+   "id": "A2-F-11",
+   "severity": "P2",
+   "status": "closed",
+   "subject": "`ARCHITECTURE-VISION.md` and `ADM-PHASES.md` cite AP-01\u2026AP-20 / 20 entries while PF-1 v5 is 33 entries AP-01\u2026AP-33"
+  },
+  {
+   "class": "inconsistency",
+   "disposition": "corrections applied in `capability-model.md` \u00a72 (C-08 +M5T; C-10/C-11 \u2212M6; C-12 \u2212M5T/ASSET/website; C-14 \u2212W1)",
+   "id": "A2-F-12",
+   "severity": "P1",
+   "status": "closed",
+   "subject": "`capability-model.md` \u00a72 delivered-by contradicts the measured record: C-10/C-11 list the paused M6, C-12 lists M5T and ASSET and claims website content, C-14 lists W1, C-08 omits M5T"
+  },
+  {
+   "class": "inconsistency",
+   "disposition": "every seat cell names a human seat (R-H01\u2026R-H12, or the role named in the project plan) and no seat cell contains a project-key token; `check_capability_model` fails a seat cell naming a project key",
+   "id": "A2-F-13",
+   "severity": "P2",
+   "status": "closed",
+   "subject": "capability owner-seat cells named project keys (M4/M6, M3/M6, M5A/M5V, M5B, M5C, W1, T8, C2) or generic roles, not a human seat"
+  },
+  {
+   "class": "missing-owner",
+   "disposition": "serving statements added in `capability-model.md` \u00a74 prose (C-02/C-04/C-06/C-17 for laya; C-08/C-11/C-12 for R-T09) without touching the model-pinned assignment rows; owners map R-T05 to T2 and R-T09 to T11",
+   "id": "A2-F-14",
+   "severity": "P1",
+   "status": "closed",
+   "subject": "R-T05 laya serves no capability row and R-T09 entitlement is unattached for C-08/C-11/C-12"
+  },
+  {
+   "class": "inconsistency",
+   "disposition": "R-A04 restated as the application-component provider on TS-08 in \u00a75.3; owners map R-A04 to M5V with M5A/M5B/M5C supporting",
+   "id": "A2-F-15",
+   "severity": "P2",
+   "status": "closed",
+   "subject": "`apps/media` (R-A04) was placed in the technology-service column of the service map"
+  },
+  {
+   "class": "untraced-project",
+   "disposition": "five ARCH-* traced to C-02/C-19/C-22/C-18/C-02 with buildout outputs; the three untranched rows are non-programme snapshot rows routed to A4 archive",
+   "id": "A2-F-16",
+   "severity": "P2",
+   "status": "closed-routed-A4",
+   "subject": "8 snapshot-only rows beyond the 75 seed projects: five ARCH-* and three untranched rows (BLOG-B-023-..., OPENPLANNER-V2-DEMO-..., PROCESS-FLOW-PROBE-...)"
+  },
+  {
+   "class": "untyped-dependency",
+   "disposition": "recorded in the truth pass and routed to A3 (all edges typed, acyclic, topological = tranche order)",
+   "id": "A2-F-17",
+   "severity": "P2",
+   "status": "closed-routed-A3",
+   "subject": "28 of 203 `depends_on` edges are untyped (A1, ASSET, C1, C2, M-series, W1)"
+  },
+  {
+   "class": "inconsistency",
+   "disposition": "every link resolved in `a2-trace-matrix.json` to real outputs (WBS deliverable ids or `<KEY>:<category>`) and a capability/objective; A4 records the governed update",
+   "id": "A2-F-18",
+   "severity": "P1",
+   "status": "closed-routed-A4",
+   "subject": "the 16 seed benefit links name prose output_ref/capability_ref, not resolvable ids"
+  },
+  {
+   "class": "missing-owner",
+   "disposition": "owners map assigns exactly one canonical owner project per AS, BS, R-A, R-T, R-D, R-E, data context, interface and technology standard, with supporting projects named; duplicate owner check fails a second entry",
+   "id": "A2-F-19",
+   "severity": "P1",
+   "status": "closed",
+   "subject": "every service has 2\u20133 delivering projects named (e.g. AS-01 T1,T10; C-07 six) and no canonical owner"
+  },
+  {
+   "class": "orphan-output",
+   "disposition": "benefit links point at the projects' real declared outputs `<KEY>:<category>`; A3 WBS skeleton creates their deliverables",
+   "id": "A2-F-20",
+   "severity": "P2",
+   "status": "closed-routed-A3",
+   "subject": "six benefit projects (M3, M4, W1, M5A, C1, A1) have no WBS deliverable node"
+  },
+  {
+   "class": "owner-pending",
+   "disposition": "recorded as `pending-owner` in the truth pass and the trace matrix; no decision invented; 32 record-derived rows folded",
+   "id": "A2-F-21",
+   "severity": "P2",
+   "status": "owner-pending",
+   "subject": "16 A1 owner-confirmation rows are not confirmed by the owner"
+  },
+  {
+   "class": "inconsistency",
+   "disposition": "truth pass records the measured 2026-12-26 baseline; `current-state.md` carries a dated reconciliation note",
+   "id": "A2-F-22",
+   "severity": "P3",
+   "status": "closed",
+   "subject": "architecture documents quote earlier snapshot counts (73/81 projects; 70 coverage rows)"
+  },
+  {
+   "class": "stale-count",
+   "disposition": "`docs/plans/benefits/benefits-map-2026-12-26.md` and the matrix record the measured baseline and the measured-before-transition assertion for each profile; `REALIZATION-PLAN.md` and the B9\u2013B12 profiles state the measured baselines and `check_benefits_statements` refuses a stale 'not measured' row",
+   "id": "A2-F-23",
+   "severity": "P2",
+   "status": "closed",
+   "subject": "`docs/plans/benefits/*` describe the seed baselines as \"not measured\" while the live record holds measured baselines for 11 of 12 seed benefits (B1\u2013B7, B9\u2013B12; only seed B8 is unmeasured)"
+  },
+  {
+   "class": "duplicate",
+   "disposition": "capability-model \u00a72 Delivered-by reconciled with `capabilities[].projects`; `capability_owners` names **T9** as canonical owner of C-02, C-18 and C-19 (C-19's project set is T9, T19F, T20 plus primary ARCH-PRINCIPLES); the five ARCH-* projects are contributing projects under tranche 17; owners map AS-06/AS-07/AS-15 to T9; checker fails a capability owner outside its project set",
+   "id": "A2-F-24",
+   "severity": "P2",
+   "status": "closed",
+   "subject": "T9 (TOGAF ADM capability) and the five ARCH-* projects (tranche 17 architecture buildout) both claim the architecture capability"
+  }
+ ],
+ "owner_decisions": [
+  {
+   "blocks": {
+    "projects": [
+     "GEMBA-WALK"
+    ],
+    "skeleton": [
+     "03e5cd8e-7c97-5b37-8761-e9225f77fea0",
+     "1b02d77e-6cd5-5d5d-928d-f231cb228fc9"
+    ],
+    "summary": "blocks projects GEMBA-WALK in tranche(s) 0",
+    "tranches": [
+     0
+    ]
+   },
+   "id": "OD-01",
+   "status": "pending-owner",
+   "topic": "GEMBA-WALK"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "M2",
+     "M3",
+     "M4",
+     "M5A",
+     "M5B",
+     "M5C",
+     "M6",
+     "M7",
+     "M8",
+     "W1"
+    ],
+    "skeleton": [
+     "0a3eb19e-8e5d-5459-abaf-05a6dc6bc7bf",
+     "0b7a7a41-df6f-55e2-b745-57f1fd98c76e",
+     "1a89baff-b46e-547e-af5a-3a4a8caad088",
+     "1d49e862-daea-5f89-9817-7e0b8e4ea0a1",
+     "20f3bda2-fa0a-5168-a3ca-5d5406cb3c57",
+     "2dbabb19-1e00-5cef-9f63-18e1d59c9ed4",
+     "4435bfee-5257-5de7-bc17-a4817906d65f",
+     "493b48b9-f411-5415-8745-4d9468d0570f",
+     "764fb081-13f9-517f-af7a-3599ea24115d",
+     "78fa5512-af4f-5e81-9731-f924aa816d21",
+     "8f9cf906-7dfc-5dd0-a39d-85bdc8fb5283",
+     "a2206037-02c5-56b2-9c9f-e0a378d05591",
+     "af1437dc-872a-5ef9-8a30-485bd42939db",
+     "c0797374-348d-511b-9fe3-1b84c7dc6434",
+     "c187ca5b-82b7-5be7-b267-99588868c5ae",
+     "d29b5b1a-d6b0-5c9e-b35b-42f60ac749a2",
+     "d63956bf-adf0-56b9-956a-7649ce6f6cf8",
+     "dc62aa47-a1c2-59f4-aaf9-42166516c232",
+     "e5b0d8d0-e968-5d27-854b-fc3a2ac07bce",
+     "e97d410d-5324-51d1-88d8-7fd5d8594b57"
+    ],
+    "summary": "M2 is a prerequisite of M3, M4, M5A, M5B, M5C, M6, M7, M8, W1; blocks projects M2, M3, M4, M5A, M5B, M5C, M6, M7, M8, W1 in tranche(s) 1, 2, 3, 6",
+    "tranches": [
+     1,
+     2,
+     3,
+     6
+    ]
+   },
+   "id": "OD-14",
+   "status": "pending-owner",
+   "topic": "M2"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "M6"
+    ],
+    "skeleton": [
+     "0a3eb19e-8e5d-5459-abaf-05a6dc6bc7bf",
+     "d29b5b1a-d6b0-5c9e-b35b-42f60ac749a2"
+    ],
+    "summary": "blocks projects M6 in tranche(s) 3",
+    "tranches": [
+     3
+    ]
+   },
+   "id": "OD-22",
+   "status": "pending-owner",
+   "topic": "M6"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "ARCH-BIZ",
+     "ARCH-DATA",
+     "ARCH-MODEL",
+     "ARCH-PRELIM",
+     "ARCH-PRINCIPLES"
+    ],
+    "skeleton": [
+     "13af8357-c5cb-5701-b0c5-b7235a466da5",
+     "1836d29b-7d81-5ad6-8ba6-e1a16bbdaded",
+     "39642203-164f-5576-a858-63353598c1b3",
+     "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "7198601b-2eda-5630-ad9d-634b193e073e",
+     "79198578-f2af-5831-a039-df8ef37feeb4",
+     "8bb5c342-a2f2-5377-94b0-af1670f53d2f",
+     "b9e20b7d-9223-5649-b4a8-8c8900d7ae4c",
+     "c3c6071f-3f90-567e-9303-8a8883898d5c",
+     "d0cac381-d29d-5c8a-b1d8-5ec11fb91223"
+    ],
+    "summary": "blocks projects ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES in tranche(s) 0",
+    "tranches": [
+     0
+    ]
+   },
+   "id": "OD-27",
+   "status": "pending-owner",
+   "topic": "ARCH-* placement"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "T10"
+    ],
+    "skeleton": [
+     "2a62f6fa-4638-510a-885d-c031e2c63c95",
+     "ef4fd371-caba-5a53-a0d3-a4d442a87100"
+    ],
+    "summary": "blocks projects T10 in tranche(s) 4",
+    "tranches": [
+     4
+    ]
+   },
+   "id": "OD-33",
+   "status": "pending-owner",
+   "topic": "SAFe 6.0 conformance"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph",
+    "tranches": []
+   },
+   "id": "OD-34",
+   "status": "pending-owner",
+   "topic": "research capability"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "M8"
+    ],
+    "skeleton": [
+     "c0797374-348d-511b-9fe3-1b84c7dc6434",
+     "c187ca5b-82b7-5be7-b267-99588868c5ae"
+    ],
+    "summary": "blocks projects M8 in tranche(s) 3",
+    "tranches": [
+     3
+    ]
+   },
+   "id": "OD-35",
+   "status": "pending-owner",
+   "topic": "Strategy contract"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph",
+    "tranches": []
+   },
+   "id": "OD-36",
+   "status": "pending-owner",
+   "topic": "HR staffing contract"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph",
+    "tranches": []
+   },
+   "id": "OD-37",
+   "status": "pending-owner",
+   "topic": "conversation surface"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph",
+    "tranches": []
+   },
+   "id": "OD-38",
+   "status": "pending-owner",
+   "topic": "prompt-parts loop"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph",
+    "tranches": []
+   },
+   "id": "OD-39",
+   "status": "pending-owner",
+   "topic": "marketing/GTM core"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph",
+    "tranches": []
+   },
+   "id": "OD-40",
+   "status": "pending-owner",
+   "topic": "architecture companion items"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph",
+    "tranches": []
+   },
+   "id": "OD-41",
+   "status": "pending-owner",
+   "topic": "conveyor replaces fr/n8n/kanban/w2v"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph",
+    "tranches": []
+   },
+   "id": "OD-42",
+   "status": "pending-owner",
+   "topic": "MinIO retirement"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "T11"
+    ],
+    "skeleton": [
+     "6e213ea8-bcdc-565e-a441-400cbc5a42ce",
+     "94bde805-58a3-5f24-98c6-b46611ce56c0"
+    ],
+    "summary": "blocks projects T11 in tranche(s) 1",
+    "tranches": [
+     1
+    ]
+   },
+   "id": "OD-43",
+   "status": "pending-owner",
+   "topic": "tenant-only licences"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "A1"
+    ],
+    "skeleton": [
+     "7a8724d2-b452-567d-8cd7-39facf777633",
+     "b1a87ae3-11f4-5034-acd3-da19d384351b"
+    ],
+    "summary": "blocks projects A1 in tranche(s) 4",
+    "tranches": [
+     4
+    ]
+   },
+   "id": "OD-44",
+   "status": "pending-owner",
+   "topic": "MCP grant surface"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "M3",
+     "M6",
+     "M7"
+    ],
+    "skeleton": [
+     "0a3eb19e-8e5d-5459-abaf-05a6dc6bc7bf",
+     "2dbabb19-1e00-5cef-9f63-18e1d59c9ed4",
+     "493b48b9-f411-5415-8745-4d9468d0570f",
+     "764fb081-13f9-517f-af7a-3599ea24115d",
+     "8f9cf906-7dfc-5dd0-a39d-85bdc8fb5283",
+     "d29b5b1a-d6b0-5c9e-b35b-42f60ac749a2"
+    ],
+    "summary": "M3 deferral blocks C-11 and the M6/M7 prerequisites; blocks projects M3, M6, M7 in tranche(s) 2, 3",
+    "tranches": [
+     2,
+     3
+    ]
+   },
+   "id": "DEC-M3-DEFERRAL",
+   "status": "pending-owner",
+   "topic": "M3 deferral"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "M7"
+    ],
+    "skeleton": [
+     "493b48b9-f411-5415-8745-4d9468d0570f",
+     "764fb081-13f9-517f-af7a-3599ea24115d"
+    ],
+    "summary": "blocks projects M7 in tranche(s) 3",
+    "tranches": [
+     3
+    ]
+   },
+   "id": "DEC-M7",
+   "status": "pending-owner",
+   "topic": "M7"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "W1"
+    ],
+    "skeleton": [
+     "a2206037-02c5-56b2-9c9f-e0a378d05591",
+     "e5b0d8d0-e968-5d27-854b-fc3a2ac07bce"
+    ],
+    "summary": "blocks projects W1 in tranche(s) 6",
+    "tranches": [
+     6
+    ]
+   },
+   "id": "DEC-W1",
+   "status": "pending-owner",
+   "topic": "W1"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "ASSET"
+    ],
+    "skeleton": [
+     "209e01e2-6ce9-51ae-bb71-74515dd776db",
+     "527bbe2d-c46f-500a-ba6b-ccaf5be670fd"
+    ],
+    "summary": "blocks projects ASSET in tranche(s) 6",
+    "tranches": [
+     6
+    ]
+   },
+   "id": "DEC-ASSET",
+   "status": "pending-owner",
+   "topic": "ASSET"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [
+     "01a261bc-c5d3-7416-b065-02cbe8563f59",
+     "01a261bc-c5dc-79b7-8c20-af988a05abe3",
+     "01a261bc-c5e3-747b-9b8c-65bd7388fa7d",
+     "01a261bc-c5e8-7ae0-aa71-23e0123cd834",
+     "01a261bc-c5ed-7ca2-aa7a-eba2de57019e",
+     "01a261bc-c5f3-7648-8e29-b675efeeb621",
+     "01a261bc-c5f8-71d8-ac12-bf804a77354f",
+     "01a261bc-c5fc-7892-93a5-9d7b92e58392",
+     "01a261bc-c600-7c54-9c61-79b78f34a1f7"
+    ],
+    "summary": "blocks the disposition of the 9 orphan WBS phases under project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c (A3 records cancel-pending-owner; the skeleton carries none of them)",
+    "tranches": []
+   },
+   "id": "DEC-ORPHAN-WBS",
+   "status": "pending-owner",
+   "topic": "orphan WBS project"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks the A4 archive disposition of the 3 untranched snapshot rows: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, OPENPLANNER-V2-DEMO-PACKAGE-ASSE, PROCESS-FLOW-PROBE-2026-12-24",
+    "tranches": []
+   },
+   "id": "DEC-PROBES",
+   "status": "pending-owner",
+   "topic": "probes"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 1)",
+    "tranches": []
+   },
+   "id": "ADR-0043-1",
+   "status": "pending-owner",
+   "topic": "GitHub Project topology"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 2)",
+    "tranches": []
+   },
+   "id": "ADR-0043-2",
+   "status": "pending-owner",
+   "topic": "anchor issue"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 3)",
+    "tranches": []
+   },
+   "id": "ADR-0043-3",
+   "status": "pending-owner",
+   "topic": "branch convention"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 4)",
+    "tranches": []
+   },
+   "id": "ADR-0043-4",
+   "status": "pending-owner",
+   "topic": "GitHub Projects v2 write route"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 5)",
+    "tranches": []
+   },
+   "id": "ADR-0043-5",
+   "status": "pending-owner",
+   "topic": "merge-queue ruleset and ADR adoption"
+  }
+ ],
+ "schema": "conveyor-a4-acceptance-evidence/v1",
+ "sources": {
+  "a1_register": {
+   "blob": "8a72e53b8f29e0109fe61e04daf825c0efa99c1e",
+   "path": "docs/plans/owner-direction-register-2026-12-26.md",
+   "ref": "origin/main@b8db0b8b0d18910f66cef4052e9348a06d784dc7"
+  },
+  "a2_findings_register": {
+   "path": "docs/plans/architecture/a2-findings-register.md",
+   "ref": "origin/main@b8db0b8b0d18910f66cef4052e9348a06d784dc7"
+  },
+  "a2_trace_matrix": {
+   "blob": "7641dde3145da82b37506eb7449bf307053a2bc7",
+   "path": "docs/plans/architecture/a2-trace-matrix.json",
+   "ref": "origin/main@b8db0b8b0d18910f66cef4052e9348a06d784dc7"
+  },
+  "a2_truth_pass": {
+   "path": "docs/plans/architecture/a2-truth-pass-2026-12-26.md",
+   "ref": "origin/main@b8db0b8b0d18910f66cef4052e9348a06d784dc7"
+  },
+  "a3_plan": {
+   "a3_head": "1d9fc83cd003c9947c63ea8bc1e4bdf78b3fd94a",
+   "blob": "bdad8dcdf359446a5c8b6b27404083d48a2375d6",
+   "issue": 3807,
+   "on_main": true,
+   "path": "docs/plans/architecture/a3-remediation-plan.json",
+   "pr": 3810,
+   "ref": "origin/main@9657884d89"
+  },
+  "a3_rebaseline_doc": {
+   "path": "docs/plans/architecture/a3-rebaseline-2026-12-26.md",
+   "ref": "origin/main@9657884d89"
+  },
+  "a3_snapshot_extract": {
+   "blob": "b55b27014340cdcaa5c82260e03cc0d9cc1ff4cb",
+   "path": "docs/evidence/architecture/a3-snapshot-input-2026-12-25.json",
+   "ref": "origin/main@9657884d89"
+  }
+ },
+ "verification": [
+  {
+   "command": "python3 -I scripts/check-architecture-trace.py --check",
+   "exit": 0,
+   "output": "ok: trace matrix clean \u2014 22 capabilities (22 owners), 22 requirements, 80 projects, 14 benefit records, 138 owners, 40 trace rows, 0 orphan requirement, 0 orphan output, 0 orphan benefit, 0 orphan project, 0 duplicate owner",
+   "ref": "origin/issue/3807-a3-rebased-plan-and-sequence@1d9fc83cd003c9947c63ea8bc1e4bdf78b3fd94a"
+  },
+  {
+   "command": "python3 -I scripts/check-remediation-plan.py --check",
+   "exit": 0,
+   "output": "ok: remediation plan clean \u2014 80 projects re-baselined, 203 typed needs edges, 0 inversion, 0 untyped edge, 0 cycle, 0 orphan phase, 0 project without work package, 294 work packages, 14 tranches",
+   "ref": "origin/issue/3807-a3-rebased-plan-and-sequence@1d9fc83cd003c9947c63ea8bc1e4bdf78b3fd94a"
+  },
+  {
+   "command": "bash scripts/ci/tests/remediation_plan.sh all",
+   "exit": 0,
+   "output": "ok: REPLAN.1..REPLAN.7 (7 of 7)",
+   "ref": "origin/issue/3807-a3-rebased-plan-and-sequence@1d9fc83cd003c9947c63ea8bc1e4bdf78b3fd94a"
+  },
+  {
+   "command": "bash scripts/ci/tests/architecture_trace_matrix.sh all",
+   "exit": 0,
+   "output": "ok: ARCHTRACE.1..ARCHTRACE.7, A2FIX.1..A2FIX.4 (11 of 11)",
+   "ref": "origin/issue/3807-a3-rebased-plan-and-sequence@1d9fc83cd003c9947c63ea8bc1e4bdf78b3fd94a"
+  },
+  {
+   "command": "bash scripts/ci/tests/owner_direction_register.sh all",
+   "exit": 0,
+   "output": "ok: ODR.1..ODR.6 (6 of 6)",
+   "ref": "origin/issue/3807-a3-rebased-plan-and-sequence@1d9fc83cd003c9947c63ea8bc1e4bdf78b3fd94a"
+  }
+ ],
+ "verifier": "fresh A4 delivery session (independent of the A1, A2 and A3 authors)"
+}
