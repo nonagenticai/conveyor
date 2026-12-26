@@ -990,8 +990,11 @@ pub(crate) fn database(error: impl std::fmt::Display) -> StepFailure {
 struct DecisionEvidence {
     /// The verified judge invocation behind a model-judged answer (laya or the router judge).
     laya_invocation_id: Option<Uuid>,
-    /// The sha256 of the judge request document.
+    /// The legacy idempotency-store canonical hash of the judge request
+    /// (`fnv1a64:<16 hex>:<len>`), which the `decision.laya_request_hash` CHECK requires.
     laya_request_hash: Option<String>,
+    /// The sha256 of the judge request document pinned in the step's judge record.
+    request_sha: Option<String>,
     /// The sha256 of the judge's answer document.
     laya_response_hash: Option<String>,
     /// The eval version the settled grade was produced against.
@@ -1955,6 +1958,7 @@ async fn router_verdict(
         judge::router_request(judge_model, output, acceptance_criteria, Some(&case_input));
     let prompt_sha = conveyor_domain::compare::content_hash(&request_body["messages"]);
     let request_sha = conveyor_domain::compare::content_hash(&request_body);
+    let request_hash = store::idempotency::request_hash(&request_body);
     let deadline =
         tokio::time::Instant::now() + std::time::Duration::from_millis(u64::from(deadline_ms));
     let mut attempt = 1_u32;
@@ -2017,7 +2021,8 @@ async fn router_verdict(
                             verdict,
                             evidence: Box::new(DecisionEvidence {
                                 laya_invocation_id: outcome.invocation_id,
-                                laya_request_hash: Some(request_sha.clone()),
+                                laya_request_hash: Some(request_hash.clone()),
+                                request_sha: Some(request_sha.clone()),
                                 laya_response_hash: Some(conveyor_domain::compare::content_hash(
                                     answer,
                                 )),
@@ -2175,6 +2180,7 @@ async fn laya_verdict(
                         // The invocation's own canonical request hash (0086's shape); the
                         // response hash is the sha256 of laya's answer document.
                         laya_request_hash: Some(store::idempotency::request_hash(&request_body)),
+                        request_sha: Some(conveyor_domain::compare::content_hash(&request_body)),
                         laya_response_hash: Some(conveyor_domain::compare::content_hash(answer)),
                         ..DecisionEvidence::default()
                     }),
@@ -2623,7 +2629,12 @@ async fn settle(
         if let Some(invocation) = decided.evidence.laya_invocation_id {
             object.insert("invocation_id".to_owned(), json!(invocation));
         }
-        if let Some(sha) = &decided.evidence.laya_request_hash {
+        if let Some(sha) = decided
+            .evidence
+            .request_sha
+            .as_ref()
+            .or(decided.evidence.laya_request_hash.as_ref())
+        {
             object.insert("request_sha".to_owned(), json!(sha));
         }
         if let Some(sha) = &decided.evidence.laya_response_hash {

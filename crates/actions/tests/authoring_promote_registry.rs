@@ -46,7 +46,7 @@ fn promote_action_registry_parity_and_openapi_lockstep() {
     // Parity sample.
     let parity_src = include_str!("parity_http_mcp.rs");
     assert!(
-        parity_src.contains("plain(\"authoring.promote_source\""),
+        parity_src.contains("\"authoring.promote_source\""),
         "parity_http_mcp.rs carries a promote sample"
     );
 
