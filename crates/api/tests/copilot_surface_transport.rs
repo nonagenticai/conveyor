@@ -2864,7 +2864,7 @@ async fn context_refusal_is_audited_without_raw_value() {
     let refusal = rows
         .iter()
         .find(|row| {
-            row.0 == "refused"
+            row.0.as_str() == "refused"
                 && row.1.get("code").and_then(Value::as_str) == Some("undeclared_context_key")
         })
         .expect("a refusal audit row exists");
