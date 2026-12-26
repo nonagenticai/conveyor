@@ -3,9 +3,338 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-26T11:21:20Z"
+    "generated_at": "2026-12-26T12:21:37Z"
   },
   "issues": [
+    {
+      "number": 3802,
+      "title": "fix: refresh the design-pack records for the 2026-12-25 bundle (claims, closure ledger, study, pins)",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/3802",
+      "createdAt": "2026-12-26T12:20:34Z",
+      "updatedAt": "2026-12-26T12:20:57Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor maintainer, I want the committed design-pack records and their pins reconciled with the published 2026-12-25 bundle `d0281e071a0f`, so that main's `design-pack-publish` record checks pass again and the publisher can publish and tag the live pack.",
+        "scenarios": [
+          {
+            "key": "CLAIMS27.1",
+            "name": "the ledger has one output row per published output and passes the tagged ledger test",
+            "part": "P1",
+            "given": [
+              "the installed design-pack-data bundle d0281e071a0f with outputs.js carrying 2,227 outputs"
+            ],
+            "when": [
+              "bash scripts/ci/tests/claims27.sh runs at the pull-request head"
+            ],
+            "then": [
+              "the ledger carries 2,227 output rows and each category has its output-category row",
+              "the tagged test test_every_published_output_has_a_ledger_row passes"
+            ]
+          },
+          {
+            "key": "CLM.SYNC",
+            "name": "the ledger, the published index and the shortcut register agree",
+            "part": "P1",
+            "given": [
+              "the refreshed ledger and the committed shortcut register"
+            ],
+            "when": [
+              "bash scripts/ci/tests/claims27.sh runs"
+            ],
+            "then": [
+              "the register documents count equals the ledger output rows (2,227)",
+              "verify-claims --check exits 0 against the installed index"
+            ]
+          },
+          {
+            "key": "CLOSURE.DEBT.1",
+            "name": "the carrier ledger carries no stale open item for a review that now reads None",
+            "part": "P2",
+            "given": [
+              "the bundle's output-01a29733-6fdb-7671-be32-ff6023267143 page reads Open items None."
+            ],
+            "when": [
+              "bash scripts/ci/tests/closure_reviews.sh runs at the pull-request head"
+            ],
+            "then": [
+              "closure-open-items.py --check reports zero failures across the seeded reviews",
+              "CLOSURE.DEBT.1 passes"
+            ]
+          },
+          {
+            "key": "CLOSURE.DEBT.2",
+            "name": "the closure review gate and the removed-carrier negative arm pass",
+            "part": "P2",
+            "given": [
+              "the updated carrier ledger"
+            ],
+            "when": [
+              "bash scripts/ci/tests/closure_reviews.sh runs"
+            ],
+            "then": [
+              "every new closure review carries no open item and every open item has a carrier",
+              "the removed-carrier refusal names its review and CLO.4 passes"
+            ]
+          },
+          {
+            "key": "R1750.P1",
+            "name": "the newest study snapshot carries the refreshed bundle's figures and manifest identity",
+            "part": "P3",
+            "given": [
+              "the study snapshot docs/evidence/study-snapshot-2026-12-26/figures.json measured from bundle d0281e071a0f"
+            ],
+            "when": [
+              "bash scripts/ci/tests/study_snapshot_2026_12_26.sh R1750.P1 runs"
+            ],
+            "then": [
+              "the snapshot schema, manifest stamp, four source hashes and 2,227 documents match the bundle"
+            ]
+          },
+          {
+            "key": "R1750.P2",
+            "name": "the study page states the refreshed documents, contracts and project figures",
+            "part": "P3",
+            "given": [
+              "the updated docs/design/Program_Architecture_and_Benefits_Realization.md \u00a75"
+            ],
+            "when": [
+              "bash scripts/ci/tests/study_snapshot_2026_12_26.sh R1750.P2 runs"
+            ],
+            "then": [
+              "the page states 2,227 of 2,227 documents, 321 contracts (153 live, 167 superseded), 83 projects, 10 closed, 68 active and 22 unassigned projects"
+            ]
+          },
+          {
+            "key": "PROGDOC.1",
+            "name": "the progress dossier is derived from the refreshed snapshot and ledgers",
+            "part": "P3",
+            "given": [
+              "the regenerated PROGRAMME-PROGRESS.md, claims ledger and closure ledger"
+            ],
+            "when": [
+              "bash scripts/ci/tests/programme_progress_docs.sh all runs"
+            ],
+            "then": [
+              "the dossier counts and relations agree with the snapshot, the ledger and the register"
+            ]
+          },
+          {
+            "key": "REC.2",
+            "name": "the committed shortcut register matches the live snapshot rebuild",
+            "part": "P3",
+            "given": [
+              "the regenerated docs/evidence/choice-analysis/shortcut-register.json and .md"
+            ],
+            "when": [
+              "bash scripts/ci/tests/record_hygiene.sh REC.2 runs"
+            ],
+            "then": [
+              "the rebuilt register equals the committed files and REC.2 passes"
+            ]
+          },
+          {
+            "key": "RECON.19",
+            "name": "the T14 and T15 content-bound receipts pass their gates against the installed snapshot",
+            "part": "P4",
+            "given": [
+              "the regenerated docs/evidence/rework/T14.json and T15.json content blocks"
+            ],
+            "when": [
+              "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.19 runs with the bundle installed"
+            ],
+            "then": [
+              "check-t14-toolkit-gate.py --check and check-t15-tool-gate.py --check exit 0",
+              "project:T14 and project:T15 are PROVEN on green receipts"
+            ]
+          },
+          {
+            "key": "RECON.20",
+            "name": "the snapshot pin, claims, study figures, page \u00a75, dossier and pins agree",
+            "part": "P4",
+            "given": [
+              "the refreshed pin, evidence pack, study snapshot and ledgers"
+            ],
+            "when": [
+              "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.20 runs"
+            ],
+            "then": [
+              "the bundle pin, outputs count, installed manifest identity, study figures, page and count pins agree",
+              "T1/T2/T14/T15/T16/T20 are PROVEN and T10/T12 UNPROVEN"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "edits only the design-pack record data, their pins/tests and the study page; no `blocked-by`; no other unit's files (the peer #3780 ARCH manifests are explicitly out of scope and untouched).",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (records and pins agree with published bundle `d0281e071a0f`, record checks exit 0) is fixed; the snapshot directory name and evidence-pack layout are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "restores `design-pack-publish` on main, which has failed since the staging bundle moved at 2026-12-25T18:27:46Z, so the publisher can publish and tag the live pack.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `origin/main@932b9669eb`; the exact failing assertions, the four stale output ids, the eleven missing outputs, the T20 carrier row and the pinned files are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one record-refresh unit, one branch and one PR; changes are mechanical regenerations plus pin updates for one bundle commit.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenarios `CLAIMS27.1`, `CLM.SYNC`, `CLOSURE.DEBT.1`, `CLOSURE.DEBT.2`, `R1750.P1`, `R1750.P2`, `PROGDOC.1`, `REC.2`, `RECON.19`, `RECON.20`, each with an executed `scripts/ci/tests/*.sh` route.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "CLAIMS27.1",
+            "evidence": "`bash scripts/ci/tests/claims27.sh` \u2192 `ok: CLAIMS27.1`, exit 0 at the PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/claims27.sh",
+            "verify_column": true
+          },
+          {
+            "scenario": "CLM.SYNC",
+            "evidence": "`bash scripts/ci/tests/claims27.sh` \u2192 `ok: CLM.SYNC` (2,227 outputs), exit 0",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/claims27.sh",
+            "verify_column": true
+          },
+          {
+            "scenario": "CLOSURE.DEBT.1",
+            "evidence": "`bash scripts/ci/tests/closure_reviews.sh` \u2192 `ok: CLOSURE.DEBT.1`, exit 0",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/closure_reviews.sh",
+            "verify_column": true
+          },
+          {
+            "scenario": "CLOSURE.DEBT.2",
+            "evidence": "`bash scripts/ci/tests/closure_reviews.sh` \u2192 `ok: CLOSURE.DEBT.2`, exit 0",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/closure_reviews.sh",
+            "verify_column": true
+          },
+          {
+            "scenario": "R1750.P1",
+            "evidence": "`bash scripts/ci/tests/study_snapshot_2026_12_26.sh R1750.P1` \u2192 `ok: R1750.P1`, exit 0",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/study_snapshot_2026_12_26.sh",
+            "verify_column": true
+          },
+          {
+            "scenario": "R1750.P2",
+            "evidence": "`bash scripts/ci/tests/study_snapshot_2026_12_26.sh R1750.P2` \u2192 `ok: R1750.P2`, exit 0",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/study_snapshot_2026_12_26.sh",
+            "verify_column": true
+          },
+          {
+            "scenario": "PROGDOC.1",
+            "evidence": "`bash scripts/ci/tests/programme_progress_docs.sh all` \u2192 `ok: PROGDOC.1`, exit 0",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/programme_progress_docs.sh all",
+            "verify_column": true
+          },
+          {
+            "scenario": "REC.2",
+            "evidence": "`bash scripts/ci/tests/record_hygiene.sh REC.2` \u2192 `ok: REC.2`, exit 0",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/record_hygiene.sh REC.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "RECON.19",
+            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.19` \u2192 `ok: RECON.19`, exit 0",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.19",
+            "verify_column": true
+          },
+          {
+            "scenario": "RECON.20",
+            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh RECON.20` \u2192 `ok: RECON.20`, exit 0",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/closure_record_reconciliation.sh RECON.20",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "CLAIMS27.1",
+            "route": "harness"
+          },
+          {
+            "id": "CLM.SYNC",
+            "route": "harness"
+          },
+          {
+            "id": "CLOSURE.DEBT.1",
+            "route": "harness"
+          },
+          {
+            "id": "CLOSURE.DEBT.2",
+            "route": "harness"
+          },
+          {
+            "id": "R1750.P1",
+            "route": "harness"
+          },
+          {
+            "id": "R1750.P2",
+            "route": "harness"
+          },
+          {
+            "id": "PROGDOC.1",
+            "route": "harness"
+          },
+          {
+            "id": "REC.2",
+            "route": "harness"
+          },
+          {
+            "id": "RECON.19",
+            "route": "harness"
+          },
+          {
+            "id": "RECON.20",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
     {
       "number": 3800,
       "title": "programme: delivery lineage \u2014 project GitHub Project, work-package PR, task issue/commit (ADR 0043)",
@@ -318,7 +647,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T10:55:30Z",
-          "updatedAt": "2026-12-26T11:15:07Z"
+          "updatedAt": "2026-12-26T12:05:38Z"
         }
       ],
       "readiness": {
@@ -509,7 +838,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T10:54:04Z",
-          "updatedAt": "2026-12-26T11:14:59Z"
+          "updatedAt": "2026-12-26T11:41:46Z"
         }
       ],
       "readiness": {
@@ -5015,7 +5344,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -5831,7 +6160,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -6419,7 +6748,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -6711,7 +7040,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -6973,7 +7302,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -7205,7 +7534,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -7575,7 +7904,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -7855,7 +8184,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -8006,7 +8335,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -8157,7 +8486,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -8312,7 +8641,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -8549,7 +8878,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -8706,7 +9035,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-25T15:36:51Z",
-          "updatedAt": "2026-12-26T08:35:02Z"
+          "updatedAt": "2026-12-26T11:44:04Z"
         }
       ],
       "readiness": {
@@ -10728,7 +11057,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T03:23:32Z",
-          "updatedAt": "2026-12-26T07:04:05Z"
+          "updatedAt": "2026-12-26T11:44:39Z"
         }
       ],
       "readiness": {
@@ -11297,7 +11626,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -11674,7 +12003,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -11904,7 +12233,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -12849,7 +13178,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -24100,13 +24429,13 @@
     },
     {
       "number": 3478,
-      "title": "PMO register review \u2014 due by 2027-01-01",
+      "title": "PMO register review \u2014 due by 2027-01-02",
       "state": "OPEN",
       "state_reason": null,
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3478",
       "createdAt": "2026-12-23T12:36:04Z",
-      "updatedAt": "2026-12-25T03:22:46Z",
+      "updatedAt": "2026-12-26T11:51:33Z",
       "labels": [],
       "merged": false,
       "mergedAt": null,
@@ -41559,7 +41888,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -41695,7 +42024,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -88711,7 +89040,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -155662,7 +155991,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -164454,7 +164783,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -164946,7 +165275,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -165088,7 +165417,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -165952,7 +166281,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -166682,7 +167011,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -167340,7 +167669,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -167738,7 +168067,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T10:39:37Z"
+          "updatedAt": "2026-12-26T11:45:28Z"
         }
       ],
       "readiness": {
@@ -366390,7 +366719,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T10:54:04Z",
-          "updatedAt": "2026-12-26T11:14:59Z"
+          "updatedAt": "2026-12-26T11:41:46Z"
         }
       ],
       "readiness": {
