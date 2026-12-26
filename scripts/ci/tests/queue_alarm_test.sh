@@ -71,6 +71,7 @@ case "${1:-}" in
       *compare/$FAKE_BASE...$FAKE_M) cat "$FAKE_STATE/compare.json" ;;
       *compare/*) printf '{"merge_base_commit":{"sha":"%s"},"files":[]}' "$FAKE_BASE" ;;
       *pulls/*/files) cat "$FAKE_STATE/files.json" ;;
+      graphql) printf '{"data":{"enqueuePullRequest":{"mergeQueueEntry":{"position":1,"state":"QUEUED"}}}}' ;;
       *) cat "$FAKE_STATE/files.json" ;;
     esac ;;
   label) exit 0 ;;
@@ -91,8 +92,9 @@ expect_not() {
   esac
 }
 
-set_state() {  # $1 = the PR's current head, $2 = labels JSON, $3 = comments JSON, $4 = blob sha
+set_state() {  # $1 = PR head, $2 = labels JSON, $3 = comments JSON, $4 = blob sha, $5 = head branch
   local blob="${4:-blobA}"
+  local head_ref="${5:-issue/2178-adr-sources-reaudit}"
   cat > "$STATE/run.json" <<EOF
 {"databaseId":999,"event":"merge_group","conclusion":"failure",
  "headBranch":"gh-readonly-queue/main/pr-999-$BASE",
@@ -105,8 +107,18 @@ EOF
  "files":[{"filename":"crates/foo/src.rs","sha":"blobA"}]}
 EOF
   printf '[[{"filename":"crates/foo/src.rs","sha":"%s"}]]' "$blob" > "$STATE/files.json"
-  printf '%s' "{\"headRefOid\":\"$1\",\"labels\":$2,\"body\":\"Closes #999\",\"comments\":$3}" \
+  printf '%s' "{\"id\":\"PR_node_999\",\"state\":\"OPEN\",\"isCrossRepository\":false,\"headRefOid\":\"$1\",\"headRefName\":\"$head_ref\",\"labels\":$2,\"body\":\"Closes #999\",\"comments\":$3}" \
     > "$STATE/pr.json"
+  : > "$STATE/calls.log"
+}
+
+set_success_state() {  # green re-run of the infra replay; $1..$5 as set_state
+  set_state "$@"
+  cat > "$STATE/run.json" <<EOF
+{"databaseId":999,"event":"merge_group","conclusion":"success","attempt":2,
+ "headBranch":"gh-readonly-queue/main/pr-999-$BASE",
+ "headSha":"$M","url":"https://example.invalid/run/999","jobs":[]}
+EOF
   : > "$STATE/calls.log"
 }
 
@@ -153,6 +165,27 @@ expect_not '^pr comment' "$STATE/calls.log" "a deduped comment must not re-post"
 expect_has '^pr edit 999 -R test/repo --remove-label queue-red$' "$STATE/calls.log" \
   "a deduped alarm must still clear the stale label"
 echo "ok - deduped stale alarm: comment suppressed, stale label removed"
+
+# 5. infra re-run green on a real lane whose issue number differs from the PR number: PR #999
+#    carries issue/2178-adr-sources-reaudit (measured shape: PR #3706 on issue/2178-*).
+set_success_state "$B" '[{"name":"queue-infra"}]' \
+  "[{\"body\":\"<!-- queue-infra-replay run=999 -->\"}]" blobA
+run_alarm > "$STATE/out.txt"
+expect_has '^api graphql' "$STATE/calls.log" "the green replay must enqueue the same head"
+expect_has '^pr edit 999 -R test/repo --remove-label queue-infra$' "$STATE/calls.log" \
+  "the green replay must clear queue-infra"
+expect_has 're-enqueued once' "$STATE/pr_comment.md" "the green replay reports the enqueue"
+expect_not 'not re-enqueued' "$STATE/pr_comment.md" "a cross-numbered lane must not be refused"
+echo "ok - green replay re-enqueues a cross-numbered issue lane"
+
+# 6. the same replay on a non-issue branch still refuses the enqueue.
+set_success_state "$B" '[{"name":"queue-infra"}]' \
+  "[{\"body\":\"<!-- queue-infra-replay run=999 -->\"}]" blobA feature/x
+run_alarm > "$STATE/out.txt"
+expect_not '^api graphql' "$STATE/calls.log" "a non-issue branch must never be enqueued"
+expect_has 'not re-enqueued' "$STATE/pr_comment.md" "the refusal must be reported on the PR"
+expect_has 'issue/<n>-\*' "$STATE/pr_comment.md" "the refusal names the lane shape"
+echo "ok - green replay refuses a non-issue branch"
 
 # ── #2917 P2: queue-alarm restores the merge_group sweep (supersedes #2964 P2.2) ───────────
 python3 - <<'PY'
