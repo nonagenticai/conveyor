@@ -141,18 +141,6 @@ impl RouterStub {
         RouterStub { base, state }
     }
 
-    fn queue(&self, replies: Vec<(u16, Value)>) {
-        self.state
-            .replies
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner())
-            .extend(
-                replies
-                    .into_iter()
-                    .map(|(status, body)| StubReply { status, body }),
-            );
-    }
-
     fn hits(&self) -> usize {
         self.state.hits.load(Ordering::SeqCst)
     }
@@ -572,7 +560,7 @@ async fn router_judge_calls_completions_create_and_records_verdict() {
     let (board, lane) = board_and_lane(&pg, &seeded).await;
     let card = create_card(&running, &board, &lane).await;
     let sop = publish_sop(&running, "router.1", router_inspection("tier-flash", 0.7)).await;
-    let process = cards_process(&running, "router-1", &sop).await;
+    let _process = cards_process(&running, "router-1", &sop).await;
     let run = start(&running, &card, "router-1", json!({})).await;
 
     execute(&pg, &seeded, &run, 1, 1).await;
@@ -592,7 +580,6 @@ async fn router_judge_calls_completions_create_and_records_verdict() {
         "JSON object response format: {body}"
     );
     assert_eq!(body["model"], json!("tier-flash"));
-    let _ = process;
 }
 
 // ── 2.1 unlisted tenant falls back to the existing Laya judge ────────────────────────────

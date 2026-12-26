@@ -589,7 +589,11 @@ fn router_json_object(content: &str) -> Option<&str> {
     }
     let start = text.find('{')?;
     let end = text.rfind('}')?;
-    (end >= start).then(|| &text[start..=end])
+    if end >= start {
+        Some(&text[start..=end])
+    } else {
+        None
+    }
 }
 
 /// Parse the router judge's `completions.create` answer document into a verdict.

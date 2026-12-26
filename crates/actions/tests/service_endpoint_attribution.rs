@@ -199,11 +199,14 @@ async fn cross_host_redirect_drops_attribution_headers() {
             seen.lock()
                 .unwrap_or_else(|poison| poison.into_inner())
                 .push(header_map(&headers));
-            (
-                axum::http::StatusCode::FOUND,
-                [(axum::http::header::LOCATION, redirect_to)],
-                "redirecting",
-            )
+            let mut response = axum::response::Response::new(axum::body::Body::from("redirecting"));
+            *response.status_mut() = axum::http::StatusCode::FOUND;
+            response.headers_mut().insert(
+                axum::http::header::LOCATION,
+                axum::http::HeaderValue::from_str(&redirect_to)
+                    .expect("the redirect location is a header value"),
+            );
+            response
         }
     });
     let origin_listener = tokio::net::TcpListener::bind("127.0.0.1:0")
@@ -322,11 +325,14 @@ async fn external_clients_refuse_redirects() {
         let redirect_to = redirect_to.clone();
         async move {
             state.fetch_add(1, Ordering::SeqCst);
-            (
-                axum::http::StatusCode::FOUND,
-                [(axum::http::header::LOCATION, redirect_to)],
-                "redirecting",
-            )
+            let mut response = axum::response::Response::new(axum::body::Body::from("redirecting"));
+            *response.status_mut() = axum::http::StatusCode::FOUND;
+            response.headers_mut().insert(
+                axum::http::header::LOCATION,
+                axum::http::HeaderValue::from_str(&redirect_to)
+                    .expect("the redirect location is a header value"),
+            );
+            response
         }
     });
     let origin_listener = tokio::net::TcpListener::bind("127.0.0.1:0")
@@ -374,26 +380,34 @@ async fn estate_probe_uses_internal_health_not_api_health() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
-    let paths: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
-    let paths_state = paths.clone();
-    let internal_app = axum::Router::new().fallback(move |uri: axum::http::Uri| {
-        let paths = paths_state.clone();
-        async move {
-            let path = uri.path().to_owned();
-            paths
-                .lock()
-                .unwrap_or_else(|poison| poison.into_inner())
-                .push(path.clone());
-            if path == "/health" {
-                (axum::http::StatusCode::OK, axum::Json(json!({"ok": true})))
-            } else {
-                (
-                    axum::http::StatusCode::NOT_FOUND,
-                    axum::Json(json!({"error": "not found"})),
-                )
-            }
-        }
-    });
+    let health_hits = Arc::new(AtomicUsize::new(0));
+    let health_state = health_hits.clone();
+    let api_health_hits = Arc::new(AtomicUsize::new(0));
+    let api_health_state = api_health_hits.clone();
+    let internal_app = axum::Router::new()
+        .route(
+            "/health",
+            axum::routing::get(move || {
+                let state = health_state.clone();
+                async move {
+                    state.fetch_add(1, Ordering::SeqCst);
+                    (axum::http::StatusCode::OK, axum::Json(json!({"ok": true})))
+                }
+            }),
+        )
+        .route(
+            "/api/health",
+            axum::routing::get(move || {
+                let state = api_health_state.clone();
+                async move {
+                    state.fetch_add(1, Ordering::SeqCst);
+                    (
+                        axum::http::StatusCode::NOT_FOUND,
+                        axum::Json(json!({"error": "not found"})),
+                    )
+                }
+            }),
+        );
     let internal_listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind internal router stub");
@@ -437,18 +451,15 @@ async fn estate_probe_uses_internal_health_not_api_health() {
     let out = body.get("output").unwrap_or(&body);
     assert_eq!(out["state"], "reachable", "{body}");
     assert_eq!(out["http_status"], 200, "{body}");
-    let hit_paths = paths
-        .lock()
-        .unwrap_or_else(|poison| poison.into_inner())
-        .clone();
     assert_eq!(
-        hit_paths,
-        vec!["/health".to_owned()],
-        "must hit /health, not /api/health"
+        health_hits.load(Ordering::SeqCst),
+        1,
+        "the probe calls /health on the internal origin"
     );
-    assert!(
-        !hit_paths.iter().any(|path| path == "/api/health"),
-        "the estate router serves health at its origin: {hit_paths:?}"
+    assert_eq!(
+        api_health_hits.load(Ordering::SeqCst),
+        0,
+        "the probe never calls /api/health"
     );
     // The result detail never echoes the internal URL.
     let detail = out["detail"].as_str().unwrap_or_default();
