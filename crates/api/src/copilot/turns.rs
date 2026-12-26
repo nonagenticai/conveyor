@@ -43,7 +43,7 @@ use crate::extract::{Caller, RequireLicence};
 use crate::state::AppState;
 
 use super::conversations::turn_out;
-use super::{begin, proposal};
+use super::{agui, begin, proposal};
 
 /// The history window handed to the model (S10 open question 3).
 pub const MAX_HISTORY: i64 = 20;
@@ -67,15 +67,75 @@ pub struct TurnIn {
     pub client_turn_id: Option<String>,
 }
 
+/// The request shape the turn route actually accepts (kept apart from [`TurnIn`] so the published
+/// OpenAPI schema of the legacy request does not drift): the legacy `{body}` and the standard
+/// AG-UI `RunAgentInput` (`threadId`, `runId`, `messages`).
+#[derive(Clone, Debug, Deserialize)]
+pub struct TurnRequest {
+    #[serde(default)]
+    body: Option<String>,
+    /// Optional client turn key (also accepted as the `Idempotency-Key` header); #3765.
+    #[serde(default)]
+    client_turn_id: Option<String>,
+    #[serde(rename = "threadId", default)]
+    thread_id: Option<String>,
+    #[serde(rename = "runId", default)]
+    run_id: Option<String>,
+    #[serde(default)]
+    messages: Vec<Value>,
+}
+
+impl TurnRequest {
+    /// Whether this request carries the standard AG-UI `RunAgentInput` shape rather than the
+    /// legacy `{body}` shape.
+    fn is_run_agent_input(&self) -> bool {
+        !self.messages.is_empty() || self.thread_id.is_some() || self.run_id.is_some()
+    }
+
+    /// Map either request shape to the turn body and the client-supplied run id (P6): the last
+    /// user message is the turn body, and `runId` seeds the deterministic `msg-<run_id>`.
+    fn resolve(&self) -> Result<(String, Option<String>), ApiError> {
+        let body = match self.body.as_deref() {
+            Some(body) if !body.trim().is_empty() => body.to_owned(),
+            _ => self.last_user_message(),
+        };
+        if body.trim().is_empty() {
+            return Err(ApiError::bad_request("body: must not be empty"));
+        }
+        let run_id = self
+            .run_id
+            .as_deref()
+            .filter(|run| !run.is_empty())
+            .map(str::to_owned);
+        Ok((body, run_id))
+    }
+
+    fn last_user_message(&self) -> String {
+        let Some(message) = self
+            .messages
+            .iter()
+            .rev()
+            .find(|message| message.get("role").and_then(Value::as_str) == Some("user"))
+        else {
+            return String::new();
+        };
+        content_text(&message["content"])
+    }
+}
+
 /// `?mode=async` — accept the turn, queue `copilot.turn.drain`, answer before the model runs.
 ///
 /// The default (`mode` absent or `sync`) keeps the original contract: the request runs the turn
-/// and answers with its terminal state.
+/// and answers with its terminal state. `?agui=1` (or `Accept: application/agui+json`) selects
+/// the AG-UI 1.0 serializer; the legacy response stays the default and byte-stable.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct TurnMode {
     /// `async` or `sync`; anything else is refused.
     #[serde(default)]
     pub mode: Option<String>,
+    /// `1` selects the AG-UI 1.0 serializer (P6).
+    #[serde(default)]
+    pub agui: Option<String>,
 }
 
 impl TurnMode {
@@ -88,6 +148,21 @@ impl TurnMode {
                 "mode: must be sync or async, not {other}"
             ))),
         }
+    }
+
+    /// Whether the request explicitly selects the AG-UI 1.0 serializer (`?agui=1` or the v1
+    /// media type in `Accept`).
+    fn wants_v1(&self, headers: &axum::http::HeaderMap) -> bool {
+        let by_query = matches!(self.agui.as_deref(), Some("1") | Some("true"));
+        let by_accept = headers
+            .get_all(axum::http::header::ACCEPT)
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+            .any(|value| {
+                value.contains(agui::AGUI_V1_MEDIA_TYPE)
+                    || value.contains("application/vnd.agui+json")
+            });
+        by_query || by_accept
     }
 }
 
@@ -179,18 +254,22 @@ pub async fn create(
     Path(conversation_id): Path<Uuid>,
     Query(mode): Query<TurnMode>,
     headers: HeaderMap,
-    Json(input): Json<TurnIn>,
+    Json(input): Json<TurnRequest>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
-    if input.body.trim().is_empty() {
-        return Err(ApiError::bad_request("body: must not be empty"));
-    }
+    let (body, run_id) = input.resolve()?;
+    let run_agent_input = input.is_run_agent_input();
     let queued = mode.is_async()?;
-    let client_key = client_turn_id_for(&input, &headers)?;
+    let raw_client_key = input.client_turn_id.as_deref().or_else(|| {
+        headers
+            .get("idempotency-key")
+            .and_then(|value| value.to_str().ok())
+    });
+    let client_key = normalise_client_key(raw_client_key)?;
     let admission = append_user_turn(
         &state,
         &caller,
         conversation_id,
-        &input.body,
+        &body,
         queued,
         client_key.as_deref(),
     )
@@ -240,6 +319,31 @@ pub async fn create(
         ));
     }
     let finished = run_accepted_turn(&state, &caller, conversation_id, &accepted).await?;
+    if mode.wants_v1(&headers) {
+        return Ok((
+            StatusCode::OK,
+            Json(Value::Array(
+                v1_response(
+                    &state,
+                    &caller,
+                    conversation_id,
+                    &finished,
+                    input.thread_id.as_deref(),
+                    run_id.as_deref(),
+                )
+                .await,
+            )),
+        ));
+    }
+    // A standard `RunAgentInput` request without the v1 selector gets the legacy eight-type
+    // adapter frames by default — byte for byte what `agui::frames` has always produced (P3/P6).
+    if run_agent_input {
+        let meta = TurnMeta::from_value(&finished.turn.meta);
+        return Ok((
+            StatusCode::OK,
+            Json(Value::Array(agui::frames(finished.turn.id, &meta))),
+        ));
+    }
     // A failed turn is durable AND reported: the row records the failure, and the response is the
     // RFC 9457 problem the same failure would produce anywhere else (S10 §7 f).
     if let Some((code, status, detail)) = finished.failure {
@@ -258,6 +362,64 @@ pub async fn create(
             "proposal_id": finished.proposal_id,
         })),
     ))
+}
+
+/// Serialize a finished turn into the AG-UI 1.0 event sequence for the v1 route selector (P6).
+/// A failed turn still answers the stream with a terminal `RUN_ERROR` (P4/P8).
+async fn v1_response(
+    state: &AppState,
+    caller: &Caller,
+    conversation_id: Uuid,
+    finished: &Finished,
+    thread_id: Option<&str>,
+    run_id: Option<&str>,
+) -> Vec<Value> {
+    let meta = TurnMeta::from_value(&finished.turn.meta);
+    let actions = v1_surface_actions(state, caller, &meta).await;
+    let conversation = conversation_id.to_string();
+    let input = agui::V1Input {
+        conversation_id: &conversation,
+        thread_id,
+        run_id,
+        actions: &actions,
+        citations: &[],
+        surface_changed: meta.surface.is_some(),
+        withheld: &[],
+    };
+    agui::v1_frames(finished.turn.id, &meta, &finished.turn.body, &input)
+}
+
+/// The declared action names of the turn's surface for the v1 state snapshot, hydrated from the
+/// live rows. A read failure leaves the action list empty rather than failing a finished turn.
+async fn v1_surface_actions(
+    state: &AppState,
+    caller: &Caller,
+    meta: &TurnMeta,
+) -> Vec<agui::SurfaceActions> {
+    let Some(surface_ref) = &meta.surface else {
+        return Vec::new();
+    };
+    let mut tx = match begin_with(&state.pool, caller.tenant).await {
+        Ok(tx) => tx,
+        Err(error) => {
+            tracing::warn!(%error, "copilot: could not read the v1 surface actions");
+            return Vec::new();
+        }
+    };
+    let document =
+        conveyor_actions::surfaces::hydrate_surface_tx(&mut tx, caller.tenant, surface_ref).await;
+    let _ = tx.commit().await;
+    match document {
+        Ok(Some(document)) => vec![agui::SurfaceActions {
+            surface_id: surface_ref.surface_id.clone(),
+            actions: agui::declared_action_names(&document),
+        }],
+        Ok(None) => Vec::new(),
+        Err(error) => {
+            tracing::warn!(%error, "copilot: could not hydrate the v1 surface");
+            Vec::new()
+        }
+    }
 }
 
 /// One turn accepted into a conversation: the streaming assistant row its runner finishes.
@@ -824,18 +986,27 @@ pub async fn drain(
 }
 
 /// One round's answer from the router.
-struct Answer {
-    content: String,
-    tool_calls: Vec<CalledTool>,
-    raw_tool_calls: Value,
-    model: ModelRun,
+#[derive(Debug)]
+pub struct Answer {
+    /// The cleaned visible reply (empty when the reply carried only tool calls).
+    pub content: String,
+    /// The tool calls the model asked for, in order.
+    pub tool_calls: Vec<CalledTool>,
+    /// The raw OpenAI `tool_calls` value, replayed to the model unchanged.
+    pub raw_tool_calls: Value,
+    /// The model call record.
+    pub model: ModelRun,
 }
 
 /// One tool the model asked for.
-struct CalledTool {
-    id: Option<String>,
-    name: String,
-    arguments: String,
+#[derive(Debug)]
+pub struct CalledTool {
+    /// The provider's tool call id.
+    pub id: Option<String>,
+    /// The function name.
+    pub name: String,
+    /// The JSON arguments string.
+    pub arguments: String,
 }
 
 /// A proposal the turn ended in.
@@ -1830,7 +2001,16 @@ async fn call_model(
 }
 
 /// Read the router's OpenAI-compatible answer.
-fn parse_answer(body: &Value) -> Result<Answer, ActionError> {
+///
+/// The visible reply is cleaned of reasoning traces (P4/P9): `content` may be a string or an
+/// OpenAI content-part array (text parts joined, `thought: true` parts filtered), plus a
+/// `reasoning_content`/`reasoning` field. Repeated leading `<think>…</think>` blocks (case-
+/// insensitive; an unclosed block is all reasoning) are dropped; a leading prefix identical to
+/// the reasoning is removed only when the trace ends a statement or is long (≥8 words or ≥40
+/// chars); a planning prelude is dropped from the first paragraph only. A reply with no tool
+/// calls whose cleaned content is empty fails closed as `assistant_reasoning_only` or
+/// `assistant_empty`; a tool-call reply may carry empty content.
+pub fn parse_answer(body: &Value) -> Result<Answer, ActionError> {
     let output = &body["output"];
     let choice = &output["choices"][0];
     // A `length` finish means the body was cut at the token cap. Its visible tail can parse as a
@@ -1854,7 +2034,13 @@ fn parse_answer(body: &Value) -> Result<Answer, ActionError> {
             "the router returned no choices[0].message".to_owned(),
         ));
     }
-    let content = message["content"].as_str().unwrap_or_default().to_owned();
+    let raw_content = content_text(&message["content"]);
+    let reasoning = message
+        .get("reasoning_content")
+        .filter(|value| !value.is_null())
+        .or_else(|| message.get("reasoning").filter(|value| !value.is_null()))
+        .map(content_text)
+        .filter(|text| !text.is_empty());
     let raw_tool_calls = message["tool_calls"].clone();
     let mut tool_calls = Vec::new();
     if let Some(list) = raw_tool_calls.as_array() {
@@ -1902,6 +2088,24 @@ fn parse_answer(body: &Value) -> Result<Answer, ActionError> {
             });
         }
     }
+    let content = match clean_reply(&raw_content, reasoning.as_deref()) {
+        Ok(content) => content,
+        Err(_) if !tool_calls.is_empty() => String::new(),
+        Err(kind) => {
+            let (code, detail) = if kind == "reasoning_only" {
+                (
+                    "assistant_reasoning_only",
+                    "the model's reply carried only a reasoning trace and no visible answer",
+                )
+            } else {
+                (
+                    "assistant_empty",
+                    "the model returned an empty reply with no visible answer",
+                )
+            };
+            return Err(ActionError::new(422, code, detail.to_owned()));
+        }
+    };
     Ok(Answer {
         content,
         tool_calls,
@@ -1912,6 +2116,172 @@ fn parse_answer(body: &Value) -> Result<Answer, ActionError> {
             request_id: body["request_id"].as_str().map(str::to_owned),
         },
     })
+}
+
+/// Join a message `content` value: a string as-is, or an OpenAI content-part array concatenating
+/// its text parts while dropping `thought: true` parts (P9).
+pub fn content_text(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        Value::Array(parts) => {
+            let mut out = String::new();
+            for part in parts {
+                if let Some(text) = part.as_str() {
+                    out.push_str(text);
+                    continue;
+                }
+                if part.get("thought").and_then(Value::as_bool) == Some(true) {
+                    continue;
+                }
+                if let Some(kind) = part.get("type").and_then(Value::as_str)
+                    && !matches!(kind, "text" | "output_text")
+                {
+                    continue;
+                }
+                if let Some(text) = part.get("text").and_then(Value::as_str) {
+                    out.push_str(text);
+                }
+            }
+            out
+        }
+        _ => String::new(),
+    }
+}
+
+/// Leading paragraphs that read as the model planning its answer rather than answering it.
+const PRELUDE_OPENERS: &[&str] = &[
+    "the user is asking",
+    "the user is trying",
+    "the user asks",
+    "the user wants to",
+    "the user said",
+    "the user's message",
+    "according to my instructions",
+    "let me respond",
+    "i need to respond",
+    "i should respond",
+    "i'm going to respond",
+    "we need to respond",
+];
+
+/// What a reasoning paragraph says about planning the reply itself (its instructions, its role,
+/// how it will respond). An opener alone is not enough to call a paragraph planning text.
+const PLANNING_MARKERS: &[&str] = &[
+    "my instructions",
+    "my role",
+    "i should",
+    "i need to",
+    "i must",
+    "i'm going to",
+    "should not",
+    "staying in character",
+    "in character",
+    "respond in",
+    "respond with",
+    "respond to the user",
+    "redirect this",
+    "best move",
+    "in the language they",
+];
+
+fn opens_as_planning(paragraph: &str) -> bool {
+    let lower = paragraph.trim_start().to_ascii_lowercase();
+    PRELUDE_OPENERS
+        .iter()
+        .any(|opener| lower.starts_with(opener))
+        && PLANNING_MARKERS.iter().any(|marker| lower.contains(marker))
+}
+
+/// Drop a planning prelude from the first paragraph only; later paragraphs are never touched
+/// (P4).
+fn strip_planning_prelude(text: &str) -> &str {
+    let rest = text.trim_start();
+    let Some(split) = rest.find("\n\n") else {
+        return rest;
+    };
+    let more = rest[split + 2..].trim_start();
+    if more.is_empty() || !opens_as_planning(&rest[..split]) {
+        return rest;
+    }
+    more
+}
+
+/// Drop repeated leading `<think>…</think>` blocks case-insensitively and trim what is left. An
+/// unclosed `<think>` block is all reasoning: nothing after it is an answer. Linear scan, no
+/// regex (P9).
+pub fn strip_think(text: &str) -> &str {
+    let mut rest = text.trim_start();
+    while let Some(prefix) = rest.get(..7) {
+        if !prefix.eq_ignore_ascii_case("<think>") {
+            break;
+        }
+        let after_open = &rest[7..];
+        let Some(at) = find_think_close(after_open) else {
+            return "";
+        };
+        rest = after_open[at + 8..].trim_start();
+    }
+    rest.trim_end()
+}
+
+fn find_think_close(text: &str) -> Option<usize> {
+    let needle = b"</think>";
+    let bytes = text.as_bytes();
+    if bytes.len() < needle.len() {
+        return None;
+    }
+    bytes
+        .windows(needle.len())
+        .position(|window| window.eq_ignore_ascii_case(needle))
+}
+
+/// Clean one model reply into the visible answer (P4/P9).
+///
+/// Returns `Err("reasoning_only")` when nothing visible remains from a think block, a reasoning
+/// trace or planning text, and `Err("empty")` when the reply was empty with no reasoning at all.
+pub fn clean_reply(content: &str, reasoning: Option<&str>) -> Result<String, &'static str> {
+    let had_think = content
+        .trim_start()
+        .get(..7)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("<think>"));
+    let mut text = strip_think(content);
+    let trace = reasoning
+        .map(strip_think)
+        .map(str::trim)
+        .filter(|trace| !trace.is_empty());
+    if let Some(trace) = trace {
+        let rest = text.trim_start();
+        if rest == trace || rest.is_empty() {
+            return Err("reasoning_only");
+        }
+        if let Some(after) = rest.strip_prefix(trace)
+            && (after.is_empty() || after.starts_with(char::is_whitespace))
+        {
+            let trace_ends_statement = trace.chars().last().is_some_and(|ch| {
+                matches!(
+                    ch,
+                    '.' | '!' | '?' | ':' | ';' | ')' | ']' | '"' | '\'' | '…'
+                )
+            });
+            let long_trace = trace.split_whitespace().count() >= 8 || trace.chars().count() >= 40;
+            if trace_ends_statement || long_trace {
+                text = after;
+            }
+        }
+    }
+    let text = strip_planning_prelude(text).trim();
+    if text.is_empty() {
+        return Err(if had_think || trace.is_some() {
+            "reasoning_only"
+        } else {
+            "empty"
+        });
+    }
+    let first = text.split("\n\n").next().unwrap_or(text).trim();
+    if opens_as_planning(first) {
+        return Err("reasoning_only");
+    }
+    Ok(text.to_owned())
 }
 
 /// Invoke one action as the caller (a seat turn acts as the seat's agent principal), returning
