@@ -164,8 +164,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t6-dev-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-25T10:10:40.957342+00:00",
-          "git_sha": "e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee"
+          "generated_at": "2026-12-25T18:25:06.822182+00:00",
+          "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
         },
         "source_files": {},
         "test_files": {
@@ -210,15 +210,15 @@
   ],
   "failures": [],
   "gate": "T6 is accepted when `SPEC_V2` \u00a712's T6 acceptance is met: a real feature lands: lane \u2192 PR \u2192 CI \u2192 review \u2192 merge \u2192 deploy \u2192 live verify; the project cannot change its own gates; rollback tested.",
-  "generated_at": "2026-12-25T10:20:55.475570+00:00",
+  "generated_at": "2026-12-25T18:34:00.553850+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T6.toml",
   "name": "Development project",
   "project": "T6",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-25T10:10:40.957342+00:00",
-    "git_sha": "e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee",
+    "generated_at": "2026-12-25T18:25:06.822182+00:00",
+    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
     "path": "docs/design/data"
   },
   "verdict": "green",

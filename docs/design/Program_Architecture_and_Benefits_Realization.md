@@ -172,10 +172,10 @@ silent fork.
 ## 5. The buildout under its own capability — measured 2026-12-25
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from the installed design-pack-data bundle **ff33a12d02** (`docs/design/data/snapshot.js`) of the
-live programme at **2026-12-25** (the snapshot generated stamp is 2026-12-25T10:10:40.957342+00:00 and its git
-sha is `e1da7b1dc8`; the bundle manifest carries generated_at 2026-12-25T10:10:40.957342+00:00 /
-git_sha `e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee`, migration **289** `produce qc result`, tenant
+from the installed design-pack-data bundle **d0281e071a0f** (`docs/design/data/snapshot.js`) of the
+live programme at **2026-12-25** (the snapshot generated stamp is 2026-12-25T18:25:06.822182+00:00 and its git
+sha is `3d38a377cf`; the bundle manifest carries generated_at 2026-12-25T18:25:06.822182+00:00 /
+git_sha `3d38a377cf71c0afb8c06846e83e67f083e7143f`, migration **328** `research output guard publication fix`, tenant
 `nonagentic`). The command, the transport and the sha256 of the four source projections are
 committed in `docs/evidence/study-snapshot-2026-12-25/figures.json`; no count below is typed from
 memory. The 2026-12-16 re-measure answered the daily freshness check (#1708) and the
@@ -242,15 +242,15 @@ dependencies and plan bindings unchanged.
 closure review (issue #3610): documents 2,219→**2,220** (all published); governed assets,
 projects, tranches, contracts, compliance reviews, benefit profiles, measurements, registers,
 streams, iterations, dependencies and plan bindings unchanged.
-**On 2026-12-25 the bundle ff33a12d02** re-measured the live record after the T10 tranche 15–17
-SAFe record and superseding closure review (issue #3654): documents 2,220→**2,226** (all
-published); projects 82→**83** (active 67→**68**; ADM phase unset 5→**6**; programme stage unset
-7→**8**) — the new unlinked project `OPENPLANNER-V2-DEMO-PACKAGE-ASSE`; contracts 319→**321**
-(live 151→**153**; live contracts without a compliance review 99→**101**; projects carrying a live
-contract 53→**54**); streams' unassigned 21→**22**; projects without a live contract stay **29**
-(`ARCH-PRELIM` now carries a live contract and the new project joins the unlinked set); governed
-assets, tranches, reviews, compliance reviews, benefit profiles, measurements, registers,
-iterations, dependencies and plan bindings unchanged.
+**On 2026-12-25 the bundle d0281e071a0f** re-measured the live record after the T10 tranche 15–17
+SAFe record (issue #3654, bundle ff33a12d02) and the superseding T1/T2
+closure reviews and the T20 closure gate (issues #3723/#3724/#3725): documents 2,220→**2,227**
+(all published); governed assets 315→**316**; projects 82→**83** (active 67→**68**; ADM phase
+unset 5→**6**; programme stage unset 7→**8**); contracts 319→**321** (153 live, 167 superseded,
+1 draft; request for architecture 5→**6**, statement of architecture work 105→**106**); projects
+with a live contract 53→**54**; live contracts without a compliance review 99→**101**; risk
+register accepted rows absent→**2**; streams' unassigned 21→**22**. Tranches, compliance reviews,
+benefit profiles, measurements, iterations, dependencies and plan bindings unchanged.
 
 - **The programme carries 83 projects**: 10 closed, 68 active, 2 paused (`M2`, under the owner's
   2026-12-10 merqi pause, and `M6`), 2 draft (`BLOG-PROGRAMME` and `M7`) and 1 archived
@@ -259,8 +259,8 @@ iterations, dependencies and plan bindings unchanged.
   `project.programme_stage` — delivery 42, capability 25, definition 8, and 8 unset; the 0142
   repair removed the last legacy `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
-  `closure-review` closure outputs. **2,226 of 2,226 documents are published**, and the record
-  carries **315 governed assets**.
+  `closure-review` closure outputs. **2,227 of 2,227 documents are published**, and the record
+  carries **316 governed assets**.
 - **The 18 live tranches (numbers 0–17) are 16 closed / 2 authorised.** Tranche 15
   was authorised at 2026-12-15T10:53:46Z by tranche 14's `continue` review; tranche 17
   (Architecture buildout) was authorised at 2026-12-21T20:42:25Z, and the reconciliation marks
@@ -280,7 +280,7 @@ iterations, dependencies and plan bindings unchanged.
   readings.
 - **321 architecture contracts: 153 live and 167 superseded** (and 1 draft). 54 of the 83 projects carry a live contract; the 29 without one are `A1`, `ARCH-BIZ`, `ARCH-DATA`, `ARCH-MODEL`, `ARCH-PRINCIPLES`, `ASSET`, `BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING`, `BLOG-PROGRAMME`, `C1`, `C2`, `CODING-DRILL`, `CONTENT`, `M0`, `M1`, `M3`, `M4`, `M5A`, `M5B`, `M5C`, `M5T`, `M5V`, `M6`, `M7`, `M8`, `OPENPLANNER-V2-DEMO-PACKAGE-ASSE`, `PROCESS-FLOW-PROBE-2026-12-24`, `S06a`, `W1`, `WEBSITE-PROSPECTS`.
   174 compliance reviews cover 52 of the 153 live contracts, so **101 live contracts carry no compliance review** — the Phase-G gap the #526 rework lane tracks.
-- **The six-kind register is live**: 154 risks (141 open, 10 archived, 3 mitigated), 137 issues
+- **The six-kind register is live**: 156 risks (141 open, 10 archived, 3 mitigated, 2 accepted), 137 issues
   (96 open, 21 accepted, 19 closed, 1 cancelled), 129 benefits, 118 assumptions, 112 dependencies
   and 69 changes.
 - **Six plan kinds are live and approved** — the realization plan
@@ -449,7 +449,7 @@ a benefits discipline is supposed to make visible.
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
 - `docs/evidence/study-snapshot-2026-12-25/` — the measured figures behind §5 on the 2026-12-25
-  bundle ff33a12d02 (2,226 documents, 315 governed assets, 16 closed / 2 authorised
+  bundle d0281e071a0f (2,227 documents, 316 governed assets, 16 closed / 2 authorised
   tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 83 live projects),
   the command, the transport and the sha256 of the source projections.
 - `docs/evidence/study-snapshot-2026-12-24/` — the prior record (measured 2026-12-24) on the

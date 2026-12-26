@@ -1,4 +1,4 @@
-# Study snapshot — 2026-12-25 (design-pack-data bundle ff33a12d02)
+# Study snapshot — 2026-12-25 (design-pack-data bundle d0281e071a)
 
 `figures.json` is the evidence behind every live figure in
 `docs/design/Program_Architecture_and_Benefits_Realization.md` §5 and the §7 realization sentence.
@@ -13,15 +13,15 @@ installed `docs/design/data/snapshot.js`, whose four sections equal the projecti
 each file's top-level `schema` and `generated_at` fields.
 
 This directory is the re-measure on the **2026-12-25** installed design-pack-data bundle
-**ff33a12d02** (`generated_at` **2026-12-25T10:10:40.957342+00:00**, `git_sha`
-**e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee**; bundle manifest `generated_at`
-2026-12-25T10:10:40.957342+00:00 / `git_sha` e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee, migration
-**289** `produce qc result`, tenant `nonagentic`). No database URL, host name or secret is
+**d0281e071a** (`generated_at` **2026-12-25T18:25:06.822182+00:00**, `git_sha`
+**3d38a377cf71c0afb8c06846e83e67f083e7143f**; bundle manifest `generated_at`
+2026-12-25T18:25:06.822182+00:00 / `git_sha` 3d38a377cf71c0afb8c06846e83e67f083e7143f, migration
+**328** `research output guard publication fix`, tenant `nonagentic`). No database URL, host name or secret is
 recorded here, and there were no supplementary live reads (`supplementary_live_reads: null`).
 
 The record now carries:
 
-- **2,226 documents** (all published: 2,226 of 2,226); **315 governed assets**.
+- **2,227 documents** (all published: 2,227 of 2,227); **316 governed assets**.
 - **18 live tranches (numbers 0–17): 16 closed / 2 authorised**, **18 reviews (15 continue, 1 pause, 1 stop, 1 close)**.
 - **83 projects** (10 closed / 68 active / 2 paused / 2 draft / 1 archived), against **75 projects in the committed seed**.
 - **321 architecture contracts: 153 live, 167 superseded and 168 delivery contracts**, with **174** compliance reviews (101 live contracts without a compliance review).
@@ -34,8 +34,9 @@ The record now carries:
   `closure-review` closure outputs. **5 streams, 90 cells, 18 tranches and 22 unassigned projects**.
 
 Compared with the prior measure (`docs/evidence/study-snapshot-2026-12-24`):
-- `artefacts.documents`: 2220 → 2226
-- `artefacts.documents_published`: 2220 → 2226
+- `artefacts.documents`: 2220 → 2227
+- `artefacts.documents_published`: 2220 → 2227
+- `artefacts.governed_assets`: 315 → 316
 - `contracts.kinds.request_for_architecture`: 5 → 6
 - `contracts.kinds.statement_of_architecture_work`: 105 → 106
 - `contracts.live`: 151 → 153
@@ -47,6 +48,7 @@ Compared with the prior measure (`docs/evidence/study-snapshot-2026-12-24`):
 - `projects.programme_stage.unset`: 7 → 8
 - `projects.status.active`: 67 → 68
 - `projects.total`: 82 → 83
+- `registers.risk.accepted`: None → 2
 - `streams.unassigned`: 21 → 22
 
 ## Derivation

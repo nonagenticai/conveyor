@@ -164,8 +164,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t14-toolkit-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-25T10:10:40.957342+00:00",
-          "git_sha": "e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee"
+          "generated_at": "2026-12-25T18:25:06.822182+00:00",
+          "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
         },
         "source_files": {},
         "test_files": {
@@ -210,15 +210,15 @@
   ],
   "failures": [],
   "gate": "each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish",
-  "generated_at": "2026-12-25T10:22:22.003601+00:00",
+  "generated_at": "2026-12-25T18:34:33.619628+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T14.toml",
   "name": "Estate toolkits",
   "project": "T14",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-25T10:10:40.957342+00:00",
-    "git_sha": "e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee",
+    "generated_at": "2026-12-25T18:25:06.822182+00:00",
+    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
     "path": "docs/design/data"
   },
   "verdict": "green",

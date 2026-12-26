@@ -29,7 +29,7 @@
 # @verify=RECON.17 the snapshot-refresh residual is recorded resolved with its bundle and evidence pack
 # @verify=RECON.18 the superseding T14 closure review is published and read back: 16 published / 1 draft (`youtube`) toolkits, 438 rows / 324 zero-use, Open items None.
 # @verify=RECON.19 the T14 and T15 content-bound receipts pass `--check`; project:T14/T15 are PROVEN; a stale receipt and a non-PROVEN verdict are refused
-# @verify=RECON.20 the second snapshot refresh pin, bundle, claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T16/T14/T15 PROVEN and T12/T20 UNPROVEN
+# @verify=RECON.20 the second snapshot refresh pin, bundle, claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T16/T14/T15/T20 PROVEN and T12 UNPROVEN
 #
 # Usage: bash scripts/ci/tests/closure_record_reconciliation.sh [RECON.1 .. RECON.20]
 set -uo pipefail
@@ -219,7 +219,9 @@ def check_recon5():
         assert r.get("verdict") == "UNPROVEN" and r.get("reason"), f"project:{k} is not honestly red"
     for k in ("T13", "T14", "T15", "T6", "T7"):
         assert (rows.get(f"project:{k}") or {}).get("verdict") == "PROVEN", f"project:{k} is not PROVEN"
-    assert "no approved closure gate" in str((rows.get("project:T20") or {}).get("reason") or ""), "project:T20"
+    t20_claim = rows.get("project:T20") or {}
+    assert t20_claim.get("verdict") == "PROVEN", "project:T20 is not PROVEN on the approved closure gate"
+    assert "acceptance receipt green" in str(t20_claim.get("reason") or ""), "project:T20 reason is not the green receipt"
     # Negative: inserting an open item into a published review body is caught.
     d = doc("docs/evidence/rework/T14/2026-12-23-reconcile/documents-get.json")
     mutated = str(d["body"]).replace("## Open items\n\nNone.", "## Open items\n\n- an open item")
@@ -307,7 +309,8 @@ def check_recon7():
     for k in ("T13", "T14", "T15", "T6", "T7"):
         assert rows[f"project:{k}"]["verdict"] == "PROVEN", f"project:{k}"
     t20 = rows["project:T20"]
-    assert t20["verdict"] == "UNPROVEN" and "lists an open item" not in str(t20.get("reason") or ""), "project:T20"
+    assert t20["verdict"] == "PROVEN", "project:T20 is not PROVEN"
+    assert "acceptance receipt green" in str(t20.get("reason") or ""), "project:T20 reason is not the green receipt"
     for k in ("T12",):
         assert rows[f"project:{k}"]["verdict"] == "UNPROVEN", f"project:{k}"
     for k in ("T12", "T13", "T14", "T15", "T20", "T6", "T7"):
@@ -515,10 +518,10 @@ def output_count_problems(rows, figures):
     return problems
 
 
-STUDY_DIR_2026_12_25 = "docs/evidence/study-snapshot-2026-12-25"  # regenerated in place by #3654
-REFRESH_EVIDENCE = "docs/evidence/rework/3654/snapshot-refresh"
+STUDY_DIR_2026_12_25 = "docs/evidence/study-snapshot-2026-12-25"  # regenerated in place by #3654 and #3723/#3724/#3725
+REFRESH_EVIDENCE = "docs/evidence/rework/3723/snapshot-refresh"
 REFRESH_PIN = "docs/evidence/design-pack-snapshot-pin.json"
-PRIOR_REFRESH_OUTPUTS = 2220  # the #3610 bundle's outputs; the #3654 refresh moves past it
+PRIOR_REFRESH_OUTPUTS = 2220  # the #3610 bundle's outputs; the #3723 refresh moves past it
 
 
 def newest_study_dir():
@@ -556,8 +559,9 @@ def check_recon14():
         assert f"output:{doc_id}" in rows, f"2026-12-24 output {doc_id} is absent from the refreshed ledger"
     for k in ("T6", "T7", "T13", "T14", "T15", "T16"):
         assert project_row(rows, k).get("verdict") == "PROVEN", f"project:{k} is not PROVEN on the refreshed snapshot"
-    for k in ("T12", "T20"):
+    for k in ("T12",):
         assert project_row(rows, k).get("verdict") == "UNPROVEN", f"project:{k} is not honestly UNPROVEN"
+    assert project_row(rows, "T20").get("verdict") == "PROVEN", "project:T20 is not PROVEN on the approved closure gate"
     for k in ("T6", "T7", "T13", "T14", "T16"):
         assert (ROOT / f"docs/evidence/rework/{k}.json").is_file(), f"receipt {k}.json absent"
     for script in ("scripts/verify-claims.py", "scripts/closure-open-items.py"):
@@ -580,7 +584,7 @@ def check_recon14():
 
 
 def refreshed_ledger_problems(rows, figures):
-    """The refreshed ledger predicates: every 2026-12-24 output present, T16 PROVEN, T12/T20 open."""
+    """The refreshed ledger predicates: every 2026-12-24 output present, T16/T20 PROVEN, T12 open."""
     problems = []
     problems.extend(output_count_problems(rows, figures))
     documents = figures["artefacts"]["documents"]
@@ -596,9 +600,10 @@ def refreshed_ledger_problems(rows, figures):
     for k in ("T6", "T7", "T13", "T14", "T15", "T16"):
         if project_row(rows, k).get("verdict") != "PROVEN":
             problems.append(f"project:{k} is not PROVEN")
-    for k in ("T12", "T20"):
-        if project_row(rows, k).get("verdict") != "UNPROVEN":
-            problems.append(f"project:{k} is not honestly UNPROVEN")
+    if project_row(rows, "T12").get("verdict") != "UNPROVEN":
+        problems.append("project:T12 is not honestly UNPROVEN")
+    if project_row(rows, "T20").get("verdict") != "PROVEN":
+        problems.append("project:T20 is not PROVEN on the approved closure gate")
     return problems
 
 
@@ -719,7 +724,7 @@ def residual_resolution_problems(note, bundle):
         problems.append("residual note does not record the resolution")
     if bundle not in note:
         problems.append(f"residual note does not name the resolved bundle {bundle}")
-    if "2026-12-24" not in note:
+    if "2026-12-25" not in note and "2026-12-24" not in note:
         problems.append("residual note does not record the resolution date")
     return problems
 
@@ -1077,8 +1082,8 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
         problems.append(
             f"snapshot pin bundle_commit {pin.get('bundle_commit')!r} != bundle.txt {bundle!r}"
         )
-    if pin.get("issue") not in (None, "#3654"):
-        problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #3654")
+    if pin.get("issue") not in (None, "#3723"):
+        problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #3723")
     if pack_manifest.get("bundle_commit") != bundle:
         problems.append(
             f"refresh manifest bundle_commit {pack_manifest.get('bundle_commit')!r} "
@@ -1137,11 +1142,14 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
             problems.append(
                 f"project:{k} is {project_row(rows, k).get('verdict')!r}, not PROVEN"
             )
-    for k in ("T12", "T20"):
-        if project_row(rows, k).get("verdict") != "UNPROVEN":
-            problems.append(
-                f"project:{k} is {project_row(rows, k).get('verdict')!r}, not honestly UNPROVEN"
-            )
+    if project_row(rows, "T12").get("verdict") != "UNPROVEN":
+        problems.append(
+            f"project:T12 is {project_row(rows, 'T12').get('verdict')!r}, not honestly UNPROVEN"
+        )
+    if project_row(rows, "T20").get("verdict") != "PROVEN":
+        problems.append(
+            f"project:T20 is {project_row(rows, 'T20').get('verdict')!r}, not PROVEN on the approved closure gate"
+        )
     return problems
 
 

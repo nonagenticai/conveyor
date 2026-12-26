@@ -169,8 +169,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t10-cadence-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-25T10:10:40.957342+00:00",
-          "git_sha": "e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee"
+          "generated_at": "2026-12-25T18:25:06.822182+00:00",
+          "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
         },
         "source_files": {},
         "test_files": {
@@ -242,15 +242,15 @@
   ],
   "failures": [],
   "gate": "PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized",
-  "generated_at": "2026-12-25T10:21:21.630680+00:00",
+  "generated_at": "2026-12-25T18:34:13.314651+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T10.toml",
   "name": "SAFe cadence and MSP tranches",
   "project": "T10",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-25T10:10:40.957342+00:00",
-    "git_sha": "e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee",
+    "generated_at": "2026-12-25T18:25:06.822182+00:00",
+    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
     "path": "docs/design/data"
   },
   "verdict": "green",

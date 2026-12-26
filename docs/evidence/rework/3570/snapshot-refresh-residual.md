@@ -122,3 +122,22 @@ receipts T6/T7/T13/T14/T15/T16/T20 green and T12 red on acceptance-open, the stu
 and the count/date pins. The evidence pack is `docs/evidence/rework/3654/snapshot-refresh/`.
 The #3590 and #3610 resolutions above stay recorded (bundles
 `4a205e3633cd04ed4fc63a79fd34c974c79fcebe` and `17b17c4c6d95654f2860947aed115ffb9c149cbf`).
+Superseded later the same day by the #3723 refresh below.
+
+## Fourth refresh (2026-12-25, issues #3723/#3724/#3725)
+
+## Third refresh (2026-12-25, issues #3723/#3724/#3725)
+
+Resolved again after the superseding T1 and T2 closure reviews and the T20 closure gate were
+recorded live on 2026-12-25: a fresh design-pack-data bundle
+`d0281e071a0f952bd9614591fa7037cedd72e26e` (manifest sha256
+`81ca85c557c95ad5e6aca5474c306fbee12c4af9c593c212f3e10e680dbb026b`, generated_at
+2026-12-25T18:25:06.822182+00:00, git_sha `3d38a377cf71c0afb8c06846e83e67f083e7143f`, migration
+328 `research output guard publication fix`, 2,227 outputs, 83 projects, 316 governed assets)
+was built read-only from the live primary, pinned in `docs/evidence/design-pack-snapshot-pin.json`
+(issue `#3723`) and installed from the pin. The derived records were regenerated from it — claims
+(2,227 outputs), the wave-2 receipts, the 2026-12-25 study snapshot, page §5, shortcut register,
+`PROGRAMME-PROGRESS.md` and the count/date pins. The evidence pack is
+`docs/evidence/rework/3723/snapshot-refresh/`. The #3590 and #3610 resolutions above stay
+recorded (bundles `4a205e3633cd04ed4fc63a79fd34c974c79fcebe` and
+`17b17c4c6d95654f2860947aed115ffb9c149cbf`).

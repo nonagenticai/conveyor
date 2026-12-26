@@ -886,6 +886,16 @@ DATA=(
   # manifest clauses, live actions); snapshot-dependent checks are skipped and named by
   # --static-only (never a full-coverage verdict).
   "python3 scripts/check-standards-coverage.py --check --static-only"
+  # wave-2 acceptance truth (issues #3723/#3724/#3725): the superseding T1 and T2 closure
+  # reviews with Open items None., the T20 closure gate approved by the distinct human
+  # approver, and project:T1/T2/T20 PROVEN in the claims ledger. Static/offline with
+  # negative fixtures.
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T1.1"
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T1.2"
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T2.1"
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T2.2"
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T20.1"
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T20.2"
 )
 
 
