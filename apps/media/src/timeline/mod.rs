@@ -340,6 +340,8 @@ pub async fn render_timeline(params: &Value, config: &Config) -> Result<Value, C
         )));
     }
 
+    let original_segments = plan.segments.clone();
+    let plan = plan.frame_aligned();
     let mut parts: Vec<PathBuf> = Vec::with_capacity(plan.segments.len());
     let mut reports: Vec<SegmentReport> = Vec::with_capacity(plan.segments.len());
     for segment in &plan.segments {
@@ -351,14 +353,24 @@ pub async fn render_timeline(params: &Value, config: &Config) -> Result<Value, C
             )));
         }
         // The segment artefact lives in `out_dir` so the runner stores it; the next render's
-        // cache hit is that stored document, fetched back as a `cached-<key>.mp4` input.
+        // cache hit is that stored document, fetched back as a `cached-<key>.mp4` input. A
+        // cached segment rendered from a fractional boundary would not carry the frame alignment
+        // this render applies, so only reuse it when the segment duration did not move.
         let output = config.out_dir.join(segment::segment_name(segment.index));
         let cached_name = segment
             .cached_input
             .clone()
             .unwrap_or_else(|| format!("cached-{}.mp4", segment.key));
         let cached = inputs_dir(&config.work_dir).join(&cached_name);
-        let cached_ok = cached.is_file()
+        let duration_unchanged =
+            original_segments
+                .get(segment.index as usize)
+                .is_none_or(|original| {
+                    original.start_ticks == segment.start_ticks
+                        && original.end_ticks == segment.end_ticks
+                });
+        let cached_ok = duration_unchanged
+            && cached.is_file()
             && std::fs::metadata(&cached)
                 .map(|meta| meta.len() > 0)
                 .unwrap_or(false);
