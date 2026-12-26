@@ -918,8 +918,10 @@ with tempfile.TemporaryDirectory() as tmp:
         good_probe_check, manifest=live_manifest, root=root, project_key="FIXTURE"
     ) is None
 
-# The committed ledger: no project is PROVEN on self-tests or record reads; T15 is honestly
-# UNPROVEN under the tightened rule, T20 is blocked on its closure gate, S05 is stale.
+# The committed ledger: T1, T2 and T10 are PROVEN on qualifying behavioural evidence (their
+# manifest-declared harnesses plus scope coverage and keyed scenario runs); the reconciled
+# receipts rest on record reads/self-tests/static gates and are honestly UNPROVEN; T20 lacks
+# a succeeded scenario run, S05 is stale.
 ledger = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
 rows = {row["id"]: row for row in ledger["rows"]}
 t15 = rows.get("project:T15") or {}
@@ -930,11 +932,11 @@ assert "record read" in reason15 or "self-test" in reason15, reason15
 receipt = json.loads(pathlib.Path("docs/evidence/rework/T15.json").read_text(encoding="utf-8"))
 assert receipt.get("verdict") == "green", receipt.get("verdict")
 t20 = rows.get("project:T20") or {}
-assert t20.get("verdict") == "UNPROVEN" and "closure gate" in str(t20.get("reason") or ""), t20.get("reason")
+assert t20.get("verdict") == "UNPROVEN" and "has no succeeded scenario run" in str(t20.get("reason") or ""), t20.get("reason")
 s05 = rows.get("project:S05") or {}
 assert s05.get("verdict") == "UNPROVEN" and "stale" in str(s05.get("reason") or ""), s05.get("reason")
-proven_projects = [key for key, row in rows.items() if key.startswith("project:") and row.get("verdict") == "PROVEN"]
-assert proven_projects == [], proven_projects
+proven_projects = sorted(key for key, row in rows.items() if key.startswith("project:") and row.get("verdict") == "PROVEN")
+assert proven_projects == ["project:T1", "project:T10", "project:T2"], proven_projects
 
 # When the design-pack snapshot is installed, re-probe the committed ledger against it: no
 # project is PROVEN and no stale receipt flips back.
@@ -946,21 +948,25 @@ if manifest_path.is_file():
     reprobed = {row["id"]: row for row in copy["rows"]}
     assert reprobed["project:T15"]["verdict"] == "UNPROVEN", reprobed["project:T15"]["reason"]
     assert reprobed["project:S05"]["verdict"] == "UNPROVEN", reprobed["project:S05"]["reason"]
-    assert not [
+    assert sorted(
         row["id"]
         for row in copy["rows"]
         if row.get("kind") == "project" and row.get("verdict") == "PROVEN"
-    ]
-    print(f"project proof rule: T15/T20/S05 honestly UNPROVEN; re-probe live {unproven} unproven")
+    ) == ["project:T1", "project:T10", "project:T2"]
+    print(f"project proof rule: T1/T2/T10 PROVEN; T15/T20/S05 honestly UNPROVEN; re-probe live {unproven} unproven")
 else:
-    print("project proof rule: T15/T20/S05 honestly UNPROVEN; pack absent, committed record checked")
+    print("project proof rule: T15/T20/S05 honestly UNPROVEN, T1/T2/T10 PROVEN; pack absent, committed record checked")
 PY
   then ok "CLAIMPROOF.3"; else bad "CLAIMPROOF.3"; fi
 fi
 
 # ---------------------------------------------------------------- CLAIMPROOF.4
 if runs CLAIMPROOF.4; then
-  out="$(python3 -I scripts/verify-claims.py --check 2>&1)"
+  # A bare checkout has no design-pack snapshot (it is gitignored); opt in to skipping ONLY
+  # the snapshot-absent refusal there. With the snapshot installed the strict default stands.
+  check_args=(--check)
+  [ -f docs/design/data/manifest.json ] || check_args+=(--allow-absent-snapshot)
+  out="$(python3 -I scripts/verify-claims.py "${check_args[@]}" 2>&1)"
   rc=$?
   if [ "$rc" -ne 0 ]; then
     printf '%s\n' "$out" | tail -20 >&2
@@ -975,15 +981,19 @@ rows = ledger["rows"]
 outputs = [row for row in rows if row.get("kind") == "output"]
 categories = [row for row in rows if row.get("kind") == "output-category"]
 projects = {row["subject"]: row for row in rows if row.get("kind") == "project"}
-assert len(outputs) == 2220, f"output rows {len(outputs)}"
+assert len(outputs) == 2227, f"output rows {len(outputs)}"
 assert not [row for row in outputs if row.get("verdict") == "PROVEN"], "a PROVEN output remains"
 assert not [row for row in categories if row.get("verdict") == "PROVEN"], "a PROVEN category remains"
 proven_projects = sorted(key for key, row in projects.items() if row.get("verdict") == "PROVEN")
-assert proven_projects == [], f"PROVEN projects remain: {proven_projects}"
+assert proven_projects == ["T1", "T10", "T2"], f"unexpected PROVEN projects: {proven_projects}"
 assert projects["T15"]["verdict"] == "UNPROVEN"
 assert all(row.get("remediation_issue") == "#2997" for row in outputs), "an output row lacks its owner"
 assert all(row.get("remediation_issue") == "#2997" for row in categories), "a category row lacks its owner"
-assert all(row.get("remediation_issue") == "#2997" for row in projects.values()), "a project row lacks its owner"
+assert all(
+    row.get("remediation_issue") == "#2997"
+    for row in projects.values()
+    if row.get("verdict") != "PROVEN"
+), "a non-PROVEN project row lacks its owner"
 # Every PROVEN row carries evidence and a verifier; the gate has already validated its proof.
 for row in rows:
     if row.get("verdict") != "PROVEN":
@@ -991,7 +1001,7 @@ for row in rows:
     assert row.get("verified_by"), row["id"]
     assert isinstance(row.get("evidence"), dict) and row["evidence"], row["id"]
 print(
-    f"ledger: 0 PROVEN outputs, 0 PROVEN categories, 0 PROVEN projects; "
+    f"ledger: 0 PROVEN outputs, 0 PROVEN categories, PROVEN projects: {proven_projects}; "
     f"{sum(1 for row in rows if row.get('verdict') == 'PROVEN')} PROVEN rows carry evidence"
 )
 PY

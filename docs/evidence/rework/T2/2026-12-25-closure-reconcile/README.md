@@ -82,3 +82,11 @@ open items (`v1-t2-3`, `v1-t2-6`, `v1-t2-5`). The `## Open items` section of the
   `gate-readback.json`, `publish.out`, `documents-get.json` — live outputs and read-backs.
 - `risk-create-input.json`, `risk-create-evidence.md`, `risk-create.out` — the accepted T2
   project risk register row `01a2ae6c-0c4e-7bbe-b687-d7dd522d6e30` created before the receipt.
+
+## 2026-12-26 U3.1/U3.3 re-probe note
+
+The receipt `docs/evidence/rework/T2.json` was re-probed at the same installed snapshot
+(`git_sha 3d38a377cf71c0afb8c06846e83e67f083e7143f`) after `acceptance/programme/T2.toml`
+gained the behavioural declared-rules harness checks, `[[scenario]]`/`[[scope]]` coverage and
+fresh keyed `docs/evidence/rework/T2/scenario-runs.json` receipts. It is green with 23 checks
+and 0 failures; the published closure-review body remains immutable.

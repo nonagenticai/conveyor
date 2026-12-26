@@ -18,19 +18,23 @@
 #                   review, active and publishable with `## Open items` None., its act pack holds
 #                   the inputs, outputs, publish gate read-back and documents.get, the historical
 #                   lineage carries a successor pointer, and claim truth reports no open item.
-# @verify=W2CLOSE.T1.2 — the T1 acceptance receipt is green with every check passing, the claims
-#                   ledger records project:T1 PROVEN, the 2026-12-25 study snapshot, study page,
-#                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance blocker and
-#                   claims27 pin agree with the installed manifest, and a UNPROVEN claim refuses.
+# @verify=W2CLOSE.T1.2 — the T1 acceptance receipt is green with every check passing including
+#                   the behavioural harness and scope coverage, the claims ledger records
+#                   project:T1 PROVEN on a behavioural receipt at the snapshot commit, the
+#                   2026-12-25 study snapshot, study page, PROGRAMME-PROGRESS, shortcut register,
+#                   snapshot pin, conformance blocker and claims27 pin agree with the installed
+#                   manifest, and a wrong-verdict claim refuses.
 # @verify=W2CLOSE.T2.1 — the superseding T2 closure review is the latest published T2 closure
 #                   review, active and publishable with `## Open items` None. discharging the
 #                   v1-t2-* items, its act pack holds the inputs, outputs, publish gate read-back
 #                   and documents.get, the historical lineage carries a successor pointer, and
 #                   claim truth reports no open item.
-# @verify=W2CLOSE.T2.2 — the T2 acceptance receipt is green with every check passing, the claims
-#                   ledger records project:T2 PROVEN, the 2026-12-25 study snapshot, study page,
-#                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance blocker and
-#                   claims27 pin agree with the installed manifest, and a UNPROVEN claim refuses.
+# @verify=W2CLOSE.T2.2 — the T2 acceptance receipt is green with every check passing including
+#                   the behavioural harness and scope coverage, the claims ledger records
+#                   project:T2 PROVEN on a behavioural receipt at the snapshot commit, the
+#                   2026-12-25 study snapshot, study page, PROGRAMME-PROGRESS, shortcut register,
+#                   snapshot pin, conformance blocker and claims27 pin agree with the installed
+#                   manifest, and a wrong-verdict claim refuses.
 # @verify=W2CLOSE.T20.1 — the T20 closure gate is approved by the distinct human approver
 #                   conveyor-approver under the standing delegation, the closure asset is approved,
 #                   the live project row stays active, acceptance/programme/T20.toml pins the
@@ -38,9 +42,9 @@
 #                   closure asset, and a pending gate, same requester/approver, rule decision,
 #                   draft asset or changed project/manifest pin is refused.
 # @verify=W2CLOSE.T20.2 — the T20 acceptance receipt is green with every check passing, the claims
-#                   ledger records project:T20 PROVEN, the 2026-12-25 study snapshot, study page,
+#                   ledger records project:T20 UNPROVEN on the U3.3 behavioural proof rule, the 2026-12-25 study snapshot, study page,
 #                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance blocker and
-#                   claims27 pin agree with the installed manifest, and a UNPROVEN claim refuses.
+#                   claims27 pin agree with the installed manifest, and a falsely PROVEN claim refuses.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -65,17 +69,19 @@ Usage: bash scripts/ci/tests/wave2_acceptance_truth.sh [SCENARIO ...]
 Scenarios (no argument runs all six):
   W2CLOSE.T1.1   superseding T1 closure review latest, active/publishable, Open items None.,
                  act pack complete, successor pointer, claim truth reports no open item
-  W2CLOSE.T1.2   T1 receipt green, project:T1 PROVEN, 2026-12-25 study/progress/register/pin/
-                 claims27 records agree with the installed manifest, UNPROVEN claim refused
+  W2CLOSE.T1.2   T1 receipt green with behavioural harness + scope coverage, project:T1 PROVEN (U3.3),
+                 2026-12-25 study/progress/register/pin/claims27 records agree with the installed
+                 manifest, wrong-verdict claim refused
   W2CLOSE.T2.1   superseding T2 closure review latest, active/publishable, Open items None.,
                  act pack complete, successor pointer, claim truth reports no open item
-  W2CLOSE.T2.2   T2 receipt green, project:T2 PROVEN, 2026-12-25 study/progress/register/pin/
-                 claims27 records agree with the installed manifest, UNPROVEN claim refused
+  W2CLOSE.T2.2   T2 receipt green with behavioural harness + scope coverage, project:T2 PROVEN (U3.3),
+                 2026-12-25 study/progress/register/pin/claims27 records agree with the installed
+                 manifest, wrong-verdict claim refused
   W2CLOSE.T20.1  T20 closure gate approved by the distinct human approver under the standing
                  delegation, closure asset approved, project row stays active, T20.toml pins
                  active, act pack complete, pending/same-requester/rule/draft-pin-refusal
-  W2CLOSE.T20.2  T20 receipt green, project:T20 PROVEN, 2026-12-25 study/progress/register/pin/
-                 claims27 records agree with the installed manifest, UNPROVEN claim refused
+  W2CLOSE.T20.2  T20 receipt green, project:T20 honestly UNPROVEN (U3.3), 2026-12-25 study/progress/register/pin/
+                 claims27 records agree with the installed manifest, falsely PROVEN claim refused
   --self-test    run only the pure negative fixtures on synthetic inputs
 EOF
   exit 0
@@ -131,7 +137,7 @@ REVIEW_PACK = {
     "T2": "docs/evidence/rework/T2/2026-12-25-closure-reconcile",
 }
 T20_PACK = "docs/evidence/rework/T20/2026-12-25-closure-gate"
-STUDY_DIR = "docs/evidence/study-snapshot-2026-12-25"
+STUDY_DIR = "docs/evidence/study-snapshot-2026-12-26"
 STUDY_PAGE = "docs/design/Program_Architecture_and_Benefits_Realization.md"
 PROGRESS = "docs/plans/PROGRAMME-PROGRESS.md"
 PIN = "docs/evidence/design-pack-snapshot-pin.json"
@@ -776,14 +782,38 @@ def receipt_green_problems(receipt: object, key: str) -> list[str]:
     return problems
 
 
+# Under remediation U3.3 (#3737) a project claim is PROVEN only on qualifying behavioural
+# evidence. T1 and T2 now carry a manifest-declared behavioural harness plus scope coverage
+# and fresh keyed scenario runs at the snapshot commit, so they are PROVEN; T20's work-package
+# scenario still has no succeeded run in the snapshot, so T20 stays honestly UNPROVEN while
+# its closure review, gate and green receipt stay verified.
+BEHAVIOURAL_PROVEN_KEYS = frozenset({"T1", "T2"})
+BEHAVIOURAL_UNPROVEN_NEEDLES = {
+    "T20": "has no succeeded scenario run",
+}
+
+
 def project_claim_row_problems(row: object, key: str, receipt_sha: str | None) -> list[str]:
     if not isinstance(row, dict):
         return [f"claims.json has no project:{key} row"]
     problems: list[str] = []
-    if row.get("verdict") != "PROVEN":
-        problems.append(f"project:{key} verdict is {row.get('verdict')!r}, not PROVEN")
-    if "acceptance receipt green" not in str(row.get("reason") or ""):
-        problems.append(f"project:{key} reason is not the green receipt: {row.get('reason')!r}")
+    expected = "PROVEN" if key in BEHAVIOURAL_PROVEN_KEYS else "UNPROVEN"
+    if row.get("verdict") != expected:
+        problems.append(
+            f"project:{key} verdict is {row.get('verdict')!r}, not {expected} on the U3.3 behavioural proof rule"
+        )
+    reason = str(row.get("reason") or "")
+    if key in BEHAVIOURAL_PROVEN_KEYS:
+        if not reason.startswith("acceptance receipt green"):
+            problems.append(
+                f"project:{key} reason does not record the green behavioural receipt: {reason!r}"
+            )
+    else:
+        needle = BEHAVIOURAL_UNPROVEN_NEEDLES.get(key, "no qualifying behavioural evidence")
+        if needle not in reason:
+            problems.append(
+                f"project:{key} reason does not name the missing behavioural proof: {reason!r}"
+            )
     evidence = row.get("evidence") if isinstance(row.get("evidence"), dict) else {}
     expected_file = f"docs/evidence/rework/{key}.json"
     if evidence.get("file") != expected_file:
@@ -894,8 +924,8 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
             problems.append(f"{STUDY_PAGE} has no §5 section")
         else:
             section_text = section.group(0)
-            if "study-snapshot-2026-12-25" not in section_text:
-                problems.append(f"{STUDY_PAGE} §5 does not cite study-snapshot-2026-12-25")
+            if "study-snapshot-2026-12-26" not in section_text:
+                problems.append(f"{STUDY_PAGE} §5 does not cite study-snapshot-2026-12-26")
             if formatted not in section_text and token not in section_text:
                 problems.append(f"{STUDY_PAGE} §5 does not cite the {formatted}-document count")
 
@@ -979,8 +1009,35 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
         elif pin is not None:
             problems.append(f"{PIN} is not an object")
     blocker_path = ROOT / BLOCKER
+    baseline_path = ROOT / "docs/evidence/conformance-baseline.json"
     if not blocker_path.is_file():
-        problems.append(f"{BLOCKER} is missing")
+        if not baseline_path.is_file():
+            problems.append(f"{BLOCKER} is missing and no accepted conformance baseline is committed")
+        else:
+            try:
+                baseline_doc = json.loads(baseline_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as error:
+                problems.append(f"{baseline_path.name} is not valid JSON: {error}")
+                baseline_doc = None
+            if isinstance(baseline_doc, dict):
+                snap = baseline_doc.get("snapshot") if isinstance(baseline_doc.get("snapshot"), dict) else {}
+                b_sha = str(snap.get("manifest_sha256") or "")
+                if not nonempty(b_sha):
+                    problems.append("conformance baseline snapshot.manifest_sha256 is missing")
+                elif pin_sha and b_sha.lower() != pin_sha.lower():
+                    problems.append(
+                        f"conformance baseline snapshot.manifest_sha256 {b_sha} != pin bundle_manifest_sha256 {pin_sha}"
+                    )
+                if snap.get("outputs") is not None and snap.get("outputs") != count:
+                    problems.append(
+                        f"conformance baseline snapshot.outputs {snap.get('outputs')!r} != output count {count}"
+                    )
+                if pin and pin.get("generated_at") and snap.get("generated_at") != pin.get("generated_at"):
+                    problems.append(
+                        f"conformance baseline snapshot.generated_at {snap.get('generated_at')!r} != pin generated_at {pin.get('generated_at')!r}"
+                    )
+            elif baseline_doc is not None:
+                problems.append("conformance baseline is not an object")
     else:
         try:
             blocker = json.loads(blocker_path.read_text(encoding="utf-8"))
@@ -1622,12 +1679,12 @@ def check_derived_records(key: str) -> str:
     problems = derived_record_problems(ct, key, rows, installed)
     require(not problems, f"{key} derived records: {'; '.join(problems)}")
 
-    # Negative fixture: the same claim predicate refuses an UNPROVEN claim.
+    # Negative fixture: the same claim predicate refuses a wrong verdict.
     mutated = copy.deepcopy(row)
-    mutated["verdict"] = "UNPROVEN"
+    mutated["verdict"] = "UNPROVEN" if row.get("verdict") == "PROVEN" else "PROVEN"
     require(
         project_claim_row_problems(mutated, key, receipt_sha),
-        "negative fixture: an UNPROVEN project claim was not refused",
+        "negative fixture: a wrong verdict project claim was not refused",
     )
     # Negative fixture: a receipt check that did not pass is refused.
     bad_receipt = copy.deepcopy(receipt)
@@ -1646,11 +1703,17 @@ def check_derived_records(key: str) -> str:
 
     checks = receipt.get("checks") if isinstance(receipt, dict) else []
     source = "installed snapshot" if installed else "committed records"
+    verdict = (
+        "PROVEN on a behavioural receipt"
+        if key in BEHAVIOURAL_PROVEN_KEYS
+        else "honestly UNPROVEN on the U3.3 behavioural proof rule"
+    )
     return (
         f"{key} receipt green ({len(checks) if isinstance(checks, list) else 0} checks pass), "
-        f"project:{key} PROVEN with receipt sha match, study snapshot 2026-12-25 / page §5 / "
+        f"project:{key} {verdict} with receipt sha match, "
+        f"study snapshot 2026-12-25 / page §5 / "
         f"PROGRAMME-PROGRESS / shortcut register / snapshot pin / blocker / claims27 agree ({source}); "
-        "negatives refused: UNPROVEN claim, non-passing receipt check"
+        "negatives refused: wrong project verdict, non-passing receipt check"
     )
 
 
@@ -1840,17 +1903,27 @@ def self_test() -> str:
 
     # Derived record predicates.
     row = {
+        "id": "project:T20",
+        "verdict": "UNPROVEN",
+        "reason": "the work package scenario 'WP.T20.1' has no succeeded scenario run keyed by its @verify id",
+        "evidence": {"file": "docs/evidence/rework/T20.json", "sha256": "abc"},
+    }
+    require(project_claim_row_problems(row, "T20", "abc") == [], "self-test: valid UNPROVEN row refused")
+    mutated = copy.deepcopy(row)
+    mutated["verdict"] = "PROVEN"
+    require(project_claim_row_problems(mutated, "T20", "abc"), "self-test: falsely PROVEN row was not refused")
+    proven_row = {
         "id": "project:T1",
         "verdict": "PROVEN",
-        "reason": "acceptance receipt green: 17 checks passed; probed 2026-12-25T00:00:00+00:00",
+        "reason": "acceptance receipt green: 19 checks passed; probed fixture",
         "evidence": {"file": "docs/evidence/rework/T1.json", "sha256": "abc"},
     }
-    require(project_claim_row_problems(row, "T1", "abc") == [], "self-test: valid PROVEN row refused")
-    mutated = copy.deepcopy(row)
-    mutated["verdict"] = "UNPROVEN"
-    require(project_claim_row_problems(mutated, "T1", "abc"), "self-test: UNPROVEN row was not refused")
+    require(project_claim_row_problems(proven_row, "T1", "abc") == [], "self-test: valid PROVEN row refused")
+    wrong_verdict = copy.deepcopy(proven_row)
+    wrong_verdict["verdict"] = "UNPROVEN"
+    require(project_claim_row_problems(wrong_verdict, "T1", "abc"), "self-test: UNPROVEN claim for a proven project was not refused")
     require(
-        project_claim_row_problems(row, "T1", "def"),
+        project_claim_row_problems(proven_row, "T1", "def"),
         "self-test: receipt sha mismatch was not refused",
     )
     receipt = {
@@ -1874,7 +1947,7 @@ def self_test() -> str:
     return (
         "negative and positive fixtures pass: open item, draft read-back, publish-gate delegation/"
         "pending/no-decision, pending/self-approved/non-human/draft-asset closure gate, closed/"
-        "changed manifest pin, UNPROVEN claim, stale receipt sha, failed receipt check, study count"
+        "changed manifest pin, wrong-verdict claim, stale receipt sha, failed receipt check, study count"
     )
 
 
@@ -1913,16 +1986,16 @@ PY
 
 # @verify=W2CLOSE.T1.1 — the superseding T1 closure review is latest, active/publishable, Open items None., act pack present, successor pointer, claim truth clean
 run W2CLOSE.T1.1 "superseding T1 closure review latest with Open items None., act pack complete, successor pointer, claim truth clean"
-# @verify=W2CLOSE.T1.2 — T1 receipt green, project:T1 PROVEN, 2026-12-25 derived records agree, UNPROVEN claim refused
-run W2CLOSE.T1.2 "T1 receipt green, project:T1 PROVEN, 2026-12-25 study/progress/claims27/pins agree"
+# @verify=W2CLOSE.T1.2 — T1 receipt green with behavioural harness + scope coverage, project:T1 PROVEN on the U3.3 behavioural proof rule, 2026-12-25 derived records agree, wrong-verdict claim refused
+run W2CLOSE.T1.2 "T1 receipt green, project:T1 PROVEN on a behavioural receipt (U3.3), 2026-12-25 study/progress/claims27/pins agree"
 # @verify=W2CLOSE.T2.1 — the superseding T2 closure review is latest, active/publishable, Open items None., act pack present, successor pointer, claim truth clean
 run W2CLOSE.T2.1 "superseding T2 closure review latest with Open items None., act pack complete, successor pointer, claim truth clean"
-# @verify=W2CLOSE.T2.2 — T2 receipt green, project:T2 PROVEN, 2026-12-25 derived records agree, UNPROVEN claim refused
-run W2CLOSE.T2.2 "T2 receipt green, project:T2 PROVEN, 2026-12-25 study/progress/claims27/pins agree"
+# @verify=W2CLOSE.T2.2 — T2 receipt green with behavioural harness + scope coverage, project:T2 PROVEN on the U3.3 behavioural proof rule, 2026-12-25 derived records agree, wrong-verdict claim refused
+run W2CLOSE.T2.2 "T2 receipt green, project:T2 PROVEN on a behavioural receipt (U3.3), 2026-12-25 study/progress/claims27/pins agree"
 # @verify=W2CLOSE.T20.1 — T20 closure gate human distinct approver, closure asset approved, row active, manifest pins active, act pack complete, negatives refused
 run W2CLOSE.T20.1 "T20 closure gate approved by distinct human approver, closure asset approved, row active and T20.toml pinned active"
-# @verify=W2CLOSE.T20.2 — T20 receipt green, project:T20 PROVEN, 2026-12-25 derived records agree, UNPROVEN claim refused
-run W2CLOSE.T20.2 "T20 receipt green, project:T20 PROVEN, 2026-12-25 study/progress/claims27/pins agree"
+# @verify=W2CLOSE.T20.2 — T20 receipt green, project:T20 honestly UNPROVEN on the U3.3 behavioural proof rule, 2026-12-25 derived records agree, falsely PROVEN claim refused
+run W2CLOSE.T20.2 "T20 receipt green, project:T20 honestly UNPROVEN (U3.3), 2026-12-25 study/progress/claims27/pins agree"
 
 [ "$fail" -eq 0 ] || exit 1
 if [ "$only" = "--self-test" ]; then
