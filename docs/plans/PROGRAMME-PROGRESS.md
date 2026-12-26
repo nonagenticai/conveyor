@@ -43,7 +43,7 @@ from an older baseline.
 
 The seed `seed/programme.json` carries 75 project rows; the 2026-12-25 live snapshot publishes all 75 shared rows plus 8 snapshot-only row(s) (83 rows in all), and the live work record records 721 register items, 141 project baselines, 177 WBS nodes, 67 cadences and 78 lessons.
 
-**In short:** 83 live snapshot projects (75 seed rows plus 8 snapshot-only), 18 tranches, 2,227 published outputs, 2,862 standards artefacts (2,437 evidenced / 178 partial / 247 absent), 13 benefit profiles with 35 measurements and 13 transitions, 203 dependency rows (175 typed `needs` edges), 3 latest-review closure open items (134 closure reviews), and a 3,944-row claims ledger. Evidence-based completion: 0 of 54 work packages proven, 10 verified scenario runs, 10 green receipt(s) at the snapshot sha.
+**In short:** 83 live snapshot projects (75 seed rows plus 8 snapshot-only), 18 tranches, 2,227 published outputs, 2,862 standards artefacts (2,437 evidenced / 178 partial / 247 absent), 13 benefit profiles with 35 measurements and 13 transitions, 203 dependency rows (175 typed `needs` edges), 3 latest-review closure open items (135 closure reviews), and a 3,944-row claims ledger. Evidence-based completion: 0 of 54 work packages proven, 10 verified scenario runs, 10 green receipt(s) at the snapshot sha.
 
 ### Evidence-based completion
 
@@ -451,7 +451,7 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 | project | 75 | 1 | 74 | 0 | 0 | 0 |
 | screen | 34 | 34 | 0 | 0 | 0 | 0 |
 
-**Closure debt (latest review wins).** `docs/evidence/closure-open-items.json` carries 134 closure reviews / 157 historical ledger items. Selecting the latest published closure review per project (2026-12-25) leaves **52 latest reviews and 3 open items** in carried rows; 97 superseded reviews (154 items) are history and are not counted.
+**Closure debt (latest review wins).** `docs/evidence/closure-open-items.json` carries 135 closure reviews / 157 historical ledger items. Selecting the latest published closure review per project (2026-12-25) leaves **52 latest reviews and 3 open items** in carried rows; 97 superseded reviews (154 items) are history and are not counted.
 
 **Provenance.** 2,227 of 2,227 outputs carry `provenance.commit` (0 unrecorded) in `outputs.js`; the studio Progress tab reads the same `provenance.commit` field (the legacy `programme_health.provenance.with_source_commit` meta counter is not used when outputs carry provenance).
 

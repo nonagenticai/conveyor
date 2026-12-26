@@ -210,7 +210,7 @@
   ],
   "failures": [],
   "gate": "T6 is accepted when `SPEC_V2` \u00a712's T6 acceptance is met: a real feature lands: lane \u2192 PR \u2192 CI \u2192 review \u2192 merge \u2192 deploy \u2192 live verify; the project cannot change its own gates; rollback tested.",
-  "generated_at": "2026-12-25T18:34:00.553850+00:00",
+  "generated_at": "2026-12-26T12:14:12.431446+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T6.toml",
   "name": "Development project",
