@@ -3,9 +3,690 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-26T13:35:53Z"
+    "generated_at": "2026-12-26T14:19:36Z"
   },
   "issues": [
+    {
+      "number": 3814,
+      "title": "programme: A4 acceptance dossier, governed re-baseline recording and owner decision request (2026-12-25 remediation A4)",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/3814",
+      "createdAt": "2026-12-26T14:08:04Z",
+      "updatedAt": "2026-12-26T14:18:53Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 3815,
+          "url": "https://github.com/nonagenticai/conveyor/pull/3815",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-26T14:18:52Z",
+          "updatedAt": "2026-12-26T14:18:52Z"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the conveyor programme owner, I want the A4 acceptance dossier with fresh independent verification of A1\u2013A3, a dry-run-verified fail-closed recorder that records the re-baseline through governed actions only after I sign the acceptance and never invents an approval, and the exact list of the 27 decisions blocking A4, so that the accepted baseline is recorded and tranche 0 is authorised on the human-signed record without a manufactured owner decision or a doomed write.",
+        "scenarios": [
+          {
+            "key": "A4REC.1",
+            "name": "the dossier records the verification commands, results, findings and unsigned acceptance",
+            "part": "P1",
+            "given": [
+              "the committed A4 dossier, verification evidence JSON and the A1-A3 artefacts"
+            ],
+            "when": [
+              "the harness runs A4REC.1"
+            ],
+            "then": [
+              "the evidence names the A1/A2/A3 sources, the A2 trace check and A3 plan check commands and exit results, zero orphan/duplicate-owner counts and the benefit-baseline findings",
+              "the dossier names the management, governance and boundary programme baselines and the CR-A4-01 change-control wording",
+              "the owner acceptance form is present and unsigned - no owner, approved_by, SRO or approval row is written",
+              "the evidence records all 27 pending owner decisions with their blocks"
+            ]
+          },
+          {
+            "key": "A4REC.2",
+            "name": "the dry run prints the deterministic A4 plan from the A3 plan JSON and invokes nothing",
+            "part": "P2",
+            "given": [
+              "an A3-schema remediation plan fixture with projects, 14 tranches, architecture contracts, WBS nodes and dependencies, benefit schedule, 3 untranched rows and 27 pending owner decisions, plus the 18-tranche snapshot extract"
+            ],
+            "when": [
+              "programme-rebaseline-record.py --plan FILE --dry-run runs with a stub transport"
+            ],
+            "then": [
+              "the plan lists every project, the tranche 0-13 updates, the 14-17 superseded retirements, the architecture contracts, the WBS skeleton counts, the scope baselines, the benefit links, the 3 archive-blocked rows and the tranche-0 authorisation",
+              "no transport write or read action is invoked"
+            ]
+          },
+          {
+            "key": "A4REC.3",
+            "name": "each missing action or unmet prerequisite is recorded as a precise gap",
+            "part": "P2",
+            "given": [
+              "the same fixture and the measured action surface"
+            ],
+            "when": [
+              "the dry run reports gaps"
+            ],
+            "then": [
+              "it names the tranches.reopen registry gap, the planned-genesis tranche-0 authorisation gap, the active-row archive gap, the WBS-dependency action gap, the programme-definition jobs gap, and the charter-gate and work-package-card prerequisites",
+              "each gap names the act it blocks and the action or its absence that causes it"
+            ]
+          },
+          {
+            "key": "A4REC.4",
+            "name": "preflight refuses with zero writes when the acceptance is absent or the surface is incomplete",
+            "part": "P3",
+            "given": [
+              "a stub transport with no published acceptance decision document, then with an incomplete registry or missing gates"
+            ],
+            "when": [
+              "programme-rebaseline-record.py --preflight and --apply run"
+            ],
+            "then": [
+              "each run exits non-zero naming the missing acceptance or surface item and invokes no write action",
+              "the recorder never invokes approvals.decide, architecture.contracts_approve or programmes.baseline_approve and writes no owner, approved_by or SRO value"
+            ]
+          },
+          {
+            "key": "A4REC.5",
+            "name": "apply records the re-baseline through governed actions once and a rerun makes no write",
+            "part": "P3",
+            "given": [
+              "a stub transport carrying a published active decision acceptance document, tranches 0-17 planned, and the fixture snapshot"
+            ],
+            "when": [
+              "programme-rebaseline-record.py --apply runs twice"
+            ],
+            "then": [
+              "the first run patches project programme_meta, creates the typed needs project edges, updates tranches 0-13, retires 14-17 as superseded, updates and links benefits, requests contracts and reads each row back",
+              "it reports the blocked charter/card/approval/tranche-0 acts as blocked with no doomed write",
+              "the second run invokes no write action"
+            ]
+          },
+          {
+            "key": "A4REC.6",
+            "name": "the owner request lists all 27 decisions with blocks and an unsigned acceptance section",
+            "part": "P4",
+            "given": [
+              "the committed owner decision request and the A3 plan owner_decisions"
+            ],
+            "when": [
+              "the harness runs A4REC.6"
+            ],
+            "then": [
+              "the request names every one of the 27 pending decisions with what it blocks and the question the owner answers",
+              "it carries the acceptance and change-control wording with an unsigned signature block and no recorded acceptance or decision"
+            ]
+          },
+          {
+            "key": "A4REC.7",
+            "name": "the runbook states the ordered governed steps and the acceptance precondition, and the harness is green",
+            "part": "P4",
+            "given": [
+              "the committed procedure runbook and the harness"
+            ],
+            "when": [
+              "the harness runs A4REC.7 and all scenarios"
+            ],
+            "then": [
+              "the runbook orders dossier/acceptance -> preflight -> request gates -> apply records -> distinct approvals -> tranche-0 authorisation and states that no step runs before the owner's acceptance is recorded",
+              "every A4REC scenario exits 0"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "adds `scripts/programme-rebaseline-record.py`, `scripts/ci/tests/programme_rebaseline_record.sh`, `scripts/ci/tests/test_programme_rebaseline_record.py`, `docs/plans/architecture/a4-acceptance-dossier.md`, `docs/plans/architecture/a4-owner-decision-request-2026-12-26.md`, `docs/plans/procedures/programme-rebaseline-record.md`, `docs/evidence/architecture/a4-verification-2026-12-26.json`, `docs/evidence/architecture/a4-recording-plan-2026-12-26.json` only; no `blocked-by`; file-disjoint from #3809 (`scripts/programme-record-reset.py`), #3810 (A3 artefacts) and #3804 (ADR 0043); no live write is performed in this unit.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the A3 plan JSON, the A1/A2 trace artefacts and the measured action surface are fixed inputs; the recorder's CLI, plan schema and harness fixtures are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the named gap that A4 has no acceptance dossier, no governed recording procedure, no precise list of the 27 blocking owner decisions, and no owner-signed acceptance even though the re-baseline exists only as a proposal; without it tranche 0 cannot be authorised on an accepted baseline.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `origin/main@b8db0b8b0d` and A3 branch head `1d9fc83cd003` name every input (A1 register 48 rows, A2 matrix 80 projects/138 owners/14 benefit records, A3 plan 80 projects/14 tranches/534 WBS nodes/203 edges/27 decisions); every file and the harness command are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; one recorder, one dossier, one request text, one runbook, one harness.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenarios `A4REC.1`\u2013`A4REC.7` each carry a `Verify:` naming `bash scripts/ci/tests/programme_rebaseline_record.sh <id>`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "A4REC.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/programme_rebaseline_record.sh A4REC.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "A4REC.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/programme_rebaseline_record.sh A4REC.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "A4REC.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/programme_rebaseline_record.sh A4REC.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "A4REC.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/programme_rebaseline_record.sh A4REC.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "A4REC.5",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/programme_rebaseline_record.sh A4REC.5",
+            "verify_column": true
+          },
+          {
+            "scenario": "A4REC.6",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/programme_rebaseline_record.sh A4REC.6",
+            "verify_column": true
+          },
+          {
+            "scenario": "A4REC.7",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/programme_rebaseline_record.sh A4REC.7",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "A4REC.1",
+            "route": "harness"
+          },
+          {
+            "id": "A4REC.2",
+            "route": "harness"
+          },
+          {
+            "id": "A4REC.3",
+            "route": "harness"
+          },
+          {
+            "id": "A4REC.4",
+            "route": "harness"
+          },
+          {
+            "id": "A4REC.5",
+            "route": "harness"
+          },
+          {
+            "id": "A4REC.6",
+            "route": "harness"
+          },
+          {
+            "id": "A4REC.7",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `A4REC.1` has no evidence",
+          "the DoD row for `A4REC.2` has no evidence",
+          "the DoD row for `A4REC.3` has no evidence",
+          "the DoD row for `A4REC.4` has no evidence",
+          "the DoD row for `A4REC.5` has no evidence",
+          "the DoD row for `A4REC.6` has no evidence",
+          "the DoD row for `A4REC.7` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3811,
+      "title": "ci: merge-flow enqueue is idempotent for an already-queued PR",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/3811",
+      "createdAt": "2026-12-26T13:54:24Z",
+      "updatedAt": "2026-12-26T14:01:13Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 3813,
+          "url": "https://github.com/nonagenticai/conveyor/pull/3813",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-26T14:01:02Z",
+          "updatedAt": "2026-12-26T14:01:02Z"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor maintainer relying on the merge-flow sweep after every main push, I want the sweep to treat a PR that is already in the merge queue as queued rather than as an error, so that main's merge-flow run exits 0 and keeps naming conflicts and enqueueing ready PRs.",
+        "scenarios": [
+          {
+            "key": "MQFLOW.5",
+            "name": "a PR carrying a mergeQueueEntry is reported queued without enqueueing again",
+            "part": "P1",
+            "given": [
+              "an open mergeable PR whose required contexts pass and which already carries a non-null mergeQueueEntry"
+            ],
+            "when": [
+              "the merge-flow sweep applies"
+            ],
+            "then": [
+              "no enqueuePullRequest mutation is called for the PR",
+              "the sweep reports the PR as queued with its queue position and exits 0"
+            ]
+          },
+          {
+            "key": "MQFLOW.6",
+            "name": "the enqueue mutation answering already-in-queue is verified and treated as success",
+            "part": "P1",
+            "given": [
+              "a ready PR with no queue entry observed before the mutation",
+              "the enqueuePullRequest mutation refuses with \"Pull request is already in the queue\" because a queue entry now exists"
+            ],
+            "when": [
+              "the merge-flow sweep enqueues the PR"
+            ],
+            "then": [
+              "it re-reads mergeQueueEntry, confirms the non-null entry and reports the PR as queued",
+              "the sweep exits 0"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; edits only `scripts/ci/merge_flow.py`, `scripts/ci/tests/test_merge_flow.py` and `scripts/ci/tests/merge_flow.sh`, file-disjoint from every other open unit.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (already-queued is success, other failures remain errors); the exact helper shape and fixture encoding are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the measured red on main merge-flow run 51947576144 (exit 1, `Pull request is already in the queue` for PR #3720), so the sweep keeps naming conflicts and enqueueing ready PRs.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@b8db0b8b0d`, measured 2026-12-26; two functions in one script, one fake-`gh` fixture module and its shell harness are named in References.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one bounded idempotency fix plus fixtures in one issue, one branch and one PR.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "two `@verify` scenarios, each with a `Verify:` line running the existing offline `merge_flow.sh` harness.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "MQFLOW.5",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/merge_flow.sh MQFLOW.5",
+            "verify_column": true
+          },
+          {
+            "scenario": "MQFLOW.6",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/merge_flow.sh MQFLOW.6",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "MQFLOW.5",
+            "route": "harness"
+          },
+          {
+            "id": "MQFLOW.6",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `MQFLOW.5` has no evidence",
+          "the DoD row for `MQFLOW.6` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3809,
+      "title": "programme: record-reset runner \u2014 dry-run-verified U2 reset through governed actions once #3780 lands (2026-12-25 remediation U2)",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/3809",
+      "createdAt": "2026-12-26T13:40:26Z",
+      "updatedAt": "2026-12-26T14:15:35Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 3812,
+          "url": "https://github.com/nonagenticai/conveyor/pull/3812",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-26T13:56:24Z",
+          "updatedAt": "2026-12-26T14:15:27Z"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor programme manager, I want a dry-run-verified reset runner that computes the 2026-12-25 record-reset plan from a snapshot and executes each reset act through governed actions only once `tranches.reopen` is live and its gates are approved, so that the record is reset to what is proven without direct database writes, invented approvals, or partial writes when the engine surface is missing.",
+        "scenarios": [
+          {
+            "key": "RESET.1",
+            "name": "the dry run prints the U2 plan from the snapshot and writes nothing",
+            "part": "P1",
+            "given": [
+              "a fixture snapshot with 18 closed or authorised tranches, 10 closed projects, 11 weak-evidence accepted WBS nodes, 9 orphan phase nodes, 2 membership disagreements and 2 non-programme probe rows"
+            ],
+            "when": [
+              "programme-record-reset.py --snapshot DIR --dry-run runs with a stub transport"
+            ],
+            "then": [
+              "the plan names every target row and count and no write action is invoked"
+            ]
+          },
+          {
+            "key": "RESET.2",
+            "name": "apply is refused with no write when tranches.reopen is not registered or a gate is missing",
+            "part": "P2",
+            "given": [
+              "a stub registry without tranches.reopen"
+            ],
+            "when": [
+              "programme-record-reset.py --apply runs with a snapshot, a decision reference and an evidence path"
+            ],
+            "then": [
+              "it exits non-zero naming tranches.reopen and invokes no write action",
+              "with tranches.reopen registered but an unapproved tranche.reopen gate it exits non-zero naming the tranche and invokes no write action"
+            ]
+          },
+          {
+            "key": "RESET.3",
+            "name": "approved gates reopen the tranches and closed projects and a rerun makes no write",
+            "part": "P3",
+            "given": [
+              "a stub registry with tranches.reopen and an approved tranche.reopen gate per tranche and a closed project with meta.viability absent"
+            ],
+            "when": [
+              "programme-record-reset.py --apply runs twice against the stub"
+            ],
+            "then": [
+              "the first run calls tranches.reopen for every closed or authorised tranche with decision_ref, projects.programme_meta viability rework and projects.reopen for each closed project, reads each row back and leaves tranche 0 planned",
+              "the second run invokes no write action"
+            ]
+          },
+          {
+            "key": "RESET.4",
+            "name": "the weak-evidence WBS nodes return to open and the orphan phases cancel",
+            "part": "P4",
+            "given": [
+              "a fixture snapshot and an approved change gate for each project holding an approved scope baseline"
+            ],
+            "when": [
+              "programme-record-reset.py --apply runs against the stub"
+            ],
+            "then": [
+              "wbs.update sets status open on the 11 selected nodes with the change id, cancels the 9 orphan phases, and reads each node back"
+            ]
+          },
+          {
+            "key": "RESET.5",
+            "name": "the membership swap is fixed and the probe rows are reported blocked without a write",
+            "part": "P5",
+            "given": [
+              "a fixture snapshot whose membership places BLOG-PROGRAMME in tranche 14 and CODING-DRILL in tranche 15 while their project rows say 15 and 14"
+            ],
+            "when": [
+              "programme-record-reset.py --apply runs against the stub"
+            ],
+            "then": [
+              "programmes.project_assign is called for both projects with their row tranche and existing stream and the matrix reads back",
+              "the two probe rows appear as blocked with the archive surface reason and no projects.archive call is made"
+            ]
+          },
+          {
+            "key": "RESET.6",
+            "name": "the runbook and dry-run evidence exist and match the measured snapshot",
+            "part": "P6",
+            "given": [
+              "the committed runbook and the committed dry-run evidence file"
+            ],
+            "when": [
+              "the harness inspects them"
+            ],
+            "then": [
+              "the runbook names the preflight, gate, apply and ledger steps and the evidence records 18 tranches, 10 projects, 11 WBS nodes, 9 orphan phases, 2 membership fixes and 2 blocked probe rows"
+            ]
+          },
+          {
+            "key": "RESET.7",
+            "name": "request-gates opens the tranche and change gates without an action and is idempotent",
+            "part": "P7",
+            "given": [
+              "a stub registry with tranches.reopen and no approved or pending gates"
+            ],
+            "when": [
+              "programme-record-reset.py --request-gates runs twice against the stub"
+            ],
+            "then": [
+              "the first run opens 18 tranche.reopen gates carrying gate, kind, target and description with no action or input, and 4 changes.request gates for the WBS projects",
+              "the second run sees the pending gates and requests nothing"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches `scripts/programme-record-reset.py`, `scripts/ci/tests/programme_record_reset.sh`, `docs/plans/procedures/programme-record-reset.md`, `docs/evidence/programme-record-reset/2026-12-26-dry-run.json` and one allowlist line in `scripts/programme-record.py` (adding the read-only `programmes.stream_matrix`); no open unit's deliverable scope is the same and no `blocked-by` exists (the apply execution is out of scope; construction proceeds).",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (a dry-run-verified, fail-closed reset runner and its runbook) is fixed; the internal layout and wording are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the measured gap \"Record reset (U2): Not done \u2014 blocked until `tranches.reopen` (#3739) merges and is deployed\" (2026-12-26 plan) by making the reset executable the day #3780 lands.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `origin/main@ff9f1dd20c` and every created file are named in References; the live snapshot counts are measured above.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch `issue/<n>-programme-record-reset`, one PR; the reset apply itself and the owner acts are out of scope.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "RESET.1\u2013RESET.7 each run `bash scripts/ci/tests/programme_record_reset.sh <id>` and print `ok: <id>`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "RESET.1",
+            "evidence": "`bash scripts/ci/tests/programme_record_reset.sh RESET.1` \u2014 pass at PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/programme_record_reset.sh RESET.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "RESET.2",
+            "evidence": "`bash scripts/ci/tests/programme_record_reset.sh RESET.2` \u2014 pass at PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/programme_record_reset.sh RESET.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "RESET.3",
+            "evidence": "`bash scripts/ci/tests/programme_record_reset.sh RESET.3` \u2014 pass at PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/programme_record_reset.sh RESET.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "RESET.4",
+            "evidence": "`bash scripts/ci/tests/programme_record_reset.sh RESET.4` \u2014 pass at PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/programme_record_reset.sh RESET.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "RESET.5",
+            "evidence": "`bash scripts/ci/tests/programme_record_reset.sh RESET.5` \u2014 pass at PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/programme_record_reset.sh RESET.5",
+            "verify_column": true
+          },
+          {
+            "scenario": "RESET.6",
+            "evidence": "`bash scripts/ci/tests/programme_record_reset.sh RESET.6` \u2014 pass at PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/programme_record_reset.sh RESET.6",
+            "verify_column": true
+          },
+          {
+            "scenario": "RESET.7",
+            "evidence": "`bash scripts/ci/tests/programme_record_reset.sh RESET.7` \u2014 pass at PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/programme_record_reset.sh RESET.7",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "RESET.1",
+            "route": "harness"
+          },
+          {
+            "id": "RESET.2",
+            "route": "harness"
+          },
+          {
+            "id": "RESET.3",
+            "route": "harness"
+          },
+          {
+            "id": "RESET.4",
+            "route": "harness"
+          },
+          {
+            "id": "RESET.5",
+            "route": "harness"
+          },
+          {
+            "id": "RESET.6",
+            "route": "harness"
+          },
+          {
+            "id": "RESET.7",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
     {
       "number": 3807,
       "title": "programme: A3 re-derived plan, dependency order and WBS skeleton (2026-12-25 remediation A3)",
@@ -14,15 +695,15 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3807",
       "createdAt": "2026-12-26T13:35:16Z",
-      "updatedAt": "2026-12-26T13:35:16Z",
+      "updatedAt": "2026-12-26T13:45:42Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -35,7 +716,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 3810,
+          "url": "https://github.com/nonagenticai/conveyor/pull/3810",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-26T13:45:40Z",
+          "updatedAt": "2026-12-26T13:45:40Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As the programme owner re-deriving the programme's plan from one true architecture baseline, I want every project re-baselined, every capability and component mapped to one canonical delivering project, all 203 dependency edges typed `needs` with the tranche sequence as their topological order and a traced WBS skeleton for every project, so that the programme executes in dependency order with zero inversions and no duplicate owner, and the re-baseline accepted in A4 stands on a machine-checked plan instead of a stale tranche table.",
@@ -192,49 +883,49 @@
         "dod": [
           {
             "scenario": "REPLAN.1",
-            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.1` -> exit 0, `ok: REPLAN.1` at PR head",
+            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.1` -> exit 0, `ok: REPLAN.1` at `1d9fc83cd0`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/remediation_plan.sh REPLAN.1",
             "verify_column": true
           },
           {
             "scenario": "REPLAN.2",
-            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.2` -> exit 0, `ok: REPLAN.2` at PR head",
+            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.2` -> exit 0, `ok: REPLAN.2` at `1d9fc83cd0`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/remediation_plan.sh REPLAN.2",
             "verify_column": true
           },
           {
             "scenario": "REPLAN.3",
-            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.3` -> exit 0, `ok: REPLAN.3` at PR head",
+            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.3` -> exit 0, `ok: REPLAN.3` at `1d9fc83cd0`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/remediation_plan.sh REPLAN.3",
             "verify_column": true
           },
           {
             "scenario": "REPLAN.4",
-            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.4` -> exit 0, `ok: REPLAN.4` at PR head",
+            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.4` -> exit 0, `ok: REPLAN.4` at `1d9fc83cd0`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/remediation_plan.sh REPLAN.4",
             "verify_column": true
           },
           {
             "scenario": "REPLAN.5",
-            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.5` -> exit 0, `ok: REPLAN.5` at PR head",
+            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.5` -> exit 0, `ok: REPLAN.5` at `1d9fc83cd0`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/remediation_plan.sh REPLAN.5",
             "verify_column": true
           },
           {
             "scenario": "REPLAN.6",
-            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.6` -> exit 0, `ok: REPLAN.6` at PR head",
+            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.6` -> exit 0, `ok: REPLAN.6` at `1d9fc83cd0`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/remediation_plan.sh REPLAN.6",
             "verify_column": true
           },
           {
             "scenario": "REPLAN.7",
-            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.7` -> exit 0, `ok: REPLAN.7` at PR head",
+            "evidence": "`bash scripts/ci/tests/remediation_plan.sh REPLAN.7` -> exit 0, `ok: REPLAN.7` at `1d9fc83cd0`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/remediation_plan.sh REPLAN.7",
             "verify_column": true
@@ -284,7 +975,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3802",
       "createdAt": "2026-12-26T12:20:34Z",
-      "updatedAt": "2026-12-26T12:48:46Z",
+      "updatedAt": "2026-12-26T14:14:09Z",
       "labels": [
         {
           "name": "unit",
@@ -309,7 +1000,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T12:46:16Z",
-          "updatedAt": "2026-12-26T13:07:42Z"
+          "updatedAt": "2026-12-26T14:14:10Z"
         }
       ],
       "readiness": {
@@ -618,12 +1309,12 @@
     {
       "number": 3800,
       "title": "programme: delivery lineage \u2014 project GitHub Project, work-package PR, task issue/commit (ADR 0043)",
-      "state": "OPEN",
-      "state_reason": null,
-      "stateReason": null,
+      "state": "CLOSED",
+      "state_reason": "completed",
+      "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3800",
       "createdAt": "2026-12-26T10:59:15Z",
-      "updatedAt": "2026-12-26T13:01:26Z",
+      "updatedAt": "2026-12-26T14:09:13Z",
       "labels": [
         {
           "name": "unit",
@@ -638,17 +1329,17 @@
           "color": "6E7781"
         }
       ],
-      "merged": false,
-      "mergedAt": null,
+      "merged": true,
+      "mergedAt": "2026-12-26T14:09:12Z",
       "prs": [
         {
           "number": 3804,
           "url": "https://github.com/nonagenticai/conveyor/pull/3804",
-          "state": "OPEN",
-          "merged": false,
-          "mergedAt": null,
+          "state": "MERGED",
+          "merged": true,
+          "mergedAt": "2026-12-26T14:09:12Z",
           "createdAt": "2026-12-26T12:29:54Z",
-          "updatedAt": "2026-12-26T13:01:27Z"
+          "updatedAt": "2026-12-26T14:09:14Z"
         }
       ],
       "readiness": {
@@ -1098,12 +1789,12 @@
     {
       "number": 3788,
       "title": "programme: sequencing enforcement mechanics \u2014 claim gate, PR contract and drift detectors (2026-12-25 remediation R2)",
-      "state": "OPEN",
-      "state_reason": null,
-      "stateReason": null,
+      "state": "CLOSED",
+      "state_reason": "completed",
+      "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3788",
       "createdAt": "2026-12-26T09:32:33Z",
-      "updatedAt": "2026-12-26T12:49:09Z",
+      "updatedAt": "2026-12-26T13:47:12Z",
       "labels": [
         {
           "name": "unit",
@@ -1118,17 +1809,17 @@
           "color": "6E7781"
         }
       ],
-      "merged": false,
-      "mergedAt": null,
+      "merged": true,
+      "mergedAt": "2026-12-26T13:47:11Z",
       "prs": [
         {
           "number": 3798,
           "url": "https://github.com/nonagenticai/conveyor/pull/3798",
-          "state": "OPEN",
-          "merged": false,
-          "mergedAt": null,
+          "state": "MERGED",
+          "merged": true,
+          "mergedAt": "2026-12-26T13:47:11Z",
           "createdAt": "2026-12-26T10:54:04Z",
-          "updatedAt": "2026-12-26T12:49:07Z"
+          "updatedAt": "2026-12-26T13:47:12Z"
         }
       ],
       "readiness": {
@@ -5129,7 +5820,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3765",
       "createdAt": "2026-12-26T06:10:27Z",
-      "updatedAt": "2026-12-26T12:52:29Z",
+      "updatedAt": "2026-12-26T13:50:26Z",
       "labels": [
         {
           "name": "unit",
@@ -5154,7 +5845,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T12:52:27Z",
-          "updatedAt": "2026-12-26T12:55:04Z"
+          "updatedAt": "2026-12-26T13:59:00Z"
         }
       ],
       "readiness": {
@@ -5644,7 +6335,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -6460,7 +7151,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -7048,7 +7739,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -7340,7 +8031,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -7602,7 +8293,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -7834,7 +8525,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -8204,7 +8895,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -8441,7 +9132,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3725",
       "createdAt": "2026-12-25T18:07:03Z",
-      "updatedAt": "2026-12-26T07:46:02Z",
+      "updatedAt": "2026-12-26T14:04:48Z",
       "labels": [
         {
           "name": "unit",
@@ -8484,7 +9175,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -8592,7 +9283,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3724",
       "createdAt": "2026-12-25T18:07:00Z",
-      "updatedAt": "2026-12-26T07:46:01Z",
+      "updatedAt": "2026-12-26T14:04:50Z",
       "labels": [
         {
           "name": "unit",
@@ -8635,7 +9326,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -8743,7 +9434,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3723",
       "createdAt": "2026-12-25T18:06:57Z",
-      "updatedAt": "2026-12-26T07:46:01Z",
+      "updatedAt": "2026-12-26T14:04:49Z",
       "labels": [
         {
           "name": "unit",
@@ -8786,7 +9477,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -8941,7 +9632,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -9178,7 +9869,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -10632,12 +11323,12 @@
     {
       "number": 3674,
       "title": "ci: CI-flow guards tell the truth \u2014 registry refresh keeps verdicts, stuck refresh PRs are superseded, readiness names code-owner review, merge-flow enqueues",
-      "state": "OPEN",
-      "state_reason": "reopened",
-      "stateReason": "REOPENED",
+      "state": "CLOSED",
+      "state_reason": "completed",
+      "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3674",
       "createdAt": "2026-12-25T11:21:36Z",
-      "updatedAt": "2026-12-25T23:30:07Z",
+      "updatedAt": "2026-12-26T13:58:44Z",
       "labels": [
         {
           "name": "unit",
@@ -10871,78 +11562,78 @@
         "dod": [
           {
             "scenario": "ciflow.registry.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`test_claimed_status_only_skips_the_probe_and_keeps_verdicts` + `test_claimed_status_only_flag_is_parsed` pass; `python3 -I scripts/ci/tests/test_verify_claims.py` \u2192 Ran 67 tests, OK (skipped=1) @ `6e56d49300`",
+            "evidenced": true,
             "verify": "python3 -I scripts/ci/tests/test_verify_claims.py",
             "verify_column": true
           },
           {
             "scenario": "ciflow.registry.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/issue_registry_fresh.sh` \u2192 21 passed, 0 failed @ `6e56d49300`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/issue_registry_fresh.sh",
             "verify_column": true
           },
           {
             "scenario": "ciflow.registry.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/closure_record_reconciliation.sh` \u2192 closure record reconciliation ok (passed) @ `6e56d49300`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/closure_record_reconciliation.sh",
             "verify_column": true
           },
           {
             "scenario": "ciflow.refresh.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/registry_throttle.sh` \u2192 18 passed @ `6e56d49300`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/registry_throttle.sh",
             "verify_column": true
           },
           {
             "scenario": "ciflow.refresh.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/issue_registry_fresh.sh` REG.6 ok (21 passed) @ `6e56d49300`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/issue_registry_fresh.sh",
             "verify_column": true
           },
           {
             "scenario": "ciflow.refresh.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/ci_waste_guards.sh` \u2192 ci_waste_guards: ok (passed) @ `6e56d49300`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/ci_waste_guards.sh",
             "verify_column": true
           },
           {
             "scenario": "ciflow.readiness.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/pr_state.sh` fixture matrix passed (incl. live-shape check on PR #3648: WAITING on nonagenticai/maintainers) @ `6e56d49300`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/pr_state.sh",
             "verify_column": true
           },
           {
             "scenario": "ciflow.readiness.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/pr_state.sh` fixture matrix passed @ `6e56d49300`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/pr_state.sh",
             "verify_column": true
           },
           {
             "scenario": "ciflow.readiness.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/pr_state.sh` \u2192 HTTP 500 protection fixture passed and --gate exits 1 @ `6e56d49300`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/pr_state.sh",
             "verify_column": true
           },
           {
             "scenario": "ciflow.mergeflow.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/merge_flow.sh all` \u2192 MQFLOW.1\u20134 passed @ `6e56d49300`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/merge_flow.sh all",
             "verify_column": true
           },
           {
             "scenario": "ciflow.mergeflow.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/merge_flow.sh all` \u2192 MQFLOW.4 passed (fallback readiness; failed checks-fast blocks) @ `6e56d49300`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/merge_flow.sh all",
             "verify_column": true
           }
@@ -10995,20 +11686,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `ciflow.registry.1` has no evidence",
-          "the DoD row for `ciflow.registry.2` has no evidence",
-          "the DoD row for `ciflow.registry.3` has no evidence",
-          "the DoD row for `ciflow.refresh.1` has no evidence",
-          "the DoD row for `ciflow.refresh.2` has no evidence",
-          "the DoD row for `ciflow.refresh.3` has no evidence",
-          "the DoD row for `ciflow.readiness.1` has no evidence",
-          "the DoD row for `ciflow.readiness.2` has no evidence",
-          "the DoD row for `ciflow.readiness.3` has no evidence",
-          "the DoD row for `ciflow.mergeflow.1` has no evidence",
-          "the DoD row for `ciflow.mergeflow.2` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -11926,7 +12605,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -12260,7 +12939,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3654",
       "createdAt": "2026-12-25T09:49:16Z",
-      "updatedAt": "2026-12-26T07:46:02Z",
+      "updatedAt": "2026-12-26T14:04:52Z",
       "labels": [
         {
           "name": "unit",
@@ -12303,7 +12982,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -12533,7 +13212,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -13478,7 +14157,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -33058,12 +33737,12 @@
     {
       "number": 3398,
       "title": "programme: apply the 2026-12-22 governance decisions \u2014 T15 review, T16/T17 authorisation, reopen active-project tranches, extension tranches for T18/T20 scope",
-      "state": "OPEN",
-      "state_reason": null,
-      "stateReason": null,
+      "state": "CLOSED",
+      "state_reason": "not_planned",
+      "stateReason": "NOT_PLANNED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3398",
       "createdAt": "2026-12-22T12:52:57Z",
-      "updatedAt": "2026-12-25T20:04:34Z",
+      "updatedAt": "2026-12-26T14:15:34Z",
       "labels": [
         {
           "name": "unit",
@@ -42188,7 +42867,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -42324,7 +43003,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -89340,7 +90019,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -156291,7 +156970,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -165083,7 +165762,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -165575,7 +166254,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -165717,7 +166396,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -166581,7 +167260,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -167311,7 +167990,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -167969,7 +168648,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -168367,7 +169046,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-26T07:44:31Z",
-          "updatedAt": "2026-12-26T12:53:26Z"
+          "updatedAt": "2026-12-26T14:18:57Z"
         }
       ],
       "readiness": {
@@ -367015,11 +367694,11 @@
         {
           "number": 3798,
           "url": "https://github.com/nonagenticai/conveyor/pull/3798",
-          "state": "OPEN",
-          "merged": false,
-          "mergedAt": null,
+          "state": "MERGED",
+          "merged": true,
+          "mergedAt": "2026-12-26T13:47:11Z",
           "createdAt": "2026-12-26T10:54:04Z",
-          "updatedAt": "2026-12-26T12:49:07Z"
+          "updatedAt": "2026-12-26T13:47:12Z"
         }
       ],
       "readiness": {
