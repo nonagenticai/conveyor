@@ -27,6 +27,7 @@ No network, git or clock access. `scripts/ci/tests/sequencing_enforcement.sh` is
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -147,6 +148,82 @@ def load_sequencing_table(source: str | Path | None = None) -> tuple[dict | None
             return None, f"programme.json: {error}"
         return normalize_table(data, programme, source=label)
     return normalize_table(data, None, source=label)
+
+
+WP_BRANCH_RE = re.compile(
+    r"^wp/(?P<project>[A-Za-z0-9][A-Za-z0-9._-]*)-(?P<wp8>[0-9a-f]{8})-(?P<slug>[a-z0-9][a-z0-9-]*)$"
+)
+
+
+def branch_work_package(ref: str | None, table: dict | None) -> dict | None:
+    """Resolve a `wp/<project-key>-<wp8>-<slug>` branch to its WBS work_package node.
+
+    Returns None when the ref is not a work-package branch shape. A work-package branch yields
+    a dict naming the project key, wp8, slug, the single matching node id (when unique), the
+    candidates, and an error string when the sequencing record is unreadable (ADR 0043).
+    """
+    match = WP_BRANCH_RE.match((ref or "").strip())
+    if not match:
+        return None
+    project_key = match.group("project")
+    wp8 = match.group("wp8").lower()
+    slug = match.group("slug")
+    result: dict = {
+        "project_key": project_key,
+        "wp8": wp8,
+        "slug": slug,
+        "wp_id": None,
+        "candidates": [],
+        "error": None,
+    }
+    if not isinstance(table, dict):
+        result["error"] = "the sequencing record is unreadable"
+        return result
+    projects = {
+        str(row.get("key")): row
+        for row in table.get("projects") or []
+        if isinstance(row, dict) and row.get("key")
+    }
+    project = projects.get(project_key)
+    project_id = str(project.get("id")) if isinstance(project, dict) else None
+    candidates: list[str] = []
+    for node in table.get("wbs_nodes") or []:
+        if not isinstance(node, dict) or node.get("id") is None:
+            continue
+        if str(node.get("kind") or "").strip().lower() != "work_package":
+            continue
+        node_id = str(node.get("id"))
+        if not node_id.lower().startswith(wp8):
+            continue
+        if project_id is not None and str(node.get("project_id")) != project_id:
+            continue
+        candidates.append(node_id)
+    result["candidates"] = sorted(set(candidates))
+    if len(result["candidates"]) == 1:
+        result["wp_id"] = result["candidates"][0]
+    return result
+
+
+def wp_ids_from_branch(ref: str | None, table: dict | None) -> list[str]:
+    """The WBS work-package ids a `wp/<project-key>-<wp8>-<slug>` branch uniquely names."""
+    resolved = branch_work_package(ref, table)
+    if resolved and resolved.get("wp_id"):
+        return [str(resolved["wp_id"])]
+    return []
+
+
+def wp_ids_from_labels_and_branch(labels, branch_ref: str | None, table: dict | None) -> list[str]:
+    """Work-package identity from anchor issue `wp:` labels and a wp branch slug, consistently."""
+    ids: list[str] = []
+    for name in labels or []:
+        if isinstance(name, str) and name.startswith("wp:"):
+            value = name[3:].strip()
+            if value and value not in ids:
+                ids.append(value)
+    for wp_id in wp_ids_from_branch(branch_ref, table):
+        if wp_id not in ids:
+            ids.append(wp_id)
+    return ids
 
 
 if __name__ == "__main__":  # pragma: no cover — tiny operator probe

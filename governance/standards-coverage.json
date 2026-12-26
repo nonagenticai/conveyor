@@ -1198,6 +1198,52 @@
         "kind": "registry",
         "name": "unsequenced_pr"
       }
+    },
+    "duplicate_work_package_pr": {
+      "categories": [
+        "work-package-spec"
+      ],
+      "source": {
+        "file": "issues.json",
+        "pointer": "/issues"
+      },
+      "spec": "§5.8",
+      "standard": "SPEC",
+      "verifier": {
+        "kind": "registry",
+        "name": "duplicate_work_package_pr"
+      }
+    },
+    "task_pr_forbidden": {
+      "categories": [
+        "definition-of-done",
+        "work-package-spec"
+      ],
+      "source": {
+        "file": "issues.json",
+        "pointer": "/issues"
+      },
+      "spec": "§5.8",
+      "standard": "SPEC",
+      "verifier": {
+        "kind": "registry",
+        "name": "task_pr_forbidden"
+      }
+    },
+    "work_package_pr_missing": {
+      "categories": [
+        "work-package-spec"
+      ],
+      "source": {
+        "file": "issues.json",
+        "pointer": "/issues"
+      },
+      "spec": "§5.8",
+      "standard": "SPEC",
+      "verifier": {
+        "kind": "registry",
+        "name": "work_package_pr_missing"
+      }
     }
   },
   "output_standard": "seed/output-standard.json",

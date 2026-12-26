@@ -259,11 +259,11 @@ it was claimed under; it is never reopened or re-branched for the new model.
   2–10 absorbed units) is the same idea in issue form; it is preserved for in-flight work and
   superseded for new work by the work-package PR. No existing issue is rewritten.
 
-## 6. Implemented in this unit vs deferred
+## 6. Implemented vs deferred
 
-**Implemented (safe, uncontested files):**
+**Implemented (#3800 — safe, uncontested files):**
 
-- `docs/decisions/0043-work-package-pr-lineage.md` — decision record (this unit).
+- `docs/decisions/0043-work-package-pr-lineage.md` — decision record (accepted 2026-12-26 by #3834).
 - `docs/plans/work-package-pr-lineage.md` — this design, evidence, gap list and migration note.
 - `scripts/ci/work_package_lineage.py` — pure resolver and contract:
   `parse_branch`, `normalize_record`, `resolve_work_package`, `bdd_gaps`, `sequencing_gaps`,
@@ -271,23 +271,46 @@ it was claimed under; it is never reopened or re-branched for the new model.
   `acceptance_gaps`, `project_board`; CLI `--record/--pr/--issues/--prs/--receipts/--acceptance/
   --board/--json`.
 - `scripts/ci/tests/work_package_lineage.sh` — offline red-before/green-after harness, scenarios
-  `WPPR.1`–`WPPR.8`, prints `ok: <id>` and exits 0; unknown scenario exits 2.
+  `WPPR.1`–`WPPR.8` (plus gate-level `WPL.1`–`WPL.9` added by #3834), prints `ok: <id>` and
+  exits 0; unknown scenario exits 2.
+
+**Implemented enforcement wiring (#3834, after R2 #3788 merged):**
+
+- `scripts/ci/issue_contract.py` — `lineage_gaps` / contract gate: from 2026-12-27 a new issue
+  must be a work-package anchor (`wp:<uuid>` identity) or a `task` nested under one; a task may
+  not be claimed as its own branch/PR (`claim=True`); forward-only `LINEAGE_SINCE` grandfather;
+  sequencing checks unchanged.
+- `scripts/ci/pr_contract.py` — `lineage_pr_gaps`: refuses `task_pr_forbidden` and
+  `duplicate_work_package_pr` (via `work_package_lineage.multiplicity_gaps`) with the PR
+  instant `2026-12-27T00:00:00Z` grandfather; accepts a PR whose WP is in the active tranche's
+  accepted scope baseline.
+- `scripts/ci/board.py` + `scripts/ci/sequencing.py` — work-package identity fed consistently
+  from anchor issue `wp:<uuid>` labels and the `wp/<project-key>-<wp8>-<slug>` branch slug; a
+  `wp/...` branch claim resolves to its WBS node and is checked against the sequencing gate.
+- `scripts/audit-programme-conformance.py`, `governance/conformance.json`,
+  `governance/standards-coverage.json` — drift detectors `duplicate_work_package_pr` (P1),
+  `task_pr_forbidden` (P1) and `work_package_pr_missing` (P2), each with a coverage entry and
+  red/green self-test fixtures; zero new gaps on the committed snapshot.
+- `scripts/ci/early-gate.sh` + `scripts/ci/tests/work_package_lineage.sh` — the lineage harness
+  is wired into the early gate (path-gated) and adds the gate-level `WPL.1`–`WPL.9` fixtures.
+  `.github/workflows/ci-public.yml` checks-fast needs the same step
+  (`run: bash scripts/ci/tests/work_package_lineage.sh`); workflows are owned by another lane
+  (CI budget #3832), so that one-step edit is described rather than made here.
 
 **Deferred (contested or out of scope; required changes named in §4):**
 
-- `scripts/ci/issue_contract.py`, `scripts/ci/pr_contract.py`, `scripts/ci/board.py`,
-  `scripts/ci/sequencing.py`, `scripts/ci/early-gate.sh`, `.github/workflows/ci-public.yml`,
-  `scripts/audit-programme-conformance.py`, `governance/conformance.json`,
-  `governance/standards-coverage.json` — owned by the in-flight R2 unit #3788; wire
-  `work_package_lineage` into the claim gate, PR contract, conformance audit and CI fixture list
-  after #3788 merges.
 - `.claude/hooks/block-unready-claim.py`, `block-unissued-pr.py`, `block-over-cap-lane.py`,
   `block-unmerged-close.py`, `scripts/ci/issue_integrity.py` — branch/label/closure rules for
   `wp/**`, `work-package`, `task`.
-- `.github/workflows/preflight.yml` — add `wp/**` to the push trigger.
+- `.github/workflows/preflight.yml` — add `wp/**` to the push trigger; `.github/workflows/ci-public.yml`
+  checks-fast — add the `work_package_lineage.sh` step (owned by the CI budget unit).
+- `.github/workflows/ci-public.yml` / `preflight.yml` CI budget and `wp/**` triggers — sibling
+  unit #3832.
 - `crates/actions/src/spine/mod.rs:wbs_update` + store — typed acceptance evidence for
   `status=accepted`; `wbs_dependencies` typed `needs` edges.
-- Live GitHub Project creation/sync and the merge-queue ruleset change (owner decisions 1, 4, 5).
+- Live GitHub Project creation and sync — sibling unit #3830 (write route documented in ADR 0043
+  adoption decision 4); work-package label backfill — sibling unit #3833.
+- Merge-queue ruleset change (ALLGREEN/build-3 to HEADGREEN/build-1) — sibling CI budget unit.
 - `docs/plans/03-DELIVERY.md` contract text update (after owner adoption of ADR 0043).
 
 ## 7. Open owner decisions
