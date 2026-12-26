@@ -16,9 +16,9 @@ live_status: live-pending
 
 WP-PRICE closes the stated Wave E.3 gap ("no pricing engine", "no signature or acceptance
 flow", "no proposal/contract document templates") with a local build-out under the owner ruling
-of 2026-12-22, local only. It is **locally built source, preflight pending, live-pending**: the
+of 2026-12-22. It is **locally built source, merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending**: the
 source and the offline harness exist in the repository, the Rust tests are source-complete and
-their compile/runtime verdict belongs to preflight/CI and is not claimed, and no live write,
+their compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25, and no live write,
 acceptance, template or deployment is claimed. No approval, owner or approver row is
 written here.
 
@@ -182,8 +182,7 @@ Feature: pricing snapshots, versioned document templates and non-e-signature acc
   `crates/actions/src/pricing.rs` are wired (`pub mod` lines, the `(260, "pricing acceptance")`
   migration ledger entry, the `proposals_acceptance` test module entry in
   `crates/actions/tests/all.rs`, and the action catalog / compiled registry / parity samples
-  for the 12 new actions in `docs/design/data/actions.json`). Local runtime/preflight verdict
-  remains pending; every live clause stays `live-pending`.
+  for the 12 new actions in `docs/design/data/actions.json`). The runtime/compile verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25; every live clause stays `live-pending`.
 
 ## Definition of Ready (INVEST)
 
@@ -201,7 +200,7 @@ Feature: pricing snapshots, versioned document templates and non-e-signature acc
 | Scenario | Evidence at completion | Verify: |
 |---|---|---|
 | PRICING.1 | Locally run harness accepted the migration shape/RLS/composite FKs/math CHECKs/append-only triggers/expand-only checks; tampered migration fixtures refused for the intended reasons. | `bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING.1` |
-| PRICING.2 | Locally run harness accepted the store/actions/tests wiring, deterministic math, version-pinned acceptance, person/approval rules, non-e-signature pin, template versioning, the default template seed and `opportunity.step_document` template composition; tampered fixtures refused. Rust tests source-complete, runtime pending preflight; `rustfmt --edition 2024 --check` passes. | `bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING.2` |
+| PRICING.2 | Locally run harness accepted the store/actions/tests wiring, deterministic math, version-pinned acceptance, person/approval rules, non-e-signature pin, template versioning, the default template seed and `opportunity.step_document` template composition; tampered fixtures refused. Rust tests source-complete, runtime CI-verified in PR #3449 (`b9b96f9849`), deployed 2026-12-25; `rustfmt --edition 2024 --check` passes. | `bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING.2` |
 | PRICING.3 | Locally run harness accepted the honest local record and live-pending clauses in the M3 and Wave E docs and this note; tampered docs refused. | `bash scripts/ci/tests/merqi_pricing_acceptance.sh PRICING.3` |
 
 ## Live clauses (live-pending)

@@ -176,6 +176,9 @@ DATA=(
   # (no pack, no gh, no network). pmo_review_card.sh also asserts both are listed here.
   "python3 -I scripts/programme-record.py --self-test"
   "python3 -I scripts/ci/pmo-review.py --self-test"
+  # conveyor#3734 (U3.5): the tranche-exit gate — check-tranche-exit CLI, programme-record gate,
+  # conformance rule tranche_exit_unmet and the programme-manager skill precondition.
+  "bash scripts/ci/tests/tranche_exit_gate.sh"
   # conveyor#2961: the per-scenario rollup for RUP-SHORTCUT.1-14 — static checks plus their
   # mutation controls, the executable script/gate/node checks, and the live receipts parse.
   "bash scripts/ci/tests/shortcut_rollup.sh all"
@@ -190,6 +193,11 @@ DATA=(
   # #1442: the four rules, the register, the rework packages and the ratchet in one test the
   # PR contract binds the unit's scenarios to.
   "bash scripts/ci/tests/conformance_instrument.sh"
+  # conveyor#3731: the accepted 2026-12-25 baseline names the owner, the decision and the
+  # measured snapshot; the committed baseline passes the strict gate against the installed
+  # snapshot; the gate matches on snapshot identity, not the re-pinned manifest, and checks
+  # manifest_sha256 against the snapshot pin.
+  "bash scripts/ci/tests/conformance_baseline_acceptance.sh"
   # #1481/#1977: the typed MSP set — 20 kinds composed across two applies (15 + 5), 5 archives,
   # the refined_vision determination and the untouched GEMBA-WALK rows, witnessed from the
   # committed receipts.
@@ -528,6 +536,9 @@ DATA=(
   "bash scripts/ci/tests/record_hygiene.sh"
   "bash scripts/ci/tests/claims27.sh"
   "RECON_REQUIRE_SNAPSHOT=1 bash scripts/ci/tests/closure_record_reconciliation.sh"
+  # conveyor#3654: T10 SAFe record completion for tranches 15-17 — cadences, PI outputs,
+  # superseding closure review, receipt/claims and study snapshot pins, negative fixtures.
+  "bash scripts/ci/tests/safet_tranches_15_17.sh"
   # #1778: the L1 rows group by the portfolio membership the snapshot carries.
   "bash scripts/ci/tests/portfolio_membership.sh"
   # #1848: the programme view rolls its live member projects' cards up from their existing boards.
@@ -551,6 +562,13 @@ DATA=(
   "bash scripts/ci/tests/merqi_request_publish_gate.sh RPUB.2"
   "bash scripts/ci/tests/merqi_ci_evidence_pin.sh PIN.1"
   "bash scripts/ci/tests/merqi_ci_evidence_pin.sh PIN.2"
+  # conveyor#3733 U3.1: verify-project requires behavioural scenario-keyed evidence, mandatory
+  # scope coverage, fresh live-probe receipts and merge-SHA CI pins; refuses paperwork.
+  "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.1"
+  "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.2"
+  "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.3"
+  "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.4"
+  "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.5"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.1"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.3"
@@ -569,6 +587,12 @@ DATA=(
   "bash scripts/ci/tests/principles_page_successor.sh PF5PAGE.1"
   "bash scripts/ci/tests/principles_page_successor.sh PF5PAGE.2"
   "bash scripts/ci/tests/principles_page_successor.sh PF5PAGE.3"
+  # #3737 U3.3: a claim is PROVEN only by a hash-bound behavioural probe; page existence
+  # proves a page. Wired into the gate source so the proof rule cannot rot unwatched.
+  "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.1"
+  "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2"
+  "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.3"
+  "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.4"
   "bash scripts/ci/tests/d100_live_register.sh D100REG.1"
   "bash scripts/ci/tests/d100_live_register.sh D100REG.2"
   "bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.1"
@@ -633,6 +657,9 @@ DATA=(
   # session 29 (2026-12-24): wire the orphan CONTENT harnesses (WP2 8 scenarios, WP4 10).
   "bash scripts/ci/tests/content_wp2.sh"
   "bash scripts/ci/tests/content_wp4.sh"
+  # session 31 (2026-12-25): CONTENT WP3 (5 scenarios) and WP5 (7 scenarios).
+  "bash scripts/ci/tests/content_wp3.sh"
+  "bash scripts/ci/tests/content_wp5.sh"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.4"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.5"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.6"
@@ -721,6 +748,7 @@ DATA=(
   "bash scripts/ci/tests/arch_programme_model_core.sh CU9.1"
   "bash scripts/ci/tests/arch_programme_model_core.sh CU9.2"
   "bash scripts/ci/tests/arch_programme_model_core.sh CU9.3"
+  "bash scripts/ci/tests/arch_companion_projects.sh COMPANION.1"
   "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1"
   "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.2"
   "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.3"
@@ -848,6 +876,16 @@ DATA=(
   "bash scripts/ci/tests/studio_claims.sh P4.1"
   "bash scripts/ci/tests/studio_claims.sh P5.1"
   "bash scripts/ci/tests/studio_claims.sh P5.2"
+  # #3735 U3.4: studio / build-programme-progress evidence-based completion, provenance.commit,
+  # declared tranche timeline, latest-closure-review truth and the programme truth summary /
+  # per-project what-is-still-todo view (positive and negative fixtures).
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.COMPLETE.1"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.COMPLETE.2"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.PROVENANCE.1"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.TIMELINE.1"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.CLOSURE.1"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.TRUTH.1"
+  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.TRUTH.2"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.1"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.2"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.3"
@@ -868,6 +906,7 @@ DATA=(
   "bash scripts/ci/tests/arch_service_bdd.sh SVCBDD.2"
   "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.1"
   "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.2"
+  "bash scripts/ci/tests/arch_live_acts_prepared.sh LIVEACT.3"
   # session 29 (2026-12-24): wire the orphan architecture harnesses — the TOGAF artifact
   # taxonomy and mandatory metadata standard (META.1–2) and the twelve TOGAF artefact
   # instances (TI.1–3). Static/offline with fail-closed negative fixtures.
@@ -883,6 +922,16 @@ DATA=(
   # manifest clauses, live actions); snapshot-dependent checks are skipped and named by
   # --static-only (never a full-coverage verdict).
   "python3 scripts/check-standards-coverage.py --check --static-only"
+  # wave-2 acceptance truth (issues #3723/#3724/#3725): the superseding T1 and T2 closure
+  # reviews with Open items None., the T20 closure gate approved by the distinct human
+  # approver, and project:T1/T2/T20 PROVEN in the claims ledger. Static/offline with
+  # negative fixtures.
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T1.1"
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T1.2"
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T2.1"
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T2.2"
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T20.1"
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T20.2"
 )
 
 

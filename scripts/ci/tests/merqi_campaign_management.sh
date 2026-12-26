@@ -593,7 +593,8 @@ def doc_problems(text):
         ("crates/store/src/campaign.rs", "documentation must name the campaign store module"),
         ("crates/actions/tests/campaign_management.rs", "documentation must name the campaign management tests"),
         ("scripts/ci/tests/merqi_campaign_management.sh", "documentation must name the campaign management harness"),
-        ("preflight pending", "documentation must state preflight pending"),
+        ("merged in PR #3449", "documentation must state merged in PR #3449"),
+        ("deployed 2026-12-25", "documentation must state deployed 2026-12-25"),
         ("live-pending", "documentation must keep every live clause live-pending"),
     ):
         if needle not in text:
@@ -932,9 +933,9 @@ else:
             ),
         ),
         (
-            "doc preflight pending dropped",
-            "state preflight pending",
-            replace_in(DOC, "preflight pending", "pending"),
+            "doc PR merge status dropped",
+            "merged in PR #3449",
+            replace_in(DOC, "merged in PR #3449", "pending"),
         ),
         (
             "doc scenario removed",
@@ -954,7 +955,7 @@ else:
     ]
     summary = (
         "M4 campaign-run.md records the local campaign management build honestly with the BDD "
-        "story, Gherkin CAMGMT.1-3 scenarios, preflight pending and live-pending clauses while "
+        "story, Gherkin CAMGMT.1-3 scenarios, the PR #3449 merge/deploy status and live-pending clauses while "
         "keeping the M4.2 scenario reference"
     )
 

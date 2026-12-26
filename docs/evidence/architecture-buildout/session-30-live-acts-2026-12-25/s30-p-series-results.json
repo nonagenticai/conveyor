@@ -1,0 +1,546 @@
+{
+ "generated_at": "2026-12-25T02:10:11.984280+00:00",
+ "results": [
+  {
+   "issue": 3299,
+   "project": "S06",
+   "review_id": "01a27fff-8de5-7280-99d4-598c4ac39d60",
+   "contract_id": "01a27fff-5935-77c5-ac50-779ca0448e31",
+   "status": "updated",
+   "doc_id": "01a22832-54aa-734a-9c0a-1bb4086e4c87",
+   "version_before": 1,
+   "occurrences": 5,
+   "version_after": 2,
+   "remaining_stale": 0,
+   "new_phrase_count": 5,
+   "revision_list_rc": 0,
+   "revisions": [
+    {
+     "id": "01a2aaf5-4953-7616-83e6-273730ee4611",
+     "label": "updated",
+     "version": null,
+     "status": "draft",
+     "content_hash": "81f8f9565f130e8dfdc7d9b154a7087737110f74ea83d3d1d182751a416f72e5",
+     "created_at": "2026-12-25T02:08:50.688173Z"
+    },
+    {
+     "id": "01a22832-56ab-7ecb-b4a4-23a53e920fc9",
+     "label": "created",
+     "version": null,
+     "status": "published",
+     "content_hash": "d51b2afaa30bae5465e59bff602333739198344269a4177865c3dd33234657e7",
+     "created_at": "2026-11-29T16:45:16.700202Z"
+    }
+   ],
+   "review_readback_rc": 0,
+   "review_readback": {
+    "id": "01a27fff-8de5-7280-99d4-598c4ac39d60",
+    "contract_id": "01a27fff-5935-77c5-ac50-779ca0448e31",
+    "level": "compliant",
+    "outcome": null,
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T17:56:23.765287Z"
+   }
+  },
+  {
+   "issue": 3300,
+   "project": "S06b",
+   "review_id": "01a27fff-e454-72c7-8e3c-1177dc7e4860",
+   "contract_id": "01a27fff-a804-75dc-a08b-e865a69b578c",
+   "status": "updated",
+   "doc_id": "01a22880-e111-73b9-9e58-91843eb0c3e1",
+   "version_before": 1,
+   "occurrences": 5,
+   "version_after": 2,
+   "remaining_stale": 0,
+   "new_phrase_count": 5,
+   "revision_list_rc": 0,
+   "revisions": [
+    {
+     "id": "01a2aaf5-6939-7f99-86a7-839bf096ecbd",
+     "label": "updated",
+     "version": null,
+     "status": "draft",
+     "content_hash": "4e34a574556ff568dfb8f1ed2aa6a9566525ee906294d59ed32c40f049a279c0",
+     "created_at": "2026-12-25T02:08:58.158029Z"
+    },
+    {
+     "id": "01a22880-e49a-77db-b511-8f201f09e814",
+     "label": "created",
+     "version": null,
+     "status": "published",
+     "content_hash": "be7fcd0d9df35bb2de57710b4e0d0b44c7e2f1774f6d6a5583f2a9f4c66c77de",
+     "created_at": "2026-11-29T18:11:04.495631Z"
+    }
+   ],
+   "review_readback_rc": 0,
+   "review_readback": {
+    "id": "01a27fff-e454-72c7-8e3c-1177dc7e4860",
+    "contract_id": "01a27fff-a804-75dc-a08b-e865a69b578c",
+    "level": "compliant",
+    "outcome": null,
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T17:56:45.950556Z"
+   }
+  },
+  {
+   "issue": 3301,
+   "project": "S06c",
+   "review_id": "01a27ffe-a561-74a5-a1aa-c6ee9882661c",
+   "contract_id": "01a27ffe-021f-78eb-8481-de1a7ad21f07",
+   "status": "live-pending",
+   "reason": "no snapshot_document_id in the prepared re-author map; live documents.list carries multiple candidate documents and no natural key to identify the reviewed record without inventing one"
+  },
+  {
+   "issue": 3302,
+   "project": "S06d",
+   "review_id": "01a27fff-1046-725c-a97d-add625de8fdd",
+   "contract_id": "01a27ffe-df70-7e65-af39-58ebaedd8ccb",
+   "status": "updated",
+   "doc_id": "01a22933-5893-7130-9c07-6e6f52c324f3",
+   "version_before": 1,
+   "occurrences": 5,
+   "version_after": 2,
+   "remaining_stale": 0,
+   "new_phrase_count": 5,
+   "revision_list_rc": 0,
+   "revisions": [
+    {
+     "id": "01a2aaf5-81f9-70d2-b6e8-e08d4471c93f",
+     "label": "updated",
+     "version": null,
+     "status": "draft",
+     "content_hash": "ccb8b83496d9885c772a093bdc98f42e2e61f38b4358b809bb6035d1b4c5b065",
+     "created_at": "2026-12-25T02:09:05.182496Z"
+    },
+    {
+     "id": "01a22933-5aa1-7f68-a072-9bf2f8d1709b",
+     "label": "created",
+     "version": null,
+     "status": "published",
+     "content_hash": "26c3345548f9348be64fd92d971edc061f3daa6d2fa7d7f4bf332a85b92ee4a7",
+     "created_at": "2026-11-29T21:26:00.464232Z"
+    }
+   ],
+   "review_readback_rc": 0,
+   "review_readback": {
+    "id": "01a27fff-1046-725c-a97d-add625de8fdd",
+    "contract_id": "01a27ffe-df70-7e65-af39-58ebaedd8ccb",
+    "level": "compliant",
+    "outcome": null,
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T17:55:51.682987Z"
+   }
+  },
+  {
+   "issue": 3303,
+   "project": "S08",
+   "review_id": "01a27fff-96f0-75f1-bc50-cb6de547745e",
+   "contract_id": "01a27fff-5bf2-7ce6-b28e-536645aac19a",
+   "status": "updated",
+   "doc_id": "01a2283b-7e06-72c5-923d-5fade069495a",
+   "version_before": 1,
+   "occurrences": 5,
+   "version_after": 2,
+   "remaining_stale": 0,
+   "new_phrase_count": 5,
+   "revision_list_rc": 0,
+   "revisions": [
+    {
+     "id": "01a2aaf5-9976-70c1-8f0e-c8e21accd7c2",
+     "label": "updated",
+     "version": null,
+     "status": "draft",
+     "content_hash": "f9c9f0f3e7fb25afa8e03761baef6b8b97f8fbdcfbcbdfba7aa5c540939ecb6b",
+     "created_at": "2026-12-25T02:09:11.310373Z"
+    },
+    {
+     "id": "01a2283b-8004-7aac-9b83-69288cc16a91",
+     "label": "created",
+     "version": null,
+     "status": "published",
+     "content_hash": "40575d8e65f1f3130f88bfb7804a20b3d3e6a6992f0e14941c2ec0c727e83878",
+     "created_at": "2026-11-29T16:55:17.116103Z"
+    }
+   ],
+   "review_readback_rc": 0,
+   "review_readback": {
+    "id": "01a27fff-96f0-75f1-bc50-cb6de547745e",
+    "contract_id": "01a27fff-5bf2-7ce6-b28e-536645aac19a",
+    "level": "compliant",
+    "outcome": null,
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T17:56:26.139271Z"
+   }
+  },
+  {
+   "issue": 3304,
+   "project": "S10",
+   "review_id": "01a28000-2863-7e89-8956-a4e08338f387",
+   "contract_id": "01a27fff-f904-7069-b43f-6b0ca1a6eec6",
+   "status": "updated",
+   "doc_id": "01a22882-615f-743e-bebb-d1dc638df861",
+   "version_before": 1,
+   "occurrences": 5,
+   "version_after": 2,
+   "remaining_stale": 0,
+   "new_phrase_count": 5,
+   "revision_list_rc": 0,
+   "revisions": [
+    {
+     "id": "01a2aaf5-b51c-778b-8baa-9474f4dcf014",
+     "label": "updated",
+     "version": null,
+     "status": "draft",
+     "content_hash": "2de4dabfae4fb2dc58cfed31bc1c6186ddf7ee03fb3397cc08bbecf73118b54c",
+     "created_at": "2026-12-25T02:09:17.639296Z"
+    },
+    {
+     "id": "01a22882-6429-7bbd-aece-699f83de0308",
+     "label": "created",
+     "version": null,
+     "status": "published",
+     "content_hash": "eeb1c9d9fafa8fa1c711e5972b3550e93e39a70ba5f96324e17e6982ace9ecf1",
+     "created_at": "2026-11-29T18:12:42.871141Z"
+    }
+   ],
+   "review_readback_rc": 0,
+   "review_readback": {
+    "id": "01a28000-2863-7e89-8956-a4e08338f387",
+    "contract_id": "01a27fff-f904-7069-b43f-6b0ca1a6eec6",
+    "level": "compliant",
+    "outcome": null,
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T17:57:03.396617Z"
+   }
+  },
+  {
+   "issue": 3305,
+   "project": "S11",
+   "review_id": "01a28000-7dbd-7699-b8cf-6001bea1e0df",
+   "contract_id": "01a28000-3786-7f8d-bde7-bda03ad80c90",
+   "status": "updated",
+   "doc_id": "01a22883-721b-7321-8894-52f7a7942f9e",
+   "version_before": 1,
+   "occurrences": 5,
+   "version_after": 2,
+   "remaining_stale": 0,
+   "new_phrase_count": 5,
+   "revision_list_rc": 0,
+   "revisions": [
+    {
+     "id": "01a2aaf5-d443-785e-b063-a620f01ce7bd",
+     "label": "updated",
+     "version": null,
+     "status": "draft",
+     "content_hash": "c4a40a335157ba3cef8ce23f3c0927ff4b1f32f06ec198a094299698c238d349",
+     "created_at": "2026-12-25T02:09:25.554810Z"
+    },
+    {
+     "id": "01a22883-74cd-7e01-b2a2-a654c95ee8dc",
+     "label": "created",
+     "version": null,
+     "status": "published",
+     "content_hash": "fd0aec1ea0fd9d573dd74680aee3052ac99f71a3ce80b3b6095cd1c39bbaaefa",
+     "created_at": "2026-11-29T18:13:52.695491Z"
+    }
+   ],
+   "review_readback_rc": 0,
+   "review_readback": {
+    "id": "01a28000-7dbd-7699-b8cf-6001bea1e0df",
+    "contract_id": "01a28000-3786-7f8d-bde7-bda03ad80c90",
+    "level": "compliant",
+    "outcome": null,
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T17:57:25.246274Z"
+   }
+  },
+  {
+   "issue": 3306,
+   "project": "S13",
+   "review_id": "01a28010-de4f-7b72-b805-cf93cbca2e43",
+   "contract_id": "01a28010-a2e0-7d39-8106-d5ec20d5ca7e",
+   "status": "updated",
+   "doc_id": "01a2293c-6993-7509-912b-ccd8eba24ea4",
+   "version_before": 1,
+   "occurrences": 5,
+   "version_after": 2,
+   "remaining_stale": 0,
+   "new_phrase_count": 5,
+   "revision_list_rc": 0,
+   "revisions": [
+    {
+     "id": "01a2aaf5-ee0f-772c-8117-6786f3a6b43b",
+     "label": "updated",
+     "version": null,
+     "status": "draft",
+     "content_hash": "3c7c4efe41872711cfac1b6ba1730f98f0595a1f8bd1061ce2755134cfca1782",
+     "created_at": "2026-12-25T02:09:32.982178Z"
+    },
+    {
+     "id": "01a2293c-6ba1-7ed9-8708-3c0381e5f7f0",
+     "label": "created",
+     "version": null,
+     "status": "published",
+     "content_hash": "0e62481d9dced114ed1948be3a881a0aec2a6bda76704556a63a04d46579ae67",
+     "created_at": "2026-11-29T21:35:54.663215Z"
+    }
+   ],
+   "review_readback_rc": 0,
+   "review_readback": {
+    "id": "01a28010-de4f-7b72-b805-cf93cbca2e43",
+    "contract_id": "01a28010-a2e0-7d39-8106-d5ec20d5ca7e",
+    "level": "compliant",
+    "outcome": null,
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T18:15:18.539738Z"
+   }
+  },
+  {
+   "issue": 3307,
+   "project": "S15",
+   "review_id": "01a28011-738c-7acf-a5e1-29e4c3342c8f",
+   "contract_id": "01a28011-388b-7aa9-9b60-7d4f67c94e35",
+   "status": "updated",
+   "doc_id": "01a22915-e2d0-7528-bcdb-49e8a0acc85e",
+   "version_before": 1,
+   "occurrences": 5,
+   "version_after": 2,
+   "remaining_stale": 0,
+   "new_phrase_count": 5,
+   "revision_list_rc": 0,
+   "revisions": [
+    {
+     "id": "01a2aaf6-0945-7eaa-9d44-b4263a959711",
+     "label": "updated",
+     "version": null,
+     "status": "draft",
+     "content_hash": "20464297974f16ff9be0c70ed5a845f6d5a049097e4c9909a3bedff660180709",
+     "created_at": "2026-12-25T02:09:39.380038Z"
+    },
+    {
+     "id": "01a22915-e62b-725b-92bc-21fdfbf122a3",
+     "label": "created",
+     "version": null,
+     "status": "published",
+     "content_hash": "d22b8b572ce63fe7efe38c2c9030ae31175be8325dd939e94a3afe74358c8bf4",
+     "created_at": "2026-11-29T20:53:49.828781Z"
+    }
+   ],
+   "review_readback_rc": 0,
+   "review_readback": {
+    "id": "01a28011-738c-7acf-a5e1-29e4c3342c8f",
+    "contract_id": "01a28011-388b-7aa9-9b60-7d4f67c94e35",
+    "level": "consistent",
+    "outcome": null,
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T18:15:56.739488Z"
+   }
+  },
+  {
+   "issue": 3308,
+   "project": "S16",
+   "review_id": "01a28011-bb3c-7dd5-8065-00aa0ea47dc9",
+   "contract_id": "01a28011-8331-7778-a686-494f3a1a965d",
+   "status": "live-pending",
+   "reason": "no snapshot_document_id in the prepared re-author map; live documents.list carries multiple candidate documents and no natural key to identify the reviewed record without inventing one"
+  },
+  {
+   "issue": 3309,
+   "project": "S17",
+   "review_id": "01a28012-05b2-7dc5-91ac-5349167d176a",
+   "contract_id": "01a28011-cbd3-7aa8-8e12-2e71253f8654",
+   "status": "updated",
+   "doc_id": "01a22845-efd4-75be-94a8-5aa88f6657bb",
+   "version_before": 1,
+   "occurrences": 5,
+   "version_after": 2,
+   "remaining_stale": 0,
+   "new_phrase_count": 5,
+   "revision_list_rc": 0,
+   "revisions": [
+    {
+     "id": "01a2aaf6-227f-7163-89f7-64209fedb176",
+     "label": "updated",
+     "version": null,
+     "status": "draft",
+     "content_hash": "c7a5093d90a2f7bf96f6270326c18ee9a23489be286aa7bee25629b40964f2b6",
+     "created_at": "2026-12-25T02:09:46.386541Z"
+    },
+    {
+     "id": "01a22845-f1f3-7a93-8fea-8563581fcf29",
+     "label": "created",
+     "version": null,
+     "status": "published",
+     "content_hash": "cc6f001a9d38432af9eb39a2c7edb6f7d28c0d6821f7a4453097763131174882",
+     "created_at": "2026-11-29T17:06:41.618417Z"
+    }
+   ],
+   "review_readback_rc": 0,
+   "review_readback": {
+    "id": "01a28012-05b2-7dc5-91ac-5349167d176a",
+    "contract_id": "01a28011-cbd3-7aa8-8e12-2e71253f8654",
+    "level": "compliant",
+    "outcome": null,
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T18:16:34.160468Z"
+   }
+  },
+  {
+   "issue": 3310,
+   "project": "S19",
+   "review_id": "01a28011-55c9-71a6-8c01-ad254058f119",
+   "contract_id": "01a28011-24d4-76cd-a4cc-8065b0339435",
+   "status": "updated",
+   "doc_id": "01a22945-5eeb-73c4-b11a-ef439d828cab",
+   "version_before": 1,
+   "occurrences": 5,
+   "version_after": 2,
+   "remaining_stale": 0,
+   "new_phrase_count": 5,
+   "revision_list_rc": 0,
+   "revisions": [
+    {
+     "id": "01a2aaf6-39c8-7dc3-bea9-21d922970fb1",
+     "label": "updated",
+     "version": null,
+     "status": "draft",
+     "content_hash": "988e8a84ab7f7c59ba71a007f6945458408f310bff3a05cbeac0576e777f9ece",
+     "created_at": "2026-12-25T02:09:52.339982Z"
+    },
+    {
+     "id": "01a22945-611c-70c6-aa7e-c2e62f89dd59",
+     "label": "created",
+     "version": null,
+     "status": "published",
+     "content_hash": "f0fea39e858492cd57bf9f633854904fd8ac1a95cb74cf500d7a2a2cdc76a296",
+     "created_at": "2026-11-29T21:45:41.782386Z"
+    }
+   ],
+   "review_readback_rc": 0,
+   "review_readback": {
+    "id": "01a28011-55c9-71a6-8c01-ad254058f119",
+    "contract_id": "01a28011-24d4-76cd-a4cc-8065b0339435",
+    "level": "compliant",
+    "outcome": null,
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T18:15:49.116797Z"
+   }
+  },
+  {
+   "issue": 3312,
+   "project": "T0",
+   "review_id": "01a28012-6ec9-7b35-afcf-2e0b177a0ae8",
+   "contract_id": "01a28012-3ef3-7d95-a663-588323e082ce",
+   "status": "live-pending",
+   "reason": "documents.get refused (1): Defaulted container \"conveyor\" out of: conveyor, design-pack-sync, ca-bundle (init), migrate (init), design-pack-seed (init)\nerror: documents.get refused (404): no such document in this tenant\ncommand terminated with exit code 1\n"
+  },
+  {
+   "issue": 3313,
+   "project": "T12",
+   "review_id": "01a27ffa-71b2-7d90-9a99-d340e596b89c",
+   "contract_id": "01a27ff9-e2d4-77bd-bdff-ff1443a34b77",
+   "status": "live-pending",
+   "reason": "no snapshot_document_id in the prepared re-author map; live documents.list carries multiple candidate documents and no natural key to identify the reviewed record without inventing one"
+  },
+  {
+   "issue": 3314,
+   "project": "T17",
+   "review_id": "01a2800f-5d59-7270-a3e5-9e7d2a7f4767",
+   "contract_id": "01a2800f-00d3-7cf2-b60a-b1ee91e261b7",
+   "status": "updated",
+   "doc_id": "01a2284e-24c8-7155-ba72-3a9d68978ad2",
+   "version_before": 1,
+   "occurrences": 5,
+   "version_after": 2,
+   "remaining_stale": 0,
+   "new_phrase_count": 5,
+   "revision_list_rc": 0,
+   "revisions": [
+    {
+     "id": "01a2aaf6-5981-7ebb-a56f-53a69979185f",
+     "label": "updated",
+     "version": null,
+     "status": "draft",
+     "content_hash": "fcd13e3649ffc96295d3a3c743e8740d6d6a6d828e1bb162c97bbc2441111007",
+     "created_at": "2026-12-25T02:10:00.058150Z"
+    },
+    {
+     "id": "01a2284e-26e7-7b8c-afab-c3e9f16a8d29",
+     "label": "created",
+     "version": null,
+     "status": "published",
+     "content_hash": "57bb919eccb67de9b3d5885b392cd1dd951b456b5a20b17cdb73551f961b11cf",
+     "created_at": "2026-11-29T17:15:39.450597Z"
+    }
+   ],
+   "review_readback_rc": 0,
+   "review_readback": {
+    "id": "01a2800f-5d59-7270-a3e5-9e7d2a7f4767",
+    "contract_id": "01a2800f-00d3-7cf2-b60a-b1ee91e261b7",
+    "level": "compliant",
+    "outcome": null,
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T18:13:39.993610Z"
+   }
+  },
+  {
+   "issue": 3315,
+   "project": "T19",
+   "review_id": "01a27ff0-0626-75c1-8f65-ff0e4f7f2e81",
+   "contract_id": "01a27fee-20e7-7e0c-b567-7051c1256e7f",
+   "status": "live-pending",
+   "reason": "no snapshot_document_id in the prepared re-author map; live documents.list carries multiple candidate documents and no natural key to identify the reviewed record without inventing one"
+  },
+  {
+   "issue": 3311,
+   "project": "SPEC-V2",
+   "review_id": "01a2800e-a419-704e-9ba9-1425db10df30",
+   "contract_id": "01a2800e-332c-75a1-8e14-aa98d1f89e8c",
+   "status": "live-pending",
+   "reason": "no snapshot_document_id in the prepared re-author map; live documents.list carries multiple candidate documents and no natural key to identify the reviewed record without inventing one"
+  },
+  {
+   "issue": 3316,
+   "project": "T19F",
+   "review_id": "01a27f9a-1dc3-731e-92c6-80d66cab5992",
+   "contract_id": "01a27f99-5245-701d-ab8b-667b14cb8608",
+   "status": "updated",
+   "doc_id": "01a22883-bcf1-72f2-ac79-ac15c1936c22",
+   "version_before": 1,
+   "occurrences": 5,
+   "version_after": 2,
+   "remaining_stale": 0,
+   "new_phrase_count": 5,
+   "revision_list_rc": 0,
+   "revisions": [
+    {
+     "id": "01a2aaf6-79df-710a-967f-5d36d4579655",
+     "label": "updated",
+     "version": null,
+     "status": "draft",
+     "content_hash": "1b81f626ee52d7c344799824f5ba20cadc05e1a63f2686600085dd4af342f325",
+     "created_at": "2026-12-25T02:10:08.131749Z"
+    },
+    {
+     "id": "01a22883-bff0-7118-90cc-f5c01b1acfd5",
+     "label": "created",
+     "version": null,
+     "status": "published",
+     "content_hash": "5dda08de52921a68824bf60b569d6be262d4a5b0e95b5cb34aa86f41ea16a87c",
+     "created_at": "2026-11-29T18:14:11.858495Z"
+    }
+   ],
+   "review_readback_rc": 0,
+   "review_readback": {
+    "id": "01a27f9a-1dc3-731e-92c6-80d66cab5992",
+    "contract_id": "01a27f99-5245-701d-ab8b-667b14cb8608",
+    "level": "compliant",
+    "outcome": null,
+    "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "reviewed_at": "2026-12-16T16:05:36.001947Z"
+   }
+  }
+ ],
+ "readback_at": "2026-12-25T02:11:10.712972+00:00"
+}

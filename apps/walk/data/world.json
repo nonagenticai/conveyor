@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-25",
-    "git_sha": "6d50b11f178fc2e4461115a6b54c540d6724f2cb",
+    "date": "2026-12-26",
+    "git_sha": "9226a38fe9dc87e86c87f13fca383e05f126b4b1",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -134,6 +134,13 @@
       "room": "portfolio",
       "view": "Cockpit",
       "owner": "S4"
+    },
+    {
+      "route": "/content",
+      "walk": "/content",
+      "room": "governance",
+      "view": "ContentWorkbenchScreen",
+      "owner": "CONTENT"
     },
     {
       "route": "/copilot",

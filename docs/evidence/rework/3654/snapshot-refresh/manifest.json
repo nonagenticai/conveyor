@@ -1,0 +1,20 @@
+{
+  "bundle_commit": "ff33a12d023b4c7ced236d9e1bf36380e3f12179",
+  "generated_at": "2026-12-25T10:10:40.957342+00:00",
+  "git_sha": "e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee",
+  "measured_at": "2026-12-25T10:25:47Z",
+  "migration": {
+    "description": "produce qc result",
+    "version": 289
+  },
+  "outputs": 2226,
+  "outputs_published": 2226,
+  "schema": "snapshot-refresh-evidence/v1",
+  "source_files": {
+    "architecture.json": "c9e390e2ec96a27b370d8c813b7edcf45c495609548735be78f6b106fed83481",
+    "artefacts.json": "0dab888a0de5fa428dab76fe302382324cce2c1606f426a6e8af3af8af569e39",
+    "msp.json": "2b3ab18f0ba138659f86d0cef979580abdf2b24b1eda3c982d5777f909cd72b1",
+    "programme.json": "0045418d2aad68add8c4ee07951a5befbbb73fcd87631b1fcdb135aac399234f"
+  },
+  "tenant": "nonagentic"
+}

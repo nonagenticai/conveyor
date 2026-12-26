@@ -105,12 +105,13 @@ const DESTINATIONS: &[Destination] = &[
         runtime: "Rust",
         evidence: "apps/lean4-prover (Rust); licence-gated /api/* behind a sealed bearer — 2026-11-24",
     },
-    // #1673: the media binary of the same workspace — `conveyor-research-media`, live in
-    // namespace `media-discovery` behind `research-media:8809`, licence-gated on `licence.token`.
+    // #1673 / #3655: the media binary of the same workspace — `conveyor-research-media`, live in
+    // namespace `media-discovery` behind `research-media:8809`; catalogue v2 canonical BYO
+    // service (`media_discovery` row + sealed `media_discovery.token`, X-Tenant-Id Bearer).
     Destination {
         service: "media_discovery",
         runtime: "Rust",
-        evidence: "apps/research/src/media (Rust, `conveyor-research-media`); licence-gated /api/* — 2026-12-06",
+        evidence: "apps/research/src/media (Rust, `conveyor-research-media`); canonical BYO row + media_discovery.token — 2026-12-06",
     },
     // #1743: the third binary of the same workspace — `conveyor-research-discovery`, in-cluster
     // and unauthenticated, dispatched by the `discovery.*` read actions.

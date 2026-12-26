@@ -41,7 +41,6 @@ use uuid::Uuid;
 
 use conveyor_store as store;
 
-use crate::integrations::audio::LICENCE_TOKEN_SECRET;
 use crate::integrations::github::{GitHub, GitHubError, RepoRef};
 use crate::invoke::{ActionError, HandlerCtx};
 
@@ -49,12 +48,6 @@ use crate::invoke::{ActionError, HandlerCtx};
 /// repository uses that tenant's own credential, never a shared token that would widen the repos
 /// one tenant could reach.
 pub const GITHUB_TOKEN_SECRET: &str = "github.token";
-/// The media-discovery base URL (the engine's external-service name, `media_discovery`).
-const MEDIA_URL_ENV: &str = "CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL";
-/// The reference CLI's spelling of the same base URL.
-const MEDIA_URL_FALLBACK: &str = "RESEARCH_MEDIA_URL";
-/// A media licence bearer, when the tenant has not sealed `licence.token`.
-const MEDIA_TOKEN_ENV: &str = "RESEARCH_MEDIA_TOKEN";
 /// The literature provider; absent means the action fails closed.
 pub const LITERATURE_URL_ENV: &str = "RESEARCH_LITERATURE_URL";
 /// The webscraper base URL (the engine's external-service name, `webscraper`).
@@ -470,7 +463,7 @@ pub fn book_query() -> BookQueryOut {
     }
 }
 
-/// `research.media_search`: `POST /api/search` behind the licence bearer.
+/// `research.media_search`: `POST /api/search` behind the tenant's media-discovery bearer.
 pub async fn media_search(
     http: &reqwest::Client,
     base: &str,
@@ -480,7 +473,7 @@ pub async fn media_search(
 ) -> MediaSearchOut {
     let Some(token) = usable_token(token) else {
         return MediaSearchOut::Unavailable {
-            reason: "media-discovery is not configured: no licence token".to_owned(),
+            reason: "media-discovery is not configured: no tenant credential".to_owned(),
         };
     };
     if base.trim().is_empty() {
@@ -492,6 +485,7 @@ pub async fn media_search(
     let response = http
         .post(&url)
         .bearer_auth(token)
+        .header("X-Tenant-Id", format!("Bearer {token}"))
         .json(&json!({"query": query, "limit": limit}))
         .send()
         .await;
@@ -507,7 +501,7 @@ pub async fn media_search(
     let body: Value = response.json().await.unwrap_or(Value::Null);
     if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::FORBIDDEN {
         return MediaSearchOut::Unavailable {
-            reason: "media-discovery rejected the licence token".to_owned(),
+            reason: "media-discovery rejected the tenant credential".to_owned(),
         };
     }
     if !status.is_success() {
@@ -540,7 +534,7 @@ pub async fn media_transcript(
 ) -> MediaTranscriptOut {
     let Some(token) = usable_token(token) else {
         return MediaTranscriptOut::Unavailable {
-            reason: "media-discovery is not configured: no licence token".to_owned(),
+            reason: "media-discovery is not configured: no tenant credential".to_owned(),
         };
     };
     if base.trim().is_empty() {
@@ -553,7 +547,13 @@ pub async fn media_transcript(
         base.trim_end_matches('/'),
         encode_component(item_id)
     );
-    let response = match http.get(&url).bearer_auth(token).send().await {
+    let response = match http
+        .get(&url)
+        .bearer_auth(token)
+        .header("X-Tenant-Id", format!("Bearer {token}"))
+        .send()
+        .await
+    {
         Ok(response) => response,
         Err(error) => {
             return MediaTranscriptOut::Unavailable {
@@ -565,7 +565,7 @@ pub async fn media_transcript(
     let body: Value = response.json().await.unwrap_or(Value::Null);
     if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::FORBIDDEN {
         return MediaTranscriptOut::Unavailable {
-            reason: "media-discovery rejected the licence token".to_owned(),
+            reason: "media-discovery rejected the tenant credential".to_owned(),
         };
     }
     if status == reqwest::StatusCode::NOT_FOUND {
@@ -1127,13 +1127,12 @@ async fn research_media_search(
     ctx: HandlerCtx,
     input: MediaSearchIn,
 ) -> Result<MediaSearchOut, ActionError> {
-    let base = first_env(&[MEDIA_URL_ENV, MEDIA_URL_FALLBACK]).unwrap_or_default();
-    let token = media_token(&mut *tx, ctx.tenant).await;
-    let http = research_http(Duration::from_secs(30));
+    let (base, token) = media_discovery_credentials(&mut *tx, ctx.tenant).await?;
+    let http = media_discovery_client(&base).await?;
     Ok(media_search(
         &http,
         &base,
-        token.as_deref(),
+        Some(token.as_str()),
         &input.query,
         input.limit.unwrap_or(20),
     )
@@ -1156,10 +1155,9 @@ async fn research_media_transcript(
     ctx: HandlerCtx,
     input: MediaTranscriptIn,
 ) -> Result<MediaTranscriptOut, ActionError> {
-    let base = first_env(&[MEDIA_URL_ENV, MEDIA_URL_FALLBACK]).unwrap_or_default();
-    let token = media_token(&mut *tx, ctx.tenant).await;
-    let http = research_http(Duration::from_secs(30));
-    Ok(media_transcript(&http, &base, token.as_deref(), &input.item_id).await)
+    let (base, token) = media_discovery_credentials(&mut *tx, ctx.tenant).await?;
+    let http = media_discovery_client(&base).await?;
+    Ok(media_transcript(&http, &base, Some(token.as_str()), &input.item_id).await)
 }
 
 #[crate::action(
@@ -1371,35 +1369,62 @@ async fn github_client(conn: &mut PgConnection, tenant: TenantId) -> Option<GitH
     GitHub::new_credential(credential).ok()
 }
 
-/// The media licence bearer: the tenant's sealed `licence.token`, else the env fallback.
-async fn media_token(conn: &mut PgConnection, tenant: TenantId) -> Option<String> {
-    let sealed = match store::secret::open_named_tx(&mut *conn, tenant, LICENCE_TOKEN_SECRET).await
-    {
-        Ok(bytes) => bearer_from_bytes(bytes),
-        Err(_) => None,
+/// Resolve the tenant's canonical `media_discovery` destination and sealed
+/// `media_discovery.token`; fails closed with the typed `503 unconfigured` when either is
+/// absent (no environment URL, no shared `licence.token` fallback).
+async fn media_discovery_credentials(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<(String, String), ActionError> {
+    const SERVICE: &str = "media_discovery";
+    let record = crate::service_endpoint::registry::read_row(&mut *conn, tenant, SERVICE)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "research media: read the media_discovery endpoint");
+            ActionError::internal()
+        })?;
+    let Some(destination) = record
+        .and_then(|row| row.destination_url)
+        .map(|url| url.trim().to_owned())
+        .filter(|url| !url.is_empty())
+    else {
+        return Err(ActionError::tenant_service_unconfigured(SERVICE));
     };
-    sealed.or_else(|| env_nonempty(MEDIA_TOKEN_ENV))
+    let secret = crate::integrations::media_discovery::TOKEN_SECRET;
+    let token = match store::secret::open_named_tx(&mut *conn, tenant, secret).await {
+        Ok(bytes) => crate::invoke::bearer_from_secret(bytes),
+        Err(store::secret::SecretError::NotFound) => None,
+        Err(error) => {
+            tracing::error!(%error, secret, "research media: open the tenant credential");
+            None
+        }
+    };
+    let Some(token) = token else {
+        return Err(ActionError::tenant_credential_unconfigured(SERVICE));
+    };
+    Ok((destination, token))
 }
 
-/// A sealed secret's bearer: raw text, or the licences API's `{"token": "..."}` envelope.
-fn bearer_from_bytes(bytes: Vec<u8>) -> Option<String> {
-    let text = String::from_utf8(bytes).ok()?;
-    let trimmed = text.trim();
-    if trimmed.is_empty() {
-        return None;
+/// The destination-policy-guarded client for a tenant media-discovery destination.
+async fn media_discovery_client(base: &str) -> Result<reqwest::Client, ActionError> {
+    match crate::service_endpoint::probe::guarded_client(base, Some(Duration::from_secs(30))).await
+    {
+        Ok(client) => Ok(client),
+        Err(crate::service_endpoint::probe::ClientError::Refused(refusal)) => {
+            Err(ActionError::new(
+                422,
+                "destination_not_allowed",
+                format!("{}: {}", refusal.reason_code, refusal.detail),
+            ))
+        }
+        Err(crate::service_endpoint::probe::ClientError::Unreachable(detail)) => {
+            Err(ActionError::new(
+                502,
+                "action-upstream-unreachable",
+                format!("media_discovery could not be reached: {detail}"),
+            ))
+        }
     }
-    if trimmed.starts_with('{') {
-        return serde_json::from_str::<Value>(trimmed)
-            .ok()
-            .and_then(|value| {
-                value
-                    .get("token")
-                    .and_then(Value::as_str)
-                    .map(str::to_owned)
-            })
-            .filter(|token| !token.trim().is_empty());
-    }
-    Some(text)
 }
 
 /// A usable bearer: present and non-empty.
@@ -1604,19 +1629,5 @@ mod tests {
             "a same-tenant repeat stays idempotent"
         );
         // Distinct ids are distinct primary keys, so neither tenant's insert can collide.
-    }
-
-    #[test]
-    fn a_sealed_bearer_may_be_raw_or_the_licence_envelope() {
-        assert_eq!(bearer_from_bytes(b"raw".to_vec()).as_deref(), Some("raw"));
-        assert_eq!(
-            bearer_from_bytes(br#"{"token":"minted"}"#.to_vec()).as_deref(),
-            Some("minted")
-        );
-        assert_eq!(
-            bearer_from_bytes(br#"{"expires_at":"later"}"#.to_vec()),
-            None
-        );
-        assert_eq!(bearer_from_bytes(Vec::new()), None);
     }
 }

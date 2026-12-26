@@ -143,6 +143,9 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     # rooms (Executive strategy floor S2). All five are served in the governance room.
     "/sales": ("governance", "M3", "e2e/procedures-governance/sales.spec.ts"),
     "/marketing": ("governance", "M4", "e2e/procedures-governance/marketing.spec.ts"),
+    # CONTENT WP5 (conveyor#2945): the content workbench is a web console surface; the walk
+    # route renders the disposition that names the console at /content.
+    "/content": ("governance", "CONTENT", "e2e/procedures-governance/content.spec.ts"),
     "/strategy/business-model-canvas": (
         "governance",
         "M8",

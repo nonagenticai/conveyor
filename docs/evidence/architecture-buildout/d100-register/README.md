@@ -1,30 +1,39 @@
 ---
 document: architecture-buildout/d100-register
 version: 1
-status: prepared-live-pending
+status: executed-live
 category: evidence-pack
 owner: programme-architect
 reviewer: programme owner / Architecture Board
 review_date: 2027-01-15
 ---
 
-# D100 live decision register and published pack — prepared act and evidence (conveyor#3183)
+# D100 live decision register and published pack — executed act and evidence (conveyor#3183)
 
-**Status: prepared, live-pending.** This pack prepares the two parts of #3183: seeding the
-PF-1 v5 decision row `spec-d100` into the live decision register, and refreshing the published
-design pack so it carries that live row.
+**Status: executed 2026-12-23 (owner-authorized session 28); live publish still pending.** This
+pack covers the two parts of #3183: seeding the PF-1 v5 decision row `spec-d100` into the live
+decision register, and refreshing the published design pack so it carries that live row.
 
-- **No live `spec-d100` row is written.** No `decisions.create`, `decisions.update`,
-  `decisions.transition` or `scripts/seed-adr-register.py --apply` call ran. The live register
-  state below is the issue's 2026-12-20 read-only `decisions.list` baseline; a fresh live
-  read-back is `live-pending`.
-- **No published pack change is made.** `docs/design/data/artefacts.json` is generated from the
-  live record; it is not fabricated or spec-edited. Measured today, it carries no `spec-d100`.
+- **The live `spec-d100` row exists.** The live seed ran 2026-12-23 (recorded in
+  `docs/evidence/architecture-buildout/adr-0042-seed/live-seed-executed.json`):
+  `scripts/seed-adr-register.py --apply` returned `created=2 updated=7 unchanged=102
+  transitions=4` and read-back returned **121 rows** with `adr-0041` approved v3
+  (`6f46321b…`), `adr-0042` approved v3 (`77cc60d0…`, id
+  `01a2a4fc-4d12-7706-86a3-9b5ce57130af`) and `spec-d100` approved v3 (`880035c3…`, id
+  `01a2a4fc-9cbf-74cc-9a5d-fe40938326ff`); the idempotent re-run returned `created=0 updated=0
+  unchanged=111 transitions=0`. The 121-row data bundle `472a5de788f2` was rolled back from
+  `refs/heads/design-pack-data` to `d63966eb6c`; the publisher is pending PRs #3647/#3648 (the
+  `design-pack-publish` shallow-clone DBT.2 fix) before the bundle is re-pushed and published.
+- **No published pack change is made yet.** `docs/design/data/artefacts.json` is generated from
+  the live record; it is not fabricated or spec-edited. The published pack remains 118 rows
+  without `spec-d100` until the publisher refresh lands (live-pending).
 - **No owner or approval row is written.** D100 is already decided 2026-12-19 (owner decisions
   R-01/R-02); the `decisions.*` actions have no approval gate. No session signs for the owner.
 
-Machine-readable evidence: [`evidence.json`](evidence.json). Exact prepared commands:
-[`prepared-live-act.md`](prepared-live-act.md).
+Machine-readable prepared-state evidence: [`evidence.json`](evidence.json). Exact commands:
+[`prepared-live-act.md`](prepared-live-act.md). Sections 1, 3 and 5 below keep the 2026-12-22
+prepared-state measurements that the static harness pins; the executed row state is the
+2026-12-23 live read-back above.
 
 ## 1. Measured state (2026-12-22, local, read-only)
 
@@ -58,25 +67,24 @@ Machine-readable evidence: [`evidence.json`](evidence.json). Exact prepared comm
 The `content_sha256` is the seed script's `sha256_text(key, decision_title, decision_body,
 status, superseded_by, amended_by)` digest over the SPEC source, not a file digest.
 
-## 3. The two live-pending steps
+## 3. The two steps (step 1 executed 2026-12-23; step 2 live-pending)
 
-1. **Seed the live row** — `scripts/seed-adr-register.py --apply` through `decisions.list`,
-   `decisions.create`, `decisions.transition` (advance to `approved`; `decisions.update` is the
-   idempotent-update path for a changed row). The 111-row seed (42 adr + 69 spec, ADR 0041/0042
-   and spec-d100 included) against the measured 118-row snapshot creates 3 (adr-0041, adr-0042,
-   spec-d100), updates the 7 content-mismatched spec rows (spec-d24, 26, 27, 50, 68, 79, 85) and
-   leaves 101 unchanged: `created=3 updated=7 unchanged=101 transitions=6`. Against the measured
-   119-row bundle `bf709b61bf` (adr-0041 staged) it is `created=2 updated=7 unchanged=102
-   transitions=4`. A second apply writes nothing: `created=0 updated=0 unchanged=111
-   transitions=0`. Exact commands: [`prepared-live-act.md`](prepared-live-act.md).
-2. **Refresh and read back the published pack** — after the live rows exist, regenerate the
-   data-only bundle from the live record into the leased design-pack publisher, then read back
-   `spec-d100` (and `adr-0042`) in `governed_assets` and a clean `check-registers --only adr`.
-   Expected `adr` rows 118 -> 119 once `adr-0041` is carried (measured on
-   `refs/heads/design-pack-data` at `bf709b61bf`) and 119 -> 121 once `adr-0042` and
-   `spec-d100` are seeded (plus the 7 updated spec rows). Until then the published 118-row pack
-   reports 2 P1 findings (`adr_missing_row adr-0041` and `adr_missing_row adr-0042`); the
-   current 119-row bundle reports 1 (`adr_missing_row adr-0042`) — live-pending.
+1. **Seed the live row — EXECUTED 2026-12-23.** `scripts/seed-adr-register.py --apply` through
+   `decisions.list`, `decisions.create`, `decisions.transition` ran against the 119-row live
+   register (`adr-0041` approved v3, no `adr-0042`/`spec-d100`) and returned `created=2
+   updated=7 unchanged=102 transitions=4`; read-back 121 rows with `adr-0042` and `spec-d100`
+   approved v3, and the idempotent re-run returned `created=0 updated=0 unchanged=111
+   transitions=0` ([`../adr-0042-seed/live-seed-executed.json`](../adr-0042-seed/live-seed-executed.json)).
+   (The earlier 118-row estimate of `created=3 updated=7 unchanged=101 transitions=6` was
+   superseded by the observed 119-row precondition.)
+2. **Refresh and read back the published pack — live-pending.** Regenerate the data-only bundle
+   from the live record into the leased design-pack publisher, then read back `spec-d100` (and
+   `adr-0042`) in `governed_assets` and a clean `check-registers --only adr`. The 121-row data
+   bundle `472a5de788f2` was pushed to `refs/heads/design-pack-data` and rolled back to
+   `d63966eb6c`; the publisher is pending PRs #3647/#3648 (the `design-pack-publish`
+   shallow-clone DBT.2 fix) before the re-push. Until the refresh lands the published 118-row
+   pack still reports 2 P1 findings (`adr_missing_row adr-0041` and `adr_missing_row adr-0042`)
+   — live-pending.
 
 ## 4. Harness
 
@@ -123,13 +131,17 @@ hash/version) are all refused.
 
 ## 5. What is not claimed
 
-- No live `spec-d100` row exists yet (not measured here; status `live-pending`).
-- The prepared published pack (`docs/design/data`) carries none of `adr-0041`, `adr-0042`
-  or `spec-d100`; the 2-finding `check-registers` run (`adr_missing_row adr-0041` and
+- The live seed ran 2026-12-23: 121 rows including `adr-0041`, `adr-0042` and `spec-d100`
+  approved v3 (live read-back in
+  [`../adr-0042-seed/live-seed-executed.json`](../adr-0042-seed/live-seed-executed.json)); the
+  prepared-state `evidence.json` is retained as the record of the 2026-12-22 measurement.
+- The published pack (`docs/design/data`) still carries none of `adr-0041`, `adr-0042` or
+  `spec-d100`; the 2-finding `check-registers` run (`adr_missing_row adr-0041` and
   `adr_missing_row adr-0042`) is recorded honestly as live-pending, not as a clean pass.
 - `refs/heads/design-pack-data` at `bf709b61bf` was measured at 119 adr rows (adr-0041 only,
   1 P1 finding `adr_missing_row adr-0042`); the harness accepts that intermediate shape.
-- The prepared 111-row seed includes ADR 0041 and ADR 0042; the pack refresh and fresh live
-  read-back remain live-pending. The harness accepts the executed 121-row shape once the
-  operator's refresh lands; this evidence pack does not claim that refresh happened.
+- The 121-row bundle `472a5de788f2` was rolled back from `refs/heads/design-pack-data` to
+  `d63966eb6c`; the publisher is pending PRs #3647/#3648 (the `design-pack-publish`
+  shallow-clone DBT.2 fix), so the refresh and fresh published-pack read-back remain
+  live-pending.
 - No owner disposition, `approved_by`, SRO or approval row is written by this pack.

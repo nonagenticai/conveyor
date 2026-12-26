@@ -7,7 +7,7 @@
 //! decision 1: one pattern, the store never writes an event).
 //!
 //! **Revisions are written at publish or import, not per mutation** (decision 3).
-//! `revision.content` is capped at 256 KiB by the data architecture, and a full-model
+//! `revision.content` is capped at 512 KiB by the data architecture, and a full-model
 //! snapshot per `view_objects.create` would be O(N²) and would serialise every writer on the
 //! model. So every ordinary edit bumps `version` and nothing else; [`publish_model_tx`]
 //! freezes the whole graph into a published revision, [`write_head_revision_tx`] freezes a
@@ -84,7 +84,7 @@ pub enum ModelStoreError {
         /// How many children the element still has.
         count: i64,
     },
-    /// The frozen graph would exceed `revision.content`'s 256 KiB cap.
+    /// The frozen graph would exceed `revision.content`'s 512 KiB cap.
     #[error(
         "the model serialises to {bytes} bytes; revision.content is capped at \
          {REVISION_CONTENT_MAX_BYTES} and is never truncated"

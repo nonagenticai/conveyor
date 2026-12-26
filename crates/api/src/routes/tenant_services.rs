@@ -13,6 +13,7 @@
 use std::sync::Arc;
 
 use axum::Json;
+use axum::extract::rejection::JsonRejection;
 use axum::extract::{FromRequestParts, Path, State};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode};
@@ -25,6 +26,7 @@ use conveyor_auth::jwks::TrustedIssuer;
 use conveyor_auth::{JwksSource, PortalAdminError, PortalAdminPrincipal, PortalAdminVerifier};
 use conveyor_domain::TenantId;
 use serde::Serialize;
+use serde_json::Value;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -88,14 +90,36 @@ impl TenantServicesRuntime {
     }
 
     /// Authenticate the service token and the forwarded portal administrator JWT.
+    ///
+    /// Used by the Platform portal-admin door, whose pin keeps the `admin_*` refusal slugs.
     pub async fn authenticate(
         &self,
         headers: &HeaderMap,
     ) -> Result<PortalAdminPrincipal, ApiError> {
+        self.authenticate_with(headers, "admin_forbidden", "admin_surface_unconfigured")
+            .await
+    }
+
+    /// Authenticate a `/api/admin/...` tenant-services request with the tenant-services
+    /// contract refusal codes (`forbidden`, `unconfigured`) where the portal consumer permits.
+    pub async fn authenticate_service_admin(
+        &self,
+        headers: &HeaderMap,
+    ) -> Result<PortalAdminPrincipal, ApiError> {
+        self.authenticate_with(headers, "forbidden", "unconfigured")
+            .await
+    }
+
+    async fn authenticate_with(
+        &self,
+        headers: &HeaderMap,
+        forbidden_code: &'static str,
+        unconfigured_code: &'static str,
+    ) -> Result<PortalAdminPrincipal, ApiError> {
         let Some(verifier) = &self.verifier else {
             return Err(ApiError::new(
                 StatusCode::SERVICE_UNAVAILABLE,
-                "admin_surface_unconfigured",
+                unconfigured_code,
                 format!(
                     "tenant services admin API disabled: {} not set",
                     self.missing.join(" / ")
@@ -111,12 +135,12 @@ impl TenantServicesRuntime {
                 ),
                 PortalAdminError::Forbidden => ApiError::new(
                     StatusCode::FORBIDDEN,
-                    "admin_forbidden",
+                    forbidden_code,
                     "the caller is not allowed to use the tenant services admin API",
                 ),
                 PortalAdminError::Unconfigured => ApiError::new(
                     StatusCode::SERVICE_UNAVAILABLE,
-                    "admin_surface_unconfigured",
+                    unconfigured_code,
                     "tenant services admin API disabled",
                 ),
             })
@@ -148,9 +172,149 @@ impl FromRequestParts<AppState> for PortalAdmin {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        let principal = state.tenant_services.authenticate(&parts.headers).await?;
+        let principal = state
+            .tenant_services
+            .authenticate_service_admin(&parts.headers)
+            .await?;
         Ok(Self(principal))
     }
+}
+
+/// Map an axum `Json` rejection to the contract RFC 9457 problem (`invalid_body` /
+/// `invalid_field`), never a plain-text framework 415/422.
+fn json_rejection(rejection: JsonRejection) -> ApiError {
+    let status = rejection.status();
+    let detail = rejection.body_text();
+    match rejection {
+        JsonRejection::MissingJsonContentType(_) => ApiError::new(
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "invalid_body",
+            "content-type must be application/json",
+        ),
+        _ => ApiError::new(status, "invalid_body", detail),
+    }
+}
+
+fn invalid_field(field: &str, detail: impl Into<String>) -> ApiError {
+    let detail = detail.into();
+    ApiError::new(
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "invalid_field",
+        detail.clone(),
+    )
+    .with_errors(vec![FieldError {
+        field: field.to_owned(),
+        code: "invalid_field".to_owned(),
+        detail,
+    }])
+}
+
+/// Validate an admin request object against the closed member set and field types, returning
+/// `invalid_field` naming the offending member (or `invalid_body` for a non-object body).
+fn validate_admin_object(
+    value: &Value,
+    allowed: &[&str],
+    string_fields: &[&str],
+    bool_fields: &[&str],
+    object_fields: &[&str],
+) -> Result<(), ApiError> {
+    let Some(object) = value.as_object() else {
+        return Err(ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_body",
+            "the request body must be a JSON object",
+        ));
+    };
+    for (key, member) in object {
+        if !allowed.contains(&key.as_str()) {
+            return Err(invalid_field(
+                key,
+                format!("{key:?} is not a member of this request body"),
+            ));
+        }
+        if member.is_null() {
+            continue;
+        }
+        if string_fields.contains(&key.as_str()) && !member.is_string() {
+            return Err(invalid_field(key, format!("{key:?} must be a string")));
+        }
+        if bool_fields.contains(&key.as_str()) && !member.is_boolean() {
+            return Err(invalid_field(key, format!("{key:?} must be a boolean")));
+        }
+        if object_fields.contains(&key.as_str()) && !member.is_object() {
+            return Err(invalid_field(key, format!("{key:?} must be an object")));
+        }
+    }
+    Ok(())
+}
+
+/// Decode the admin PUT body: rejection/unknown-field/wrong-type refusals are contract problems.
+fn parse_write_body(
+    payload: Result<Json<Value>, JsonRejection>,
+) -> Result<ServiceWriteBody, ApiError> {
+    let Json(value) = payload.map_err(json_rejection)?;
+    validate_admin_object(
+        &value,
+        &[
+            "destination_url",
+            "provider",
+            "api_format",
+            "model",
+            "token",
+            "clear_token",
+            "settings",
+        ],
+        &[
+            "destination_url",
+            "provider",
+            "api_format",
+            "model",
+            "token",
+        ],
+        &["clear_token"],
+        &["settings"],
+    )?;
+    serde_json::from_value(value).map_err(|error| {
+        ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_body",
+            error.to_string(),
+        )
+    })
+}
+
+/// Decode the admin test body: rejection/unknown-field/wrong-type refusals are contract problems.
+fn parse_test_body(
+    payload: Result<Json<Value>, JsonRejection>,
+) -> Result<ServiceTestBody, ApiError> {
+    let Json(value) = payload.map_err(json_rejection)?;
+    validate_admin_object(
+        &value,
+        &[
+            "destination_url",
+            "provider",
+            "api_format",
+            "model",
+            "token",
+            "settings",
+        ],
+        &[
+            "destination_url",
+            "provider",
+            "api_format",
+            "model",
+            "token",
+        ],
+        &[],
+        &["settings"],
+    )?;
+    serde_json::from_value(value).map_err(|error| {
+        ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_body",
+            error.to_string(),
+        )
+    })
 }
 
 fn parse_tenant(raw: Uuid) -> Result<TenantId, ApiError> {
@@ -294,8 +458,9 @@ pub async fn put_service(
     State(state): State<AppState>,
     admin: PortalAdmin,
     Path((raw_tenant, service)): Path<(Uuid, String)>,
-    Json(body): Json<ServiceWriteBody>,
+    payload: Result<Json<Value>, JsonRejection>,
 ) -> Result<Json<ServiceView>, ApiError> {
+    let body = parse_write_body(payload)?;
     let tenant = parse_tenant(raw_tenant)?;
     ensure_tenant(&state, tenant).await?;
     let input = body.into_write(&service);
@@ -359,8 +524,9 @@ pub async fn test_service(
     State(state): State<AppState>,
     _admin: PortalAdmin,
     Path((raw_tenant, service)): Path<(Uuid, String)>,
-    Json(body): Json<ServiceTestBody>,
+    payload: Result<Json<Value>, JsonRejection>,
 ) -> Result<Json<ServiceProbeOut>, ApiError> {
+    let body = parse_test_body(payload)?;
     let tenant = parse_tenant(raw_tenant)?;
     ensure_tenant(&state, tenant).await?;
     let input = body.into_test(&service);
@@ -408,5 +574,98 @@ mod tests {
             body["errors"][0]["detail"], "not a canonical service key",
             "{body}"
         );
+    }
+
+    /// @verify=TSF3.4.1 — an admin REST unknown field is an RFC 9457 `invalid_field` problem,
+    /// a wrong-typed field is `invalid_field` naming the field, and a missing JSON content type
+    /// is an `invalid_body` problem — never the framework's plain 422/415.
+    #[tokio::test]
+    async fn admin_rest_unknown_field_is_invalid_field_problem() {
+        use axum::extract::FromRequest;
+
+        // Unknown field on the PUT body.
+        let Err(error) = parse_write_body(Ok(Json(serde_json::json!({"bogus": true})))) else {
+            panic!("an unknown member is refused");
+        };
+        let response = error.into_response();
+        assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(
+            response
+                .headers()
+                .get(axum::http::header::CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok()),
+            Some("application/problem+json")
+        );
+        let bytes = to_bytes(response.into_body(), 64 * 1024)
+            .await
+            .expect("read the problem body");
+        let body: serde_json::Value =
+            serde_json::from_slice(&bytes).expect("the problem body is JSON");
+        assert_eq!(body["type"], "invalid_field", "{body}");
+        assert_eq!(body["status"], 422, "{body}");
+        assert_eq!(body["errors"][0]["field"], "bogus", "{body}");
+        assert_eq!(body["errors"][0]["code"], "invalid_field", "{body}");
+
+        // Wrong field type.
+        let Err(error) = parse_write_body(Ok(Json(serde_json::json!({"destination_url": 7}))))
+        else {
+            panic!("a numeric destination_url is refused");
+        };
+        let response = error.into_response();
+        assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        let bytes = to_bytes(response.into_body(), 64 * 1024)
+            .await
+            .expect("read the problem body");
+        let body: serde_json::Value =
+            serde_json::from_slice(&bytes).expect("the problem body is JSON");
+        assert_eq!(body["type"], "invalid_field", "{body}");
+        assert_eq!(body["errors"][0]["field"], "destination_url", "{body}");
+        assert_eq!(body["errors"][0]["code"], "invalid_field", "{body}");
+
+        // A non-object settings value is the same invalid_field problem.
+        let Err(error) = parse_write_body(Ok(Json(serde_json::json!({"settings": "flat"})))) else {
+            panic!("a string settings value is refused");
+        };
+        assert_eq!(error.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(error.code(), "invalid_field");
+        let response = error.into_response();
+        let bytes = to_bytes(response.into_body(), 64 * 1024)
+            .await
+            .expect("read the problem body");
+        let body: serde_json::Value =
+            serde_json::from_slice(&bytes).expect("the problem body is JSON");
+        assert_eq!(body["type"], "invalid_field", "{body}");
+        assert_eq!(body["errors"][0]["field"], "settings", "{body}");
+        assert_eq!(body["errors"][0]["code"], "invalid_field", "{body}");
+
+        // Missing content type through the real axum Json extractor (415 -> invalid_body).
+        let request = axum::http::Request::builder()
+            .method("PUT")
+            .uri("/api/admin/tenants/00000000-0000-0000-0000-000000000001/services/llm_medium")
+            .header(axum::http::header::CONTENT_TYPE, "text/plain")
+            .body(axum::body::Body::from("{}"))
+            .expect("build the request");
+        let rejection = Json::<Value>::from_request(request, &())
+            .await
+            .expect_err("a non-JSON content type is rejected before parsing");
+        let Err(error) = parse_write_body(Err(rejection)) else {
+            panic!("the rejection is a contract problem");
+        };
+        let response = error.into_response();
+        assert_eq!(response.status(), StatusCode::UNSUPPORTED_MEDIA_TYPE);
+        assert_eq!(
+            response
+                .headers()
+                .get(axum::http::header::CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok()),
+            Some("application/problem+json")
+        );
+        let bytes = to_bytes(response.into_body(), 64 * 1024)
+            .await
+            .expect("read the problem body");
+        let body: serde_json::Value =
+            serde_json::from_slice(&bytes).expect("the problem body is JSON");
+        assert_eq!(body["type"], "invalid_body", "{body}");
+        assert_eq!(body["status"], 415, "{body}");
     }
 }

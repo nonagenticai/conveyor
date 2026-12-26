@@ -10,104 +10,761 @@
       "key": "pr-arch-01",
       "title": "Capability modelling",
       "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
-      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+      "request": {
+        "key": "pr-arch-01",
+        "title": "Capability modelling",
+        "description": "Model a capability and its resources from the capability register, validate the model against the tenant's adm_profile, publish the model revision and approve the typed capability artefact by a distinct approver (PR-ARCH-01, C-02; architecture-and-pm-procedures.md §3).",
+        "definition_of_ready": {
+          "inputs": [
+            "the capability register",
+            "the current model and its revision",
+            "the resource catalogue (docs/plans/architecture/capability-model.md §2–§4)",
+            "the tenant's adm_profile"
+          ],
+          "preconditions": [
+            "a capability is proposed, challenged at a tranche review, or a new tranche needs its capabilities defined",
+            "an authorised seat opens a modelling card naming the capability and scope"
+          ]
+        },
+        "definition_of_done": {
+          "outputs": [
+            "one capability row per capability",
+            "a published model revision with entries and links",
+            "one typed architecture_artifact",
+            "one approval row by a distinct approver"
+          ],
+          "checks": [
+            "models.validate returns no profile error",
+            "every element is a typed row and no resource outside the resource catalogue is named",
+            "architecture.artifacts_approve refuses the artefact's author (409 requester_is_approver)"
+          ]
+        },
+        "acceptance_criteria": [
+          "the request and the baseline are loaded: one card row exists and the read names the capability and its current model revision",
+          "the capability and its resources are drafted as typed rows: every element is a typed row and no resource outside the resource catalogue is named",
+          "the model validates and a revision is published: validation returns no profile error and exactly one model revision is published",
+          "a distinct approver approves the artefact: one approved artefact row exists and its approval names a different holder"
+        ],
+        "inspection": {
+          "kind": "checker",
+          "rule": "non_empty"
+        },
+        "outputs": [
+          "capability_rows",
+          "model_revision",
+          "architecture_artifact",
+          "approval_row",
+          "event"
+        ]
+      }
     },
     {
       "procedure": "PR-ARCH-02",
       "key": "pr-arch-02",
       "title": "Resource-gap analysis",
       "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
-      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+      "request": {
+        "key": "pr-arch-02",
+        "title": "Resource-gap analysis",
+        "description": "Measure the resources a capability needs against the served registry, record each gap with its severity in a typed gap matrix, link each gap to a delivering project or escalate it, and put it to the Architecture Board (PR-ARCH-02, C-02; architecture-and-pm-procedures.md §3).",
+        "definition_of_ready": {
+          "inputs": [
+            "the capability model",
+            "the service catalogue",
+            "the project register",
+            "the served-action census",
+            "the tool and procedure catalogues"
+          ],
+          "preconditions": [
+            "a capability has no resource, a service is ABSENT, or a project cannot build against the modelled service",
+            "the served registry is readable"
+          ]
+        },
+        "definition_of_done": {
+          "outputs": [
+            "one gap-matrix artefact",
+            "one entry row per gap with its severity",
+            "one escalation per gap with no named project",
+            "the Board decision",
+            "the approval"
+          ],
+          "checks": [
+            "each gap carries a severity (P1 blocks; P2 misstates) and evidence; no unserved resource is described as callable",
+            "every gap has a project reference or an escalation, and no project is invented",
+            "the Board decision and the artefact approval name different holders"
+          ]
+        },
+        "acceptance_criteria": [
+          "the capability and its register rows are loaded: the read names every delivering project and every resource the capability cites",
+          "each gap is measured and classified: each gap carries a severity and evidence, and no unserved resource is described as callable",
+          "each gap maps to a project or is escalated: every row has a project reference or an escalation, and no project is invented",
+          "the Board decides and a distinct approver freezes the matrix: one decision row and one approval row exist naming different holders"
+        ],
+        "inspection": {
+          "kind": "checker",
+          "rule": "non_empty"
+        },
+        "outputs": [
+          "gap_matrix",
+          "gap_entries",
+          "escalations",
+          "board_decision",
+          "approval_row"
+        ]
+      }
     },
     {
       "procedure": "PR-ARCH-03",
       "key": "pr-arch-03",
       "title": "Current-state architecture",
       "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
-      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+      "request": {
+        "key": "pr-arch-03",
+        "title": "Current-state architecture",
+        "description": "Author the measured as-is architecture across the business, application, data and technology domains from the coverage record and action census, write the as-is artefacts and gaps, validate, approve and publish the baseline (PR-ARCH-03, C-02; architecture-and-pm-procedures.md §3).",
+        "definition_of_ready": {
+          "inputs": [
+            "the coverage record (docs/design/data/coverage.json)",
+            "the served-action census (docs/design/data/actions.json)",
+            "the organisation and programme seeds",
+            "the architecture repository"
+          ],
+          "preconditions": [
+            "a baseline, a tranche review or a future-state design needs the measured as-is",
+            "the scope names the four domains (business, application, data, technology)"
+          ]
+        },
+        "definition_of_done": {
+          "outputs": [
+            "one as-is artefact with entries",
+            "one published document",
+            "the approval",
+            "the validation result"
+          ],
+          "checks": [
+            "every claim cites a measured or path source; an unmeasured claim is labelled to measure",
+            "models.validate is clean and every element and gap is a typed row",
+            "the published hash matches the artefact and the approver is distinct from the requester"
+          ]
+        },
+        "acceptance_criteria": [
+          "the scope and the measured evidence are read: the scope names the four domains and every claim cites a measured or path source",
+          "the as-is domains and gaps are written as typed entries: every element and gap is a typed row and no status is narrated above the measured status",
+          "the baseline validates, is approved and is published: validation is clean, one approval exists and the published hash matches the artefact"
+        ],
+        "inspection": {
+          "kind": "checker",
+          "rule": "non_empty"
+        },
+        "outputs": [
+          "asis_artifact",
+          "asis_entries",
+          "published_document",
+          "approval_row",
+          "validation_result"
+        ]
+      }
     },
     {
       "procedure": "PR-ARCH-04",
       "key": "pr-arch-04",
       "title": "Future-state and gap closure",
       "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
-      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+      "request": {
+        "key": "pr-arch-04",
+        "title": "Future-state and gap closure",
+        "description": "Draft the target architecture and map every as-is gap to a target element and a delivering project, run the layering and completeness checks, request the architecture contract and approve the target artefact (PR-ARCH-04, C-02; architecture-and-pm-procedures.md §3).",
+        "definition_of_ready": {
+          "inputs": [
+            "the as-is baseline (current-state.md)",
+            "the capability model",
+            "the resource-gap matrix",
+            "the project register",
+            "the tenant adm_profile"
+          ],
+          "preconditions": [
+            "a tranche needs its target architecture and the closure of the as-is gaps",
+            "the as-is artefacts and gaps are loaded"
+          ]
+        },
+        "definition_of_done": {
+          "outputs": [
+            "the target artefact",
+            "the gap-closure matrix",
+            "the contract request and approval",
+            "the artefact links"
+          ],
+          "checks": [
+            "models.completeness and models.gaps find no orphaned layer",
+            "every as-is gap maps to a target element and a delivering project or an explicit none-named escalation",
+            "the contract decision is recorded and the target artefact is approved by a distinct holder"
+          ]
+        },
+        "acceptance_criteria": [
+          "the as-is gaps and target scope are loaded: the target scope names only elements that close a gap or continue an as-is element",
+          "every target element and gap mapping is written: each gap has a target and a project, or an explicit none-named escalation",
+          "the layering check and the contract decision run: no layer is orphaned and one contract decision is recorded",
+          "a distinct approver approves the target artefact: one approved artefact row exists naming a different holder"
+        ],
+        "inspection": {
+          "kind": "checker",
+          "rule": "non_empty"
+        },
+        "outputs": [
+          "target_artifact",
+          "gap_closure_matrix",
+          "contract_request",
+          "contract_approval",
+          "artifact_links"
+        ]
+      }
     },
     {
       "procedure": "PR-ARCH-05",
       "key": "pr-arch-05",
       "title": "State per tranche/project",
       "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
-      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+      "request": {
+        "key": "pr-arch-05",
+        "title": "State per tranche/project",
+        "description": "Compute the entry/exit state per project from the coverage record against the declared tranche and project set, write the per-project state table, convene the tranche review and record continue/pause/stop (PR-ARCH-05, C-01; architecture-and-pm-procedures.md §3).",
+        "definition_of_ready": {
+          "inputs": [
+            "seed/programme.json (declared tranche and project set)",
+            "seed/programme-definition.json (tranche exit text)",
+            "docs/design/data/coverage.json (measured status)",
+            "the proof ledger"
+          ],
+          "preconditions": [
+            "a tranche review is due, or a project's declared state is challenged",
+            "the declared project set and the exit text are recorded without change"
+          ]
+        },
+        "definition_of_done": {
+          "outputs": [
+            "the per-project state table artefact",
+            "the tranche review record",
+            "the minutes",
+            "the decision rows"
+          ],
+          "checks": [
+            "every cell quotes the measured status and both tranche numbers are shown",
+            "one artefact with one entry per project exists and no status is upgraded",
+            "exactly one outcome is recorded per qualifying seat and the minutes name who decided"
+          ]
+        },
+        "acceptance_criteria": [
+          "the declared set and exit text are read: the declared project set and the exit text are recorded without change",
+          "measured status and declared/computed tranche are computed: every cell quotes the measured status and both tranche numbers are shown",
+          "the state table is written as a typed artefact: one artefact with one entry per project exists and no status is upgraded",
+          "the review decides and its record is published: exactly one outcome is recorded per seat and the minutes name who decided"
+        ],
+        "inspection": {
+          "kind": "checker",
+          "rule": "non_empty"
+        },
+        "outputs": [
+          "state_table",
+          "review_record",
+          "minutes",
+          "decision_rows"
+        ]
+      }
     },
     {
       "procedure": "PR-ARCH-06",
       "key": "pr-arch-06",
       "title": "Plateau planning",
       "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
-      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+      "request": {
+        "key": "pr-arch-06",
+        "title": "Plateau planning",
+        "description": "Define the programme, tranche and project plateaus with their exit evidence from the as-is, target and per-tranche state, validate the plateau rules V1–V9, ratify the grouping, baseline the programme plateau and publish the roadmap (PR-ARCH-06, C-01, C-02; architecture-and-pm-procedures.md §3).",
+        "definition_of_ready": {
+          "inputs": [
+            "the as-is (current-state.md), the target (future-state.md) and the per-tranche state (state-by-tranche.md)",
+            "the programme seed",
+            "the adm_profile"
+          ],
+          "preconditions": [
+            "a tranche boundary or programme grouping is due, or the plateau schedule must be re-cut",
+            "the plan names exactly the projects and tranches those records hold"
+          ]
+        },
+        "definition_of_done": {
+          "outputs": [
+            "the plateau artefact",
+            "the roadmap",
+            "the programme baseline",
+            "the project links"
+          ],
+          "checks": [
+            "each plateau names its exit evidence and no plateau owns a later plateau's artefact (V1–V9)",
+            "one Board ratification and one programme baseline row exist",
+            "every project has at most one current plateau and the published hash matches"
+          ]
+        },
+        "acceptance_criteria": [
+          "the three state records are read: the plan names exactly the projects and tranches those records hold",
+          "the plateaus and their exit evidence are defined and validated: each plateau names its exit evidence and no plateau owns a later plateau's artefact",
+          "the grouping is ratified and the programme plateau is baselined: one ratification and one baseline row exist",
+          "projects are linked and the roadmap is published: every project has at most one current plateau and the published hash matches"
+        ],
+        "inspection": {
+          "kind": "checker",
+          "rule": "non_empty"
+        },
+        "outputs": [
+          "plateau_artifact",
+          "roadmap",
+          "programme_baseline",
+          "project_links"
+        ]
+      }
     },
     {
       "procedure": "PR-ARCH-07",
       "key": "pr-arch-07",
       "title": "Service catalogue and service BDD",
       "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
-      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+      "request": {
+        "key": "pr-arch-07",
+        "title": "Service catalogue and service BDD",
+        "description": "Draft the business, application and technology service rows, bind each application service to one action family, write the service spec with its Gherkin acceptance and Definition of Ready, request and approve the service contract and approve the catalogue (PR-ARCH-07, C-02, C-04; architecture-and-pm-procedures.md §3).",
+        "definition_of_ready": {
+          "inputs": [
+            "the capability model and its layered service map",
+            "the served-action census",
+            "the capability register",
+            "the service catalogue"
+          ],
+          "preconditions": [
+            "a capability has no service contract, or an application service needs its BDD before delivery",
+            "the service rows are drafted from the capability model"
+          ]
+        },
+        "definition_of_done": {
+          "outputs": [
+            "the catalogue artefact",
+            "one service spec (story, scenarios, INVEST, DoD)",
+            "one delivery card per service",
+            "the contract"
+          ],
+          "checks": [
+            "no service names two action families and an ABSENT family writes no callable claim",
+            "the spec has one story, every scenario has a unique verify id, and the Definition of Ready is met",
+            "the contract approval and artefact approval name different holders"
+          ]
+        },
+        "acceptance_criteria": [
+          "the service rows are drafted from the capability model: every application service sits under one business service and names one provider",
+          "each application service binds one action family: no service names two families and an ABSENT family writes no callable claim",
+          "the service spec carries a story and a verify per scenario: the spec has one story, every scenario has a unique verify id and the DoR is met",
+          "the contract and the catalogue are approved by a distinct holder: one contract approval and one artefact approval exist naming different holders"
+        ],
+        "inspection": {
+          "kind": "checker",
+          "rule": "non_empty"
+        },
+        "outputs": [
+          "catalogue_artifact",
+          "service_spec",
+          "delivery_card",
+          "contract"
+        ]
+      }
     },
     {
       "procedure": "PR-ARCH-08",
       "key": "pr-arch-08",
       "title": "Studio publication and verification",
       "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
-      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+      "request": {
+        "key": "pr-arch-08",
+        "title": "Studio publication and verification",
+        "description": "Assemble the approved artefact set, publish the documents behind the documents.publish approval gate, start the publication job, have a fresh verifier read back the served hash and record the proof before closing the card (PR-ARCH-08, C-02, C-15; architecture-and-pm-procedures.md §3).",
+        "definition_of_ready": {
+          "inputs": [
+            "the approved artefact set",
+            "the rendered diagrams",
+            "the document catalogue",
+            "the publication seam"
+          ],
+          "preconditions": [
+            "an approved architecture artefact or a published procedure must be published to the studio and served",
+            "every artefact is approved and every render carries a hash"
+          ]
+        },
+        "definition_of_done": {
+          "outputs": [
+            "published documents",
+            "the publication job (publish.start job id; publish.status job id, state and PR URL)",
+            "the served hash read-back",
+            "one proof id",
+            "the closure row"
+          ],
+          "checks": [
+            "one approved documents.publish gate exists and an admin or kata_executor role publishes (403 publish_forbidden / 409 approval_required otherwise)",
+            "a fresh verifier confirms the served hash matches the artefact and one proof row exists",
+            "the card closes only when the re-verification matches"
+          ]
+        },
+        "acceptance_criteria": [
+          "the approved set is assembled and rendered: every artefact is approved and every render carries a hash",
+          "the documents and the page are published behind the gate: one approved publish exists and publish.status reports the job id, state and PR URL",
+          "a fresh verifier checks the served output and records the proof: the served hash matches the artefact and one proof row exists",
+          "the card closes only on a matching read-back: the card closes only when the re-verification matches"
+        ],
+        "inspection": {
+          "kind": "checker",
+          "rule": "non_empty"
+        },
+        "outputs": [
+          "published_documents",
+          "publish_job",
+          "served_hash_readback",
+          "proof_id",
+          "closure_row"
+        ]
+      }
     },
     {
       "procedure": "PR-ARCH-09",
       "key": "pr-arch-09",
       "title": "RCDA decision cycle",
       "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
-      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+      "request": {
+        "key": "pr-arch-09",
+        "title": "RCDA decision cycle",
+        "description": "Collect an architectural concern into the ordered backlog, research options and trade-offs, record the architectural decision (ADR) with its trace link and pass the Board gate where a contract, principle or deviation changes (PR-ARCH-09, C-02, C-19; architecture-and-pm-procedures.md §3).",
+        "definition_of_ready": {
+          "inputs": [
+            "the architectural-concerns backlog",
+            "the risk register (risks.dashboard)",
+            "the delivery and review evidence of the concern",
+            "the existing architecture artefacts and decisions",
+            "the Architecture Board and its decisions",
+            "the adopted RCDA practice (rcda-practice.md §1–§2) and the standing delegation the decision cites"
+          ],
+          "preconditions": [
+            "an architectural concern is raised or prioritised from delivery, an incident, a review, risk or cost",
+            "the backlog is ordered by risk and cost with the most expensive or riskiest aspect first"
+          ]
+        },
+        "definition_of_done": {
+          "outputs": [
+            "one architectural-concerns backlog item",
+            "the options analysis and its evidence",
+            "one architectural decision (ADR) as governed_asset(kind='adr') and a typed architecture_artifact",
+            "its trace_link to the concern",
+            "the Board decision and approval row where a contract, principle or deviation changes",
+            "the card"
+          ],
+          "checks": [
+            "no decision exists without researched options and evidence",
+            "the governance gate names a distinct holder and an author decision is refused",
+            "the trace link reads back from both ends"
+          ]
+        },
+        "acceptance_criteria": [
+          "an architectural concern is collected and ordered by risk and cost: one backlog item exists and the backlog is ordered by risk and cost with the most expensive or riskiest aspect first",
+          "possible solutions are researched and recorded with their trade-offs: the options and trade-offs are recorded as evidence and no decision exists without them",
+          "the architectural decision is recorded with its concern and evidence: one architectural decision (ADR) and typed architecture_artifact exist with the concern and evidence, and the trace reads back",
+          "a decision that changes a contract, principle or deviation passes the Board gate: the Board decision and approval name a distinct holder and an author decision is refused"
+        ],
+        "inspection": {
+          "kind": "checker",
+          "rule": "non_empty"
+        },
+        "outputs": [
+          "concern_backlog_item",
+          "options_analysis",
+          "adr",
+          "architecture_artifact",
+          "trace_link",
+          "board_decision",
+          "approval_row"
+        ]
+      }
     },
     {
       "procedure": "PR-ARCH-10",
       "key": "pr-arch-10",
       "title": "Architecture runway",
       "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
-      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+      "request": {
+        "key": "pr-arch-10",
+        "title": "Architecture runway",
+        "description": "Create an architecture-runway enabler feature beside user features in the product and sprint backlog, give it a measurable nonfunctional_requirement and trace it to the typed architecture_artifact (PR-ARCH-10, C-02, C-19; architecture-and-pm-procedures.md §3).",
+        "definition_of_ready": {
+          "inputs": [
+            "the architectural decision from PR-ARCH-09",
+            "the adopted runway practice (rcda-practice.md §3)",
+            "the product backlog (the tranche) and the sprint backlog",
+            "the typed architecture_artifact the enabler builds",
+            "the ISO/IEC 25010 quality attributes"
+          ],
+          "preconditions": [
+            "a concern needs a runway improvement delivered beside user features",
+            "the enabler is a feature row carried beside user features in the same product backlog, never a shadow backlog"
+          ]
+        },
+        "definition_of_done": {
+          "outputs": [
+            "one enabler feature row with enabler_kind architecture in the tranche",
+            "one measurable nonfunctional_requirement row scoped to the enabler feature",
+            "one trace_link from the enabler feature to the architecture_artifact",
+            "the read-back of the enabler, NFR and trace",
+            "the approval where required",
+            "the card"
+          ],
+          "checks": [
+            "the NFR carries an ISO/IEC 25010 quality_attribute, a non-blank target and measurement, and exactly one scope",
+            "both trace ends (feature and architecture_artifact) resolve in the tenant",
+            "a blank target or measurement, a multi-scope NFR and an unknown artefact are refused with no row stored"
+          ]
+        },
+        "acceptance_criteria": [
+          "an architecture-runway enabler is carried beside user features in the product backlog: one architecture enabler feature exists beside the user features in the same product backlog",
+          "the enabler carries a measurable nonfunctional requirement scoped to it: one measurable nonfunctional_requirement row is scoped to the enabler feature and reads back",
+          "the enabler traces to its typed architecture artefact: one trace_link joins the enabler feature to the architecture_artifact and reads back from both ends",
+          "unmeasurable, multi-scope and unknown-artefact runway writes are refused: each write is refused with no row stored and the enabler stays a feature beside user features, never a shadow backlog"
+        ],
+        "inspection": {
+          "kind": "checker",
+          "rule": "non_empty"
+        },
+        "outputs": [
+          "enabler_feature",
+          "nonfunctional_requirement",
+          "trace_link",
+          "read_back",
+          "approval_row",
+          "card"
+        ]
+      }
     },
     {
       "procedure": "PR-ARCH-11",
       "key": "pr-arch-11",
       "title": "Compliance review",
       "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
-      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+      "request": {
+        "key": "pr-arch-11",
+        "title": "Compliance review",
+        "description": "Record one compliance level for a project's live delivery_contract by a reviewer distinct from the requester, waive a non-conformant or irrelevant deviation with its owner and dates, and verify the Phase-G design gate (PR-ARCH-11, C-19; architecture-and-pm-procedures.md §3).",
+        "definition_of_ready": {
+          "inputs": [
+            "the project's live delivery_contract",
+            "the approved architecture artefacts and the adopted profile",
+            "the six compliance categories and review levels (governance-baseline.md §3)",
+            "the standing delegation the reviewer acts under"
+          ],
+          "preconditions": [
+            "a project with a live delivery_contract reaches its Phase-G design gate, or a deviation from the architecture specification is found",
+            "the reviewer is a distinct actor from the contract requester"
+          ]
+        },
+        "definition_of_done": {
+          "outputs": [
+            "one architecture_compliance_review row (one level, findings, evidence refs)",
+            "a waiver row where the deviation is accepted",
+            "a compliance finding/CAPA where the governance & compliance capability owns it",
+            "the Phase-G gate result",
+            "the card"
+          ],
+          "checks": [
+            "exactly one of the six levels is recorded by a reviewer other than the contract requester (409 requester_is_reviewer otherwise)",
+            "a non_conformant or irrelevant level carries an active unexpired waiver naming accepting owner, reason, cost impact, risk impact and reassessment date, and a high or unknown risk carries an approved Board decision about this review",
+            "the Phase-G gate passes only with a live delivery_contract, its one review, a live statement_of_intent (409 architecture_soi_missing otherwise) and any required waiver"
+          ]
+        },
+        "acceptance_criteria": [
+          "the live delivery contract and the measured artefacts are loaded: the subject is the live delivery contract and every artefact it is measured against is cited",
+          "one compliance level is recorded by a distinct reviewer: exactly one review row exists, it carries that single level and it names a reviewer other than the requester",
+          "a non-conformant deviation is waived with its owner and dates: the waiver names an accepting owner, reason, cost impact, risk impact and future reassessment date, and a high/unknown risk carries an approved Board decision",
+          "the Phase-G gate checks the live contract, its review, the statement of intent and any waiver: it passes only with a live delivery contract, its one review, a live statement_of_intent and an active unexpired waiver when the level is non_conformant or irrelevant"
+        ],
+        "inspection": {
+          "kind": "checker",
+          "rule": "non_empty"
+        },
+        "outputs": [
+          "compliance_review",
+          "waiver",
+          "finding",
+          "capa",
+          "phase_g_gate_result",
+          "card"
+        ]
+      }
     },
     {
       "procedure": "PR-ARCH-12",
       "key": "pr-arch-12",
       "title": "Waiver and PDCA review calendar",
       "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
-      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+      "request": {
+        "key": "pr-arch-12",
+        "title": "Waiver and PDCA review calendar",
+        "description": "Plan the response to a compliance deviation, record the waiver with its accepting owner and reassessment date, drive the stored PDCA review calendar plan → do → check → act and renew or close only as the accepting owner (PR-ARCH-12, C-19; architecture-and-pm-procedures.md §3).",
+        "definition_of_ready": {
+          "inputs": [
+            "the compliance review and its deviation (architecture.reviews_get)",
+            "the waiver register (architecture.waivers_list)",
+            "the programme risk register (risks.dashboard)",
+            "the PDCA cycle and waiver rules (governance-baseline.md §4)",
+            "the standing delegation the review cites"
+          ],
+          "preconditions": [
+            "a compliance review records a deviation, a waiver reaches its reassessment_at, or the review calendar is due"
+          ]
+        },
+        "definition_of_done": {
+          "outputs": [
+            "one architecture_waiver row",
+            "one architecture_review_calendar row carrying the reassessment date and the stored PDCA stages plan -> do -> check -> act",
+            "the Board decision where required",
+            "the renewal or closure receipt",
+            "the card"
+          ],
+          "checks": [
+            "the waiver names accepting owner, reason, cost impact, risk impact and a future reassessment_at; the owner is distinct from the reviewer and the waiving actor is not the contract requester",
+            "a high or unknown risk carries an approved Board decision about the review",
+            "only the accepting owner renews or closes the waiver and the granting reviewer cannot close it"
+          ]
+        },
+        "acceptance_criteria": [
+          "the deviation is reviewed and a response with a reassessment date is planned: the plan names reject, mitigate or waive, schedules a reassessment date and stores the review calendar at PDCA stage plan then do",
+          "the waiver is recorded with a distinct accepting owner and complete fields: it carries accepting owner, reason, cost impact, risk impact and future reassessment date, the owner is distinct from the reviewer and the waiving actor is not the requester",
+          "the reassessment check reads the waiver and the risk register: the waiver status is read without hiding a lapsed waiver, the stored calendar advances to check on renewal and the risk review date is read",
+          "only the accepting owner renews or closes the waiver: the receipt names that owner, the closed calendar row stores stage act and remains readable, and a non-owner or the granting reviewer is refused"
+        ],
+        "inspection": {
+          "kind": "checker",
+          "rule": "non_empty"
+        },
+        "outputs": [
+          "waiver",
+          "review_calendar_row",
+          "board_decision",
+          "renew_close_receipt",
+          "card"
+        ]
+      }
     },
     {
       "procedure": "PR-ARCH-13",
       "key": "pr-arch-13",
       "title": "Phase advance",
       "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
-      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+      "request": {
+        "key": "pr-arch-13",
+        "title": "Phase advance",
+        "description": "Close the project's open ADM phase and open the next only when the adopted profile, the approved mandatory artefacts, the live contract and — for Phase G — the statement_of_intent, compliance review and waiver, or — for Phase H — the one typed outcome hold (PR-ARCH-13, C-19, C-02; architecture-and-pm-procedures.md §3).",
+        "definition_of_ready": {
+          "inputs": [
+            "the project's phase nodes and adopted adm_profile (contract_kinds and mandatory artefact requirements)",
+            "the phase's approved artefacts",
+            "the live contract",
+            "for Phase G the live statement_of_intent, the compliance review and waiver; for Phase H the one typed outcome"
+          ],
+          "preconditions": [
+            "a project is ready to close its open ADM phase and open the next",
+            "the phase to close is the open one and an adopted profile is in force"
+          ]
+        },
+        "definition_of_done": {
+          "outputs": [
+            "the accepted wbs_node phase carrying its evidence (artefact ids, contract id, compliance review id)",
+            "the next phase open",
+            "the card"
+          ],
+          "checks": [
+            "one plateau's mandatory artefact set is approved and every model-backed artefact is current",
+            "the profile's contract kind is live; Phase G requires the live delivery_contract, its review, a live statement_of_intent (409 architecture_soi_missing otherwise) and any waiver; Phase H requires exactly one typed outcome",
+            "any refusal (PhaseOutOfOrder, MissingMandatory, ContractNotLive, OutcomeRequired, architecture_soi_missing) writes nothing"
+          ]
+        },
+        "acceptance_criteria": [
+          "the open phase, adopted profile and phase contract are read: the open phase and the profile's contract kind for the phase are named",
+          "the mandatory artefacts for the phase are approved: one plateau's set is approved and every model-backed artefact is current",
+          "Phase G requires the review and the statement of intent and Phase H requires one outcome: Phase G requires the live delivery contract, its review, a live statement_of_intent and any waiver and Phase H requires exactly one outcome on the live delivery contract",
+          "the phase advances only when every gate condition holds: the open phase is accepted with its evidence and the next phase opens, and any refusal writes nothing"
+        ],
+        "inspection": {
+          "kind": "checker",
+          "rule": "non_empty"
+        },
+        "outputs": [
+          "accepted_phase_node",
+          "next_phase_open",
+          "phase_advance_record",
+          "card"
+        ]
+      }
     },
     {
       "procedure": "PR-ARCH-14",
       "key": "pr-arch-14",
       "title": "Board lifecycle",
       "source": "docs/plans/procedures/architecture-and-pm-procedures.md §3",
-      "placeholder": "PLACEHOLDER — definition_of_ready, definition_of_done, acceptance_criteria, inspection and outputs are authored in the procedures document §3 and must be supplied from the reviewed draft; not invented"
+      "request": {
+        "key": "pr-arch-14",
+        "title": "Board lifecycle",
+        "description": "Charter and open a governance body as a draft, prove its charter, authority and members, convene it only by its own approved board decision, run a sitting and record subject decisions with delegation_ref as an action input (PR-ARCH-14, C-19; architecture-and-pm-procedures.md §3).",
+        "definition_of_ready": {
+          "inputs": [
+            "the adopted charter source and the prepared charter (design-board-charter.md)",
+            "the governance_body schema (migrations/0054_architecture.sql)",
+            "architecture.board_open|get|list|decide|sit_open|sit_decide",
+            "governance.bodies_update"
+          ],
+          "preconditions": [
+            "a governance body (Architecture Board or Design Board) must be chartered/opened, convened, seated in a sitting, or retired, or a draft board is claimed to govern"
+          ]
+        },
+        "definition_of_done": {
+          "outputs": [
+            "the governance_body row (draft, active or retired)",
+            "the approval row and its typed decision row",
+            "one decision row per qualifying seat of a sitting",
+            "the card"
+          ],
+          "checks": [
+            "a draft body governs nothing and cannot be activated directly (BodyActivationRequiresBoardDecision); the body's own approved decision with non-empty charter, commissioning authority and members convenes it",
+            "a delegation named only in evidence is refused (409 delegation_ref_not_input); pass delegation_ref as the action input",
+            "an active body's charter, members and decision limits cannot be changed behind its back (ActiveBodyEditRefused)"
+          ]
+        },
+        "acceptance_criteria": [
+          "a governance body opens as a draft row carrying its charter and members: one draft governance_body row exists and board_list reads it, and members name positions and no named persons",
+          "a draft body cannot govern or go live without its own approved decision: both are refused and the body stays draft",
+          "the body's own approved board decision convenes it and a sitting decides an item: the body is active and the sitting records one decision per qualifying seat",
+          "an active body records a delegated subject decision and cannot be edited behind its back: the decision records its typed authority and the edit of charter, members or limits is refused"
+        ],
+        "inspection": {
+          "kind": "checker",
+          "rule": "non_empty"
+        },
+        "outputs": [
+          "governance_body",
+          "approval_row",
+          "decision_rows",
+          "sitting_decisions",
+          "card"
+        ]
+      }
     }
   ],
-  "notes": "Prepared list of the 14 procedures.create calls for PR-ARCH-01…PR-ARCH-14 (each call creates a draft version for its key). The procedure content is authored in docs/plans/procedures/architecture-and-pm-procedures.md §3 (draft, version 2); no procedure row or approval is claimed (live-pending).",
+  "notes": "Prepared list of the 14 procedures.create calls for PR-ARCH-01…PR-ARCH-14 (each call creates a draft version for its key). Each entry's `request` is the ready procedures.create input (ProcedureCreateIn: key, title, description, definition_of_ready, definition_of_done, acceptance_criteria, inspection, outputs) authored from the reviewed draft in docs/plans/procedures/architecture-and-pm-procedures.md §3 (version 2) — the five structured fields are the draft's Inputs, Outputs and evidence, Gates and approvals, and Gherkin scenarios; the inspection is the conservative deterministic judge {kind: checker, rule: non_empty} because the draft names no laya/eval judge; outputs are snake_case names from the draft's Outputs and evidence. No procedure row, review or approval is claimed (live-pending).",
   "sources": [
     "docs/plans/procedures/architecture-and-pm-procedures.md §2, §3",
+    "docs/plans/procedures/line-management-architecture-procedures.md §2 (PR-ARCH-01/02/03/04/06/07/08/14 re-seated)",
+    "docs/plans/procedures/change-management-architecture-procedures.md §2 (PR-ARCH-05/09/10/11/12/13 re-seated)",
     "docs/evidence/governance-baseline/procedures-publication-prepared.md",
-    "docs/evidence/architecture-preliminary/rcda-procedures-publication-prepared.md"
+    "docs/evidence/architecture-preliminary/rcda-procedures-publication-prepared.md",
+    "crates/actions/src/procedure/views.rs ProcedureCreateIn",
+    "crates/domain/src/procedure.rs validate_publish/validate_inspection"
   ]
 }

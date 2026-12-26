@@ -91,6 +91,9 @@ pub fn runner_job_kinds() -> impl Iterator<Item = &'static str> {
         .chain(conveyor_actions::media::EXECUTOR_ONLY_KINDS.iter())
         .copied()
         .chain(std::iter::once(conveyor_actions::verify::VERIFY_COMMAND))
+        .chain(std::iter::once(
+            conveyor_actions::content::build_verify::KIND,
+        ))
 }
 
 /// The runner kinds this build ships, whatever the deployment maps.
@@ -229,8 +232,11 @@ async fn dispatch(
     let manifests = conveyor_runner::manifests(&instruction, &dispatch, &token)
         .map_err(|error| JobFailure::permanent(format!("the Job spec is unusable: {error}")))?;
 
-    // ConfigMap, then Secret, then the Job that references both: a Job created before its payload
-    // exists would start a pod that cannot read its instruction.
+    // ConfigMap, then Secret, then the attempt row, then the Job that references them. The attempt
+    // row MUST commit before the Job exists: a cached pod starts within a second and calls
+    // `/api/jobs/{id}/inputs` immediately, and the fence in `crates/api/src/job_routes.rs` refuses
+    // it `job_token_refused` unless `runner_run` already holds the attempt (measured live
+    // 2026-12-24 on a 77-chapter render: the pod called 763 ms after start, before `begin`).
     cluster
         .create_config_map(&manifests.config_map, &manifests.name)
         .await
@@ -239,15 +245,10 @@ async fn dispatch(
         .create_secret(&manifests.secret, &manifests.name)
         .await
         .map_err(cluster_failure)?;
-    cluster
-        .create_job(&manifests.job, &manifests.name)
-        .await
-        .map_err(cluster_failure)?;
-
     let instruction = serde_json::to_value(&instruction).map_err(|error| {
         JobFailure::permanent(format!("the instruction does not serialise: {error}"))
     })?;
-    store::runner::begin(
+    let begun = store::runner::begin(
         pool,
         tenant,
         &store::runner::NewRun {
@@ -261,6 +262,15 @@ async fn dispatch(
     )
     .await
     .map_err(db)?;
+    if let Err(error) = cluster.create_job(&manifests.job, &manifests.name).await {
+        // A row recorded by this dispatch with no Job behind it must not read as a live attempt.
+        if let Some(run) = begun
+            && let Err(cleanup) = store::runner::finish(pool, tenant, run.id, "lost").await
+        {
+            tracing::warn!(%cleanup, job = %job.id, "could not mark the failed dispatch's attempt lost");
+        }
+        return Err(cluster_failure(error));
+    }
     Ok(())
 }
 

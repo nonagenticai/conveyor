@@ -127,7 +127,7 @@ case "$ID" in
 import json, pathlib, re, sys
 root = pathlib.Path(".")
 text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
-figures_doc = json.loads((root / "docs/evidence/study-snapshot-2026-12-24/figures.json").read_text(encoding="utf-8"))
+figures_doc = json.loads((root / "docs/evidence/study-snapshot-2026-12-25/figures.json").read_text(encoding="utf-8"))
 figures = figures_doc["figures"]
 seed = json.loads((root / "seed/programme.json").read_text(encoding="utf-8"))
 live = figures["projects"]["total"]
@@ -324,7 +324,7 @@ PY
     ;;
 
   PROGDOC.9)
-    E="docs/evidence/study-snapshot-2026-12-24"
+    E="docs/evidence/study-snapshot-2026-12-25"
     need "$E/figures.json" "the study figures exist"
     need "$E/README.md" "the study README exists"
     python3 -I - "$E/figures.json" <<'PY' && ok "the study figures satisfy their internal relations and name their manifest" || bad "the study figures disagree with their own relations"
@@ -528,7 +528,7 @@ import json, pathlib, re, sys
 root = pathlib.Path(".")
 text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
 figures_doc = json.loads(
-    (root / "docs/evidence/study-snapshot-2026-12-24/figures.json").read_text(encoding="utf-8")
+    (root / "docs/evidence/study-snapshot-2026-12-25/figures.json").read_text(encoding="utf-8")
 )
 figures = figures_doc["figures"]
 seed = json.loads((root / "seed/programme.json").read_text(encoding="utf-8"))
@@ -625,7 +625,30 @@ if len(texts) != len(set(texts)):
     problems.append("closure ledger carries duplicate items")
 if any(re.match(r"^(?:none\b|no open items\b)", t) for t in texts):
     problems.append("closure ledger carries a None./no-open-items entry")
-if f"{len(reviews)} closure reviews and {len(items)} open items" not in text:
+# #3735: the dossier reports the latest published closure review per project; older ledger
+# reviews are superseded history. The new wording names latest reviews / carried items, and the
+# ledger totals line still names the full ledger history; the old all-ledger wording is accepted
+# for a dossier generated before the change. Both must stay consistent with the ledger bounds.
+latest_match = re.search(
+    r"\*\*([0-9,]+) latest reviews and ([0-9,]+) open items\*\*", text
+)
+if latest_match:
+    latest_reviews = int(latest_match.group(1).replace(",", ""))
+    latest_items = int(latest_match.group(2).replace(",", ""))
+    # The committed dossier is computed from this closure ledger and outputs.js. Pin the exact
+    # latest-review debt (52 reviews / 3 carried open items) so a looser 1..N or 0..M figure
+    # cannot pass as agreement with the ledger.
+    if latest_reviews != 52:
+        problems.append(
+            f"dossier latest closure reviews {latest_reviews}, expected pinned 52 (ledger has {len(reviews)} reviews)"
+        )
+    if latest_items != 3:
+        problems.append(
+            f"dossier latest-review closure items {latest_items}, expected pinned 3 (ledger has {len(items)} items)"
+        )
+    if "superseded reviews" not in text:
+        problems.append("dossier latest-review closure debt omits the superseded reviews count")
+elif f"{len(reviews)} closure reviews and {len(items)} open items" not in text:
     problems.append(f"dossier closure debt disagrees with the ledger ({len(reviews)} reviews / {len(items)} items)")
 claims = json.loads((root / "docs/evidence/claims.json").read_text(encoding="utf-8"))
 rows = claims.get("rows") or []

@@ -3031,16 +3031,24 @@ window.installV2 = function (api, enterprise) {
         : "dependency rows not in this read";
     let provenanceText;
     const prov = health && health.provenance;
+    const hasOutputCommit = outputs.some(
+      (row) => row && row.provenance && Object.prototype.hasOwnProperty.call(row.provenance, "commit"),
+    );
     if (study) {
       provenanceText = "provenance not in the design study";
+    } else if (outputs.length && hasOutputCommit) {
+      // #3735: the outputs-with-a-source-commit line reads provenance.commit on the output
+      // rows; programme_health.provenance.with_source_commit counts a different legacy meta
+      // field and stays zero while every output carries provenance.commit.
+      const withCommit = outputs.filter(
+        (row) => row && row.provenance && String(row.provenance.commit || "").trim(),
+      ).length;
+      provenanceText = `${withCommit.toLocaleString("en-US")} of ${outputs.length.toLocaleString("en-US")} outputs carry provenance.commit (${(outputs.length - withCommit).toLocaleString("en-US")} unrecorded)`;
     } else if (prov) {
       const documents = Number(prov.documents == null ? outputs.length : prov.documents);
       const withSource = Number(prov.with_source_commit == null ? 0 : prov.with_source_commit);
       const unrecorded = Number(prov.unrecorded == null ? documents - withSource : prov.unrecorded);
       provenanceText = `${withSource.toLocaleString("en-US")} of ${documents.toLocaleString("en-US")} outputs carry a source commit (${unrecorded.toLocaleString("en-US")} unrecorded)`;
-    } else if (outputs.length) {
-      const withCommit = outputs.filter((row) => row && row.provenance && row.provenance.commit).length;
-      provenanceText = `${withCommit.toLocaleString("en-US")} of ${outputs.length.toLocaleString("en-US")} outputs carry a source commit (${(outputs.length - withCommit).toLocaleString("en-US")} unrecorded)`;
     } else {
       provenanceText = "provenance not in this pack";
     }
@@ -3060,7 +3068,47 @@ window.installV2 = function (api, enterprise) {
           `<tr data-progress="doc-link"><td><strong>${E(label)}</strong></td><td><a class="e-project-link" href="${E(href)}">${E(href.split("/").pop())}</a><small class="mono">${E(href)}</small></td><td><small>${E(description)}</small></td></tr>`,
       ),
     );
-    return `${mspError()}${study ? note("Design study · these are the study fixtures, not published rows. Sign in at the app origin to read the store, or publish a snapshot for the live record.", "amber") : ""}${panel(
+    // #3735 follow-up: the programme truth summary at a glance on the Progress tab, with the
+    // full per-project what-is-still-todo table on the Portfolio dashboard.
+    const truthDoc = study ? null : window.CONVEYOR_PROGRAMME_TRUTH || null;
+    const truthLive = live || {};
+    const truth =
+      !study &&
+      window.CONVEYOR_DELIVERY &&
+      typeof window.CONVEYOR_DELIVERY.programmeTruth === "function" &&
+      truthLive.work &&
+      truthLive.msp
+        ? window.CONVEYOR_DELIVERY.programmeTruth(
+            list((truthLive.programme || {}).projects),
+            truthLive.msp,
+            truthLive.work,
+            truthDoc,
+            truthLive.git_sha,
+          )
+        : null;
+    const truthNum = (value) => Number(value || 0).toLocaleString("en-US");
+    const truthPanel = truth
+      ? panel(
+          "Programme truth",
+          `<div data-progress="programme-truth">${
+            window.CONVEYOR_DELIVERY &&
+            typeof window.CONVEYOR_DELIVERY.programmeTruthSummaryHtml === "function"
+              ? window.CONVEYOR_DELIVERY.programmeTruthSummaryHtml(truth, truthLive.git_sha)
+              : ""
+          }<p class="muted">Per-project what-is-still-todo table: <a class="e-project-link" href="#portfolio">Portfolio dashboard →</a></p></div>`,
+          truth.ledgerLoaded
+            ? truth.ledgerMatches
+              ? B(
+                  `${truthNum(truth.summary.fullyDone)} / ${truthNum(
+                    truth.ledgerProjectsTotal || truth.summary.projectsTotal,
+                  )} fully done`,
+                  truth.summary.fullyDone ? "green" : "amber",
+                )
+              : B("audit ledger HISTORICAL — snapshot mismatch", "amber")
+            : B("ledger not loaded", "amber"),
+        )
+      : "";
+    return `${mspError()}${study ? note("Design study · these are the study fixtures, not published rows. Sign in at the app origin to read the store, or publish a snapshot for the live record.", "amber") : ""}${truthPanel}${panel(
       "Programme status",
       `${kv([
         ["Projects live / seed", E(projectText)],
@@ -6242,8 +6290,8 @@ window.installV2 = function (api, enterprise) {
       { key: "transcription", version: 2, service: "asr", status: "published", probe: "green", ops: 1, licence: "—", note: "speech transcription" },
       { key: "image_gen", version: 2, service: "image_gen", status: "published", probe: "green", ops: 1, licence: "—", note: "image generation" },
       { key: "unlimited_svg", version: 2, service: "unlimited_svg", status: "published", probe: "green", ops: 1, licence: "—", note: "vector drawing · media.generate_svg" },
-      { key: "media_production", version: 1, service: "media_production", status: "published", probe: "green", ops: 92, licence: "—", note: "published by #3286 after its dated 2026-12-21 serve-route receipt · internal production family" },
-      { key: "erp", version: 1, service: "erp", status: "published", probe: "green", ops: 38, licence: "—", note: "published by #3461 after its dated 2026-12-23 serve-route receipt · internal governance ERP register" },
+      { key: "media_production", version: 1, service: "media_production", status: "published", probe: "green", ops: 93, licence: "—", note: "published by #3286 after its dated 2026-12-21 serve-route receipt; media_render_mermaid added by #3435 and media_qa_page by #2942 · internal production family" },
+      { key: "erp", version: 1, service: "erp", status: "published", probe: "green", ops: 39, licence: "—", note: "published by #3461 after its dated 2026-12-23 serve-route receipt; invoice_from_acceptance added by #2942 · internal governance ERP register" },
       { key: "jeveration", version: 1, service: "jeveration", status: "published", probe: "green", ops: 1, licence: "—", note: "published by #3439 after its dated 2026-12-23 T14 probe and call receipt · Jeveration text to image" },
       { key: "youtube", version: 1, service: "youtube", status: "draft", probe: "—", ops: 17, licence: "—", note: "draft by design (#3059, #3187) · internal YouTube channel surface" },
     ],
@@ -7717,12 +7765,33 @@ window.installV2 = function (api, enterprise) {
       )}</small></td><td data-pf-measure-value>${E(value)}</td><td><small>${E(
         basis,
       )}</small></td></tr>`;
+    // #3735: evidence-based completion counted from the published snapshot's scenario runs, card
+    // specs and accepted WBS work packages; the server-derived work.progress headline above stays
+    // as the published read model, and this line shows what the raw evidence proves.
+    const evidenceProgress =
+      D && D.evidenceCompletion ? D.evidenceCompletion(liveWork, mspSource().wbs) : null;
+    const evidenceCompletionLine =
+      evidenceProgress && evidenceProgress.work_packages_total
+        ? `Evidence-based completion: ${pfNum(
+            evidenceProgress.work_packages_proven,
+          )} of ${pfNum(evidenceProgress.work_packages_total)} work packages proven · ${pfNum(
+            evidenceProgress.verified_scenario_runs,
+          )} verified scenario runs (${pfNum(evidenceProgress.scenarios_verified)}/${pfNum(
+            evidenceProgress.scenarios_total,
+          )} scenarios evidenced)`
+        : "";
     const completionBody = `<div class="pf-completion"><div class="pf-completion-headline" data-pf-field="completion-headline">${E(
       completionHeadline,
     )}</div>${
       completionSubline
         ? `<p class="pf-completion-subline muted" data-pf-field="completion-subline">${E(
             completionSubline,
+          )}</p>`
+        : ""
+    }${
+      evidenceCompletionLine
+        ? `<p class="pf-completion-subline muted" data-pf-field="evidence-completion">${E(
+            evidenceCompletionLine,
           )}</p>`
         : ""
     }${note(completionEvidence)}</div>${table(
@@ -8827,18 +8896,118 @@ window.installV2 = function (api, enterprise) {
     </div>`;
 
 
+    /* -------------------------------------------------------- Programme truth */
+    // #3735 follow-up: the owner's at-a-glance programme truth — ledger classes, work-package
+    // coverage, scenario evidence and a per-project what-is-still-todo table. A status label
+    // never stands without its evidence counts; a project with no work package reads incomplete.
+    const truthLedger = window.CONVEYOR_PROGRAMME_TRUTH || null;
+    const truth =
+      D && typeof D.programmeTruth === "function"
+        ? D.programmeTruth(
+            projectRows,
+            live.msp || {},
+            liveWork,
+            truthLedger,
+            live.git_sha,
+          )
+        : null;
+    let truthSummary = "";
+    let truthBadge = B("audit ledger not loaded", "amber");
+    let truthPanel;
+    if (!truth) {
+      truthPanel = `<section class="e-panel" data-pf="programme-truth"><div class="e-panel-head"><h2>Programme truth — what is done and what is still todo</h2></div><div class="v2-panel-body">${note(
+        "The programme truth computation is not loaded; no completion label is shown.",
+      )}</div></section>`;
+    } else {
+      const ts = truth.summary;
+      truthSummary =
+        D && typeof D.programmeTruthSummaryHtml === "function"
+          ? D.programmeTruthSummaryHtml(truth, live.git_sha)
+          : "";
+      truthBadge = truth.ledgerLoaded
+        ? truth.ledgerMatches
+          ? B(
+              `${pfNum(ts.fullyDone)} of ${pfNum(
+                truth.ledgerProjectsTotal || ts.projectsTotal,
+              )} fully done`,
+              ts.fullyDone ? "green" : "amber",
+            )
+          : B("audit ledger HISTORICAL — snapshot mismatch", "amber")
+        : B("audit ledger not loaded", "amber");
+      const truthRows = truth.projects.map((row) => {
+        const recordStatus = row.recordStatus || "—";
+        const recordCell = `<small>record: ${E(recordStatus)} — label only, not evidence</small>`;
+        const wpCell = row.noWorkPackages
+          ? `<strong data-truth-no-wp-cell="true">no work package</strong>`
+          : `<span data-truth-wp-cell>${pfNum(row.workPackagesProven)}/${pfNum(
+              row.workPackagesTotal,
+            )} proven · ${pfNum(row.workPackagesAccepted)} accepted · ${pfNum(
+              row.workPackagesDodVerified,
+            )} DoD-verified · ${pfNum(row.workPackagesScenarioVerified)} scenario-verified</span>`;
+        const todo = row.incompleteReasons.length
+          ? row.incompleteReasons.join(" · ")
+          : "none — evidence-complete";
+        const evidence = [
+          row.claimProven != null ? `claim ${pfNum(row.claimProven)} PROVEN / ${pfNum(row.claimUnproven)} UNPROVEN` : "",
+          `receipt ${row.receipt || "—"}${row.receiptAt ? ` ${row.receiptAt}` : ""}`,
+          row.gapP0 != null ? `gaps P0 ${pfNum(row.gapP0)} / P1 ${pfNum(row.gapP1)}` : "",
+          row.debt != null ? `closure debt ${pfNum(row.debt)}` : "",
+          row.missingOutputs != null ? `${pfNum(row.missingOutputs)} missing outputs` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return `<tr data-truth-project="${E(row.key)}" data-truth-class="${E(
+          row.auditClass,
+        )}" data-truth-no-wp="${row.noWorkPackages ? "true" : "false"}" data-truth-incomplete="${
+          row.evidenceComplete ? "false" : "true"
+        }" data-truth-complete="${row.evidenceComplete ? "true" : "false"}"><td><strong>${E(
+          row.key,
+        )}</strong><small class="muted">${E(row.name)}</small></td><td>${
+          row.tranche != null ? `T${E(row.tranche)}` : "—"
+        }</td><td>${B(
+          row.auditLabel,
+          row.auditClass === "FULLY_DONE"
+            ? "green"
+            : row.auditClass === "CLAIMED_DONE_UNPROVEN"
+              ? "amber"
+              : "",
+        )}${recordCell}</td><td>${wpCell}</td><td><small>${pfNum(
+          row.scenariosDodVerified,
+        )} of ${pfNum(row.scenariosTotal)} DoD-verified · ${pfNum(
+          row.scenariosRunVerified,
+        )} run-verified (${pfNum(row.verifiedScenarioRuns)} runs)</small></td><td><small>${E(
+          evidence,
+        )}</small></td><td data-truth-todo><small>${E(todo)}</small></td></tr>`;
+      });
+      const truthTable = table(
+        [
+          "Project",
+          "Tranche",
+          "Audit class / record status",
+          "Work packages",
+          "Scenarios",
+          "Evidence",
+          "What is still todo",
+        ],
+        truthRows,
+      );
+      truthPanel = `<section class="e-panel" data-pf="programme-truth"><div class="e-panel-head"><h2>Programme truth — what is done and what is still todo</h2>${truthBadge}</div><div class="v2-panel-body">${truthSummary}${truthTable}${note(
+        "Every row carries its evidence counts: work packages accepted / DoD-verified / scenario-verified / proven, scenarios verified, claim and receipt facts. A project with no work package is incomplete with that reason, whatever its record status label says.",
+      )}</div></section>`;
+    }
+
     return `<div class="page enterprise">${heading(
       "Portfolio",
-      "The conveyor programme's duration, completion, tranche → project → work package progress, portfolio-level issues and action items, read from the published snapshot.",
+      "The conveyor programme's programme truth, duration, completion, tranche → project → work package progress, portfolio-level issues and action items, read from the published snapshot.",
       `${route("Plan & WBS", "plan", "", "board")}${route("Projects", "projects", "", "projects")}`,
       "PORTFOLIO & PLAN",
     )}${consoleRibbon(
 
       `The published programme snapshot${
         programme.name ? ` · ${E(programme.name)}` : ""
-      }: duration, completion, programme hierarchy progress, portfolio issues and action items.`,
+      }: programme truth, duration, completion, programme hierarchy progress, portfolio issues and action items.`,
       projectRows.length > 0,
-    )}${unknownProgramme}${provenanceBlock}${durationPanel}${completionPanel}${hierarchyPanel}${issuesPanel}${actionsPanel}</div>`;
+    )}${unknownProgramme}${provenanceBlock}${truthPanel}${durationPanel}${completionPanel}${hierarchyPanel}${issuesPanel}${actionsPanel}</div>`;
 
   }
 

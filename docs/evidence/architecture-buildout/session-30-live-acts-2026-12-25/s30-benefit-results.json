@@ -1,0 +1,150 @@
+{
+ "benefit_id": "01a27f47-4899-7328-aeee-80f416ff1699",
+ "reference": "BL-04",
+ "steps": [
+  {
+   "action": "benefits.get before",
+   "rc": 0,
+   "body": {
+    "baseline": {
+     "evidence": {
+      "instrument": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+      "note": "no production run is metered yet; media (23) and studio (24) action families are served on main, the campaign handoff family is partly on main",
+      "reference": "B10",
+      "value": 0
+     },
+     "measured_at": "2026-12-16T00:00:00+00:00",
+     "method": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+     "unit": "metered production runs (M1 BL-04)",
+     "value": 0.0
+    },
+    "benefit_owner_job_id": "01a249bc-6d3f-7707-a61b-beddb74e0faf",
+    "capabilities": [
+     "media and studio production actions",
+     "campaign, lead and sales handoff actions",
+     "billing.rollup and run_usage cost records"
+    ],
+    "category": "programme benefit",
+    "change_ref": null,
+    "cost": "media and studio production actions on the existing action engine; campaign assets as conveyor documents",
+    "description": "Content production (text, stills, audio) usable in campaigns",
+    "financial_value": "",
+    "id": "01a27f47-4899-7328-aeee-80f416ff1699",
+    "kpis": [
+     "text, still and audio production actions registered and metered",
+     "campaign assets landed as conveyor documents",
+     "cost per produced asset (M1 BL-04) recorded against the programme budget"
+    ],
+    "measurement_method": "M1 BL-04 cost per produced asset: the sum of run_usage.cost_usd per produced deliverable over one calendar month of production runs, cross-checked from inference_usage.report and billing.rollup; the per-programme budget is the ceiling.",
+    "objectives": [
+     {
+      "objective": "text, still and audio production resolve to registered, metered actions and a campaign's assets land as conveyor documents with their cost recorded"
+     }
+    ],
+    "observable_outcome": "text, still and audio production each resolve to a registered, metered action, and a campaign's assets land as conveyor documents with cost recorded against the programme budget",
+    "operational_area": "programme benefit",
+    "owner_job_id": "01a249bc-6d3f-7707-a61b-beddb74e0faf",
+    "preconditions": [
+     "a registered production action per medium (text, still, audio)",
+     "a campaign whose brief becomes a conveyor document"
+    ],
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_id": "01a27f47-2d6d-7559-8c0e-9a1de884cc11",
+    "reference": "B10",
+    "register_item_id": "01a29795-e7c1-7930-8697-74743629297a",
+    "retired_reason": "",
+    "risks": [
+     "an unmetered production run leaves the BL-04 cost per produced asset unmeasured"
+    ],
+    "status": "draft",
+    "target": "text, still and audio production each resolve to a registered, metered action, and a campaign's assets land as conveyor documents with their cost recorded against the programme budget",
+    "version": 5
+   }
+  },
+  {
+   "action": "benefits.baseline",
+   "rc": 1,
+   "payload": {
+    "benefit_id": "01a27f47-4899-7328-aeee-80f416ff1699",
+    "measured_at": "2026-12-22T00:00:00Z",
+    "actual_value": 0.003223,
+    "target_value": 0.0016,
+    "unit": "USD per published output (conveyor inference cost; tool cost excluded)",
+    "method": "sum of run_usage.cost_usd per produced deliverable over one calendar month of production runs; cross-check the conveyor side from inference_usage.report and billing.rollup",
+    "evidence": {
+     "reference": "BL-04",
+     "protocol": "docs/plans/merqi/M1/benefit-baselines.md line 30",
+     "measurement": "docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json#BL-04",
+     "availability_probe": "docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md",
+     "query": "measure.json inference.totals.cost_usd / artefacts.json documents with published_at set",
+     "result": "cost_usd 7.115312 (tool 0.123516) / 2208 published output documents = 0.003223 USD per published output (0.003278 incl. tool cost); w2v_orchestrator DB absent from master and pre-19 dump",
+     "owner_disposition": "accepted 2026-12-22 via session question; target <= USD 0.0016 per produced asset (ambitious vs measured 0.003223)",
+     "window": "committed snapshot generated 2026-12-21T08:18:20Z (calendar-month cross-check)"
+    }
+   },
+   "body": {
+    "stdout": "",
+    "stderr": "Defaulted container \"conveyor\" out of: conveyor, design-pack-sync, ca-bundle (init), migrate (init), design-pack-seed (init)\nerror: benefits.baseline refused (409): an approved profile's measurement fields change only through an approved change request\ncommand terminated with exit code 1\n"
+   }
+  }
+ ],
+ "profile_before": {
+  "id": "01a27f47-4899-7328-aeee-80f416ff1699",
+  "reference": "B10",
+  "status": "draft",
+  "version": 5,
+  "baseline": {
+   "evidence": {
+    "instrument": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+    "note": "no production run is metered yet; media (23) and studio (24) action families are served on main, the campaign handoff family is partly on main",
+    "reference": "B10",
+    "value": 0
+   },
+   "measured_at": "2026-12-16T00:00:00+00:00",
+   "method": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+   "unit": "metered production runs (M1 BL-04)",
+   "value": 0.0
+  }
+ },
+ "measurements_before": {
+  "items": [
+   {
+    "actual_value": 0.0,
+    "benefit_id": "01a27f47-4899-7328-aeee-80f416ff1699",
+    "evidence": {
+     "instrument": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+     "note": "no production run is metered yet; media (23) and studio (24) action families are served on main, the campaign handoff family is partly on main",
+     "reference": "B10",
+     "value": 0
+    },
+    "id": "01a29799-d353-7d2c-96d8-914977a11519",
+    "kind": "baseline",
+    "measured_at": "2026-12-16T00:00:00Z",
+    "method": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "target_value": null,
+    "tranche_id": null,
+    "unit": "metered production runs (M1 BL-04)"
+   },
+   {
+    "actual_value": 0.0,
+    "benefit_id": "01a27f47-4899-7328-aeee-80f416ff1699",
+    "evidence": {
+     "instrument": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+     "note": "no production run is metered yet; media (23) and studio (24) action families are served on main, the campaign handoff family is partly on main",
+     "reference": "B10",
+     "value": 0
+    },
+    "id": "01a27f96-e359-7e51-98be-0c698af557b1",
+    "kind": "baseline",
+    "measured_at": "2026-12-16T00:00:00Z",
+    "method": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "target_value": null,
+    "tranche_id": null,
+    "unit": "metered production runs (M1 BL-04)"
+   }
+  ]
+ },
+ "status": "refused"
+}

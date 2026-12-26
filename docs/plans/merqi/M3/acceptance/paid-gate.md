@@ -65,8 +65,8 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   `403 licence_required` before any spend; `crates/actions/tests/sales_pipeline.rs` (WVE.2.3)
   covers the licence gate and the metered row. The earlier statement that no sales paid step was
   built is corrected: the step is locally built source, wired into
-  `docs/design/data/actions.json` (1412 actions / 221 families) and the compiled registry by the
-  integration pass, runtime/preflight pending and not live.
+  `docs/design/data/actions.json` (1419 actions / 221 families) and the compiled registry by the
+  integration pass, verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 and not live.
   WP-CB closes that stated gap in local source: migration `migrations/0258_campaign_budget.sql`
   adds the campaign-programme USD budget (`campaign_budget`) and the append-only crossing link
   (`campaign_budget_approval`) to the existing `approval` gate row; `crates/store/src/campaign_budget.rs`
@@ -79,8 +79,7 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   and a campaign with no budget keeps the existing behaviour. Tests
   `crates/actions/tests/campaign_budget.rs` and offline harness
   `scripts/ci/tests/merqi_campaign_budget.sh` (CBUDGET.1–3) pin the claims; the design note is
-  `docs/plans/merqi/wave-e/campaign-budget.md`. This is **locally built source, preflight
-  pending, live-pending**: no live budget, spend, refusal or approval is claimed. The M3 paid
+  `docs/plans/merqi/wave-e/campaign-budget.md`. This is **locally built source, merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending**: no live budget, spend, refusal or approval is claimed. The M3 paid
   step remains **designed to call an existing capturing action, not a live shipped sales
   capability**.
 - **Deck collateral is gated by the local D3 approval policy.** `produce.deck` and
@@ -89,7 +88,7 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   policy or the strict human-only default and `approval_policies.set` records it. The handler
   requires an approved approval for the computed `deck/<format>/<sha256>` target or an in-force
   earned waiver, otherwise it refuses `403 approval_required`. This gate is locally built
-  source at HEAD; live-pending and preflight pending.
+  source at HEAD; merged in PR #3449 (`b9b96f9849`) and deployed 2026-12-25; live-pending.
 
 ## Design and verify plan (prepared)
 
@@ -145,8 +144,8 @@ migration 0247) is locally built source (WP-E1), registered in `docs/design/data
 it checks the tenant licence before writing and
 meters the unit as `sales_paid_step`. WP-CB adds the local campaign-programme budget, read-time
 usage roll-up and crossing approval path (migration 0258, `campaign.budget_*`/`campaign.usage_get`,
-invoke/broker gate, tests and offline harness), which is locally built source, preflight pending,
-live-pending. All runtime verdicts belong to preflight/CI and are not claimed here. No live
+invoke/broker gate, tests and offline harness), which is locally built source, merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25,
+live-pending. All runtime verdicts are from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. No live
 spend, refusal, budget or usage ledger row was produced for this record, and neither the paid
 step nor the budget path is claimed shipped or live.
 

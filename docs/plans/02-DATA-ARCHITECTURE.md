@@ -1960,9 +1960,10 @@ mechanical: *if it appears in a `WHERE`, `ORDER BY`, `JOIN`, `GROUP BY` or `UNIQ
 needs the same justification recorded here; "it is only an index" is not one.
 
 Size caps, enforced by CHECK where the value is written by us and by a domain guard where it is not:
-`event.payload` ≤ 64 KiB, `revision.content` ≤ 256 KiB (larger artifacts go to the object store and the row
-keeps the key), `audit_event.details` ≤ 8 KiB. A payload that exceeds the cap is a modelling error, not a
-reason to raise the cap.
+`event.payload` ≤ 64 KiB, `revision.content` ≤ 512 KiB (raised from 256 KiB by owner direction 2026-12-25
+so the validated CONVEYOR-STRATEGY business model, 329,083 bytes, can be published; larger artifacts go to
+the object store and the row keeps the key), `audit_event.details` ≤ 8 KiB. A payload that exceeds the cap
+is a modelling error, not a reason to raise the cap.
 
 ## 6. Retention, growth and size
 

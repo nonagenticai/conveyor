@@ -43,9 +43,9 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
   (`0267_tenant_service_endpoint_contract_drop.sql`, `0268_dev_gate_set.sql`,
   `0269_tool_timeout_bound_1500.sql`, `0270_tool_row_timeout_backfill.sql`,
   `0271_tool_row_timeout_backfill_rls.sql`, `0272_slot_sync_secret_trigger.sql`), and at the
-  2026-12-24 third merge the architecture-buildout lane's block became `0280`–`0289`. At HEAD
-  the highest migration id is `0289_produce_qc_result.sql` (284 migrations), so the next free
-  migration id is **0290**.
+  2026-12-24 third merge the architecture-buildout lane's block became `0280`–`0289`; session 31
+  added `0291_sales_acceptance_invoice_bridge.sql` (the sales acceptance to ERP invoice bridge).
+  At HEAD the highest migration id is `0291_sales_acceptance_invoice_bridge.sql` (286 migrations), so the next free migration id is **0292**.
 - **Not executed here:** the #3117 remainder did not drop the table (the drop is not dropped here;
   it lives in DU4 #3165's `migrations/0284_drop_business_capability.sql`, prepared locally and
   **live-pending** — no live migration, deploy or restore ran on this lane);

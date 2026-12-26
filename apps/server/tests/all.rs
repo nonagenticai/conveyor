@@ -72,6 +72,8 @@ mod jobs_lease_two_workers;
 mod keybind_gap_wave2_closures_tokens;
 #[path = "lease_sweep.rs"]
 mod lease_sweep;
+#[path = "media_discovery_backfill.rs"]
+mod media_discovery_backfill;
 #[path = "memory_consolidate.rs"]
 mod memory_consolidate;
 #[path = "model_validate.rs"]

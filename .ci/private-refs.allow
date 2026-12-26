@@ -49,3 +49,7 @@ docs/contracts/tenant-services/v1/destination-policy.json:100\.100\.100\.100  # 
 crates/actions/src/content/checks.rs:\.internal           # the content quality check's private-host refusal rule, not a hostname
 crates/actions/src/content/public_links.rs:link\.internal  # the public-link analysis field name, not a hostname
 crates/actions/tests/content_checks.rs:db\.internal       # the content check's private-host refusal fixture, not infrastructure
+crates/actions/src/service_endpoint/destination.rs:(\.internal suffix|model\.internal\.)  # the destination guard's host_not_allowed detail and trailing-dot suffix test, not a host
+apps/server/src/admin/media_discovery_backfill.rs:media-discovery\.internal  # the operator backfill's canonical default media_discovery destination, not estate infrastructure
+apps/server/tests/media_discovery_backfill.rs:media-discovery\.internal  # the backfill test's assertion on the canonical default destination, not estate infrastructure
+crates/actions/tests/tenant_services_followup_v3.rs:deployment-strata\.internal  # P3 provenance fixture: an HTTPS internal deployment standard dependency, not estate infrastructure

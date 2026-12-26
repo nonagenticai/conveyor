@@ -552,8 +552,8 @@
       },
       {
         "id": "ADM-D-GAP-04",
-        "text": "open — live-pending. No live technology_standards architecture_artifact row and no Architecture Board approval are recorded; the same holds for the technology_portfolio catalog, the two matrices and the three diagram views. This is prepared package content (with the DRAFT CONVEYOR-TECHNOLOGY model). The standard's common metadata (owner, reviewer, review date, version, published document) is resolved only when the rows are created through architecture.artifacts_create and approved by the Board.",
-        "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        "text": "closed 2026-12-25 — live-executed (session 30): the 7 Phase D artefact rows (technology_standards, technology_portfolio, application_technology_matrix, system_technology_matrix, platform_decomposition, processing, environments_locations) were created through architecture.artifacts_create, approved by a distinct human approver and an Architecture Board decision under delegation 01a2757e-5905-778d-bf46-25155d50a106, and read back approved; the CONVEYOR-TECHNOLOGY model was validated and published (content_hash f2eb045224e4599e543c808445c9c84f9bea9f7590d5b8b05f52f51c18883031, version 2, Board decision 01a2ac6c-d702-75db-8211-7fa848242a57).",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-fast-model-technology.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-model-board-decisions.json"
       }
     ],
     "artefacts": [
@@ -2453,8 +2453,8 @@
       },
       {
         "id": "ADM-E-GAP-09",
-        "text": "open — live-pending. No live gap_analysis / candidate_solutions architecture_artifact row and no Architecture Board approval are recorded; prepared package content only.",
-        "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        "text": "closed 2026-12-25 — live-executed (session 30): the 4 Phase E artefact rows (gap_analysis, candidate_solutions, project_context_diagram, benefits_diagram) were created through architecture.artifacts_create, approved by a distinct human approver and an Architecture Board decision under delegation 01a2757e-5905-778d-bf46-25155d50a106, and read back approved.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json"
       }
     ]
   },
@@ -2612,13 +2612,13 @@
     "gaps": [
       {
         "id": "ADM-H-GAP-01",
-        "text": "open — live-pending. No live Phase-H change outcome is recorded: the review verdict, project_register_item(kind='change') row or kata candidate is an owner/Board act; CHG-01 is prepared only.",
+        "text": "live Phase-H change outcome: open — live-pending. The payload input shape was corrected in the prepared live-act pack (2026-12-25 session 31); the live changes.request needs a live baseline_id (no live baseline identified), and the Phase-H review verdict, project_register_item(kind='change') row or kata candidate remain owner/Board acts (CHG-01 is prepared only).",
         "source": "docs/plans/T9-architecture-capability.md §4.4; docs/plans/architecture/preliminary/governance-baseline.md §1"
       },
       {
         "id": "ADM-H-GAP-02",
-        "text": "The Request for Architecture Work is not requested, approved or live, and no Design Board governance_body row is recorded (the charter is prepared, live-pending).",
-        "source": "docs/plans/architecture/preliminary/governance-baseline.md §2, §5; docs/plans/architecture/preliminary/design-board-charter.md"
+        "text": "Request for Architecture Work live/approved; Design Board row: open — live-pending. At session 30 the Request for Architecture Work 01a2ab51-3d24-73b6-9fc9-53b2367a08f4 went live v2 (approved via Architecture Board decision 01a2ab51-54af-74a8-b352-8452e144104f under delegation 01a2757e-5905-778d-bf46-25155d50a106 by distinct human approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545; read back live). The Design Board commissioning authority and members are owner-supplied placeholders (not invented); Design Board open/convene was not executed.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-contracts-result.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; docs/plans/architecture/preliminary/governance-baseline.md §2, §5; docs/plans/architecture/preliminary/design-board-charter.md"
       },
       {
         "id": "ADM-H-GAP-03",
@@ -2627,8 +2627,8 @@
       },
       {
         "id": "ADM-H-GAP-04",
-        "text": "open — live-pending. No live architecture_change_request / architecture_requirement architecture_artifact row and no approval are recorded; prepared package content only.",
-        "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        "text": "closed 2026-12-25 — live-executed (session 30): the 2 Phase H artefact rows (architecture_change_request, architecture_requirement) were created through architecture.artifacts_create, approved by a distinct human approver and an Architecture Board decision under delegation 01a2757e-5905-778d-bf46-25155d50a106, and read back approved.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json"
       }
     ],
     "lean_canvas": {
@@ -3710,8 +3710,8 @@
     "gaps": [
       {
         "id": "ADM-A-GAP-01",
-        "text": "Statement of Architecture Work approval is live-pending: no architecture_contract row, Board decision or approval is recorded; approval is an owner/Architecture Board act through the governed contract path.",
-        "source": "docs/plans/architecture/preliminary/governance-baseline.md §1, §5; docs/plans/T9-architecture-capability.md §4.3"
+        "text": "closed 2026-12-25 — live-executed (session 30): Statement of Architecture Work 01a2ab51-01d4-7076-9b2f-655f40470ccb is live v2; requested via architecture.contracts_request, approved through Architecture Board decision 01a2ab51-1bfd-7066-8479-e257f7747be4 under delegation 01a2757e-5905-778d-bf46-25155d50a106 by distinct human approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545, and read back live.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-contracts-result.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json"
       },
       {
         "id": "ADM-A-GAP-02",
@@ -3735,8 +3735,8 @@
       },
       {
         "id": "ADM-A-GAP-06",
-        "text": "open — live-pending. No live stakeholder_map / requirements_catalog architecture_artifact row and no Architecture Board approval are recorded; prepared package content only.",
-        "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        "text": "closed 2026-12-25 — live-executed (session 30): the 4 Phase A artefact rows (stakeholder_map, requirements_catalog, driver_goal_objective, solution_concept) were created through architecture.artifacts_create, approved by a distinct human approver (architecture.artifacts_approve) and an Architecture Board decision under delegation 01a2757e-5905-778d-bf46-25155d50a106, and read back approved.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json"
       },
       {
         "id": "ADM-A-GAP-07",
@@ -4514,8 +4514,8 @@
       {
         "id": "ADM-B-GAP-04",
         "scenario": "ADMC.6",
-        "text": "Live Phase B artefact rows, published Business-layer model and Board approval: open — live-pending. The Phase B model docs/architecture/conveyor-strategy/models/business_hld.archimate.json is a DRAFT (164 elements / 318 relationships / 5 views; no content_hash, model_id, view_id or render) and no live business_capability_map, business_footprint, functional_decomposition or value_stream_stages artefact row or Architecture Board approval is recorded; prepared package content only. Live acts: models.validate and models.publish of the Business-layer model and architecture.artifacts_create / architecture.artifacts_approve by a distinct approver; no live row or approval is claimed.",
-        "source": "docs/architecture/conveyor-strategy/README.md; migrations/0054_architecture.sql; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        "text": "Live Phase B artefact rows, published Business-layer model and Board approval: open — live-pending. At session 30 the 4 Phase B artefact rows (business_capability_map, business_footprint, functional_decomposition, value_stream_stages) were created and approved by a distinct human approver and an Architecture Board decision, and read back approved; the CONVEYOR-STRATEGY business model (164 elements / 318 relationships / 5 views) was validated but models.publish refused 422: the graph serialises to 329,083 bytes, over the revision.content 262,144-byte cap, so the Architecture Board model decision refused 409 (a model decision needs a published revision). The revision cap has been raised locally to 512 KiB so the model can publish on the next live pass; the Business-layer model publish and Board decision remain live-pending.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-fast-model-strategy.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-model-board-decisions.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; docs/architecture/conveyor-strategy/README.md; docs/architecture/conveyor-strategy/models/business_hld.archimate.json; migrations/0054_architecture.sql"
       }
     ]
   },
@@ -4821,8 +4821,8 @@
             "file": "migrations/0285_phase_d_technology_artifact_types.sql",
             "unit": "#3157 follow-up (session 18)",
             "name": "phase d technology artifact types",
-            "description": "Migration migrations/0285_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (285, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0281 and to 0282 at the 2026-12-23 merge, to 0284 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0285 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; at HEAD 3ac1bab42d the highest committed migration is migrations/0289_produce_qc_result.sql (284 committed migration files, vector ends 283; next free 0290)",
-            "state": "present in migrations/ and pinned in the migrate.rs vector as (285, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0281 and to 0282 at the 2026-12-23 merge, to 0284 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0285 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; at HEAD 3ac1bab42d the highest committed migration is migrations/0289_produce_qc_result.sql (284 committed migration files, vector ends 283; next free 0290)",
+            "description": "Migration migrations/0285_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (285, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0281 and to 0282 at the 2026-12-23 merge, to 0284 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0285 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; at HEAD 76b4191671 the highest committed migration is migrations/0291_sales_acceptance_invoice_bridge.sql (286 committed migration files, vector ends 291; next free 0292)",
+            "state": "present in migrations/ and pinned in the migrate.rs vector as (285, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0281 and to 0282 at the 2026-12-23 merge, to 0284 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0285 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; at HEAD 76b4191671 the highest committed migration is migrations/0291_sales_acceptance_invoice_bridge.sql (286 committed migration files, vector ends 291; next free 0292)",
             "source": "migrations/0285_phase_d_technology_artifact_types.sql; crates/store/src/migrate.rs; migrations/README.md",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
           }
@@ -4984,18 +4984,18 @@
     },
     "migration_state": {
       "measured_at": "2026-12-24",
-      "measured_head": "3ac1bab42d",
-      "highest_committed_migration": "migrations/0289_produce_qc_result.sql",
-      "highest_version": 289,
-      "next_free_id": "0290",
-      "migrate_rs_vector_end": "(289, produce qc result)",
+      "measured_head": "76b4191671",
+      "highest_committed_migration": "migrations/0291_sales_acceptance_invoice_bridge.sql",
+      "highest_version": 291,
+      "next_free_id": "0292",
+      "migrate_rs_vector_end": "(291, sales acceptance invoice bridge)",
       "renumbered_landed": {
         "planned_0226": "migrations/0281_strategy_architecture_join.sql",
         "planned_0227": "migrations/0288_capability_domain_vocabulary.sql",
         "planned_0228": "migrations/0284_drop_business_capability.sql"
       },
-      "note": "At the committed HEAD 3ac1bab42d the committed migrations tree holds 284 files ending at 0289_produce_qc_result.sql and the crates/store/src/migrate.rs expected vector ends at (289, produce qc result). Main's 0267_tenant_service_endpoint_contract_drop.sql, 0268_dev_gate_set.sql, 0269_tool_timeout_bound_1500.sql, 0270_tool_row_timeout_backfill.sql, 0271_tool_row_timeout_backfill_rls.sql and 0272_slot_sync_secret_trigger.sql kept their numbers at the 2026-12-23 and 2026-12-24 merges; the lane's old 0267/0268 were renumbered to 0287_skill_assessment_links.sql and 0290_capability_domain_vocabulary.sql and its whole block moved to 0284–0289 at the 2026-12-24 third merge. Migrations 0263–0272 and 0284–0289 are committed and included; migration id 0262 was never committed (the ids skip it). Re-check migrations/README.md and migrate.rs at pickup; never edit an applied migration.",
-      "source": "migrations/README.md; crates/store/src/migrate.rs; migrations/0289_produce_qc_result.sql"
+      "note": "At the committed HEAD 76b4191671 the committed migrations tree holds 286 files ending at 0291_sales_acceptance_invoice_bridge.sql and the crates/store/src/migrate.rs expected vector ends at (291, sales acceptance invoice bridge). Main's 0267_tenant_service_endpoint_contract_drop.sql, 0268_dev_gate_set.sql, 0269_tool_timeout_bound_1500.sql, 0270_tool_row_timeout_backfill.sql, 0271_tool_row_timeout_backfill_rls.sql and 0272_slot_sync_secret_trigger.sql kept their numbers at the 2026-12-23 and 2026-12-24 merges; the lane's old 0267/0268 were renumbered to 0287_skill_assessment_links.sql and 0288_capability_domain_vocabulary.sql and its whole block moved to 0284–0289 at the 2026-12-24 third merge; 0291_sales_acceptance_invoice_bridge.sql adds the sales-acceptance to ERP invoice bridge on 2026-12-25. Migrations 0263–0272 and 0284–0290 are committed and included; migration id 0262 was never committed (the ids skip it). Re-check migrations/README.md and migrate.rs at pickup; never edit an applied migration.",
+      "source": "migrations/README.md; crates/store/src/migrate.rs; migrations/0289_produce_qc_result.sql; migrations/0291_sales_acceptance_invoice_bridge.sql"
     },
     "gate": {
       "contract_kind": "delivery_contract",
@@ -5013,20 +5013,20 @@
       {
         "id": "ADM-F-GAP-02",
         "scenario": "ADMC.4",
-        "text": "Migration id mapping and highest migration measurement: closed 2026-12-22 — the decisions' planned ids map to the real landed files: planned 0226 (C-U4) landed as migrations/0281_strategy_architecture_join.sql, planned 0227 (C-U1) as migrations/0288_capability_domain_vocabulary.sql, planned 0228 (DU4) as migrations/0284_drop_business_capability.sql; the committed ledger at HEAD 3ac1bab42d is pinned in crates/store/src/migrate.rs ending (289, produce qc result), highest committed file migrations/0289_produce_qc_result.sql (284 committed migration files); next free id 0289; main's 0267_tenant_service_endpoint_contract_drop.sql, 0268_dev_gate_set.sql, 0269_tool_timeout_bound_1500.sql, 0270_tool_row_timeout_backfill.sql, 0271_tool_row_timeout_backfill_rls.sql and 0272_slot_sync_secret_trigger.sql kept their numbers; the lane's old 0267/0268 became 0287_skill_assessment_links.sql and 0288_capability_domain_vocabulary.sql and its old 0269–0284 became 0284–0289 at the 2026-12-24 merges (0289_produce_qc_result.sql is the new GTM G3 read model); migrations 0251–0257, 0258–0261, 0263–0272 and 0284–0289 are committed and included.",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/06-final-review-readiness.md §6; migrations/README.md; crates/store/src/migrate.rs; migrations/0289_produce_qc_result.sql"
+        "text": "Migration id mapping and highest migration measurement: closed 2026-12-22 — the decisions' planned ids map to the real landed files: planned 0226 (C-U4) landed as migrations/0281_strategy_architecture_join.sql, planned 0227 (C-U1) as migrations/0288_capability_domain_vocabulary.sql, planned 0228 (DU4) as migrations/0284_drop_business_capability.sql; the committed ledger at HEAD 76b4191671 is pinned in crates/store/src/migrate.rs ending (291, sales acceptance invoice bridge), highest committed file migrations/0291_sales_acceptance_invoice_bridge.sql (286 committed migration files); next free id 0292; main's 0267_tenant_service_endpoint_contract_drop.sql, 0268_dev_gate_set.sql, 0269_tool_timeout_bound_1500.sql, 0270_tool_row_timeout_backfill.sql, 0271_tool_row_timeout_backfill_rls.sql and 0272_slot_sync_secret_trigger.sql kept their numbers; the lane's old 0267/0268 became 0287_skill_assessment_links.sql and 0288_capability_domain_vocabulary.sql and its old 0269–0284 became 0284–0289 at the 2026-12-24 merges (0289_produce_qc_result.sql is the new GTM G3 read model; 0291_sales_acceptance_invoice_bridge.sql adds the sales-acceptance to ERP invoice bridge on 2026-12-25); migrations 0251–0257, 0258–0261, 0263–0272 and 0284–0290 are committed and included.",
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/06-final-review-readiness.md §6; migrations/README.md; crates/store/src/migrate.rs; migrations/0289_produce_qc_result.sql; migrations/0291_sales_acceptance_invoice_bridge.sql"
       },
       {
         "id": "ADM-F-GAP-03",
         "scenario": "ADMC.4",
-        "text": "Transition plateau typed rows: open — live-pending. The plateau roadmap exists as documents only (docs/plans/architecture/plateau-plan.md §5.2): 7 programme plateaus, 17 tranche plateaus, 6 of 75 projects declare a plateau (69 declare none), no project declares SD, and no programme or tranche plateau has a typed architecture_artifact row. The live act is to author and approve typed architecture_artifact rows through architecture.artifacts_create and architecture.artifacts_approve once the Board answers plateau-plan Q5/Q8; no row or approval is claimed.",
+        "text": "Transition plateau typed rows: open — live-pending. The plateau row content is authored in the prepared live-act pack (2026-12-25 session 31); live typed architecture_artifact rows are pending the project ids and the Board's answers to plateau-plan Q5/Q8 (the 7 programme and 17 tranche plateaus exist as documents only; 69 of 75 projects declare no plateau and no project declares SD).",
         "source": "docs/plans/architecture/plateau-plan.md §5.2; migrations/0054_architecture.sql"
       },
       {
         "id": "ADM-F-GAP-04",
         "scenario": "ADMC.4",
-        "text": "Live implementation_migration_plan artefact row, Board approval and Phase-F delivery_contract: open — live-pending. No live implementation_migration_plan artefact row, no delivery_contract row for phase f and no Architecture Board approval are recorded. The live acts are architecture.artifacts_create and architecture.artifacts_approve by a distinct approver for the artefact, architecture.contracts_request and architecture.contracts_approve (with an approved architecture.board_decide decision for the delivery contract) for the phase-F contract, then architecture.phases_advance; nothing is claimed here.",
-        "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/governance-baseline.md §5; crates/actions/src/architecture.rs; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        "text": "Live implementation_migration_plan artefact row, Board approval and Phase-F delivery_contract: open — live-pending. At session 30 the implementation_migration_plan artefact row was created, approved by a distinct human approver and an Architecture Board decision, and read back approved; the delivery contract body is authored in the prepared live-act pack (2026-12-25 session 31), and the contract request, phases_advance and gate approvals are live-pending.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; migrations/0054_architecture.sql; docs/plans/architecture/preliminary/governance-baseline.md §5; crates/actions/src/architecture.rs"
       }
     ]
   },
@@ -5378,19 +5378,19 @@
       {
         "id": "ADM-G-GAP-05",
         "scenario": "ADMC.4",
-        "text": "Live Design Board, waiver lifecycle and Statement-of-Intent gate proof: open — live-pending. No live design_board governance_body row exists and the Design Board charter is prepared/live-pending; no live architecture_waiver receipt exists and architecture.waivers_close and architecture.waivers_renew are UNPROVEN; the contract-chain trace_link and Phase-G statement_of_intent gate proof is pending (docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md and waiver-pdca-live-proof-prepared.md carry status pending); the governance procedures are not published. The live acts are recording the Design Board through architecture.board_open, running the waiver cycle with read-back, and executing the prepared SoI gate proof; no live receipt is claimed.",
+        "text": "Live Design Board, waiver lifecycle and Statement-of-Intent gate proof: open — live-pending. The statement of intent body is authored in the prepared live-act pack (2026-12-25 session 31); the Design Board governance_body row, the waiver cycle with read-back and the SoI gate live proof are live-pending (the governance procedures are not published).",
         "source": "docs/plans/architecture/preliminary/governance-baseline.md §2, §4, §5, §7; docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md; docs/evidence/governance-baseline/waiver-pdca-live-proof-prepared.md; docs/plans/architecture/preliminary/design-board-charter.md"
       },
       {
         "id": "ADM-G-GAP-06",
         "scenario": "ADMC.4",
-        "text": "Live Phase-G compliance review artefact row and approvals: open — live-pending. No live compliance_review artefact row, no Board approval of the Phase-G content and no live compliance review or waiver is recorded by this package. The live acts are architecture.artifacts_create and architecture.artifacts_approve by a distinct approver for the artefact row, architecture.reviews_record by an actor other than the contract requester (409 requester_is_reviewer otherwise) and architecture.reviews_waive when a review needs a waiver, followed by read-back through architecture.reviews_list and architecture.waivers_list; nothing is claimed here.",
-        "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/governance-baseline.md §3, §4, §7; crates/actions/src/architecture.rs; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
+        "text": "Live Phase-G compliance review artefact row and approvals: open — live-pending. At session 30 the compliance_review catalogue artefact row was created, approved by a distinct human approver and an Architecture Board decision, and read back approved; architecture.reviews_record (by an actor other than the contract requester) and architecture.reviews_waive have not run, and the live reviews/waivers are live-pending.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; migrations/0054_architecture.sql; docs/plans/architecture/preliminary/governance-baseline.md §3, §4, §7; crates/actions/src/architecture.rs"
       },
       {
         "id": "ADM-G-GAP-07",
         "scenario": "ADMC.4",
-        "text": "G-07 live compliance-review coverage: open — live-pending. The read-only measurement of 2026-12-22 (tenant nonagentic) finds 100 of 153 live contracts without a compliance review (53 of 153 with a review; 175 reviews; 0 waivers; 0 self-reviews) and 73 of 127 projects without a live contract; this supersedes the historical 2026-12-16 study (100 of 151). The prepared review-plan and project-plan live acts in the #3185 pack are live-pending and have not been executed. The live act is one architecture.reviews_record per uncovered contract by an actor distinct from the requester, or an owned waiver (architecture.reviews_waive) or a superseded disposition with a recorded reason; no live review, waiver or disposition is claimed.",
+        "text": "G-07 live compliance-review coverage: open — live-pending. The read-only measurement of 2026-12-22 still reads 100 of 153 live contracts without a compliance review (53 with; 175 reviews; 0 waivers; 0 self-reviews; 73 of 127 projects without a live contract), and the owner/distinct-reviewer acts (one architecture.reviews_record per uncovered contract by an actor distinct from the requester, or an owned waiver architecture.reviews_waive, or a superseded disposition with a recorded reason) have not run.",
         "source": "docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md; docs/evidence/architecture-buildout/phase-g-compliance-coverage/evidence.json; docs/evidence/architecture-buildout/phase-g-compliance-coverage/prepared-live-acts.md; docs/plans/architecture/preliminary/governance-baseline.md §3, §7; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §3, §8"
       }
     ]
@@ -6508,26 +6508,26 @@
       {
         "id": "ADM-P-GAP-04",
         "scenario": "ADMC.5",
-        "text": "Terminology register seeded type exists locally; live artefact row and approval open — live-pending. By owner decision 2026-12-23 the standard artifact_type row exists locally in migration 0286 / seed_standard_tx: key terminology_register, name Terminology Register, catalog / preliminary / psa. The register content (34 terms, §8.2) is prepared only: no live architecture_artifact row, publish or Board approval is recorded. Live act: architecture.artifacts_create for the seeded type (artifact_type_id resolved through architecture.profile_get) with the 34 prepared entries, then architecture.artifacts_approve by a distinct approver; no live row or approval is claimed.",
-        "source": "crates/store/src/architecture.rs seed_standard_tx; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1, §2; migrations/0054_architecture.sql"
+        "text": "closed 2026-12-25 — live-executed (session 30): the terminology_register artefact row was created through architecture.artifacts_create, approved by a distinct human approver and an Architecture Board decision under delegation 01a2757e-5905-778d-bf46-25155d50a106, and read back approved.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; crates/store/src/architecture.rs"
       },
       {
         "id": "ADM-P-GAP-05",
         "scenario": "ADMC.5",
-        "text": "Project plan seeded type exists locally; project-brief outputs absent and live artefact row open — live-pending. By owner decision 2026-12-23 the standard artifact_type row exists locally in migration 0286 / seed_standard_tx: key project_plan, name Architecture Capability Project Plan, catalog / preliminary / psa. PROGRAMME.md §2 records 0 documents / 0 artefacts / 0 deliverables / 0 baselines for each ARCH project in the 2026-12-21 snapshot; the plan content (§8.3) is prepared only. Live act: record the project-brief outputs through the unit paths and architecture.artifacts_create then architecture.artifacts_approve by a distinct approver for the project_plan type; no live row is claimed.",
-        "source": "docs/plans/architecture-buildout/PROGRAMME.md §2; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §4; crates/store/src/architecture.rs seed_standard_tx"
+        "text": "closed 2026-12-25 — live-executed (session 30): the project_plan artefact row was created through architecture.artifacts_create, approved by a distinct human approver and an Architecture Board decision under delegation 01a2757e-5905-778d-bf46-25155d50a106, and read back approved.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json"
       },
       {
         "id": "ADM-P-GAP-06",
         "scenario": "ADMC.5",
-        "text": "Live profile coverage for phases e, f, g, h and the 64-row standard: open — live-pending. The live profile conveyor-software-delivery v3 receipt (2026-12-10) carries artifact_requirements for a, b, c, d and preliminary only (no e, f, g, h entry) and its profile_get.standard reads 36 rows because it predates migration 0168 and the later 0282/0289/0288 additions; the committed standard is 64 rows in seed_standard_tx. Live act: a Board-adopted architecture.profile_tailor version recording the e/f/g/h requirement sets and a profile_get read-back of the 64-row standard; no new profile row is claimed.",
-        "source": "docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1; crates/store/src/architecture.rs seed_standard_tx; migrations/0054_architecture.sql"
+        "text": "Live profile coverage for phases e, f, g, h and the 64-row standard: open — live-pending. The 64-row seeded standard read-back was done live at session 30; architecture.profile_tailor targets the adopted immutable profile conveyor-software-delivery v3 (an adopted profile cannot be tailored), so a Board-adopted profile version recording the e/f/g/h requirement sets remains live-pending.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1; crates/store/src/architecture.rs seed_standard_tx; migrations/0054_architecture.sql"
       },
       {
         "id": "ADM-P-GAP-07",
         "scenario": "ADMC.5",
-        "text": "Principle Derivation and Principle Realization typed artefacts: open — live-pending. The seeded Preliminary mandatory types are principles_catalog, principle_derivation and principle_realization; the PF-1 v5 principles_catalog is recorded in the committed snapshot docs/architecture/principles/catalogue.v5.json and successor page (SPEC_V2 §3), and the prepared package artefacts (principles_catalog 33 entries, principle_derivation 33 entries, principle_realization 33 entries) are authored in ADM-PHASES.md §8.5 and phase_preliminary.artefacts citing the PF-1 v5 catalogue and the P0 preliminary derivation and realization views (docs/architecture/p0/models/preliminary_psa.archimate.json); no live or typed artefact row is claimed in this package. Live act: architecture.artifacts_create then architecture.artifacts_approve for the two diagram types by a distinct approver (each diagram requires a published document and meta.viewpoint); no live artefact row is claimed.",
-        "source": "crates/store/src/architecture.rs seed_standard_tx; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §3; docs/SPEC_V2.md §8.1; docs/architecture/principles/catalogue.v5.json; docs/architecture/principles/successor-page.v5.md; docs/architecture/p0/models/preliminary_psa.archimate.json; docs/architecture/p0/artefacts/principle_derivation.json; docs/architecture/p0/artefacts/principle_realization.json"
+        "text": "closed 2026-12-25 — live-executed (session 30): the principle_derivation and principle_realization artefact rows were created through architecture.artifacts_create, approved by a distinct human approver and an Architecture Board decision under delegation 01a2757e-5905-778d-bf46-25155d50a106, and read back approved.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json"
       }
     ],
     "artefacts": [
@@ -8774,16 +8774,16 @@
     "scenario": "ADMC.5",
     "measured_state": {
       "measured_at": "2026-12-24",
-      "measured_head": "3ac1bab42d",
-      "measurement": "committed HEAD tree at 3ac1bab42d only; 284 committed migration files through 0289_produce_qc_result.sql (migrations 0251–0289 committed and included, with 0262 never committed)",
+      "measured_head": "76b4191671",
+      "measurement": "committed HEAD tree at 76b4191671 only; 286 committed migration files through 0291_sales_acceptance_invoice_bridge.sql (migrations 0251–0290 committed and included, with 0262 never committed)",
       "tables": 370,
       "contexts": 13,
-      "columns": 4612,
+      "columns": 4614,
       "core_entities": 28,
-      "glossary_terms": 1753,
+      "glossary_terms": 1755,
       "tenancy_allowlist": 13,
       "force_rls_tables": 357,
-      "fk_relationships": 912,
+      "fk_relationships": 914,
       "entities_with_fk": 332,
       "lifecycle": {
         "mutable": 249,
@@ -8818,13 +8818,13 @@
         "licensing": 3
       },
       "external_stores": 7,
-      "committed_migration_files": 284,
-      "highest_committed_migration": "migrations/0289_produce_qc_result.sql",
-      "highest_version": 289,
-      "migrate_rs_pin": 289,
-      "next_free_committed_id": "0290",
-      "note": "Context counts are measured from the committed data-entities.json at HEAD 3ac1bab42d and match docs/plans/architecture/data-architecture-review.md §2.1 (delivery 57, spine 46, work 87, knowledge 50, architecture 39, inference 28, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3; sum 370). The conceptual model §3 of data-architecture.md describes all 13 bounded contexts: §3.1–§3.10 describe 12 and §3.11 (added 2026-12-23) describes the organisation context (21 tables), closing ADM-C-GAP-06 locally (a documentation change, no live act).",
-      "source": "docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §1, §2.1; docs/design/architecture/data-architecture.md §4.4, §10; migrations/0289_produce_qc_result.sql; crates/store/src/migrate.rs"
+      "committed_migration_files": 286,
+      "highest_committed_migration": "migrations/0291_sales_acceptance_invoice_bridge.sql",
+      "highest_version": 291,
+      "migrate_rs_pin": 291,
+      "next_free_committed_id": "0292",
+      "note": "Context counts are measured from the committed data-entities.json at HEAD 76b4191671 and match docs/plans/architecture/data-architecture-review.md §2.1 (delivery 57, spine 46, work 87, knowledge 50, architecture 39, inference 28, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3; sum 370). The conceptual model §3 of data-architecture.md describes all 13 bounded contexts: §3.1–§3.10 describe 12 and §3.11 (added 2026-12-23) describes the organisation context (21 tables), closing ADM-C-GAP-06 locally (a documentation change, no live act).",
+      "source": "docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §1, §2.1; docs/design/architecture/data-architecture.md §4.4, §10; migrations/0289_produce_qc_result.sql; migrations/0291_sales_acceptance_invoice_bridge.sql; crates/store/src/migrate.rs"
     },
     "artefacts": [
       {
@@ -8833,7 +8833,7 @@
         "phase_code": "c",
         "plateau": "hld",
         "title": "Conveyor — Conceptual Data Diagram (Phase C, HLD)",
-        "purpose": "A Phase C conceptual data view over the record DB's conceptual model: the ten conceptual-model sections of docs/design/architecture/data-architecture.md §3 with their bounded contexts, concepts and measured table counts at committed HEAD 3ac1bab42d (284 committed migration files ending 0289_produce_qc_result.sql; migrations 0251–0289 committed and included, with 0262 never committed).",
+        "purpose": "A Phase C conceptual data view over the record DB's conceptual model: the ten conceptual-model sections of docs/design/architecture/data-architecture.md §3 with their bounded contexts, concepts and measured table counts at committed HEAD 76b4191671 (286 committed migration files ending 0291_sales_acceptance_invoice_bridge.sql; migrations 0251–0290 committed and included, with 0262 never committed).",
         "stakeholders": [
           "Architecture Board",
           "Programme governance seats",
@@ -9163,13 +9163,13 @@
         "phase_code": "c",
         "plateau": "hld",
         "title": "Conveyor — Logical Data Diagram (Phase C, HLD)",
-        "purpose": "A Phase C logical data view over the record DB's logical model: keys/scope/versioning, enforced cardinalities, the core ERD, bounded-context ownership, tenancy and RLS boundary, lifecycle/retention, invariants, lineage and the generated physical catalogue at committed HEAD 3ac1bab42d.",
+        "purpose": "A Phase C logical data view over the record DB's logical model: keys/scope/versioning, enforced cardinalities, the core ERD, bounded-context ownership, tenancy and RLS boundary, lifecycle/retention, invariants, lineage and the generated physical catalogue at committed HEAD 76b4191671.",
         "stakeholders": [
           "Architecture Board",
           "Programme governance seats",
           "Data owners and stewards"
         ],
-        "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD 3ac1bab42d, committed migrations 0251–0289 included, with 0262 never committed",
+        "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD 76b4191671, committed migrations 0251–0290 included, with 0262 never committed",
         "status": "draft — prepared package content (no live row, no approval, no content_hash)",
         "entries": [
           {
@@ -9249,7 +9249,7 @@
                   "licensing": 3
                 }
               },
-              "description": "Each table belongs to exactly one bounded context; the catalogue is grouped by the 13 contexts: spine 46, architecture 39, delivery 57, organisation 21, work 87, knowledge 50, inference 28, benefits 6, kata 7, operations 10, benchmark 4, eval 12, licensing 3 (measured at committed HEAD 3ac1bab42d).",
+              "description": "Each table belongs to exactly one bounded context; the catalogue is grouped by the 13 contexts: spine 46, architecture 39, delivery 57, organisation 21, work 87, knowledge 50, inference 28, benefits 6, kata 7, operations 10, benchmark 4, eval 12, licensing 3 (measured at committed HEAD 76b4191671).",
               "source": "docs/design/architecture/data-architecture.md §4.4",
               "measured_source": "docs/design/architecture/data-entities.json"
             }
@@ -9373,13 +9373,13 @@
               "counts": {
                 "tables": 370,
                 "contexts": 13,
-                "columns": 4612,
+                "columns": 4614,
                 "core_entities": 28,
-                "glossary_terms": 1753,
-                "fk_relationships": 912,
+                "glossary_terms": 1755,
+                "fk_relationships": 914,
                 "entities_with_fk": 332
               },
-              "description": "The generated physical catalogue: 370 tables in 13 bounded contexts, 4612 columns, 28 core entities, 1753 glossary terms, 912 foreign-key relationships on 332 entities, 13 tenancy_allowlist tables (357 force-RLS, 13 none), 284 committed migration files ending 0289_produce_qc_result.sql at HEAD 3ac1bab42d.",
+              "description": "The generated physical catalogue: 370 tables in 13 bounded contexts, 4614 columns, 28 core entities, 1755 glossary terms, 914 foreign-key relationships on 332 entities, 13 tenancy_allowlist tables (357 force-RLS, 13 none), 286 committed migration files ending 0291_sales_acceptance_invoice_bridge.sql at HEAD 76b4191671.",
               "source": "docs/design/architecture/data-architecture.md §10",
               "measured_source": "docs/design/architecture/data-entities.json"
             }
@@ -9581,9 +9581,9 @@
                   "operational": 10,
                   "snapshot_window": 2
                 },
-                "rule": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 244, confidential 113, restricted 12 at committed HEAD 3ac1bab42d); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 258, permanent 100, operational 10, snapshot-window 2)."
+                "rule": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 244, confidential 113, restricted 12 at committed HEAD 76b4191671); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 258, permanent 100, operational 10, snapshot-window 2)."
               },
-              "description": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 244, confidential 113, restricted 12 at committed HEAD 3ac1bab42d); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 258, permanent 100, operational 10, snapshot-window 2).",
+              "description": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 244, confidential 113, restricted 12 at committed HEAD 76b4191671); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 258, permanent 100, operational 10, snapshot-window 2).",
               "source": "docs/plans/architecture/data-architecture-review.md §3.3; docs/design/architecture/data-entities.json"
             }
           },
@@ -9611,7 +9611,7 @@
         "phase_code": "c",
         "plateau": "hld",
         "title": "Conveyor — Data Entity/Data Component Catalog (Phase C, HLD)",
-        "purpose": "Phase C data entity/data component catalogue: the 13 bounded contexts of the record database with their pinned table counts and core entities from the committed catalogue docs/design/architecture/data-entities.json and docs/design/architecture/data-architecture.md §4.4, §10 (370 tables in 13 bounded contexts at committed HEAD 3ac1bab42d); §1.1 names the data-entities.json catalogue as the data family's one owner; prepared package content, not a live architecture_artifact.",
+        "purpose": "Phase C data entity/data component catalogue: the 13 bounded contexts of the record database with their pinned table counts and core entities from the committed catalogue docs/design/architecture/data-entities.json and docs/design/architecture/data-architecture.md §4.4, §10 (370 tables in 13 bounded contexts at committed HEAD 76b4191671); §1.1 names the data-entities.json catalogue as the data family's one owner; prepared package content, not a live architecture_artifact.",
         "stakeholders": [
           "Architecture Board",
           "Programme governance seats",
@@ -9637,8 +9637,8 @@
                 "membership",
                 "tenant"
               ],
-              "measured_head": "3ac1bab42d",
-              "description": "spine bounded context: Tenancy, identity, the control plane, messaging and the approval ladder; 46 tables in the pinned data-entities.json catalogue measurement at HEAD 3ac1bab42d.",
+              "measured_head": "76b4191671",
+              "description": "spine bounded context: Tenancy, identity, the control plane, messaging and the approval ladder; 46 tables in the pinned data-entities.json catalogue measurement at HEAD 76b4191671.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -9656,8 +9656,8 @@
                 "artifact_type",
                 "model"
               ],
-              "measured_head": "3ac1bab42d",
-              "description": "architecture bounded context: ADM artefacts, models, governance, requirements and their revisions; 39 tables in the pinned data-entities.json catalogue measurement at HEAD 3ac1bab42d.",
+              "measured_head": "76b4191671",
+              "description": "architecture bounded context: ADM artefacts, models, governance, requirements and their revisions; 39 tables in the pinned data-entities.json catalogue measurement at HEAD 76b4191671.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -9678,8 +9678,8 @@
                 "project_register_item",
                 "wbs_node"
               ],
-              "measured_head": "3ac1bab42d",
-              "description": "delivery bounded context: Programme, tranche, project and unit delivery records; 57 tables in the pinned data-entities.json catalogue measurement at HEAD 3ac1bab42d.",
+              "measured_head": "76b4191671",
+              "description": "delivery bounded context: Programme, tranche, project and unit delivery records; 57 tables in the pinned data-entities.json catalogue measurement at HEAD 76b4191671.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -9693,8 +9693,8 @@
               "owns": "Jobs, departments, positions, authority and decision forums",
               "table_count": 21,
               "core_entities": [],
-              "measured_head": "3ac1bab42d",
-              "description": "organisation bounded context: Jobs, departments, positions, authority and decision forums; 21 tables in the pinned data-entities.json catalogue measurement at HEAD 3ac1bab42d.",
+              "measured_head": "76b4191671",
+              "description": "organisation bounded context: Jobs, departments, positions, authority and decision forums; 21 tables in the pinned data-entities.json catalogue measurement at HEAD 76b4191671.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -9715,8 +9715,8 @@
                 "process_step",
                 "run"
               ],
-              "measured_head": "3ac1bab42d",
-              "description": "work bounded context: Boards, cards, runs, processes and conversations; 87 tables in the pinned data-entities.json catalogue measurement at HEAD 3ac1bab42d.",
+              "measured_head": "76b4191671",
+              "description": "work bounded context: Boards, cards, runs, processes and conversations; 87 tables in the pinned data-entities.json catalogue measurement at HEAD 76b4191671.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -9733,8 +9733,8 @@
                 "document",
                 "procedure"
               ],
-              "measured_head": "3ac1bab42d",
-              "description": "knowledge bounded context: Documents, authoring, procedures (SOPs) and knowledge retrieval; 50 tables in the pinned data-entities.json catalogue measurement at HEAD 3ac1bab42d.",
+              "measured_head": "76b4191671",
+              "description": "knowledge bounded context: Documents, authoring, procedures (SOPs) and knowledge retrieval; 50 tables in the pinned data-entities.json catalogue measurement at HEAD 76b4191671.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -9751,8 +9751,8 @@
                 "tool",
                 "tool_call"
               ],
-              "measured_head": "3ac1bab42d",
-              "description": "inference bounded context: Model providers, prompts, tools, runners and agent capabilities; 28 tables in the pinned data-entities.json catalogue measurement at HEAD 3ac1bab42d.",
+              "measured_head": "76b4191671",
+              "description": "inference bounded context: Model providers, prompts, tools, runners and agent capabilities; 28 tables in the pinned data-entities.json catalogue measurement at HEAD 76b4191671.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -9768,8 +9768,8 @@
               "core_entities": [
                 "benefit_profile"
               ],
-              "measured_head": "3ac1bab42d",
-              "description": "benefits bounded context: Benefit profiles, links, measurements and transitions; 6 tables in the pinned data-entities.json catalogue measurement at HEAD 3ac1bab42d.",
+              "measured_head": "76b4191671",
+              "description": "benefits bounded context: Benefit profiles, links, measurements and transitions; 6 tables in the pinned data-entities.json catalogue measurement at HEAD 76b4191671.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -9786,8 +9786,8 @@
                 "kata",
                 "kata_revert"
               ],
-              "measured_head": "3ac1bab42d",
-              "description": "kata bounded context: Continuous-improvement cycles and their measurements; 7 tables in the pinned data-entities.json catalogue measurement at HEAD 3ac1bab42d.",
+              "measured_head": "76b4191671",
+              "description": "kata bounded context: Continuous-improvement cycles and their measurements; 7 tables in the pinned data-entities.json catalogue measurement at HEAD 76b4191671.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -9801,8 +9801,8 @@
               "owns": "Andon, coaching, feedback and operational metrics",
               "table_count": 10,
               "core_entities": [],
-              "measured_head": "3ac1bab42d",
-              "description": "operations bounded context: Andon, coaching, feedback and operational metrics; 10 tables in the pinned data-entities.json catalogue measurement at HEAD 3ac1bab42d.",
+              "measured_head": "76b4191671",
+              "description": "operations bounded context: Andon, coaching, feedback and operational metrics; 10 tables in the pinned data-entities.json catalogue measurement at HEAD 76b4191671.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -9816,8 +9816,8 @@
               "owns": "Benchmark suites, cases and runs",
               "table_count": 4,
               "core_entities": [],
-              "measured_head": "3ac1bab42d",
-              "description": "benchmark bounded context: Benchmark suites, cases and runs; 4 tables in the pinned data-entities.json catalogue measurement at HEAD 3ac1bab42d.",
+              "measured_head": "76b4191671",
+              "description": "benchmark bounded context: Benchmark suites, cases and runs; 4 tables in the pinned data-entities.json catalogue measurement at HEAD 76b4191671.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -9831,8 +9831,8 @@
               "owns": "Evaluation cases, runs, grades and traces",
               "table_count": 12,
               "core_entities": [],
-              "measured_head": "3ac1bab42d",
-              "description": "eval bounded context: Evaluation cases, runs, grades and traces; 12 tables in the pinned data-entities.json catalogue measurement at HEAD 3ac1bab42d.",
+              "measured_head": "76b4191671",
+              "description": "eval bounded context: Evaluation cases, runs, grades and traces; 12 tables in the pinned data-entities.json catalogue measurement at HEAD 76b4191671.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           },
@@ -9846,8 +9846,8 @@
               "owns": "App licences and commercial pricing",
               "table_count": 3,
               "core_entities": [],
-              "measured_head": "3ac1bab42d",
-              "description": "licensing bounded context: App licences and commercial pricing; 3 tables in the pinned data-entities.json catalogue measurement at HEAD 3ac1bab42d.",
+              "measured_head": "76b4191671",
+              "description": "licensing bounded context: App licences and commercial pricing; 3 tables in the pinned data-entities.json catalogue measurement at HEAD 76b4191671.",
               "source": "docs/design/architecture/data-architecture.md §4.4, §10; docs/design/architecture/data-entities.json contexts"
             }
           }
@@ -9876,14 +9876,14 @@
       {
         "id": "ADM-C-GAP-04",
         "scenario": "ADMC.5",
-        "text": "Measured data-architecture state at committed HEAD: closed 2026-12-22 — re-measured 2026-12-23 from the committed tree at HEAD 3ac1bab42d in phase_c.measured_state: 370 tables, 13 contexts (delivery 57, spine 46, work 87, knowledge 50, architecture 39, inference 28, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3), 4612 columns, 28 core entities, 1753 glossary terms, 13 tenancy_allowlist (357 force-RLS, 13 none), 912 foreign-key relationships on 332 entities, lifecycle 249 mutable / 110 append-only / 11 configuration, 284 committed migration files ending 0289_produce_qc_result.sql (committed migrate.rs pin 289); migrations 0251–0289 committed and included (0262 never committed).",
-        "source": "docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §1, §2.1; docs/design/architecture/data-architecture.md §4.4, §10; migrations/0289_produce_qc_result.sql; crates/store/src/migrate.rs"
+        "text": "Measured data-architecture state at committed HEAD: closed 2026-12-22 — re-measured 2026-12-25 from the committed tree at HEAD 76b4191671 in phase_c.measured_state: 370 tables, 13 contexts (delivery 57, spine 46, work 87, knowledge 50, architecture 39, inference 28, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3), 4614 columns, 28 core entities, 1755 glossary terms, 13 tenancy_allowlist (357 force-RLS, 13 none), 914 foreign-key relationships on 332 entities, lifecycle 249 mutable / 110 append-only / 11 configuration, 286 committed migration files ending 0291_sales_acceptance_invoice_bridge.sql (committed migrate.rs pin 291); migrations 0251–0290 committed and included (0262 never committed).",
+        "source": "docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §1, §2.1; docs/design/architecture/data-architecture.md §4.4, §10; migrations/0289_produce_qc_result.sql; migrations/0291_sales_acceptance_invoice_bridge.sql; crates/store/src/migrate.rs"
       },
       {
         "id": "ADM-C-GAP-05",
         "scenario": "ADMC.5",
-        "text": "Live conceptual_data, logical_data and data_dissemination artefact rows and Board approval: open — live-pending. All three seeded types are diagram/c/hld and non-mandatory; no live artefact row, approval, content_hash or publish is claimed. Live act: architecture.artifacts_create for each typed diagram (with artifact_type_id of the seeded type, a published document_id and meta.viewpoint) then architecture.artifacts_approve by a distinct approver.",
-        "source": "crates/store/src/architecture.rs seed_standard_tx; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §3; migrations/0054_architecture.sql; docs/design/architecture/data-architecture.md"
+        "text": "closed 2026-12-25 — live-executed (session 30): the 3 Phase C artefact rows (conceptual_data, logical_data, data_dissemination) were created through architecture.artifacts_create, approved by a distinct human approver (architecture.artifacts_approve) and an Architecture Board decision under delegation 01a2757e-5905-778d-bf46-25155d50a106, and read back approved.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json"
       },
       {
         "id": "ADM-C-GAP-06",
@@ -9894,8 +9894,8 @@
       {
         "id": "ADM-C-GAP-07",
         "scenario": "ADMC.5",
-        "text": "Live data_entity_catalog artefact row and open data-architecture review findings: open — live-pending. The seeded mandatory Phase C type is data_entity_catalog (catalog/c/hld) and docs/design/architecture/data-architecture.md §1.1 names the data-entities.json catalogue as the data family's one owner; the prepared 13-entry bounded-context catalogue content is authored in ADM-PHASES.md §9.5 and phase_c.artefacts[3] (370 tables in 13 bounded contexts at committed HEAD 3ac1bab42d), but this package claims no live data_entity_catalog row or Board approval; data-architecture-review.md §4 records the open findings DA-R01…DA-R10 (metadata, lineage, governance, master data, full scope, doc drift, maturity, lifecycle, provenance, quality). Live acts: architecture.artifacts_create / architecture.artifacts_approve for data_entity_catalog and the C2 roadmap units #2781–#2784 plus the H3 owner decision; no live row is claimed.",
-        "source": "crates/store/src/architecture.rs seed_standard_tx; docs/design/architecture/data-architecture.md §1.1, §4.4, §10; docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §4, §5, §7"
+        "text": "Live data_entity_catalog artefact row and open data-architecture review findings: open — live-pending. At session 30 the data_entity_catalog artefact row (13 bounded-context entries) was created, approved by a distinct human approver and an Architecture Board decision, and read back approved; the data-architecture review findings DA-R01…DA-R10 (metadata, lineage, governance, master data, full scope, doc drift, maturity, lifecycle, provenance, quality) remain open, and the C2 roadmap units #2781–#2784 plus the H3 owner decision are live-pending.",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; docs/plans/architecture/data-architecture-review.md §4, §5, §7; docs/design/architecture/data-entities.json"
       }
     ]
   }

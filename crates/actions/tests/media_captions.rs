@@ -157,7 +157,7 @@ async fn stub_speech_refusing(status: u16, body: Value) -> (String, Arc<AtomicUs
     (base, hits)
 }
 
-/// Seal the tenant's `licence.token`, the credential the ASR host's gate introspects.
+/// Seal the tenant's canonical `tts.token` / `asr.token`, the credentials the audio hosts' gates introspect.
 async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
         .await
@@ -786,7 +786,7 @@ async fn an_asr_destination_that_redirects_or_is_metadata_is_a_policy_refusal() 
 }
 
 /// DF-U8.2 — a licence refusal for the speech host names the app key the operator must mint
-/// the tenant's `licence.token` for (`speech`), so the error body says which token to provision.
+/// the tenant's canonical `tts.token` for (`speech`), so the error body says which token to provision.
 // @verify=DF-U8.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn licence_refusal_names_the_app_key() {

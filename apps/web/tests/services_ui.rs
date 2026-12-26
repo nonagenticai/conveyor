@@ -15,12 +15,12 @@ fn view(service: &str) -> ServiceView {
     }
 }
 
-/// @verify=TSVC.UI.P3.1 — the screen groups all 17 catalogue services into the four contract groups,
+/// @verify=TSVC.UI.P3.1 — the screen groups all 18 catalogue services into the four contract groups,
 /// in catalogue order, with the data plane last.
 #[test]
 fn catalogue_groups_are_the_four_contract_groups_in_order() {
     let catalogue = Catalogue::load();
-    assert_eq!(catalogue.services.len(), 17);
+    assert_eq!(catalogue.services.len(), 18);
     assert_eq!(
         catalogue
             .services
@@ -43,6 +43,7 @@ fn catalogue_groups_are_the_four_contract_groups_in_order() {
             "unlimited_svg",
             "jeveration",
             "docling",
+            "media_discovery",
             "strata_rag",
             "strata_ingest",
         ]
@@ -86,6 +87,7 @@ fn catalogue_groups_are_the_four_contract_groups_in_order() {
             "unlimited_svg",
             "jeveration",
             "docling",
+            "media_discovery",
         ]
     );
     assert_eq!(

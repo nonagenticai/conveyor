@@ -105,3 +105,39 @@ review output is UNPROVEN `#2997`), the wave-2 receipts, T13 output provenance, 
 2026-12-24, page §5 figures, shortcut register, `PROGRAMME-PROGRESS.md` and the count/date pins.
 The evidence pack is `docs/evidence/rework/3610/snapshot-refresh/`. The #3590 resolution above
 stays recorded (bundle `4a205e3633cd04ed4fc63a79fd34c974c79fcebe`).
+
+## Third refresh (2026-12-25, issue #3654)
+
+Resolved again after the T10 tranche 15–17 SAFe record and the superseding T10 closure review
+`01a2acae-17ca-741d-b85c-4dfb44eeee5e` were published live on 2026-12-25: a fresh
+design-pack-data bundle `ff33a12d023b4c7ced236d9e1bf36380e3f12179` (manifest sha256
+`9d35ba14dfa966de4ce1f64be301833f24c1f6d974dd517a42fbd60938e49346`, generated_at
+2026-12-25T10:10:40.957342+00:00, git_sha `e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee`, migration
+289 `produce qc result`, 2,226 outputs, 83 projects, 315 governed assets) was built read-only
+from the live primary, staged on `refs/heads/design-pack-data`, pinned in
+`docs/evidence/design-pack-snapshot-pin.json` (issue `#3654`) and installed from the pin. The
+derived records were regenerated from it — claims (2,226 outputs; `project:T10` PROVEN), the
+receipts T6/T7/T13/T14/T15/T16/T20 green and T12 red on acceptance-open, the study snapshot
+2026-12-25, page §5 figures, shortcut register, `PROGRAMME-PROGRESS.md`, the T10 live read-backs
+and the count/date pins. The evidence pack is `docs/evidence/rework/3654/snapshot-refresh/`.
+The #3590 and #3610 resolutions above stay recorded (bundles
+`4a205e3633cd04ed4fc63a79fd34c974c79fcebe` and `17b17c4c6d95654f2860947aed115ffb9c149cbf`).
+Superseded later the same day by the #3723 refresh below.
+
+## Fourth refresh (2026-12-25, issues #3723/#3724/#3725)
+
+## Third refresh (2026-12-25, issues #3723/#3724/#3725)
+
+Resolved again after the superseding T1 and T2 closure reviews and the T20 closure gate were
+recorded live on 2026-12-25: a fresh design-pack-data bundle
+`d0281e071a0f952bd9614591fa7037cedd72e26e` (manifest sha256
+`81ca85c557c95ad5e6aca5474c306fbee12c4af9c593c212f3e10e680dbb026b`, generated_at
+2026-12-25T18:25:06.822182+00:00, git_sha `3d38a377cf71c0afb8c06846e83e67f083e7143f`, migration
+328 `research output guard publication fix`, 2,227 outputs, 83 projects, 316 governed assets)
+was built read-only from the live primary, pinned in `docs/evidence/design-pack-snapshot-pin.json`
+(issue `#3723`) and installed from the pin. The derived records were regenerated from it — claims
+(2,227 outputs), the wave-2 receipts, the 2026-12-25 study snapshot, page §5, shortcut register,
+`PROGRAMME-PROGRESS.md` and the count/date pins. The evidence pack is
+`docs/evidence/rework/3723/snapshot-refresh/`. The #3590 and #3610 resolutions above stay
+recorded (bundles `4a205e3633cd04ed4fc63a79fd34c974c79fcebe` and
+`17b17c4c6d95654f2860947aed115ffb9c149cbf`).

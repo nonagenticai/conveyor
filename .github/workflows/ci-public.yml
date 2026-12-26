@@ -559,6 +559,9 @@ jobs:
       - name: programme governance decisions (static record)
         run: bash scripts/ci/tests/programme_governance_decisions.sh GOVDEC.1
 
+      - name: programme remediation decision record (static)
+        run: bash scripts/ci/tests/programme_remediation_decisions.sh all
+
       - name: migration number reservations (#3441)
         run: bash scripts/ci/tests/migration_reservation.sh all
 

@@ -1,0 +1,61 @@
+{
+  "schema": "v4-release-receipt/v1",
+  "deployed_revision": "b9b96f98498a9100e40c5ad7c14a1a578d8c70e9",
+  "image_digest": "sha256:554abea0beb74c5bcb2cc744ce914001ffbe0a34db9104282cf3858a2e8b12bf",
+  "build_time": "2026-12-25T03:30:00Z",
+  "measured_at": "2026-12-25T03:34:30Z",
+  "probes": [
+    {
+      "id": "api-health",
+      "status": "PASS",
+      "observed": "GET https://conveyor.nonagentic.ai/health -> 200 {\"status\":\"ok\"} at the b9b96 deployment",
+      "source": "live curl 2026-12-25T03:34Z; re-probed 2026-12-25T08:55Z -> 200"
+    },
+    {
+      "id": "ready",
+      "status": "PASS",
+      "observed": "GET /health/ready -> 200 {\"status\":\"ok\",\"components\":{\"database\":\"ok\",\"action_registry\":\"ok\",\"worker\":\"ok\"}}",
+      "source": "live curl 2026-12-25T03:34Z; re-probed 2026-12-25T08:55Z -> 200"
+    },
+    {
+      "id": "actions-list",
+      "status": "PASS",
+      "observed": "GET /api/actions with the designated conveyor-approver bearer and X-Active-Tenant nonagentic -> 200, 1,412 role-filtered actions; documents.ingest present; the b9b96 image pins 1,479 served operations in served-spec.lock.json",
+      "source": "live curl 2026-12-25T08:55Z on e1da7 (contains b9b96); served-spec lock at b9b96"
+    },
+    {
+      "id": "web-root",
+      "status": "PASS",
+      "observed": "GET https://conveyor.nonagentic.ai/ -> 200",
+      "source": "live curl 2026-12-25T08:56Z"
+    },
+    {
+      "id": "worker",
+      "status": "PASS",
+      "observed": "conveyor 2/2 ready, conveyor-worker 1/1 ready, conveyor-record-worker 1/1 ready on image sha256:554abea0beb74c5bcb2cc744ce914001ffbe0a34db9104282cf3858a2e8b12bf at the b9b96 deployment",
+      "source": "kubectl -n conveyor get pods 2026-12-25T03:34Z"
+    },
+    {
+      "id": "auth-realm",
+      "status": "PASS",
+      "observed": "GET https://auth.nonagentic.ai/realms/portal -> 200",
+      "source": "live curl 2026-12-25T08:56Z"
+    },
+    {
+      "id": "registry-count",
+      "status": "PASS",
+      "observed": "served role-filtered listing 1,412 actions; documents.ingest present (1); registry at b9b96: 1,413 actions / 221 families checked by check-registry-invariants.py --check",
+      "source": "GET /api/actions 2026-12-25T08:55Z; local check at b9b96"
+    },
+    {
+      "id": "evidence-ratchet",
+      "status": "PASS",
+      "observed": "PR #3449 ci-public run 51700811121 policy job success with step \"evidence-ratchet: the required-evidence ratchet\" success at head 4e9c811cbf (tree of merge b9b96); main push run 51713154762 at b9b96 completed success (image success, checks success; policy job skipped on push main)",
+      "source": "gh run view 51700811121 / 51713154762 2026-12-25"
+    }
+  ],
+  "rollback": {
+    "duration_seconds": 165,
+    "measured": "2m45s \u2014 2026-11-27 live drill (suspend -> restored and Ready), docs/evidence/S14-rollback-2026-11-27.md; not re-exercised in this session"
+  }
+}
