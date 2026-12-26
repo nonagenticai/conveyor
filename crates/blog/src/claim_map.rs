@@ -875,7 +875,7 @@ pub fn has_external_cue(normalized: &str) -> bool {
         "scholarly",
         "practitioners",
     ];
-    if WORDS.iter().any(|word| contains_phrase(&lower, *word)) {
+    if WORDS.iter().any(|word| contains_phrase(&lower, word)) {
         return true;
     }
     const PHRASES: &[&str] = &[
@@ -906,9 +906,7 @@ pub fn has_external_cue(normalized: &str) -> bool {
         "theoretical account",
         "theoretical literature",
     ];
-    PHRASES
-        .iter()
-        .any(|phrase| contains_phrase(&lower, *phrase))
+    PHRASES.iter().any(|phrase| contains_phrase(&lower, phrase))
 }
 
 struct ArtefactRow<'a> {
