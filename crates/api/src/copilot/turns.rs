@@ -457,20 +457,6 @@ pub(crate) fn normalise_client_key(raw: Option<&str>) -> Result<Option<String>, 
     Ok(Some(key.to_owned()))
 }
 
-/// The body-or-header client turn key of one turn request.
-pub(crate) fn client_turn_id_for(
-    input: &TurnIn,
-    headers: &HeaderMap,
-) -> Result<Option<String>, ApiError> {
-    let raw = match input.client_turn_id.as_deref() {
-        Some(value) => Some(value),
-        None => headers
-            .get("idempotency-key")
-            .and_then(|value| value.to_str().ok()),
-    };
-    normalise_client_key(raw)
-}
-
 /// A stable request hash for one turn body, stored beside the key to refuse a changed body.
 pub(crate) fn request_hash(body: &str) -> String {
     let digest = Sha256::digest(format!("copilot-turn:v1:{body}").as_bytes());
