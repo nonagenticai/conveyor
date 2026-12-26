@@ -4821,8 +4821,8 @@
             "file": "migrations/0285_phase_d_technology_artifact_types.sql",
             "unit": "#3157 follow-up (session 18)",
             "name": "phase d technology artifact types",
-            "description": "Migration migrations/0285_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (285, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0281 and to 0282 at the 2026-12-23 merge, to 0284 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0285 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; at HEAD 3ac1bab42d the highest committed migration is migrations/0289_produce_qc_result.sql (284 committed migration files, vector ends 283; next free 0290)",
-            "state": "present in migrations/ and pinned in the migrate.rs vector as (285, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0281 and to 0282 at the 2026-12-23 merge, to 0284 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0285 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; at HEAD 3ac1bab42d the highest committed migration is migrations/0289_produce_qc_result.sql (284 committed migration files, vector ends 283; next free 0290)",
+            "description": "Migration migrations/0285_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (285, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0281 and to 0282 at the 2026-12-23 merge, to 0284 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0285 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; at HEAD 3ac1bab42d the highest committed migration is migrations/0290_tranche_reopen.sql (285 committed migration files, vector ends 290; next free 0291)",
+            "state": "present in migrations/ and pinned in the migrate.rs vector as (285, phase d technology artifact types); Phase D artifact_type seeding migration; renumbered from 0246 to 0281 and to 0282 at the 2026-12-23 merge, to 0284 at the 2026-12-24 second merge over main's 0271_tool_row_timeout_backfill_rls.sql and to 0285 at the 2026-12-24 third merge over main's 0272_slot_sync_secret_trigger.sql; at HEAD 3ac1bab42d the highest committed migration is migrations/0290_tranche_reopen.sql (285 committed migration files, vector ends 290; next free 0291)",
             "source": "migrations/0285_phase_d_technology_artifact_types.sql; crates/store/src/migrate.rs; migrations/README.md",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
           }
@@ -4985,17 +4985,17 @@
     "migration_state": {
       "measured_at": "2026-12-24",
       "measured_head": "3ac1bab42d",
-      "highest_committed_migration": "migrations/0289_produce_qc_result.sql",
-      "highest_version": 289,
-      "next_free_id": "0290",
-      "migrate_rs_vector_end": "(289, produce qc result)",
+      "highest_committed_migration": "migrations/0290_tranche_reopen.sql",
+      "highest_version": 290,
+      "next_free_id": "0291",
+      "migrate_rs_vector_end": "(290, tranche reopen)",
       "renumbered_landed": {
         "planned_0226": "migrations/0281_strategy_architecture_join.sql",
         "planned_0227": "migrations/0288_capability_domain_vocabulary.sql",
         "planned_0228": "migrations/0284_drop_business_capability.sql"
       },
-      "note": "At the committed HEAD 3ac1bab42d the committed migrations tree holds 284 files ending at 0289_produce_qc_result.sql and the crates/store/src/migrate.rs expected vector ends at (289, produce qc result). Main's 0267_tenant_service_endpoint_contract_drop.sql, 0268_dev_gate_set.sql, 0269_tool_timeout_bound_1500.sql, 0270_tool_row_timeout_backfill.sql, 0271_tool_row_timeout_backfill_rls.sql and 0272_slot_sync_secret_trigger.sql kept their numbers at the 2026-12-23 and 2026-12-24 merges; the lane's old 0267/0268 were renumbered to 0287_skill_assessment_links.sql and 0290_capability_domain_vocabulary.sql and its whole block moved to 0284–0289 at the 2026-12-24 third merge. Migrations 0263–0272 and 0284–0289 are committed and included; migration id 0262 was never committed (the ids skip it). Re-check migrations/README.md and migrate.rs at pickup; never edit an applied migration.",
-      "source": "migrations/README.md; crates/store/src/migrate.rs; migrations/0289_produce_qc_result.sql"
+      "note": "At the committed HEAD 3ac1bab42d the committed migrations tree holds 285 files ending at 0290_tranche_reopen.sql and the crates/store/src/migrate.rs expected vector ends at (290, tranche reopen). Main's 0267_tenant_service_endpoint_contract_drop.sql, 0268_dev_gate_set.sql, 0269_tool_timeout_bound_1500.sql, 0270_tool_row_timeout_backfill.sql, 0271_tool_row_timeout_backfill_rls.sql and 0272_slot_sync_secret_trigger.sql kept their numbers at the 2026-12-23 and 2026-12-24 merges; the lane's old 0267/0268 were renumbered to 0287_skill_assessment_links.sql and 0290_capability_domain_vocabulary.sql and its whole block moved to 0284–0289 at the 2026-12-24 third merge. Migrations 0263–0272 and 0284–0290 are committed and included; migration id 0262 was never committed (the ids skip it). Re-check migrations/README.md and migrate.rs at pickup; never edit an applied migration.",
+      "source": "migrations/README.md; crates/store/src/migrate.rs; migrations/0290_tranche_reopen.sql"
     },
     "gate": {
       "contract_kind": "delivery_contract",
@@ -5013,8 +5013,8 @@
       {
         "id": "ADM-F-GAP-02",
         "scenario": "ADMC.4",
-        "text": "Migration id mapping and highest migration measurement: closed 2026-12-22 — the decisions' planned ids map to the real landed files: planned 0226 (C-U4) landed as migrations/0281_strategy_architecture_join.sql, planned 0227 (C-U1) as migrations/0288_capability_domain_vocabulary.sql, planned 0228 (DU4) as migrations/0284_drop_business_capability.sql; the committed ledger at HEAD 3ac1bab42d is pinned in crates/store/src/migrate.rs ending (289, produce qc result), highest committed file migrations/0289_produce_qc_result.sql (284 committed migration files); next free id 0289; main's 0267_tenant_service_endpoint_contract_drop.sql, 0268_dev_gate_set.sql, 0269_tool_timeout_bound_1500.sql, 0270_tool_row_timeout_backfill.sql, 0271_tool_row_timeout_backfill_rls.sql and 0272_slot_sync_secret_trigger.sql kept their numbers; the lane's old 0267/0268 became 0287_skill_assessment_links.sql and 0288_capability_domain_vocabulary.sql and its old 0269–0284 became 0284–0289 at the 2026-12-24 merges (0289_produce_qc_result.sql is the new GTM G3 read model); migrations 0251–0257, 0258–0261, 0263–0272 and 0284–0289 are committed and included.",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/06-final-review-readiness.md §6; migrations/README.md; crates/store/src/migrate.rs; migrations/0289_produce_qc_result.sql"
+        "text": "Migration id mapping and highest migration measurement: closed 2026-12-22 — the decisions' planned ids map to the real landed files: planned 0226 (C-U4) landed as migrations/0281_strategy_architecture_join.sql, planned 0227 (C-U1) as migrations/0288_capability_domain_vocabulary.sql, planned 0228 (DU4) as migrations/0284_drop_business_capability.sql; the committed ledger at HEAD 3ac1bab42d is pinned in crates/store/src/migrate.rs ending (290, tranche reopen), highest committed file migrations/0290_tranche_reopen.sql (285 committed migration files); next free id 0291; main's 0267_tenant_service_endpoint_contract_drop.sql, 0268_dev_gate_set.sql, 0269_tool_timeout_bound_1500.sql, 0270_tool_row_timeout_backfill.sql, 0271_tool_row_timeout_backfill_rls.sql and 0272_slot_sync_secret_trigger.sql kept their numbers; the lane's old 0267/0268 became 0287_skill_assessment_links.sql and 0288_capability_domain_vocabulary.sql and its old 0269–0284 became 0284–0289 at the 2026-12-24 merges, with 0290 added by conveyor#3728 (0289_produce_qc_result.sql is the new GTM G3 read model; 0290_tranche_reopen.sql is the conveyor#3728 tranche-reopen migration); migrations 0251–0257, 0258–0261, 0263–0272 and 0284–0290 are committed and included.",
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/06-final-review-readiness.md §6; migrations/README.md; crates/store/src/migrate.rs; migrations/0290_tranche_reopen.sql"
       },
       {
         "id": "ADM-F-GAP-03",
@@ -8775,15 +8775,15 @@
     "measured_state": {
       "measured_at": "2026-12-24",
       "measured_head": "3ac1bab42d",
-      "measurement": "committed HEAD tree at 3ac1bab42d only; 284 committed migration files through 0289_produce_qc_result.sql (migrations 0251–0289 committed and included, with 0262 never committed)",
+      "measurement": "committed HEAD tree at 3ac1bab42d only; 285 committed migration files through 0290_tranche_reopen.sql (migrations 0251–0290 committed and included, with 0262 never committed)",
       "tables": 370,
       "contexts": 13,
-      "columns": 4612,
+      "columns": 4613,
       "core_entities": 28,
-      "glossary_terms": 1753,
+      "glossary_terms": 1754,
       "tenancy_allowlist": 13,
       "force_rls_tables": 357,
-      "fk_relationships": 912,
+      "fk_relationships": 913,
       "entities_with_fk": 332,
       "lifecycle": {
         "mutable": 249,
@@ -8818,13 +8818,13 @@
         "licensing": 3
       },
       "external_stores": 7,
-      "committed_migration_files": 284,
-      "highest_committed_migration": "migrations/0289_produce_qc_result.sql",
-      "highest_version": 289,
-      "migrate_rs_pin": 289,
-      "next_free_committed_id": "0290",
+      "committed_migration_files": 285,
+      "highest_committed_migration": "migrations/0290_tranche_reopen.sql",
+      "highest_version": 290,
+      "migrate_rs_pin": 290,
+      "next_free_committed_id": "0291",
       "note": "Context counts are measured from the committed data-entities.json at HEAD 3ac1bab42d and match docs/plans/architecture/data-architecture-review.md §2.1 (delivery 57, spine 46, work 87, knowledge 50, architecture 39, inference 28, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3; sum 370). The conceptual model §3 of data-architecture.md describes all 13 bounded contexts: §3.1–§3.10 describe 12 and §3.11 (added 2026-12-23) describes the organisation context (21 tables), closing ADM-C-GAP-06 locally (a documentation change, no live act).",
-      "source": "docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §1, §2.1; docs/design/architecture/data-architecture.md §4.4, §10; migrations/0289_produce_qc_result.sql; crates/store/src/migrate.rs"
+      "source": "docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §1, §2.1; docs/design/architecture/data-architecture.md §4.4, §10; migrations/0290_tranche_reopen.sql; crates/store/src/migrate.rs"
     },
     "artefacts": [
       {
@@ -8833,7 +8833,7 @@
         "phase_code": "c",
         "plateau": "hld",
         "title": "Conveyor — Conceptual Data Diagram (Phase C, HLD)",
-        "purpose": "A Phase C conceptual data view over the record DB's conceptual model: the ten conceptual-model sections of docs/design/architecture/data-architecture.md §3 with their bounded contexts, concepts and measured table counts at committed HEAD 3ac1bab42d (284 committed migration files ending 0289_produce_qc_result.sql; migrations 0251–0289 committed and included, with 0262 never committed).",
+        "purpose": "A Phase C conceptual data view over the record DB's conceptual model: the ten conceptual-model sections of docs/design/architecture/data-architecture.md §3 with their bounded contexts, concepts and measured table counts at committed HEAD 3ac1bab42d (285 committed migration files ending 0290_tranche_reopen.sql; migrations 0251–0290 committed and included, with 0262 never committed).",
         "stakeholders": [
           "Architecture Board",
           "Programme governance seats",
@@ -9169,7 +9169,7 @@
           "Programme governance seats",
           "Data owners and stewards"
         ],
-        "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD 3ac1bab42d, committed migrations 0251–0289 included, with 0262 never committed",
+        "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD 3ac1bab42d, committed migrations 0251–0290 included, with 0262 never committed",
         "status": "draft — prepared package content (no live row, no approval, no content_hash)",
         "entries": [
           {
@@ -9373,13 +9373,13 @@
               "counts": {
                 "tables": 370,
                 "contexts": 13,
-                "columns": 4612,
+                "columns": 4613,
                 "core_entities": 28,
-                "glossary_terms": 1753,
-                "fk_relationships": 912,
+                "glossary_terms": 1754,
+                "fk_relationships": 913,
                 "entities_with_fk": 332
               },
-              "description": "The generated physical catalogue: 370 tables in 13 bounded contexts, 4612 columns, 28 core entities, 1753 glossary terms, 912 foreign-key relationships on 332 entities, 13 tenancy_allowlist tables (357 force-RLS, 13 none), 284 committed migration files ending 0289_produce_qc_result.sql at HEAD 3ac1bab42d.",
+              "description": "The generated physical catalogue: 370 tables in 13 bounded contexts, 4613 columns, 28 core entities, 1754 glossary terms, 913 foreign-key relationships on 332 entities, 13 tenancy_allowlist tables (357 force-RLS, 13 none), 285 committed migration files ending 0290_tranche_reopen.sql at HEAD 3ac1bab42d.",
               "source": "docs/design/architecture/data-architecture.md §10",
               "measured_source": "docs/design/architecture/data-entities.json"
             }
@@ -9876,8 +9876,8 @@
       {
         "id": "ADM-C-GAP-04",
         "scenario": "ADMC.5",
-        "text": "Measured data-architecture state at committed HEAD: closed 2026-12-22 — re-measured 2026-12-23 from the committed tree at HEAD 3ac1bab42d in phase_c.measured_state: 370 tables, 13 contexts (delivery 57, spine 46, work 87, knowledge 50, architecture 39, inference 28, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3), 4612 columns, 28 core entities, 1753 glossary terms, 13 tenancy_allowlist (357 force-RLS, 13 none), 912 foreign-key relationships on 332 entities, lifecycle 249 mutable / 110 append-only / 11 configuration, 284 committed migration files ending 0289_produce_qc_result.sql (committed migrate.rs pin 289); migrations 0251–0289 committed and included (0262 never committed).",
-        "source": "docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §1, §2.1; docs/design/architecture/data-architecture.md §4.4, §10; migrations/0289_produce_qc_result.sql; crates/store/src/migrate.rs"
+        "text": "Measured data-architecture state at committed HEAD: closed 2026-12-22 — re-measured 2026-12-23 from the committed tree at HEAD 3ac1bab42d in phase_c.measured_state: 370 tables, 13 contexts (delivery 57, spine 46, work 87, knowledge 50, architecture 39, inference 28, organisation 21, eval 12, operations 10, kata 7, benefits 6, benchmark 4, licensing 3), 4613 columns, 28 core entities, 1754 glossary terms, 13 tenancy_allowlist (357 force-RLS, 13 none), 913 foreign-key relationships on 332 entities, lifecycle 249 mutable / 110 append-only / 11 configuration, 285 committed migration files ending 0290_tranche_reopen.sql (committed migrate.rs pin 289); migrations 0251–0290 committed and included (0262 never committed).",
+        "source": "docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §1, §2.1; docs/design/architecture/data-architecture.md §4.4, §10; migrations/0290_tranche_reopen.sql; crates/store/src/migrate.rs"
       },
       {
         "id": "ADM-C-GAP-05",

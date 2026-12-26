@@ -1004,6 +1004,8 @@ mod toolkit_catalogue;
 mod toolkit_publish_live;
 #[path = "trace_link_ends.rs"]
 mod trace_link_ends;
+#[path = "tranche_reopen.rs"]
+mod tranche_reopen;
 #[path = "tranche_retire.rs"]
 mod tranche_retire;
 #[path = "tranche_review_docs.rs"]

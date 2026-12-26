@@ -2411,6 +2411,12 @@
     }
   },
   "residuals": {
+    "tranches.reopen": {
+      "class": "write",
+      "reason": "new action delivered in conveyor#3728 (governed tranches.reopen and genesis re-authorisation); not yet served on the deployed manifest; tests crates/actions/tests/tranche_reopen.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "agent.run": {
       "class": "write",
       "reason": "executor-driven internal action; the action surface returns 409 by contract",

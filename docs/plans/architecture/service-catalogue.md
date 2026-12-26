@@ -244,7 +244,7 @@ a reason only if its BDD names it and a test asserts it.
 ### 7.2 Marketing and sales services: families served, acceptance tests exist, delivery projects still proposed
 
 - **AS-31 Marketing campaign and lead intake.** `campaign.*` (27, including `campaign.create`,
-  `campaign.get`, `campaign.list`) and `lead.*` (7) exist in `actions.json` (1413 actions,
+  `campaign.get`, `campaign.list`) and `lead.*` (7) exist in `actions.json` (1414 actions,
   version 1). The target is a pull-based campaign service whose leads are typed rows. The service
   BDD in `services/AS-31-marketing-campaign-and-lead-intake.md` now names real tests in
   `crates/actions/tests/campaign_lead.rs` (module `campaign_lead` of the `integration` target);

@@ -1623,7 +1623,7 @@ class WriteProofs(unittest.TestCase):
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("602 bindings and 209 residuals reproduce", generated.stdout)
+        self.assertIn("602 bindings and 210 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

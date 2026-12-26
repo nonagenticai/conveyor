@@ -971,8 +971,8 @@ pub async fn take_programme_baseline_tx(
     let tranches: Value = sqlx::query_scalar(
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.number), '[]'::jsonb) FROM (
              SELECT id, programme_id, number, state, entry_criteria, exit_criteria, baseline_ref,
-                    review_at, authorised_at, authorisation_review_id, version, created_at,
-                    updated_at
+                    review_at, authorised_at, authorisation_review_id,
+                    authorisation_approval_id, version, created_at, updated_at
                FROM programme_tranche
               WHERE tenant_id = $1 AND programme_id = $2
          ) t",

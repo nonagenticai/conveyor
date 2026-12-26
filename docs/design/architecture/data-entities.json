@@ -669,6 +669,12 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
+      "term": "authorisation_approval_id",
+      "definition": "Identifier of the approved `tranche.reopen` gate that re-authorised a Programme tranche row.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
       "term": "authorisation_review_id",
       "definition": "Identifier of the Authorisation review associated with a row.",
       "owner": "conveyor-delivery-data-owner",
@@ -60771,6 +60777,10 @@
       "notes": "",
       "relationships": [
         {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
           "to": "programme",
           "kind": "foreign_key"
         },
@@ -60996,6 +61006,20 @@
           ],
           "definition": "Human-readable name of the Programme tranche row.",
           "glossary_term": "name",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "authorisation_approval_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references approval(id)"
+          ],
+          "definition": "Identifier of the approved `tranche.reopen` gate that re-authorised the Programme tranche row.",
+          "glossary_term": "authorisation_approval_id",
           "owner": "conveyor-delivery-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

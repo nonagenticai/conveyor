@@ -167,7 +167,7 @@ its Rust side is `crates/walk-world` through the `crates/*` glob.
 
 ### 3.2 Action families served
 
-`docs/design/data/actions.json` (version 1, a build output) contains **1413 actions** across **221 distinct family prefixes**. The largest measured families include: `architecture.*` 45, `blog.*` 38,
+`docs/design/data/actions.json` (version 1, a build output) contains **1414 actions** across **221 distinct family prefixes**. The largest measured families include: `architecture.*` 45, `blog.*` 38,
 `erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29, `campaign.*` 27, `projects.*` 24, `storyboards.*` 24,
 `studio.*` 24, `benefits.*` 23, `ops.*` 22, `produce.*` 22, `book.*` 21, `cards.*` 20, `coding_workspaces.*` 20,
 `content.*` 19, `data.*` 19, `analyse.*` 18, `documents.*` 17.
@@ -223,12 +223,12 @@ The spec also names reused-not-created rows: `programme`, `project`, `card`, `ru
 are **computed, never stored** (§10.3, §4.7).
 
 Measured footprint (2026-12-23, HEAD `6b56c67aa7`; `python3 -I scripts/check-data-architecture.py --root . --check` and
-`ls migrations/*.sql | wc -l`): **284 migration files** under `migrations/` through `0289_produce_qc_result.sql` (main's `0267`–`0279` keep their numbers; the lane's block is `0280`–`0289`, renumbered over main's blocks at the 2026-12-24 merges; the lane's `0289_produce_qc_result.sql` adds the direct `produce.qc` result read model); the catalogue
+`ls migrations/*.sql | wc -l`): **285 migration files** under `migrations/` through `0290_tranche_reopen.sql` (main's `0267`–`0279` keep their numbers; the lane's block is `0280`–`0289`, renumbered over main's blocks at the 2026-12-24 merges; the lane's `0289_produce_qc_result.sql` adds the direct `produce.qc` result read model); the catalogue
 `docs/design/architecture/data-entities.json` derives **370 tables in 13 bounded contexts**, 28 core entities, **357 force-RLS tables and 13 globally allowlisted tables** (`app_user`,
 `commercial_price`, `data_classification_class`, `data_retention_class`, `dependency_registry`,
 `gate_kind`, `host_registry`, `master_entity`, `platform_admin`, `signup_approvals`,
-`source_of_truth_matrix`, `tenant`, `worker_heartbeat`), 912 foreign-key relationships across 332
-entities, 1753 glossary terms (a non-empty `glossary_term` on all 370 rows), and a lifecycle split of 249 mutable-in-place / 110 append-only / 11 configuration with
+`source_of_truth_matrix`, `tenant`, `worker_heartbeat`), 913 foreign-key relationships across 332
+entities, 1754 glossary terms (a non-empty `glossary_term` on all 370 rows), and a lifecycle split of 249 mutable-in-place / 110 append-only / 11 configuration with
 zero soft-delete tables. `coverage.json` attributes **151 table sightings across 32 projects**,
 **444 action declarations across 34 projects** and **57 module sightings across 34 projects**; a
 table sighting is a per-project attribution, not a deduplicated schema count. The full-scope review is
@@ -393,7 +393,7 @@ state.
 **54 of 81 rows are `unproven`** by the coverage record's live-probe rule and **15 are `planned`**;
 **10 are `built`** (S05, S06, S06c, S15, S18, S19, S21, T17, T19F, T3), **1 is `standing`**
 (PLATFORM) and **1 is `archived`** (S06a). The served surface is broad
-(1413 actions) while the proven surface is narrow. The as-is baseline is therefore**code-present, proof-thin**, and every statement of "live" beyond §1.1's 2026-11-10 record is
+(1414 actions) while the proven surface is narrow. The as-is baseline is therefore**code-present, proof-thin**, and every statement of "live" beyond §1.1's 2026-11-10 record is
 `to measure`.
 
 ## 7. What this baseline does not claim
@@ -419,7 +419,7 @@ state.
 1. Current deployed revision, pod count and `/health` (last written: §1.1, 2026-11-10).
 2. Which seeded jobs are bound to a published immutable release, and which of the 21 `active` jobs
    have live runs.
-3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 370 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-23; `370 tables in 13 bounded contexts; 4612 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over the merged tree — (370 tables; 284 migrations) — the `6b56c67aa7` baseline held 269; migrations through `0289_produce_qc_result.sql`), while the **live** table count remains to measure.
+3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 370 tables from the migrations (`docs/design/architecture/data-entities.json`, 2026-12-23; `370 tables in 13 bounded contexts; 4613 columns; 28 core entities` per `docs/design/architecture/data-architecture.md` §10, checked by `python3 -I scripts/check-data-architecture.py --root . --check` over the merged tree — (370 tables; 285 migrations) — the `6b56c67aa7` baseline held 269; migrations through `0290_tranche_reopen.sql`), while the **live** table count remains to measure.
 4. Whether the 1413 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
@@ -427,7 +427,7 @@ state.
    retention.
 8. ~~The §10.3 table-name-to-migration mapping~~ — enumerated at HEAD: every catalogued
    table carries its `created_in` migration in `docs/design/architecture/data-entities.json`
-   (370 tables; 284 migrations at the merged tree; 269 at `6b56c67aa7`).
+   (370 tables; 285 migrations at the merged tree; 269 at `6b56c67aa7`).
 9. The measured architecture maturity score (the capability model's column is a target, not a
    measured value). The recorded baseline assessment exists — 2026-11-19, nine dimensions,
    `docs/plans/architecture/preliminary/architecture-maturity-model.md` §3 and

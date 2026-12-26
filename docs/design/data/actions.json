@@ -1352,6 +1352,7 @@
     "tranches.create",
     "tranches.delete",
     "tranches.list",
+    "tranches.reopen",
     "tranches.resume",
     "tranches.retire",
     "tranches.review",
