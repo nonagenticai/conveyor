@@ -14,6 +14,10 @@ pub struct Route {
     pub level: Option<u32>,
     /// The room whose sheet is open, if the link names one (always with a level).
     pub room: Option<String>,
+    /// The wall scope carried across the operating walls (`project:<id>`, `programme:<id>`,
+    /// `meeting:<id>`, `work-package:<project_id>:<card_id>`), if the link names one. The
+    /// vocabulary is [`crate::model::walls`]'s; the grammar only bounds the alphabet here.
+    pub scope: Option<String>,
     /// The destination screen open over the world (P6), as its census path (`/portfolio`) or a
     /// detail instance (`/runs/<id>`). It names the screen; the world stays where it is.
     pub dest: Option<String>,
@@ -48,6 +52,17 @@ impl Route {
                     }
                     index += 1;
                 }
+                "scope" => {
+                    // The carried wall scope: a kind and one or two record ids joined by `:`.
+                    if let Some(scope) = segments.get(index + 1)
+                        && safe_scope(scope)
+                    {
+                        route.scope = Some((*scope).to_string());
+                        index += 2;
+                        continue;
+                    }
+                    index += 1;
+                }
                 "dest" => {
                     // The destination path is everything after `dest`, re-joined with its
                     // leading slash (`dest/design/models` → `/design/models`). Each segment is
@@ -77,6 +92,9 @@ impl Route {
         };
         if let Some(room) = self.room.as_deref() {
             hash.push_str(&format!("/room/{room}"));
+        }
+        if let Some(scope) = self.scope.as_deref() {
+            hash.push_str(&format!("/scope/{scope}"));
         }
         if let Some(dest) = self.dest.as_deref() {
             hash.push_str(&format!("/dest{dest}"));
@@ -115,6 +133,16 @@ fn safe_dest_segment(segment: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
+/// A carried scope segment: `kind:id` or `kind:project_id:card_id`. Only the alphabet and
+/// length are checked here — the kind vocabulary is [`crate::model::walls`]'s.
+fn safe_scope(scope: &str) -> bool {
+    !scope.is_empty()
+        && scope.len() <= 128
+        && scope
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_' || b == b':')
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -126,6 +154,7 @@ mod tests {
             Route {
                 level: Some(3),
                 room: Some("S3-D01".to_string()),
+                scope: None,
                 dest: None
             }
         );
@@ -134,6 +163,7 @@ mod tests {
             Route {
                 level: Some(0),
                 room: None,
+                scope: None,
                 dest: None
             }
         );
@@ -150,6 +180,7 @@ mod tests {
             Route {
                 level: Some(2),
                 room: None,
+                scope: None,
                 dest: None
             }
         );
@@ -263,6 +294,7 @@ mod tests {
             Route {
                 level: Some(1),
                 room: None,
+                scope: None,
                 dest: Some("/design/models".to_string())
             }
         );
@@ -296,5 +328,20 @@ mod tests {
         ] {
             assert_eq!(Route::parse(hash).hash(), hash);
         }
+    }
+
+    #[test]
+    fn a_scope_segment_round_trips_and_refuses_an_unsafe_alphabet() {
+        for hash in [
+            "#/floor/5/scope/project:00000000-0000-4000-8000-000000000000/dest/projects/00000000-0000-4000-8000-000000000000",
+            "#/floor/0/scope/work-package:00000000-0000-4000-8000-000000000000:WP-101/dest/projects/00000000-0000-4000-8000-000000000000/wp/WP-101",
+            "#/floor/3/scope/meeting:abc-123/dest/meetings/abc-123",
+        ] {
+            let route = Route::parse(hash);
+            assert!(route.scope.is_some(), "{hash} lost its scope");
+            assert_eq!(route.hash(), hash);
+        }
+        assert_eq!(Route::parse("#/floor/5/scope/%3Cscript%3E").scope, None);
+        assert_eq!(Route::parse("#/floor/5/scope/").scope, None);
     }
 }

@@ -26,7 +26,7 @@
 #    `queue-infra` — both quarantines are per head, and pushing a fix clears them without a human.
 #  * `workflow_dispatch` (run_id, dry_run): replays a past failed run for verification without
 #    posting anything; this is the DoD command on #1275.
-#  * `workflow_run` (ci/web/walk requested/in_progress/completed, merge_group): the `sweep` job
+#  * `workflow_run` (ci completed only, merge_group): the `sweep` job
 #    (only while repository variable QUEUE_SWEEP_ENABLED is 'true'; unset skips it without a runner)
 #    runs `scripts/ci/queue_sweep.py --apply` on the trusted arc-small pool to cancel older
 #    cumulative `merge_group` generations only when GitHub compare proves the older head is an
@@ -49,9 +49,13 @@ on:
   # code (workflow_run checks out the base repository by default); the only run-derived inputs
   # are a run id and an integer PR number passed as argv, never interpolated into a shell, and no
   # untrusted PR code is fetched or executed.
+  # Only the ci workflow's completed runs can be actionable: the alarm job acts on ci
+  # merge_group/pull_request completions and the sweep on ci merge_group completions (it lists
+  # every workflow's merge_group runs itself). Triggering on requested/in_progress and on
+  # web/walk created 175 runs in 3 h on 2026-12-25, 167 of them skipped (#3646).
   workflow_run:
-    workflows: ["ci", "web", "walk"]
-    types: [requested, in_progress, completed]
+    workflows: ["ci"]
+    types: [completed]
   pull_request:
     types: [synchronize]
     # Slot-freeing path filter for a NON-required workflow: only code/CI changes can carry a
@@ -246,7 +250,7 @@ jobs:
   # sweep does not take an arc-small runner slot on every merge_group transition (measured
   # 2026-12-24: 73 in-progress sweeps cancelled by the next transition and 29 gated no-op
   # successes in 62 min). Set the variable to 'true' with the #2917 P3 ruleset change. One global
-  # `queue-sweep` concurrency group serializes concurrent ci/web/walk trigger sweeps;
+  # `queue-sweep` concurrency group serializes concurrent trigger sweeps;
   # cancel-in-progress: false queues rather than cancels, and an already-completed/cancelling
   # cancel response is non-fatal.
   sweep:
@@ -254,9 +258,7 @@ jobs:
       vars.QUEUE_SWEEP_ENABLED == 'true'
       && github.event_name == 'workflow_run'
       && github.event.workflow_run.event == 'merge_group'
-      && (github.event.workflow_run.name == 'ci'
-        || github.event.workflow_run.name == 'web'
-        || github.event.workflow_run.name == 'walk')
+      && github.event.workflow_run.name == 'ci'
     runs-on: arc-small
     timeout-minutes: 10
     concurrency:

@@ -224,6 +224,8 @@ mod sse_board;
 mod sse_control;
 #[path = "tenant_readiness.rs"]
 mod tenant_readiness;
+#[path = "tenant_rollup.rs"]
+mod tenant_rollup;
 #[path = "togaf_architecture_phases.rs"]
 mod togaf_architecture_phases;
 #[path = "togaf_delivery_design_gate.rs"]
