@@ -107,7 +107,7 @@ def scenario_2() -> list[str]:
         elif not owners[sid].get("owner_project"):
             gaps.append(f"{sid} has no owner project")
     cap_owners = matrix.get("capability_owners") or {}
-    ok(len(cap_owners) == 22, f"capability_owners has {len(cap_owners)} entries", gaps)
+    ok(len(cap_owners) == 24, f"capability_owners has {len(cap_owners)} entries", gaps)
     ok(cap_owners.get("C-19") == "T9", "C-19 canonical owner is not T9", gaps)
     ok("T9" in (matrix["capabilities"]["C-19"].get("projects") or []), "C-19 projects omits T9", gaps)
     dup = copy.deepcopy(matrix)
@@ -127,14 +127,14 @@ def scenario_3() -> list[str]:
     matrix = copy.deepcopy(MATRIX)
     gaps.extend(chk.check_matrix(matrix, ROOT))
     scope = matrix.get("scope") or {}
-    for key, want in (("capabilities", 22), ("capability_owners", 22), ("requirements", 22),
-                      ("projects", 80), ("seed_projects", 75), ("benefit_records", 14),
-                      ("seed_benefit_profiles", 12), ("owners", 138), ("trace_rows", 40),
+    for key, want in (("capabilities", 24), ("capability_owners", 24), ("requirements", 24),
+                      ("projects", 85), ("seed_projects", 75), ("benefit_records", 14),
+                      ("seed_benefit_profiles", 12), ("owners", 138), ("trace_rows", 42),
                       ("wbs_outputs", 13)):
         ok(scope.get(key) == want, f"scope.{key} is {scope.get(key)!r}, expected {want}", gaps)
-    ok(len(matrix["capabilities"]) == 22, "capabilities count is not 22", gaps)
-    ok(len(matrix["requirements"]) == 22, "requirements count is not 22", gaps)
-    ok(len(matrix["projects"]) == 80, "projects count is not 80", gaps)
+    ok(len(matrix["capabilities"]) == 24, "capabilities count is not 24", gaps)
+    ok(len(matrix["requirements"]) == 24, "requirements count is not 24", gaps)
+    ok(len(matrix["projects"]) == 85, "projects count is not 85", gaps)
     ok(isinstance(matrix["outputs"], list) and len(matrix["outputs"]) == 13,
        "outputs is not the 13-entry list", gaps)
     for b in chk.SEED_BENEFITS:
@@ -258,7 +258,7 @@ def scenario_6() -> list[str]:
 
 
 def scenario_7() -> list[str]:
-    """Findings register and A1 owner-direction fold (32 folded / 16 pending-owner)."""
+    """Findings register and A1 owner-direction fold (32 folded / 16 decided 2026-12-27)."""
     gaps: list[str] = []
     gaps.extend(chk.check_findings(ROOT))
     gaps.extend(chk.check_truth_pass(ROOT))
@@ -266,7 +266,9 @@ def scenario_7() -> list[str]:
     ods = matrix.get("owner_directions") or []
     ok(len(ods) == 48, f"owner_directions has {len(ods)} rows", gaps)
     ok(sum(1 for o in ods if o.get("state") == "folded") == 32, "needs 32 folded rows", gaps)
-    ok(sum(1 for o in ods if o.get("state") == "pending-owner") == 16, "needs 16 pending rows", gaps)
+    ok(sum(1 for o in ods if o.get("state") == "decided") == 16, "needs 16 decided rows", gaps)
+    ok(all(o.get("answer") and o.get("decided_at") == "2026-12-27"
+           for o in ods if o.get("state") == "decided"), "decided rows must carry the answer and date", gaps)
     source = matrix.get("owner_directions_source") or {}
     ok(source.get("sha256") == chk.A1_REGISTER_SHA256, "A1 register digest is not the pinned source digest", gaps)
     # negative fixture: mark an orphan finding as not closed
@@ -287,13 +289,13 @@ def scenario_7() -> list[str]:
         (t / chk.FINDINGS).write_text("\n".join(lines) + "\n", encoding="utf-8")
         if not any("is not closed" in g for g in chk.check_findings(t)):
             gaps.append("negative fixture: an open orphan finding passed")
-    # negative fixture: flip a pending owner direction to folded
+    # negative fixture: flip a decided owner direction to folded
     m = copy.deepcopy(MATRIX)
     for o in m["owner_directions"]:
         if o["id"] == "OD-01":
             o["state"] = "folded"
             break
-    if not any("pending set differs" in g for g in chk.check_matrix(m, ROOT)):
+    if not any("decided set differs" in g for g in chk.check_matrix(m, ROOT)):
         gaps.append("negative fixture: flipping OD-01 to folded passed")
     # negative fixtures: the fail-closed register cross-check (presence, digest, row content)
     with tempfile.TemporaryDirectory() as tmp:
@@ -314,8 +316,8 @@ def scenario_7() -> list[str]:
         truth_text = truth.read_text(encoding="utf-8")
         truth.write_text(
             truth_text.replace(
-                "| OD-01 | pending-owner | in-scope-unarchitected | owner |",
-                "| OD-01 | pending-owner | retire | owner |", 1),
+                "| OD-01 | decided | in-scope-unarchitected | decided |",
+                "| OD-01 | decided | retire | decided |", 1),
             encoding="utf-8",
         )
         if not any("OD-01" in g for g in chk.check_truth_pass(t)):
@@ -426,8 +428,8 @@ def scenario_9() -> list[str]:
         ttext = tp.read_text(encoding="utf-8")
         tp.write_text(
             ttext.replace(
-                "| OD-01 | pending-owner | in-scope-unarchitected | owner |",
-                "| OD-01 | pending-owner | retire | owner |", 1),
+                "| OD-01 | decided | in-scope-unarchitected | decided |",
+                "| OD-01 | decided | retire | decided |", 1),
             encoding="utf-8",
         )
         if not any("OD-01" in g for g in chk.check_truth_pass(t)):

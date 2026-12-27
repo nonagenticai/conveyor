@@ -1,0 +1,35 @@
+[
+  {
+    "number": 5001,
+    "title": "Delivery anchor",
+    "state": "OPEN",
+    "labels": [
+      "work-package",
+      "wp:22222222-2222-4222-8222-222222222222",
+      "T1"
+    ],
+    "body": ""
+  },
+  {
+    "number": 5002,
+    "title": "Delivery task",
+    "state": "OPEN",
+    "labels": [
+      "task",
+      "wp:22222222-2222-4222-8222-222222222222",
+      "T1"
+    ],
+    "body": ""
+  },
+  {
+    "number": 5017,
+    "title": "Other anchor",
+    "state": "OPEN",
+    "labels": [
+      "work-package",
+      "wp:77777777-7777-4777-8777-777777777777",
+      "T0"
+    ],
+    "body": ""
+  }
+]

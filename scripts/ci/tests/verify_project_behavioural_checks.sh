@@ -7,15 +7,18 @@
 # @verify=VPB.3 a scenario run is keyed by the spec's @verify id, pinned to the data snapshot, and names the source tree sha it actually ran at
 # @verify=VPB.4 a live surface requires a fresh proven live-probe receipt
 # @verify=VPB.5 CI evidence is pinned to the snapshot merge SHA and a true proof stays green
+# @verify=VPB.6 a receipt listing README.md while the T16 scenario script is mutated is refused
+# @verify=VPB.7 omitting a required command script or manifest checker script is refused
+# @verify=VPB.8 a correct receipt passes at HEAD with no ancestry requirement
 #
 # Offline: builds temporary snapshots, manifests and receipts; runs the real verifier functions.
-# Usage: bash scripts/ci/tests/verify_project_behavioural_checks.sh [VPB.1|...|VPB.5]
+# Usage: bash scripts/ci/tests/verify_project_behavioural_checks.sh [VPB.1|...|VPB.8]
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
 only="${1:-}"
 case "$only" in
-  ""|VPB.1|VPB.2|VPB.3|VPB.4|VPB.5) ;;
+  ""|VPB.1|VPB.2|VPB.3|VPB.4|VPB.5|VPB.6|VPB.7|VPB.8) ;;
   *) echo "verify_project_behavioural_checks: unknown scenario $only" >&2; exit 2 ;;
 esac
 
@@ -56,19 +59,36 @@ VP = load_verify_project()
 
 
 def scenario_runs_receipt(
-    keys, *, sha=SNAPSHOT_SHA, source_sha=SOURCE_SHA, status="passed", project=KEY
+    keys,
+    *,
+    sha=SNAPSHOT_SHA,
+    source_sha=SOURCE_SHA,
+    status="passed",
+    project=KEY,
+    manifest=None,
+    command=None,
+    extra_files=None,
+    scenario_files=None,
 ):
+    manifest_text = GREEN_MANIFEST if manifest is None else manifest
+    if scenario_files is None:
+        scenario_files = {
+            SCENARIO_FILE: "sha256:" + hashlib.sha256(SCENARIO_BODY).hexdigest(),
+            "acceptance/programme/FIXTURE.toml": "sha256:"
+            + hashlib.sha256(manifest_text.encode("utf-8")).hexdigest(),
+        }
+        if extra_files:
+            scenario_files.update(extra_files)
     return {
         "schema": "scenario-runs/v1",
         "project": project,
         "snapshot": {"git_sha": sha},
         "source_sha": source_sha,
-        "scenario_files": {
-            SCENARIO_FILE: "sha256:" + hashlib.sha256(SCENARIO_BODY).hexdigest()
-        },
+        "scenario_files": scenario_files,
         "runs": [
             {
                 "id": "run-1",
+                "command": command if command is not None else f"bash {SCENARIO_FILE}",
                 "status": status,
                 "scenario_keys": list(keys),
                 "exit": 0,
@@ -262,7 +282,11 @@ scenarios = ["FIX.1"]
 
 
 def green_fixture(base: pathlib.Path, *, manifest=GREEN_MANIFEST, runs=None, probe=None):
-    runs = runs if runs is not None else scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"])
+    runs = (
+        runs
+        if runs is not None
+        else scenario_runs_receipt(["FIX.1", "FIX.2", "FIX.L1"], manifest=manifest)
+    )
     probe = probe if probe is not None else live_probe_receipt(["FIX.L1"])
     data, manifest_path, evidence_dir = build_fixture(
         base, manifest=manifest, runs=runs, probe=probe
@@ -638,6 +662,13 @@ def scenario_vpb5() -> None:
     def digest(text: str) -> str:
         return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
 
+    def materialize(base: pathlib.Path, relative: str) -> str:
+        target = base / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        body = (ROOT / relative).read_bytes()
+        target.write_bytes(body)
+        return "sha256:" + hashlib.sha256(body).hexdigest()
+
     def pin_at(sha: str) -> dict:
         stdout = "fixture_test_passes passed\n"
         return {
@@ -701,10 +732,16 @@ scenarios = ["FIX.1"]
         (base / test_rel).write_text(test_source, encoding="utf-8")
         (base / source_rel).write_text(source_source, encoding="utf-8")
         manifest = ci_manifest.replace("{tree}", str(base))
+        verify_digest = materialize(base, "scripts/verify-project.py")
         data, manifest_path, evidence_dir = build_fixture(
             base,
             manifest=manifest,
-            runs=scenario_runs_receipt(["FIX.1"], sha=snapshot_sha),
+            runs=scenario_runs_receipt(
+                ["FIX.1"],
+                sha=snapshot_sha,
+                manifest=manifest,
+                extra_files={"scripts/verify-project.py": verify_digest},
+            ),
             extras={
                 "docs/evidence/rework/FIXTURE/ci-evidence.json": pin_doc,
             },
@@ -808,10 +845,15 @@ scenarios = ["FIX.1"]
 '''
     with tempfile.TemporaryDirectory(prefix="vpb5-t15-") as tmp:
         base = pathlib.Path(tmp)
+        gate_digest = materialize(base, "scripts/check-t15-tool-gate.py")
         data, manifest_path, evidence_dir = build_fixture(
             base,
             manifest=t15_shaped,
-            runs=scenario_runs_receipt(["FIX.1"]),
+            runs=scenario_runs_receipt(
+                ["FIX.1"],
+                manifest=t15_shaped,
+                extra_files={"scripts/check-t15-tool-gate.py": gate_digest},
+            ),
         )
         result = run_fixture(data, manifest_path, evidence_dir)
         if result["verdict"] != "green":
@@ -821,7 +863,7 @@ scenarios = ["FIX.1"]
     # file missing VPB.5 is the red fixture for the wiring check itself.
     expected_commands = [
         f"bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.{index}"
-        for index in range(1, 6)
+        for index in range(1, 9)
     ]
 
     def wiring_problems(path: pathlib.Path) -> list[str]:
@@ -838,7 +880,7 @@ scenarios = ["FIX.1"]
             encoding="utf-8",
         )
         if wiring_problems(red_wiring) != [expected_commands[-1]]:
-            fail("VPB.5 the design-pack wiring red fixture did not name the missing VPB.5 entry")
+            fail("VPB.5 the design-pack wiring red fixture did not name the missing VPB.8 entry")
 
     self_test = subprocess.run(
         [sys.executable, "-I", str(ROOT / "scripts" / "verify-project.py"), "--self-test"],
@@ -851,12 +893,173 @@ scenarios = ["FIX.1"]
     ok("VPB.5", "merge-SHA CI pin passes; other SHA fails; T15 reference and T15-shaped gate green")
 
 
+# ── VPB.6–VPB.8 — scenario_files binds the command scripts and manifest at HEAD ───────────
+
+
+T16_FILES = (
+    "acceptance/programme/T16.toml",
+    "scripts/ci/tests/t16_t17_ingest_authoring.sh",
+    "scripts/check-t16-sop-gate.py",
+    "scripts/programme-record.py",
+)
+T16_SCRIPT = "scripts/ci/tests/t16_t17_ingest_authoring.sh"
+T16_MANIFEST = "acceptance/programme/T16.toml"
+
+
+def t16_fixture(base: pathlib.Path, *, mutate_script: bool = False, source_sha: str | None = None):
+    """Copy the real T16 manifest, scenario script, checker scripts and receipt into base."""
+    for relative in T16_FILES:
+        target = base / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((ROOT / relative).read_bytes())
+    if mutate_script:
+        script = base / T16_SCRIPT
+        script.write_bytes(script.read_bytes() + b"# mutated at HEAD\n")
+    (base / "README.md").write_bytes(b"# scenario fixture README\n")
+    (base / ".git").mkdir(exist_ok=True)
+    receipt = json.loads(
+        (ROOT / "docs" / "evidence" / "rework" / "T16" / "scenario-runs.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    if source_sha is not None:
+        receipt["source_sha"] = source_sha
+    manifest = tomllib.loads((base / T16_MANIFEST).read_text(encoding="utf-8"))
+    declared = {
+        row["id"] for row in VP._manifest_scenarios(manifest) if row.get("id")
+    }
+    return receipt, manifest, declared
+
+
+def evaluate_t16(base: pathlib.Path, receipt, manifest, declared):
+    return VP.evaluate_scenario_runs(
+        receipt,
+        project_key="T16",
+        snapshot_sha=str(receipt["snapshot"]["git_sha"]),
+        source_root=base,
+        declared_ids=declared,
+        manifest=manifest,
+        manifest_relative=T16_MANIFEST,
+    )
+
+
+def scenario_vpb6() -> None:
+    with tempfile.TemporaryDirectory(prefix="vpb6-readme-") as tmp:
+        base = pathlib.Path(tmp)
+        receipt, manifest, declared = t16_fixture(base, mutate_script=True)
+        readme_digest = (
+            "sha256:" + hashlib.sha256((base / "README.md").read_bytes()).hexdigest()
+        )
+        receipt["scenario_files"] = {"README.md": readme_digest}
+        _passed, _failed, problems = evaluate_t16(base, receipt, manifest, declared)
+        text = " ".join(problems)
+        if not problems:
+            fail(
+                "VPB.6 a receipt listing only README.md while the T16 scenario script is "
+                "mutated passed the scenario_files binding"
+            )
+        for needle in ("omits required", T16_SCRIPT):
+            if needle not in text:
+                fail(
+                    f"VPB.6 README-only receipt failure does not name {needle!r}: {text}"
+                )
+    with tempfile.TemporaryDirectory(prefix="vpb6-stale-") as tmp:
+        base = pathlib.Path(tmp)
+        receipt, manifest, declared = t16_fixture(base, mutate_script=True)
+        _passed, _failed, problems = evaluate_t16(base, receipt, manifest, declared)
+        needle = f"a scenario file has changed since the receipt was recorded: {T16_SCRIPT}"
+        if not any(needle in str(problem) for problem in problems):
+            fail(f"VPB.6 a stale T16 script digest was not refused: {problems}")
+    ok(
+        "VPB.6",
+        "a README-only receipt and a stale T16 script digest are refused naming the required script",
+    )
+
+
+def scenario_vpb7() -> None:
+    with tempfile.TemporaryDirectory(prefix="vpb7-command-") as tmp:
+        base = pathlib.Path(tmp)
+        receipt, manifest, declared = t16_fixture(base)
+        del receipt["scenario_files"][T16_SCRIPT]
+        _passed, _failed, problems = evaluate_t16(base, receipt, manifest, declared)
+        text = " ".join(problems)
+        if "omits required" not in text or T16_SCRIPT not in text:
+            fail(
+                f"VPB.7 omitting the required command script was not refused naming it: {text}"
+            )
+    with tempfile.TemporaryDirectory(prefix="vpb7-checker-") as tmp:
+        base = pathlib.Path(tmp)
+        receipt, manifest, declared = t16_fixture(base)
+        del receipt["scenario_files"]["scripts/check-t16-sop-gate.py"]
+        _passed, _failed, problems = evaluate_t16(base, receipt, manifest, declared)
+        text = " ".join(problems)
+        if "omits required" not in text or "scripts/check-t16-sop-gate.py" not in text:
+            fail(
+                f"VPB.7 omitting the manifest checker script was not refused naming it: {text}"
+            )
+    ok(
+        "VPB.7",
+        "omitting a required command script or manifest checker script is refused naming the omitted file",
+    )
+
+
+def scenario_vpb8() -> None:
+    with tempfile.TemporaryDirectory(prefix="vpb8-ok-") as tmp:
+        base = pathlib.Path(tmp)
+        receipt, manifest, declared = t16_fixture(base, source_sha="f" * 40)
+        passed, failed, problems = evaluate_t16(base, receipt, manifest, declared)
+        if problems:
+            fail(f"VPB.8 a correct T16 receipt with a non-ancestor source_sha was refused: {problems}")
+        missing = sorted(declared - passed)
+        if missing:
+            fail(f"VPB.8 the correct receipt did not pass every declared scenario: {missing}")
+    for key in ("T13", "T16", "T2"):
+        manifest_path = ROOT / "acceptance" / "programme" / f"{key}.toml"
+        receipt_path = ROOT / "docs" / "evidence" / "rework" / key / "scenario-runs.json"
+        manifest = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        declared = {
+            row["id"] for row in VP._manifest_scenarios(manifest) if row.get("id")
+        }
+        _passed, _failed, problems = VP.evaluate_scenario_runs(
+            receipt,
+            project_key=key,
+            snapshot_sha=str(receipt["snapshot"]["git_sha"]),
+            source_root=ROOT,
+            declared_ids=declared,
+            manifest=manifest,
+            manifest_relative=manifest_path.relative_to(ROOT).as_posix(),
+        )
+        if problems:
+            fail(
+                f"VPB.8 the committed {key} scenario-run receipt is not bound at HEAD: {problems}"
+            )
+    with tempfile.TemporaryDirectory(prefix="vpb8-mutated-") as tmp:
+        base = pathlib.Path(tmp)
+        receipt, manifest, declared = t16_fixture(base)
+        script = base / T16_SCRIPT
+        script.write_bytes(script.read_bytes() + b"# mutated at HEAD\n")
+        _passed, _failed, problems = evaluate_t16(base, receipt, manifest, declared)
+        needle = f"a scenario file has changed since the receipt was recorded: {T16_SCRIPT}"
+        if not any(needle in str(problem) for problem in problems):
+            fail(
+                f"VPB.8 mutating the T16 script after the receipt was not refused: {problems}"
+            )
+    ok(
+        "VPB.8",
+        "a correct receipt passes with no ancestry requirement; T13/T16/T2 committed receipts bind HEAD; a mutation fails",
+    )
+
+
 SCENARIOS = {
     "VPB.1": scenario_vpb1,
     "VPB.2": scenario_vpb2,
     "VPB.3": scenario_vpb3,
     "VPB.4": scenario_vpb4,
     "VPB.5": scenario_vpb5,
+    "VPB.6": scenario_vpb6,
+    "VPB.7": scenario_vpb7,
+    "VPB.8": scenario_vpb8,
 }
 
 selected = [ONLY] if ONLY else list(SCENARIOS)

@@ -976,6 +976,9 @@
    "canonical_owner": "T0",
    "domain": "delivery_operations",
    "model_delivered_by": [
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+    "PROCESS-FLOW-PROBE-2026-12-24",
+    "PROMPT-PARTS",
     "T0",
     "T1",
     "T18"
@@ -989,6 +992,9 @@
    "owner_seat": "R-H10",
    "primary_projects": [
     "GEMBA-WALK",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+    "PROCESS-FLOW-PROBE-2026-12-24",
+    "PROMPT-PARTS",
     "S01",
     "S04",
     "S05",
@@ -1002,6 +1008,9 @@
    ],
    "projects": [
     "GEMBA-WALK",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+    "PROCESS-FLOW-PROBE-2026-12-24",
+    "PROMPT-PARTS",
     "S01",
     "S04",
     "S05",
@@ -1229,6 +1238,7 @@
    "canonical_owner": "M4",
    "domain": "market_content",
    "model_delivered_by": [
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
     "BLOG-PROGRAMME",
     "M4"
    ],
@@ -1241,12 +1251,14 @@
    ],
    "owner_seat": "R-H12",
    "primary_projects": [
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
     "BLOG-PROGRAMME",
     "M4",
     "M6",
     "WEBSITE-PROSPECTS"
    ],
    "projects": [
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
     "BLOG-PROGRAMME",
     "M4",
     "M6",
@@ -1284,7 +1296,7 @@
     "RQ-01",
     "RQ-05"
    ],
-   "state": "deferred"
+   "state": "active"
   },
   "C-12": {
    "benefits": [
@@ -1647,6 +1659,53 @@
     "RQ-14"
    ],
    "state": "active"
+  },
+  "C-23": {
+   "benefits": [],
+   "canonical_owner": "RESEARCH",
+   "domain": "measurement_data",
+   "model_delivered_by": [
+    "RESEARCH"
+   ],
+   "name": "Research",
+   "objectives": [
+    "GO-03",
+    "GO-09"
+   ],
+   "outcomes": [],
+   "owner_seat": "R-H12",
+   "primary_projects": [
+    "RESEARCH"
+   ],
+   "projects": [
+    "RESEARCH"
+   ],
+   "requirements": [
+    "RQ-15"
+   ],
+   "state": "active"
+  },
+  "C-24": {
+   "benefits": [],
+   "canonical_owner": "GEMBA-WALK",
+   "domain": "organisation_governance",
+   "model_delivered_by": [
+    "GEMBA-WALK"
+   ],
+   "name": "HR staffing",
+   "objectives": [
+    "GO-09"
+   ],
+   "outcomes": [],
+   "owner_seat": "R-H12",
+   "primary_projects": [],
+   "projects": [
+    "GEMBA-WALK"
+   ],
+   "requirements": [
+    "RQ-16"
+   ],
+   "state": "active"
   }
  },
  "capability_owners": {
@@ -1671,7 +1730,9 @@
   "C-19": "T9",
   "C-20": "T1",
   "C-21": "T10",
-  "C-22": "C2"
+  "C-22": "C2",
+  "C-23": "RESEARCH",
+  "C-24": "GEMBA-WALK"
  },
  "measured_at": "2026-12-26",
  "outputs": [
@@ -1782,11 +1843,13 @@
  ],
  "owner_directions": [
   {
-   "confirm": "owner",
+   "answer": "Keep GEMBA-WALK in scope, tranche 0",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
    "disposition": "in-scope-unarchitected",
    "id": "OD-01",
    "requirement": "The Gemba Walk: a separate game-style client of the programme record (Bevy ECS world, nine-floor 3D renderer, own host identity and hostname)",
-   "state": "pending-owner"
+   "state": "decided"
   },
   {
    "confirm": "-",
@@ -1873,11 +1936,13 @@
    "state": "folded"
   },
   {
-   "confirm": "owner",
+   "answer": "Confirm M2 in tranche 1 (C-02)",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
    "disposition": "in-scope-unarchitected",
    "id": "OD-14",
    "requirement": "M2 \u2014 full capability design: content workspace and fabric orchestration",
-   "state": "pending-owner"
+   "state": "decided"
   },
   {
    "confirm": "-",
@@ -1929,11 +1994,13 @@
    "state": "folded"
   },
   {
-   "confirm": "owner",
+   "answer": "Resume M6 in tranche 3",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
    "disposition": "in-scope-architected",
    "id": "OD-22",
    "requirement": "M6 \u2014 growth and Twenty",
-   "state": "pending-owner"
+   "state": "decided"
   },
   {
    "confirm": "-",
@@ -1964,11 +2031,13 @@
    "state": "folded"
   },
   {
-   "confirm": "owner",
+   "answer": "Confirm the five ARCH-* projects in tranche 0",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
    "disposition": "in-scope-unarchitected",
    "id": "OD-27",
    "requirement": "Architecture buildout: five ARCH projects (ARCH-PRELIM, ARCH-PRINCIPLES, ARCH-DATA, ARCH-MODEL, ARCH-BIZ), the TOGAF/ArchiMate surface and the 21-capability catalogue C-01\u2026C-22",
-   "state": "pending-owner"
+   "state": "decided"
   },
   {
    "confirm": "-",
@@ -2006,88 +2075,112 @@
    "state": "folded"
   },
   {
-   "confirm": "owner",
-   "disposition": "new-requirement",
+   "answer": "Keep SAFe 6.0 conformance under T10, tranche 4",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
+   "disposition": "in-scope-architected",
    "id": "OD-33",
    "requirement": "CR-OD-33: SAFe 6.0 conformance \u2014 portfolio/ART/PI levels, taxonomy, PI commitments, gate kinds and framework version pin (SPEC_V2 D79); the T10 SAFe record for tranches 15-17 (#3654, #3697)",
-   "state": "pending-owner"
+   "state": "decided"
   },
   {
-   "confirm": "owner",
+   "answer": "New capability C-23 (research)",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
    "disposition": "new-requirement",
    "id": "OD-34",
    "requirement": "CR-OD-34: research capability delivered end to end \u2014 store kernel, 119 research.* actions, screens, seed and proof",
-   "state": "pending-owner"
+   "state": "decided"
   },
   {
-   "confirm": "owner",
-   "disposition": "new-requirement",
+   "answer": "Fold Strategy contract into M8 / C-18",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
+   "disposition": "in-scope-architected",
    "id": "OD-35",
    "requirement": "CR-OD-35: Strategy contract decision record \u2014 BMC/OM/GTM decision and data contract",
-   "state": "pending-owner"
+   "state": "decided"
   },
   {
-   "confirm": "owner",
+   "answer": "New capability C-24 (HR staffing)",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
    "disposition": "new-requirement",
    "id": "OD-36",
    "requirement": "CR-OD-36: HR staffing contract decision record \u2014 staffing-case lifecycle and authority boundary",
-   "state": "pending-owner"
+   "state": "decided"
   },
   {
-   "confirm": "owner",
-   "disposition": "new-requirement",
+   "answer": "Fold conversation surface / principal presence into GEMBA-WALK",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
+   "disposition": "in-scope-architected",
    "id": "OD-37",
    "requirement": "CR-OD-37: conversation surface, A2UI canvas, seat-bound conversations, project-request intake, the definition meeting; principal presence contract for the shared player view",
-   "state": "pending-owner"
+   "state": "decided"
   },
   {
-   "confirm": "owner",
-   "disposition": "new-requirement",
+   "answer": "Own project under C-04 (prompt-parts loop)",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
+   "disposition": "in-scope-architected",
    "id": "OD-38",
    "requirement": "CR-OD-38: three knowledge parts (knowledge, procedure, context), prompt preparation and compaction, and the closed prompt-improvement loop",
-   "state": "pending-owner"
+   "state": "decided"
   },
   {
-   "confirm": "owner",
-   "disposition": "new-requirement",
+   "answer": "Fold marketing/GTM core into M4 / C-10",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
+   "disposition": "in-scope-architected",
    "id": "OD-39",
    "requirement": "CR-OD-39: marketing/GTM core authored inside the architecture buildout lane; no registered project",
-   "state": "pending-owner"
+   "state": "decided"
   },
   {
-   "confirm": "owner",
-   "disposition": "new-requirement",
+   "answer": "Register all architecture companion items",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
+   "disposition": "in-scope-architected",
    "id": "OD-40",
    "requirement": "CR-OD-40: prepared ADM live-act payloads, 512 KiB model cap, sales-acceptance invoice bridge, CONTENT WP3/WP5 and the ARCH companion projects",
-   "state": "pending-owner"
+   "state": "decided"
   },
   {
-   "confirm": "owner",
+   "answer": "Record conveyor-replaces-fr/n8n/kanban/w2v as an in-tree scope decision",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
    "disposition": "new-requirement",
    "id": "OD-41",
    "requirement": "CR-OD-41: conveyor replaces fr, n8n, kanban and w2v \u2014 their functions are absorbed into conveyor and the legacy applications do not return",
-   "state": "pending-owner"
+   "state": "decided"
   },
   {
-   "confirm": "owner",
-   "disposition": "retire",
+   "answer": "No retirement \u2014 MinIO stays in scope (REVERSES the A3-recorded retire disposition; the record must carry the reversal)",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
+   "disposition": "in-scope-architected",
    "id": "OD-42",
-   "requirement": "CR-OD-42: leave MinIO where it is \u2014 no migration or absorption (upstream archived); retires the MinIO migration and absorption scope",
-   "state": "pending-owner"
+   "requirement": "CR-OD-42: leave MinIO where it is \u2014 no migration or absorption (upstream archived); owner decision 2026-12-27 reverses the retire disposition: MinIO stays in scope",
+   "state": "decided"
   },
   {
-   "confirm": "owner",
-   "disposition": "new-requirement",
+   "answer": "Record tenant-only licences, map to T11 / C-07",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
+   "disposition": "in-scope-architected",
    "id": "OD-43",
    "requirement": "CR-OD-43: tenant-only licences; member_entitlement dropped (migration 0277); reissue and remint need the expected id",
-   "state": "pending-owner"
+   "state": "decided"
   },
   {
-   "confirm": "owner",
+   "answer": "Confirm broad MCP grant surface (narrowing declined)",
+   "confirm": "decided",
+   "decided_at": "2026-12-27",
    "disposition": "new-requirement",
    "id": "OD-44",
    "requirement": "CR-OD-44: record the owner's decision that the broad MCP grant surface stands; narrowing declined",
-   "state": "pending-owner"
+   "state": "decided"
   },
   {
    "confirm": "-",
@@ -2119,10 +2212,10 @@
   }
  ],
  "owner_directions_source": {
-  "note": "The A1 register at the pinned path is required present and its sha256 must equal the pinned digest; the checker compares every row's requirement, disposition and confirm with the matrix and the truth-pass table.",
+  "note": "The A1 register at the pinned path is required present and its sha256 must equal the pinned digest; the checker compares every row's requirement, disposition, confirm, answer and decided_at with the matrix and the truth-pass table. Owner decisions recorded 2026-12-27.",
   "path": "docs/plans/owner-direction-register-2026-12-26.md",
-  "ref": "PR #3776 head ba0e529f96e98b6e4e2b10cfe9e97eb4fec42bcf",
-  "sha256": "f02cc99cb7123550d6453583f485e7a175e9e595df14b4b57ee6e98a41db475f"
+  "ref": "issue/4157-owner-decisions-record (owner-decisions-2026-12-27)",
+  "sha256": "73355f0ad387e693cd0c25fdaee4d41b4bb078cb16487a40f6f93bddabafdcdc"
  },
  "owners": [
   {
@@ -3334,6 +3427,24 @@
    "status": "active",
    "tranche": 15
   },
+  "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING": {
+   "capability": "C-10",
+   "name": "Blog article \u2014 visual-management-visible-without-asking",
+   "outputs": [
+    "project-brief",
+    "inception-analysis",
+    "architecture-design",
+    "user-stories",
+    "acceptance-criteria",
+    "definition-of-ready",
+    "definition-of-done",
+    "evidence",
+    "closure-review"
+   ],
+   "source": "snapshot untranched row registered by owner decision DEC-PROBES (2026-12-27); owner BLOG-PROGRAMME (derived, flagged for A4 confirmation)",
+   "status": "active",
+   "tranche": 0
+  },
   "BLOG-PROGRAMME": {
    "capability": "C-10",
    "name": "Blog programme",
@@ -3854,6 +3965,24 @@
    "status": "active",
    "tranche": 15
   },
+  "OPENPLANNER-V2-DEMO-PACKAGE-ASSE": {
+   "capability": "C-04",
+   "name": "OpenPlanner v2 demo package assembly 2026-12-24",
+   "outputs": [
+    "project-brief",
+    "inception-analysis",
+    "architecture-design",
+    "user-stories",
+    "acceptance-criteria",
+    "definition-of-ready",
+    "definition-of-done",
+    "evidence",
+    "closure-review"
+   ],
+   "source": "snapshot untranched row registered by owner decision DEC-PROBES (2026-12-27); owner T18 (derived, flagged for A4 confirmation)",
+   "status": "active",
+   "tranche": 4
+  },
   "P0": {
    "capability": "C-01",
    "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",
@@ -3927,6 +4056,78 @@
    "source": "seed/programme.json",
    "status": "closed",
    "tranche": 0
+  },
+  "PROCESS-FLOW-PROBE-2026-12-24": {
+   "capability": "C-04",
+   "name": "Process flow probe 2026-12-24",
+   "outputs": [
+    "project-brief",
+    "inception-analysis",
+    "architecture-design",
+    "user-stories",
+    "acceptance-criteria",
+    "definition-of-ready",
+    "definition-of-done",
+    "evidence",
+    "closure-review"
+   ],
+   "source": "snapshot untranched row registered by owner decision DEC-PROBES (2026-12-27); owner S13 (derived, flagged for A4 confirmation)",
+   "status": "active",
+   "tranche": 8
+  },
+  "PROMPT-PARTS": {
+   "capability": "C-04",
+   "name": "Prompt parts preparation and improvement loop",
+   "outputs": [
+    "project-brief",
+    "evidence",
+    "inception-analysis",
+    "architecture-analysis",
+    "architecture-design",
+    "architecture-artifact",
+    "statement-of-architecture-work",
+    "delivery-contract",
+    "compliance-review",
+    "project-wbs",
+    "project-baseline",
+    "project-registers",
+    "change-control",
+    "user-stories",
+    "acceptance-criteria",
+    "definition-of-ready",
+    "definition-of-done",
+    "closure-review"
+   ],
+   "source": "owner decision OD-38 (2026-12-27); docs/decisions/0041-prompt-parts-preparation-and-improvement-loop.md",
+   "status": "proposed",
+   "tranche": 9
+  },
+  "RESEARCH": {
+   "capability": "C-23",
+   "name": "Research capability",
+   "outputs": [
+    "project-brief",
+    "evidence",
+    "inception-analysis",
+    "architecture-analysis",
+    "architecture-design",
+    "architecture-artifact",
+    "statement-of-architecture-work",
+    "delivery-contract",
+    "compliance-review",
+    "project-wbs",
+    "project-baseline",
+    "project-registers",
+    "change-control",
+    "user-stories",
+    "acceptance-criteria",
+    "definition-of-ready",
+    "definition-of-done",
+    "closure-review"
+   ],
+   "source": "owner decision OD-34 (2026-12-27); docs/plans/research-capability/README.md",
+   "status": "proposed",
+   "tranche": 7
   },
   "S00": {
    "capability": "C-01",
@@ -5517,6 +5718,9 @@
     "GEMBA-WALK",
     "M3",
     "M5B",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+    "PROCESS-FLOW-PROBE-2026-12-24",
+    "PROMPT-PARTS",
     "S01",
     "S04",
     "S05",
@@ -5627,6 +5831,9 @@
    "projects": [
     "GEMBA-WALK",
     "M3",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+    "PROCESS-FLOW-PROBE-2026-12-24",
+    "PROMPT-PARTS",
     "S01",
     "S04",
     "S05",
@@ -5827,6 +6034,9 @@
    "projects": [
     "A1",
     "GEMBA-WALK",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+    "PROCESS-FLOW-PROBE-2026-12-24",
+    "PROMPT-PARTS",
     "S01",
     "S04",
     "S05",
@@ -5885,6 +6095,7 @@
     "GO-12"
    ],
    "projects": [
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
     "BLOG-PROGRAMME",
     "M0",
     "M4",
@@ -5933,19 +6144,52 @@
    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3",
    "source_status": "BUILT",
    "type": "constraint"
+  },
+  "RQ-15": {
+   "benefits": [],
+   "capabilities": [
+    "C-23"
+   ],
+   "name": "Research capability",
+   "objectives": [
+    "GO-03",
+    "GO-09"
+   ],
+   "projects": [
+    "RESEARCH"
+   ],
+   "source": "docs/plans/research-capability/README.md; owner decision OD-34 (2026-12-27)",
+   "source_status": "BUILT",
+   "type": "delta"
+  },
+  "RQ-16": {
+   "benefits": [],
+   "capabilities": [
+    "C-24"
+   ],
+   "name": "HR staffing contract",
+   "objectives": [
+    "GO-09"
+   ],
+   "projects": [
+    "GEMBA-WALK"
+   ],
+   "source": "docs/design/GEMBA-WALK-STAFFING-CONTRACT.md; owner decision OD-36 (2026-12-27)",
+   "source_status": "CLAIMED (not built)",
+   "type": "delta"
   }
  },
  "schema": "conveyor-architecture-trace/v1",
  "scope": {
   "benefit_records": 14,
-  "capabilities": 22,
-  "capability_owners": 22,
+  "capabilities": 24,
+  "capability_owners": 24,
   "owners": 138,
-  "projects": 80,
-  "requirements": 22,
+  "projects": 85,
+  "requirements": 24,
   "seed_benefit_profiles": 12,
   "seed_projects": 75,
-  "trace_rows": 40,
+  "trace_rows": 42,
   "wbs_outputs": 13,
   "wbs_recorded_nodes": 125
  },
@@ -6073,6 +6317,9 @@
    "outcomes": [],
    "projects": [
     "GEMBA-WALK",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+    "PROCESS-FLOW-PROBE-2026-12-24",
+    "PROMPT-PARTS",
     "S01",
     "S04",
     "S05",
@@ -6101,6 +6348,9 @@
    "outcomes": [],
    "projects": [
     "GEMBA-WALK",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+    "PROCESS-FLOW-PROBE-2026-12-24",
+    "PROMPT-PARTS",
     "S01",
     "S04",
     "S05",
@@ -6129,6 +6379,9 @@
    "outcomes": [],
    "projects": [
     "GEMBA-WALK",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+    "PROCESS-FLOW-PROBE-2026-12-24",
+    "PROMPT-PARTS",
     "S01",
     "S04",
     "S05",
@@ -6357,6 +6610,7 @@
     "OUT-07"
    ],
    "projects": [
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
     "BLOG-PROGRAMME",
     "M4",
     "M6",
@@ -6754,6 +7008,31 @@
     "T9"
    ],
    "requirement": "RQ-14"
+  },
+  {
+   "benefits": [],
+   "capability": "C-23",
+   "objectives": [
+    "GO-03",
+    "GO-09"
+   ],
+   "outcomes": [],
+   "projects": [
+    "RESEARCH"
+   ],
+   "requirement": "RQ-15"
+  },
+  {
+   "benefits": [],
+   "capability": "C-24",
+   "objectives": [
+    "GO-09"
+   ],
+   "outcomes": [],
+   "projects": [
+    "GEMBA-WALK"
+   ],
+   "requirement": "RQ-16"
   }
  ]
 }

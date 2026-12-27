@@ -569,6 +569,11 @@ DATA=(
   "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.3"
   "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.4"
   "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.5"
+  # conveyor#3828: scenario_files binds the scenario command scripts, acceptance manifest and
+  # manifest command-check scripts by sha256 at HEAD (content binding, no ancestry requirement).
+  "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.6"
+  "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.7"
+  "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.8"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.1"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.3"
