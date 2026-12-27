@@ -1663,7 +1663,7 @@
       "name": "Prompt parts preparation and improvement loop",
       "programme_stage": "delivery",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "proposed"
+      "status": "draft"
     },
     {
       "description": "The programme-remediation and delivery-protocol work (ADR 0043 work-package PR lineage, ADR 0044 hierarchical branch/merge CI, the programme board and truth surface, readable work-package titles, the merge-queue ruleset, the studio programme plan, the owner-decision and A4 record, the Claude Code setup, the seed and issue registry, wave-2 acceptance truth and the re-audit of claimed and closed units) is one traced project in tranche 0 with one work package per PR stream, so every open remediation PR has a work-package home the programme board shows",
@@ -1723,7 +1723,7 @@
       "name": "Research capability",
       "programme_stage": "capability",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "proposed"
+      "status": "draft"
     },
     {
       "description": "Plan: docs/plans/slices/S00-usage-inventory.md",
