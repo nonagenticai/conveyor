@@ -369,8 +369,9 @@ def main() -> int:
     add("pr-unparseable-allow", pr_guard, "gh pr create --head \"unterminated", SHARED_ROOT,True)
 
     # ---- work-package (ADR 0043) PR cases ------------------------------------------------
-    # @verify=WPC.3 a wp/ head closing its work-package anchor is allowed, a task-only or
-    #   non-anchor body is refused, and the legacy issue/ rules still hold.
+    # (WPC.3 is tagged in scripts/ci/tests/work_package_claim.sh, the one binding for the id.)
+    # A wp/ head closing its work-package anchor is allowed, a task-only or non-anchor body is
+    # refused, and the legacy issue/ rules still hold.
     add(
         "pr-wp-anchor-allow",
         pr_guard,
@@ -1716,9 +1717,10 @@ def main() -> int:
         _dor_shutil.rmtree(os.path.dirname(dor_fail_log), ignore_errors=True)
 
     # ---- work-package claim guard (ADR 0043) -----------------------------------------------
-    # @verify=WPC.4 a wp/<project-key>-<wp8>-<slug> branch creation is judged by the
-    #   work-package claim verdict: not-ready is denied naming the gaps, ready is allowed, an
-    #   audited DOR_OVERRIDE is admitted and logged, and an unreadable verdict fails open.
+    # (WPC.4 is tagged in scripts/ci/tests/work_package_claim.sh, the one binding for the id.)
+    # A wp/<project-key>-<wp8>-<slug> branch creation is judged by the work-package claim
+    # verdict: not-ready is denied naming the gaps, ready is allowed, an audited DOR_OVERRIDE
+    # is admitted and logged, and an unreadable verdict fails open.
     wp_total = 0
     wp_log = os.path.join(tempfile.mkdtemp(prefix="wp-override-"), "overrides.log")
     wp_not_ready = {
