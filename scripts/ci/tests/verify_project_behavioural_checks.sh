@@ -10,6 +10,7 @@
 # @verify=VPB.6 a receipt listing README.md while the T16 scenario script is mutated is refused
 # @verify=VPB.7 omitting a required command script or manifest checker script is refused
 # @verify=VPB.8 a correct receipt passes at HEAD with no ancestry requirement
+# @verify=B6A.4 the G9 per-project benefit_measurement gate passes only on a measured post-transition benefit bound to the project (#4290)
 #
 # Offline: builds temporary snapshots, manifests and receipts; runs the real verifier functions.
 # Usage: bash scripts/ci/tests/verify_project_behavioural_checks.sh [VPB.1|...|VPB.8]
@@ -18,7 +19,7 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 
 only="${1:-}"
 case "$only" in
-  ""|VPB.1|VPB.2|VPB.3|VPB.4|VPB.5|VPB.6|VPB.7|VPB.8) ;;
+  ""|VPB.1|VPB.2|VPB.3|VPB.4|VPB.5|VPB.6|VPB.7|VPB.8|B6A.4) ;;
   *) echo "verify_project_behavioural_checks: unknown scenario $only" >&2; exit 2 ;;
 esac
 
@@ -1040,7 +1041,103 @@ def scenario_vpb8() -> None:
     )
 
 
+# ── B6A.4 — G9 per-project benefit measurement (#4290) ──────────────────────────────────
+
+
+def scenario_b6a4() -> None:
+    def snapshot(tag: str, msp: dict) -> object:
+        base = pathlib.Path(tempfile.mkdtemp(prefix=f"vpb-b6a4-{tag}-"))
+        (base / "data").mkdir(parents=True)
+        (base / "docs").mkdir()
+        (base / "data" / "programme.json").write_text(
+            json.dumps(
+                {"projects": [{"key": "FIXTURE", "id": "pid-FIXTURE", "status": "active", "meta": {}}]}
+            )
+        )
+        (base / "data" / "architecture.json").write_text(
+            json.dumps({"contracts": [], "compliance_reviews": [], "waivers": []})
+        )
+        (base / "data" / "work.json").write_text(json.dumps({"approvals": [], "approval_decisions": []}))
+        (base / "data" / "msp.json").write_text(json.dumps(msp))
+        (base / "data" / "artefacts.json").write_text(json.dumps({"documents": []}))
+        (base / "data" / "manifest.json").write_text(json.dumps({"git_sha": "a" * 40}))
+        (base / "docs" / "outputs.js").write_text(
+            "window.CONVEYOR_OUTPUTS = " + json.dumps({"schema": "v1", "outputs": []}) + ";\n"
+        )
+        return VP.Snapshot(base / "data")
+
+    if "benefit_measurement" not in VP.CHECKS:
+        fail("B6A.4 the per-project benefit_measurement check is not registered in CHECKS")
+    profile = {
+        "id": "bp-g9",
+        "project_id": "pid-FIXTURE",
+        "baseline": {
+            "value": 5,
+            "unit": "decisions/week",
+            "measured_at": "2026-11-01",
+            "method": "action ledger count",
+            "evidence": "o1",
+        },
+    }
+    transition = {
+        "id": "bt-g9",
+        "benefit_id": "bp-g9",
+        "baseline_measured_at": "2026-11-01",
+        "baseline_value": 5,
+        "enacted_at": "2026-11-10",
+        "post_measured_at": "2026-12-01",
+        "post_value": 9,
+        "evidence": {"post_reading": "9 decisions/week"},
+    }
+    cases = (
+        ("pass", {"benefit_profiles": [profile], "benefit_transitions": [transition]}, True),
+        ("no-profile", {"benefit_profiles": [], "benefit_transitions": []}, False),
+        (
+            "other-project",
+            {
+                "benefit_profiles": [dict(profile, project_id="pid-OTHER")],
+                "benefit_transitions": [transition],
+            },
+            False,
+        ),
+        ("no-transition", {"benefit_profiles": [profile], "benefit_transitions": []}, False),
+        (
+            "no-evidence",
+            {
+                "benefit_profiles": [profile],
+                "benefit_transitions": [dict(transition, evidence={})],
+            },
+            False,
+        ),
+        (
+            "post-equals-baseline",
+            {
+                "benefit_profiles": [profile],
+                "benefit_transitions": [dict(transition, post_value=5)],
+            },
+            False,
+        ),
+        (
+            "string-baseline",
+            {
+                "benefit_profiles": [dict(profile, baseline="5 decisions/week")],
+                "benefit_transitions": [transition],
+            },
+            False,
+        ),
+    )
+    for tag, msp, expect_ok in cases:
+        ok_result, detail = VP.check_benefit_measurement(snapshot(tag, msp), "FIXTURE", {})
+        if ok_result is not expect_ok:
+            fail(f"B6A.4 case {tag}: ok={ok_result} detail={detail}")
+    ok(
+        "B6A.4",
+        "the G9 per-project benefit gate passes only on a measured post-transition benefit bound to the project",
+    )
+
+
 SCENARIOS = {
+    "B6A.4": scenario_b6a4,
     "VPB.1": scenario_vpb1,
     "VPB.2": scenario_vpb2,
     "VPB.3": scenario_vpb3,
