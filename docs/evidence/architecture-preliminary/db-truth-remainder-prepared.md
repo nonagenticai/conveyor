@@ -49,7 +49,7 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
   migrations 0290/0291 were renumbered to `0330_sales_acceptance_invoice_bridge.sql` and
   `0331_tranche_reopen.sql` over the research lane's 0290–0328, and main's turn-idempotency lane
   added `0329_turn_client_key.sql`. At HEAD the highest migration id is
-  `0331_tranche_reopen.sql` (326 migrations), so the next free migration id is **0332**.
+  `0332_wbs_dependency.sql` (327 migrations), so the next free migration id is **0333**.
 - **Not executed here:** the #3117 remainder did not drop the table (the drop is not dropped here;
   it lives in DU4 #3165's `migrations/0284_drop_business_capability.sql`, prepared locally and
   **live-pending** — no live migration, deploy or restore ran on this lane);

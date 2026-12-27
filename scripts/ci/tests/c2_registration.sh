@@ -153,13 +153,13 @@ assert "the 5 projects" in plat
 assert "75 project rows" in plat
 assert "82 rows" in plat
 assert any(l.startswith("| C2 | maturity | 15 |") for l in plat.splitlines())
-assert "326 migration files" in plat
+assert "327 migration files" in plat
 assert "444 action declarations" in plat
 assert "37 zero-measured rows" in plat
 assert "19 are `PROVEN`" in plat and "39 are `UNPROVEN`" in plat and "24 `NONE`" in plat
 assert "Of 82 rows 50 are `unproven`, 14 `planned`, 1 `standing` and 1 `archived`" in plat
 for stale in ("71 project rows", "72 rows", "66 of 72", "49 rows are", "the 4 projects",
-              "81 rows", "36 zero-measured rows", "441 action declarations", "284 migration files"):
+              "81 rows", "36 zero-measured rows", "441 action declarations", "284 migration files", "326 migration files"):
     assert stale not in plat, stale
 sbt = (A / "state-by-tranche.md").read_text()
 assert any(l.startswith("| C2 |") for l in sbt.splitlines())
