@@ -47,8 +47,10 @@ Source: GitHub REST `repos/nonagenticai/conveyor/actions/workflows/<wf>/runs` (p
 - **`ci-public` `pull_request` runs per branch:** 262 distinct PR head branches carried 683
   runs (2.6 per branch); **129 of 262 (49.2%) ran more than once**; the distribution starts
   `{1:133, 2:55, 3:26, 4:21, 5:9, 6:3, 7:3, 8:1, 9:2, 10:1, 12:2, 14:1, 15:2, 21:1, 34:1, 35:1}`.
-- **Merge queue:** 288 `merge_group` runs validated 182 merges (1.58 per merge) under the live
-  ALLGREEN / `max_entries_to_build: 3` queue, where each queued entry chains a cumulative build.
+- **Merge queue:** 288 `merge_group` runs validated 182 merges (1.58 per merge) under the
+  ALLGREEN / `max_entries_to_build: 3` queue measured 2026-12-26, where each queued entry chains
+  a cumulative build; the live ruleset was moved to HEADGREEN / `max_entries_to_build: 1` on
+  2026-12-27 (owner decision ADR-0043-5).
 - **Waiting:** PR created → merged median **3.0 h**, p90 **12.2 h**, max **52.1 h**; only 28 of
   182 merged within one hour of opening.
 - The written budget is 2 full runs per issue (PR + merge), plus at most one fix run after a red;
@@ -202,9 +204,10 @@ most one fix run after a red**.
 2. The PR opens once, non-draft, after `bash scripts/ci/gate-affected.sh` exits 0 at the head and
    the acceptance table is complete → one `ci-public` PR run.
 3. Further commits are fixes (one fix run budget); red twice → blocked + handoff, not CI probes.
-4. Merge queue: target ruleset HEADGREEN with `max_entries_to_build: 1` so a group validates once
-   (currently ALLGREEN/build-3: 288 `merge_group` runs for 182 merges). Changing the live ruleset
-   is an owner/ops decision recorded in ADR 0043; the PR budget rule is unchanged in-flight.
+4. Merge queue: ruleset HEADGREEN with `max_entries_to_build: 1` so a group validates once
+   (live since 2026-12-27, owner decision ADR-0043-5; the 2026-12-26 measurement was
+   ALLGREEN/build-3: 288 `merge_group` runs for 182 merges). The PR budget rule is unchanged
+   in-flight.
 5. No task-level PRs/slices (each such PR is a full PR run) and no push to probe CI.
 
 ## 3. GitHub Project board (projection)
@@ -234,7 +237,7 @@ One Projects v2 board per conveyor project, named `<project key> — <project na
 | G6 | Closure | `block-unmerged-close.py` + `issue_integrity.py` protect `unit` issue closure with a merged PR; task/anchor objects do not exist | Anchor closes via the work-package PR; tasks close via `Closes #<task>` in the same PR; a task may not own a branch/PR; project closure still on the closure-review gate | Extend `block-unmerged-close.py`/`issue_integrity.py` to `work-package` and `task` labels; forbid task PRs | Deferred — contested scripts; pure rule in `lineage_verdict` (`task_pr_forbidden`, `anchor_not_closed`) |
 | G7 | Issue content contract | Every new `unit` issue carries story/Gherkin/INVEST/DoD; `Package:` guard; hierarchy binding project key + tranche + `wp:` + milestone (`issue_contract.py`) | Anchor issue carries the work-package hierarchy binding; task issues are light (`task` + `wp:<uuid>` + title/scope) and are not delivery units; the four artefacts live on the work-package PR | Make `issue_contract.py` skip the full DoR for `task` issues; require `wp:<uuid>` on anchor; keep binding for new units | Deferred — `issue_contract.py` contested by #3788 |
 | G8 | GitHub Project | None; `delivery-system-rework.md` declared Projects V2 out of scope (2026-11-26) | One GitHub Project per conveyor project, fields/items in §3 | Projection function + live sync action + GitHub App Projects permission; supersede the out-of-scope line | Pure projection implemented; live sync deferred (owner decision 4) |
-| G9 | CI budget | 2 full runs per issue (+1 fix); preflight on push to `issue/**`/`lane/**`/`slice/**`; ALLGREEN/build-3 queue (288 `merge_group` runs / 182 merges) | 1 PR run + 1 merge run (+1 fix) per work package; `wp/**` pushes run preflight only; HEADGREEN/build-1 target | Trigger update, budget text in `03-DELIVERY.md`, queue ruleset change; forward-only for new work packages | Design + evidence recorded; changes deferred (workflow/ruleset/owner decision 5) |
+| G9 | CI budget | 2 full runs per issue (+1 fix); preflight on push to `issue/**`/`lane/**`/`slice/**`; ALLGREEN/build-3 queue measured 2026-12-26 (288 `merge_group` runs / 182 merges) | 1 PR run + 1 merge run (+1 fix) per work package; `wp/**` pushes run preflight only; HEADGREEN/build-1 (live 2026-12-27) | Trigger update, budget text in `03-DELIVERY.md`, queue ruleset change; forward-only for new work packages | Design + evidence recorded; live ruleset HEADGREEN/build-1 applied 2026-12-27 (owner decision ADR-0043-5); workflow changes deferred |
 | G10 | Conformance / drift | R2/U3.2 rules operate on unit issues and claim gate (`governance/conformance.json`, `audit-programme-conformance.py`) | Rules also cover duplicate work-package PR, task PR, acceptance without merged PR, WP sequencing; one status source | Add rule entries once R2/U3.2 land | Deferred — contested governance files |
 | G11 | Design record | No lineage ADR; `docs/plans/delivery-system-rework.md` says issue=claim, PR=code+CI evidence, Projects V2 out of scope | ADR 0043 + this design doc | New ADR 0043 and this document | **Implemented in this unit** |
 | G12 | Implementation & harness | No pure work-package lineage module or harness | `scripts/ci/work_package_lineage.py` + `scripts/ci/tests/work_package_lineage.sh` (WPPR.1–WPPR.8), offline, red-before/green-after | New files | **Implemented in this unit** |
@@ -273,7 +276,8 @@ it was claimed under; it is never reopened or re-branched for the new model.
   sequencing gate stays not in force until A4 sets exactly one active tranche (same rule as R2
   SEQ.8). Phase R remediation units in closed legacy tranche 0 remain exempt.
 - **CI/queue:** no live queue or ruleset change is made by this unit. The HEADGREEN/build-1
-  change is applied once by ops at the A4 boundary; PRs already opened keep the current budget.
+  change was applied to the live ruleset on 2026-12-27 (owner decision ADR-0043-5); PRs already
+  opened keep the current budget.
 - **Existing `work-package` wording:** the 2026-12-01 "delivery work package" (one issue closing
   2–10 absorbed units) is the same idea in issue form; it is preserved for in-flight work and
   superseded for new work by the work-package PR. No existing issue is rewritten.
