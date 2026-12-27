@@ -71,8 +71,44 @@ CI-budget lane (#3832/#3837) and the PR-contract lineage wiring is #3834/#3847.
 lanes created before 2026-12-27T00:00:00Z only; new work uses the work-package PR lineage above,
 owner direction 2026-12-27.)*
 
-**`main` is the single integration branch.** Long-lived tranche or project branches are not the
-default; integrate through work-package PRs and the merge queue's batching instead.
+**Integration branch policy — the ADR 0044 hierarchy.** From 2026-12-27
+(`docs/decisions/0044-hierarchical-branch-merge-ci.md`,
+`docs/plans/hierarchical-branch-merge-ci.md`) the integration tree is:
+
+```
+main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slug>  <-  task commits
+```
+
+- **Branch shapes.** `tranche/<n>-<slug>` is a long-living branch cut from `main`;
+  `project/<KEY>` is a long-living branch cut from its tranche branch;
+  `wp/<project-key>-<wp8>-<slug>` is one work-package PR into its `project/<KEY>` (never
+  `main`); a task is a commit on the work-package branch, never a branch or PR
+  (`task_branch_forbidden`, `task_pr_forbidden`).
+- **PR targets and roll-up markers.** `wp/...` → `project/<KEY>` with `Closes #<anchor>` and the
+  four delivery headings; `project/<KEY>` → `tranche/<n>-<slug>` with
+  `Rolls-up: project <KEY>`; `tranche/<n>-<slug>` → `main` with `Rolls-up: tranche <n>`. A wrong
+  base is refused `wrong_base`, a missing or mismatched marker `rollup_marker_missing`. A legacy
+  `issue/<n>-<slug>` branch still targets `main`.
+- **Roll-up ladder.** A project branch merges into its tranche branch only when every work
+  package of the project (its accepted scope baseline when present, else all its WBS work
+  packages) is `accepted` (`project_incomplete`, `project_no_work_packages`); a tranche branch
+  merges into `main` only when every project of the tranche is complete and every
+  `depends_on_tranches` prerequisite is complete (`tranche_incomplete`,
+  `tranche_dependency_open`). `scripts/ci/branch_model.py:rollup_verdict` is the resolver.
+- **Order.** The programme record's `needs` edges fix the order: within a project a work package
+  is ready only when every `needs` prerequisite is `accepted`; a project is admitted only in the
+  unique active tranche (when one is in force) with its project-level `needs` complete; a tranche
+  waits on its `depends_on_tranches`. `branch_model.py:order_verdict` prints ready/blocked and the
+  deterministic topological order.
+- **Per-level CI budget.** Task commits push to `wp/**` and run only the free `preflight.yml`
+  compile loop. A work-package PR runs one `ci-public` `pull_request` suite (the nine required
+  contexts), no merge queue, strict up-to-date, squash merge. A project roll-up PR runs one
+  `pull_request` suite plus the `branch-model` check; a tranche→main PR runs one `pull_request`
+  suite plus the main merge queue (HEADGREEN/build-1) and one push-to-main validation.
+  `project/**` and `tranche/**` have no push CI — they move only by merged roll-up PRs.
+- **Roll-up branch creation.** Creating `project/<KEY>` or `tranche/<n>-<slug>` is a roll-up
+  action, not a unit claim: admitted when the record says the project/tranche is active or the
+  branch exists, and excluded from the WIP lane count.
 
 - The issue exists before any branch. No issue → no branch → no work. This binds the repository's
   own **agent sessions** absolutely. A **human or external contributor** may open a `fix/<slug>`
@@ -106,7 +142,8 @@ default; integrate through work-package PRs and the merge queue's batching inste
   work package, which stays a plan node.
 - ⭐ **Work package = one PR (owner direction 2026-12-27, ADR 0043).** For new work the unit of
   delivery is the WBS `work_package` node delivered as one PR on `wp/<project-key>-<wp8>-<slug>`
-  from an anchor issue (`work-package` + `wp:<uuid>`), with tasks as commits or nested `task`
+  from an anchor issue (`work-package` + `wp:<uuid>`), targeting its `project/<KEY>` branch
+  (ADR 0044, § Integration branch policy), with tasks as commits or nested `task`
   issues (`docs/decisions/0043-work-package-pr-lineage.md`,
   `docs/plans/work-package-pr-lineage.md`). The 2026-12-01 issue-shaped delivery work package
   above and the one-issue rule in this section remain the legacy protocol for in-flight

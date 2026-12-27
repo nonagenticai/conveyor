@@ -151,19 +151,41 @@ still carries a `merge_group` concurrency guard, `queue-alarm.yml` keeps `pull_r
 synchronize and `workflow_dispatch`, `classify` runs on `ubuntu-latest`, and the Dockerfile `web`
 stage compiles third-party Rust dependencies in a cacheable layer before `COPY . .`.
 
-## Integration branch policy
+## Integration branch policy — the ADR 0044 hierarchy
 
-**`main` is the single integration branch.** Long-lived tranche or project branches are not the
-default; integrate through work-package PRs and the merge queue's batching instead. From
-2026-12-27 a work package is one branch `wp/<project-key>-<wp8>-<slug>` and one PR (anchor issue
-`work-package` + `wp:<uuid>`, tasks as commits or nested sub-issues); legacy in-flight
-pre-2026-12-27 lanes keep one issue (or one delivery work package of 2–10 absorbed units) = one
-lane = exactly one PR.
+From 2026-12-27 (`docs/decisions/0044-hierarchical-branch-merge-ci.md`,
+`docs/plans/hierarchical-branch-merge-ci.md`) the integration tree is:
+
+```
+main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slug>  <-  task commits
+```
+
+- `wp/<project-key>-<wp8>-<slug>` is one work-package PR into its `project/<KEY>` (never `main`),
+  closing its anchor (`work-package` + `wp:<uuid>`, `Closes #<anchor>`) with the four delivery
+  headings; a task is a commit or nested sub-issue, never a branch or PR.
+- `project/<KEY>` rolls up into `tranche/<n>-<slug>` with `Rolls-up: project <KEY>`; a tranche
+  branch rolls up into `main` with `Rolls-up: tranche <n>`. A wrong base is refused `wrong_base`,
+  a missing marker `rollup_marker_missing`, a task branch `task_branch_forbidden`.
+- Roll-up ladder: a project rolls up only when every scoped work package is `accepted`; a tranche
+  rolls up only when every project and every `depends_on_tranches` prerequisite is complete.
+  Order comes from the record's `needs` edges (`branch_model.py:order_verdict`).
+- Per-level CI: task commits push `wp/**` (free `preflight.yml` only); a work-package PR runs one
+  `ci-public` `pull_request` suite with no merge queue and squash; a project roll-up runs one
+  `pull_request` suite + `branch-model`; a tranche→main PR runs one `pull_request` suite + the
+  main merge queue (HEADGREEN/build-1) + one push-to-main validation. `project/**` and
+  `tranche/**` have no push CI — they move only by merged roll-up PRs. `--squash` is allowed only
+  when the PR base is not `main`.
+- Roll-up branch creation (`project/<KEY>`, `tranche/<n>-<slug>`) is a roll-up action, not a unit
+  claim: admitted when the record says the project/tranche is active or the branch exists, and
+  excluded from the WIP lane count.
+- Legacy in-flight pre-2026-12-27 lanes keep one issue = one `issue/<n>-<slug>` branch = one PR
+  targeting `main`.
 
 ## Never
 
 - Push or open a draft PR to probe CI; budget the 2 full runs.
 - Compile Rust locally; `preflight.yml` is the compile/lint verdict (`cargo-guard.py` is
   interactive-only on m4, never a gate).
-- Merge with `--squash` or `--delete-branch`; enqueue with `gh pr merge <n> --auto`.
-- Create a long-lived tranche or project branch as the default integration path.
+- Merge a `main`-based PR with `--squash` or any PR with `--delete-branch`; on `main` enqueue
+  with `gh pr merge <n> --auto`. A project/tranche roll-up (base not `main`) may use `--squash`.
+- Open a work-package PR against `main`, or a project/tranche roll-up without its `Rolls-up:` marker.

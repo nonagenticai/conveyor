@@ -23,6 +23,14 @@ DENIED in this repo:
   * a task issue owning a PR (`task_pr_forbidden`), and a `wp/` head closing no work-package
     anchor issue (or an anchor that does not match the branch's project key / wp8).
 
+ADR 0044 (`docs/decisions/0044-hierarchical-branch-merge-ci.md`) layers the branch hierarchy on
+top from 2026-12-27: `main` <- `tranche/<n>-<slug>` <- `project/<KEY>` <- `wp/<project-key>-<wp8>-<slug>`
+<- task commits. A `wp/...` PR targets `project/<KEY>`; a `project/<KEY>` roll-up targets a
+`tranche/<n>-<slug>` branch and carries `Rolls-up: project <KEY>`; a `tranche/<n>-<slug>` roll-up
+targets `main` and carries `Rolls-up: tranche <n>`; a `task/...` branch and any wrong base are
+refused (`wrong_base`, `task_branch_forbidden`, `rollup_marker_missing`). The legacy
+`issue/<n>-<slug>` head still targets `main`.
+
 The heading rule is measured 2026-12-12: seven PRs (#2332, #2349, #2350, #2351, #2355, #2366,
 #2370) red on `pr-contract` for a body missing those sections while the advisory PR template
 carried them. The required `checks` context still owns the deeper rules (story text, Gherkin
@@ -67,6 +75,14 @@ HEAD_RE = re.compile(r"^issue/[0-9]+-.+")
 WP_HEAD_RE = re.compile(
     r"^wp/(?P<project>[A-Za-z0-9][A-Za-z0-9._-]*)-(?P<wp8>[0-9a-f]{8})-(?P<slug>[a-z0-9][a-z0-9-]*)$"
 )
+# The ADR 0044 hierarchy shapes (mirrors scripts/ci/branch_model.py:parse_branch).
+PROJECT_HEAD_RE = re.compile(r"^project/(?P<key>[A-Za-z0-9][A-Za-z0-9._-]*)$")
+TRANCHE_HEAD_RE = re.compile(r"^tranche/(?P<number>\d+)-(?P<slug>[a-z0-9][a-z0-9-]*)$")
+TASK_HEAD_RE = re.compile(r"^tasks?/")
+ROLLUP_RE = re.compile(
+    r"(?im)^\s*rolls-up:\s*(?P<kind>project|tranche)\s+(?P<value>[A-Za-z0-9._-]+)\s*$"
+)
+DEFAULT_BASE = "main"
 # The documented test/emergency pin for the issue-label lookup: a JSON object mapping the issue
 # number (string) to `{"labels": [...], "state": "OPEN"}`. Set, the hook never calls `gh`.
 ISSUES_PIN_ENV = "CONVEYOR_PR_ISSUES_JSON"
@@ -403,6 +419,90 @@ def _section_denial(body: str) -> str | None:
     )
 
 
+def _base_of(tokens: list[str]) -> str:
+    """The PR base from `-B`/`--base`, else the repository default branch (`main`)."""
+    return _flag(tokens, "-B", "--base") or DEFAULT_BASE
+
+
+def _rollup_marker(body: str) -> tuple[str, str] | None:
+    """(kind, value) of a `Rolls-up: project <KEY>` / `Rolls-up: tranche <n>` line, or None."""
+    match = ROLLUP_RE.search(body or "")
+    if not match:
+        return None
+    return match.group("kind").lower(), match.group("value")
+
+
+def _wrong_base_denial(head: str, base: str, expected: str) -> str:
+    return (
+        f"PR denied: head `{head}` must target `{expected}`, not `{base}` (`wrong_base`).\n"
+        "ADR 0044 hierarchy: wp/<project-key>-<wp8>-<slug> -> project/<KEY>; "
+        "project/<KEY> -> tranche/<n>-<slug>; tranche/<n>-<slug> -> main; "
+        "legacy issue/<n>-<slug> -> main.\n"
+        "Protocol: docs/plans/03-DELIVERY.md § Integration branch policy.\n"
+        "Full catalog: the `conveyor-refusals` skill."
+    )
+
+
+def _rollup_marker_denial(head: str, kind: str, value: str) -> str:
+    return (
+        f"PR denied: head `{head}` is a {kind} roll-up and its body must carry "
+        f"`Rolls-up: {kind} {value}` (`rollup_marker_missing`).\n"
+        "A roll-up PR is not a unit PR: it carries no `Closes #<unit>`, only its "
+        "`Rolls-up:` marker.\n"
+        "Protocol: docs/plans/03-DELIVERY.md § Integration branch policy.\n"
+        "Full catalog: the `conveyor-refusals` skill."
+    )
+
+
+def _hierarchy_denial(head: str, base: str, body: str) -> str | None:
+    """The ADR 0044 target/marker refusal for a head/base pair, or None when it is valid."""
+    if TASK_HEAD_RE.match(head):
+        return (
+            f"PR denied: `{head}` is a task branch (`task_branch_forbidden`).\n"
+            "A task is a commit on its work-package branch (or a nested task issue closed by "
+            "the work-package PR); it never owns a branch or PR.\n"
+            "Protocol: docs/plans/03-DELIVERY.md § Integration branch policy.\n"
+            "Full catalog: the `conveyor-refusals` skill."
+        )
+    wp = WP_HEAD_RE.match(head)
+    if wp is not None:
+        expected = f"project/{wp.group('project')}"
+        if base != expected:
+            return _wrong_base_denial(head, base, expected)
+        return None
+    project = PROJECT_HEAD_RE.match(head)
+    if project is not None:
+        if not TRANCHE_HEAD_RE.match(base):
+            return _wrong_base_denial(head, base, "tranche/<n>-<slug>")
+        key = project.group("key")
+        marker = _rollup_marker(body)
+        if marker is None or marker[0] != "project" or marker[1] != key:
+            return _rollup_marker_denial(head, "project", key)
+        return None
+    tranche = TRANCHE_HEAD_RE.match(head)
+    if tranche is not None:
+        if base != DEFAULT_BASE:
+            return _wrong_base_denial(head, base, DEFAULT_BASE)
+        number = tranche.group("number")
+        marker = _rollup_marker(body)
+        if marker is None or marker[0] != "tranche" or marker[1] != number:
+            return _rollup_marker_denial(head, "tranche", number)
+        return None
+    if HEAD_RE.match(head):
+        if base != DEFAULT_BASE:
+            return _wrong_base_denial(head, base, DEFAULT_BASE)
+        return None
+    return (
+        f"PR denied: head `{head}` must be `issue/<n>-<slug>`, "
+        "`wp/<project-key>-<wp8>-<slug>`, `project/<KEY>` or `tranche/<n>-<slug>` "
+        "(ADR 0044 hierarchy).\n"
+        "The unit is a GitHub issue (issue-pickup creates the branch); a `lane/*` or "
+        "`slice/*` PR is outside the delivery model.\n"
+        "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
+        "Full catalog: the `conveyor-refusals` skill."
+    )
+
+
 def declared_issues(body: str) -> set[str]:
     """Every issue number the body closes. A consolidation lane closes several legitimately."""
     return {match.group(1) for match in CLOSES_NUM_RE.finditer(body or "")}
@@ -663,6 +763,8 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 return True, unreadable
             if not supplied:
                 continue  # a label or title edit supplies no body to judge
+            if _rollup_marker(body or "") is not None:
+                return True, "the edited body carries a Rolls-up marker"
             denial = _section_denial(body or "")
             if denial is not None:
                 return False, denial
@@ -681,16 +783,15 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         if unreadable is not None:
             return True, unreadable
 
-        wp = WP_HEAD_RE.match(head)
-        if not HEAD_RE.match(head) and not wp:
-            return False, (
-                f"PR denied: head `{head}` must be `issue/<n>-<slug>` or "
-                "`wp/<project-key>-<wp8>-<slug>` (a work-package PR, ADR 0043).\n"
-                "The unit is a GitHub issue (issue-pickup creates the branch); a `lane/*` or "
-                "`slice/*` PR is outside the delivery model.\n"
-                "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
-                "Full catalog: the `conveyor-refusals` skill."
-            )
+        base = _base_of(toks)
+        hierarchy = _hierarchy_denial(head, base, body or "")
+        if hierarchy is not None:
+            return False, hierarchy
+
+        if PROJECT_HEAD_RE.match(head) or TRANCHE_HEAD_RE.match(head):
+            # A roll-up PR is not a unit PR: it carries its Rolls-up marker and no Closes.
+            return True, "roll-up PR with its Rolls-up marker and its parent base"
+
         if not CLOSES_RE.search(body or ""):
             return False, (
                 "PR denied: the body carries no `Closes #<n>` (or `Fixes`/`Resolves`).\n"
@@ -706,6 +807,7 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
 
         # Work-package identity and the task-issue rule (ADR 0043): a task issue never owns a
         # PR, and a wp/ head closes its work-package anchor (`work-package` + `wp:<uuid>`).
+        wp = WP_HEAD_RE.match(head)
         denial = _issue_identity_denial(head, body or "", wp)
         if denial is not None:
             return False, denial

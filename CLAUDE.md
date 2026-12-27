@@ -9,6 +9,14 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
 package = one PR** — read `docs/decisions/0043-work-package-pr-lineage.md`,
 `docs/plans/work-package-pr-lineage.md` and `scripts/ci/work_package_lineage.py`:
 
+- **Hierarchy (ADR 0044).** `main` ← `tranche/<n>-<slug>` ← `project/<KEY>` ←
+  `wp/<project-key>-<wp8>-<slug>` ← task commits. A `wp/...` PR targets `project/<KEY>`; a
+  `project/<KEY>` roll-up targets `tranche/<n>-<slug>` and carries `Rolls-up: project <KEY>`; a
+  `tranche/<n>-<slug>` roll-up targets `main` and carries `Rolls-up: tranche <n>`. A wrong base
+  is refused `wrong_base`, a missing marker `rollup_marker_missing`, a task branch
+  `task_branch_forbidden`. `gh pr merge --squash` is allowed only when the PR base is not `main`.
+  Creating a `project/...`/`tranche/...` branch is a roll-up action, not a unit claim, and is
+  excluded from the WIP lane count.
 - One branch `wp/<project-key>-<wp8>-<slug>` (`wp8` = first 8 hex of the WBS work-package UUID),
   many commits (one per task/slice/defect), **exactly one non-draft PR**. A second PR naming the
   same `wp:<uuid>` is refused `duplicate_work_package_pr`.
@@ -56,17 +64,22 @@ package = one PR** — read `docs/decisions/0043-work-package-pr-lineage.md`,
   suite (`ci-public.yml`) runs on `pull_request`, `merge_group` and `push: main` only.
 - The repo-level `PreToolUse` guards are registered in `.claude/settings.json` (ten):
   `block-shared-root-commit.py` (no `git commit` in the shared root), `block-unissued-pr.py`
-  (issue head or `wp/<project-key>-<wp8>-<slug>` work-package head + `Closes #<n>` + the four
-  delivery headings + no claim commit for an issue the body does not close + no task-owned PR),
-  `block-over-cap-lane.py` (WIP cap fifty over `issue/*` and `wp/*` lanes, `WIP_OVERRIDE`),
+  (hierarchy targets: `issue/<n>-*`→`main`, `wp/<project-key>-<wp8>-<slug>`→`project/<KEY>`,
+  `project/<KEY>`→`tranche/...` with `Rolls-up: project <KEY>`, `tranche/...`→`main` with
+  `Rolls-up: tranche <n>`; refuses wrong bases, `task/...`, a claim commit for an issue the body
+  does not close and a task-owned PR; a `wp/` head must close its work-package anchor
+  (`work-package` + `wp:<uuid>`)),
+  `block-over-cap-lane.py` (WIP cap fifty over `issue/*` and `wp/*` lanes, `WIP_OVERRIDE`;
+  roll-up branches excluded),
   `block-unready-claim.py` (DoR gate for a unit and the work-package claim check for a `wp/`
-  branch, `DOR_OVERRIDE`),
+  branch, `DOR_OVERRIDE`; roll-up branches admitted by the record),
   `block-unsigned-commit.py` (no unsigned commit; DCO is step `id: dco` in `policy`, required
   through `checks`), `block-unfinished-push.py` (no `wip`/`fixup!`/unmerged index push,
   `PUSH_OVERRIDE`), `block-session-thrash.py` (no poll loops/filler sleeps/8th repeat,
   `THRASH_OVERRIDE`), `block-ungated-pr.py` (no PR without a `gate-affected.sh` stamp at HEAD,
   `GATE_OVERRIDE` audited), `block-pr-flags.py` (denies `gh pr create --draft` and
-  `gh pr merge --squash`/`--delete-branch`; allows `gh pr merge <n> --auto`), and
+  `gh pr merge --squash` on `main` and `--delete-branch` anywhere; allows `--squash` when the PR
+  base is not `main`; allows `gh pr merge <n> --auto`), and
   `block-unmerged-close.py` (no closing a `unit` issue without a MERGED linked PR,
   `CLOSE_OVERRIDE` audited). They fail open on an unparseable command; the text above is
   authoritative.
@@ -83,7 +96,7 @@ A hook refused you — that is the control working. The full catalog with the ex
 | `BLOCKED: bare \`cargo test\` compiles locally` | no local Rust compile: `preflight.yml` is the compile/lint verdict (automatic on a branch push to `issue/**`/`lane/**`/`slice/**`, or `gh workflow run preflight.yml --ref <branch>`); `~/.claude/scripts/cargo-guard.py` is interactive-only on m4, never a gate |
 | `FAIL: shell syntax` / `FAIL: python syntax` / `FAIL: fixture …` from `.githooks/pre-commit` | the early-gate pre-commit refusal: fix the named check, verify with `bash scripts/ci/early-gate.sh`, retry the same commit; never `--no-verify` |
 | push rejected because the branch is in the merge queue | dequeue (`dequeuePullRequest`), push the fix, re-enqueue with `gh pr merge <n> --auto`; load `queue-operations` |
-| `PR denied: … --draft` or `PR merge denied: … --squash` / `--delete-branch` | open non-draft; enqueue with `gh pr merge <n> --auto` (no `--squash`, no `--delete-branch`); delete the branch separately after `MERGED` |
+| `PR denied: … --draft` or `PR merge denied: … --squash` (on `main`) / `--delete-branch` | open non-draft; on `main` enqueue with `gh pr merge <n> --auto` (no `--squash`, no `--delete-branch`); a roll-up below `main` may squash; delete the branch separately after `MERGED` |
 | `Refused: … threw the exit code away` | keep the status: `set -o pipefail` / `PIPESTATUS`; report the exit you measured |
 | `Blocked: sleep N followed by: …` | `Monitor` with an until-loop, or `run_in_background: true` |
 | `#NNNN was MERGED … covers this work` | `gh pr view NNNN`; same unit → report where it is, different → `FLEET_CLAIM_OVERRIDE="why"` |
@@ -139,7 +152,7 @@ this repository does not reach the cluster (conveyor#803).
 | Charter, advance, gate and close a delivery unit as a `development_project` row | `delivery-unit` |
 | Reconcile issue/PR/CI facts into the unit record; never invent the live digest | `programme-sync` |
 | Commit and push mechanics on a lane; the failure table and its recovery route | `conveyor-git` |
-| Tiered CI, the preflight compile loop, proven-push skip, queue batching, main as the single integration branch | `conveyor-ci-flow` |
+| Tiered CI, the preflight compile loop, proven-push skip, queue batching, the ADR 0044 hierarchical branch/merge model | `conveyor-ci-flow` |
 | Maturity and Skills Framework assessment (9 dimensions, 7 categories, plan) | `architecture-maturity` |
 | RCDA decision cycle and architecture runway practice | `architecture-rcda` |
 | Architecture Board operation (charter, sittings, decisions, compliance, waivers) | `architecture-board-operation` |

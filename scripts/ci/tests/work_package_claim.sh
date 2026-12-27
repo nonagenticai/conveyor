@@ -165,9 +165,11 @@ ISSUES = json.dumps(
 )
 
 
-def pr_case(guard, head, closes):
+def pr_case(guard, head, closes, base=None):
     os.environ["CONVEYOR_PR_ISSUES_JSON"] = ISSUES
-    command = f"gh pr create --head {head} --body '{BODY.format(closes=closes)}'"
+    # ADR 0044: a wp/ PR targets its project branch; pass --base as gh pr create would.
+    base_flag = f" --base {base}" if base else ""
+    command = f"gh pr create --head {head}{base_flag} --body '{BODY.format(closes=closes)}'"
     ok, _ = guard.decide(command, root)
     return ok
 
@@ -175,15 +177,15 @@ def pr_case(guard, head, closes):
 def wp_pr_cases():
     guard = load("block_unissued_pr", "block-unissued-pr.py")
     failures = []
-    if not pr_case(guard, "wp/ARCH-BIZ-b9e20b7d-example", 4000):
+    if not pr_case(guard, "wp/ARCH-BIZ-b9e20b7d-example", 4000, base="project/ARCH-BIZ"):
         failures.append("wp anchor allowed")
-    if not pr_case(guard, "wp/ARCH-BIZ-b9e20b7d-example", "4000\nCloses #4001"):
+    if not pr_case(guard, "wp/ARCH-BIZ-b9e20b7d-example", "4000\nCloses #4001", base="project/ARCH-BIZ"):
         failures.append("wp anchor + task allowed")
-    if pr_case(guard, "wp/ARCH-BIZ-b9e20b7d-example", 4001):
+    if pr_case(guard, "wp/ARCH-BIZ-b9e20b7d-example", 4001, base="project/ARCH-BIZ"):
         failures.append("wp task-only refused")
-    if pr_case(guard, "wp/ARCH-BIZ-b9e20b7d-example", 39):
+    if pr_case(guard, "wp/ARCH-BIZ-b9e20b7d-example", 39, base="project/ARCH-BIZ"):
         failures.append("wp non-anchor refused")
-    if pr_case(guard, "wp/ARCH-BIZ-deadbeef-example", 4000):
+    if pr_case(guard, "wp/ARCH-BIZ-deadbeef-example", 4000, base="project/ARCH-BIZ"):
         failures.append("wp wp8 mismatch refused")
     if pr_case(guard, "issue/4001-x", 4001):
         failures.append("legacy task head refused")
