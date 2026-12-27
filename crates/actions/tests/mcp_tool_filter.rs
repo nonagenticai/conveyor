@@ -2,6 +2,7 @@
 //! `tools/list` and `tools/call` on the conveyor `/mcp` server to named action families and/or
 //! exact action ids, mirroring the coding service's `X-Coding-Mcp-Tools`.
 
+use conveyor_actions::mcp::filter::ToolFilter;
 use conveyor_auth::Role;
 use serde_json::{Value, json};
 
@@ -52,6 +53,52 @@ fn error_code(response: &Value) -> i64 {
     response["error"]["code"]
         .as_i64()
         .unwrap_or_else(|| panic!("no JSON-RPC error in {response}"))
+}
+
+/// @verify=MCPFILTER.1 — absent, empty and all are the full surface; a family or exact id
+/// narrows it.
+#[test]
+fn absent_and_all_are_the_full_surface_and_tokens_narrow_it() {
+    for raw in [None, Some(""), Some("  "), Some("all"), Some("ALL")] {
+        let filter = ToolFilter::parse(raw).unwrap_or_else(|error| panic!("{raw:?}: {error}"));
+        assert_eq!(filter, ToolFilter::all(), "{raw:?}");
+        assert!(filter.allows_action("projects.get"));
+        assert!(filter.allows_action("cards.get"));
+        // Unknown names fall through to the dispatcher's own error on the full surface.
+        assert!(filter.allows_action("no_such_action"));
+    }
+
+    let family = ToolFilter::parse(Some("projects")).unwrap();
+    assert!(family.allows_action("projects.get"));
+    assert!(family.allows_action("projects.create"));
+    assert!(!family.allows_action("cards.get"));
+
+    let exact = ToolFilter::parse(Some("projects.get")).unwrap();
+    assert!(exact.allows_action("projects.get"));
+    assert!(!exact.allows_action("projects.create"));
+    assert!(!exact.allows_action("cards.get"));
+
+    let mixed = ToolFilter::parse(Some("projects, cards.create")).unwrap();
+    assert!(mixed.allows_action("projects.get"));
+    assert!(mixed.allows_action("cards.create"));
+    assert!(!mixed.allows_action("cards.get"));
+
+    let ids = ToolFilter::parse(Some("projects.get,projects.create")).unwrap();
+    assert!(ids.allows_action("projects.get"));
+    assert!(ids.allows_action("projects.create"));
+    assert!(!ids.allows_action("projects.list"));
+}
+
+/// @verify=MCPFILTER.2 — an unknown token or an empty selection is an error, never a silent
+/// empty list.
+#[test]
+fn unknown_tokens_and_empty_selections_are_errors() {
+    let error = ToolFilter::parse(Some("bogus")).unwrap_err();
+    assert!(error.contains("unknown token \"bogus\""), "{error}");
+    assert!(ToolFilter::parse(Some("all,projects")).is_err());
+    assert!(ToolFilter::parse(Some(",")).is_err());
+    assert!(ToolFilter::parse(Some("projects.")).is_err());
+    assert!(ToolFilter::parse(Some("projects.get.x")).is_err());
 }
 
 /// @verify=MCPFILTER.3 — an absent header keeps the granted tool surface unchanged.
