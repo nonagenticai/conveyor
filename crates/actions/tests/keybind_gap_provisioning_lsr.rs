@@ -195,12 +195,20 @@ print(json.dumps(module.project_claims(pathlib.Path(sys.argv[2]))))
                 row.get("manifest").is_none(),
                 "{key} has no acceptance manifest and its ledger row names none"
             );
-            let honest = row["honest_empty"].as_str().expect("honest_empty");
-            assert!(
-                honest.contains(&format!("acceptance/programme/{key}.toml")),
-                "{key} honest-empty row names the absent manifest: {honest}"
+            let absent = format!("no acceptance manifest at {manifest}");
+            assert_eq!(
+                row["probe"].as_str(),
+                Some(absent.as_str()),
+                "{key} probe names the absent manifest"
             );
-            assert_eq!(row["verdict"], "UNPROVEN", "{key}");
+            let reason = row["reason"].as_str().expect("ledger reason");
+            assert!(
+                reason.contains(&format!("{manifest} is absent")),
+                "{key} honest-empty reason names the absent manifest: {reason}"
+            );
+            assert_eq!(row["verdict"], "HONEST-EMPTY", "{key}");
+            assert_eq!(row["remediation_issue"], "#2997", "{key}");
+            assert!(row["evidence"].is_null(), "{key} carries no evidence");
         }
         assert_eq!(row["plan"], plan, "{key} keeps its plan path");
     }
