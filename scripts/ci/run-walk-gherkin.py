@@ -11,6 +11,11 @@ writes `walk-evidence.json` into the evidence directory, one entry per scenario:
      "trace": "<artefact path>", "detail": "<failed step's observed state>",
      "reason": "<why an unavailable scenario did not run>"}
 
+The record also carries the run's `baseline.git_sha` (the commit the run executed at;
+`--baseline` overrides the local `HEAD`) and the target's `origin` and `identity`. In job mode
+with `--login-file` the identity is the deployed Keycloak login; the credentials stay in the
+login file and are never written into the record or the evidence copies.
+
 `scripts/ci/walk-grounding-check.py --evidence --require-run <dir>` is the reader: it requires
 every corpus scenario to carry a run id and result, a failed scenario to carry the report that
 shows it, and an unavailable scenario to carry the exact reason. The coverage instrument
@@ -59,6 +64,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -79,6 +85,29 @@ class Failure(Exception):
 
 def now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def git_baseline() -> str | None:
+    """The commit the run executes at, or None when git cannot answer."""
+    try:
+        completed = subprocess.run(
+            ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False
+        )
+    except OSError:
+        return None
+    sha = completed.stdout.strip()
+    return sha if completed.returncode == 0 and sha else None
+
+
+def target_identity(args: argparse.Namespace) -> str:
+    """The execution identity recorded in the evidence target block (never credentials)."""
+    if getattr(args, "login", None) is not None:
+        return (
+            "deployed Keycloak login"
+            if args.mode == "job"
+            else "local media.run_gherkin executor with Keycloak login"
+        )
+    return "dev-auth walk origin" if args.mode == "local" else "deployed media.run_gherkin job"
 
 
 def read_corpus(directory: Path) -> list[dict]:
@@ -476,12 +505,224 @@ def execute_local(args: argparse.Namespace, evidence: Path, corpus: list[dict]) 
     return run_rows, entries, failures
 
 
+def self_test() -> int:
+    """Offline harness self-tests: corpus parsing, job dispatch, artefact recording, login redaction.
+
+    No network, no browser and no server: the transport/executor boundaries are stubbed so the
+    record shape and the failure semantics are proven without claiming a live run.
+    """
+    failures: list[str] = []
+
+    def ok(condition: bool, label: str) -> None:
+        if not condition:
+            failures.append(label)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        base = Path(tmp)
+        features = base / "features"
+        features.mkdir()
+        (features / "one.feature").write_text(
+            "Feature: one destination\n"
+            "  @route=/\n"
+            "  Scenario: the entrance opens\n"
+            '    Given I open "{{WALK_ORIGIN}}/"\n'
+            '    Then I expect the page to have a "h1" element\n'
+            '    And I expect no ".problem" element\n',
+            encoding="utf-8",
+        )
+
+        corpus = read_corpus(features)
+        ok(len(corpus) == 1, "corpus: one scenario parsed")
+        ok(corpus[0]["name"] == "the entrance opens", "corpus: scenario name")
+        ok(corpus[0]["route"] == "/", "corpus: @route tag")
+        ok(corpus[0]["key"].endswith("one.feature::the entrance opens"), "corpus: key shape")
+        ok(substitute('I open "{{WALK_ORIGIN}}/"', "https://walk.example")
+           == 'I open "https://walk.example/"', "substitute: origin replaced")
+        try:
+            substitute("Feature: no origin", "https://walk.example")
+            ok(False, "substitute: a feature without the origin token is refused")
+        except Failure:
+            ok(True, "substitute: a feature without the origin token is refused")
+
+        login_path = base / "login.json"
+        login = {"url": "https://auth.example", "username": "u", "password": "p", "selectors": {}}
+        login_path.write_text(json.dumps(login), encoding="utf-8")
+        ok(read_login(str(login_path)) == login, "login: a JSON object is read")
+        bad_login = base / "bad-login.json"
+        bad_login.write_text("[]", encoding="utf-8")
+        try:
+            read_login(str(bad_login))
+            ok(False, "login: a non-object file is refused")
+        except Failure:
+            ok(True, "login: a non-object file is refused")
+
+        report_path = base / "report.json"
+        report_path.write_text(json.dumps({
+            "scenarios": [
+                {"name": "the entrance opens", "status": "passed", "steps": []},
+                {"name": "a failed route", "status": "failed",
+                 "steps": [{"text": "Then", "status": "failed", "detail": "net::ERR_CONNECTION_REFUSED"}],
+                 "trace": "a-failed-route.json"},
+            ]
+        }), encoding="utf-8")
+        scenarios = [
+            {"name": "the entrance opens", "key": "features/one.feature::the entrance opens",
+             "run_id": "job-1", "report": "report.json", "traces": {}},
+            {"name": "a failed route", "key": "features/one.feature::a failed route",
+             "run_id": "job-1", "report": "report.json",
+             "traces": {"a-failed-route.json": "artefacts/a-failed-route.json"}},
+            {"name": "missing", "key": "features/one.feature::missing",
+             "run_id": "job-1", "report": "report.json", "traces": {}},
+        ]
+        entries, error = report_scenarios(report_path, scenarios)
+        ok(error is None, "report: a valid report has no error")
+        by_key = {row["scenario"]: row for row in entries}
+        ok(by_key["features/one.feature::the entrance opens"]["result"] == "passed",
+           "report: a passed scenario is recorded passed with its run id")
+        failed = by_key["features/one.feature::a failed route"]
+        ok(failed["result"] == "failed" and failed.get("detail") == "net::ERR_CONNECTION_REFUSED",
+           "report: a failed scenario records its observed state")
+        ok(by_key["features/one.feature::missing"]["result"] == "unavailable",
+           "report: a scenario absent from the report is unavailable, not passed")
+
+        # The job dispatch keeps the login out of the evidence copy and deletes the transport file.
+        saved_programme_record = globals()["programme_record"]
+        captured: list[dict] = []
+
+        def fake_programme_record(_args: argparse.Namespace, *record_args: str) -> dict:
+            if record_args and record_args[0] == "--action":
+                source = record_args[record_args.index("--input") + 1]
+                payload = json.loads(Path(source[1:]).read_text(encoding="utf-8"))
+                captured.append(payload)
+            return {"job_id": "job-1", "kind": "media.run_gherkin"}
+
+        args = argparse.Namespace(
+            origin="https://walk.example",
+            mode="job",
+            login=login,
+            timeout_per_test_ms=1000,
+            programme_record="scripts/programme-record.py",
+            transport_timeout=10,
+        )
+        evidence = base / "evidence"
+        evidence.mkdir()
+        try:
+            globals()["programme_record"] = fake_programme_record
+            dispatched = enqueue_feature(
+                args, evidence, "features/one.feature",
+                (features / "one.feature").read_text(encoding="utf-8").replace(
+                    ORIGIN, "https://walk.example"),
+            )
+        finally:
+            globals()["programme_record"] = saved_programme_record
+        ok(dispatched["job_id"] == "job-1", "dispatch: the job id is returned")
+        ok(len(captured) == 1 and captured[0]["login"] == login,
+           "dispatch: the sealed login reaches the action input")
+        recorded = json.loads((evidence / "inputs/one.input.json").read_text(encoding="utf-8"))
+        ok(recorded["login"] == "[redacted]", "dispatch: the evidence copy redacts the login")
+        ok(not (evidence / "inputs/.one.transport.json").exists(),
+           "dispatch: the credential transport file is removed")
+
+        # execute_job: every feature's scenarios become job-backed entries with their report.
+        saved = (enqueue_feature, wait_for_job, fetch_artefacts)
+
+        def stub_enqueue(_args: argparse.Namespace, ev: Path, relative: str, text: str) -> dict:
+            (ev / "features").mkdir(parents=True, exist_ok=True)
+            (ev / "features" / f"{Path(relative).stem}.feature").write_text(text, encoding="utf-8")
+            return {"job_id": "job-7", "kind": "media.run_gherkin"}
+
+        def stub_wait(_args: argparse.Namespace, _job_id: str) -> tuple[dict, str | None]:
+            return (
+                {
+                    "job": {"status": "succeeded"},
+                    "attempt": {"status": "succeeded"},
+                    "artefacts": [{"name": "report.json"}],
+                },
+                None,
+            )
+
+        def stub_fetch(_args: argparse.Namespace, ev: Path, stem: str, _job_id: str,
+                       _listed: list[dict]) -> tuple[dict[str, str], str | None]:
+            directory = ev / "artefacts" / stem
+            directory.mkdir(parents=True, exist_ok=True)
+            (directory / "report.json").write_text(json.dumps({
+                "feature": "one destination",
+                "target_url": "https://walk.example/",
+                "scenarios": [{"name": "the entrance opens", "status": "passed", "steps": []}],
+                "passed": 1, "failed": 0, "exit_status": 0,
+            }), encoding="utf-8")
+            return {"report.json": (directory / "report.json").relative_to(ev).as_posix()}, None
+
+        ev2 = base / "evidence-job"
+        ev2.mkdir()
+        try:
+            globals()["enqueue_feature"] = stub_enqueue
+            globals()["wait_for_job"] = stub_wait
+            globals()["fetch_artefacts"] = stub_fetch
+            rows, job_entries, job_failures = execute_job(args, ev2, corpus)
+        finally:
+            globals()["enqueue_feature"], globals()["wait_for_job"], globals()["fetch_artefacts"] = saved
+        ok(len(rows) == 1 and rows[0]["job_id"] == "job-7", "execute_job: feature row carries job id")
+        ok(not job_failures, "execute_job: no feature failed")
+        ok(len(job_entries) == 1 and job_entries[0]["run_id"] == "job-7"
+           and job_entries[0]["result"] == "passed"
+           and job_entries[0]["report"] == "artefacts/one/report.json",
+           "execute_job: scenario entry carries job-backed run id, result and report")
+
+        # main --mode local through a stubbed executor writes the complete record with its baseline.
+        executor = base / "fake-executor"
+        executor.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, pathlib, sys\n"
+            "out = pathlib.Path(sys.argv[sys.argv.index('--out') + 1])\n"
+            "out.mkdir(parents=True, exist_ok=True)\n"
+            "params = json.loads(pathlib.Path(sys.argv[sys.argv.index('--params') + 1]).read_text())\n"
+            "names = [line.split(':', 1)[1].strip() for line in params['feature'].splitlines()\n"
+            "         if line.strip().startswith('Scenario:')]\n"
+            "report = {'feature': 'one destination', 'target_url': params['target_url'],\n"
+            "          'scenarios': [{'name': n, 'status': 'passed', 'steps': []} for n in names],\n"
+            "          'passed': len(names), 'failed': 0, 'exit_status': 0}\n"
+            "(out / 'report.json').write_text(json.dumps(report))\n",
+            encoding="utf-8",
+        )
+        executor.chmod(0o755)
+        local_evidence = base / "evidence-local"
+        rc = main([
+            "--origin", "https://walk.example",
+            "--features", str(features),
+            "--evidence", str(local_evidence),
+            "--mode", "local",
+            "--executor", str(executor),
+            "--baseline", "b" * 40,
+        ])
+        ok(rc == 0, "main local: harness exits 0 when every scenario is recorded")
+        local_record = json.loads((local_evidence / "walk-evidence.json").read_text(encoding="utf-8"))
+        ok(local_record["mode"] == "local", "main local: record mode")
+        ok(local_record["baseline"]["git_sha"] == "b" * 40, "main local: baseline sha recorded")
+        ok(local_record["target"]["origin"] == "https://walk.example", "main local: target origin")
+        ok(local_record["scenarios"] and local_record["scenarios"][0]["result"] == "passed"
+           and local_record["scenarios"][0]["run_id"].startswith("local-"),
+           "main local: scenario row carries a local run id and result")
+        ok(local_record["target"]["identity"] == "dev-auth walk origin",
+           "main local: identity names the dev-auth walk origin")
+
+    for label in failures:
+        print(f"FAIL: {label}")
+    print(f"{len(failures)} failing")
+    return 1 if failures else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Execute the walk grounding corpus through media.run_gherkin and record its evidence."
     )
-    parser.add_argument("--origin", required=True, help="the run's target origin ({{WALK_ORIGIN}})")
-    parser.add_argument("--evidence", required=True, help="evidence directory to write")
+    parser.add_argument("--self-test", action="store_true", help="run the offline harness self-tests")
+    parser.add_argument("--origin", help="the run's target origin ({{WALK_ORIGIN}})")
+    parser.add_argument("--evidence", help="evidence directory to write")
+    parser.add_argument(
+        "--baseline",
+        help="the code baseline git sha recorded in the evidence (default: git rev-parse HEAD)",
+    )
     parser.add_argument("--features", default="apps/walk/features", help="feature directory (default: apps/walk/features)")
     parser.add_argument("--mode", choices=("job", "local"), default="job", help="execution shape (default: job)")
     parser.add_argument("--executor", help="the conveyor-media-browser binary (--mode local)")
@@ -498,6 +739,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout-per-test-ms", type=int, default=30000, help="per-scenario ceiling (default 30000)")
     parser.add_argument("--json", action="store_true", help="print the record as JSON")
     args = parser.parse_args(argv)
+
+    if args.self_test:
+        return self_test()
+    if not args.origin:
+        parser.error("--origin is required")
+    if not args.evidence:
+        parser.error("--evidence is required")
 
     try:
         corpus = read_corpus(Path(args.features))
@@ -517,12 +765,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"run-walk-gherkin: {error}", file=sys.stderr)
         return 2
 
+    baseline = args.baseline or git_baseline()
     record = {
         "schema": 1,
         "mode": args.mode,
+        "baseline": {"git_sha": baseline},
         "target": {
             "origin": args.origin,
-            "identity": "dev-auth walk origin" if args.mode == "local" else "deployed media.run_gherkin job",
+            "identity": target_identity(args),
+            "login": getattr(args, "login", None) is not None,
             "measured_at": now(),
         },
         "features": run_rows,
