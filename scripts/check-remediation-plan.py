@@ -43,7 +43,7 @@ TAXONOMY = "docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.m
 SCHEMA = "conveyor-remediation-plan/v1"
 SNAPSHOT_SCHEMA = "conveyor-a3-snapshot-input/v1"
 EXPECTED_SCOPE = {
-    "traced_projects": 85,
+    "traced_projects": 86,
     "seed_projects": 75,
     "capabilities": 24,
     "capability_owners": 24,
