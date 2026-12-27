@@ -224,6 +224,8 @@ mod card_done_gate;
 mod card_handoff;
 #[path = "card_meta.rs"]
 mod card_meta;
+#[path = "card_process_start.rs"]
+mod card_process_start;
 #[path = "claim_release.rs"]
 mod claim_release;
 #[path = "close_gate.rs"]
