@@ -5,18 +5,39 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
 
 **Work is claimed by a GitHub issue, never by conversation or by a branch you create first.**
 
+**Work-package PR lineage — owner direction 2026-12-27 (ADR 0043).** New work is a **work
+package = one PR** — read `docs/decisions/0043-work-package-pr-lineage.md`,
+`docs/plans/work-package-pr-lineage.md` and `scripts/ci/work_package_lineage.py`:
+
+- One branch `wp/<project-key>-<wp8>-<slug>` (`wp8` = first 8 hex of the WBS work-package UUID),
+  many commits (one per task/slice/defect), **exactly one non-draft PR**. A second PR naming the
+  same `wp:<uuid>` is refused `duplicate_work_package_pr`.
+- The **anchor issue** carries the `work-package` label and the `wp:<uuid>` label (claim,
+  discussion, task nesting); the PR closes it with `Closes #<anchor>`. A **task** issue (`task` +
+  `wp:<uuid>`) nests under the anchor (native sub-issue) or lands as a commit on that branch; it
+  never gets its own branch or PR (`task_pr_forbidden`), and the same PR body carries
+  `Closes #<task>`.
+- A project is a GitHub Project board projected from the record (observable, never closure or
+  status authority).
+- The CI budget is **one `ci-public` PR run + one `merge_group` run + at most one fix run per
+  work-package PR** after a red. Task commits are pushed before the PR opens (branch pushes run
+  only the free `preflight.yml` compile/lint loop); the PR opens once when
+  `bash scripts/ci/gate-affected.sh` is green. No draft PRs, no push/draft to probe CI.
+- **Legacy exemption (forward-only).** Lanes in flight before 2026-12-27T00:00:00Z — an existing
+  `issue/<n>-<slug>` branch or PR, a batch head — keep the legacy protocol: one unit issue = one
+  branch `issue/<n>-<slug>` = **exactly one PR** (`Closes #<n>`), slices as commits on that
+  branch. They are never re-branched or re-PR'd for the new model. A **transitional**
+  `issue/<anchor>-<slug>` branch whose anchor carries `wp:<uuid>` on the same project is accepted
+  until the anchor migrates. The `wp/**` hook/PR-contract enforcement and the `wp/**`
+  `preflight.yml` trigger are wired by the gate-wiring lane (#3834 and siblings); until they
+  land, an anchor lane opens its one PR from `issue/<anchor>-<slug>`.
 - Before `git checkout -b` / `git switch -c` / `git worktree add -b`, run the `issue-pickup`
-  skill or perform its four checks. No issue → no branch → no work.
+  skill or perform its checks. No issue → no branch → no work.
 - An issue body follows `03-DELIVERY.md`'s **issue content contract**: Definition of Ready, BDD
   acceptance per part, typed dependencies, Definition of Done. `issue-pickup` refuses an unready
   issue; `issue-deliver` refuses to merge before the DoD.
-- One issue = one branch `issue/<n>-<slug>` = **exactly one PR** (`Closes #<n>`). Slices are
-  commits on that branch; they never get their own PR.
-- The PR opens only when the issue's acceptance command is green locally; the diff-scoped
-  pre-PR gate is `bash scripts/ci/gate-affected.sh`. No draft PRs, no push/draft to probe CI. The
-  CI budget is **2 full runs per issue**: the PR's full CI and its merge, plus at most one fix run
-  after a red; preflight dispatches are the compile loop and are not counted.
-- Work in `.worktrees/issue-<n>`; never commit in this shared root checkout.
+- Work in a worktree — `.worktrees/issue-<n>` (legacy) or `.worktrees/wp-<wp8>`; never commit in
+  this shared root checkout.
 - Install the checked-in git hooks once per clone: `bash scripts/install-hooks.sh` sets
   `core.hooksPath=.githooks`. `.githooks/pre-commit` runs `scripts/ci/early-gate.sh` (offline
   static checks that take several seconds; the wall time varies with machine load — shell/Python
@@ -24,8 +45,8 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
   `.githooks/commit-msg` enforces the `Signed-off-by:` trailer, and `.githooks/pre-push` chains
   the shared pre-push hook. A push to `issue/**`,
   `lane/**` or `slice/**` automatically runs `preflight.yml` — the free compile/lint loop (no
-  required status); the PR suite (`ci-public.yml`) runs on `pull_request`, `merge_group` and
-  `push: main` only.
+  required status; `wp/**` is the target trigger and lands with the gate-wiring lane); the PR
+  suite (`ci-public.yml`) runs on `pull_request`, `merge_group` and `push: main` only.
 - The repo-level `PreToolUse` guards are registered in `.claude/settings.json` (ten):
   `block-shared-root-commit.py` (no `git commit` in the shared root), `block-unissued-pr.py`
   (issue head + `Closes #<n>` + the four delivery headings + no claim commit for an issue the body
@@ -77,6 +98,8 @@ A hook refused you — that is the control working. The full catalog with the ex
 | `Blocked: sleep N followed by: …` | `Monitor` with an until-loop, or `run_in_background: true` |
 | `#NNNN was MERGED … covers this work` | `gh pr view NNNN`; same unit → report where it is, different → `FLEET_CLAIM_OVERRIDE="why"` |
 | `\`issue/…\` is already pushed … claims this work` | resume on that branch; never force-push or fork a parallel one |
+| `duplicate_work_package_pr` (work-package lineage contract) | one PR per work package: a second PR naming the same `wp:<uuid>` is refused by `scripts/ci/work_package_lineage.py:lineage_verdict` — add the commits to the one work-package branch/PR or resume it |
+| `task_pr_forbidden` (work-package lineage contract) | a task issue (`task` + `wp:<uuid>`) never owns a branch or PR — land it as a commit or nested sub-issue under its anchor's work-package PR |
 | `403 human_only_gate` | global skill `conveyor-gate-approval` (approver ≠ requester) |
 | `Refused: a shell loop that sleeps on gh` / `Refused: this waits on nothing` / `… its N time` | `Monitor` with an until-condition, `run_in_background: true`, or one bounded check; a justified repeat states `THRASH_OVERRIDE="why"` |
 | `GATE BUSY: both build slots held; waited Ns` (exit 75) | not a red gate: hand off or wait on a condition; never retry in a loop |
@@ -162,6 +185,9 @@ The table and `.claude/agents/` are checked against each other in both direction
 (`scripts/check-skills.py`): an installed agent with no row is invisible, and a row with no agent
 is a promise the repo cannot keep.
 
-Current queue: `gh issue list --label unit --state open`. `status:blocked` issues are not
-claimable. This file overrides the global `LANES` line for this repo: the lane's one-PR rule is
-kept, but the unit is the issue and the branch carries its number.
+Current queue: `gh issue list --label unit --state open` (legacy units) and the open
+`work-package` anchors. `status:blocked` issues are not claimable. This file overrides the global
+`LANES` line for this repo: the lane's one-PR rule is kept — from 2026-12-27 the unit of delivery
+is the work package (one PR, anchor issue `work-package` + `wp:<uuid>`, branch
+`wp/<project-key>-<wp8>-<slug>`, tasks as commits or nested issues); legacy in-flight lanes keep
+the unit issue and the `issue/<n>-<slug>` branch.
