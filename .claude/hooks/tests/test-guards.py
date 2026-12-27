@@ -1530,14 +1530,17 @@ def main() -> int:
     # ---- roll-up branch creation (ADR 0044, HBM.6) ---------------------------------------
     # A project/<KEY> or tranche/<n>-<slug> branch is a roll-up action, not a unit claim:
     # admitted when the record says the project/tranche is active or the branch exists.
+    # Synthetic branch names that do not exist on origin: the hook admits a roll-up branch
+    # whose ref already exists (`_branch_exists`), so the real project/T0 and
+    # tranche/0-tranche-0 branches created by the hierarchy sweep would mask the record check.
     rollup_record = {
         "tranches": [
-            {"number": 0, "state": "planned", "depends_on_tranches": []},
-            {"number": 1, "state": "planned", "depends_on_tranches": [0]},
-            {"number": 2, "state": "planned", "depends_on_tranches": [0, 1]},
+            {"number": 88, "state": "planned", "depends_on_tranches": []},
+            {"number": 89, "state": "planned", "depends_on_tranches": [88]},
+            {"number": 90, "state": "planned", "depends_on_tranches": [88, 89]},
         ],
         "projects": [
-            {"id": "p0", "key": "T0", "status": "active", "tranche": 0},
+            {"id": "p0", "key": "T0FIXTURE", "status": "active", "tranche": 88},
         ],
         "wbs_nodes": [],
         "wbs_dependencies": [],
@@ -1568,9 +1571,9 @@ def main() -> int:
                     os.environ[key] = value
 
     rollup_cases = [
-        ("rollup-project-admitted", "git switch -c project/T0", rollup_record, True, "admits"),
-        ("rollup-tranche-admitted", "git switch -c tranche/0-tranche-0", rollup_record, True, "admits"),
-        ("rollup-tranche-dep-deny", "git switch -c tranche/2-tranche-2", rollup_record, False, "tranche_dependency_open"),
+        ("rollup-project-admitted", "git switch -c project/T0FIXTURE", rollup_record, True, "admits"),
+        ("rollup-tranche-admitted", "git switch -c tranche/88-tranche-88", rollup_record, True, "admits"),
+        ("rollup-tranche-dep-deny", "git switch -c tranche/90-tranche-90", rollup_record, False, "tranche_dependency_open"),
         ("rollup-unknown-project-deny", "git switch -c project/UNKNOWN", rollup_record, False, "unknown_project"),
     ]
     for name, command, record, expect_allow, token in rollup_cases:

@@ -1,0 +1,101 @@
+# branch-hierarchy — every tranche and project has its ADR 0044 branch, and every open pull
+# request is routed to its project base.
+#
+# WHY THIS EXISTS
+# ---------------
+# ADR 0044 (`docs/decisions/0044-hierarchical-branch-merge-ci.md`) makes the integration tree
+#
+#     main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slug>
+#
+# and the 2026-12-27 owner direction asked that every tranche and every project carry its
+# branch and that each PR merge into its project branch. The hooks and the PR contract refuse
+# a wrong base at creation; this sweep keeps the branch set complete as the programme record
+# changes and re-targets a PR that exists with a wrong base (created through the API, or before
+# the hook was installed).
+#
+# The record is the union of the rendered snapshot (`docs/design/data`, installed from the
+# base-pinned bundle) and the A3 remediation plan (`docs/plans/architecture/a3-remediation-plan.json`).
+# A project with no tranche in either record is reported as a `project_no_tranche` gap and gets
+# no branch.
+#
+# Writes: new `tranche/**` and `project/**` branches (the ci-bot App token, contents: write) and
+# the base re-target of a mis-based open PR (pull-requests: write). It never merges, approves or
+# labels a pull request.
+
+name: branch-hierarchy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: branch-hierarchy
+  # A push-to-main workflow never cancels an in-flight run (workflow_cancel_guard.sh WFCANCEL.1).
+  cancel-in-progress: false
+
+jobs:
+  branch-hierarchy:
+    name: Branch hierarchy — ensure branches and route PR bases
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          # Full history: the pin resolver walks the base commit's first-parent history to its
+          # design-pack-data-at/<sha> tag (same as the pr-contract job).
+          fetch-depth: 0
+
+      - name: mint the ci-bot App token (branch creation, PR base routing)
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
+          # secrets by design (no environment holds them); the publish jobs, issue-registry and
+          # queue-alarm are their other consumers.
+          app-id: ${{ secrets.CI_BOT_APP_ID }}
+          # zizmor: ignore[secrets-outside-env] — same credential, same reason as `app-id` above.
+          private-key: ${{ secrets.CI_BOT_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Materialise the programme snapshot
+        env:
+          PACK_BASE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/fetch-design-pack.sh
+          bash scripts/ci/install-design-pack-pin.sh
+
+      - name: offline harnesses
+        run: |
+          set -euo pipefail
+          bash scripts/ci/tests/ensure_branch_hierarchy.sh
+          bash scripts/ci/tests/route_pr_bases.sh
+
+      - name: ensure every tranche and every project has its branch
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          remote="https://x-access-token:${GITHUB_TOKEN}@github.com/${REPO}.git"
+          python3 -I scripts/ci/ensure_branch_hierarchy.py --remote "$remote" --apply
+
+      - name: route every open pull request to its project base
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 -I scripts/ci/route_pr_bases.py --repo "$REPO" --apply
