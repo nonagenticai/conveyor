@@ -42,7 +42,7 @@ all_named=1
 for needle in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link \
               install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes \
               architecture_trace tranche_exit_gate unfinished_push_range foreign_claim \
-              sequencing_enforcement work_package_lineage programme_rebaseline_record; do
+              sequencing_enforcement work_package_lineage programme_rebaseline_record wp_backfill; do
   case "$out" in
     *"ok: fixture $needle"$'\n'*|*"ok: fixture $needle") ;;
     *) all_named=0 ;;
@@ -105,7 +105,7 @@ SH
   cat >"$dir/scripts/ci/ok.py" <<'PY'
 print("ok")
 PY
-  for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes architecture_trace_matrix tranche_exit_gate sequencing_enforcement work_package_lineage project_board programme_rebaseline_record; do
+  for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes architecture_trace_matrix tranche_exit_gate sequencing_enforcement work_package_lineage project_board programme_rebaseline_record wp_backfill; do
     cat >"$dir/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
