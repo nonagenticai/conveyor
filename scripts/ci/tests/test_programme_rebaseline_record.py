@@ -89,7 +89,10 @@ if name == "actions.list":
 if name == "documents.get":
     emit(state.get("documents", {}).get(str(payload.get("id"))))
 if name == "tranches.list":
-    emit({"items": state.get("tranches", [])})
+    rows = state.get("tranches", [])
+    if not payload.get("include_retired"):
+        rows = [r for r in rows if r.get("state") != "retired"]
+    emit({"items": rows})
 if name == "approvals.list":
     rows = state.get("approvals", [])
     if payload.get("status"):

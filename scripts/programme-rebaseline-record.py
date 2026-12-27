@@ -959,7 +959,11 @@ def live_approvals(status: str | None = None) -> list[dict]:
 
 
 def live_tranches(programme_id: str) -> list[dict]:
-    payload = harness_read("tranches.list", {"programme_id": programme_id})
+    # Include retired rows: the plan view hides them, so a resumed apply would not see a
+    # tranche it already retired and a read-back of a retire could never match the row.
+    payload = harness_read(
+        "tranches.list", {"programme_id": programme_id, "include_retired": True}
+    )
     rows = payload.get("items") if isinstance(payload, dict) else None
     if not isinstance(rows, list):
         raise Stop("tranches.list returned no items")
@@ -1520,7 +1524,7 @@ def apply_plan(
             payload,
             evidence,
             read_action="tranches.list",
-            read_input={"programme_id": programme_id},
+            read_input={"programme_id": programme_id, "include_retired": True},
             read_match=[f"id={row.get('id')}"],
             if_match=version if isinstance(version, int) else None,
         )
@@ -1551,7 +1555,7 @@ def apply_plan(
             {"id": row.get("id"), "reason": retire["reason"]},
             evidence,
             read_action="tranches.list",
-            read_input={"programme_id": programme_id},
+            read_input={"programme_id": programme_id, "include_retired": True},
             read_match=[f"id={row.get('id')}", "state=retired"],
             if_match=version if isinstance(version, int) else None,
         )
@@ -1793,7 +1797,7 @@ def apply_plan(
                 },
                 evidence,
                 read_action="tranches.list",
-                read_input={"programme_id": programme_id},
+                read_input={"programme_id": programme_id, "include_retired": True},
                 read_match=[f"id={zero.get('id')}", "state=authorised"],
                 approval_id=gate,
             )
