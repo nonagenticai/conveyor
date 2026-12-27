@@ -937,6 +937,11 @@ DATA=(
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T2.2"
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T20.1"
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T20.2"
+  # conveyor#4168: the entry points name the conveyor programme board and the Ready/Blocked
+  # meaning, the design README records the programme-truth.js provenance and refresh step, and
+  # the committed PROGRAMME-PROGRESS.md equals the owning generator's output for the installed
+  # snapshot (skipped, named, when the design pack is not installed).
+  "bash scripts/ci/tests/programme_surface_truth.sh all"
 )
 
 
