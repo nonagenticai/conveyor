@@ -484,6 +484,37 @@ wpa6() {
     bad "WPA.6 committed report check failed (rc=$rc): $out"
     return
   fi
+  if ! python3 - "$PLAN_REAL" "$REPORT_REAL" <<'PY'
+import json, sys
+plan = json.load(open(sys.argv[1], encoding="utf-8"))
+report = json.load(open(sys.argv[2], encoding="utf-8"))
+projects = plan.get("projects") or []
+wps = [n for n in plan.get("wbs_nodes") or [] if n.get("kind") == "work_package"]
+assert len(projects) == 85, len(projects)
+assert len(wps) == 310, len(wps)
+counts = report.get("counts") or {}
+assert counts.get("work_packages_total") == 310, counts
+assert counts.get("work_packages_total") == len(wps), counts
+# GitHub caps label names at 50 chars: every project-key label must fit, and a >50-char
+# project key must be truncated deterministically rather than used raw.
+long_keys = [p.get("key") for p in projects if len(str(p.get("key") or "")) > 50]
+assert long_keys, "expected a >50-char project key in the A3 plan"
+label_names = {lab for a in report.get("anchors") or [] for lab in a.get("labels") or []}
+project_labels = {
+    lab for lab in label_names if lab != "work-package" and not lab.startswith("wp:")
+}
+assert project_labels, "report anchors carry no project-key labels"
+assert all(len(lab) <= 50 for lab in project_labels), sorted(
+    lab for lab in project_labels if len(lab) > 50
+)
+assert not (project_labels & set(long_keys)), "a >50-char project key was used as a label"
+for key in long_keys:
+    assert any(lab.startswith(key[:41].rstrip("-")) and len(lab) <= 50 for lab in project_labels), key
+PY
+  then
+    bad "WPA.6 committed report plan counts / 50-char project-label assertion failed"
+    return
+  fi
   python3 - "$tmp" <<'PY'
 import hashlib, json, sys
 from pathlib import Path
