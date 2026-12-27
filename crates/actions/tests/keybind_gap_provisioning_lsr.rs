@@ -462,6 +462,21 @@ fn proj_3_manifest_command_executes_and_writes_receipt() {
     assert!(!project_rows.is_empty(), "the ledger has project rows");
     for row in project_rows {
         let key = row["subject"].as_str().expect("project subject");
+        if row["verdict"] == "HONEST-EMPTY" {
+            // A manifestless project has no acceptance manifest and so no receipt (PROJ.2);
+            // its ledger row is HONEST-EMPTY naming the absent manifest.
+            assert!(
+                row.get("manifest").is_none(),
+                "{key}: an HONEST-EMPTY project names no manifest"
+            );
+            assert!(
+                row["reason"].as_str().is_some_and(
+                    |reason| reason.contains(&format!("acceptance/programme/{key}.toml"))
+                ),
+                "{key}: the HONEST-EMPTY row names the absent manifest"
+            );
+            continue;
+        }
         let relative = format!("docs/evidence/rework/{key}.json");
         let text = std::fs::read_to_string(repo_root().join(&relative))
             .unwrap_or_else(|error| panic!("read receipt {relative}: {error}"));
