@@ -12,6 +12,10 @@
 # A3SEED.3  the readers and seed-pin harnesses pass on the re-baselined seed
 #
 # Offline: reads committed files only; no network, no clock, no database.
+#
+# @verify=A3SEED.1
+# @verify=A3SEED.2
+# @verify=A3SEED.3
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT" || exit 1
