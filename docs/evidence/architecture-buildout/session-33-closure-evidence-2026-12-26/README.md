@@ -37,8 +37,11 @@ are identical to `origin/main`): `r04_catalogue_adoption.sh R04.1`, `R04.2` and
 `arch_capability_reconcile.sh CU0.2`, all caused by the 2026-12-27 owner decisions commit
 changing `docs/plans/architecture/capability-model.md` to 24 capabilities (C-23 research, C-24 HR
 staffing) while those harnesses still assert 22 defined / 21 active / C-11 DEFERRED — owned by
-`#4235` (capability/plan harness align). The re-run at the committed head is recorded in
-`docs/plans/architecture-buildout/STATE.md` (session-33 re-scope entry).
+`#4235` (capability/plan harness align). Re-run at the committed head `12f4f421d3` (563
+commands, ~11.5 min): 560 pass and the same three pre-existing `origin/main` failures remain
+(`r04_catalogue_adoption.sh R04.1`, `R04.2`, `arch_capability_reconcile.sh CU0.2`, all owned by
+`#4235`); the three docs-index checks pass (`build-docs.py --check`, `check-docs.cjs`,
+`programme_progress_docs.sh all`).
 
 ## Closure recommendation for the ship-time PR
 
