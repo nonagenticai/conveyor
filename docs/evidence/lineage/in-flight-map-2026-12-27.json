@@ -4615,7 +4615,7 @@
    "main_sha": "fd5d04e09b22d34be90e79b639da6c8f082ba358",
    "path": "docs/evidence/lineage/in-flight-snapshot-2026-12-27.json",
    "schema": "in-flight-snapshot/v1",
-   "sha256": "92fb9954bf0834d087870d7f60b481724077440b1d38859216f71d553405b951"
+   "sha256": "93b59d9e010a9439d904798d5e74f71405ccfe5e316047551656ed97c583a7f1"
   }
  },
  "items": [
@@ -4659,7 +4659,7 @@
      3817
     ],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3817"
+     ".worktrees/issue-3817"
     ]
    },
    "number": 3822,
@@ -4814,7 +4814,7 @@
      3831
     ],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/spec-v2-wave2"
+     ".worktrees/spec-v2-wave2"
     ]
    },
    "number": 3824,
@@ -4885,7 +4885,7 @@
      3832
     ],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3832"
+     ".worktrees/issue-3832"
     ]
    },
    "number": 3837,
@@ -4952,7 +4952,7 @@
      3835
     ],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3835"
+     ".worktrees/issue-3835"
     ]
    },
    "number": 3841,
@@ -5019,7 +5019,7 @@
      3840
     ],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3840"
+     ".worktrees/issue-3840"
     ]
    },
    "number": 3845,
@@ -5086,7 +5086,7 @@
      3842
     ],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3842-registry-budget"
+     ".worktrees/issue-3842-registry-budget"
     ]
    },
    "number": 3846,
@@ -5153,7 +5153,7 @@
      3834
     ],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3834"
+     ".worktrees/issue-3834"
     ]
    },
    "number": 3847,
@@ -5249,7 +5249,7 @@
     ],
     "prs": [],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-1163"
+     ".worktrees/issue-1163"
     ]
    },
    "milestone": "T0",
@@ -5457,7 +5457,7 @@
     ],
     "prs": [],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3350"
+     ".worktrees/issue-3350"
     ]
    },
    "milestone": "T0",
@@ -5513,7 +5513,7 @@
     ],
     "prs": [],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3736"
+     ".worktrees/issue-3736"
     ]
    },
    "milestone": "T0",
@@ -5568,7 +5568,7 @@
     ],
     "prs": [],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3766"
+     ".worktrees/issue-3766"
     ]
    },
    "milestone": null,
@@ -5623,7 +5623,7 @@
     ],
     "prs": [],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3767"
+     ".worktrees/issue-3767"
     ]
    },
    "milestone": null,
@@ -5678,7 +5678,7 @@
     ],
     "prs": [],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3769"
+     ".worktrees/issue-3769"
     ]
    },
    "milestone": null,
@@ -5733,7 +5733,7 @@
     ],
     "prs": [],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3770"
+     ".worktrees/issue-3770"
     ]
    },
    "milestone": null,
@@ -5788,7 +5788,7 @@
     ],
     "prs": [],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3771"
+     ".worktrees/issue-3771"
     ]
    },
    "milestone": null,
@@ -5843,7 +5843,7 @@
     ],
     "prs": [],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3772"
+     ".worktrees/issue-3772"
     ]
    },
    "milestone": null,
@@ -5899,7 +5899,7 @@
      3822
     ],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3817"
+     ".worktrees/issue-3817"
     ]
    },
    "milestone": "T0",
@@ -6010,7 +6010,7 @@
      3837
     ],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3832"
+     ".worktrees/issue-3832"
     ]
    },
    "milestone": "T0",
@@ -6068,7 +6068,7 @@
      3847
     ],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3834"
+     ".worktrees/issue-3834"
     ]
    },
    "milestone": "T0",
@@ -6126,7 +6126,7 @@
      3841
     ],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3835"
+     ".worktrees/issue-3835"
     ]
    },
    "milestone": "T0",
@@ -6182,7 +6182,7 @@
      3845
     ],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3840"
+     ".worktrees/issue-3840"
     ]
    },
    "milestone": "T0",
@@ -6240,7 +6240,7 @@
      3846
     ],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3842-registry-budget"
+     ".worktrees/issue-3842-registry-budget"
     ]
    },
    "milestone": "T0",
@@ -6298,7 +6298,7 @@
     ],
     "prs": [],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3843"
+     ".worktrees/issue-3843"
     ]
    },
    "milestone": "T15",
@@ -6358,7 +6358,7 @@
     ],
     "prs": [],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3844"
+     ".worktrees/issue-3844"
     ]
    },
    "milestone": "T15",
@@ -6415,7 +6415,7 @@
     ],
     "prs": [],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3848"
+     ".worktrees/issue-3848"
     ]
    },
    "milestone": "T0",
@@ -6471,7 +6471,7 @@
     ],
     "prs": [],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3849"
+     ".worktrees/issue-3849"
     ]
    },
    "milestone": "T0",
@@ -6525,7 +6525,7 @@
     ],
     "prs": [],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3850"
+     ".worktrees/issue-3850"
     ]
    },
    "milestone": "T0",
@@ -6581,7 +6581,7 @@
     ],
     "prs": [],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3851"
+     ".worktrees/issue-3851"
     ]
    },
    "milestone": "T0",
@@ -6637,7 +6637,7 @@
     ],
     "prs": [],
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3852"
+     ".worktrees/issue-3852"
     ]
    },
    "milestone": "T0",
@@ -7065,7 +7065,7 @@
     "issue_state": null,
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/automation-3853"
+     ".worktrees/automation-3853"
     ]
    },
    "merged_into_main": false,
@@ -7083,9 +7083,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/automation-3853",
+   "worktree": ".worktrees/automation-3853",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/automation-3853"
+    ".worktrees/automation-3853"
    ]
   },
   {
@@ -7723,7 +7723,7 @@
     "issue_state": null,
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/research-capability"
+     ".worktrees/research-capability"
     ]
    },
    "merged_into_main": false,
@@ -7741,9 +7741,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/research-capability",
+   "worktree": ".worktrees/research-capability",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/research-capability"
+    ".worktrees/research-capability"
    ]
   },
   {
@@ -7906,7 +7906,7 @@
     "issue_state": null,
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/long-lived"
+     ".worktrees/long-lived"
     ]
    },
    "merged_into_main": false,
@@ -7924,9 +7924,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/long-lived",
+   "worktree": ".worktrees/long-lived",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/long-lived"
+    ".worktrees/long-lived"
    ]
   },
   {
@@ -7999,7 +7999,7 @@
     "issue_state": null,
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/pr-3640-registry-fix"
+     ".worktrees/pr-3640-registry-fix"
     ]
    },
    "merged_into_main": false,
@@ -8017,9 +8017,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/pr-3640-registry-fix",
+   "worktree": ".worktrees/pr-3640-registry-fix",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/pr-3640-registry-fix"
+    ".worktrees/pr-3640-registry-fix"
    ]
   },
   {
@@ -8444,7 +8444,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-1163"
+     ".worktrees/issue-1163"
     ]
    },
    "merged_into_main": false,
@@ -8469,9 +8469,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-1163",
+   "worktree": ".worktrees/issue-1163",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-1163"
+    ".worktrees/issue-1163"
    ]
   },
   {
@@ -8502,7 +8502,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2214"
+     ".worktrees/issue-2214"
     ]
    },
    "merged_into_main": false,
@@ -8527,9 +8527,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2214",
+   "worktree": ".worktrees/issue-2214",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2214"
+    ".worktrees/issue-2214"
    ]
   },
   {
@@ -8561,7 +8561,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2221"
+     ".worktrees/issue-2221"
     ]
    },
    "merged_into_main": false,
@@ -8586,9 +8586,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2221",
+   "worktree": ".worktrees/issue-2221",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2221"
+    ".worktrees/issue-2221"
    ]
   },
   {
@@ -8620,7 +8620,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2227"
+     ".worktrees/issue-2227"
     ]
    },
    "merged_into_main": false,
@@ -8641,9 +8641,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2227",
+   "worktree": ".worktrees/issue-2227",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2227"
+    ".worktrees/issue-2227"
    ]
   },
   {
@@ -8675,7 +8675,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2235"
+     ".worktrees/issue-2235"
     ]
    },
    "merged_into_main": false,
@@ -8700,9 +8700,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2235",
+   "worktree": ".worktrees/issue-2235",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2235"
+    ".worktrees/issue-2235"
    ]
   },
   {
@@ -8734,7 +8734,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2240"
+     ".worktrees/issue-2240"
     ]
    },
    "merged_into_main": false,
@@ -8759,9 +8759,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2240",
+   "worktree": ".worktrees/issue-2240",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2240"
+    ".worktrees/issue-2240"
    ]
   },
   {
@@ -8793,7 +8793,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2241"
+     ".worktrees/issue-2241"
     ]
    },
    "merged_into_main": false,
@@ -8819,9 +8819,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2241",
+   "worktree": ".worktrees/issue-2241",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2241"
+    ".worktrees/issue-2241"
    ]
   },
   {
@@ -8853,7 +8853,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2244"
+     ".worktrees/issue-2244"
     ]
    },
    "merged_into_main": false,
@@ -8878,9 +8878,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2244",
+   "worktree": ".worktrees/issue-2244",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2244"
+    ".worktrees/issue-2244"
    ]
   },
   {
@@ -8912,7 +8912,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2345"
+     ".worktrees/issue-2345"
     ]
    },
    "merged_into_main": false,
@@ -8936,9 +8936,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2345",
+   "worktree": ".worktrees/issue-2345",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2345"
+    ".worktrees/issue-2345"
    ]
   },
   {
@@ -10260,7 +10260,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout"
+     ".worktrees/architecture-buildout"
     ]
    },
    "merged_into_main": false,
@@ -10284,9 +10284,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout",
+   "worktree": ".worktrees/architecture-buildout",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout"
+    ".worktrees/architecture-buildout"
    ]
   },
   {
@@ -10635,7 +10635,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3350"
+     ".worktrees/issue-3350"
     ]
    },
    "merged_into_main": false,
@@ -10660,9 +10660,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3350",
+   "worktree": ".worktrees/issue-3350",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3350"
+    ".worktrees/issue-3350"
    ]
   },
   {
@@ -10788,7 +10788,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3650-publish-fetch-depth"
+     ".worktrees/issue-3650-publish-fetch-depth"
     ]
    },
    "merged_into_main": false,
@@ -10806,9 +10806,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3650-publish-fetch-depth",
+   "worktree": ".worktrees/issue-3650-publish-fetch-depth",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3650-publish-fetch-depth"
+    ".worktrees/issue-3650-publish-fetch-depth"
    ]
   },
   {
@@ -10839,7 +10839,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3653"
+     ".worktrees/issue-3653"
     ]
    },
    "merged_into_main": false,
@@ -10864,9 +10864,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3653",
+   "worktree": ".worktrees/issue-3653",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3653"
+    ".worktrees/issue-3653"
    ]
   },
   {
@@ -10899,7 +10899,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3654"
+     ".worktrees/issue-3654"
     ]
    },
    "merged_into_main": false,
@@ -10926,9 +10926,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3654",
+   "worktree": ".worktrees/issue-3654",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3654"
+    ".worktrees/issue-3654"
    ]
   },
   {
@@ -10971,7 +10971,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3655"
+     ".worktrees/issue-3655"
     ]
    },
    "merged_into_main": false,
@@ -10989,9 +10989,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3655",
+   "worktree": ".worktrees/issue-3655",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3655"
+    ".worktrees/issue-3655"
    ]
   },
   {
@@ -11024,7 +11024,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3665-bevy-game-architecture"
+     ".worktrees/issue-3665-bevy-game-architecture"
     ]
    },
    "merged_into_main": false,
@@ -11050,9 +11050,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3665-bevy-game-architecture",
+   "worktree": ".worktrees/issue-3665-bevy-game-architecture",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3665-bevy-game-architecture"
+    ".worktrees/issue-3665-bevy-game-architecture"
    ]
   },
   {
@@ -11085,7 +11085,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3672-bevy-game-programme"
+     ".worktrees/issue-3672-bevy-game-programme"
     ]
    },
    "merged_into_main": false,
@@ -11111,9 +11111,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3672-bevy-game-programme",
+   "worktree": ".worktrees/issue-3672-bevy-game-programme",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3672-bevy-game-programme"
+    ".worktrees/issue-3672-bevy-game-programme"
    ]
   },
   {
@@ -11146,7 +11146,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3675-bevy-game-council"
+     ".worktrees/issue-3675-bevy-game-council"
     ]
    },
    "merged_into_main": false,
@@ -11172,9 +11172,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3675-bevy-game-council",
+   "worktree": ".worktrees/issue-3675-bevy-game-council",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3675-bevy-game-council"
+    ".worktrees/issue-3675-bevy-game-council"
    ]
   },
   {
@@ -11207,7 +11207,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3676-bevy-game-kanban"
+     ".worktrees/issue-3676-bevy-game-kanban"
     ]
    },
    "merged_into_main": false,
@@ -11233,9 +11233,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3676-bevy-game-kanban",
+   "worktree": ".worktrees/issue-3676-bevy-game-kanban",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3676-bevy-game-kanban"
+    ".worktrees/issue-3676-bevy-game-kanban"
    ]
   },
   {
@@ -11268,7 +11268,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3677-bevy-game-project-wall"
+     ".worktrees/issue-3677-bevy-game-project-wall"
     ]
    },
    "merged_into_main": false,
@@ -11294,9 +11294,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3677-bevy-game-project-wall",
+   "worktree": ".worktrees/issue-3677-bevy-game-project-wall",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3677-bevy-game-project-wall"
+    ".worktrees/issue-3677-bevy-game-project-wall"
    ]
   },
   {
@@ -11329,7 +11329,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3681-bevy-game-staffing-contract"
+     ".worktrees/issue-3681-bevy-game-staffing-contract"
     ]
    },
    "merged_into_main": false,
@@ -11355,9 +11355,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3681-bevy-game-staffing-contract",
+   "worktree": ".worktrees/issue-3681-bevy-game-staffing-contract",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3681-bevy-game-staffing-contract"
+    ".worktrees/issue-3681-bevy-game-staffing-contract"
    ]
   },
   {
@@ -11390,7 +11390,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3682-bevy-game-strategy-contract"
+     ".worktrees/issue-3682-bevy-game-strategy-contract"
     ]
    },
    "merged_into_main": false,
@@ -11416,9 +11416,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3682-bevy-game-strategy-contract",
+   "worktree": ".worktrees/issue-3682-bevy-game-strategy-contract",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3682-bevy-game-strategy-contract"
+    ".worktrees/issue-3682-bevy-game-strategy-contract"
    ]
   },
   {
@@ -11451,7 +11451,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3683-bevy-game-runtime"
+     ".worktrees/issue-3683-bevy-game-runtime"
     ]
    },
    "merged_into_main": false,
@@ -11477,9 +11477,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3683-bevy-game-runtime",
+   "worktree": ".worktrees/issue-3683-bevy-game-runtime",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3683-bevy-game-runtime"
+    ".worktrees/issue-3683-bevy-game-runtime"
    ]
   },
   {
@@ -11510,7 +11510,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3721"
+     ".worktrees/issue-3721"
     ]
    },
    "merged_into_main": false,
@@ -11535,9 +11535,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3721",
+   "worktree": ".worktrees/issue-3721",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3721"
+    ".worktrees/issue-3721"
    ]
   },
   {
@@ -11642,7 +11642,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3728"
+     ".worktrees/issue-3728"
     ]
    },
    "merged_into_main": false,
@@ -11667,9 +11667,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3728",
+   "worktree": ".worktrees/issue-3728",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3728"
+    ".worktrees/issue-3728"
    ]
   },
   {
@@ -11700,7 +11700,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3731"
+     ".worktrees/issue-3731"
     ]
    },
    "merged_into_main": false,
@@ -11725,9 +11725,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3731",
+   "worktree": ".worktrees/issue-3731",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3731"
+    ".worktrees/issue-3731"
    ]
   },
   {
@@ -11758,7 +11758,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3733"
+     ".worktrees/issue-3733"
     ]
    },
    "merged_into_main": false,
@@ -11783,9 +11783,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3733",
+   "worktree": ".worktrees/issue-3733",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3733"
+    ".worktrees/issue-3733"
    ]
   },
   {
@@ -11816,7 +11816,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3734"
+     ".worktrees/issue-3734"
     ]
    },
    "merged_into_main": false,
@@ -11841,9 +11841,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3734",
+   "worktree": ".worktrees/issue-3734",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3734"
+    ".worktrees/issue-3734"
    ]
   },
   {
@@ -11874,7 +11874,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3735"
+     ".worktrees/issue-3735"
     ]
    },
    "merged_into_main": false,
@@ -11899,9 +11899,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3735",
+   "worktree": ".worktrees/issue-3735",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3735"
+    ".worktrees/issue-3735"
    ]
   },
   {
@@ -11930,7 +11930,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3736"
+     ".worktrees/issue-3736"
     ]
    },
    "merged_into_main": false,
@@ -11955,9 +11955,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3736",
+   "worktree": ".worktrees/issue-3736",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3736"
+    ".worktrees/issue-3736"
    ]
   },
   {
@@ -11988,7 +11988,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3737"
+     ".worktrees/issue-3737"
     ]
    },
    "merged_into_main": false,
@@ -12013,9 +12013,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3737",
+   "worktree": ".worktrees/issue-3737",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3737"
+    ".worktrees/issue-3737"
    ]
   },
   {
@@ -12046,7 +12046,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3763"
+     ".worktrees/issue-3763"
     ]
    },
    "merged_into_main": false,
@@ -12071,9 +12071,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3763",
+   "worktree": ".worktrees/issue-3763",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3763"
+    ".worktrees/issue-3763"
    ]
   },
   {
@@ -12108,7 +12108,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3766"
+     ".worktrees/issue-3766"
     ]
    },
    "merged_into_main": false,
@@ -12133,9 +12133,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3766",
+   "worktree": ".worktrees/issue-3766",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3766"
+    ".worktrees/issue-3766"
    ]
   },
   {
@@ -12164,7 +12164,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3767"
+     ".worktrees/issue-3767"
     ]
    },
    "merged_into_main": false,
@@ -12189,9 +12189,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3767",
+   "worktree": ".worktrees/issue-3767",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3767"
+    ".worktrees/issue-3767"
    ]
   },
   {
@@ -12220,7 +12220,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3769"
+     ".worktrees/issue-3769"
     ]
    },
    "merged_into_main": false,
@@ -12245,9 +12245,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3769",
+   "worktree": ".worktrees/issue-3769",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3769"
+    ".worktrees/issue-3769"
    ]
   },
   {
@@ -12276,7 +12276,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3770"
+     ".worktrees/issue-3770"
     ]
    },
    "merged_into_main": false,
@@ -12301,9 +12301,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3770",
+   "worktree": ".worktrees/issue-3770",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3770"
+    ".worktrees/issue-3770"
    ]
   },
   {
@@ -12332,7 +12332,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3771"
+     ".worktrees/issue-3771"
     ]
    },
    "merged_into_main": false,
@@ -12357,9 +12357,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3771",
+   "worktree": ".worktrees/issue-3771",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3771"
+    ".worktrees/issue-3771"
    ]
   },
   {
@@ -12388,7 +12388,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3772"
+     ".worktrees/issue-3772"
     ]
    },
    "merged_into_main": false,
@@ -12413,9 +12413,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3772",
+   "worktree": ".worktrees/issue-3772",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3772"
+    ".worktrees/issue-3772"
    ]
   },
   {
@@ -12449,7 +12449,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3775-registry-refresh-age"
+     ".worktrees/issue-3775-registry-refresh-age"
     ]
    },
    "merged_into_main": false,
@@ -12474,9 +12474,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3775-registry-refresh-age",
+   "worktree": ".worktrees/issue-3775-registry-refresh-age",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3775-registry-refresh-age"
+    ".worktrees/issue-3775-registry-refresh-age"
    ]
   },
   {
@@ -12510,7 +12510,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3828"
+     ".worktrees/issue-3828"
     ]
    },
    "merged_into_main": false,
@@ -12535,9 +12535,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3828",
+   "worktree": ".worktrees/issue-3828",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3828"
+    ".worktrees/issue-3828"
    ]
   },
   {
@@ -12571,7 +12571,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3830"
+     ".worktrees/issue-3830"
     ]
    },
    "merged_into_main": false,
@@ -12596,9 +12596,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3830",
+   "worktree": ".worktrees/issue-3830",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3830"
+    ".worktrees/issue-3830"
    ]
   },
   {
@@ -12632,7 +12632,7 @@
     "issue_state": "CLOSED",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3833"
+     ".worktrees/issue-3833"
     ]
    },
    "merged_into_main": false,
@@ -12657,9 +12657,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3833",
+   "worktree": ".worktrees/issue-3833",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3833"
+    ".worktrees/issue-3833"
    ]
   },
   {
@@ -12688,7 +12688,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3843"
+     ".worktrees/issue-3843"
     ]
    },
    "merged_into_main": false,
@@ -12713,9 +12713,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3843",
+   "worktree": ".worktrees/issue-3843",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3843"
+    ".worktrees/issue-3843"
    ]
   },
   {
@@ -12744,7 +12744,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3844"
+     ".worktrees/issue-3844"
     ]
    },
    "merged_into_main": false,
@@ -12770,9 +12770,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3844",
+   "worktree": ".worktrees/issue-3844",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3844"
+    ".worktrees/issue-3844"
    ]
   },
   {
@@ -12801,7 +12801,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3848"
+     ".worktrees/issue-3848"
     ]
    },
    "merged_into_main": false,
@@ -12826,9 +12826,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3848",
+   "worktree": ".worktrees/issue-3848",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3848"
+    ".worktrees/issue-3848"
    ]
   },
   {
@@ -12857,7 +12857,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3849"
+     ".worktrees/issue-3849"
     ]
    },
    "merged_into_main": false,
@@ -12882,9 +12882,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3849",
+   "worktree": ".worktrees/issue-3849",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3849"
+    ".worktrees/issue-3849"
    ]
   },
   {
@@ -12913,7 +12913,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3850"
+     ".worktrees/issue-3850"
     ]
    },
    "merged_into_main": false,
@@ -12938,9 +12938,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3850",
+   "worktree": ".worktrees/issue-3850",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3850"
+    ".worktrees/issue-3850"
    ]
   },
   {
@@ -12969,7 +12969,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3851"
+     ".worktrees/issue-3851"
     ]
    },
    "merged_into_main": false,
@@ -12994,9 +12994,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3851",
+   "worktree": ".worktrees/issue-3851",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3851"
+    ".worktrees/issue-3851"
    ]
   },
   {
@@ -13025,7 +13025,7 @@
     "issue_state": "OPEN",
     "open_pr": null,
     "worktrees": [
-     "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3852"
+     ".worktrees/issue-3852"
     ]
    },
    "merged_into_main": false,
@@ -13050,9 +13050,9 @@
    "work_package_reason": "no_work_package_signal",
    "work_package_signal": null,
    "work_package_status": "unmatched",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3852",
+   "worktree": ".worktrees/issue-3852",
    "worktrees": [
-    "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3852"
+    ".worktrees/issue-3852"
    ]
   }
  ],
@@ -14053,7 +14053,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2214"
+    "worktree": ".worktrees/issue-2214"
    },
    {
     "age_hours": 29.55,
@@ -14071,7 +14071,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2221"
+    "worktree": ".worktrees/issue-2221"
    },
    {
     "age_hours": 29.52,
@@ -14089,7 +14089,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2227"
+    "worktree": ".worktrees/issue-2227"
    },
    {
     "age_hours": 29.5,
@@ -14107,7 +14107,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2235"
+    "worktree": ".worktrees/issue-2235"
    },
    {
     "age_hours": 23.88,
@@ -14125,7 +14125,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2240"
+    "worktree": ".worktrees/issue-2240"
    },
    {
     "age_hours": 23.85,
@@ -14143,7 +14143,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2241"
+    "worktree": ".worktrees/issue-2241"
    },
    {
     "age_hours": 23.83,
@@ -14161,7 +14161,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2244"
+    "worktree": ".worktrees/issue-2244"
    },
    {
     "age_hours": 23.82,
@@ -14179,7 +14179,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2345"
+    "worktree": ".worktrees/issue-2345"
    },
    {
     "age_hours": 127.27,
@@ -14402,7 +14402,7 @@
     "merged_into_main": false,
     "reason": "local_worktree_issue_closed",
     "remote": false,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3650-publish-fetch-depth"
+    "worktree": ".worktrees/issue-3650-publish-fetch-depth"
    },
    {
     "age_hours": 23.1,
@@ -14420,7 +14420,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3653"
+    "worktree": ".worktrees/issue-3653"
    },
    {
     "age_hours": 31.44,
@@ -14438,7 +14438,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3654"
+    "worktree": ".worktrees/issue-3654"
    },
    {
     "age_hours": 22.55,
@@ -14456,7 +14456,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3655"
+    "worktree": ".worktrees/issue-3655"
    },
    {
     "age_hours": 24.6,
@@ -14474,7 +14474,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3665-bevy-game-architecture"
+    "worktree": ".worktrees/issue-3665-bevy-game-architecture"
    },
    {
     "age_hours": 24.59,
@@ -14492,7 +14492,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3672-bevy-game-programme"
+    "worktree": ".worktrees/issue-3672-bevy-game-programme"
    },
    {
     "age_hours": 24.68,
@@ -14510,7 +14510,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3675-bevy-game-council"
+    "worktree": ".worktrees/issue-3675-bevy-game-council"
    },
    {
     "age_hours": 24.59,
@@ -14528,7 +14528,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3676-bevy-game-kanban"
+    "worktree": ".worktrees/issue-3676-bevy-game-kanban"
    },
    {
     "age_hours": 24.59,
@@ -14546,7 +14546,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3677-bevy-game-project-wall"
+    "worktree": ".worktrees/issue-3677-bevy-game-project-wall"
    },
    {
     "age_hours": 24.59,
@@ -14564,7 +14564,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3681-bevy-game-staffing-contract"
+    "worktree": ".worktrees/issue-3681-bevy-game-staffing-contract"
    },
    {
     "age_hours": 24.59,
@@ -14582,7 +14582,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3682-bevy-game-strategy-contract"
+    "worktree": ".worktrees/issue-3682-bevy-game-strategy-contract"
    },
    {
     "age_hours": 24.59,
@@ -14600,7 +14600,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3683-bevy-game-runtime"
+    "worktree": ".worktrees/issue-3683-bevy-game-runtime"
    },
    {
     "age_hours": 36.06,
@@ -14618,7 +14618,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3721"
+    "worktree": ".worktrees/issue-3721"
    },
    {
     "age_hours": 22.43,
@@ -14636,7 +14636,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3728"
+    "worktree": ".worktrees/issue-3728"
    },
    {
     "age_hours": 32.63,
@@ -14654,7 +14654,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3731"
+    "worktree": ".worktrees/issue-3731"
    },
    {
     "age_hours": 22.77,
@@ -14672,7 +14672,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3733"
+    "worktree": ".worktrees/issue-3733"
    },
    {
     "age_hours": 22.75,
@@ -14690,7 +14690,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3734"
+    "worktree": ".worktrees/issue-3734"
    },
    {
     "age_hours": 31.41,
@@ -14708,7 +14708,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3735"
+    "worktree": ".worktrees/issue-3735"
    },
    {
     "age_hours": 27.01,
@@ -14726,7 +14726,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3737"
+    "worktree": ".worktrees/issue-3737"
    },
    {
     "age_hours": 23.92,
@@ -14744,7 +14744,7 @@
     "merged_into_main": false,
     "reason": "issue_closed_by_merged_pr",
     "remote": true,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3763"
+    "worktree": ".worktrees/issue-3763"
    },
    {
     "age_hours": 23.11,
@@ -14765,7 +14765,7 @@
     "merged_into_main": false,
     "reason": "local_worktree_issue_closed",
     "remote": false,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3775-registry-refresh-age"
+    "worktree": ".worktrees/issue-3775-registry-refresh-age"
    },
    {
     "age_hours": 7.72,
@@ -14786,7 +14786,7 @@
     "merged_into_main": false,
     "reason": "local_worktree_issue_closed",
     "remote": false,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3828"
+    "worktree": ".worktrees/issue-3828"
    },
    {
     "age_hours": 7.17,
@@ -14807,7 +14807,7 @@
     "merged_into_main": false,
     "reason": "local_worktree_issue_closed",
     "remote": false,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3830"
+    "worktree": ".worktrees/issue-3830"
    },
    {
     "age_hours": 6.97,
@@ -14828,7 +14828,7 @@
     "merged_into_main": false,
     "reason": "local_worktree_issue_closed",
     "remote": false,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3833"
+    "worktree": ".worktrees/issue-3833"
    },
    {
     "age_hours": 307.97,
@@ -14950,7 +14950,7 @@
     "merged_into_main": false,
     "reason": "stale_lane_no_open_pr",
     "remote": false,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/long-lived"
+    "worktree": ".worktrees/long-lived"
    },
    {
     "age_hours": 44.76,
@@ -14970,7 +14970,7 @@
     "merged_into_main": false,
     "reason": "stale_lane_no_open_pr",
     "remote": false,
-    "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/pr-3640-registry-fix"
+    "worktree": ".worktrees/pr-3640-registry-fix"
    },
    {
     "age_hours": 282.17,
