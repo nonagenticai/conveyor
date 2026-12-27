@@ -945,9 +945,11 @@ with tempfile.TemporaryDirectory() as tmp:
         good_probe_check, manifest=live_manifest, root=root, project_key="FIXTURE"
     ) is None
 
-# The committed ledger: no project is PROVEN. T10's receipt is green on the T10-live-governance
-# harness but its manifest declares no scope_coverage check (verify-project's U3.1 mandate), so
-# project_proof_problems refuses it (#4290); T15/T20/S05 are UNPROVEN for their own reasons.
+# The committed ledger: scope_coverage is behavioural evidence in claim_truth as in verify-project
+# (#4290). T10's receipt is green on the T10-live-governance harness but its manifest declares no
+# scope_coverage check (verify-project's U3.1 mandate), so project_proof_problems refuses it;
+# T13/T16/T2 declare a passing scope_coverage check and their scenarios ran, so they are PROVEN;
+# T15/T20/S05 are UNPROVEN for their own reasons.
 ledger = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
 rows = {row["id"]: row for row in ledger["rows"]}
 t15 = rows.get("project:T15") or {}
@@ -961,8 +963,10 @@ t20 = rows.get("project:T20") or {}
 assert t20.get("verdict") == "UNPROVEN" and "has no succeeded scenario run" in str(t20.get("reason") or ""), t20.get("reason")
 s05 = rows.get("project:S05") or {}
 assert s05.get("verdict") == "UNPROVEN" and "stale" in str(s05.get("reason") or ""), s05.get("reason")
-proven_projects = [key for key, row in rows.items() if key.startswith("project:") and row.get("verdict") == "PROVEN"]
-assert proven_projects == [], proven_projects
+proven_projects = sorted(
+    key for key, row in rows.items() if key.startswith("project:") and row.get("verdict") == "PROVEN"
+)
+assert proven_projects == ["project:T13", "project:T16", "project:T2"], proven_projects
 t10 = rows.get("project:T10") or {}
 assert t10.get("verdict") == "UNPROVEN", (t10.get("verdict"), t10.get("reason"))
 assert "scope_coverage" in str(t10.get("reason") or ""), t10.get("reason")
@@ -981,8 +985,9 @@ if manifest_path.is_file():
         row["id"]
         for row in copy["rows"]
         if row.get("kind") == "project" and row.get("verdict") == "PROVEN"
-    ) == []
-    print(f"project proof rule: T15/T20/S05/T10 honestly UNPROVEN; re-probe live {unproven} unproven")
+    ) == ["project:T13", "project:T16", "project:T2"]
+    assert reprobed["project:T10"]["verdict"] == "UNPROVEN", reprobed["project:T10"]["reason"]
+    print(f"project proof rule: T13/T16/T2 PROVEN on scope coverage; T10/T15/T20/S05 UNPROVEN; re-probe live {unproven} unproven")
 else:
     print("project proof rule: T15/T20/S05/T10 honestly UNPROVEN; pack absent, committed record checked")
 PY
@@ -1210,7 +1215,7 @@ assert len(outputs) == 2227, f"output rows {len(outputs)}"
 assert not [row for row in outputs if row.get("verdict") == "PROVEN"], "a PROVEN output remains"
 assert not [row for row in categories if row.get("verdict") == "PROVEN"], "a PROVEN category remains"
 proven_projects = sorted(key for key, row in projects.items() if row.get("verdict") == "PROVEN")
-assert proven_projects == [], f"unexpected PROVEN projects: {proven_projects}"
+assert proven_projects == ["T13", "T16", "T2"], f"unexpected PROVEN projects: {proven_projects}"
 assert projects["T15"]["verdict"] == "UNPROVEN"
 assert projects["T10"]["verdict"] == "UNPROVEN" and "scope_coverage" in str(
     projects["T10"].get("reason") or ""

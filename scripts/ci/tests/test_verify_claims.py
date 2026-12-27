@@ -2680,17 +2680,20 @@ class ProjectProbe(unittest.TestCase):
             self.assertEqual(after[row_id]["verdict"], row["verdict"], row_id)
             self.assertEqual(after[row_id].get("reason"), row.get("reason"), row_id)
             self.assertEqual(after[row_id].get("evidence"), row.get("evidence"), row_id)
-        # Under U3.3 (behavioural proof rule) T1/T2 and the six reconciled receipts rest on
+        # Under the repaired behavioural proof rule (#4290) scope_coverage is behavioural, so
+        # T2/T13/T16 (passing scope_coverage checks) are PROVEN; T1/T6/T7/T14/T15 rest on
         # record reads/self-tests/static gates and are honestly UNPROVEN; T12 is red and T20
         # lacks a succeeded scenario run. The claimed-status-only refresh preserves every
         # project verdict and reason unchanged.
-        for key in ("T1", "T2", "T6", "T7", "T13", "T14", "T15", "T16"):
+        for key in ("T1", "T6", "T7", "T14", "T15"):
             self.assertEqual(after[f"project:{key}"]["verdict"], "UNPROVEN", key)
             self.assertIn(
                 "no qualifying behavioural evidence",
                 str(after[f"project:{key}"].get("reason") or ""),
                 key,
             )
+        for key in ("T2", "T13", "T16"):
+            self.assertEqual(after[f"project:{key}"]["verdict"], "PROVEN", key)
         for key in ("T12", "T20"):
             self.assertEqual(after[f"project:{key}"]["verdict"], "UNPROVEN", key)
 

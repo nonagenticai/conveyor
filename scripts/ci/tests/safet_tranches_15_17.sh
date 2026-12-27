@@ -46,7 +46,7 @@ Scenarios (no argument runs all five):
   T10SAFE.3  superseding T10 closure review is the latest published T10 closure-review output,
              page Open items None., act pack present, successor pointer names the superseded
              review, and no T10-owned open P1/P2 pi_*/retro_* rework package
-  T10SAFE.4  T10 receipt green with all checks passing, project:T10 PROVEN, claims outputs ==
+  T10SAFE.4  T10 receipt green with all checks passing, project:T10 UNPROVEN naming scope_coverage, claims outputs ==
              outputs.js, 2026-12-25 study snapshot count == outputs and page §5 cites it,
              PROGRAMME-PROGRESS and shortcut register state the count, blocker manifest sha ==
              pin bundle manifest sha, and only A1/M1 are P0 rework packages
@@ -1285,7 +1285,7 @@ def check_safe4() -> str:
         count_note = "claims outputs =="
 
     return (
-        f"T10 receipt green ({len(checks)} checks pass), project:T10 PROVEN, {count_note} "
+        f"T10 receipt green ({len(checks)} checks pass), project:T10 UNPROVEN naming scope_coverage, {count_note} "
         f"{outputs_count}, {STUDY_DIR} and page §5/dossier/register agree, blocker manifest sha == pin, "
         "P0 packages are only A1 and M1"
     )
