@@ -343,7 +343,10 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
         PlanStoreError::Illegal(PlanError::TrancheNotReopenable { state }) => ActionError::new(
             409,
             "tranche_not_reopenable",
-            format!("the tranche is {state}; only a closed or authorised tranche can be reopened"),
+            format!(
+                "the tranche is {state}; only a closed or authorised tranche (or a planned \
+                 genesis tranche being authorised) can be reopened"
+            ),
         ),
         PlanStoreError::Illegal(PlanError::TrancheReopenApprovalMissing { approval_id }) => {
             invalid(
@@ -4410,8 +4413,9 @@ async fn tranches_resume(
 /// The gate a tranche reopen is authorised under.
 pub const TRANCHE_REOPEN_GATE: &str = "tranche.reopen";
 
-/// `tranches.reopen` — return a closed or authorised tranche to the remediation sequence, or
-/// re-authorise the programme's genesis tranche, under its approved gate.
+/// `tranches.reopen` — return a closed or authorised tranche to the remediation sequence,
+/// re-authorise the programme's genesis tranche, or authorise a planned genesis tranche, under
+/// its approved gate.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct TrancheReopenIn {
     /// The closed or authorised tranche.
