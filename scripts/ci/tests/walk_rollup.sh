@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The GEMBA-WALK rollup verifier for issue #1923 (@verify=RUP-WALK.1..5).
+# The GEMBA-WALK rollup verifier for issue #1923 (RUP-WALK.1..5).
 #
 # Each id prints an explicit PASS or FAIL line and exits non-zero on failure. The checks are
 # offline and non-compiling: they drive the Python harness self-tests, the grounding/evidence
@@ -98,6 +98,7 @@ PY
 
 case "$ID" in
   RUP-WALK.1)
+    # @verify=RUP-WALK.1 — the grounded corpus executes through media.run_gherkin
     # P1: the grounded route and action corpus executes through media.run_gherkin and every
     # grounded scenario carries a job-backed run id and a recorded result. Offline: the harness
     # self-test plus the committed corpus driven through execute_job with a stubbed job transport
@@ -220,6 +221,7 @@ PY
     ;;
 
   RUP-WALK.2)
+    # @verify=RUP-WALK.2 — every executed scenario records retrievable evidence
     # P2: every executed scenario records retrievable evidence — run id, result, report and the
     # failure trace; unavailable rows carry the exact reason and are not runs.
     out=$(run_ok "walk_grounding fixture matrix" bash scripts/ci/tests/walk_grounding.sh)
@@ -234,6 +236,7 @@ PY
     ;;
 
   RUP-WALK.3)
+    # @verify=RUP-WALK.3 — the coverage instrument requires executed evidence
     # P3: the coverage instrument and the P6 gate refuse a spec-file proxy with no executed
     # evidence and no approved exclusion, naming the route and action; executed evidence passes.
     out=$(run_ok "build-walk-coverage self-test" python3 scripts/build-walk-coverage.py --self-test)
@@ -271,6 +274,7 @@ PY
     ;;
 
   RUP-WALK.4)
+    # @verify=RUP-WALK.4 — the published record carries counts, run ids and the baseline sha
     # P4: the published record carries counts, run ids and the baseline sha matching the run; the
     # publication guard and walk.yml enforce them before writing walk-live.
     out=$(run_ok "require-walk-verified self-test" python3 scripts/ci/require-walk-verified.py --self-test)
@@ -376,6 +380,7 @@ PY
     ;;
 
   RUP-WALK.5)
+    # @verify=RUP-WALK.5 — the wave-8 floor suites stay green
     # Wave 8 floor suites (#2396, PR #2940 folded into consolidated PR #2968). Honest blocked
     # state: absent files are a FAIL, never a silent pass.
     wave8_rust=crates/walk-game/tests/wave8_catalog.rs
