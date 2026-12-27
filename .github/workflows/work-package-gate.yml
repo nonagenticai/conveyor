@@ -1,0 +1,147 @@
+# work-package-gate — a work-package PR opens only when the whole work package is complete.
+#
+# WHY THIS EXISTS
+# ---------------
+# ADR 0043/0044 make a work package one PR (`wp/<project-key>-<wp8>-<slug>` into
+# `project/<KEY>`): the tasks are commits on the branch or nested `task` issues, and the PR is
+# the finish line, not a work-in-progress marker. `scripts/ci/work_package_lineage.py` is the
+# one resolver of that contract (`lineage_verdict`): the anchor and every task issue must be
+# closed (or closed by the PR body), the PR body must carry the four delivery artefacts, no
+# second PR may name the same `wp:<uuid>`, the sequencing rule must admit the work package and
+# every `@verify` scenario must carry a receipt at the head.
+#
+# This job runs that verdict for a `wp/...` pull request and fails naming every gap
+# (`no_anchor_issue`, `anchor_not_closed`, `task_not_closed`, `duplicate_work_package_pr`,
+# `task_pr_forbidden`, `bdd_*`, `scenario_receipt_*`, ...). It is advisory until the owner adds
+# its context to the project/tranche rulesets; the local `block-unissued-pr.py` hook and the
+# `pr-contract` job already refuse the shape and the delivery artefacts.
+
+name: work-package-gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: work-package-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  work-package-gate:
+    name: Work-package completeness (anchor, tasks, DoD, one PR)
+    if: ${{ !github.event.repository.private && startsWith(github.event.pull_request.head.ref, 'wp/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Materialise the programme snapshot
+        env:
+          PACK_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/fetch-design-pack.sh
+          bash scripts/ci/install-design-pack-pin.sh
+
+      - name: work-package completeness verdict
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/work-package"
+          mkdir -p "$work"
+          # The live PR (a rerun replays the event payload, #1434): the verdict reads the body.
+          gh api "repos/${REPO}/pulls/${PR_NUMBER}" > "$work/pr-raw.json"
+          python3 - "$work/pr-raw.json" "$work/pr.json" <<'PY'
+          import json, sys
+
+          raw = json.load(open(sys.argv[1], encoding="utf-8"))
+          head = raw.get("head") or {}
+          base = raw.get("base") or {}
+          pr = {
+              "number": raw.get("number"),
+              "body": raw.get("body") or "",
+              "head_ref": head.get("ref") or "",
+              "base_ref": base.get("ref") or "",
+              "head_sha": head.get("sha") or "",
+              "labels": [l.get("name") for l in (raw.get("labels") or []) if isinstance(l, dict)],
+              "created_at": raw.get("created_at"),
+              "state": raw.get("state"),
+          }
+          json.dump(pr, open(sys.argv[2], "w", encoding="utf-8"))
+          PY
+          wp_id="$(python3 - "$work/pr.json" <<'PY'
+          import json, sys
+
+          d = json.load(open(sys.argv[1], encoding="utf-8"))
+          ids = [l[3:] for l in d["labels"] if str(l).startswith("wp:")]
+          print(ids[0] if ids else "")
+          PY
+          )"
+          # The anchor and task issues of the work package: every issue carrying its wp:<uuid> label.
+          if [ -n "$wp_id" ]; then
+            gh issue list --repo "$REPO" --label "wp:${wp_id}" --state all --limit 100 \
+              --json number,title,state,labels,body > "$work/issues.json"
+          else
+            echo '[]' > "$work/issues.json"
+          fi
+          # Every open PR, so a second PR naming the same work package is refused.
+          gh pr list --repo "$REPO" --state open --limit 200 \
+            --json number,headRefName,baseRefName,body,labels,state > "$work/prs-raw.json"
+          python3 - "$work/prs-raw.json" "$work/prs.json" <<'PY'
+          import json, sys
+
+          rows = json.load(open(sys.argv[1], encoding="utf-8"))
+          out = [
+              {
+                  "number": r.get("number"),
+                  "head_ref": r.get("headRefName") or "",
+                  "base_ref": r.get("baseRefName") or "",
+                  "body": r.get("body") or "",
+                  "labels": [l.get("name") for l in (r.get("labels") or []) if isinstance(l, dict)],
+                  "state": r.get("state"),
+              }
+              for r in rows
+          ]
+          json.dump(out, open(sys.argv[2], "w", encoding="utf-8"))
+          PY
+          git ls-remote --heads origin | awk '{print $2}' | sed 's|^refs/heads/||' > "$work/branches.txt"
+          set +e
+          python3 -I scripts/ci/work_package_lineage.py --record docs/design/data \
+            --pr "$work/pr.json" --issues "$work/issues.json" --prs "$work/prs.json" \
+            --branches "$work/branches.txt" --head-sha "$HEAD_SHA" --json > "$work/verdict.json"
+          rc=$?
+          set -e
+          if [ "$rc" -ne 0 ] && [ ! -s "$work/verdict.json" ]; then
+            echo "work-package-gate: the verdict exited $rc without a verdict" >&2
+            exit "$rc"
+          fi
+          python3 - "$work/verdict.json" <<'PY'
+          import json, sys
+
+          try:
+              d = json.load(open(sys.argv[1], encoding="utf-8"))
+          except (OSError, ValueError) as exc:
+              print(f"work-package-gate: unreadable verdict: {exc}", file=sys.stderr)
+              raise SystemExit(1)
+          for gap in d.get("gaps") or []:
+              print(f"work-package-gate: {gap.get('code')}: {gap.get('message')}")
+          print(
+              f"work-package-gate: status={d.get('status')} ready={d.get('ready')} "
+              f"work_package={d.get('work_package')}"
+          )
+          raise SystemExit(0 if d.get("ready") else 1)
+          PY
