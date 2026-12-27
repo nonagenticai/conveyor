@@ -1,7 +1,7 @@
 ---
 document: architecture/a4-owner-decision-request
 version: 1
-status: draft — prepared unsigned; no decision recorded
+status: draft — owner answers recorded 2026-12-27; acceptance unsigned
 owner: programme-owner (signs)
 prepared_by: A4 delivery session (issue #3814)
 review_date: 2026-12-26
@@ -44,9 +44,9 @@ A3 head (`check-architecture-trace.py --check`, `check-remediation-plan.py --che
 
 ## 2. The 27 pending owner decisions
 
-Each row names exactly what the decision blocks in the re-baselined plan. None is decided; the
-owner answers each (confirm or change) and the answer is recorded as the owner's decision — a
-session never answers for the owner.
+Each row names exactly what the decision blocks in the re-baselined plan. The owner answered
+each (confirm or change) on 2026-12-27 — the answers are recorded in §3; a session never
+answers for the owner.
 
 | Decision | Topic | Question the owner answers | Blocks |
 |---|---|---|---|
@@ -93,37 +93,38 @@ containing the following statement, with the owner's own signature and date:
 > distinct approver, and that no engine gap is waived: a pending decision keeps its dependent
 > project(s) and tranche(s) blocked until I decide it.
 
-Decision answers (confirm / change, one line per decision):
+Decision answers (confirm / change, one line per decision) — **answered by the owner on
+2026-12-27** (interview record; the acceptance signature below is still unsigned):
 
 | Decision | Owner answer |
 |---|---|
-| `OD-01` | ______________________________ |
-| `OD-14` | ______________________________ |
-| `OD-22` | ______________________________ |
-| `OD-27` | ______________________________ |
-| `OD-33` | ______________________________ |
-| `OD-34` | ______________________________ |
-| `OD-35` | ______________________________ |
-| `OD-36` | ______________________________ |
-| `OD-37` | ______________________________ |
-| `OD-38` | ______________________________ |
-| `OD-39` | ______________________________ |
-| `OD-40` | ______________________________ |
-| `OD-41` | ______________________________ |
-| `OD-42` | ______________________________ |
-| `OD-43` | ______________________________ |
-| `OD-44` | ______________________________ |
-| `DEC-M3-DEFERRAL` | ______________________________ |
-| `DEC-M7` | ______________________________ |
-| `DEC-W1` | ______________________________ |
-| `DEC-ASSET` | ______________________________ |
-| `DEC-ORPHAN-WBS` | ______________________________ |
-| `DEC-PROBES` | ______________________________ |
-| `ADR-0043-1` | ______________________________ |
-| `ADR-0043-2` | ______________________________ |
-| `ADR-0043-3` | ______________________________ |
-| `ADR-0043-4` | ______________________________ |
-| `ADR-0043-5` | ______________________________ |
+| `OD-01` | Keep GEMBA-WALK in scope, tranche 0 — the Bevy game UI is far in development (mostly Codex, cinematic-walk worktree, merged); map to C-04, benefit B8-LIVE-GEMBA |
+| `OD-14` | Confirm M2 in tranche 1 (C-02) — unblocks M2 and its nine dependants |
+| `OD-22` | Resume M6 in tranche 3 — rebuild in the conveyor Rust fabric; CRM/ERP concepts exist; merqi M1–M* work soon |
+| `OD-27` | Confirm the five ARCH-* projects in tranche 0 |
+| `OD-33` | Keep SAFe 6.0 conformance under T10, tranche 4 |
+| `OD-34` | New capability C-23 (research) |
+| `OD-35` | Fold the Strategy contract into M8 / C-18 |
+| `OD-36` | New capability C-24 (HR staffing) |
+| `OD-37` | Fold the conversation surface and principal presence into GEMBA-WALK |
+| `OD-38` | Own project under C-04 (prompt-parts loop) |
+| `OD-39` | Fold the marketing/GTM core into M4 / C-10 |
+| `OD-40` | Register all architecture companion items |
+| `OD-41` | Record the 2026-11-17 ruling as an in-tree scope decision (C-16, C-17) |
+| `OD-42` | No retirement — keep MinIO in scope (needed for conveyor now and in the future) |
+| `OD-43` | Record the tenant-only licence ruling; map to T11 / C-07 |
+| `OD-44` | Confirm the broad MCP grant surface (narrowing declined) |
+| `DEC-M3-DEFERRAL` | Open M3 now — needs its own design/requirements session; the previous sales implementation is not a good example and is to be re-architected |
+| `DEC-M7` | Narrow M7 to non-render (video/render retirement deferred until M5V proves parity) |
+| `DEC-W1` | Build W1 in tranche 6 |
+| `DEC-ASSET` | Build ASSET in tranche 6 |
+| `DEC-ORPHAN-WBS` | Re-home the 9 orphan phases to an owning project |
+| `DEC-PROBES` | Register the 3 untranched snapshot rows as projects |
+| `ADR-0043-1` | One Projects v2 board per conveyor project |
+| `ADR-0043-2` | Required work-package anchor issue (label work-package, wp:<uuid>) |
+| `ADR-0043-3` | `wp/<project-key>-<wp8>-<slug>` branch convention |
+| `ADR-0043-4` | GitHub App organisation Projects permission — owner updated the app permissions 2026-12-27; verified `organization_projects: admin`, `repository_projects: write`; pure projection now, live sync deferred |
+| `ADR-0043-5` | Move the merge-queue ruleset to HEADGREEN/build-1 at the A4 re-baseline; the Claude architect agent signs the ADR 0043 adoption |
 
 ## 4. Signature block — UNSIGNED
 
@@ -134,8 +135,9 @@ Decision answers (confirm / change, one line per decision):
 | Date | ______________________________ |
 | Decision document id | to be created as a published `decision` document |
 
-**Status: unsigned.** This request records no acceptance, no `owner`, no `approved_by` and no
-`SRO`. A session that needs `--decision-ref UUID` waits until the owner has signed and the
+**Status: unsigned.** The 27 decision answers in §3 were recorded from the owner interview on
+2026-12-27; the acceptance itself is not signed and no `owner`, no `approved_by` and no `SRO` is
+recorded. A session that needs `--decision-ref UUID` waits until the owner has signed and the
 document is published.
 
 ## 5. What each answer changes
@@ -143,6 +145,26 @@ document is published.
 - A confirmed decision lets the dependent project(s) and tranche(s) in the table proceed in the
   A4 recording; a changed or deferred decision keeps them blocked and the recorder reports the
   block.
+- Recorded owner answers (2026-12-27) that change an A3-recorded disposition or need a follow-on:
+  - `OD-34` research → new capability **C-23**; `OD-36` HR staffing → new capability **C-24**
+    (the two new catalogue rows).
+  - `OD-37` conversation surface → folded into GEMBA-WALK (no new project); `OD-38` prompt-parts
+    loop → its own project under C-04; `OD-40` all architecture companion items registered.
+  - `OD-41` the 2026-11-17 conveyor-replaces-fr/n8n/kanban/w2v ruling is recorded in-tree (C-16,
+    C-17); `OD-43` tenant-only licences recorded in-tree, mapped to T11 / C-07.
+  - `OD-42` **reverses** the A3-recorded `retire` disposition: MinIO stays in scope (no
+    retirement — needed for conveyor now and in the future).
+  - `DEC-M3-DEFERRAL` M3 opens now (C-11 active); M3 needs its own design/requirements session
+    and the previous sales implementation is to be re-architected.
+  - `DEC-M7` M7 narrowed to non-render (video/render retirement deferred until M5V proves parity).
+  - `DEC-ORPHAN-WBS` the 9 orphan phases are re-homed (owning project to be named);
+    `DEC-PROBES` the 3 untranched snapshot rows are registered as projects (tranche, WBS and
+    owner to be assigned).
+  - `ADR-0043-4` GitHub App organisation Projects permission — the owner updated the
+    `nonagenticai-claude` app permissions on 2026-12-27 (verified `organization_projects: admin`,
+    `repository_projects: write`); pure projection now, live sync deferred.
+  - `ADR-0043-5` merge-queue ruleset to HEADGREEN/build-1 at the A4 re-baseline; the Claude
+    architect agent signs the ADR 0043 adoption.
 - The two link gaps that need a named field are not owner decisions of the 27 but owner/BCM
   inputs: seed **B8** needs a live benefit profile (the live B8 profile is GEMBA-WALK's, relabelled
   B8-LIVE-GEMBA) with baseline/target/method and owner job ids, and **B1** needs its single

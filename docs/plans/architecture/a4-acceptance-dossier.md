@@ -171,6 +171,10 @@ active `decision` document is supplied as `--decision-ref`.
 All are `pending-owner` in the A3 plan; each row names what it blocks. Full wording and the
 answer table are in `docs/plans/architecture/a4-owner-decision-request-2026-12-26.md`.
 
+**Update 2026-12-27:** the owner's 27 answers are recorded in the request document §3 (the
+acceptance signature remains unsigned; the recorder still waits for the published `decision`
+document).
+
 | Decision | Blocks |
 |---|---|
 | OD-01 | GEMBA-WALK in tranche 0 — whether the Gemba Walk stays programme scope |
