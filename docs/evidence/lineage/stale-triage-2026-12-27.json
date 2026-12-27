@@ -1,0 +1,921 @@
+{
+ "schema": "stale-triage/1",
+ "generated_at": "2026-12-27T06:17:37Z",
+ "source_map": "docs/evidence/lineage/in-flight-map-2026-12-27.md",
+ "snapshot_collected_at": "2026-12-27T06:06:07Z",
+ "main": "fd5d04e09b22d34be90e79b639da6c8f082ba358",
+ "summary": {
+  "stale_items_in_map": 89,
+  "stale_claims_identified": 3,
+  "closed": 0,
+  "open_claimed_issues": 25,
+  "remaining_claimed_in_flight_issues": 22,
+  "claimed_standing_carrier_units": 3,
+  "stale_remote_branches": 79,
+  "stale_remote_branches_safe_to_delete": 0,
+  "stale_remote_branches_not_merged_into_main": 79,
+  "stale_local_only_branches": 7
+ },
+ "closures": [],
+ "stale_claims": [
+  {
+   "number": 2997,
+   "title": "claims: the residual non-PROVEN action and screen claims stay owned by an open unit",
+   "state": "OPEN",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "disposition": "standing_owner_carrier_not_superseded",
+   "closed": false,
+   "reason": "standing owner for every residual non-PROVEN action/screen claim; scripts/claims/remediation-map.json maps action/screen -> #2997 and claims_owner.sh DRIFT.1/DRIFT.2 assert it; the unit stays open until every residual row is PROVEN or dispositioned",
+   "evidence": [
+    "scripts/claims/remediation-map.json by_kind action/screen == #2997",
+    "scripts/ci/tests/claims_owner.sh DRIFT.1/DRIFT.2 assert remediation_issue == #2997",
+    "issue body: \"This unit stays open until every residual row is PROVEN or carries its named owner's recorded disposition\""
+   ]
+  },
+  {
+   "number": 3067,
+   "title": "closure: T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4",
+   "state": "OPEN",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T17"
+   ],
+   "disposition": "standing_carrier_not_superseded",
+   "closed": false,
+   "reason": "open T9 closure carrier; docs/evidence/closure-open-items.json carries 6 items on issue:3067; scripts/ci/tests/closure_t9_board_contracts.sh CLOWN.T9.1-T9.4 require #3067 OPEN; reopened 2026-12-25T03:05Z for exactly this reason",
+   "evidence": [
+    "docs/evidence/closure-open-items.json: 6 items carried by issue:3067",
+    "scripts/ci/tests/closure_t9_board_contracts.sh asserts carrier issue:3067 and state OPEN",
+    "merged closing PR #3449 (reopened as carrier)"
+   ]
+  },
+  {
+   "number": 3069,
+   "title": "closure: remaining open closure-review items have one open catch-all owner unit",
+   "state": "OPEN",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "disposition": "standing_catch_all_carrier_not_superseded",
+   "closed": false,
+   "reason": "open catch-all closure carrier; docs/evidence/closure-open-items.json carries 125 items on issue:3069; scripts/ci/tests/closure_item_owner.sh CLOWN.REMAINDER.1/2 and CLO.1/CLO.2 require #3069 OPEN; reopened 2026-12-25T02:58Z for exactly this reason",
+   "evidence": [
+    "docs/evidence/closure-open-items.json: 125 items carried by issue:3069",
+    "scripts/ci/tests/closure_item_owner.sh asserts catch-all #3069 OPEN",
+    "merged closing PR #3471 (reopened as catch-all carrier)"
+   ]
+  }
+ ],
+ "stale_claim_note": "The map classifies these three as superseded only because they are status:claimed with no branch and no PR (rule: stale_claim_without_branch). They are not superseded work: each is a standing OPEN owner/carrier unit whose own acceptance and the repo CI tests require it OPEN. Closing them would be a premature closure and would break closure_item_owner.sh, closure_t9_board_contracts.sh and claims_owner.sh once docs/design/data/issues.json refreshes. The stale thing is the status:claimed label; per docs/plans/03-DELIVERY.md releasing a claim is a human decision (board.py reports it, never applies it).",
+ "claimed_issues": [
+  {
+   "number": 1163,
+   "title": "fix: the acceptance manifest declares the ruleset's design-pack and web-gate contexts",
+   "branch": "issue/1163-acceptance-reaudit",
+   "open_pr": null,
+   "classification": "in_flight_branch",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 2997,
+   "title": "claims: the residual non-PROVEN action and screen claims stay owned by an open unit",
+   "branch": null,
+   "open_pr": null,
+   "classification": "standing_carrier_stale_claim",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3067,
+   "title": "closure: T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4",
+   "branch": null,
+   "open_pr": null,
+   "classification": "standing_carrier_stale_claim",
+   "labels": [
+    "T17",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3069,
+   "title": "closure: remaining open closure-review items have one open catch-all owner unit",
+   "branch": null,
+   "open_pr": null,
+   "classification": "standing_carrier_stale_claim",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3350,
+   "title": "record: publish fresh design-pack-data snapshot (2,209 outputs) and rebuild claims, study and progress",
+   "branch": "issue/3350-snapshot-refresh-2026-12-25",
+   "open_pr": null,
+   "classification": "in_flight_branch",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3736,
+   "title": "programme: sequencing conformance rules \u2014 closed tranche, authorisation review, prerequisite order, accepted-WBS DoD, work-package DoR and scenario verification (2026-12-25 remediation U3.2)",
+   "branch": "issue/3736-sequencing-conformance-rules",
+   "open_pr": null,
+   "classification": "in_flight_branch",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 3766,
+   "title": "surface: cap emitted A2UI documents and validate surface action freshness and context",
+   "branch": "issue/3766-agent-plan-round",
+   "open_pr": null,
+   "classification": "in_flight_branch",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3767,
+   "title": "copilot: AG-UI 1.0 conformance with deterministic message ids and terminal RUN_ERROR",
+   "branch": "issue/3767-agui-reasoning",
+   "open_pr": null,
+   "classification": "in_flight_branch",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3769,
+   "title": "process: judge an inspection with the tenant inference-router model with Laya fallback",
+   "branch": "issue/3769-router-judge",
+   "open_pr": null,
+   "classification": "in_flight_branch",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3770,
+   "title": "portfolio: truthful recommendations \u2014 stale evidence refused, accepted_ref resolved, non-actionable suppressed",
+   "branch": "issue/3770-portfolio-truthful",
+   "open_pr": null,
+   "classification": "in_flight_branch",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3771,
+   "title": "authoring: promote a queued audio/video source to documents.ingest explicitly",
+   "branch": "issue/3771-media-promotion",
+   "open_pr": null,
+   "classification": "in_flight_branch",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3772,
+   "title": "tenant-services: operator replay of failed slot_sync_outbox rows",
+   "branch": "issue/3772-slot-sync-replay",
+   "open_pr": null,
+   "classification": "in_flight_branch",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3831,
+   "title": "wave-2: record the behavioural acceptance truth for T1/T2/T10 on the installed 2026-12-26 bundle (T20 honest residual)",
+   "branch": null,
+   "open_pr": 3824,
+   "classification": "in_flight_open_pr",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 3832,
+   "title": "ci: work-package PR CI budget \u2014 per-PR supersession, wp/** preflight and duplicate-run guards",
+   "branch": "issue/3832-work-package-ci-budget",
+   "open_pr": 3837,
+   "classification": "in_flight_open_pr",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 3834,
+   "title": "programme: adopt ADR 0043 and enforce work-package PR lineage at the claim gate, PR contract and conformance audit",
+   "branch": "issue/3834-work-package-lineage",
+   "open_pr": 3847,
+   "classification": "in_flight_open_pr",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 3835,
+   "title": "programme: record-side work-package lineage actions \u2014 WBS needs edges, typed acceptance, programme-definition jobs",
+   "branch": "issue/3835-work-package-lineage-record",
+   "open_pr": 3841,
+   "classification": "in_flight_open_pr",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 3840,
+   "title": "record: land the post-reset U2 ledgers, receipts, snapshot records and seed on main (2026-12-25 remediation U2)",
+   "branch": "issue/3840-u2-post-reset-ledgers",
+   "open_pr": 3845,
+   "classification": "in_flight_open_pr",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3842,
+   "title": "fix: live issue-registry refresh pagination budget covers the measured 58 pages (issues truncated at 24 calls)",
+   "branch": "issue/3842-live-registry-pagination-budget",
+   "open_pr": 3846,
+   "classification": "in_flight_open_pr",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 3843,
+   "title": "fix: B-023 external citation classifier leaves design, recommendation and analysis prose uncited",
+   "branch": "issue/3843-b023-external-uncited-classifier",
+   "open_pr": null,
+   "classification": "in_flight_branch",
+   "labels": [
+    "BLOG-PROGRAMME",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 3844,
+   "title": "fix: B-023 review fixer prompt source locator, citation beat routing and word-band guard",
+   "branch": "issue/3844-b023-review-fixer-guard",
+   "open_pr": null,
+   "classification": "in_flight_branch",
+   "labels": [
+    "BLOG-PROGRAMME",
+    "T15",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 3848,
+   "title": "docs: align session entry contract, skills and delivery plan with the work-package PR lineage (ADR 0043)",
+   "branch": "issue/3848-wp-lineage-session-contract",
+   "open_pr": null,
+   "classification": "in_flight_branch",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 3849,
+   "title": "programme: rework GitHub issues to the work-package lineage structure \u2014 labels, anchor links, titles and report",
+   "branch": "issue/3849-issue-structure-rework",
+   "open_pr": null,
+   "classification": "in_flight_branch",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 3850,
+   "title": "programme: A3 work-package anchor issues \u2014 idempotent create script and lineage report",
+   "branch": "issue/3850-wp-anchor-issues",
+   "open_pr": null,
+   "classification": "in_flight_branch",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "unit"
+   ]
+  },
+  {
+   "number": 3851,
+   "title": "programme: rework in-flight open PRs to the work-package PR lineage (ADR 0043) \u2014 disposition, labels and migration comments",
+   "branch": "issue/3851-in-flight-pr-rework",
+   "open_pr": null,
+   "classification": "in_flight_branch",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  },
+  {
+   "number": 3852,
+   "title": "programme: in-flight work lineage map onto the ADR 0043 work-package structure",
+   "branch": "issue/3852-in-flight-lineage-map",
+   "open_pr": null,
+   "classification": "in_flight_branch",
+   "labels": [
+    "T0",
+    "status:claimed",
+    "status:not-ready",
+    "unit"
+   ]
+  }
+ ],
+ "stale_remote_branches": {
+  "criterion": "git merge-base --is-ancestor origin/<branch> origin/main",
+  "total": 79,
+  "live_on_remote": 79,
+  "safe_to_delete": [],
+  "not_merged_into_main": [
+   {
+    "branch": "batch/evidence-temp",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 271
+   },
+   {
+    "branch": "batch/evidence-temp2",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 305
+   },
+   {
+    "branch": "batch/evidence-temp3",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 293
+   },
+   {
+    "branch": "fix/gate-affected-fail-fast",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 1
+   },
+   {
+    "branch": "issue/2214-exemption-fixtures-reaudit",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2214,
+    "ahead_of_main": 2
+   },
+   {
+    "branch": "issue/2221-redis-bus-spec-reaudit",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2221,
+    "ahead_of_main": 2
+   },
+   {
+    "branch": "issue/2227-rwg-report-reaudit",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2227,
+    "ahead_of_main": 2
+   },
+   {
+    "branch": "issue/2235-receipt-spec-reaudit",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2235,
+    "ahead_of_main": 2
+   },
+   {
+    "branch": "issue/2240-rwg2-report-reaudit",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2240,
+    "ahead_of_main": 2
+   },
+   {
+    "branch": "issue/2241-s13-plan-spec-reaudit",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2241,
+    "ahead_of_main": 2
+   },
+   {
+    "branch": "issue/2244-t12-evidence-reaudit",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2244,
+    "ahead_of_main": 2
+   },
+   {
+    "branch": "issue/2345-voices-toolkit-reaudit",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2345,
+    "ahead_of_main": 2
+   },
+   {
+    "branch": "issue/3146-pf1-v5-principles",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3146,
+    "ahead_of_main": 29
+   },
+   {
+    "branch": "issue/3147-capability-domains",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3147,
+    "ahead_of_main": 38
+   },
+   {
+    "branch": "issue/3177-github-channel-sync",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3177,
+    "ahead_of_main": 12
+   },
+   {
+    "branch": "issue/3179-development-surfaces",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3179,
+    "ahead_of_main": 12
+   },
+   {
+    "branch": "issue/3187-toolkit-catalogue-receipts",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3187,
+    "ahead_of_main": 4
+   },
+   {
+    "branch": "issue/3189-t18-l2-programme-view",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3189,
+    "ahead_of_main": 6
+   },
+   {
+    "branch": "issue/3190-t18-record-reconciliation",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3190,
+    "ahead_of_main": 3
+   },
+   {
+    "branch": "issue/3191-t20-walk-organisation-view-preset",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3191,
+    "ahead_of_main": 4
+   },
+   {
+    "branch": "issue/3192-t20-record-reconciliation",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3192,
+    "ahead_of_main": 16
+   },
+   {
+    "branch": "issue/3334-contract-drop",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3334,
+    "ahead_of_main": 3
+   },
+   {
+    "branch": "issue/3352-bash32-test-fixes",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3352,
+    "ahead_of_main": 4
+   },
+   {
+    "branch": "issue/3443-jeveration-price",
+    "reason": "issue_closed_no_merged_pr",
+    "linked_issue": 3443,
+    "ahead_of_main": 3
+   },
+   {
+    "branch": "issue/3653-b023-review-target-citation-manifest",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3653,
+    "ahead_of_main": 4
+   },
+   {
+    "branch": "issue/3654-t10-safet-tranches-15-17",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3654,
+    "ahead_of_main": 6
+   },
+   {
+    "branch": "issue/3655-tenant-services-followups-3",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3655,
+    "ahead_of_main": 645
+   },
+   {
+    "branch": "issue/3665-bevy-game-architecture",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3665,
+    "ahead_of_main": 6
+   },
+   {
+    "branch": "issue/3672-bevy-game-programme",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3672,
+    "ahead_of_main": 6
+   },
+   {
+    "branch": "issue/3675-bevy-game-council",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3675,
+    "ahead_of_main": 5
+   },
+   {
+    "branch": "issue/3676-bevy-game-kanban",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3676,
+    "ahead_of_main": 7
+   },
+   {
+    "branch": "issue/3677-bevy-game-project-wall",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3677,
+    "ahead_of_main": 5
+   },
+   {
+    "branch": "issue/3681-bevy-game-staffing-contract",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3681,
+    "ahead_of_main": 5
+   },
+   {
+    "branch": "issue/3682-bevy-game-strategy-contract",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3682,
+    "ahead_of_main": 5
+   },
+   {
+    "branch": "issue/3683-bevy-game-runtime",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3683,
+    "ahead_of_main": 8
+   },
+   {
+    "branch": "issue/3721-programme-remediation-decision",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3721,
+    "ahead_of_main": 2
+   },
+   {
+    "branch": "issue/3728-tranche-reopen",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3728,
+    "ahead_of_main": 21
+   },
+   {
+    "branch": "issue/3731-conformance-baseline-acceptance",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3731,
+    "ahead_of_main": 4
+   },
+   {
+    "branch": "issue/3733-verify-project-behavioural-checks",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3733,
+    "ahead_of_main": 4
+   },
+   {
+    "branch": "issue/3734-tranche-exit-gate",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3734,
+    "ahead_of_main": 6
+   },
+   {
+    "branch": "issue/3735-studio-progress-completion",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3735,
+    "ahead_of_main": 8
+   },
+   {
+    "branch": "issue/3737-claims-proof",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3737,
+    "ahead_of_main": 7
+   },
+   {
+    "branch": "issue/3763-licences-python-terms",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3763,
+    "ahead_of_main": 9
+   },
+   {
+    "branch": "lane/conversation-store",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 5
+   },
+   {
+    "branch": "lane/image-broker-timeout",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 1
+   },
+   {
+    "branch": "lane/prompt-management-followup",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 103
+   },
+   {
+    "branch": "lane/self-development",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 176
+   },
+   {
+    "branch": "lane/site-plan",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 8
+   },
+   {
+    "branch": "lane/spec-v2-wave2",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 90
+   },
+   {
+    "branch": "slice/2711-f1",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2711,
+    "ahead_of_main": 20
+   },
+   {
+    "branch": "slice/2711-f10",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2711,
+    "ahead_of_main": 20
+   },
+   {
+    "branch": "slice/2711-f2",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2711,
+    "ahead_of_main": 19
+   },
+   {
+    "branch": "slice/2711-f3",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2711,
+    "ahead_of_main": 19
+   },
+   {
+    "branch": "slice/2711-f4",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2711,
+    "ahead_of_main": 35
+   },
+   {
+    "branch": "slice/2711-f5",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2711,
+    "ahead_of_main": 73
+   },
+   {
+    "branch": "slice/2711-f6",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2711,
+    "ahead_of_main": 19
+   },
+   {
+    "branch": "slice/2711-f7",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2711,
+    "ahead_of_main": 39
+   },
+   {
+    "branch": "slice/2711-f8",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2711,
+    "ahead_of_main": 19
+   },
+   {
+    "branch": "slice/2711-f9",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 2711,
+    "ahead_of_main": 39
+   },
+   {
+    "branch": "slice/3723-wave2-proof-bb99",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3723,
+    "ahead_of_main": 698
+   },
+   {
+    "branch": "slice/claude-ci-consumer/part1",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 64
+   },
+   {
+    "branch": "slice/denialfloor-mut",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 3
+   },
+   {
+    "branch": "slice/grants-version-bump/part1",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 64
+   },
+   {
+    "branch": "slice/recon-leftovers",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 2
+   },
+   {
+    "branch": "slice/recon-t12",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 2
+   },
+   {
+    "branch": "slice/recon-t13t15",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 2
+   },
+   {
+    "branch": "slice/recon-t20",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 2
+   },
+   {
+    "branch": "slice/recon-t6t14",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 2
+   },
+   {
+    "branch": "slice/spec-v2-wave2/3133-t13",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3133,
+    "ahead_of_main": 35
+   },
+   {
+    "branch": "slice/spec-v2-wave2/3134-t10",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3134,
+    "ahead_of_main": 35
+   },
+   {
+    "branch": "slice/spec-v2-wave2/3136-t6-t7-t14",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3136,
+    "ahead_of_main": 60
+   },
+   {
+    "branch": "slice/spec-v2-wave2/3138-t16-ingest",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3138,
+    "ahead_of_main": 5
+   },
+   {
+    "branch": "slice/spec-v2-wave2/3138-t17-authoring",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3138,
+    "ahead_of_main": 3
+   },
+   {
+    "branch": "slice/spec-v2-wave2/3139-t15",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3139,
+    "ahead_of_main": 2
+   },
+   {
+    "branch": "slice/spec-v2-wave2/3140-t1-t2",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3140,
+    "ahead_of_main": 34
+   },
+   {
+    "branch": "slice/spec-v2-wave2/3141-t18",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3141,
+    "ahead_of_main": 34
+   },
+   {
+    "branch": "slice/spec-v2-wave2/3142-t20",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3142,
+    "ahead_of_main": 75
+   },
+   {
+    "branch": "slice/spec-v2-wave2/3143-t0-t3",
+    "reason": "issue_closed_by_merged_pr",
+    "linked_issue": 3143,
+    "ahead_of_main": 2
+   },
+   {
+    "branch": "walk-live",
+    "reason": "stale_lane_no_open_pr",
+    "linked_issue": null,
+    "ahead_of_main": 1
+   }
+  ]
+ },
+ "stale_local_only_branches": [
+  {
+   "branch": "issue/3650-publish-fetch-depth",
+   "reason": "local_worktree_issue_closed",
+   "linked_issue": 3650
+  },
+  {
+   "branch": "issue/3775-registry-refresh-age",
+   "reason": "local_worktree_issue_closed",
+   "linked_issue": 3775
+  },
+  {
+   "branch": "issue/3828-scenario-files-binding",
+   "reason": "local_worktree_issue_closed",
+   "linked_issue": 3828
+  },
+  {
+   "branch": "issue/3830-project-board",
+   "reason": "local_worktree_issue_closed",
+   "linked_issue": 3830
+  },
+  {
+   "branch": "issue/3833-wp-backfill",
+   "reason": "local_worktree_issue_closed",
+   "linked_issue": 3833
+  },
+  {
+   "branch": "local/long-lived",
+   "reason": "stale_lane_no_open_pr",
+   "linked_issue": null
+  },
+  {
+   "branch": "repair/registry-3640",
+   "reason": "stale_lane_no_open_pr",
+   "linked_issue": null
+  }
+ ],
+ "owner_confirmation_needed": [
+  {
+   "item": "#2997, #3067, #3069 stale status:claimed labels",
+   "question": "Release the stale claim label (status:claimed -> status:ready) while keeping the three standing carrier/owner units OPEN? Do NOT close them: closing breaks closure_item_owner.sh / closure_t9_board_contracts.sh / claims_owner.sh and contradicts their acceptance."
+  },
+  {
+   "item": "79 stale remote branches (list d, remote)",
+   "question": "None are ancestors of origin/main (0 safe by the merge-base test); they are leftover branches whose linked issue was closed by a merged PR (59) or stale lane branches with no open PR (19) plus 1 closed-without-merged-PR. Deletion requires owner confirmation; nothing was deleted."
+  }
+ ]
+}
