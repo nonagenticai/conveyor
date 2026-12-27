@@ -574,6 +574,13 @@ DATA=(
   "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.6"
   "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.7"
   "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.8"
+  # conveyor#4288: B3 live-probe and B4 CI-evidence pin producers, and the merge-SHA CI pin
+  # comparison in verify-project and claim_truth (close plan P1.2).
+  "bash scripts/ci/tests/evidence_producers.sh B3.1"
+  "bash scripts/ci/tests/evidence_producers.sh B3.2"
+  "bash scripts/ci/tests/evidence_producers.sh B4.1"
+  "bash scripts/ci/tests/evidence_producers.sh B4.2"
+  "bash scripts/ci/tests/evidence_producers.sh B4.3"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.1"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.3"
