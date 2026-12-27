@@ -796,6 +796,34 @@ def plan_sha256(plan_path: Path) -> str:
     return hashlib.sha256(plan_path.read_bytes()).hexdigest()
 
 
+HOME_PREFIX_RE = re.compile(r"^(?:/Users/[^/]+|/home/[^/]+)(?=/|$)")
+
+
+def plan_display_path(plan_path: Path) -> str:
+    """The plan path recorded in the committed report: repo-relative when it can be.
+
+    A report generated from a worktree must not carry the capturing host's absolute home
+    path. Resolve against ROOT first, then against the enclosing checkout (a worktree's `.git`
+    file or a repository's `.git` directory), then fall back to the path with any home
+    directory prefix replaced by `~`.
+    """
+    resolved = plan_path.resolve()
+    try:
+        return str(resolved.relative_to(ROOT.resolve()))
+    except ValueError:
+        pass
+    for parent in [resolved, *resolved.parents]:
+        if (parent / ".git").exists():
+            try:
+                return str(resolved.relative_to(parent))
+            except ValueError:
+                continue
+    text = str(plan_path)
+    if "/.worktrees/" in text:
+        return ".worktrees/" + text.split("/.worktrees/", 1)[1]
+    return HOME_PREFIX_RE.sub("~", text)
+
+
 def apply_plan(repo: str, plan_path: Path, report_path: Path, plan: dict, seed: dict[str, dict],
                gh: Gh, json_out: bool, label_throttle: float) -> int:
     existing, errors = fetch_existing_wp_issues(gh, repo)
@@ -911,11 +939,7 @@ def apply_plan(repo: str, plan_path: Path, report_path: Path, plan: dict, seed: 
         "generated_at": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "repo": repo,
         "plan": {
-            "path": (
-                str(plan_path.relative_to(ROOT))
-                if plan_path.is_relative_to(ROOT)
-                else str(plan_path)
-            ),
+            "path": plan_display_path(plan_path),
             "sha256": plan_sha256(plan_path),
             "schema": plan.get("schema"),
             "measured_at": plan.get("measured_at"),
