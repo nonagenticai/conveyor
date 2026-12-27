@@ -32,7 +32,7 @@
 #     hook_lib_link.sh, install_hooks_libs.sh, push_check.sh, gate_remediation_wiring.sh,
 #     gate_affected_fixes.sh, architecture_trace_matrix.sh, tranche_exit_gate.sh,
 #     sequencing_enforcement.sh, programme_rebaseline_record.sh, wp_backfill.sh,
-#     branch_model.sh, principles
+#     branch_model.sh, branch_model_wiring.sh, principles
 #     (check-principles.sh) and the
 #     hook suites test-unfinished-push-range.py and test-foreign-claim.py (each path-gated)
 #
@@ -87,7 +87,7 @@ print("ok")
 PY
   }
   write_clean_fixtures() {
-    for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes architecture_trace_matrix tranche_exit_gate sequencing_enforcement programme_rebaseline_record wp_backfill branch_model; do
+    for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes architecture_trace_matrix tranche_exit_gate sequencing_enforcement programme_rebaseline_record wp_backfill branch_model branch_model_wiring; do
       cat >"$tmp/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -707,6 +707,17 @@ fixture_runs() {
         'docs/decisions/0044-hierarchical-branch-merge-ci.md' \
         'docs/plans/hierarchical-branch-merge-ci.md' \
         'scripts/ci/early-gate.sh' ;;
+    branch_model_wiring)
+      any_changed \
+        'scripts/ci/branch_model.py' \
+        'scripts/ci/merge_flow.py' \
+        'scripts/ci/pr_contract.py' \
+        'scripts/ci/board.py' \
+        'scripts/ci/sequencing.py' \
+        'scripts/ci/tests/branch_model_wiring.sh' \
+        '.github/workflows/ci-public.yml' \
+        '.github/workflows/merge-flow.yml' \
+        'scripts/ci/early-gate.sh' ;;
     *)
       return 0 ;;
   esac
@@ -741,6 +752,7 @@ run_job() {
     20) job_fixture programme_rebaseline_record scripts/ci/tests/programme_rebaseline_record.sh ;;
     21) job_fixture wp_backfill scripts/ci/tests/wp_backfill.sh ;;
     22) job_fixture branch_model scripts/ci/tests/branch_model.sh ;;
+    23) job_fixture branch_model_wiring scripts/ci/tests/branch_model_wiring.sh ;;
   esac
 }
 
@@ -812,10 +824,11 @@ set_fixture_run 19 sequencing_enforcement
 set_fixture_run 20 programme_rebaseline_record
 set_fixture_run 21 wp_backfill
 set_fixture_run 22 branch_model
+set_fixture_run 23 branch_model_wiring
 
 # Launch slowest first so the oldest-pid wait does not stall idle slots; output order is fixed
 # by the canonical index below, not by completion order.
-for idx in 8 14 4 11 15 16 17 18 19 20 21 22 7 9 10 5 6 12 13 0 1 2 3; do
+for idx in 8 14 4 11 15 16 17 18 19 20 21 22 23 7 9 10 5 6 12 13 0 1 2 3; do
   [ "${is_run[$idx]:-0}" = "1" ] || continue
   while [ "$active" -ge "$MAX_JOBS" ]; do
     wait_one
@@ -833,7 +846,7 @@ done
 # Print in canonical order: shell syntax, python syntax, workflow lint, workflow pin, fixtures.
 fail=0
 idx=0
-while [ "$idx" -le 22 ]; do
+while [ "$idx" -le 23 ]; do
   if [ -f "$TMP_WORK/rc.$idx" ]; then
     rc="$(cat "$TMP_WORK/rc.$idx")"
     if [ "$rc" != "0" ]; then

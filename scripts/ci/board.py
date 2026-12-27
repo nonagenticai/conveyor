@@ -134,6 +134,7 @@ from pathlib import Path
 # collector, the readiness derivation) parse a body exactly as the claim gate does.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import issue_contract as contract  # noqa: E402 — after the path insert
+import branch_model  # noqa: E402 — ADR 0044 project/tranche order (order_verdict)
 import pr_contract as pr_contract_rules  # noqa: E402 — the PR contract's forward-only date
 import sequencing as sequencing_rules  # noqa: E402 — the sequencing-record loader
 import wip  # noqa: E402 — the WIP cap's single source (#1776 P3)
@@ -1790,6 +1791,73 @@ def blocker_states(repo: str):
     return state
 
 
+def claim_order_gaps(labels, sequencing_table) -> list[str]:
+    """The ADR 0044 order gaps for a claim (`branch_model.order_verdict`); empty when in order.
+
+    The project is resolved from the issue's labels — the one project-key label, else the
+    project of a `wp:<uuid>` work-package label — and the order is the derived one: a project
+    outside the authorised active tranche (when the sequencing gate is in force), a project
+    whose project-level `needs` prerequisite is not complete, or a tranche whose
+    `depends_on_tranches` prerequisite is not complete is refused with the gap named.
+    """
+    if not isinstance(sequencing_table, dict):
+        return []
+    names = sorted(
+        {
+            label.get("name") if isinstance(label, dict) else str(label)
+            for label in labels or []
+        }
+        - {None, ""}
+    )
+    projects = [
+        project for project in sequencing_table.get("projects") or [] if isinstance(project, dict)
+    ]
+    project_keys = {str(project.get("key")) for project in projects if project.get("key")}
+    matches = sorted(name for name in names if name in project_keys)
+    project_key: str | None = matches[0] if len(matches) == 1 else None
+    if project_key is None:
+        nodes = {
+            str(node.get("id")): node
+            for node in sequencing_table.get("wbs_nodes") or []
+            if isinstance(node, dict) and node.get("id") is not None
+        }
+        projects_by_id = {
+            str(project.get("id")): project
+            for project in projects
+            if project.get("id") is not None
+        }
+        for name in names:
+            if not name.startswith("wp:"):
+                continue
+            node = nodes.get(name[3:])
+            if node is None:
+                continue
+            owner = projects_by_id.get(str(node.get("project_id")))
+            if owner is not None and owner.get("key"):
+                project_key = str(owner.get("key"))
+                break
+    if project_key is None:
+        return []
+    tranche_number: int | None = None
+    for row in sequencing_table.get("tranches") or []:
+        if not isinstance(row, dict):
+            continue
+        try:
+            number = int(row.get("number"))
+        except (TypeError, ValueError):
+            continue
+        if any(
+            str(project.get("key")) == project_key
+            for project in branch_model.tranche_projects(sequencing_table, number)
+        ):
+            tranche_number = number
+            break
+    payload = branch_model.order_verdict(
+        sequencing_table, project_key=project_key, tranche_number=tranche_number
+    )
+    return [f"`{gap['code']}`: {gap['message']}" for gap in payload.get("gaps") or []]
+
+
 def claim_check(
     repo: str,
     number: int,
@@ -1846,6 +1914,12 @@ def claim_check(
     if ready_code != 0:
         print(message, file=sys.stderr if ready_code == 2 else sys.stdout)
         return ready_code
+    # ADR 0044: the order of execution at claim time (project-level needs + tranche order),
+    # derived from the programme record by branch_model.order_verdict.
+    order_gaps = claim_order_gaps(raw.get("labels") or [], (sequencing or {}).get("sequencing_table"))
+    if order_gaps:
+        print(f"#{number}: not ready — out of order: {', '.join(order_gaps)}")
+        return 1
     pinned_lanes = os.environ.get("BOARD_LANE_COUNT_JSON", "").strip()
     if pinned_lanes:
         try:
