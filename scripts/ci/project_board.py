@@ -679,6 +679,7 @@ def build_sync_plan(
     ex_items = [item for item in existing.get("items") or [] if isinstance(item, dict)]
     by_number: dict[tuple[str, int], dict[str, Any]] = {}
     by_wp: dict[str, dict[str, Any]] = {}
+    by_draft_title: dict[str, dict[str, Any]] = {}
     for ex in ex_items:
         content = ex.get("content") if isinstance(ex.get("content"), dict) else {}
         ctype = str(content.get("content_type") or "").lower()
@@ -689,6 +690,13 @@ def build_sync_plan(
         wp_value = _text((ex.get("fields") or {}).get("Work package"))
         if wp_value:
             by_wp[wp_value] = ex
+        if ctype == "draft":
+            # A draft item created before an interrupted sync may carry no Work package field
+            # yet; its deterministic draft title still identifies the work package so a re-run
+            # resumes instead of adding a duplicate draft.
+            draft_title = _text(content.get("title"))
+            if draft_title:
+                by_draft_title[draft_title] = ex
 
     matched_ids: set[int] = set()
     matched_items: dict[str, str] = {}
@@ -705,6 +713,8 @@ def build_sync_plan(
             ex = by_number.get((content["kind"], int(content["number"])))
         if ex is None:
             ex = by_wp.get(key)
+        if ex is None and not content:
+            ex = by_draft_title.get(item.get("draft_title") or "")
         if ex is None:
             if content:
                 create_items.append(
