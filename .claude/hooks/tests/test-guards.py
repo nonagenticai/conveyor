@@ -1530,19 +1530,14 @@ def main() -> int:
     # ---- roll-up branch creation (ADR 0044, HBM.6) ---------------------------------------
     # A project/<KEY> or tranche/<n>-<slug> branch is a roll-up action, not a unit claim:
     # admitted when the record says the project/tranche is active or the branch exists.
-    # Hermetic fixture names: the roll-up branches for the real programme (project/T0,
-    # tranche/0-tranche-0, tranche/2-tranche-2, ...) exist on origin, and `_branch_exists`
-    # admits an existing branch before the record is consulted. A fixture that reused those
-    # names passed only until the ADR 0044 roll-up session created the branches (measured
-    # 2026-12-27: 104 roll-up branches; checks-fast red on every PR's merge group).
     rollup_record = {
         "tranches": [
-            {"number": 900, "state": "planned", "depends_on_tranches": []},
-            {"number": 901, "state": "planned", "depends_on_tranches": [900]},
-            {"number": 902, "state": "planned", "depends_on_tranches": [900, 901]},
+            {"number": 0, "state": "planned", "depends_on_tranches": []},
+            {"number": 1, "state": "planned", "depends_on_tranches": [0]},
+            {"number": 2, "state": "planned", "depends_on_tranches": [0, 1]},
         ],
         "projects": [
-            {"id": "p0", "key": "ROLLUPFIX", "status": "active", "tranche": 900},
+            {"id": "p0", "key": "ZZT0", "status": "active", "tranche": 0},
         ],
         "wbs_nodes": [],
         "wbs_dependencies": [],
@@ -1573,9 +1568,9 @@ def main() -> int:
                     os.environ[key] = value
 
     rollup_cases = [
-        ("rollup-project-admitted", "git switch -c project/ROLLUPFIX", rollup_record, True, "admits"),
-        ("rollup-tranche-admitted", "git switch -c tranche/900-tranche-900", rollup_record, True, "admits"),
-        ("rollup-tranche-dep-deny", "git switch -c tranche/902-tranche-902", rollup_record, False, "tranche_dependency_open"),
+        ("rollup-project-admitted", "git switch -c project/ZZT0", rollup_record, True, "admits"),
+        ("rollup-tranche-admitted", "git switch -c tranche/0-zzfixture", rollup_record, True, "admits"),
+        ("rollup-tranche-dep-deny", "git switch -c tranche/2-zzfixture", rollup_record, False, "tranche_dependency_open"),
         ("rollup-unknown-project-deny", "git switch -c project/UNKNOWN", rollup_record, False, "unknown_project"),
     ]
     for name, command, record, expect_allow, token in rollup_cases:
