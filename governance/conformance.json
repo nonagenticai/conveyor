@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "standard": "SPEC_V2 §8.1 (tailored TOGAF ADM) and §8.3 (MSP as rows and gates)",
+  "standard": "SPEC_V2 \u00a78.1 (tailored TOGAF ADM) and \u00a78.3 (MSP as rows and gates)",
   "sources": {
     "output_standard": "seed/output-standard.json",
     "programme_seed": "seed/programme.json",
@@ -29,7 +29,7 @@
     "snapshot_schema_stale": {
       "severity": "P2",
       "standard": "SPEC",
-      "spec": "§10.3",
+      "spec": "\u00a710.3",
       "artefact": "snapshot_schema",
       "scope": "programme",
       "owner_project": "PLATFORM",
@@ -44,7 +44,7 @@
     "programme_outputs": {
       "severity": "P1",
       "standard": "MSP",
-      "spec": "§8.3",
+      "spec": "\u00a78.3",
       "artefact": "programme_brief",
       "scope": "programme",
       "owner_project": "P0",
@@ -59,7 +59,7 @@
     "tranche_plan": {
       "severity": "P2",
       "standard": "MSP",
-      "spec": "§8.3",
+      "spec": "\u00a78.3",
       "artefact": "tranche_plan",
       "scope": "tranche",
       "owner_project": "T12",
@@ -74,7 +74,7 @@
     "tranche_review_without_authorisation": {
       "severity": "P0",
       "standard": "MSP",
-      "spec": "§8.3",
+      "spec": "\u00a78.3",
       "artefact": "tranche_review",
       "scope": "tranche",
       "owner_project": "T12",
@@ -89,7 +89,7 @@
     "tranche_exit_unmet": {
       "severity": "P0",
       "standard": "MSP",
-      "spec": "§8.3",
+      "spec": "\u00a78.3",
       "artefact": "tranche_review",
       "scope": "tranche",
       "owner_project": "T12",
@@ -104,7 +104,7 @@
     "project_in_unauthorised_tranche": {
       "severity": "P0",
       "standard": "MSP",
-      "spec": "§8.3",
+      "spec": "\u00a78.3",
       "artefact": "tranche_review",
       "scope": "tranche",
       "owner_project": "T12",
@@ -119,7 +119,7 @@
     "closed_without_closure_review": {
       "severity": "P0",
       "standard": "MSP",
-      "spec": "§8.4",
+      "spec": "\u00a78.4",
       "artefact": "closure_review",
       "scope": "project",
       "owner_project": null,
@@ -134,7 +134,7 @@
     "closure_outputs_undeclared": {
       "severity": "P1",
       "standard": "MSP",
-      "spec": "§8.3",
+      "spec": "\u00a78.3",
       "artefact": "closure_outputs",
       "scope": "tranche",
       "owner_project": null,
@@ -149,7 +149,7 @@
     "unpublished_declared_output": {
       "severity": "P1",
       "standard": "MSP",
-      "spec": "§8.3",
+      "spec": "\u00a78.3",
       "artefact": "published_output",
       "scope": "tranche",
       "owner_project": null,
@@ -164,7 +164,7 @@
     "benefit_profile_incomplete": {
       "severity": "P1",
       "standard": "MSP",
-      "spec": "§8.3",
+      "spec": "\u00a78.3",
       "artefact": "benefit_profile",
       "scope": "programme",
       "owner_project": "T12",
@@ -179,7 +179,7 @@
     "benefit_baseline_placeholder": {
       "severity": "P1",
       "standard": "MSP",
-      "spec": "§8.3",
+      "spec": "\u00a78.3",
       "artefact": "benefit_profile.baseline",
       "scope": "programme",
       "owner_project": "T12",
@@ -194,7 +194,7 @@
     "realized_without_transition": {
       "severity": "P0",
       "standard": "MSP",
-      "spec": "§8.3",
+      "spec": "\u00a78.3",
       "artefact": "benefit_transition",
       "scope": "programme",
       "owner_project": "T12",
@@ -209,7 +209,7 @@
     "transition_order": {
       "severity": "P1",
       "standard": "MSP",
-      "spec": "§8.3",
+      "spec": "\u00a78.3",
       "artefact": "benefit_transition",
       "scope": "programme",
       "owner_project": "T12",
@@ -224,7 +224,7 @@
     "programme_baselines": {
       "severity": "P1",
       "standard": "MSP",
-      "spec": "§8.3",
+      "spec": "\u00a78.3",
       "artefact": "programme_baseline",
       "scope": "programme",
       "owner_project": "T12",
@@ -239,14 +239,14 @@
     "profile_adopted": {
       "severity": "P0",
       "standard": "TOGAF",
-      "spec": "§8.1",
+      "spec": "\u00a78.1",
       "artefact": "adm_profile",
       "scope": "programme",
       "owner_project": "T9",
       "rework": {
         "title": "Adopt the ADM profile",
         "dod": [
-          "The profile is approved and names phases Preliminary and A–H with artefact sets",
+          "The profile is approved and names phases Preliminary and A\u2013H with artefact sets",
           "The audit reports zero profile_adopted gaps"
         ]
       }
@@ -254,7 +254,7 @@
     "board_not_approved": {
       "severity": "P1",
       "standard": "TOGAF",
-      "spec": "§8.1",
+      "spec": "\u00a78.1",
       "artefact": "architecture_board",
       "scope": "programme",
       "owner_project": "T9",
@@ -269,7 +269,7 @@
     "contract_missing": {
       "severity": "P1",
       "standard": "TOGAF",
-      "spec": "§8.1",
+      "spec": "\u00a78.1",
       "artefact": "architecture_contract",
       "scope": "tranche",
       "owner_project": null,
@@ -284,7 +284,7 @@
     "contract_unapproved": {
       "severity": "P1",
       "standard": "TOGAF",
-      "spec": "§8.1",
+      "spec": "\u00a78.1",
       "artefact": "architecture_contract",
       "scope": "project",
       "owner_project": null,
@@ -299,7 +299,7 @@
     "requester_is_approver": {
       "severity": "P0",
       "standard": "TOGAF",
-      "spec": "§8.1",
+      "spec": "\u00a78.1",
       "artefact": "architecture_contract",
       "scope": "programme",
       "owner_project": "T9",
@@ -314,7 +314,7 @@
     "compliance_review_missing": {
       "severity": "P1",
       "standard": "TOGAF",
-      "spec": "§8.1",
+      "spec": "\u00a78.1",
       "artefact": "compliance_review",
       "scope": "project",
       "owner_project": null,
@@ -329,7 +329,7 @@
     "waiver_invalid": {
       "severity": "P1",
       "standard": "TOGAF",
-      "spec": "§8.1",
+      "spec": "\u00a78.1",
       "artefact": "waiver",
       "scope": "programme",
       "owner_project": "T9",
@@ -344,7 +344,7 @@
     "waiver_not_permitted": {
       "severity": "P1",
       "standard": "MSP",
-      "spec": "ADR 0012 §Decision 1",
+      "spec": "ADR 0012 \u00a7Decision 1",
       "artefact": "waiver",
       "scope": "programme",
       "owner_project": "P0",
@@ -359,7 +359,7 @@
     "capability_artefacts": {
       "severity": "P1",
       "standard": "TOGAF",
-      "spec": "§8.1",
+      "spec": "\u00a78.1",
       "artefact": "preliminary_artefacts",
       "scope": "programme",
       "owner_project": "T9",
@@ -374,7 +374,7 @@
     "mandatory_artefacts": {
       "severity": "P1",
       "standard": "TOGAF",
-      "spec": "§8.1",
+      "spec": "\u00a78.1",
       "artefact": "phase_artefacts",
       "scope": "tranche",
       "owner_project": "T9",
@@ -389,7 +389,7 @@
     "seed_live_drift": {
       "severity": "P1",
       "standard": "SPEC",
-      "spec": "§5.3",
+      "spec": "\u00a75.3",
       "artefact": "seed_reconciliation",
       "scope": "programme",
       "owner_project": "PLATFORM",
@@ -404,7 +404,7 @@
     "derivation_missing": {
       "severity": "P1",
       "standard": "SPEC",
-      "spec": "§5.3",
+      "spec": "\u00a75.3",
       "artefact": "derived_value",
       "scope": "programme",
       "owner_project": "PLATFORM",
@@ -419,7 +419,7 @@
     "status_source_drift": {
       "severity": "P2",
       "standard": "SPEC",
-      "spec": "§5.3",
+      "spec": "\u00a75.3",
       "artefact": "status_source",
       "scope": "project",
       "owner_project": null,
@@ -434,7 +434,7 @@
     "dependency_cycle": {
       "severity": "P0",
       "standard": "SPEC",
-      "spec": "§5.1",
+      "spec": "\u00a75.1",
       "artefact": "project_dependency",
       "scope": "programme",
       "owner_project": "T12",
@@ -449,7 +449,7 @@
     "dependency_unknown_target": {
       "severity": "P1",
       "standard": "SPEC",
-      "spec": "§5.1",
+      "spec": "\u00a75.1",
       "artefact": "project_dependency",
       "scope": "programme",
       "owner_project": "T12",
@@ -464,7 +464,7 @@
     "dependency_untyped": {
       "severity": "P2",
       "standard": "SPEC",
-      "spec": "§5.1",
+      "spec": "\u00a75.1",
       "artefact": "project_dependency",
       "scope": "programme",
       "owner_project": "T12",
@@ -479,7 +479,7 @@
     "cadence_absent": {
       "severity": "P1",
       "standard": "SAFe",
-      "spec": "§8.2",
+      "spec": "\u00a78.2",
       "artefact": "programme_cadence",
       "scope": "programme",
       "owner_project": "T10",
@@ -494,7 +494,7 @@
     "wbs_absent": {
       "severity": "P2",
       "standard": "SPEC",
-      "spec": "§5.1",
+      "spec": "\u00a75.1",
       "artefact": "wbs_node",
       "scope": "tranche",
       "owner_project": null,
@@ -509,7 +509,7 @@
     "pi_plan_missing": {
       "severity": "P0",
       "standard": "SAFe",
-      "spec": "§8.2",
+      "spec": "\u00a78.2",
       "artefact": "pi-plan",
       "scope": "tranche",
       "owner_project": "T10",
@@ -525,7 +525,7 @@
     "pi_cadence_missing": {
       "severity": "P1",
       "standard": "SAFe",
-      "spec": "§8.2",
+      "spec": "\u00a78.2",
       "artefact": "programme_cadence",
       "scope": "tranche",
       "owner_project": "T10",
@@ -541,7 +541,7 @@
     "pi_objectives_missing": {
       "severity": "P1",
       "standard": "SAFe",
-      "spec": "§8.2",
+      "spec": "\u00a78.2",
       "artefact": "pi-objectives",
       "scope": "tranche",
       "owner_project": "T10",
@@ -557,7 +557,7 @@
     "demo_credit_missing": {
       "severity": "P1",
       "standard": "SAFe",
-      "spec": "§8.2",
+      "spec": "\u00a78.2",
       "artefact": "demo_credit",
       "scope": "project",
       "owner_project": "T10",
@@ -573,7 +573,7 @@
     "retro_lesson_missing": {
       "severity": "P1",
       "standard": "SAFe",
-      "spec": "§8.2",
+      "spec": "\u00a78.2",
       "artefact": "lesson",
       "scope": "tranche",
       "owner_project": "T10",
@@ -589,7 +589,7 @@
     "wsjf_inputs_missing": {
       "severity": "P1",
       "standard": "SAFe",
-      "spec": "§8.2",
+      "spec": "\u00a78.2",
       "artefact": "wbs_node",
       "scope": "project",
       "owner_project": "T10",
@@ -606,7 +606,7 @@
     "backlog_refinement_missing": {
       "severity": "P1",
       "standard": "SAFe",
-      "spec": "§8.2",
+      "spec": "\u00a78.2",
       "artefact": "programme_cadence",
       "scope": "tranche",
       "owner_project": "T10",
@@ -622,7 +622,7 @@
     "msp_assets_typed": {
       "severity": "P2",
       "standard": "MSP",
-      "spec": "§8.3",
+      "spec": "\u00a78.3",
       "artefact": "governed_asset",
       "scope": "programme",
       "owner_project": "P0",
@@ -638,7 +638,7 @@
     "adr_rows_complete": {
       "severity": "P2",
       "standard": "TOGAF",
-      "spec": "§8.1",
+      "spec": "\u00a78.1",
       "artefact": "adr",
       "scope": "programme",
       "owner_project": "P0",
@@ -655,7 +655,7 @@
     "project_class_outputs": {
       "severity": "P2",
       "standard": "PMP",
-      "spec": "§8.4",
+      "spec": "\u00a78.4",
       "artefact": "output_standard_class",
       "scope": "project",
       "owner_project": null,
@@ -672,7 +672,7 @@
     "project_decision_record": {
       "severity": "P2",
       "standard": "TOGAF",
-      "spec": "§8.1",
+      "spec": "\u00a78.1",
       "artefact": "decision_record",
       "scope": "project",
       "owner_project": null,
@@ -688,7 +688,7 @@
     "tranche_closed_with_open_projects": {
       "severity": "P0",
       "standard": "MSP",
-      "spec": "§8.3",
+      "spec": "\u00a78.3",
       "artefact": "tranche_review",
       "scope": "tranche",
       "owner_project": "T12",
@@ -703,7 +703,7 @@
     "tranche_authorised_without_review": {
       "severity": "P0",
       "standard": "MSP",
-      "spec": "§8.3",
+      "spec": "\u00a78.3",
       "artefact": "tranche_review",
       "scope": "tranche",
       "owner_project": "T12",
@@ -719,7 +719,7 @@
     "task_before_prerequisite_done": {
       "severity": "P1",
       "standard": "SPEC",
-      "spec": "§5.1",
+      "spec": "\u00a75.1",
       "artefact": "wbs_node",
       "scope": "programme",
       "owner_project": "T12",
@@ -734,7 +734,7 @@
     "project_started_before_prerequisite_done": {
       "severity": "P1",
       "standard": "MSP",
-      "spec": "§8.3",
+      "spec": "\u00a78.3",
       "artefact": "project_dependency",
       "scope": "programme",
       "owner_project": "T12",
@@ -749,7 +749,7 @@
     "wbs_accepted_without_verified_dod": {
       "severity": "P0",
       "standard": "SPEC",
-      "spec": "§5.8",
+      "spec": "\u00a75.8",
       "artefact": "wbs_node",
       "scope": "project",
       "owner_project": null,
@@ -765,7 +765,7 @@
     "work_package_missing": {
       "severity": "P1",
       "standard": "SPEC",
-      "spec": "§5.1",
+      "spec": "\u00a75.1",
       "artefact": "wbs_node",
       "scope": "project",
       "owner_project": null,
@@ -780,7 +780,7 @@
     "work_package_dor_unmet": {
       "severity": "P1",
       "standard": "SPEC",
-      "spec": "§5.8",
+      "spec": "\u00a75.8",
       "artefact": "work_package_spec",
       "scope": "project",
       "owner_project": null,
@@ -795,7 +795,7 @@
     "scenario_unverified": {
       "severity": "P1",
       "standard": "SPEC",
-      "spec": "§5.8",
+      "spec": "\u00a75.8",
       "artefact": "work_package_spec",
       "scope": "project",
       "owner_project": null,
@@ -810,7 +810,7 @@
     "unsequenced_pr": {
       "severity": "P1",
       "standard": "SPEC",
-      "spec": "§5.1",
+      "spec": "\u00a75.1",
       "artefact": "delivery_unit",
       "scope": "programme",
       "owner_project": "T12",
