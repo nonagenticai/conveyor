@@ -263,15 +263,13 @@ pub async fn programme_definition_jobs_set_tx(
                     (tenant_id, job_key, industry_id, family, title, status, definition, meta)
              VALUES ($1, $2, $3, $4, $5, 'active', '{}'::jsonb,
                      '{\"source\":\"programme_definition\"}'::jsonb)
-             ON CONFLICT (tenant_id, job_key) DO UPDATE
-                SET industry_id = EXCLUDED.industry_id,
-                    family = EXCLUDED.family,
+             ON CONFLICT (tenant_id, industry_id, job_key) DO UPDATE
+                SET family = EXCLUDED.family,
                     title = EXCLUDED.title,
                     status = 'active',
                     updated_at = now(),
                     version = job_catalogue.version + 1
-              WHERE job_catalogue.industry_id IS DISTINCT FROM EXCLUDED.industry_id
-                 OR job_catalogue.family IS DISTINCT FROM EXCLUDED.family
+              WHERE job_catalogue.family IS DISTINCT FROM EXCLUDED.family
                  OR job_catalogue.title IS DISTINCT FROM EXCLUDED.title
                  OR job_catalogue.status IS DISTINCT FROM 'active'",
         )
@@ -288,9 +286,10 @@ pub async fn programme_definition_jobs_set_tx(
         let row: ProgrammeDefinitionJobRow = sqlx::query_as(
             "SELECT id, job_key, industry_id, family, title, status, version
                FROM job_catalogue
-              WHERE tenant_id = $1 AND job_key = $2",
+              WHERE tenant_id = $1 AND industry_id = $2 AND job_key = $3",
         )
         .bind(tenant.as_uuid())
+        .bind(industry_id)
         .bind(&job.key)
         .fetch_one(&mut *conn)
         .await?;
