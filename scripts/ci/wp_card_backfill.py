@@ -95,8 +95,10 @@ SCHEMA = "wp-card-backfill/v1"
 RECORD_SCHEMA = "wp-card-record-snapshot/v1"
 PLAN_SCHEMA = "conveyor-remediation-plan/v1"
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
-DEFAULT_SSH_KEY = "~/.ssh/strato-vps"
-DEFAULT_HOST = "admin@100.81.177.99"
+# The live transport reads its endpoint from the environment only: this repository is public, so
+# no host or key path is spelled here. CONVEYOR_HOST is the operator ssh target and
+# CONVEYOR_SSH_KEY the key path (expanded with ~); both are required for --collect / --apply
+# unless WP_CARD_BACKFILL_CMD names a stub command.
 DEFAULT_NAMESPACE = "conveyor"
 DEFAULT_DEPLOY = "deploy/conveyor"
 DEFAULT_CONTAINER = "conveyor"
@@ -537,12 +539,21 @@ class Transport:
     def __init__(self, command: str | None = None):
         self.command = command or os.environ.get("WP_CARD_BACKFILL_CMD") or ""
         self.calls: list[tuple[str, dict]] = []
+        self.config_error = ""
+        if not self.command:
+            key_env = os.environ.get("CONVEYOR_SSH_KEY") or ""
+            host_env = os.environ.get("CONVEYOR_HOST") or ""
+            if not key_env or not host_env:
+                self.config_error = (
+                    "transport not configured: set CONVEYOR_HOST and CONVEYOR_SSH_KEY "
+                    "(or WP_CARD_BACKFILL_CMD for a stub transport)"
+                )
 
     def _argv(self, action: str) -> list[str]:
         if self.command:
             return [self.command, action]
-        key = os.path.expanduser(os.environ.get("CONVEYOR_SSH_KEY", DEFAULT_SSH_KEY))
-        host = os.environ.get("CONVEYOR_HOST", DEFAULT_HOST)
+        key = os.path.expanduser(os.environ["CONVEYOR_SSH_KEY"])
+        host = os.environ["CONVEYOR_HOST"]
         namespace = os.environ.get("CONVEYOR_NAMESPACE", DEFAULT_NAMESPACE)
         deploy = os.environ.get("CONVEYOR_DEPLOY", DEFAULT_DEPLOY)
         container = os.environ.get("CONVEYOR_CONTAINER", DEFAULT_CONTAINER)
@@ -557,6 +568,8 @@ class Transport:
 
     def invoke(self, action: str, payload: dict) -> tuple[bool, Any]:
         self.calls.append((action, payload))
+        if self.config_error:
+            return False, self.config_error
         try:
             proc = subprocess.run(
                 self._argv(action),
