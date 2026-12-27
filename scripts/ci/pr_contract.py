@@ -39,6 +39,13 @@ THE RULES (docs/plans/03-DELIVERY.md § "Issue content contract"; SPEC_V2 §5.8)
 - FORWARD-ONLY: a linked issue created before `CONTRACT_SINCE` (2026-12-02) is skipped with a
   statement, never reddened retroactively. A PR naming no issue (a small fix) is not applicable.
 - Every missing artefact or key is named in the report, so one edit fixes the body.
+- ADR 0044 HIERARCHY TARGET (`--head-ref`/`--base-ref`, `--record`): a work-package head
+  `wp/<project-key>-<wp8>-<slug>` must target `project/<KEY>` (`wp/` -> `main` is refused
+  `wrong_base`); a `project/<KEY>` or `tranche/<n>-<slug>` head is a roll-up PR (no `Closes #N`)
+  and is delegated to `branch_model.rollup_verdict` — its base, the project/tranche completeness
+  and the `Rolls-up: project <KEY>` / `Rolls-up: tranche <n>` marker; a legacy
+  `issue/<n>-<slug>` head still targets `main`. Without `--head-ref`/`--base-ref` (an older
+  caller) the target check is not applied.
 
 The issue-side definitions are `issue_contract.py`'s. This module adds only the PR-side rules and
 never forks the story, scenario or INVEST definitions.
@@ -47,7 +54,7 @@ CLI (offline; the workflow fetches the bodies and passes the checked-out tree):
     pr_contract.py --pr-body PATH --issue-body PATH --issue-created YYYY-MM-DD [--issue-number N]
                    [--issue-labels PATH] [--sequencing-table PATH]
                    [--tree PATH] [--changed-files PATH] [--head-sha SHA] [--repo OWNER/NAME]
-                   [--runs PATH]
+                   [--runs PATH] [--head-ref REF] [--base-ref REF] [--record PATH]
 Exit 0 pass or not applicable, 1 contract gaps (each named), 2 unreadable input.
 """
 
@@ -69,6 +76,7 @@ from typing import Any, Callable, Iterable
 # same pattern as `board.py`, so the contract runs under either invocation.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import branch_model  # noqa: E402  (ADR 0044 hierarchy: PR target and roll-up verdicts)
 import issue_contract as contract
 import sequencing as sequencing_rules
 
@@ -172,6 +180,61 @@ def linked_issue(pr_body: str) -> int | None:
     """The issue number named by the PR body's closing reference, or None."""
     match = CLOSES_RE.search(pr_body)
     return int(match.group(1)) if match else None
+
+
+# ── ADR 0044: the hierarchical PR target and the roll-up verdict ────────────────────────────
+
+# The programme record `branch_model` reads for the target/roll-up check: the same rendered
+# snapshot the sequencing check reads (`docs/design/data`), overridable with `--record`.
+DEFAULT_RECORD_SOURCE = DEFAULT_SEQUENCING_SOURCE
+
+
+def load_branch_record(source: str | None) -> tuple[dict | None, str | None]:
+    """Load the programme record for `branch_model` (snapshot directory or combined JSON).
+
+    Returns `(record, None)` or `(None, reason)`. An unreadable record fails closed naming the
+    source on a roll-up PR; it never silently skips the hierarchy check.
+    """
+    label = source or DEFAULT_RECORD_SOURCE
+    path = Path(label)
+    if not path.is_absolute():
+        path = ROOT / label
+    try:
+        return branch_model.load_record(path), None
+    except (OSError, ValueError) as error:
+        return None, str(error)
+
+
+def branch_target_gaps(
+    pr_body: str,
+    head_ref: str,
+    base_ref: str,
+    record: dict | None = None,
+    record_source: str | None = None,
+    record_error: str | None = None,
+) -> list[str]:
+    """The ADR 0044 PR-target and roll-up gaps for one head/base pair (empty = valid).
+
+    A `wp/<project-key>-<wp8>-<slug>` head must target `project/<KEY>` (`wp/` -> `main` is
+    refused `wrong_base`); a `project/<KEY>` or `tranche/<n>-<slug>` head is a roll-up and is
+    delegated to `branch_model.rollup_verdict` (target, completeness, `Rolls-up:` marker); a
+    legacy `issue/<n>-<slug>` head targets `main` (grandfathered). `record=None` keeps the
+    shape-only target check and fails closed on a roll-up.
+    """
+    if not head_ref or not base_ref:
+        return []
+    head = branch_model.parse_branch(head_ref)
+    if head is not None and head["kind"] in ("project", "tranche"):
+        if record is None:
+            detail = f" ({record_error})" if record_error else ""
+            source = record_source or DEFAULT_RECORD_SOURCE
+            return [
+                f"`branch_record_unreadable`: programme record {source} is unreadable{detail}"
+            ]
+        payload = branch_model.rollup_verdict(record, head_ref, base_ref, body=pr_body)
+    else:
+        payload = branch_model.target_verdict(head_ref, base_ref, record)
+    return [f"`{gap['code']}`: {gap['message']}" for gap in payload.get("gaps") or []]
 
 
 def _normalise_text(text: str) -> str:
@@ -903,6 +966,24 @@ def main(argv: list[str] | None = None) -> int:
         help="sequencing record (snapshot dir or combined JSON) for the active-tranche check "
         f"(default {DEFAULT_SEQUENCING_SOURCE})",
     )
+    parser.add_argument(
+        "--head-ref",
+        metavar="REF",
+        help="the PR's head branch (ADR 0044 hierarchy target: wp/ -> project/<KEY>, "
+        "project/<KEY> or tranche/<n>-<slug> -> roll-up, issue/<n>-<slug> -> main)",
+    )
+    parser.add_argument(
+        "--base-ref",
+        metavar="REF",
+        help="the PR's base branch (baseRefName); with --head-ref enables the hierarchy target "
+        "and roll-up check",
+    )
+    parser.add_argument(
+        "--record",
+        metavar="PATH",
+        help="programme record for the hierarchy check (snapshot dir or combined JSON; "
+        f"default {DEFAULT_RECORD_SOURCE})",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -948,6 +1029,21 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
 
+    # ADR 0044 hierarchy target: with the PR's head and base refs supplied, a work-package PR
+    # must target project/<KEY> and a project/tranche roll-up PR is judged by
+    # branch_model.rollup_verdict (a roll-up PR carries no `Closes #N`).
+    branch_gaps: list[str] = []
+    if args.head_ref and args.base_ref:
+        record, record_error = load_branch_record(args.record)
+        branch_gaps = branch_target_gaps(
+            pr_body,
+            args.head_ref,
+            args.base_ref,
+            record=record,
+            record_source=args.record or DEFAULT_RECORD_SOURCE,
+            record_error=record_error,
+        )
+
     linked = linked_issue(pr_body)
     if args.issue_number is not None and linked is not None and linked != args.issue_number:
         print(
@@ -957,6 +1053,14 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     number = args.issue_number if args.issue_number is not None else linked
     if number is None:
+        if branch_gaps:
+            print(f"not carried — missing: {'; '.join(branch_gaps)}")
+            return 1
+        if args.head_ref and args.base_ref:
+            print(
+                "the PR carries no `Closes #N`; the hierarchy target and roll-up contract pass"
+            )
+            return 0
         print("the PR names no `Closes #N`: the PR contract covers unit work; not applicable")
         return 0
     if created is None:
@@ -964,6 +1068,9 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     issue = f"issue #{number}"
     if created < since:
+        if branch_gaps:
+            print(f"not carried — missing: {'; '.join(branch_gaps)}")
+            return 1
         print(
             f"{issue} was created {created.isoformat()}, before the PR contract "
             f"({since.isoformat()}); skipped"
@@ -1025,7 +1132,7 @@ def main(argv: list[str] | None = None) -> int:
                 tranche_error=tranche_error,
             )
         ]
-    gaps = dor_gaps + sequencing_gaps + contract_gaps(
+    gaps = branch_gaps + dor_gaps + sequencing_gaps + contract_gaps(
         pr_body,
         issue_body,
         tree=Path(args.tree),
