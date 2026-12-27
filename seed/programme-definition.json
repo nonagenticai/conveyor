@@ -1753,19 +1753,19 @@
     },
     {
       "benefit": "B-LOOP",
-      "capability_ref": "",
+      "capability_ref": "a failed deploy is resolved through one governed loop and its lesson is promoted",
       "kind": "benefit",
-      "operational_outcome": "",
+      "operational_outcome": "O5 The conveyor develops and operates itself",
       "output_ref": "T12 one organisation loop",
-      "strategic_objective": ""
+      "strategic_objective": "one governed loop from deploy failure to resolution"
     },
     {
       "benefit": "B8-LIVE-GEMBA",
-      "capability_ref": "",
+      "capability_ref": "the same action contract serves a second, independent client",
       "kind": "benefit",
-      "operational_outcome": "",
+      "operational_outcome": "O1 One model, one store",
       "output_ref": "GEMBA-WALK the walk client",
-      "strategic_objective": ""
+      "strategic_objective": "one store and one action registry"
     }
   ],
   "programme": {
