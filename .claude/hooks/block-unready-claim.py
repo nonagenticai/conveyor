@@ -13,6 +13,13 @@ THE INSTRUMENT IS THE ONE THE GATES USE. `board.py --contract N --json` prints t
 `unit-contract/v1` record the PR gate reads, so a unit cannot be refused here for a gap the
 merge gate would accept, or the reverse.
 
+ADR 0044 (hierarchical branch/merge CI, 2026-12-27) adds roll-up branches: creating
+`project/<KEY>` or `tranche/<n>-<slug>` is a roll-up action, not a unit claim. It is admitted
+when the programme record says the project/tranche is active (no order gap) or the branch
+already exists, and refused with the record gap otherwise (`work_package_lineage` supplies the
+record reader and the sequencing state). `ROLLUP_RECORD_JSON` (a record
+object) and `ROLLUP_RECORD_PATH` (a record file/dir) are the documented test/emergency pins.
+
 DENIED in this repo: a branch-creating command naming `issue/<n>-*` when the contract verdict is
 `ready:false`, with every gap and the one command that repairs the derivable part.
 ALLOWED: `ready:true`, any other branch name, another repository, a not-yet-created issue (a
@@ -52,6 +59,13 @@ REPO_ROOT = HOOK_DIR.parents[1]
 REPO = "nonagenticai/conveyor"
 BRANCH_PREFIX = "issue/"
 ISSUE_REF_RE = re.compile(r"^issue/(\d+)(?:-|$)")
+# ADR 0044 roll-up branches: a project or tranche branch is a roll-up action, not a unit claim.
+PROJECT_REF_RE = re.compile(r"^project/(?P<key>[A-Za-z0-9][A-Za-z0-9._-]*)$")
+TRANCHE_REF_RE = re.compile(r"^tranche/(?P<number>\d+)-[a-z0-9][a-z0-9-]*$")
+# Documented test/emergency pins for the roll-up record (never set by the hook itself).
+ROLLUP_RECORD_JSON = "ROLLUP_RECORD_JSON"
+ROLLUP_RECORD_PATH = "ROLLUP_RECORD_PATH"
+_BRANCH_MODEL = None
 
 # A `DOR_VERDICT_JSON` pin larger than this is not a verdict. A `unit-contract/v1` record is
 # schema/issue/ready/gaps/at — a few hundred bytes at most — while a pin this large makes every
@@ -112,6 +126,311 @@ def override_reason(tokens: list[str]) -> str | None:
             continue
         break
     return None
+
+
+_LINEAGE = None
+COMPLETE_TRANCHE_STATES = frozenset({"closed", "complete", "completed", "done"})
+
+
+def _load_lineage():
+    """`scripts/ci/work_package_lineage.py` loaded as a module, or None when unavailable."""
+    global _LINEAGE
+    if _LINEAGE is not None:
+        return _LINEAGE
+    path = REPO_ROOT / "scripts" / "ci" / "work_package_lineage.py"
+    if not path.is_file():
+        return None
+    try:
+        spec = importlib.util.spec_from_file_location("conveyor_wp_lineage", path)
+        if spec is None or spec.loader is None:
+            return None
+        module = importlib.util.module_from_spec(spec)
+        # Register before exec: on Python 3.14 a `@dataclass` with
+        # `from __future__ import annotations` looks the module up in sys.modules, and an
+        # unregistered module makes dataclasses raise (measured in CI on 3.14.10).
+        sys.modules[spec.name] = module
+        try:
+            spec.loader.exec_module(module)
+        except Exception:
+            sys.modules.pop(spec.name, None)
+            raise
+    except Exception:  # noqa: BLE001 — a broken import fails open, never blocks
+        return None
+    _LINEAGE = module
+    return module
+
+
+def _read_raw_record(source: str):
+    """The raw programme document (keeping the project-level `dependencies` object)."""
+    path = Path(source).expanduser()
+    if path.is_dir():
+        msp = json.loads((path / "msp.json").read_text(encoding="utf-8"))
+        data = {"msp": msp}
+        programme_path = path / "programme.json"
+        if programme_path.is_file():
+            data["programme"] = json.loads(programme_path.read_text(encoding="utf-8"))
+        return data
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _load_rollup_record(lineage):
+    """(raw, normalised, source) for the programme record, or (None, None, source)."""
+    pinned = os.environ.get(ROLLUP_RECORD_JSON, "").strip()
+    if pinned:
+        try:
+            raw = json.loads(pinned)
+            if not isinstance(raw, dict):
+                return None, None, ROLLUP_RECORD_JSON
+            return raw, lineage.normalize_record(raw), ROLLUP_RECORD_JSON
+        except (json.JSONDecodeError, ValueError):
+            return None, None, ROLLUP_RECORD_JSON
+    path = os.environ.get(ROLLUP_RECORD_PATH, "").strip()
+    candidates = [path] if path else [
+        str(REPO_ROOT / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"),
+        str(REPO_ROOT / "docs" / "design" / "data"),
+    ]
+    for source in candidates:
+        try:
+            norm = lineage.load_record_source(source)
+            raw = _read_raw_record(source)
+            return raw, norm, source
+        except Exception:  # noqa: BLE001 — try the next source
+            continue
+    return None, None, ", ".join(candidates)
+
+
+def _branch_exists(repo: str, lane: str) -> bool:
+    """Whether `lane` exists locally or as `origin/<lane>` (a long-living roll-up branch)."""
+    for ref in (f"refs/heads/{lane}", f"refs/remotes/origin/{lane}"):
+        try:
+            out = subprocess.run(
+                ["git", "-C", repo, "show-ref", "--verify", "--quiet", ref],
+                capture_output=True, text=True, timeout=5, check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return False
+        if out.returncode == 0:
+            return True
+    return False
+
+
+def _project_by_key(norm: dict, key: str):
+    for project in norm.get("projects") or []:
+        if str(project.get("key")) == str(key):
+            return project
+    return None
+
+
+def _tranche_row(norm: dict, number: int, lineage):
+    for row in norm.get("tranches") or []:
+        if lineage._int_value(row.get("number")) == number:
+            return row
+    return None
+
+
+def _project_needs(raw, norm: dict) -> dict[str, list[str]]:
+    """Project-level `needs` edges (dependent -> prerequisites) from dependencies and meta."""
+    edges: dict[str, list[str]] = {}
+
+    def add(dependent, prerequisite):
+        if dependent is None or prerequisite is None:
+            return
+        source = str(dependent)
+        target = str(prerequisite)
+        if not source or not target or source == target:
+            return
+        bucket = edges.setdefault(source, [])
+        if target not in bucket:
+            bucket.append(target)
+
+    deps = raw.get("dependencies") if isinstance(raw, dict) else None
+    if deps is None and isinstance(raw, dict) and isinstance(raw.get("msp"), dict):
+        deps = raw["msp"].get("dependencies")
+    if isinstance(deps, dict):
+        for edge in deps.get("edges") or []:
+            if not isinstance(edge, dict):
+                continue
+            kind = str(edge.get("kind") or "needs").strip().lower()
+            if kind == "needs":
+                add(edge.get("from") or edge.get("source"), edge.get("to") or edge.get("target"))
+    for project in norm.get("projects") or []:
+        key = project.get("key")
+        if key is None:
+            continue
+        meta = project.get("meta") if isinstance(project.get("meta"), dict) else {}
+        for container in (project, meta):
+            for field in ("needs", "depends_on"):
+                items = container.get(field)
+                if not isinstance(items, list):
+                    continue
+                for item in items:
+                    if isinstance(item, str):
+                        add(key, item)
+                    elif isinstance(item, dict):
+                        kind = str(item.get("kind") or "needs").strip().lower()
+                        if kind == "needs":
+                            add(key, item.get("project") or item.get("to") or item.get("id"))
+    return edges
+
+
+def _project_rollup_gaps(norm: dict, key: str, lineage) -> list[tuple[str, str]]:
+    """Why a project is not complete (every scoped work package accepted)."""
+    project = _project_by_key(norm, key)
+    if project is None:
+        return [("unknown_project", f"project {key} is not in the programme record")]
+    nodes = [
+        node
+        for node in norm.get("wbs_nodes") or []
+        if isinstance(node, dict)
+        and node.get("kind") == "work_package"
+        and str(node.get("project_id")) == str(project.get("id"))
+    ]
+    baseline = lineage.accepted_scope_baseline(norm, project.get("id"))
+    scoped = lineage.baseline_wbs_ids(baseline) if baseline else set()
+    if scoped:
+        nodes = [node for node in nodes if str(node.get("id")) in scoped]
+    if not nodes:
+        return [
+            (
+                "project_no_work_packages",
+                f"project {key} has no WBS work_package node in its scope; "
+                "completeness cannot be proven",
+            )
+        ]
+    accepted = {
+        str(node.get("id"))
+        for node in norm.get("wbs_nodes") or []
+        if isinstance(node, dict)
+        and node.get("kind") == "work_package"
+        and str(node.get("status") or "").strip().lower() == "accepted"
+    }
+    gaps: list[tuple[str, str]] = []
+    for node in nodes:
+        node_id = str(node.get("id"))
+        if node_id not in accepted:
+            gaps.append(
+                (
+                    "project_incomplete",
+                    f"work package {node_id} ({node.get('title') or 'untitled'}) is "
+                    f"{node.get('status') or 'open'}, not accepted",
+                )
+            )
+    return gaps
+
+
+def _project_order_gaps(raw, norm: dict, key: str, lineage) -> list[tuple[str, str]]:
+    """Why a project is not admitted for execution now (active tranche + project needs)."""
+    project = _project_by_key(norm, key)
+    if project is None:
+        return [("unknown_project", f"project {key} is not in the programme record")]
+    gaps: list[tuple[str, str]] = []
+    state = lineage.sequencing_state(norm)
+    if state["in_force"]:
+        number = lineage.project_tranche_number(norm, project)
+        if number != state["active_tranche"]:
+            gaps.append(
+                (
+                    "sequencing_tranche",
+                    f"project {key} is in tranche {number}, not the authorised active "
+                    f"tranche {state['active_tranche']}",
+                )
+            )
+    for prerequisite in _project_needs(raw, norm).get(str(key), []):
+        if _project_by_key(norm, prerequisite) is None:
+            gaps.append(
+                (
+                    "project_dependency_missing",
+                    f"project {key} needs project {prerequisite} which is not in the "
+                    "programme record",
+                )
+            )
+            continue
+        if _project_rollup_gaps(norm, prerequisite, lineage):
+            gaps.append(
+                (
+                    "project_dependency_open",
+                    f"project {key} needs project {prerequisite} which is not complete",
+                )
+            )
+    return gaps
+
+
+def _tranche_order_gaps(norm: dict, number: int, lineage) -> list[tuple[str, str]]:
+    """Why a tranche is not admitted for execution now (active tranche + dependencies)."""
+    row = _tranche_row(norm, number, lineage)
+    if row is None:
+        return [("unknown_tranche", f"tranche {number} is not in the programme record")]
+    gaps: list[tuple[str, str]] = []
+    state = lineage.sequencing_state(norm)
+    if state["in_force"] and state["active_tranche"] != number:
+        gaps.append(
+            (
+                "tranche_not_active",
+                f"tranche {number} is not the authorised active tranche "
+                f"{state['active_tranche']}",
+            )
+        )
+    deps = row.get("depends_on_tranches")
+    if not isinstance(deps, list):
+        deps = row.get("depends_on")
+    for value in deps or []:
+        dep = lineage._int_value(value)
+        if dep is None:
+            continue
+        dep_row = _tranche_row(norm, dep, lineage)
+        if dep_row is None:
+            gaps.append(
+                (
+                    "tranche_dependency_missing",
+                    f"tranche {number} depends on tranche {dep} which is not in the record",
+                )
+            )
+            continue
+        dep_state = str(dep_row.get("state") or "").strip().lower()
+        if dep_state in COMPLETE_TRANCHE_STATES:
+            continue
+        gaps.append(
+            (
+                "tranche_dependency_open",
+                f"tranche {number} depends on tranche {dep} which is {dep_state or 'unknown'}, "
+                "not complete",
+            )
+        )
+    return gaps
+
+
+def rollup_admit(lane: str, repo: str) -> tuple[bool, str]:
+    """(allowed, reason) for creating a project/tranche roll-up branch (ADR 0044)."""
+    if _branch_exists(repo, lane):
+        return True, f"`{lane}` already exists — roll-up branch allowed"
+    lineage = _load_lineage()
+    if lineage is None:
+        return True, f"`{lane}`: work_package_lineage.py unavailable — allowed (fail open)"
+    raw, norm, source = _load_rollup_record(lineage)
+    if norm is None:
+        return True, f"`{lane}`: programme record unreadable ({source}) — allowed (fail open)"
+    project = PROJECT_REF_RE.match(lane)
+    tranche = TRANCHE_REF_RE.match(lane)
+    if project is not None:
+        gaps = _project_order_gaps(raw, norm, project.group("key"), lineage)
+        kind = "project"
+    elif tranche is not None:
+        gaps = _tranche_order_gaps(norm, int(tranche.group("number")), lineage)
+        kind = "tranche"
+    else:
+        return True, f"`{lane}`: not a roll-up branch — allowed"
+    if not gaps:
+        return True, f"`{lane}`: the programme record admits the {kind} roll-up — allowed"
+    codes = ", ".join(code for code, _ in gaps)
+    messages = "; ".join(message for _, message in gaps)
+    return False, (
+        f"REFUSED: `{lane}` is a roll-up branch the programme record does not admit "
+        f"({codes}).\n"
+        f"Gaps: {messages}\n"
+        "A `project/<KEY>` or `tranche/<n>-<slug>` branch is created only when the record "
+        "says the project or tranche is active (no order gap) or the branch already exists.\n"
+        "Every refusal and its sanctioned route: skill `conveyor-refusals`."
+    )
 
 
 def verdict(number: int) -> tuple[dict | None, bool]:
@@ -297,7 +616,25 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 return ok, why
             continue
         lane, base = cap._new_branch(tokens)
-        if lane is None or not lane.startswith(BRANCH_PREFIX):
+        if lane is None:
+            continue
+        if PROJECT_REF_RE.match(lane) or TRANCHE_REF_RE.match(lane):
+            if base is not None:
+                target = os.path.expanduser(base)
+                if not os.path.isabs(target):
+                    target = os.path.join(current or cwd, target)
+            else:
+                target = current
+            repo = cap._resolve_repo(target)
+            if repo is None:
+                return True, f"`{lane}`: repository cannot be resolved — allowed (fail open)"
+            if os.path.realpath(repo) != os.path.realpath(this_repo):
+                continue  # another repository: out of scope, silently
+            ok, why = rollup_admit(lane, repo)
+            if not ok:
+                return False, why
+            return True, why
+        if not lane.startswith(BRANCH_PREFIX):
             continue
         match = ISSUE_REF_RE.match(lane)
         if match is None:
