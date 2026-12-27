@@ -2890,7 +2890,6 @@ def standard_checks(standard: dict[str, Any], seed_dir: Path) -> None:
         "waiver_not_permitted",
         "capability_artefacts",
         "mandatory_artefacts",
-        "closed_without_closure_review",
         "closure_outputs_undeclared",
         "seed_live_drift",
         "derivation_missing",
@@ -2911,9 +2910,7 @@ def standard_checks(standard: dict[str, Any], seed_dir: Path) -> None:
         "retro_lesson_missing",
         "wsjf_inputs_missing",
         "backlog_refinement_missing",
-        "tranche_closed_with_open_projects",
         "task_before_prerequisite_done",
-        "wbs_accepted_without_verified_dod",
         "unsequenced_pr",
     }
     unknown = sorted(set(rules) - known)
