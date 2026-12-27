@@ -7,7 +7,10 @@ description: Use when deciding what CI runs for a conveyor change, reading the t
 
 The authority is `docs/plans/03-DELIVERY.md` § "CI budget" and § "Work and gate";
 `.github/workflows/ci-public.yml` and `.github/workflows/preflight.yml` are the live triggers.
-This card describes what is live on 2026-12-22: U1–U6 are landed, the #3281 latency fast paths
+**Work-package PR lineage (ADR 0043, owner direction 2026-12-27).** A work package is one branch
+`wp/<project-key>-<wp8>-<slug>` and **one PR** (anchor issue `work-package` + `wp:<uuid>`, tasks as
+commits pushed before the PR opens); the CI budget is per work-package PR. Legacy in-flight
+pre-2026-12-27 lanes keep the per-issue budget. This card describes what is live on 2026-12-22: U1–U6 are landed, the #3281 latency fast paths
 are live, and the #2917 superseded-generation sweep is restored (`queue-alarm.yml` `sweep` job on
 `arc-small` running `scripts/ci/queue_sweep.py --apply`; ruleset 27178695 live tuple is still
 ALLGREEN/build 3, with **HEADGREEN**/`max_entries_to_build: 1` the recorded target and
@@ -56,9 +59,11 @@ PR shards restore it from the shared `checks` key.
 
 ## The CI budget
 
-**2 full pipeline runs per issue** — the PR run and the merge run — plus **at most one fix run**
-after a red. A `preflight` dispatch is the compile loop and is **not counted**. Never push to
-probe.
+**2 full pipeline runs per work package** (ADR 0043; legacy in-flight lanes: **per issue**) — the
+PR run and the merge run — plus **at most one fix run** after a red. One work package = one branch
+`wp/<project-key>-<wp8>-<slug>` = one PR; task commits are pushed before the PR opens and pay
+only the free `preflight.yml` loop. A `preflight` dispatch is the compile loop and is **not
+counted**. Never push to probe.
 
 **No local Rust compilation.** The compile/lint verdict is `preflight.yml`: it runs
 automatically on a push to `issue/**`, `lane/**`, `slice/**` (the free GitHub-hosted compile

@@ -10,16 +10,29 @@ comment are the readable signal. **This repo's GitHub App token cannot assign is
 use `--add-assignee`. Load `bdd-delivery` before judging an issue ready: the story, Gherkin,
 INVEST DoR and per-scenario DoD it defines are the contract this pickup gate enforces.
 
+**Work-package claim protocol (ADR 0043, owner direction 2026-12-27).** New work is a work
+package = one PR: the claim is the **work-package anchor issue** — the issue carrying the
+`work-package` label and its `wp:<uuid>` label (the WBS `work_package` node id) — and the branch
+is `wp/<project-key>-<wp8>-<slug>` (`wp8` = the first 8 hex of the work-package UUID). Tasks are
+commits on that branch or nested `task` issues (`task` + `wp:<uuid>`); a task never gets its own
+branch or PR. Before creating a `wp/` branch run
+`python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <branch>` (exit 0
+ready): `block-unready-claim.py` runs that verdict on the branch creation and
+`block-over-cap-lane.py` counts the branch as a lane. Legacy in-flight lanes keep the
+`issue/<n>-<slug>` protocol below, grandfathered.
+
 ## No argument — print the board
 
 ```bash
 gh issue list --state open --label status:ready --json number,title,labels
 gh issue list --state open --label status:claimed --json number,title,labels
+gh issue list --state open --label work-package --json number,title,labels   # work-package anchors
 gh pr list --state open --json number,headRefName,title
 ```
 
-Do not list `status:blocked` or `status:not-ready` as claimable. Default priority is issue-number
-order; a dependency
+Do not list `status:blocked` or `status:not-ready` as claimable, and never claim a `task` issue
+(`task` + `wp:<uuid>`) on its own — it belongs to its anchor's work package. Default priority is
+issue-number order; a dependency
 blocker overrides it. If the ready queue is empty, say so and stop — do not invent work.
 
 For the full truth table (ready-with-branch, claimed-without-branch, PR-without-`Closes`,
@@ -105,6 +118,22 @@ The first push's `preflight.yml` run is the compile loop, not a PR verdict — d
 before continuing the work.
 
 ### Claim
+
+Work-package anchor (ADR 0043, new work): the branch is `wp/<project-key>-<wp8>-<slug>`, the
+claim is pushed to the anchor issue, and the claim check is the work-package instrument:
+
+```bash
+python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor \
+  --ref wp/<project-key>-<wp8>-<slug> --json   # exit 0 ready; 1 names the gaps
+git fetch origin
+git worktree add -b wp/<project-key>-<wp8>-<slug> .worktrees/wp-<wp8> origin/main
+git commit --allow-empty --signoff -m "claim: conveyor#<anchor> wp:<wp8> (nonce $(uuidgen))"
+git push -u origin wp/<project-key>-<wp8>-<slug>
+git ls-remote --heads origin refs/heads/wp/<project-key>-<wp8>-<slug>   # MUST equal HEAD
+gh issue comment <anchor> --body 'Claimed. Branch `wp/<project-key>-<wp8>-<slug>` at `<sha>`.'
+```
+
+Legacy in-flight unit (grandfathered):
 
 ```bash
 python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check N  # exit 0 admits; exit 1 refuses at the cap OR on the DoR gaps

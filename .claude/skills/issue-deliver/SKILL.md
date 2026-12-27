@@ -5,7 +5,12 @@ description: Deliver exactly one claimed GitHub issue as one PR — the branch, 
 
 # issue-deliver
 
-The authority is `docs/plans/03-DELIVERY.md`. One issue = one branch = exactly one PR. Load
+The authority is `docs/plans/03-DELIVERY.md`. One issue = one branch = exactly one PR; from
+2026-12-27 (ADR 0043, owner direction 2026-12-27) **one work package = one branch
+`wp/<project-key>-<wp8>-<slug>` = one PR** closing its `work-package` anchor issue (`wp:<uuid>`
+label) and every `task` issue (`Closes #<anchor>` + one `Closes #<task>` per task), with the tasks
+as commits or nested sub-issues. Legacy in-flight pre-2026-12-27 lanes keep one issue = one branch
+`issue/<n>-<slug>` = exactly one PR. Load
 `bdd-delivery` before the PR: the body carries the story and Gherkin, and the scenario evidence
 table has one row per `@verify` at the PR head.
 
@@ -27,15 +32,25 @@ a PR before `issue-verify` has signed the head off.
    `conveyor-git` — load it before the first delivery commit and before every delivery push.
 3. **Prove the head** — load `issue-verify` §1: the exact-sha gate, the docs checks and what
    each must show. **No PR until that exit is 0.**
-4. **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
-   one is the work in flight; a claimed issue with neither is a reservation. The claim is gated by
+4. **One issue is one branch and exactly one PR** (new work, ADR 0043: one work package =
+   one `wp/<project-key>-<wp8>-<slug>` branch and exactly one PR). A live `issue/<n>-*` or `wp/`
+   branch, or an open PR from one, is the work in flight; a claimed issue with neither is a
+   reservation. A task issue (`task` + `wp:<uuid>`) never owns a branch or PR
+   (`task_pr_forbidden`), and a second PR naming the same `wp:<uuid>` is refused
+   (`duplicate_work_package_pr`). The claim is gated by
    the WIP cap that `scripts/ci/wip.py` (`LANE_CAP`) and `block-over-cap-lane.py` enforce — read it
    from there, never from prose — checked by
-   `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>`. An over-cap claim
+   `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>` (unit) or
+   `python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <wp-branch>` (work
+   package). An over-cap claim
    proceeds only with an audited `--override-reason "<why>"` recorded in the claim comment.
    Never open a second PR for the same issue, and never a draft PR to probe CI.
 5. **Open exactly one non-draft PR**:
    ```bash
+   # work package (ADR 0043, new work)
+   gh pr create --base main --head wp/<project-key>-<wp8>-<slug> \
+     --title "<project-key> wp:<wp8> <work package title>" --body-file -
+   # legacy in-flight lane
    gh pr create --base main --head issue/N-<slug> \
      --title "#N <issue title>" --body-file -
    ```

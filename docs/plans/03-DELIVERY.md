@@ -23,6 +23,20 @@ line.
 
 **One issue = one deliverable = one branch = exactly one PR.**
 
+**Work-package PR lineage (ADR 0043, owner direction 2026-12-27).** New work is a **work package
+= one PR**: the anchor issue carries the `work-package` label and its `wp:<uuid>` label (the WBS
+`work_package` node id, never invented); the branch is `wp/<project-key>-<wp8>-<slug>` (`wp8` =
+the first 8 hex characters of the work-package UUID) with many commits — one per task/slice/
+defect; tasks are commits on that branch or `task` issues (`task` + `wp:<uuid>`) nested under the
+anchor and never own a branch or PR (`task_pr_forbidden`); the one PR closes the anchor and every
+task (`Closes #<anchor>` + one `Closes #<task>` per task) and carries the four delivery
+artefacts. The claim check is `python3 scripts/ci/work_package_claim.py --ref <branch>` (exit 0
+ready): `block-unready-claim.py` runs it on a `wp/` branch creation, `block-over-cap-lane.py`
+counts the branch as a lane, `board.yml` runs `board.py --branch-claim` on the create event and
+`block-unissued-pr.py` accepts the `wp/...` head when the body closes its anchor. A second PR for
+the same work package is refused (`duplicate_work_package_pr`). Legacy in-flight work keeps the
+one-issue rule below on `issue/<n>-<slug>`, grandfathered.
+
 **`main` is the single integration branch.** Long-lived tranche or project branches are not the
 default; integrate through work-package PRs and the merge queue's batching instead.
 
@@ -400,6 +414,15 @@ gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
 through `policy` (it is not a standalone required context). An unsigned claim marker reds `policy`
 and therefore `checks`, failing the whole PR (measured on conveyor#2022).
 
+**Work-package claim (ADR 0043, owner direction 2026-12-27).** For a work-package anchor (labels
+`work-package` + `wp:<uuid>`): check `git ls-remote --heads origin "wp/*-<wp8>-*"` and
+`gh pr list --state all --search "wp:<uuid>"` as well as the four checks; any hit is the same work
+package — resume it. Create the branch `wp/<project-key>-<wp8>-<slug>` from the anchor, run
+`python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <branch>` (exit 0
+ready), push its claim marker before the work, and record the branch in the anchor's `## Claim`
+block. Tasks are commits on that branch or nested `task` issues; they never create a branch or PR.
+The legacy `issue/N-<slug>` claim below applies to in-flight work only.
+
 Write the `## Claim` block in the same operation — it is the machine-readable half of the claim:
 
 | Field | Value |
@@ -650,7 +673,18 @@ session. The protocol text is authoritative; the hooks are the seatbelt. Their c
 
 ## The PR — exactly one
 
+**One PR per work package** (ADR 0043, new work) or per legacy issue. A work-package PR has head
+`wp/<project-key>-<wp8>-<slug>` and closes its anchor and every task: `Closes #<anchor>` plus one
+`Closes #<task>` per task, with the four delivery artefacts and the evidence. A second PR for the
+same `wp:<uuid>` (`duplicate_work_package_pr`) or a task-owned PR (`task_pr_forbidden`) is refused.
+
 ```bash
+# work-package PR (new work, ADR 0043)
+gh pr create --base main --head wp/<project-key>-<wp8>-<slug> \
+  --title "<project-key> wp:<wp8> <work package title>" \
+  --body-file -   # Closes #<anchor> + Closes #<task>, the four artefacts, evidence
+
+# legacy in-flight lane
 gh pr create --base main --head issue/N-<slug> \
   --title "#N <issue title>" \
   --body-file -   # Closes #N, What, Why, evidence, Resume, risks
@@ -748,9 +782,11 @@ gh pr create --base main --head issue/N-<slug> \
   `queue-alarm.yml` keeps `pull_request` synchronize and `workflow_dispatch`; `ci-public.yml`
   carries a `merge_group` concurrency guard, `classify` runs on `ubuntu-latest`, and the Dockerfile
   `web` stage compiles third-party Rust dependencies in a cacheable layer before `COPY . .`.
-- **2 full pipeline runs per issue**: the PR run and the merge run, plus at most one fix run after
-  a red; preflight dispatches are the compile loop and are not counted. Every run is a verdict,
-  never a probe.
+- **2 full pipeline runs per work package (legacy: per issue)**: one `ci-public` PR run and one
+  `merge_group` run, plus at most one fix run after a red (ADR 0043: the budget is per
+  work-package PR — one branch `wp/<project-key>-<wp8>-<slug>`, many task commits pushed before
+  the PR opens, paying only the free `preflight.yml` loop); preflight dispatches are the compile
+  loop and are not counted. Every run is a verdict, never a probe.
 - **Affected shard plans (#2805) fail closed.** `classify` selects with
   `scripts/ci/affected.py --fail-closed`: an empty or unreadable diff, any global/CI path, any
   unowned path, or a failed workspace read selects every package (`full`, four shards). An owned

@@ -229,6 +229,12 @@ LANE_ADOPT_HOURS = 48
 # `issue/<n>` or `issue/<n>-<slug>`: the shapes `branch_for`/`pr_for` already accept as naming
 # an issue. A lane's evidence is that branch or an open PR on it -- never the label alone.
 LANE_REF_RE = re.compile(r"^issue/(\d+)(?:-|$)")
+# A work-package branch (ADR 0043): `wp/<project-key>-<wp8>-<slug>` where wp8 is the first 8
+# hex characters of the WBS work_package node UUID. It is a lane for the WIP cap and the board
+# report; the claim gate resolves it through `scripts/ci/work_package_claim.py`.
+WP_LANE_REF_RE = re.compile(
+    r"^wp/[A-Za-z0-9][A-Za-z0-9._-]*-[0-9a-f]{8}-[a-z0-9][a-z0-9-]*$"
+)
 LIMIT = "500"
 
 
@@ -357,6 +363,21 @@ def lane_issue(ref: str) -> int | None:
     """The issue number a branch or PR head names (`issue/950-lane-cap`), or None."""
     match = LANE_REF_RE.match(ref)
     return int(match.group(1)) if match else None
+
+
+def wp_lane_refs(branches, prs) -> list[str]:
+    """Unique work-package branch refs (`wp/<project-key>-<wp8>-<slug>`) that are live lanes.
+
+    A work-package branch names a work package, not an issue number, so it is returned as its
+    ref rather than an int; the WIP cap counts it once per ref, like an issue lane. Pure over
+    its inputs, like `active_lanes`, so the self-test needs no network.
+    """
+    refs = {
+        ref
+        for ref in [*branches, *(pr["head"] for pr in prs)]
+        if isinstance(ref, str) and WP_LANE_REF_RE.match(ref)
+    }
+    return sorted(refs)
 
 
 def pr_contract_issue_gaps(issue, tranche=None, issue_state=None) -> list[str]:
@@ -527,9 +548,14 @@ def claim_verdict(number: int, lanes, override: str | None = None) -> tuple[int,
     honoured: this gates a claim, it never closes or releases a lane. A blank reason is
     malformed input (exit 2), not an override.
     """
-    numbers = sorted(set(lanes))
+    numbers = sorted(
+        set(lanes),
+        key=lambda lane: (isinstance(lane, str), lane if isinstance(lane, int) else 0, str(lane)),
+    )
     state = wip.cap_state(len(numbers))
-    named = ", ".join(f"#{lane}" for lane in numbers) or "none"
+    named = ", ".join(
+        f"#{lane}" if isinstance(lane, int) else str(lane) for lane in numbers
+    ) or "none"
     if override is not None:
         reason = override.strip()
         if not reason:
@@ -1866,7 +1892,9 @@ def claim_check(
         return 2
     candidates = active_lanes(branches, prs)
     closed = closed_lane_numbers(repo, candidates, {issue["number"] for issue in issues})
-    code, message = claim_verdict(number, active_lanes(branches, prs, closed), override)
+    code, message = claim_verdict(
+        number, [*active_lanes(branches, prs, closed), *wp_lane_refs(branches, prs)], override
+    )
     print(message, file=sys.stderr if code == 2 else sys.stdout)
     return code
 
@@ -1889,7 +1917,8 @@ def lane_count(repo: str) -> int:
     candidates = active_lanes(branches, prs)
     closed = closed_lane_numbers(repo, candidates, {issue["number"] for issue in issues})
     lanes = active_lanes(branches, prs, closed)
-    state = wip.cap_state(len(lanes))
+    wp_lanes = wp_lane_refs(branches, prs)
+    state = wip.cap_state(len(lanes) + len(wp_lanes))
     print(
         json.dumps(
             {
@@ -1898,7 +1927,7 @@ def lane_count(repo: str) -> int:
                 "count": state["count"],
                 "at_cap": state["at_cap"],
                 "over": state["over"],
-                "lanes": [f"#{number}" for number in lanes],
+                "lanes": [f"#{number}" for number in lanes] + wp_lanes,
                 "residue": residue_refs(branches, prs, closed),
             }
         )
@@ -2390,6 +2419,42 @@ def branch_claim(
         return 1
     print(f"{ref}: {message}")
     return code
+
+
+def wp_branch_claim(repo: str, ref: str, sequencing: dict | None = None) -> int:
+    """`--branch-claim wp/<project-key>-<wp8>-<slug>`: the work-package claim verdict (ADR 0043).
+
+    The server-side half of the create-event check for a work-package branch. The local hook
+    (`block-unready-claim.py`) runs the same instrument, `scripts/ci/work_package_claim.py`, so
+    the two cannot disagree: the branch must resolve to an open work-package anchor issue
+    (`work-package` + `wp:<uuid>` whose UUID starts with wp8, project-key label matching) and,
+    when the sequencing gate is in force, belong to the authorised active tranche's accepted
+    scope baseline with every `needs` prerequisite accepted. Exit 1 names the gaps; exit 2 is an
+    unreadable anchor lookup (the workflow maps it to a failed run, as for a unit branch).
+    """
+    import work_package_claim as wp_claim  # the one work-package claim instrument
+
+    parsed = wp_claim.parse_ref(ref)
+    if parsed is None:
+        print(f"{ref}: not a work-package branch; nothing to check")
+        return 0
+    try:
+        anchors = wp_claim.load_anchors(repo, parsed["wp8"])
+    except (OSError, RuntimeError, ValueError, json.JSONDecodeError) as error:
+        print(f"board: {error}", file=sys.stderr)
+        return 2
+    seq = sequencing or {}
+    record = wp_claim.verdict(
+        ref,
+        anchors,
+        seq.get("sequencing_table"),
+        sequencing_error=seq.get("sequencing_error"),
+    )
+    if record["ready"]:
+        print(f"{ref}: work package {record['wp_id']} anchor #{record['anchor']} is ready")
+        return 0
+    print(f"{ref}: not ready — {'; '.join(record['gaps'])}")
+    return 1
 
 
 def check_contract(
@@ -5338,6 +5403,10 @@ def main() -> int:
     if args.lane_count:
         return lane_count(args.repo)
     if args.branch_claim is not None:
+        if args.branch_claim.strip().startswith("wp/"):
+            return wp_branch_claim(
+                args.repo, args.branch_claim.strip(), sequencing=online_sequencing
+            )
         return branch_claim(
             args.repo, args.branch_claim, tranche=online_tranche, sequencing=online_sequencing
         )

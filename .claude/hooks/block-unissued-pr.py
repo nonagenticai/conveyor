@@ -1,17 +1,27 @@
 #!/usr/bin/env python3
-"""PreToolUse hook: deny `gh pr create` in conveyor unless it is an issue PR.
+"""PreToolUse hook: deny `gh pr create` in conveyor unless it is an issue or work-package PR.
 
 The delivery protocol (docs/plans/03-DELIVERY.md § The PR — exactly one) says: the PR head is
 `issue/<n>-<slug>` and the body carries `Closes #<n>`. Measured 2026-11-11: PR #35/#36 were opened
 from `lane/*` with no issue and no closing reference — two PRs and two CI runs for one commit, and
 the queue could not see the work.
 
+ADR 0043 (`docs/decisions/0043-work-package-pr-lineage.md`) adds the work-package path from
+2026-12-27: a work-package PR has head `wp/<project-key>-<wp8>-<slug>` (`wp8` = the first 8 hex
+characters of the WBS work_package node UUID) and closes its work-package anchor issue — the
+issue carrying `work-package` + `wp:<uuid>` labels — with `Closes #<anchor>`, plus one
+`Closes #<task>` per task issue. A task issue (`task` label) never owns a PR. The legacy
+`issue/<n>-<slug>` head keeps its rules for grandfathered in-flight work.
+
 DENIED in this repo:
-  * a head branch that does not match `issue/<n>-<slug>`,
+  * a head branch that matches neither `issue/<n>-<slug>` nor
+    `wp/<project-key>-<wp8>-<slug>`,
   * a body with no `Closes`/`Fixes`/`Resolves #<n>`,
   * a body that does not carry the four delivery-contract headings `scripts/ci/pr_contract.py`
     reads — `User story`, `Acceptance criteria` (or `Parts and acceptance criteria`),
-    `Definition of ready`, `Definition of done`.
+    `Definition of ready`, `Definition of done`,
+  * a task issue owning a PR (`task_pr_forbidden`), and a `wp/` head closing no work-package
+    anchor issue (or an anchor that does not match the branch's project key / wp8).
 
 The heading rule is measured 2026-12-12: seven PRs (#2332, #2349, #2350, #2351, #2355, #2366,
 #2370) red on `pr-contract` for a body missing those sections while the advisory PR template
@@ -51,6 +61,15 @@ from typing import NoReturn
 
 REPO = "nonagenticai/conveyor"
 HEAD_RE = re.compile(r"^issue/[0-9]+-.+")
+# The work-package head shape of ADR 0043: `wp/<project-key>-<wp8>-<slug>` where wp8 is the
+# first 8 hex characters of the WBS work_package node UUID. Mirrors
+# `scripts/ci/work_package_lineage.py:WP_BRANCH_RE` (the canonical parser).
+WP_HEAD_RE = re.compile(
+    r"^wp/(?P<project>[A-Za-z0-9][A-Za-z0-9._-]*)-(?P<wp8>[0-9a-f]{8})-(?P<slug>[a-z0-9][a-z0-9-]*)$"
+)
+# The documented test/emergency pin for the issue-label lookup: a JSON object mapping the issue
+# number (string) to `{"labels": [...], "state": "OPEN"}`. Set, the hook never calls `gh`.
+ISSUES_PIN_ENV = "CONVEYOR_PR_ISSUES_JSON"
 CLOSES_RE = re.compile(r"(?i)\b(?:closes|fixes|resolves)\s*:?\s*#\d+\b")
 # Every issue the body CLOSES, captured. A consolidation lane closes several issues legitimately
 # (measured: PR #3266 closes six), so the declared unit is a SET, not the first match.
@@ -389,6 +408,134 @@ def declared_issues(body: str) -> set[str]:
     return {match.group(1) for match in CLOSES_NUM_RE.finditer(body or "")}
 
 
+def _issue_labels(number: int) -> dict | None:
+    """`{"labels": [...], "state": ...}` for issue `number`, or None when unreadable.
+
+    `CONVEYOR_PR_ISSUES_JSON` is the documented test/emergency pin: a JSON object mapping the
+    issue number (string) to `{"labels": [...], "state": "OPEN"}`. Otherwise `gh issue view` is
+    read with a 10 s timeout. Any failure returns None and the caller fails open: the hook must
+    never block every PR on a network hiccup, and the required `checks` context owns the
+    server-side verdict.
+    """
+    pinned = os.environ.get(ISSUES_PIN_ENV, "").strip()
+    if pinned:
+        try:
+            data = json.loads(pinned)
+        except json.JSONDecodeError:
+            return None
+        if not isinstance(data, dict):
+            return None
+        raw = data.get(str(number))
+        if not isinstance(raw, dict):
+            return None
+        labels = raw.get("labels") or []
+        state = str(raw.get("state") or "OPEN").upper()
+    else:
+        try:
+            out = subprocess.run(
+                [
+                    "gh", "issue", "view", str(number), "--repo", REPO,
+                    "--json", "number,labels,state",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if out.returncode != 0:
+            return None
+        try:
+            raw = json.loads(out.stdout or "")
+        except json.JSONDecodeError:
+            return None
+        if not isinstance(raw, dict):
+            return None
+        labels = raw.get("labels") or []
+        state = str(raw.get("state") or "OPEN").upper()
+    names: list[str] = []
+    for label in labels:
+        name = label.get("name") if isinstance(label, dict) else label
+        if isinstance(name, str) and name.strip():
+            names.append(name.strip())
+    return {"labels": names, "state": state}
+
+
+def _task_pr_denial(number: int) -> str:
+    return (
+        f"PR denied: issue #{number} is a task; a task never owns a PR "
+        "(`task_pr_forbidden`).\n"
+        "Commit the task on its work-package PR (`wp/<project-key>-<wp8>-<slug>`), or nest it "
+        "under the anchor as a sub-issue and close it with `Closes #<task>` in the work-package "
+        "PR body.\n"
+        "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
+        "Full catalog: the `conveyor-refusals` skill."
+    )
+
+
+def _issue_identity_denial(head: str, body: str, wp: re.Match | None) -> str | None:
+    """The task/anchor refusal for a PR, or None (also None when the lookup is unreadable).
+
+    A `wp/` head (ADR 0043) must close its work-package anchor issue — the closed issue carrying
+    the `work-package` label and a `wp:<uuid>` label whose UUID starts with the branch `wp8`,
+    and carrying the branch's project-key label. Task issues closed by the same body are the
+    work package's tasks and are allowed. A legacy `issue/<n>-*` head is refused when the issue
+    it names is a `task` issue.
+    """
+    if wp is not None:
+        numbers = sorted({int(number) for number in CLOSES_NUM_RE.findall(body or "")})
+        if not numbers:
+            return None
+        info: dict[int, dict] = {}
+        for number in numbers:
+            labels = _issue_labels(number)
+            if labels is None:
+                return None  # unreadable lookup: fail open
+            info[number] = labels
+        project = wp.group("project")
+        wp8 = wp.group("wp8").lower()
+
+        def is_anchor(number: int) -> bool:
+            names = info[number]["labels"]
+            return "work-package" in names and any(
+                name.lower().startswith("wp:")
+                and name[3:].lower().startswith(wp8)
+                for name in names
+            )
+
+        anchors = [number for number in numbers if is_anchor(number)]
+        if not anchors:
+            closed = ", ".join(f"#{number}" for number in numbers)
+            return (
+                "PR denied: a `wp/` head must close its work-package anchor issue "
+                f"(`work-package` + `wp:<uuid>` labels, UUID starting `{wp8}`); the body "
+                f"closes {closed}, none of which is that anchor.\n"
+                "A work-package PR closes the anchor with `Closes #<anchor>` and one "
+                "`Closes #<task>` per task.\n"
+                "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
+                "Full catalog: the `conveyor-refusals` skill."
+            )
+        anchor = anchors[0]
+        names = info[anchor]["labels"]
+        if not any(name.lower() == project.lower() for name in names):
+            return (
+                f"PR denied: work-package anchor #{anchor} does not carry the project-key label "
+                f"`{project}` named by head `{head}`.\n"
+                "The branch is `wp/<project-key>-<wp8>-<slug>`; the anchor carries the same "
+                "project-key label.\n"
+                "Full catalog: the `conveyor-refusals` skill."
+            )
+        return None
+    legacy = re.match(r"^issue/([0-9]+)-", head or "")
+    if legacy is not None:
+        number = int(legacy.group(1))
+        labels = _issue_labels(number)
+        if labels is not None and "task" in labels["labels"]:
+            return _task_pr_denial(number)
+    return None
+
+
 def own_commit_subjects(cwd: str | None, head: str) -> list[str] | None:
     """Subjects of the commits `head` adds to `origin/main`, or None when the range is unbounded.
 
@@ -534,9 +681,11 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         if unreadable is not None:
             return True, unreadable
 
-        if not HEAD_RE.match(head):
+        wp = WP_HEAD_RE.match(head)
+        if not HEAD_RE.match(head) and not wp:
             return False, (
-                f"PR denied: head `{head}` must be `issue/<n>-<slug>`.\n"
+                f"PR denied: head `{head}` must be `issue/<n>-<slug>` or "
+                "`wp/<project-key>-<wp8>-<slug>` (a work-package PR, ADR 0043).\n"
                 "The unit is a GitHub issue (issue-pickup creates the branch); a `lane/*` or "
                 "`slice/*` PR is outside the delivery model.\n"
                 "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
@@ -555,12 +704,20 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         if denial is not None:
             return False, denial
 
+        # Work-package identity and the task-issue rule (ADR 0043): a task issue never owns a
+        # PR, and a wp/ head closes its work-package anchor (`work-package` + `wp:<uuid>`).
+        denial = _issue_identity_denial(head, body or "", wp)
+        if denial is not None:
+            return False, denial
+
         # The commits, not the declaration: a branch may name the right issue and still carry
         # another unit's work. Measured 2026-12-22 on PR #3357.
         foreign = foreign_claims(current or cwd, head, body or "")
         if foreign:
             return False, _foreign_claim_denial(foreign, head, declared_issues(body or ""))
 
+        if wp is not None:
+            return True, "work-package PR closing its anchor with the four delivery sections"
         return True, "issue PR with a closing reference and the four delivery sections"
     return True, "no gh pr create found"
 
