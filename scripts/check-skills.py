@@ -256,8 +256,8 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
         "unit_scenario_unverified",
         "unit_scenario_rewritten",
     ),
-    # The live CI flow (#2847): tiered checks, proven-push skip, queue batching and main as the
-    # single integration branch.
+    # The live CI flow (#2847): tiered checks, proven-push skip, queue batching and the ADR 0044
+    # hierarchical branch/merge model (tranche -> project -> work package).
     "conveyor-ci-flow": (
         "checks-fast",
         "checks-shard",
@@ -266,7 +266,11 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
         "queue batching",
         "2 full",
         "No local Rust",
-        "single integration branch",
+        "ADR 0044",
+        "tranche/<n>-<slug>",
+        "project/<KEY>",
+        "Rolls-up: project",
+        "Rolls-up: tranche",
         "ALLGREEN",
         "#2803",
         "#2804",
@@ -297,6 +301,9 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
         "WIP_OVERRIDE",
         "DOR_OVERRIDE",
         "GATE_OVERRIDE",
+        "wrong_base",
+        "rollup_marker_missing",
+        "task_branch_forbidden",
         "early-gate",
     ),
     # Owner ruling 2026-12-11: a closure review carrying ANY open item is not a closure — an item
