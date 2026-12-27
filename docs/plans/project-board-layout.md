@@ -129,13 +129,15 @@ refs/heads/design-pack-data`) for the record half, and runs the sync as `GH_TOKE
 
 **Token route.** The sync job prefers a short-lived token minted from the ci-bot GitHub App
 through `actions/create-github-app-token` (`secrets.CI_BOT_APP_ID` /
-`secrets.CI_BOT_APP_PRIVATE_KEY`), scoped to `permission-projects: write` plus the repository
+`secrets.CI_BOT_APP_PRIVATE_KEY`), scoped to `permission-organization-projects: write` (the
+action's name for the organisation Projects permission; a bare `permission-projects` input is
+not a valid action input and GitHub's token endpoint rejects it) plus the repository
 permissions `scripts/ci/project_board.py` calls: `permission-contents: read`,
-`permission-issues: read`, `permission-pull-requests: read`. When the App secrets are absent it
-falls back to the repository secret `PROJECT_BOARD_TOKEN`; when neither is available **the
-workflow fails closed** and prints exactly what to grant, and it creates and mutates no board.
-The Actions `GITHUB_TOKEN` **cannot** manage organisation Projects v2 boards — do not substitute
-it.
+`permission-issues: read`, `permission-pull-requests: read`. When the App secrets are absent or
+the mint fails it falls back to the repository secret `PROJECT_BOARD_TOKEN`; when neither is
+available **the workflow fails closed** and prints exactly what to grant, and it creates and
+mutates no board. The Actions `GITHUB_TOKEN` **cannot** manage organisation Projects v2 boards
+— do not substitute it.
 
 **Mode default.** The workflow's `schedule` and the `workflow_dispatch` `mode` input default to
 `programme`: the live board is the single `conveyor programme` board (org project #2, 294

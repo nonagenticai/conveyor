@@ -459,7 +459,7 @@ if wants PB.7; then
       "bash scripts/ci/tests/project_board.sh" "Project board fixtures" \
       "github.event_name != 'pull_request'" \
       "actions/create-github-app-token" "secrets.CI_BOT_APP_ID" \
-      "secrets.CI_BOT_APP_PRIVATE_KEY" "permission-projects: write" \
+      "secrets.CI_BOT_APP_PRIVATE_KEY" "permission-organization-projects: write" \
       "permission-contents: read" "permission-issues: read" \
       "permission-pull-requests: read" "default: programme" \
       "MODE:-programme" \
@@ -481,6 +481,9 @@ if wants PB.7; then
     if grep -Eq 'default: *projects' "$wf"; then
       bad "PB.7 workflow_dispatch default mode must be programme, not projects"; pb7=0
     fi
+    if grep -Eq 'permission-projects:' "$wf"; then
+      bad "PB.7 workflow requests the invalid permission-projects input (use permission-organization-projects)"; pb7=0
+    fi
     if grep -Fq 'MODE:-projects' "$wf"; then
       bad "PB.7 schedule mode fallback must be programme, not projects"; pb7=0
     fi
@@ -497,7 +500,7 @@ if wants PB.7; then
       echo "SKIP: actionlint absent (PB.7)"
     fi
   fi
-  [ "$pb7" -eq 1 ] && ok "PB.7 the project-board workflow mints the ci-bot App token (projects: write), prefers it over PROJECT_BOARD_TOKEN, gates on a Projects-capable token before the sync step, defaults schedule and dispatch to programme, and publishes nothing"
+  [ "$pb7" -eq 1 ] && ok "PB.7 the project-board workflow mints the ci-bot App token (organization_projects: write), prefers it over PROJECT_BOARD_TOKEN, gates on a Projects-capable token before the sync step, defaults schedule and dispatch to programme, and publishes nothing"
 fi
 
 # ---------------------------------------------------------------- PB.8
@@ -554,7 +557,7 @@ if wants PB.9; then
       "Merge SHA" "Scenarios" "Tasks" "Draft" "private" "install-design-pack-data.sh" \
       "gitignored" "fixtures" \
       "actions/create-github-app-token" "CI_BOT_APP_ID" "CI_BOT_APP_PRIVATE_KEY" \
-      "ci-bot App" "permission-projects: write" "permission-contents: read" \
+      "ci-bot App" "permission-organization-projects: write" "permission-contents: read" \
       "permission-issues: read" "permission-pull-requests: read" \
       'defaults to `programme`'; do
       if ! grep -Fq -- "$needle" "$doc"; then

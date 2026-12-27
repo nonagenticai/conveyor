@@ -15,11 +15,12 @@ name: project-board
 #
 # TOKEN. The Actions GITHUB_TOKEN cannot manage organisation Projects v2 boards. The sync job
 # prefers a short-lived token minted from the ci-bot GitHub App (secrets.CI_BOT_APP_ID /
-# secrets.CI_BOT_APP_PRIVATE_KEY) through actions/create-github-app-token, scoped to
-# `projects: write` plus `contents: read`, `issues: read` and `pull-requests: read` (the
-# repository permissions scripts/ci/project_board.py calls). When the App secrets are absent it
-# falls back to the repository secret PROJECT_BOARD_TOKEN, and it fails closed with the exact
-# grant when neither is available. A Projects-capable token must carry organisation Projects
+# secrets.CI_BOT_APP_PRIVATE_KEY) through actions/create-github-app-token, scoped to the
+# organisation Projects permission (`permission-organization-projects: write`) plus the
+# repository permissions `contents: read`, `issues: read` and `pull-requests: read` (what
+# scripts/ci/project_board.py calls). When the App secrets are absent or the mint fails it falls
+# back to the repository secret PROJECT_BOARD_TOKEN, and it fails closed with the exact grant
+# when neither is available. A Projects-capable token must carry organisation Projects
 # read/write:
 #   - GitHub App installed on the organisation (preferred): Organization permission
 #     "Projects: Read and write"; repository permissions "Issues: Read", "Pull requests: Read",
@@ -141,12 +142,18 @@ jobs:
             echo "fallback=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: "Mint the ci-bot App token (Projects: Read and write)"
+      - name: "Mint the ci-bot App token (organisation Projects: Read and write)"
         # Preferred token route: the ci-bot App installation token, scoped to this one sync —
-        # Projects read/write plus the repository reads project_board.py makes (issues, pull
-        # requests, contents). It never inherits the app's blanket installation permissions.
+        # organisation Projects read/write plus the repository reads project_board.py makes
+        # (issues, pull requests, contents). It never inherits the app's blanket installation
+        # permissions. The action maps `permission-<name>` inputs to the installation permission
+        # name: organisation Projects is `permission-organization-projects` (a bare
+        # `permission-projects` input is rejected by GitHub's token endpoint).
+        # continue-on-error: a failed mint falls through to the gate below, which uses the
+        # PROJECT_BOARD_TOKEN fallback when set and otherwise fails closed with the exact grant.
         id: app-token
         if: ${{ steps.token-source.outputs.app == 'true' }}
+        continue-on-error: true
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
@@ -158,7 +165,7 @@ jobs:
           permission-contents: read
           permission-issues: read
           permission-pull-requests: read
-          permission-projects: write
+          permission-organization-projects: write
 
       - name: Require a Projects-capable token
         # Fail closed with the exact grant instead of silently using the default token. Inputs
@@ -166,6 +173,7 @@ jobs:
         id: token-gate
         env:
           APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_TOKEN_OUTCOME: ${{ steps.app-token.outcome }}
           # zizmor: ignore[secrets-outside-env] — PROJECT_BOARD_TOKEN is the fallback repository
           # secret by design (the organisation Projects write route of ADR 0043 decision 4); no
           # environment holds it and the job runs only from schedule/workflow_dispatch on the
@@ -175,7 +183,7 @@ jobs:
           set -euo pipefail
           if [ -n "${APP_TOKEN:-}" ]; then
             echo "source=app" >> "$GITHUB_OUTPUT"
-            echo "Projects-capable token: ci-bot App installation token (projects: write)"
+            echo "Projects-capable token: ci-bot App installation token (organization_projects: write)"
             exit 0
           fi
           if [ -n "${PROJECT_BOARD_TOKEN:-}" ]; then
@@ -184,7 +192,7 @@ jobs:
             exit 0
           fi
           echo "source=none" >> "$GITHUB_OUTPUT"
-          echo "::error::No Projects-capable token: the ci-bot App secrets CI_BOT_APP_ID/CI_BOT_APP_PRIVATE_KEY are absent and PROJECT_BOARD_TOKEN is not set on this repository."
+          echo "::error::No Projects-capable token: the ci-bot App token step outcome was '${APP_TOKEN_OUTCOME:-unknown}' and PROJECT_BOARD_TOKEN is not set on this repository."
           echo "Grant one of:"
           echo "  - GitHub App (preferred): the ci-bot App installed on the organisation with Organisation permission 'Projects: Read and write' and repository permissions 'Issues: Read', 'Pull requests: Read', 'Contents: Read'; repository secrets CI_BOT_APP_ID and CI_BOT_APP_PRIVATE_KEY"
           echo "  - Classic PAT: scopes 'project' and 'read:org' (plus 'repo' for a private repo)"
