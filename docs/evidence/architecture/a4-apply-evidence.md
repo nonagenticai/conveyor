@@ -53,9 +53,10 @@ control CR-A4-01 and directs it recorded through the governed action surface.
 
 `python3 -I scripts/programme-rebaseline-record.py --plan docs/plans/architecture/a3-remediation-plan.json --apply --decision-ref 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc --evidence docs/evidence/architecture/a4-apply-evidence.md --json <out>`
 
-Resumable; the live apply ran over five attempts because four live engine refusals were
-found and fixed in the recorder (see the `fix/a4-rebaseline-gate-freshness` branch). The
-final run exited 0 with 498 acts: 8 applied, 402 skipped (already recorded), 88 blocked.
+Resumable; the live apply took six invocations — four live engine refusals found and fixed
+in the recorder (see the `fix/a4-rebaseline-gate-freshness` branch) and one transient
+`pm.get` kill (exit 137, the pod was healthy on the next read). The final run exited 0 with
+498 acts: 8 applied, 402 skipped (already recorded), 88 blocked.
 
 Applied across the runs (read back by the recorder and the verification pass):
 
