@@ -961,9 +961,8 @@ url = "https://www.lean.org/lexicon-terms/visual-management/"
     }
     beats.insert(
         "mechanism".to_owned(),
-        format!(
-            "The stream publishes presence events {{{{cite:imai-gemba-kaizen, https://wrong.example.test/lexicon}}}}."
-        ),
+        "The stream publishes presence events {{cite:imai-gemba-kaizen, https://wrong.example.test/lexicon}}."
+            .to_owned(),
     );
     let sections = ArticleSections {
         order: [
