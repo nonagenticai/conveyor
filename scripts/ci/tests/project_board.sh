@@ -13,6 +13,7 @@
 # @verify=PB.7 the workflow runs on schedule and dispatch and fails clearly without a token
 # @verify=PB.8 the committed A3 plan projects 80 projects, 14 tranches and 294 work packages honestly
 # @verify=PB.9 the board layout document names the layout, fields, states and token grants
+# @verify=PB.10 gh_runner retries a transient transport failure and raises a non-transient failure at once
 set -uo pipefail
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "project_board.sh: not inside a git work tree" >&2
@@ -22,8 +23,8 @@ cd "$root" || exit 2
 
 only="${1:-}"
 case "$only" in
-  ""|PB.1|PB.2|PB.3|PB.4|PB.5|PB.6|PB.7|PB.8|PB.9) ;;
-  *) echo "project_board.sh: unknown scenario $only (want PB.1..PB.9)" >&2; exit 2 ;;
+  ""|PB.1|PB.2|PB.3|PB.4|PB.5|PB.6|PB.7|PB.8|PB.9|PB.10) ;;
+  *) echo "project_board.sh: unknown scenario $only (want PB.1..PB.10)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 
@@ -557,6 +558,85 @@ if wants PB.9; then
     fi
   fi
   [ "$pb9" -eq 1 ] && ok "PB.9 docs/plans/project-board-layout.md documents the default one-board-per-project topology, the programme-board alternative, the fields, states, idempotent sync, private-board rule and exact token grants with the human-maintained fallback"
+fi
+
+# ---------------------------------------------------------------- PB.10
+if wants PB.10; then
+  pb10=1
+  mkdir -p "$tmp/fakebin"
+  cat >"$tmp/fakebin/gh" <<'FAKE'
+#!/usr/bin/env bash
+# Fake gh for PB.10: fail the first N calls with the recorded HTTP/2 REFUSED_STREAM transport
+# error, then succeed; validation mode always exits 1 with a non-transient 422.
+count_file="${FAKE_GH_COUNT:?}"
+n=$(cat "$count_file" 2>/dev/null || echo 0)
+n=$((n + 1))
+printf '%s\n' "$n" >"$count_file"
+if [ "${FAKE_GH_MODE:-transient}" = "transient" ]; then
+  if [ "$n" -le "${FAKE_GH_FAILURES:-2}" ]; then
+    printf '%s\n' 'Post "https://api.github.com/graphql": http2: Transport: cannot retry err [stream error: stream ID 1; REFUSED_STREAM; received from peer] after Request.Body was written; define Request.GetBody to avoid this error' >&2
+    exit 1
+  fi
+  printf '%s\n' '{"data":{"ok":true}}'
+  exit 0
+fi
+printf '%s\n' 'HTTP 422: Validation Failed (https://api.github.com/graphql)' >&2
+exit 1
+FAKE
+  chmod +x "$tmp/fakebin/gh"
+  if PATH="$tmp/fakebin:$PATH" FAKE_GH_COUNT="$tmp/retry.count" FAKE_GH_MODE=transient FAKE_GH_FAILURES=2 python3 - <<'PY'
+import os, sys
+sys.path.insert(0, "scripts/ci")
+import project_board as PB
+PB.GH_RETRY_BASE_SECONDS = 0.01
+out = PB.gh_runner("tok")(["api", "graphql", "--input", "-"], stdin='{"query":"query { viewer { login } }"}')
+assert '"ok":true' in out.replace(" ", ""), out
+assert open(os.environ["FAKE_GH_COUNT"]).read().strip() == "3", open(os.environ["FAKE_GH_COUNT"]).read()
+PY
+  then
+    :
+  else
+    bad "PB.10 transient gh failure was not retried to success"; pb10=0
+  fi
+  if PATH="$tmp/fakebin:$PATH" FAKE_GH_COUNT="$tmp/notransient.count" FAKE_GH_MODE=validation python3 - <<'PY'
+import os, sys
+sys.path.insert(0, "scripts/ci")
+import project_board as PB
+PB.GH_RETRY_BASE_SECONDS = 0.01
+try:
+    PB.gh_runner("tok")(["api", "graphql", "--input", "-"], stdin='{"query":"query { viewer { login } }"}')
+except PB.GitHubError as error:
+    assert "Validation Failed" in str(error)
+else:
+    raise SystemExit("expected GitHubError")
+assert open(os.environ["FAKE_GH_COUNT"]).read().strip() == "1", open(os.environ["FAKE_GH_COUNT"]).read()
+PY
+  then
+    :
+  else
+    bad "PB.10 non-transient gh failure was retried or not raised"; pb10=0
+  fi
+  if python3 - <<'PY'
+import json, sys
+sys.path.insert(0, "scripts/ci")
+import project_board as PB
+PB.GH_RETRY_BASE_SECONDS = 0.01
+calls = []
+def runner(args, stdin=None):
+    calls.append(args)
+    if len(calls) == 1:
+        return json.dumps({"errors": [{"type": "RATE_LIMITED", "message": "API rate limit exceeded"}]})
+    return json.dumps({"data": {"ok": True}})
+client = PB.GitHubClient("o/r", "tok", runner=runner)
+assert client.graphql("query { x }") == {"ok": True}
+assert len(calls) == 2, len(calls)
+PY
+  then
+    :
+  else
+    bad "PB.10 GraphQL RATE_LIMITED error was not retried"; pb10=0
+  fi
+  [ "$pb10" -eq 1 ] && ok "PB.10 gh_runner retries a transient transport failure (HTTP/2 REFUSED_STREAM) and raises a non-transient failure at once"
 fi
 
 if [ "$fail" -eq 0 ]; then
