@@ -2073,6 +2073,12 @@ def issue_work_package_identity(body: str, labels=None) -> dict:
     }
 
 
+def is_work_package_anchor(labels) -> bool:
+    """Whether the labels mark a work-package anchor (`work-package` + `wp:<uuid>`)."""
+    names = normalize_labels(labels)
+    return WORK_PACKAGE_LABEL in names and bool(wp_label_ids(names))
+
+
 def lineage_gaps(
     body: str,
     labels=None,
@@ -2080,11 +2086,17 @@ def lineage_gaps(
     sequencing_table=None,
     claim: bool = False,
 ) -> list[str]:
-    """ADR 0043 work-package lineage gaps for a new issue (on/after LINEAGE_SINCE).
+    """ADR 0043 work-package lineage gaps for a work-package anchor, task or new unit.
 
     A delivery issue must be a work-package anchor (carrying a `wp:<uuid>` identity) or a `task`
     issue (`task` + `wp:<uuid>`) nested under one. A task is a commit on the work-package PR: it
-    may not be claimed as its own branch or PR (`claim=True` at the claim gate).
+    may not be claimed as its own branch or PR (`claim=True` at the claim gate). Anchors and
+    tasks are the ADR 0043 structure whatever their creation date (the 289 anchors were created
+    2026-12-26, before LINEAGE_SINCE) and are never legacy units.
+
+    The WBS-node check follows the sequencing gate's in-force rule: with zero or several active
+    tranches the gate is not in force and the record's WBS (which lags the A3 plan until A4
+    records it) must not freeze the queue.
     """
     info = issue_work_package_identity(body, labels)
     if not (info["task"] or info["anchor"] or info["unit"]):
@@ -2115,17 +2127,19 @@ def lineage_gaps(
         )
         return gaps
     if sequencing_table is not None:
-        nodes = _wbs_nodes(sequencing_table)
-        for wp_id in identity:
-            node = nodes.get(str(wp_id))
-            if node is None:
-                gaps.append(f"`wp:{wp_id}` names no WBS node in the sequencing record")
-                continue
-            kind = str(node.get("kind") or "").strip().lower()
-            if kind != "work_package":
-                gaps.append(
-                    f"`wp:{wp_id}` names a WBS {kind or 'unknown'} node, not a work_package"
-                )
+        active, _reason = active_tranche(sequencing_table)
+        if active is not None:
+            nodes = _wbs_nodes(sequencing_table)
+            for wp_id in identity:
+                node = nodes.get(str(wp_id))
+                if node is None:
+                    gaps.append(f"`wp:{wp_id}` names no WBS node in the sequencing record")
+                    continue
+                kind = str(node.get("kind") or "").strip().lower()
+                if kind != "work_package":
+                    gaps.append(
+                        f"`wp:{wp_id}` names a WBS {kind or 'unknown'} node, not a work_package"
+                    )
     return gaps
 
 
@@ -2227,6 +2241,29 @@ def contract_gaps(
     `tranche_table`, `tranche_source` and `tranche_error` carry the programme snapshot / explicit
     tranche table to `programme_gaps` (conveyor#3328); an unreadable source fails closed.
     """
+    names = normalize_labels(labels) if labels is not None else []
+    if WORK_PACKAGE_LABEL in names or TASK_LABEL in names:
+        # ADR 0043: a work-package anchor is the claimable WP unit, not a `unit` delivery
+        # issue — the four delivery artefacts live on the work-package PR body (design G2). A
+        # `task` issue is a nested commit on the work-package PR and never a delivery unit.
+        # Both are the new structure whatever their creation date: the 289 anchors were created
+        # 2026-12-26, before LINEAGE_SINCE, and are not legacy units.
+        structure_gaps = lineage_gaps(
+            body, labels, sequencing_table=sequencing_table, claim=claim
+        )
+        if TASK_LABEL in names:
+            return structure_gaps
+        structure_gaps.extend(
+            sequencing_gaps(
+                body,
+                labels or [],
+                sequencing_table,
+                issue_number=current,
+                sequencing_source=sequencing_source,
+                sequencing_error=sequencing_error,
+            )
+        )
+        return structure_gaps
     gaps: list[str] = []
     for name in CONTRACT_SECTIONS:
         # The story is conditionally required; `story_gaps` owns its presence and shape so an

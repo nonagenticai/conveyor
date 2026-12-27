@@ -2033,25 +2033,38 @@ def readiness_verdict(
     created = parse_ts(raw["createdAt"]).date()
     body = raw.get("body") or ""
     seq_kwargs = sequencing or {}
-    lineage_on = created >= contract.LINEAGE_SINCE
-    if lineage_on and contract.TASK_LABEL in labels:
-        task_gaps = contract.lineage_gaps(
+    if contract.TASK_LABEL in labels or contract.WORK_PACKAGE_LABEL in labels:
+        # ADR 0043: a work-package anchor is the claimable WP unit and a task is a nested commit
+        # on the work-package PR; neither is a `unit` delivery issue, and both are the new
+        # structure whatever their creation date (the 289 anchors were created 2026-12-26,
+        # before LINEAGE_SINCE, and are not legacy units). The anchor is exempt from the
+        # unit-issue content contract; its four delivery artefacts live on the work-package PR.
+        structure_gaps = contract_gaps(
             body,
-            label_names,
+            labels=label_names,
             sequencing_table=seq_kwargs.get("sequencing_table"),
+            sequencing_source=seq_kwargs.get("sequencing_source"),
+            sequencing_error=seq_kwargs.get("sequencing_error"),
+            current=number,
             claim=claim,
         )
-        if task_gaps:
-            return 1, task_gaps, f"#{number}: not ready — {', '.join(task_gaps)}"
+        if structure_gaps:
+            return 1, structure_gaps, f"#{number}: not ready — {', '.join(structure_gaps)}"
+        if contract.TASK_LABEL in labels:
+            return 0, [], (
+                f"#{number}: task issue nested under its work package; no delivery-unit contract."
+            )
         return 0, [], (
-            f"#{number}: task issue nested under its work package; no delivery-unit contract."
+            f"#{number}: work-package anchor; ready to claim — the four delivery artefacts "
+            "live on the work-package PR."
         )
-    if UNIT not in labels and contract.WORK_PACKAGE_LABEL not in labels:
+    if UNIT not in labels:
         return 0, [], f"#{number}: not a `{UNIT}` issue; no Programme requirement."
     if created < PROGRAMME_SINCE:
         return 0, [], (
             f"#{number}: created {created}, before {PROGRAMME_SINCE}; exempt (forward-only)."
         )
+    lineage_on = created >= contract.LINEAGE_SINCE
     effective_labels = list(label_names)
     if branch_ref:
         known = set(contract.wp_label_ids(effective_labels))

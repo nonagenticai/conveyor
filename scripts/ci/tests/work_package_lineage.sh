@@ -1068,6 +1068,35 @@ Verify: `bash scripts/ci/tests/work_package_lineage.sh WPLG.1`
 EOF
 }
 
+write_anchor_issue_body() { # tranche out
+  local tranche="$1" out="$2"
+  cat >"$out" <<EOF
+<!-- work-package-anchor: wp:wp-ok -->
+
+## Work-package anchor (ADR 0043)
+
+This issue is the **work-package anchor** for WBS work package \`wp:wp-ok\` (ADR 0043). It is an anchor object, not a \`unit\` delivery issue: the four delivery artefacts (User story, Acceptance criteria Gherkin, Definition of ready, Definition of done) live on the work-package PR body.
+
+## Programme
+
+| Field | Value |
+|---|---|
+| Project | \`T1\` — Lineage project |
+| Tranche | \`${tranche}\` |
+| Work package | \`wp:wp-ok\` |
+| ADM phase/plateau | \`b\` / \`hld\` |
+| Benefits | none |
+
+## Work package
+
+| Field | Value |
+|---|---|
+| Work package id | \`wp-ok\` |
+| Short id (wp8) | \`11111111\` |
+| Branch | \`wp/T1-11111111-lineage\` |
+EOF
+}
+
 write_lineage_pr_body() { # out
   cat >"$1" <<'EOF'
 Closes #1233
@@ -1109,16 +1138,21 @@ lineage_tree() {
 EOF
 }
 
-run_pr_contract() { # outfile prfile prsfile labelsfile issue_created
-  local outfile="$1" prfile="$2" prsfile="$3" labelsfile="$4" issue_created="$5"
+run_pr_contract_bodies() { # outfile prbody issuebody prfile prsfile labelsfile issue_created
+  local outfile="$1" prbody="$2" issuebody="$3" prfile="$4" prsfile="$5"
+  local labelsfile="$6" issue_created="$7"
   local out rc=0
-  out=$($P --pr-body "$tmp/wpl-pr.md" --issue-body "$tmp/wpl-issue.md" \
+  out=$($P --pr-body "$prbody" --issue-body "$issuebody" \
     --issue-number 1233 --issue-created "$issue_created" \
     --issue-labels "$labelsfile" --tree "$tmp/wpl-tree" --head-sha abc1234 \
     --tranche-table "$SEQ_JSON" --sequencing-table "$SEQ_JSON" \
     --pr-file "$prfile" --prs "$prsfile" 2>&1) || rc=$?
   printf '%s\n' "$out" >"$outfile"
   RC=$rc
+}
+
+run_pr_contract() { # outfile prfile prsfile labelsfile issue_created
+  run_pr_contract_bodies "$1" "$tmp/wpl-pr.md" "$tmp/wpl-issue.md" "$2" "$3" "$4" "$5"
 }
 
 # ---------------------------------------------------------------- WPL.1
@@ -1199,6 +1233,39 @@ if wants WPL.2; then
     wpl2=0
     bad "WPL.2 a work-package-labelled anchor was refused (rc=$rc): $out"
   fi
+  # The real anchor shape (anchor text, none of the unit-issue artefacts) created 2026-12-26 —
+  # the date of the 289 anchors — is the claimable WP unit: exempt from the unit content
+  # contract, and the lineage gate treats it as new structure, never as a legacy unit.
+  write_anchor_issue_body 2 "$tmp/wpl-anchor-body.md"
+  rc=0
+  out=$($B --contract-body "$tmp/wpl-anchor-body.md" --tranche-table "$SEQ_JSON" \
+    --sequencing-table "$SEQ_JSON" --labels "$tmp/wpl-wplabel.json" \
+    --issue-created 2026-12-26 --json 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+    wpl2=0
+    bad "WPL.2 a work-package anchor body created 2026-12-26 was refused (rc=$rc): $out"
+  fi
+  # Zero authorised tranches (the post-reset record): the sequencing gate is not in force and
+  # the anchor stays claimable — the lineage gate does not refuse it for tranche state.
+  rc=0
+  out=$($B --contract-body "$tmp/wpl-anchor-body.md" --tranche-table "$MULTI_JSON" \
+    --sequencing-table "$MULTI_JSON" --labels "$tmp/wpl-wplabel.json" \
+    --issue-created 2026-12-26 --json 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+    wpl2=0
+    bad "WPL.2 a work-package anchor under a not-in-force sequencing gate was refused (rc=$rc): $out"
+  fi
+  # An anchor with no wp:<uuid> identity (label or Programme Work package row) is refused.
+  printf '## Work-package anchor\n\nNo identity here.\n' >"$tmp/wpl-anchor-nowp.md"
+  labels_file "$tmp/wpl-anchor-nowp.json" work-package T1
+  rc=0
+  out=$($B --contract-body "$tmp/wpl-anchor-nowp.md" --tranche-table "$SEQ_JSON" \
+    --sequencing-table "$SEQ_JSON" --labels "$tmp/wpl-anchor-nowp.json" \
+    --issue-created 2026-12-26 --json 2>&1) || rc=$?
+  if [ "$rc" -ne 1 ] || [[ "$out" != *'no work-package identity'* ]]; then
+    wpl2=0
+    bad "WPL.2 a work-package anchor without wp:<uuid> was not refused (rc=$rc): $out"
+  fi
   [ "$wpl2" -eq 1 ] && ok "WPL.2 a new unit without work-package identity is refused and a work-package anchor (wp:<uuid>) is accepted"
 fi
 
@@ -1233,6 +1300,20 @@ if wants WPL.3; then
   if [ "$rc" -ne 1 ] || [[ "$out" != *'must carry a `wp:<uuid>` label'* ]]; then
     wpl3=0
     bad "WPL.3 a task issue without wp:<uuid> was not refused (rc=$rc): $out"
+  fi
+  # A task is the ADR 0043 structure whatever its creation date: created 2026-12-26 it still
+  # may not own a branch or PR (tasks are never grandfathered as legacy units).
+  write_pinned_issue "$tmp/wpl-task.md" "$tmp/wpl-task-labels.json" \
+    "$tmp/wpl-task-old-claim.json" 9303 "2026-12-26T23:00:00Z"
+  rc=0
+  out=$(BOARD_CLAIM_ISSUE_JSON="$(cat "$tmp/wpl-task-old-claim.json")" \
+    BOARD_LANE_COUNT_JSON='{"count":0,"cap":50,"lanes":[]}' \
+    BOARD_OPEN_UNITS_JSON='[]' \
+    $B --repo nonagenticai/conveyor --claim-check 9303 \
+    --tranche-table "$snap/msp.json" 2>&1) || rc=$?
+  if [ "$rc" -ne 1 ] || [[ "$out" != *'may not own a branch or PR'* ]]; then
+    wpl3=0
+    bad "WPL.3 a task issue created 2026-12-26 was not refused at claim (rc=$rc): $out"
   fi
   # Forward-only: an issue created 2026-12-26 without work-package identity is grandfathered.
   write_lineage_claim_body 0 "$tmp/wpl-claim0.md"
@@ -1334,6 +1415,33 @@ if wants WPL.6; then
   if [ "$RC" -ne 1 ] || ! grep -Fq 'unit_unsequenced' "$tmp/wpl-o6other"; then
     wpl6=0
     bad "WPL.6 an out-of-baseline work-package PR was not refused (rc=$RC): $(head -c 500 "$tmp/wpl-o6other")"
+  fi
+  # A work-package anchor is not a unit issue: its body carries no story/Gherkin/INVEST/DoD
+  # (design G2) and the work-package PR carries the four artefacts itself. A WP PR that names
+  # the anchor is accepted; one missing the PR-body artefacts is still refused.
+  write_anchor_issue_body 2 "$tmp/wpl-anchor-issue.md"
+  run_pr_contract_bodies "$tmp/wpl-o6anchor" "$tmp/wpl-pr.md" "$tmp/wpl-anchor-issue.md" \
+    "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-empty.json" "$tmp/wpl-p-labels-anchor.json" 2026-12-26
+  if [ "$RC" -ne 0 ] || ! grep -Fq 'the PR carries the delivery contract for issue #1233' "$tmp/wpl-o6anchor"; then
+    wpl6=0
+    bad "WPL.6 a work-package PR closing a real anchor body was refused (rc=$RC): $(head -c 500 "$tmp/wpl-o6anchor")"
+  fi
+  cat >"$tmp/wpl-pr-bare.md" <<'EOF'
+Closes #1233
+
+## Programme
+
+| Field | Value |
+|---|---|
+| Project | `T1` |
+| Tranche | `2` |
+| Work package | `wp:wp-ok` |
+EOF
+  run_pr_contract_bodies "$tmp/wpl-o6bare" "$tmp/wpl-pr-bare.md" "$tmp/wpl-anchor-issue.md" \
+    "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-empty.json" "$tmp/wpl-p-labels-anchor.json" 2026-12-26
+  if [ "$RC" -ne 1 ] || ! grep -Fq '`User story` section' "$tmp/wpl-o6bare"; then
+    wpl6=0
+    bad "WPL.6 a work-package PR missing the PR-body artefacts was not refused (rc=$RC): $(head -c 500 "$tmp/wpl-o6bare")"
   fi
   [ "$wpl6" -eq 1 ] && ok "WPL.6 a pre-2026-12-27 PR is grandfathered; the boundary is enforced; an in-baseline WP PR is accepted and an out-of-baseline one refused"
 fi

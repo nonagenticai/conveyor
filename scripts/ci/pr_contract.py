@@ -806,6 +806,68 @@ def contract_gaps(
     return gaps
 
 
+def pr_scenario_ids(pr_body: str) -> list[str]:
+    """The `@verify` ids of a work-package PR's own Gherkin scenarios, in body order."""
+    section = _section_text(pr_body, *SCENARIO_SECTIONS)
+    if section is None:
+        return []
+    ids: list[str] = []
+    tags = list(contract.VERIFY_TAG_RE.finditer(section))
+    for match in contract.SCENARIO_RE.finditer(section):
+        key = ""
+        for tag in tags:
+            if tag.start() > match.start():
+                break
+            key = tag.group(1)
+        if key and key not in ids:
+            ids.append(key)
+    return ids
+
+
+def work_package_pr_gaps(
+    pr_body: str,
+    tree: Path | None = None,
+    head_sha: str | None = None,
+    commit_shas: Iterable[str] = (),
+    repo: str = "nonagenticai/conveyor",
+    runs: Path | None = None,
+    changed_files: frozenset[str] | None = None,
+    require_evidence: bool = False,
+) -> list[str]:
+    """The four delivery artefacts a work-package PR carries in its own body (design G2).
+
+    A work-package anchor issue is not a `unit` issue: its body carries the hierarchy binding,
+    and the story, Gherkin `@verify` scenarios, INVEST Definition of Ready and per-scenario
+    Definition of done live on the work-package PR body. The PR's own `@verify` ids are the
+    keys the DoD rows and the changed-test binding resolve against.
+    """
+    gaps: list[str] = []
+    if require_evidence:
+        gaps.extend(f"`unit_dod_unfilled`: {gap}" for gap in contract.dod_evidence_gaps(pr_body))
+    gaps.extend(story_gaps(pr_body, ""))
+    section = _section_text(pr_body, *SCENARIO_SECTIONS)
+    pr_ids = pr_scenario_ids(pr_body)
+    if section is None:
+        gaps.append("`Acceptance criteria` section with the work package's Gherkin scenarios")
+    else:
+        shape_gaps, _keys = _scenario_section_gaps(section)
+        gaps.extend(shape_gaps)
+        if not pr_ids:
+            gaps.append(
+                "a Gherkin scenario with a `@verify` tag in the work package's acceptance "
+                "criteria"
+            )
+    gaps.extend(invest_gaps(pr_body))
+    refs = tuple(dict.fromkeys(([head_sha] if head_sha else []) + list(commit_shas)))
+    gaps.extend(dod_gaps(pr_body, pr_ids, refs))
+    gaps.extend(
+        verify_resolution_gaps(
+            pr_ids, tree or Path("."), pr_body, repo, runs, changed_files
+        )
+    )
+    return gaps
+
+
 def _parse_utc(value: Any) -> dt.datetime | None:
     """Parse an ISO-8601 instant (Z or offset) to UTC; None when absent or malformed."""
     if not isinstance(value, str) or not value.strip():
@@ -1214,6 +1276,8 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError as error:
             print(f"pr-contract: --issue-labels: {error}", file=sys.stderr)
             return 2
+    issue_label_names = contract.normalize_labels(issue_labels)
+    is_anchor = contract.WORK_PACKAGE_LABEL in issue_label_names
     try:
         pr_meta, pr_from_event = _resolve_pr(args, pr_body)
         other_prs: list[dict] | None = (
@@ -1226,7 +1290,9 @@ def main(argv: list[str] | None = None) -> int:
     if pr_created is not None:
         lineage_enforced = pr_created >= lineage.EFFECTIVE_SINCE_DT
     else:
-        lineage_enforced = created >= LINEAGE_SINCE
+        # The 289 anchors were created 2026-12-26 (before LINEAGE_SINCE) but are the ADR 0043
+        # structure, not legacy units: a PR closing an anchor is a work-package PR.
+        lineage_enforced = created >= LINEAGE_SINCE or is_anchor
     open_prs_error = ""
     if other_prs is None and pr_from_event:
         fetched = _fetch_open_prs(args.repo)
@@ -1241,7 +1307,7 @@ def main(argv: list[str] | None = None) -> int:
     sequencing_error: str | None = None
     sequencing_source: str | None = None
     sequencing_gaps: list[str] = []
-    if created >= SEQUENCING_SINCE or lineage_enforced:
+    if created >= SEQUENCING_SINCE or lineage_enforced or is_anchor:
         sequencing_source = args.sequencing_table or DEFAULT_SEQUENCING_SOURCE
         sequencing_path = Path(sequencing_source)
         if not sequencing_path.is_absolute() and not args.sequencing_table:
@@ -1249,7 +1315,7 @@ def main(argv: list[str] | None = None) -> int:
         sequencing_table, sequencing_error = sequencing_rules.load_sequencing_table(
             sequencing_path
         )
-    if created >= SEQUENCING_SINCE:
+    if created >= SEQUENCING_SINCE or is_anchor:
         sequencing_gaps = [
             f"`unit_unsequenced`: {gap}"
             for gap in contract.sequencing_gaps(
@@ -1274,7 +1340,7 @@ def main(argv: list[str] | None = None) -> int:
     # shape for the PR is ready; one claimed while unready cannot land. Forward-only on its own
     # date, so a lane in flight when the rule lands is never reddened by it.
     dor_gaps: list[str] = []
-    if created >= DOR_GATE_SINCE:
+    if created >= DOR_GATE_SINCE and not is_anchor:
         produced_state = (
             _issue_state_lookup(args.repo)
             if created >= contract.PRODUCED_GATE_SINCE
@@ -1299,19 +1365,35 @@ def main(argv: list[str] | None = None) -> int:
                 tranche_error=tranche_error,
             )
         ]
-    gaps = dor_gaps + sequencing_gaps + lineage_gaps_list + contract_gaps(
-        pr_body,
-        issue_body,
-        tree=Path(args.tree),
-        head_sha=args.head_sha,
-        commit_shas=commit_shas,
-        repo=args.repo,
-        runs=Path(args.runs) if args.runs else None,
-        changed_files=changed_files,
-        require_evidence=created >= DOR_GATE_SINCE,
-        # The issue's `Verify:` is the accepted command (#2512); forward-only on its own date.
-        require_routes=created >= contract.ROUTE_SINCE,
-    )
+    if is_anchor:
+        # A work-package anchor is not a unit issue: the four delivery artefacts live on the
+        # work-package PR body (design G2), so the PR is checked against its own story, Gherkin
+        # `@verify` scenarios, INVEST DoR and per-scenario DoD — never against the anchor body.
+        artefact_gaps = work_package_pr_gaps(
+            pr_body,
+            tree=Path(args.tree),
+            head_sha=args.head_sha,
+            commit_shas=commit_shas,
+            repo=args.repo,
+            runs=Path(args.runs) if args.runs else None,
+            changed_files=changed_files,
+            require_evidence=created >= DOR_GATE_SINCE,
+        )
+    else:
+        artefact_gaps = contract_gaps(
+            pr_body,
+            issue_body,
+            tree=Path(args.tree),
+            head_sha=args.head_sha,
+            commit_shas=commit_shas,
+            repo=args.repo,
+            runs=Path(args.runs) if args.runs else None,
+            changed_files=changed_files,
+            require_evidence=created >= DOR_GATE_SINCE,
+            # The issue's `Verify:` is the accepted command (#2512); forward-only on its own date.
+            require_routes=created >= contract.ROUTE_SINCE,
+        )
+    gaps = dor_gaps + sequencing_gaps + lineage_gaps_list + artefact_gaps
     if gaps:
         print(f"not carried — missing: {'; '.join(gaps)}")
         return 1
