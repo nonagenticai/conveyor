@@ -8,7 +8,7 @@ reviewer: Board
 review_date: 2027-01-15
 category: evidence
 related_issue: 3298
-rationale: measured evidence for conveyor#3298 (R-04) — the full capability catalogue (24 defined / 24 active in the post-#4163 capability model: C-11 opened with M3 on 2026-12-27, C-23 Research, C-24 HR staffing; the signed 2026-12-19 decision record and TRACEABILITY keep R-04/R-11: 22 defined, 21 active, C-11 DEFERRED until M3), the 7 L1 default domains and the one-definition/two-usages rule adopted 2026-12-19, compared against committed sources at HEAD; live tenant rows and any live adoption row are live-pending.
+rationale: "measured evidence for conveyor#3298 (R-04) — the full capability catalogue (24 defined / 24 active in the post-#4163 capability model: C-11 opened with M3 on 2026-12-27, C-23 Research, C-24 HR staffing; the signed 2026-12-19 decision record and TRACEABILITY keep R-04/R-11: 22 defined, 21 active, C-11 DEFERRED until M3), the 7 L1 default domains and the one-definition/two-usages rule adopted 2026-12-19, compared against committed sources at HEAD; live tenant rows and any live adoption row are live-pending."
 ---
 
 # R-04 full capability catalogue adoption — measured evidence (conveyor#3298)
