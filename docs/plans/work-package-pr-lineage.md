@@ -164,6 +164,33 @@ board does not write programme state.
   `duplicate_work_package_pr`; a task issue with its own branch/PR is refused with
   `task_pr_forbidden`.
 
+### 2.2.1 Readable issue titles (owner direction 2026-12-27)
+
+"WP UUID" issue naming is terrible: the hierarchy must read first and the UUID moves to the end
+(`scripts/ci/wp_titles.py` is the one deterministic model every builder uses):
+
+- **Work-package anchor:** `T<tranche> - <TrancheName> - <PROJECT-KEY> - <ProjectName> -
+  WP<index> - <WPName> - <wp8>`
+  (e.g. `T0 - Foundations and work-package completion - CODING-DRILL - the live ladder proof -
+  WP0 - architecture contract and scope baseline - eeefd4a4`).
+- **Task issue:** `T<tranche> - <TrancheName> - <PROJECT-KEY> - <ProjectName> - WP<index> -
+  <WPName> - IS<index> - <IssueName> - <wp8>`.
+- **PR:** the same identity followed by the PR description and `<wp8>`.
+- `<wp8>` is the first 8 hex characters of the WBS `work_package` UUID; the full UUID stays in the
+  `wp:<uuid>` label and the body. A task carries no UUID of its own, so it reuses its work
+  package's `<wp8>`.
+- **WP index** is per project, ordered by (parent phase `position`, work-package `position`,
+  UUID): `WP0`, `WP1`, ... **IS index** is per work package, ordered by issue number: `IS0`,
+  `IS1`, ...
+- **Tranche names** are canonical in the A3 plan's `tranches[].name`, derived deterministically
+  from the tranche's `capabilities_delivered` capability names where it delivers capabilities
+  (e.g. T2 `Marketing, sales and content` from C-10..C-14) and from its projects' themes where it
+  delivers none (T7 `MCP tasks, knowledge and inference` from S06c/S15/S16; T13 `One organisation
+  loop` from T12). A plan without a `tranches` list falls back to `Tranche <n>`.
+- **Project name** is `projects[].name` with a redundant leading `<KEY> — ` (case-insensitive)
+  prefix stripped; **WP name** is the work-package `title` with its leading `<KEY> — ` prefix
+  stripped.
+
 ### 2.3 BDD spec, `@verify` and acceptance receipts
 
 - The spec has one record-side home: the WBS work package's `card_id` → `work_package_spec`

@@ -1,7 +1,7 @@
 {
  "a3_tranches": [
   {
-   "name": "Tranche 0",
+   "name": "Foundations and work-package completion",
    "number": 0,
    "projects": [
     "ARCH-BIZ",
@@ -27,7 +27,7 @@
    "work_packages": 56
   },
   {
-   "name": "Tranche 1",
+   "name": "Portfolio, measurement and capability planning",
    "number": 1,
    "projects": [
     "M1",
@@ -42,7 +42,7 @@
    "work_packages": 29
   },
   {
-   "name": "Tranche 2",
+   "name": "Marketing, sales and content",
    "number": 2,
    "projects": [
     "C1",
@@ -58,7 +58,7 @@
    "work_packages": 25
   },
   {
-   "name": "Tranche 3",
+   "name": "Project delivery and tool governance",
    "number": 3,
    "projects": [
     "M6",
@@ -72,7 +72,7 @@
    "work_packages": 19
   },
   {
-   "name": "Tranche 4",
+   "name": "Enterprise architecture and governance",
    "number": 4,
    "projects": [
     "A1",
@@ -91,7 +91,7 @@
    "work_packages": 47
   },
   {
-   "name": "Tranche 5",
+   "name": "Accountability and data architecture",
    "number": 5,
    "projects": [
     "C2",
@@ -106,7 +106,7 @@
    "work_packages": 28
   },
   {
-   "name": "Tranche 6",
+   "name": "Web presence",
    "number": 6,
    "projects": [
     "ASSET",
@@ -121,7 +121,7 @@
    "work_packages": 27
   },
   {
-   "name": "Tranche 7",
+   "name": "MCP tasks, knowledge and inference",
    "number": 7,
    "projects": [
     "S06c",
@@ -132,7 +132,7 @@
    "work_packages": 11
   },
   {
-   "name": "Tranche 8",
+   "name": "Connectors, process engine and evals",
    "number": 8,
    "projects": [
     "S06d",
@@ -143,7 +143,7 @@
    "work_packages": 13
   },
   {
-   "name": "Tranche 9",
+   "name": "Kata and evaluation",
    "number": 9,
    "projects": [
     "S18",
@@ -154,7 +154,7 @@
    "work_packages": 15
   },
   {
-   "name": "Tranche 10",
+   "name": "UI build-out and kata",
    "number": 10,
    "projects": [
     "S12",
@@ -164,7 +164,7 @@
    "work_packages": 8
   },
   {
-   "name": "Tranche 11",
+   "name": "Software delivery and knowledge",
    "number": 11,
    "projects": [
     "S14",
@@ -175,7 +175,7 @@
    "work_packages": 10
   },
   {
-   "name": "Tranche 12",
+   "name": "Tool authoring and BYO",
    "number": 12,
    "projects": [
     "T15"
@@ -184,7 +184,7 @@
    "work_packages": 3
   },
   {
-   "name": "Tranche 13",
+   "name": "One organisation loop",
    "number": 13,
    "projects": [
     "T12"
@@ -4604,7 +4604,7 @@
    "owner_decisions_pending": 27,
    "path": "docs/plans/architecture/a3-remediation-plan.json",
    "projects": 80,
-   "sha256": "3186791dd880768e7b1c631b4ced1b6e546a9d3c5b75be5512adb2a3844ae583",
+   "sha256": "90c77e5f071949ed421a0dc5dee0039d3c4d1351009e32072044173183c3cf20",
    "tranches": 14,
    "typed_project_needs_edges": 203,
    "typed_wbs_needs_edges": 3155,
@@ -13075,7 +13075,7 @@
     "recommended_changes": [
      "assign the work package from the A3 project candidates (or record a new WP) before reterming",
      "rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates",
-     "reterm the PR title to the work-package convention (WP <wp8> <PROJECT> \u2014 <deliverable>)"
+     "reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>)"
     ],
     "title": "LEGACY T0 \u2014 refresh: live design-pack records for bundle 0637672469 (2,258 outputs, 84 projects)",
     "tranche": 0,
@@ -13110,7 +13110,7 @@
     "recommended_changes": [
      "assign the work package from the A3 project candidates (or record a new WP) before reterming",
      "rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates",
-     "reterm the PR title to the work-package convention (WP <wp8> <PROJECT> \u2014 <deliverable>)",
+     "reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>)",
      "keep the work-package PR closing the anchor plus the nested task issues"
     ],
     "title": "wave-2: acceptance truth for T1/T2/T10/T20 with behavioural proof, tranche-exit and claims-proof",
@@ -13134,7 +13134,7 @@
     "recommended_changes": [
      "assign the work package from the A3 project candidates (or record a new WP) before reterming",
      "rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates",
-     "reterm the PR title to the work-package convention (WP <wp8> <PROJECT> \u2014 <deliverable>)"
+     "reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>)"
     ],
     "title": "LEGACY T0 \u2014 ci: work-package PR CI budget \u2014 per-PR supersession, wp/** preflight and duplicate-run guards",
     "tranche": 0,
@@ -13157,7 +13157,7 @@
     "recommended_changes": [
      "assign the work package from the A3 project candidates (or record a new WP) before reterming",
      "rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates",
-     "reterm the PR title to the work-package convention (WP <wp8> <PROJECT> \u2014 <deliverable>)"
+     "reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>)"
     ],
     "title": "LEGACY T0 \u2014 record-side work-package lineage actions: WBS needs edges, typed acceptance, definition jobs",
     "tranche": 0,
@@ -13180,7 +13180,7 @@
     "recommended_changes": [
      "assign the work package from the A3 project candidates (or record a new WP) before reterming",
      "rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates",
-     "reterm the PR title to the work-package convention (WP <wp8> <PROJECT> \u2014 <deliverable>)"
+     "reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>)"
     ],
     "title": "LEGACY T0 \u2014 record: land the post-reset U2 ledgers, receipts, study record and seed",
     "tranche": 0,
@@ -13203,7 +13203,7 @@
     "recommended_changes": [
      "assign the work package from the A3 project candidates (or record a new WP) before reterming",
      "rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates",
-     "reterm the PR title to the work-package convention (WP <wp8> <PROJECT> \u2014 <deliverable>)"
+     "reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>)"
     ],
     "title": "LEGACY T0 \u2014 fix: live issue-registry refresh pagination budget covers the measured 58 pages (issues truncated at 24 calls)",
     "tranche": 0,
@@ -13226,7 +13226,7 @@
     "recommended_changes": [
      "assign the work package from the A3 project candidates (or record a new WP) before reterming",
      "rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates",
-     "reterm the PR title to the work-package convention (WP <wp8> <PROJECT> \u2014 <deliverable>)"
+     "reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>)"
     ],
     "title": "LEGACY T0 \u2014 adopt ADR 0043 and enforce work-package PR lineage at the claim gate, PR contract and conformance audit",
     "tranche": 0,
