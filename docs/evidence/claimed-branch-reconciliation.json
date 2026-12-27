@@ -49,44 +49,42 @@
     {
       "issue": 3146,
       "branch": "issue/3146-pf1-v5-principles",
-      "head": "48166cff21c16b1421aa82616d09950dbce9f1ec",
-      "ahead_of_main": 29,
+      "head": "b9b96f98498a9100e40c5ad7c14a1a578d8c70e9",
+      "ahead_of_main": 103,
       "state": "lane-contained",
       "disposition": "lane-contained-no-pr",
-      "disposition_detail": "No PR yet (architecture lane local); merged into lane/architecture-buildout at 15b4b1c1c7 with registry fix 4415f1e382.",
+      "disposition_detail": "No PR of its own; merged into lane/architecture-buildout at 15b4b1c1c7 (local lane) and landed on main in PR #3449 (b9b96f9849). The recorded branch head 48166cff21c16b1421aa82616d09950dbce9f1ec was local-only (never pushed to origin), so a fresh CI clone cannot resolve it; like the #3281 row, this row is anchored on the reachable main commit b9b96f9849.",
       "evidence": [
         {
-          "kind": "merge_commit",
-          "branch": "lane/architecture-buildout",
-          "commit": "15b4b1c1c7ae06322a5fe90960f16fde5d8dcecc",
-          "note": "Merge issue/3146-pf1-v5-principles into lane/architecture-buildout (adopt wave 1 into the shared worktree, local-only)."
+          "kind": "pr_merge",
+          "pr": 3449,
+          "commit": "b9b96f98498a9100e40c5ad7c14a1a578d8c70e9",
+          "note": "Squash-merge of lane/architecture-buildout (PR #3449) landed the wave-1 architecture work on main."
         },
         {
-          "kind": "commit",
-          "commit": "4415f1e382d0176b57d386338a0167f791c2d8af",
-          "note": "fix(arch): refresh the registry internal count after merging C-U1 capabilities.portfolio (#3147) into the lane."
+          "kind": "decision",
+          "note": "The lane's local merge commit 15b4b1c1c7ae06322a5fe90960f16fde5d8dcecc and registry fix 4415f1e382d0176b57d386338a0167f791c2d8af are local-only lane history; the reachable anchor is the main commit b9b96f9849."
         }
       ]
     },
     {
       "issue": 3147,
       "branch": "issue/3147-capability-domains",
-      "head": "adffdbe1daf7708f6b4d1d4b8ec54347dce8fdd9",
-      "ahead_of_main": 38,
+      "head": "b9b96f98498a9100e40c5ad7c14a1a578d8c70e9",
+      "ahead_of_main": 103,
       "state": "lane-contained",
       "disposition": "lane-contained-no-pr",
-      "disposition_detail": "No PR yet (architecture lane local); merged into lane/architecture-buildout at 17305e66a3 with registry fix 4415f1e382.",
+      "disposition_detail": "No PR of its own; merged into lane/architecture-buildout at 17305e66a3 (local lane) and landed on main in PR #3449 (b9b96f9849). The recorded branch head adffdbe1daf7708f6b4d1d4b8ec54347dce8fdd9 was local-only (never pushed to origin), so a fresh CI clone cannot resolve it; like the #3281 row, this row is anchored on the reachable main commit b9b96f9849.",
       "evidence": [
         {
-          "kind": "merge_commit",
-          "branch": "lane/architecture-buildout",
-          "commit": "17305e66a30fb07f0900813dc1792e8d49674adf",
-          "note": "Merge issue/3147-capability-domains into lane/architecture-buildout (adopt wave 1 into the shared worktree, local-only)."
+          "kind": "pr_merge",
+          "pr": 3449,
+          "commit": "b9b96f98498a9100e40c5ad7c14a1a578d8c70e9",
+          "note": "Squash-merge of lane/architecture-buildout (PR #3449) landed the wave-1 architecture work on main."
         },
         {
-          "kind": "commit",
-          "commit": "4415f1e382d0176b57d386338a0167f791c2d8af",
-          "note": "fix(arch): refresh the registry internal count after merging C-U1 capabilities.portfolio (#3147) into the lane."
+          "kind": "decision",
+          "note": "The lane's local merge commit 17305e66a30fb07f0900813dc1792e8d49674adf and registry fix 4415f1e382d0176b57d386338a0167f791c2d8af are local-only lane history; the reachable anchor is the main commit b9b96f9849."
         }
       ]
     },
@@ -106,31 +104,26 @@
         3422
       ],
       "branch": "lane/self-development",
-      "head": "935685beb4d28f29867bce8c715a32ec0c6a67b5",
-      "head_range": {
-        "from": "1ad8ab6e32e98f0bbe97b8cd4df550c4cf239169",
-        "to": "935685beb4d28f29867bce8c715a32ec0c6a67b5"
-      },
+      "head": "4ac32877094dde3440c65695b2d157c411a62966",
       "canonical_branch": "lane/prompt-management-followup",
-      "canonical_head": "a45a6a878e8f4935f44d4aba2fa2d7c6615c2637",
-      "ahead_of_main": 100,
-      "canonical_ahead_of_main": 103,
+      "canonical_head": "3bb488be6e45b0d3a29df97c765167a94df27a4e",
+      "ahead_of_main": 25,
+      "canonical_ahead_of_main": 89,
       "state": "duplicate",
       "disposition": "duplicate-canonical-other-lane",
-      "disposition_detail": "Duplicate of canonical lane/prompt-management-followup (remote head a45a6a878e; local lane head was df09161f45, not on origin; peer decision 2026-12-22 kept the prompt lane canonical; adoption candidates #3411/#3412/#3414/#3419 pending owner; declined PRV.P3 absence tests, readiness-cause-recorded negative binding, SESSRETRY.1 tag collision).",
+      "disposition_detail": "Duplicate of canonical lane/prompt-management-followup (PR #3471 squash-merge 3bb488be6e on main); the self-development lane landed on main in PR #3435 (4ac3287709). The recorded branch heads 935685beb4d2 and 1ad8ab6e32e9 and the canonical head a45a6a878e8f were local-only or reachable only from refs/pull/3471, so a fresh CI clone cannot resolve them; like the #3281 row, this row is anchored on the reachable main commits 4ac3287709 and 3bb488be6e. Peer decision 2026-12-22 kept the prompt lane canonical; adoption candidates #3411/#3412/#3414/#3419 pending owner; declined PRV.P3 absence tests, readiness-cause-recorded negative binding, SESSRETRY.1 tag collision.",
       "evidence": [
         {
-          "kind": "commit_range",
-          "branch": "lane/self-development",
-          "from": "1ad8ab6e32e98f0bbe97b8cd4df550c4cf239169",
-          "to": "935685beb4d28f29867bce8c715a32ec0c6a67b5",
-          "note": "Session-7 Rust gap-unit work binding #3411-#3420 and #3422 keys in dedicated Rust tests (1ad8ab6e32..935685beb4)."
+          "kind": "pr_merge",
+          "pr": 3435,
+          "commit": "4ac32877094dde3440c65695b2d157c411a62966",
+          "note": "Squash-merge of the consolidated self-development lane (PR #3435) landed the #3409/#3334 work on main."
         },
         {
-          "kind": "commit",
-          "branch": "lane/prompt-management-followup",
-          "commit": "a45a6a878e8f4935f44d4aba2fa2d7c6615c2637",
-          "note": "Canonical prompt lane remote head a45a6a878e (local lane had advanced to df09161f45, not on origin); the prompt lane carries the canonical gap-unit bindings and the peer decision kept it canonical."
+          "kind": "pr_merge",
+          "pr": 3471,
+          "commit": "3bb488be6e45b0d3a29df97c765167a94df27a4e",
+          "note": "Squash-merge of the canonical prompt lane (PR #3471, #3392) landed the gap-unit bindings on main."
         },
         {
           "kind": "decision",
