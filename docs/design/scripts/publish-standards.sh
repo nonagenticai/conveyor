@@ -286,6 +286,13 @@ fi
 mkdir -p "$pack/data" "$pack/docs/standards" "$(dirname "$findings_ledger")"
 cp "$tmp/data/standards.json" "$tmp/data/standards.js" "$tmp/data/rework.js" "$pack/data/"
 cp "$tmp/standards-findings.json" "$findings_ledger"
+# The conformance gap register the record's coverage was derived from (conveyor#3840): step 1
+# derives it from the installed snapshot, and the standalone `generate-standards.py --check` and
+# `check-v2-gap-ledger.py` read docs/evidence/conformance-gap-register.json. The fetched live ref
+# can carry a previous publish's copy (measured 2026-12-27: a 2026-12-10 register with 63 gaps
+# against the re-baseline snapshot's 392), so install the derived one beside the findings ledger.
+cp "$tmp/audit/conformance-gap-register.json" "$root/docs/evidence/conformance-gap-register.json"
+cp "$tmp/audit/conformance-gap-register.md" "$root/docs/evidence/conformance-gap-register.md"
 rsync -a --delete "$tmp/standards/" "$pack/docs/standards/"
 # The files just installed change `data/standards.json`, `data/standards.js` and `data/rework.js`;
 # the manifest the live publish hashed now names the old bytes, and check-data refuses a data file

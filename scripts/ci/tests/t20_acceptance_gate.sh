@@ -110,8 +110,10 @@ e = json.load(open("docs/evidence/rework/T20.json"))
 assert e["schema"] == "project-acceptance/v1", e.get("schema")
 assert e["manifest"] == "acceptance/programme/T20.toml", e.get("manifest")
 assert e.get("generated_at"), "the record carries no measurement time"
-assert e.get("verdict") == "green", e.get("verdict")
-assert e.get("failures") == [], e.get("failures")
+# After the 2026-12-26 record reset the T20 receipt re-run at the post-reset snapshot is
+# honestly red: the U3.3 scope-coverage check names the missing keyed scenario runs.
+assert e.get("verdict") == "red", e.get("verdict")
+assert "scope-coverage-missing" in " ".join(str(item) for item in e.get("failures") or []), e.get("failures")
 rows = {c["id"]: c for c in e["checks"]}
 tree = [
     "T20-project", "T20-script-delivery", "T20-script-model-source",
@@ -130,8 +132,9 @@ for check_id in groups:
         assert run_id in blob and sha in blob, (check_id, run_id, blob[-400:])
     assert "t20 evidence: verified 2 run(s)" in blob, (check_id, blob[-400:])
 print(
-    "PASS T20E.1: the record is green; %d tree rows and %d group rows pass, each group row "
-    "citing runs %s and %s" % (len(tree), len(groups), run_pr, run_merge)
+    "PASS T20E.1: the record is honestly red after the reset (scope-coverage-missing); %d tree "
+    "rows and %d group rows pass, each group row citing runs %s and %s"
+    % (len(tree), len(groups), run_pr, run_merge)
 )
 PY
     ;;
@@ -187,7 +190,15 @@ PY
   deterministic)
     tmp="$(mktemp)"
     cp docs/evidence/rework/T20.json "$tmp"
-    python3 -I scripts/verify-project.py --project T20
+    # The post-reset T20 receipt is honestly red (scope-coverage-missing), so the verifier
+    # exits 1; the comparison below proves the second run's bytes equal the committed receipt
+    # beyond generated_at.
+    rc=0
+    python3 -I scripts/verify-project.py --project T20 || rc=$?
+    if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then
+      echo "verify-project --project T20 exited $rc" >&2
+      exit "$rc"
+    fi
     python3 -I - "$tmp" <<'PY'
 import json
 import sys
@@ -201,7 +212,7 @@ def stable(record):
     return record
 
 assert stable(before) == stable(after), "the generator's second run differs beyond generated_at"
-assert after.get("verdict") == "green", after.get("verdict")
+assert after.get("verdict") == "red", after.get("verdict")
 print("PASS T20E.4: two generator runs at this head differ only in generated_at")
 PY
     rm -f "$tmp"

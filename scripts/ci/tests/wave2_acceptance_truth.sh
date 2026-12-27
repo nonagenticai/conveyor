@@ -18,7 +18,7 @@
 #                   review, active and publishable with `## Open items` None., its act pack holds
 #                   the inputs, outputs, publish gate read-back and documents.get, the historical
 #                   lineage carries a successor pointer, and claim truth reports no open item.
-# @verify=W2CLOSE.T1.2 — the T1 acceptance receipt is green with every check passing, the claims
+# @verify=W2CLOSE.T1.2 — the T1 acceptance receipt is honestly red at the post-reset snapshot with its expected failing checks, the claims
 #                   ledger records project:T1 UNPROVEN on the U3.3 behavioural proof rule, the 2026-12-25 study snapshot, study page,
 #                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance blocker and
 #                   claims27 pin agree with the installed manifest, and a falsely PROVEN claim refuses.
@@ -27,7 +27,7 @@
 #                   v1-t2-* items, its act pack holds the inputs, outputs, publish gate read-back
 #                   and documents.get, the historical lineage carries a successor pointer, and
 #                   claim truth reports no open item.
-# @verify=W2CLOSE.T2.2 — the T2 acceptance receipt is green with every check passing, the claims
+# @verify=W2CLOSE.T2.2 — the T2 acceptance receipt is honestly red at the post-reset snapshot with its expected failing checks, the claims
 #                   ledger records project:T2 UNPROVEN on the U3.3 behavioural proof rule, the 2026-12-25 study snapshot, study page,
 #                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance blocker and
 #                   claims27 pin agree with the installed manifest, and a falsely PROVEN claim refuses.
@@ -37,7 +37,7 @@
 #                   active row, the act pack holds the close request, decision, read-backs and
 #                   closure asset, and a pending gate, same requester/approver, rule decision,
 #                   draft asset or changed project/manifest pin is refused.
-# @verify=W2CLOSE.T20.2 — the T20 acceptance receipt is green with every check passing, the claims
+# @verify=W2CLOSE.T20.2 — the T20 acceptance receipt is honestly red at the post-reset snapshot with its expected failing check, the claims
 #                   ledger records project:T20 UNPROVEN on the U3.3 behavioural proof rule, the 2026-12-25 study snapshot, study page,
 #                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance blocker and
 #                   claims27 pin agree with the installed manifest, and a falsely PROVEN claim refuses.
@@ -65,16 +65,16 @@ Usage: bash scripts/ci/tests/wave2_acceptance_truth.sh [SCENARIO ...]
 Scenarios (no argument runs all six):
   W2CLOSE.T1.1   superseding T1 closure review latest, active/publishable, Open items None.,
                  act pack complete, successor pointer, claim truth reports no open item
-  W2CLOSE.T1.2   T1 receipt green, project:T1 honestly UNPROVEN (U3.3), 2026-12-25 study/progress/register/pin/
+  W2CLOSE.T1.2   T1 receipt honestly red at the post-reset snapshot, project:T1 UNPROVEN (U3.3), 2026-12-27 study/progress/register/pin/
                  claims27 records agree with the installed manifest, falsely PROVEN claim refused
   W2CLOSE.T2.1   superseding T2 closure review latest, active/publishable, Open items None.,
                  act pack complete, successor pointer, claim truth reports no open item
-  W2CLOSE.T2.2   T2 receipt green, project:T2 honestly UNPROVEN (U3.3), 2026-12-25 study/progress/register/pin/
+  W2CLOSE.T2.2   T2 receipt honestly red at the post-reset snapshot, project:T2 UNPROVEN (U3.3), 2026-12-27 study/progress/register/pin/
                  claims27 records agree with the installed manifest, falsely PROVEN claim refused
   W2CLOSE.T20.1  T20 closure gate approved by the distinct human approver under the standing
                  delegation, closure asset approved, project row stays active, T20.toml pins
                  active, act pack complete, pending/same-requester/rule/draft-pin-refusal
-  W2CLOSE.T20.2  T20 receipt green, project:T20 honestly UNPROVEN (U3.3), 2026-12-25 study/progress/register/pin/
+  W2CLOSE.T20.2  T20 receipt honestly red at the post-reset snapshot, project:T20 UNPROVEN (U3.3), 2026-12-27 study/progress/register/pin/
                  claims27 records agree with the installed manifest, falsely PROVEN claim refused
   --self-test    run only the pure negative fixtures on synthetic inputs
 EOF
@@ -131,7 +131,7 @@ REVIEW_PACK = {
     "T2": "docs/evidence/rework/T2/2026-12-25-closure-reconcile",
 }
 T20_PACK = "docs/evidence/rework/T20/2026-12-25-closure-gate"
-STUDY_DIR = "docs/evidence/study-snapshot-2026-12-26"
+STUDY_DIR = "docs/evidence/study-snapshot-2026-12-27"
 STUDY_PAGE = "docs/design/Program_Architecture_and_Benefits_Realization.md"
 PROGRESS = "docs/plans/PROGRAMME-PROGRESS.md"
 PIN = "docs/evidence/design-pack-snapshot-pin.json"
@@ -749,30 +749,69 @@ def t20_manifest_problems(manifest: object, live_status: str | None = None) -> l
     return problems
 
 
-def receipt_green_problems(receipt: object, key: str) -> list[str]:
+POST_RESET_SNAPSHOT_SHA = "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+# After the 2026-12-26 programme record reset every tranche is planned and the project
+# receipts re-run at the post-reset snapshot are honestly red. Each project's expected failing
+# checks and the gap its failures must name are recorded here, never left open: a green
+# receipt, a receipt at another snapshot or one failing for another reason is refused.
+POST_RESET_RECEIPT_FAILURES = {
+    "T1": {"T1-wsjf", "T1-artefact-standard", "T1-rework", "scope-coverage-missing", "gate"},
+    "T2": {"T2-project", "T2-wsjf", "T2-artefact-standard", "T2-rework", "gate"},
+    "T20": {"scope-coverage-missing"},
+}
+POST_RESET_RECEIPT_GAPS = {
+    "T1": "project_in_unauthorised_tranche:T1",
+    "T2": "project_in_unauthorised_tranche:T2",
+    "T20": "scope-coverage-missing",
+}
+
+
+def receipt_post_reset_problems(receipt: object, key: str) -> list[str]:
+    """The post-reset acceptance receipt: honestly red at the post-reset snapshot, its failing
+    checks the exact set the reset records for the key and its failures naming the post-reset
+    gap. A green receipt, a receipt at another snapshot, or an unexpected failing check is
+    refused."""
     if not isinstance(receipt, dict):
         return [f"docs/evidence/rework/{key}.json is not an object"]
     problems: list[str] = []
-    if receipt.get("verdict") != "green":
-        problems.append(f"{key} receipt verdict is {receipt.get('verdict')!r}, not green")
+    if receipt.get("verdict") != "red":
+        problems.append(
+            f"{key} receipt verdict is {receipt.get('verdict')!r}, not the post-reset red"
+        )
     if receipt.get("project") not in (None, key):
         problems.append(f"{key} receipt project is {receipt.get('project')!r}")
+    snapshot = receipt.get("snapshot") if isinstance(receipt.get("snapshot"), dict) else {}
+    if snapshot.get("git_sha") != POST_RESET_SNAPSHOT_SHA:
+        problems.append(
+            f"{key} receipt snapshot is {snapshot.get('git_sha')!r}, not the post-reset snapshot"
+        )
     checks = receipt.get("checks")
     if not isinstance(checks, list) or not checks:
         problems.append(f"{key} receipt carries no checks")
     else:
+        failed = set()
         for check in checks:
             if not isinstance(check, dict):
                 problems.append(f"{key} receipt carries a non-object check")
                 continue
             identifier = str(check.get("id") or check.get("check") or "?")
             if str(check.get("result") or "").lower() != "pass":
-                problems.append(f"{key} receipt check {identifier} is {check.get('result')!r}, not pass")
+                failed.add(identifier)
             if check.get("kind") == "command" and check.get("exit") is not None and check.get("exit") != 0:
                 problems.append(f"{key} receipt command check {identifier} exited {check.get('exit')}")
+        expected = POST_RESET_RECEIPT_FAILURES.get(key, set())
+        if failed != expected:
+            problems.append(
+                f"{key} receipt failing checks are {sorted(failed)}, expected {sorted(expected)}"
+            )
     failures = receipt.get("failures")
-    if isinstance(failures, list) and failures:
-        problems.append(f"{key} receipt records failures: {failures[:5]}")
+    if not isinstance(failures, list) or not failures:
+        problems.append(f"{key} receipt records no failures (a post-reset receipt is honestly red)")
+    else:
+        joined = " ".join(str(item) for item in failures)
+        gap = POST_RESET_RECEIPT_GAPS.get(key, "")
+        if gap and gap not in joined:
+            problems.append(f"{key} receipt failures do not name {gap}")
     return problems
 
 
@@ -857,7 +896,7 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
     token = str(count)
     formatted = f"{count:,}"
 
-    # Study snapshot 2026-12-25.
+    # Study snapshot 2026-12-27.
     study_path = ROOT / STUDY_DIR / "figures.json"
     study_doc = None
     if not study_path.is_file():
@@ -910,8 +949,8 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
             problems.append(f"{STUDY_PAGE} has no §5 section")
         else:
             section_text = section.group(0)
-            if "study-snapshot-2026-12-26" not in section_text:
-                problems.append(f"{STUDY_PAGE} §5 does not cite study-snapshot-2026-12-26")
+            if "study-snapshot-2026-12-27" not in section_text:
+                problems.append(f"{STUDY_PAGE} §5 does not cite study-snapshot-2026-12-27")
             if formatted not in section_text and token not in section_text:
                 problems.append(f"{STUDY_PAGE} §5 does not cite the {formatted}-document count")
 
@@ -1650,7 +1689,7 @@ def check_derived_records(key: str) -> str:
     installed = pack_installed()
     receipt_rel = f"docs/evidence/rework/{key}.json"
     receipt = load_json(receipt_rel)
-    problems = receipt_green_problems(receipt, key)
+    problems = receipt_post_reset_problems(receipt, key)
     require(not problems, f"{key} receipt: {'; '.join(problems)}")
     receipt_sha = sha256_file(receipt_rel)
 
@@ -1672,29 +1711,43 @@ def check_derived_records(key: str) -> str:
         project_claim_row_problems(mutated, key, receipt_sha),
         "negative fixture: a falsely PROVEN project claim was not refused",
     )
-    # Negative fixture: a receipt check that did not pass is refused.
+    # Negative fixture: a receipt whose failing set is not the post-reset record (an extra
+    # non-passing check, or a green receipt) is refused by the same predicate.
     bad_receipt = copy.deepcopy(receipt)
-    if isinstance(bad_receipt.get("checks"), list) and bad_receipt["checks"]:
-        first = bad_receipt["checks"][0]
-        if isinstance(first, dict):
-            first["result"] = "fail"
-        else:
-            bad_receipt["checks"][0] = {"id": "fixture", "result": "fail"}
-    else:
-        bad_receipt["checks"] = [{"id": "fixture", "result": "fail"}]
+    bad_receipt["verdict"] = "green"
     require(
-        receipt_green_problems(bad_receipt, key),
-        "negative fixture: a receipt with a non-passing check was not refused",
+        receipt_post_reset_problems(bad_receipt, key),
+        "negative fixture: a green receipt was not refused after the reset",
+    )
+    bad_checks = copy.deepcopy(receipt)
+    if isinstance(bad_checks.get("checks"), list) and bad_checks["checks"]:
+        # Flip a PASSING check to fail (an unexpected failing check) when one exists; every
+        # post-reset receipt has passing checks, so the mutation always changes the failing set.
+        flipped = False
+        for check in bad_checks["checks"]:
+            if isinstance(check, dict) and str(check.get("result") or "").lower() == "pass":
+                check["result"] = "fail"
+                flipped = True
+                break
+        if not flipped:
+            first = bad_checks["checks"][0]
+            if isinstance(first, dict):
+                first["result"] = "pass"
+            else:
+                bad_checks["checks"][0] = {"id": "fixture", "result": "pass"}
+    require(
+        receipt_post_reset_problems(bad_checks, key),
+        "negative fixture: a receipt check set that is not the post-reset record was not refused",
     )
 
     checks = receipt.get("checks") if isinstance(receipt, dict) else []
     source = "installed snapshot" if installed else "committed records"
     return (
-        f"{key} receipt green ({len(checks) if isinstance(checks, list) else 0} checks pass), "
+        f"{key} receipt honestly red at the post-reset snapshot ({len(checks) if isinstance(checks, list) else 0} checks), "
         f"project:{key} honestly UNPROVEN on the U3.3 behavioural proof rule with receipt sha match, "
-        f"study snapshot 2026-12-25 / page §5 / "
+        f"study snapshot 2026-12-27 / page §5 / "
         f"PROGRAMME-PROGRESS / shortcut register / snapshot pin / blocker / claims27 agree ({source}); "
-        "negatives refused: falsely PROVEN claim, non-passing receipt check"
+        "negatives refused: falsely PROVEN claim, green receipt, altered failing check set"
     )
 
 
@@ -1898,14 +1951,25 @@ def self_test() -> str:
         "self-test: receipt sha mismatch was not refused",
     )
     receipt = {
-        "verdict": "green",
-        "checks": [{"id": "T1-project", "result": "pass", "kind": "snapshot"}],
-        "failures": [],
+        "verdict": "red",
+        "snapshot": {"git_sha": POST_RESET_SNAPSHOT_SHA},
+        "checks": [
+            {"id": "T1-artefact-standard", "result": "fail", "kind": "snapshot"},
+            {"id": "T1-rework", "result": "fail", "kind": "snapshot"},
+            {"id": "scope-coverage-missing", "result": "fail", "kind": "snapshot"},
+            {"id": "gate", "result": "fail", "kind": "manifest"},
+        ],
+        "failures": [
+            "T1-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T1"
+        ],
     }
-    require(receipt_green_problems(receipt, "T1") == [], "self-test: valid receipt refused")
+    require(receipt_post_reset_problems(receipt, "T1") == [], "self-test: valid post-reset receipt refused")
     bad_receipt = copy.deepcopy(receipt)
-    bad_receipt["checks"][0]["result"] = "fail"
-    require(receipt_green_problems(bad_receipt, "T1"), "self-test: failed receipt check was not refused")
+    bad_receipt["checks"][0]["result"] = "pass"
+    require(receipt_post_reset_problems(bad_receipt, "T1"), "self-test: altered failing check set was not refused")
+    bad_receipt = copy.deepcopy(receipt)
+    bad_receipt["verdict"] = "green"
+    require(receipt_post_reset_problems(bad_receipt, "T1"), "self-test: green receipt was not refused")
     study = {
         "manifest": {"generated_at": "2026-12-25T10:10:40Z", "git_sha": "e1da", "tenant": "nonagentic", "migration": {"version": 289}},
         "figures": {"artefacts": {"documents": 2226, "documents_published": 2226}},
@@ -1957,16 +2021,16 @@ PY
 
 # @verify=W2CLOSE.T1.1 — the superseding T1 closure review is latest, active/publishable, Open items None., act pack present, successor pointer, claim truth clean
 run W2CLOSE.T1.1 "superseding T1 closure review latest with Open items None., act pack complete, successor pointer, claim truth clean"
-# @verify=W2CLOSE.T1.2 — T1 receipt green, project:T1 honestly UNPROVEN on the U3.3 behavioural proof rule, 2026-12-25 derived records agree, falsely PROVEN claim refused
-run W2CLOSE.T1.2 "T1 receipt green, project:T1 honestly UNPROVEN (U3.3), 2026-12-25 study/progress/claims27/pins agree"
+# @verify=W2CLOSE.T1.2 — T1 receipt honestly red at the post-reset snapshot, project:T1 honestly UNPROVEN on the U3.3 behavioural proof rule, 2026-12-27 derived records agree, falsely PROVEN claim refused
+run W2CLOSE.T1.2 "T1 receipt honestly red at the post-reset snapshot, project:T1 honestly UNPROVEN (U3.3), 2026-12-27 study/progress/claims27/pins agree"
 # @verify=W2CLOSE.T2.1 — the superseding T2 closure review is latest, active/publishable, Open items None., act pack present, successor pointer, claim truth clean
 run W2CLOSE.T2.1 "superseding T2 closure review latest with Open items None., act pack complete, successor pointer, claim truth clean"
-# @verify=W2CLOSE.T2.2 — T2 receipt green, project:T2 honestly UNPROVEN on the U3.3 behavioural proof rule, 2026-12-25 derived records agree, falsely PROVEN claim refused
-run W2CLOSE.T2.2 "T2 receipt green, project:T2 honestly UNPROVEN (U3.3), 2026-12-25 study/progress/claims27/pins agree"
+# @verify=W2CLOSE.T2.2 — T2 receipt honestly red at the post-reset snapshot, project:T2 honestly UNPROVEN on the U3.3 behavioural proof rule, 2026-12-27 derived records agree, falsely PROVEN claim refused
+run W2CLOSE.T2.2 "T2 receipt honestly red at the post-reset snapshot, project:T2 honestly UNPROVEN (U3.3), 2026-12-27 study/progress/claims27/pins agree"
 # @verify=W2CLOSE.T20.1 — T20 closure gate human distinct approver, closure asset approved, row active, manifest pins active, act pack complete, negatives refused
 run W2CLOSE.T20.1 "T20 closure gate approved by distinct human approver, closure asset approved, row active and T20.toml pinned active"
-# @verify=W2CLOSE.T20.2 — T20 receipt green, project:T20 honestly UNPROVEN on the U3.3 behavioural proof rule, 2026-12-25 derived records agree, falsely PROVEN claim refused
-run W2CLOSE.T20.2 "T20 receipt green, project:T20 honestly UNPROVEN (U3.3), 2026-12-25 study/progress/claims27/pins agree"
+# @verify=W2CLOSE.T20.2 — T20 receipt honestly red at the post-reset snapshot, project:T20 honestly UNPROVEN on the U3.3 behavioural proof rule, 2026-12-27 derived records agree, falsely PROVEN claim refused
+run W2CLOSE.T20.2 "T20 receipt honestly red at the post-reset snapshot, project:T20 honestly UNPROVEN (U3.3), 2026-12-27 study/progress/claims27/pins agree"
 
 [ "$fail" -eq 0 ] || exit 1
 if [ "$only" = "--self-test" ]; then

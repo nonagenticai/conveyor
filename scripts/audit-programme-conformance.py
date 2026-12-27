@@ -1639,11 +1639,22 @@ class Audit:
                     return None
                 return json.loads(path.read_text(encoding="utf-8"))
 
+            def missing_receipt(key: str, evidence: Path = evidence) -> str:
+                # The message is published in the rework register and the snapshot: a
+                # checkout-absolute path would leak the builder's home directory into the
+                # public pack (check-data refuses it), so name the repo-relative path.
+                path = evidence / f"{key}.json"
+                try:
+                    shown = path.resolve().relative_to(ROOT).as_posix()
+                except ValueError:
+                    shown = path.name
+                return f"no receipt at {shown}"
+
             report = gate.judge_members(
                 gate.members(self.data.projects, number),
                 head,
                 receipt_for,
-                lambda key, evidence=evidence: f"no receipt at {evidence / (key + '.json')}",
+                missing_receipt,
                 problems,
             )
             if not report["ready"]:
