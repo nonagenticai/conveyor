@@ -74,6 +74,7 @@ scope_baselines = [
     if row.get("project_id") == t20_id and str(row.get("kind") or "") == "scope"
 ]
 
+# @verify=T20BASE.1
 if sid == "T20BASE.1":
     if not scope_baselines:
         fail("the snapshot carries no kind=scope project_baselines row for T20")
@@ -93,6 +94,7 @@ if sid == "T20BASE.1":
     print(f"ok: {sid} T20 scope baseline {row.get('id')} approved_by {approved} taken_by {taken}, frozen with {len(wbs)} WBS node(s)")
     sys.exit(0)
 
+# @verify=T20BASE.2
 if sid == "T20BASE.2":
     project = manifest.get("project") or {}
     if str(project.get("evidence_class") or "") != "behavioural":
@@ -133,6 +135,7 @@ if sid == "T20BASE.2":
     print(f"ok: {sid} manifest declares T20-baseline and T20-scope-coverage with {len(declared)} scenario(s) and {len(scope_rows)} scope row(s)")
     sys.exit(0)
 
+# @verify=T20BASE.3
 # T20BASE.3
 if not scope_baselines:
     fail("the snapshot carries no approved kind=scope baseline for T20 to cover")

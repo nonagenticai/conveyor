@@ -14,7 +14,7 @@
     "scripts/ci/tests/t20_delivery.sh": "sha256:80e89d312466452ef35529a5e7b842375efbf52e11cca2819dcef6342dde760a",
     "scripts/ci/tests/t20_design_doc.sh": "sha256:39d3e36df4db7651458dd8437ac3e901b6afb3fd36be9b280e243200780daae4",
     "scripts/ci/tests/t20_model_source.sh": "sha256:762d521bcf7525a0293224820122cc7d0014a09c4e9620720da1b00f8d5cf732",
-    "scripts/ci/tests/t20_scope_baseline.sh": "sha256:aa6abf6b4bfa10f7b1d6df2918f58c4f0ed0741dd609a5e73724332f7a27f275"
+    "scripts/ci/tests/t20_scope_baseline.sh": "sha256:c0b6f2c293537a06fc7b0225d59eed9598819b36d7a32860c38e7900fb7ad6e0"
   },
   "runs": [
     {
