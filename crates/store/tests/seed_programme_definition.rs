@@ -33,10 +33,13 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
     .await
     .expect("benefits");
     assert_eq!(benefits.len(), 14);
-    let references: Vec<&str> = benefits
+    // Compare as a set: the database's `ORDER BY reference` collation differs by host
+    // (a reference carrying punctuation such as `B-LOOP` sorts before or after `B1`).
+    let mut references: Vec<&str> = benefits
         .iter()
         .map(|(reference, _)| reference.as_str())
         .collect();
+    references.sort_unstable();
     assert_eq!(
         references,
         vec![
@@ -57,7 +60,6 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
         ],
         "the exact seeded benefit set"
     );
-    assert_eq!(benefits[0].0, "B1");
     assert!(
         benefits.iter().all(|(_, status)| status == "draft"),
         "the seeded profiles are drafts: {benefits:?}"
