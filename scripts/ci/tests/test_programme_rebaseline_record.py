@@ -170,7 +170,7 @@ if name == "approvals.request":
     if not payload.get("target"):
         sys.stderr.write(json.dumps({"error": "missing", "detail": "an approval must belong to a project, a card or a run, or name a destructive action (with its input) whose computed target it authorises"}) + "\\n")
         sys.exit(1)
-    item = {"id": str(uuid.uuid4()), "gate": gate, "kind": payload.get("kind"), "status": "pending", "target": payload.get("target"), "version": 1}
+    item = {"id": str(uuid.uuid4()), "gate": gate, "kind": payload.get("kind"), "status": "pending", "target": payload.get("target"), "version": 1, "created_at": "2026-12-26T21:00:00Z"}
     state.setdefault("approvals", []).append(item)
     save(); emit(item)
 if name == "tranches.reopen":
@@ -680,7 +680,8 @@ def build_mini_fixture(tmp: Path) -> tuple[Path, Path, dict]:
 
 
 def stub_state(meta: dict, *, with_document: bool = True, with_reopen: bool = True,
-               with_programme_baseline: bool = True, with_tranche_gate: bool = False) -> dict:
+               with_programme_baseline: bool = True, with_tranche_gate: bool = False,
+               tranche_gate_created_at: str = "2026-12-26T21:00:00Z") -> dict:
     actions = [
         "tranches.update", "tranches.retire", "projects.programme_meta",
         "project_dependencies.create", "benefits.update", "benefits.link",
@@ -715,6 +716,7 @@ def stub_state(meta: dict, *, with_document: bool = True, with_reopen: bool = Tr
                 "status": "approved",
                 "target": meta["tranche_ids"]["0"],
                 "version": 1,
+                "created_at": tranche_gate_created_at,
             }
         )
     return {
@@ -1256,6 +1258,48 @@ def scenario_8() -> list[str]:
             base + ["--request-gates", "--decision-ref", decision, "--evidence", str(plan_path)], bad, tmp
         )
         ok(rc_bad[0] == 0, "healthy request-gates did not pass with a fresh state", gaps)
+        # A tranche.reopen gate approved before the acceptance was published (the U2 reset's
+        # gate, approved for reopen-to-planned) is not the gate for this re-baseline: preflight
+        # reports the gate pending and request-gates opens a fresh gate instead of reusing it.
+        stale_state = stub_state(
+            meta, with_tranche_gate=True, tranche_gate_created_at="2026-12-25T22:00:00Z"
+        )
+        rc, out, err, calls = run_recorder(
+            base + ["--preflight", "--decision-ref", decision], stale_state, tmp
+        )
+        ok(rc == 0, f"preflight with a pre-acceptance gate exited {rc}: {(err or out).strip()[:300]}", gaps)
+        if rc == 0:
+            pre = json.loads(out)
+            ok(pre.get("tranche_reopen_gate") is None,
+               "preflight accepted a tranche.reopen gate opened before the acceptance", gaps)
+            ok(any("tranche-reopen-gate" in item for item in pre.get("pending") or []),
+               "preflight did not report the tranche.reopen gate pending", gaps)
+        rc, out, err, calls = run_recorder(
+            base + ["--request-gates", "--decision-ref", decision, "--evidence", str(plan_path), "--quiet"],
+            stale_state, tmp,
+        )
+        ok(rc == 0, f"request-gates with a pre-acceptance gate exited {rc}: {(err or out).strip()[:300]}", gaps)
+        if rc == 0:
+            res = json.loads(out)
+            ok(any(r.get("status") == "requested" for r in res.get("requested") or []),
+               "request-gates reported a pre-acceptance gate as already-approved", gaps)
+            ok(len([c for c in calls if c["action"] == "approvals.request"]) == 1,
+               "request-gates did not open a fresh gate over a pre-acceptance one", gaps)
+        # A gate approved after the acceptance is the gate: request-gates skips it.
+        fresh_state = stub_state(
+            meta, with_tranche_gate=True, tranche_gate_created_at="2026-12-26T21:00:00Z"
+        )
+        rc, out, err, calls = run_recorder(
+            base + ["--request-gates", "--decision-ref", decision, "--evidence", str(plan_path), "--quiet"],
+            fresh_state, tmp,
+        )
+        ok(rc == 0, f"request-gates with a post-acceptance gate exited {rc}: {(err or out).strip()[:300]}", gaps)
+        if rc == 0:
+            res = json.loads(out)
+            ok(any(r.get("status") == "already-approved" for r in res.get("requested") or []),
+               "request-gates did not recognise a post-acceptance approved gate", gaps)
+            ok(not [c for c in calls if c["action"] == "approvals.request"],
+               "request-gates opened a second gate over a fresh approved one", gaps)
     return gaps
 
 

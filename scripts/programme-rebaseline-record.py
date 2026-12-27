@@ -70,6 +70,7 @@ import re
 import subprocess
 import sys
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -970,14 +971,58 @@ def live_programme_baselines(programme_id: str) -> list[dict]:
     return [row for row in rows if isinstance(row, dict)]
 
 
-def approved_tranche_gates(approvals: list[dict], tranche_id: str) -> list[dict]:
-    return [
+def parse_timestamp(value: Any) -> datetime | None:
+    """Parse an ISO-8601 timestamp from an action payload, as UTC."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        stamp = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return stamp.astimezone(timezone.utc)
+
+
+def tranche_gates(
+    approvals: list[dict],
+    tranche_id: str,
+    status: str,
+    *,
+    not_before: Any = None,
+) -> list[dict]:
+    """`tranche.reopen` gates for this tranche in `status`.
+
+    A gate counts only when it was opened at or after the owner's acceptance decision was
+    published (`not_before`): a gate approved before the acceptance — such as the U2 reset's
+    gate that returned the tranche to `planned` — cannot authorise the re-baseline's action,
+    and must not be reported as the gate for it.
+    """
+    threshold = parse_timestamp(not_before)
+    rows = [
         row
         for row in approvals
         if row.get("gate") == "tranche.reopen"
-        and row.get("status") == "approved"
+        and row.get("status") == status
         and str(row.get("target")) == str(tranche_id)
     ]
+    if threshold is None:
+        return rows
+    fresh = []
+    for row in rows:
+        opened = parse_timestamp(row.get("created_at"))
+        if opened is not None and opened >= threshold:
+            fresh.append(row)
+    return fresh
+
+
+def approved_tranche_gates(
+    approvals: list[dict], tranche_id: str, *, not_before: Any = None
+) -> list[dict]:
+    return tranche_gates(approvals, tranche_id, "approved", not_before=not_before)
 
 
 # ── preflight ─────────────────────────────────────────────────────────────────────────────
@@ -1053,6 +1098,9 @@ def preflight(plan_doc: dict, *, decision_ref: str, programme_id: str) -> dict[s
         else ("invalid" if acceptance_gaps else "published")
     )
     decision_title = document.get("title") if isinstance(document, dict) else None
+    decision_published_at = (
+        document.get("published_at") if isinstance(document, dict) else None
+    )
 
     tranches = live_tranches(programme_id)
     by_number = {int(t.get("number") or 0): t for t in tranches}
@@ -1094,7 +1142,11 @@ def preflight(plan_doc: dict, *, decision_ref: str, programme_id: str) -> dict[s
     approvals = live_approvals()
     zero_row = by_number.get(0) or {}
     zero_id = str(zero_row.get("id") or "")
-    gates_zero = approved_tranche_gates(approvals, zero_id) if zero_id else []
+    gates_zero = (
+        approved_tranche_gates(approvals, zero_id, not_before=decision_published_at)
+        if zero_id
+        else []
+    )
     pending: list[str] = []
     if not gates_zero:
         pending.append(
@@ -1158,6 +1210,9 @@ def request_gates(
             "; ".join(gaps)
             + "; no gate is requested before the owner's acceptance is recorded"
         )
+    decision_published_at = (
+        document.get("published_at") if isinstance(document, dict) else None
+    )
     names = live_action_names()
     if "approvals.request" not in names:
         raise Stop("approvals.request is not registered in the live action registry")
@@ -1186,14 +1241,12 @@ def request_gates(
     for row, to_state, reason in targets:
         ident = str(row.get("id"))
         if to_state == "authorised":
-            approved = approved_tranche_gates(approvals, ident)
-            pending = [
-                a
-                for a in approvals
-                if a.get("gate") == "tranche.reopen"
-                and a.get("status") == "pending"
-                and str(a.get("target")) == ident
-            ]
+            approved = approved_tranche_gates(
+                approvals, ident, not_before=decision_published_at
+            )
+            pending = tranche_gates(
+                approvals, ident, "pending", not_before=decision_published_at
+            )
             if approved:
                 requested.append(
                     {
