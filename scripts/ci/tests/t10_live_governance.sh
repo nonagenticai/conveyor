@@ -284,11 +284,11 @@ def check_gate_self_test() -> None:
 def check_p1_1() -> str:
     cadences = items_of(load_live("cadences-list.json"))
     pis = [row for row in cadences if row.get("kind") == "pi"]
-    require(len(pis) == 16, f"expected 16 PI cadences in the live read-back, saw {len(pis)}")
+    require(len(pis) == 19, f"expected 19 PI cadences in the live read-back, saw {len(pis)}")
     msp = load_live("msp.json")
     require(isinstance(msp, dict), "msp.json is not an object")
     msp_pis = {row.get("id"): row for row in msp.get("cadences", []) if row.get("kind") == "pi"}
-    require(len(msp_pis) == 16, f"expected 16 PI cadences in msp.json, saw {len(msp_pis)}")
+    require(len(msp_pis) == 19, f"expected 19 PI cadences in msp.json, saw {len(msp_pis)}")
     approvals = items_of(load_live("approvals.json"))
     approved_pi = [
         row
@@ -322,7 +322,7 @@ def check_p1_1() -> str:
             matches,
             f"PI {cid} has no approved human cadences.approve_plan gate with decisions",
         )
-    return "16 PI cadences materialised with timebox/tranche/board metadata and 16 human approvals"
+    return "19 PI cadences materialised with timebox/tranche/board metadata and 19 human approvals"
 
 
 def check_p1_2() -> str:
@@ -416,10 +416,15 @@ def check_p1_4() -> str:
     closed = {row.get("id") for row in retros if row.get("state") == "closed"}
     require(len(closed) == len(retros), f"retro cadences not closed: {[r.get('id') for r in retros if r.get('state') != 'closed']}")
     lessons = msp.get("lessons", [])
-    require(isinstance(lessons, list) and len(lessons) >= 15, "live snapshot carries no retro lessons")
-    orphans = [row.get("id") for row in lessons if not row.get("cadence_id") or row.get("cadence_id") not in closed]
-    require(not orphans, f"lessons not attached to a closed retro: {orphans}")
-    return f"{len(retros)} retros closed; {len(lessons)} lessons all belong to closed retros"
+    require(isinstance(lessons, list), "live snapshot lessons is not an array")
+    # The snapshot carries every lesson row: retro lessons (source retro) and programme
+    # proposals (source propose) are the retro record; execution lessons are raised by failed
+    # runs and carry no retro. Only the retro-derived lessons must belong to a closed retro.
+    retro_lessons = [row for row in lessons if row.get("source") in ("retro", "propose")]
+    require(len(retro_lessons) >= 15, "live snapshot carries no retro lessons")
+    orphans = [row.get("id") for row in retro_lessons if not row.get("cadence_id") or row.get("cadence_id") not in closed]
+    require(not orphans, f"retro lessons not attached to a closed retro: {orphans}")
+    return f"{len(retros)} retros closed; {len(retro_lessons)} retro lessons all belong to closed retros"
 
 
 def check_p1_5() -> str:

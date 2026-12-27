@@ -21,8 +21,67 @@ use crate::service_endpoint::service::{self, FormatDefinition};
 use crate::spec::FieldError;
 
 /// Join a provider base URL with a format path without repeating a version/API prefix the
-/// tenant already included (`https://provider/v1` + `/v1/chat/completions` -> one `/v1`).
+/// tenant already included (`https://provider/v1` + `/v1/chat/completions` -> one `/v1`),
+/// preserving any query string on the base and/or the path (the same semantics as care-bus's
+/// `services::join_url`).
+///
+/// An unparseable base or a `#fragment` on either side falls back to the historical textual join
+/// so the caller still hands the string to the destination policy (which refuses it) rather than
+/// panicking.
 pub fn join_endpoint(base: &str, path: &str) -> String {
+    join_endpoint_url(base, path).unwrap_or_else(|| legacy_join_endpoint(base, path))
+}
+
+fn join_endpoint_url(base: &str, path_and_query: &str) -> Option<String> {
+    let mut url = url::Url::parse(base.trim()).ok()?;
+    if url.fragment().is_some() || path_and_query.contains('#') {
+        return None;
+    }
+    let (raw_path, incoming_query) = path_and_query
+        .split_once('?')
+        .map_or((path_and_query, None), |(path, query)| (path, Some(query)));
+    let base_query = url
+        .query()
+        .filter(|query| !query.is_empty())
+        .map(str::to_owned);
+    let base_path = url.path().trim_end_matches('/').to_owned();
+    let normalized = if raw_path.starts_with('/') {
+        raw_path.to_owned()
+    } else {
+        format!("/{raw_path}")
+    };
+    let first = normalized
+        .trim_start_matches('/')
+        .split('/')
+        .next()
+        .unwrap_or("");
+    let path = if !first.is_empty() && base_path.ends_with(&format!("/{first}")) {
+        let prefix = format!("/{first}");
+        format!(
+            "{base_path}{}",
+            normalized.strip_prefix(&prefix).unwrap_or("")
+        )
+    } else {
+        format!("{base_path}{normalized}")
+    };
+    let query = match (
+        base_query,
+        incoming_query
+            .filter(|query| !query.is_empty())
+            .map(str::to_owned),
+    ) {
+        (Some(base), Some(incoming)) => Some(format!("{base}&{incoming}")),
+        (Some(base), None) => Some(base),
+        (None, Some(incoming)) => Some(incoming),
+        (None, None) => None,
+    };
+    url.set_path(&path);
+    url.set_query(query.as_deref());
+    url.set_fragment(None);
+    Some(url.to_string())
+}
+
+fn legacy_join_endpoint(base: &str, path: &str) -> String {
     let base = base.trim_end_matches('/');
     let normalized = if path.starts_with('/') {
         path.to_owned()
@@ -196,11 +255,15 @@ impl GatewayError {
     /// The engine's typed refusal for this adapter failure.
     pub fn into_action_error(self, service: &str) -> ActionError {
         match self {
-            GatewayError::InvalidInput(detail) => ActionError::invalid_input(vec![FieldError {
-                field: "input".to_owned(),
-                code: "invalid_field".to_owned(),
-                detail,
-            }]),
+            GatewayError::InvalidInput(detail) => {
+                ActionError::new(422, "invalid_field", detail.clone()).with_errors(vec![
+                    FieldError {
+                        field: "input".to_owned(),
+                        code: "invalid_field".to_owned(),
+                        detail,
+                    },
+                ])
+            }
             GatewayError::UnsupportedFormat(detail) => {
                 ActionError::new(422, "invalid_format", detail)
             }
@@ -1242,6 +1305,28 @@ mod tests {
             model: model.map(str::to_owned),
             settings: json!({}),
         }
+    }
+
+    #[test]
+    fn join_endpoint_preserves_a_base_query_string() {
+        assert_eq!(
+            join_endpoint(
+                "https://api.example.com/v1?api-version=2024-02-01",
+                "/v1/chat/completions"
+            ),
+            "https://api.example.com/v1/chat/completions?api-version=2024-02-01"
+        );
+        assert_eq!(
+            join_endpoint(
+                "https://api.example.com/v1?api-version=2024-02-01",
+                "/v1/models?x=1"
+            ),
+            "https://api.example.com/v1/models?api-version=2024-02-01&x=1"
+        );
+        assert_eq!(
+            join_endpoint("https://api.example.com?api-version=1", "/v1/models"),
+            "https://api.example.com/v1/models?api-version=1"
+        );
     }
 
     #[test]

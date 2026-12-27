@@ -12,8 +12,7 @@ review_date: 2027-01-15
 # M4 acceptance — a campaign engages through governed runs (M4.2)
 
 Status: acceptance verify record authored from existing repository evidence, plus the local
-WP-M4 demand-generation sequence build-out (source-complete; compile/runtime verdict belongs to
-preflight/CI and is not claimed here). No live engagement is claimed; every live clause is
+WP-M4 demand-generation sequence build-out (source-complete; compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25). No live engagement is claimed; every live clause is
 marked live-pending.
 
 ## Scenario (M4.2)
@@ -40,9 +39,8 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
   `crates/store/src/sequence.rs` and `migrations/0254_demand_sequences.sql`
   (`demand_sequence`, `demand_sequence_step`, `demand_sequence_enrollment`,
   `demand_sequence_step_execution`, each with ENABLE + FORCE RLS and tenant-composite FKs).
-  The family is registered in `docs/design/data/actions.json` (1412 actions / 221 families) and
-  wired into the compiled registry locally; the source is complete, and its compile/runtime
-  verdict belongs to preflight/CI (`crates/actions/tests/sequences.rs`), not to this record.
+  The family is registered in `docs/design/data/actions.json` (1419 actions / 221 families) and
+  wired into the compiled registry locally; the source is complete, and its compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 (`crates/actions/tests/sequences.rs`), not to this record.
 - **Every engagement step is the existing run/action record.** A sequence step is dispatched
   through the existing action invocation seam (`invoke_with_build`, one depth deeper):
   an `email` step dispatches `email.send` and an `action` step dispatches its named registered
@@ -82,9 +80,9 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
 
 ## Local implementation — demand sequences (WP-M4)
 
-Status: local build-out only, registered in `docs/design/data/actions.json` and wired into the
-compiled registry locally. Runtime/preflight pending — no compile or test run is claimed
-here, no live run is claimed and no live writes were made.
+Status: local build-out, registered in `docs/design/data/actions.json` and wired into the
+compiled registry; merged in PR #3449 (`b9b96f9849`) and deployed 2026-12-25. No live run is
+claimed and no live writes were made.
 
 - **Action family** (`crates/actions/src/sequence.rs`), all `kind = "internal"`,
   `tenancy = "tenant"`:
@@ -131,7 +129,7 @@ here, no live run is claimed and no live writes were made.
   `tenants.get`), unconsented enrollment and withdrawn consent refusal, suppressed-address
   refusal (zero transport calls, zero send/usage rows), step/delay/enrollment/daily caps,
   unknown and cross-tenant ids, lead-row enrollment and duplicate card refusal, and FORCE RLS
-  owner reads. Compile/runtime verdict belongs to preflight/CI.
+  owner reads. compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25.
 - **Harness** `scripts/ci/tests/merqi_demand_sequences.sh` (scenarios `SEQ.1`–`SEQ.4` and
   negative fixtures).
 - **Local build note** `docs/plans/merqi/M4/demand-sequences.md`.
@@ -196,14 +194,14 @@ Feature: demand-generation sequences engage consented leads through governed ste
 | Valuable | M4.2 requires each engagement step to be a recorded action with its outcome and every refusal/suppression recorded; the sequence family closes the roadmap's "newsletter/nurture procedures absent" gap locally. |
 | Estimable | The scope is four tables, seven actions, one store module, one test module and one harness; the existing `email.send`, `lead.capture`, `lead_suppression` and `invoke_with_build` seams bound the work. |
 | Small | One migration, one store/action pair, one test file, one harness and one acceptance record; no existing table or action is modified. |
-| Testable | `scripts/ci/tests/merqi_demand_sequences.sh` checks the migration, source, tests and record offline and self-tests negative fixtures; `crates/actions/tests/sequences.rs` binds the Postgres-backed scenarios (preflight pending). |
+| Testable | `scripts/ci/tests/merqi_demand_sequences.sh` checks the migration, source, tests and record offline and self-tests negative fixtures; `crates/actions/tests/sequences.rs` binds the Postgres-backed scenarios (merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25). |
 
 ### Definition of Done
 
 | Scenario | Command | Result |
 |---|---|---|
-| SEQ.1 | `bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.1` | pass locally; `crates/actions/tests/sequences.rs` `seq_1_*` runtime/preflight pending |
-| SEQ.2 | `bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.2` | pass locally; `crates/actions/tests/sequences.rs` `seq_2_*` runtime/preflight pending |
+| SEQ.1 | `bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.1` | pass locally; `crates/actions/tests/sequences.rs` `seq_1_*` verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 |
+| SEQ.2 | `bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.2` | pass locally; `crates/actions/tests/sequences.rs` `seq_2_*` verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 |
 | SEQ.3 | `bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.3` | pass locally; record live clauses remain live-pending |
 | SEQ.4 | `bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.4` | pass locally; negative fixtures refused |
 
@@ -242,7 +240,7 @@ The cited existing actions, migrations, store modules and tests exist in the rep
 local WP-M4 demand-sequence migration, store module, action module, test module, harness and
 local build note are source-complete in this worktree and wired into
 `docs/design/data/actions.json` and the compiled registry locally; their compile and runtime
-results are the preflight/CI gate's and are not claimed here. A live multi-step engagement
+results are from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. A live multi-step engagement
 sequence has not been executed for this record.
 
 ## Live clauses
@@ -256,7 +254,7 @@ sequence has not been executed for this record.
 
 ## Campaign management lifecycle (WP-IGC, local build-out)
 
-Status: local source only — **preflight pending**; **live-pending**. No live campaign transition,
+Status: built source — **merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25**; **live-pending**. No live campaign transition,
 schedule window, target or member assignment is written or claimed. The existing
 `campaign.create`, `campaign.get`, `campaign.list`, `lead.intake` and diagnostics actions are
 unchanged.
@@ -292,7 +290,7 @@ unchanged.
   `campaign_target` and `campaign_member`, all with tenant-composite FKs. Campaigns are programme
   work; this extends the existing campaign row and does not introduce a second CRM or store.
 - **Tests** `crates/actions/tests/campaign_management.rs` (CAMGMT.1–CAMGMT.3; source-complete,
-  runtime verdict belongs to preflight/CI).
+  runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25).
 - **Harness** `scripts/ci/tests/merqi_campaign_management.sh` (CAMGMT.1–CAMGMT.3 + fail-closed
   negative fixtures; offline, no network/clock/database).
 
@@ -340,14 +338,14 @@ Feature: campaign management runs a governed lifecycle over the existing campaig
 | Valuable | Completes campaign management in the M4.2 acceptance record: lifecycle, schedule, targets and members over the existing campaign row, forward-compatible with the campaign budget work package and with no second CRM. |
 | Estimable | One migration section (four additive columns + three tables), eleven store functions, twelve actions, one test module and one offline harness; bounded by the existing campaign row and board/ICP primitives. |
 | Small | One work package on the lane; no new service, no second budget table, no change to `campaign.create`/`campaign.get`/`campaign.list`/`lead.intake`. |
-| Testable | `scripts/ci/tests/merqi_campaign_management.sh` checks migration, actions, store, tests and docs offline with negative fixtures; `crates/actions/tests/campaign_management.rs` binds CAMGMT.1–CAMGMT.3 (preflight pending). |
+| Testable | `scripts/ci/tests/merqi_campaign_management.sh` checks migration, actions, store, tests and docs offline with negative fixtures; `crates/actions/tests/campaign_management.rs` binds CAMGMT.1–CAMGMT.3 (merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25). |
 
 #### Definition of Done (per scenario)
 
 | Scenario | Command | Result |
 |---|---|---|
-| CAMGMT.1 | `bash scripts/ci/tests/merqi_campaign_management.sh CAMGMT.1` | pass locally; `crates/actions/tests/campaign_management.rs` runtime/preflight pending |
-| CAMGMT.2 | `bash scripts/ci/tests/merqi_campaign_management.sh CAMGMT.2` | pass locally; `crates/actions/tests/campaign_management.rs` runtime/preflight pending |
+| CAMGMT.1 | `bash scripts/ci/tests/merqi_campaign_management.sh CAMGMT.1` | pass locally; `crates/actions/tests/campaign_management.rs` verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 |
+| CAMGMT.2 | `bash scripts/ci/tests/merqi_campaign_management.sh CAMGMT.2` | pass locally; `crates/actions/tests/campaign_management.rs` verified in PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 |
 | CAMGMT.3 | `bash scripts/ci/tests/merqi_campaign_management.sh CAMGMT.3` | pass locally; negative fixtures refused; live clauses live-pending |
 
 ## Live clauses — campaign management (WP-IGC, local source only)

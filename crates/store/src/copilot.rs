@@ -1140,6 +1140,109 @@ pub async fn append_turn_tx(
     Ok(row)
 }
 
+/// Find the accepted assistant turn holding `client_turn_id` in one conversation (#3765).
+///
+/// The partial unique index `conversation_turn_client_key_idx` allows at most one row per
+/// `(tenant_id, conversation_id, client_turn_id)`; a failed, refused or interrupted turn has
+/// released its key (`client_turn_id = NULL`) and is never returned here.
+pub async fn find_turn_by_client_key_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation_id: Uuid,
+    client_turn_id: &str,
+) -> Result<Option<Turn>, CopilotStoreError> {
+    let sql = format!(
+        "SELECT {TURN_COLUMNS} FROM conversation_turn
+          WHERE tenant_id = $1 AND conversation_id = $2
+            AND client_turn_id = $3
+          LIMIT 1"
+    );
+    let row: Option<Turn> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(conversation_id)
+        .bind(client_turn_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row)
+}
+
+/// The stored request hash for one turn, when it carries a client turn key.
+pub async fn turn_request_hash_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    turn_id: Uuid,
+) -> Result<Option<String>, sqlx::Error> {
+    let found: Option<Option<String>> = sqlx::query_scalar(
+        "SELECT request_hash FROM conversation_turn WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(turn_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(found.flatten())
+}
+
+/// Record the client turn key and request hash on an accepted assistant turn (#3765).
+pub async fn set_turn_client_key_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    turn_id: Uuid,
+    client_turn_id: &str,
+    request_hash: &str,
+) -> Result<(), CopilotStoreError> {
+    sqlx::query(
+        "UPDATE conversation_turn
+            SET client_turn_id = $3, request_hash = $4, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(turn_id)
+    .bind(client_turn_id)
+    .bind(request_hash)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Release the client turn key of a failed, refused or interrupted turn (#3765 P3).
+pub async fn release_turn_client_key_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    turn_id: Uuid,
+) -> Result<(), CopilotStoreError> {
+    sqlx::query(
+        "UPDATE conversation_turn
+            SET client_turn_id = NULL, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND client_turn_id IS NOT NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(turn_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Prune client turn keys on terminal turns older than `older_than_secs` (#3765 P7).
+pub async fn prune_turn_client_keys_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    older_than_secs: i64,
+) -> Result<u64, CopilotStoreError> {
+    let result = sqlx::query(
+        "UPDATE conversation_turn
+            SET client_turn_id = NULL, updated_at = now()
+          WHERE tenant_id = $1
+            AND client_turn_id IS NOT NULL
+            AND coalesce(meta->>'status', '') <> 'streaming'
+            AND updated_at < now() - ($2::bigint * interval '1 second')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(older_than_secs)
+    .execute(&mut *conn)
+    .await?;
+    Ok(result.rows_affected())
+}
+
 /// Finish a streaming turn: one terminal `meta`, never a second one.
 ///
 /// `None` means the turn was already terminal (or does not exist in this tenant) — the caller must
@@ -1425,6 +1528,7 @@ pub async fn reap_streaming_tx(
     let sql = format!(
         "UPDATE conversation_turn t
             SET meta = jsonb_set(t.meta, '{{status}}', '\"interrupted\"'::jsonb),
+                client_turn_id = NULL,
                 updated_at = now()
           WHERE t.tenant_id = $1
             AND t.meta->>'status' = 'streaming'

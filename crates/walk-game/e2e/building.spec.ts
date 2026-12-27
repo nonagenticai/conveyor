@@ -50,7 +50,7 @@ const COUNTS: Array<Record<string, number>> = [
   { desk: 1, board: 2, council: 2, server: 0 },
   { desk: 0, board: 1, council: 2, server: 0 },
   { desk: 11, board: 1, council: 3, server: 0 },
-  { desk: 5, board: 3, council: 2, server: 0 },
+  { desk: 5, board: 4, council: 2, server: 0 },
   { desk: 7, board: 3, council: 0, server: 0 },
   { desk: 14, board: 3, council: 0, server: 0 },
   { desk: 0, board: 2, council: 0, server: 2 },

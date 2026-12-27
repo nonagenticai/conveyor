@@ -337,7 +337,7 @@ class OutputProvenanceTests(unittest.TestCase):
             key=lambda row: str(row.get("id")),
         )
         self.assertEqual(len(rows), len(actual))
-        self.assertEqual(len(rows), 35)
+        self.assertEqual(len(rows), 36)
         self.assertEqual(sorted(row["id"] for row in rows), sorted(row.get("id") for row in actual))
         assertions = measured.get("assertions") or {}
         self.assertTrue(assertions.get("every_t1_output_has_gate"))

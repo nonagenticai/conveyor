@@ -1,8 +1,14 @@
-# CONVEYOR-TECHNOLOGY — DRAFT Phase D technology architecture model
+# CONVEYOR-TECHNOLOGY — Phase D technology architecture model
 
-**Status:** DRAFT ArchiMate 3.2 Phase D / HLD model, **offline** — no live `models.validate` /
-`models.publish` / `models.render`, no `architecture_artifact` row, no `content_hash` /
-`model_id` / `view_id` / `graph_hash` / `render_sha256`. Source of record:
+**Status:** validated and **published** in the live service on **2026-12-25** (session 30):
+`models.validate` ok, `models.publish` version 2, published `content_hash`
+`f2eb045224e4599e543c808445c9c84f9bea9f7590d5b8b05f52f51c18883031`, model id
+`01a2ab51-d8f7-7e13-b522-4c76cce01a3c`, Architecture Board decision
+`01a2ac6c-d702-75db-8211-7fa848242a57`; the 7 Phase D artefact rows were approved and read
+back approved. The published model identity is recorded in
+`docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-fast-model-technology.json`
+(see also `README.md` and `s30-live-readback.json` in that directory). The repository
+`manifest.json` has no `content_hash` field; none is invented here. Source of record:
 `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md` §1 (technology baseline
 TECH-B-01…18, technology target TECH-T-01…12) and `05-model/ADM-PHASE-ARTEFACTS.json` `phase_d`.
 
@@ -11,8 +17,8 @@ This directory is the conveyor-tool source of record for the Phase D technology 
 
 | File | What it is |
 |---|---|
-| `manifest.json` | `model-artefacts/v1` manifest (model, three bindings, sources); no live `project_id` (offline draft) |
-| `models/technology_hld.archimate.json` | DRAFT ArchiMate 3.2 Phase D (`phase_code: d`, `plateau: hld`) model: **37 elements** — 18 technology baseline items (TECH-B-01…18), 12 technology target items (TECH-T-01…12), one `technology_function` and four `technology_process` elements and two `location` elements derived from them — and **17 relationships** (5 composition, 3 serving on the platform view; 2 assignment, 4 triggering and 1 access on the processing view; 2 aggregation on the environments/locations view), three `archimate_view`s |
+| `manifest.json` | `model-artefacts/v1` manifest (model, three bindings, sources); it records no `content_hash`/`project_id` field — the published identity is in the session-30 evidence `s30-fast-model-technology.json` |
+| `models/technology_hld.archimate.json` | ArchiMate 3.2 Phase D (`phase_code: d`, `plateau: hld`) model, validated and published 2026-12-25: **37 elements** — 18 technology baseline items (TECH-B-01…18), 12 technology target items (TECH-T-01…12), one `technology_function` and four `technology_process` elements and two `location` elements derived from them — and **17 relationships** (5 composition, 3 serving on the platform view; 2 assignment, 4 triggering and 1 access on the processing view; 2 aggregation on the environments/locations view), three `archimate_view`s |
 | `artefacts/platform_decomposition.json` | Binding: `view-platform-decomposition` (`platform_decomposition`, viewpoint "Technology") |
 | `artefacts/processing.json` | Binding: `view-processing` (`processing`, viewpoint "Technology Usage") |
 | `artefacts/environments_locations.json` | Binding: `view-environments-locations` (`environments_locations`, viewpoint "Implementation and Deployment") |
@@ -49,5 +55,8 @@ kinds with the ArchiMate 3.2 registry relationship matrix (ruleset version 2; ow
 2026-12-22). Every edge is legal under `relationship_allowed`; the three viewpoint edge rows are
 the ones `.claude/skills/archimate-modeller/SKILL.md` pins for the three Phase D keys.
 
-**Not claimed.** No rendering/SVG/PNG/PDF, no content hash, no live publish or approval, no live
-artefact row, no full ArchiMate 3.2 certification, no new table, no second store.
+**Not claimed.** No SVG/PNG/PDF render, no full ArchiMate 3.2 certification, no new table, no
+second store. The live validation, publication (version 2, `content_hash`
+`f2eb045224e4599e543c808445c9c84f9bea9f7590d5b8b05f52f51c18883031`) and the 7 approved Phase D
+artefact rows are recorded in the session-30 evidence, not in a `content_hash` field of the
+manifest.

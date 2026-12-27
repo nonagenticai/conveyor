@@ -6,7 +6,7 @@ use conveyor_store as store;
 use conveyor_store::erp::{ErpInvoicePatch, ErpInvoiceRow, NewErpInvoice};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
@@ -46,6 +46,8 @@ pub struct InvoiceOut {
     pub created_at: DateTime<Utc>,
     /// Updated timestamp.
     pub updated_at: DateTime<Utc>,
+    /// The accepted sales contract acceptance this invoice was generated from, when bridged.
+    pub sales_contract_acceptance_id: Option<String>,
 }
 
 impl From<&ErpInvoiceRow> for InvoiceOut {
@@ -65,6 +67,7 @@ impl From<&ErpInvoiceRow> for InvoiceOut {
             version: row.version,
             created_at: row.created_at,
             updated_at: row.updated_at,
+            sales_contract_acceptance_id: row.sales_contract_acceptance_id.map(|id| id.to_string()),
         }
     }
 }
@@ -120,6 +123,36 @@ pub struct InvoiceCreateIn {
     /// Extension document.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extra: Option<Value>,
+}
+
+/// `erp.invoice_from_acceptance`'s input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct InvoiceFromAcceptanceIn {
+    /// The accepted `sales_contract_acceptance` event to bill.
+    pub acceptance_id: Uuid,
+    /// Due timestamp.
+    pub due_at: DateTime<Utc>,
+    /// Issued timestamp (defaults to now when absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub issued_at: Option<DateTime<Utc>>,
+    /// Existing active ERP contract to invoice against; when absent a draft ERP contract is
+    /// created from the sales contract in the same transaction.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub erp_contract_id: Option<Uuid>,
+}
+
+/// `erp.invoice_from_acceptance`'s output: the created invoice plus the ERP contract it is
+/// against.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct InvoiceFromAcceptanceOut {
+    /// The created invoice (same shape as the other `erp.invoice_*` outputs).
+    #[serde(flatten)]
+    pub invoice: InvoiceOut,
+    /// The ERP contract the invoice is against.
+    pub erp_contract_id: String,
+    /// Whether this call created the ERP contract (`false` when `erp_contract_id` was supplied).
+    pub erp_contract_created: bool,
 }
 
 /// `erp.invoice_update`'s input; absent fields keep their stored value.
@@ -366,4 +399,100 @@ async fn erp_invoice_void(
     input: ErpIdIn,
 ) -> Result<HandlerOutput<InvoiceOut>, ActionError> {
     invoice_transition(tx, &ctx, input.id, "void").await
+}
+
+fn acceptance_invoice_error(error: store::erp::AcceptanceInvoiceError) -> ActionError {
+    use store::erp::AcceptanceInvoiceError as E;
+    match error {
+        E::Erp(error) => store_error(error),
+        E::AcceptanceNotFound => ActionError::resource_not_found("such contract acceptance"),
+        E::SalesContractNotFound => ActionError::resource_not_found("such sales contract"),
+        E::SalesContractAmountZero(contract_id) => ActionError::new(
+            422,
+            "sales_contract_amount_zero",
+            format!(
+                "sales contract {contract_id} has amount_cents <= 0; an ERP invoice requires \
+                 amount_minor > 0"
+            ),
+        ),
+        E::InvoiceExists {
+            invoice_id,
+            acceptance_id,
+        } => {
+            let mut error = ActionError::new(
+                409,
+                "invoice_exists",
+                format!("invoice {invoice_id} already exists for acceptance {acceptance_id}"),
+            );
+            error.current = Some(json!({
+                "id": invoice_id.to_string(),
+                "sales_contract_acceptance_id": acceptance_id.to_string(),
+            }));
+            error
+        }
+        E::ErpContractNotFound(contract_id) => ActionError::new(
+            404,
+            "not_found",
+            format!("no ERP contract {contract_id} in this tenant"),
+        ),
+        E::ErpContractNotActive(contract_id) => ActionError::new(
+            409,
+            "erp_contract_not_active",
+            format!(
+                "ERP contract {contract_id} is not active; only an active ERP contract can be \
+                 invoiced"
+            ),
+        ),
+    }
+}
+
+/// Create a draft receivable ERP invoice from an accepted sales contract.
+///
+/// Policy: `amount_minor` is `sales_contract.amount_cents` (zero refused `422
+/// sales_contract_amount_zero`), `currency` is `sales_contract.currency`, `direction` is
+/// `receivable`. When `erp_contract_id` is absent a draft `erp_contract` is created from the
+/// sales contract title in the same transaction; when present it must be `active` (`409
+/// erp_contract_not_active`) and in the caller's tenant (`404`). One invoice per acceptance
+/// (whatever its status, including void): a second bridge is refused `409 invoice_exists`
+/// carrying the existing invoice id. The invoice
+/// `extra` records `sales_contract_id`, `sales_contract_acceptance_id`,
+/// `acceptance_content_hash`, `document_id`, `document_version` and `terms_snapshot_sha256`.
+#[crate::action(
+    name = "erp.invoice_from_acceptance",
+    version = 1,
+    kind = "internal",
+    scopes = ["erp:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn erp_invoice_from_acceptance(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: InvoiceFromAcceptanceIn,
+) -> Result<HandlerOutput<InvoiceFromAcceptanceOut>, ActionError> {
+    let result = store::erp::create_invoice_from_acceptance_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::erp::NewInvoiceFromAcceptance {
+            acceptance_id: input.acceptance_id,
+            issued_at: input.issued_at,
+            due_at: input.due_at,
+            erp_contract_id: input.erp_contract_id,
+        },
+    )
+    .await
+    .map_err(acceptance_invoice_error)?;
+    if result.erp_contract_created {
+        audit_erp(tx, &ctx, "erp_contract", result.erp_contract_id).await?;
+    }
+    audit_erp(tx, &ctx, "erp_invoice", result.invoice.id).await?;
+    let output = InvoiceFromAcceptanceOut {
+        erp_contract_id: result.erp_contract_id.to_string(),
+        erp_contract_created: result.erp_contract_created,
+        invoice: InvoiceOut::from(&result.invoice),
+    };
+    Ok(HandlerOutput::created(output).with_etag(etag_of(result.invoice.version)))
 }

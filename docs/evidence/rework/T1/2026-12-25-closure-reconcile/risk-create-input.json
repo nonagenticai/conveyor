@@ -1,0 +1,25 @@
+{
+  "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+  "kind": "risk",
+  "title": "Project-level risks are tracked in the programme risk register (T1)",
+  "body": "No open project-level risk row is recorded for T1 after the retrospective rework; the programme risk register carries the live risks for the programme. This accepted risk records that residual position for the T1 project-scoped register and is reviewed at the next tranche review.",
+  "status": "accepted",
+  "severity": "P2",
+  "probability": "low",
+  "impact": 1,
+  "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+  "review_at": "2027-03-31",
+  "links": {
+    "cards": [
+      "01a1d3e7-8f93-7c67-aa1d-7abb523b2eb1"
+    ],
+    "requirements": [],
+    "decisions": []
+  },
+  "response": "Accepted: the programme risk register is the live risk record; no separate open project-level risk is carried for T1.",
+  "response_category": "accept",
+  "meta": {
+    "owner": "programme office",
+    "owner_basis": "meta.owner 'programme office' -> the programme_manager job; accepted position recorded 2026-12-25"
+  }
+}

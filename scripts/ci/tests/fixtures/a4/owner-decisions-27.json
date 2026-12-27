@@ -1,0 +1,506 @@
+{
+ "decisions": [
+  {
+   "blocks": {
+    "projects": [
+     "GEMBA-WALK"
+    ],
+    "skeleton": [
+     "03e5cd8e-7c97-5b37-8761-e9225f77fea0",
+     "1b02d77e-6cd5-5d5d-928d-f231cb228fc9"
+    ],
+    "summary": "blocks projects GEMBA-WALK in tranche(s) 0",
+    "tranches": [
+     0
+    ]
+   },
+   "id": "OD-01",
+   "question": "whether the Gemba Walk stays programme scope (registered and closed but unproven; no capability trace)",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
+   "status": "pending-owner",
+   "topic": "GEMBA-WALK"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "M2",
+     "M3",
+     "M4",
+     "M5A",
+     "M5B",
+     "M5C",
+     "M6",
+     "M7",
+     "M8",
+     "W1"
+    ],
+    "skeleton": [
+     "0a3eb19e-8e5d-5459-abaf-05a6dc6bc7bf",
+     "0b7a7a41-df6f-55e2-b745-57f1fd98c76e",
+     "1a89baff-b46e-547e-af5a-3a4a8caad088",
+     "1d49e862-daea-5f89-9817-7e0b8e4ea0a1",
+     "20f3bda2-fa0a-5168-a3ca-5d5406cb3c57",
+     "2dbabb19-1e00-5cef-9f63-18e1d59c9ed4",
+     "4435bfee-5257-5de7-bc17-a4817906d65f",
+     "493b48b9-f411-5415-8745-4d9468d0570f",
+     "764fb081-13f9-517f-af7a-3599ea24115d",
+     "78fa5512-af4f-5e81-9731-f924aa816d21",
+     "8f9cf906-7dfc-5dd0-a39d-85bdc8fb5283",
+     "a2206037-02c5-56b2-9c9f-e0a378d05591",
+     "af1437dc-872a-5ef9-8a30-485bd42939db",
+     "c0797374-348d-511b-9fe3-1b84c7dc6434",
+     "c187ca5b-82b7-5be7-b267-99588868c5ae",
+     "d29b5b1a-d6b0-5c9e-b35b-42f60ac749a2",
+     "d63956bf-adf0-56b9-956a-7649ce6f6cf8",
+     "dc62aa47-a1c2-59f4-aaf9-42166516c232",
+     "e5b0d8d0-e968-5d27-854b-fc3a2ac07bce",
+     "e97d410d-5324-51d1-88d8-7fd5d8594b57"
+    ],
+    "summary": "M2 is a prerequisite of M3, M4, M5A, M5B, M5C, M6, M7, M8, W1; blocks projects M2, M3, M4, M5A, M5B, M5C, M6, M7, M8, W1 in tranche(s) 1, 2, 3, 6",
+    "tranches": [
+     1,
+     2,
+     3,
+     6
+    ]
+   },
+   "id": "OD-14",
+   "question": "whether M2 stays paused until M3 opens (owner decision D4) and its capability mapping",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
+   "status": "pending-owner",
+   "topic": "M2"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "M6"
+    ],
+    "skeleton": [
+     "0a3eb19e-8e5d-5459-abaf-05a6dc6bc7bf",
+     "d29b5b1a-d6b0-5c9e-b35b-42f60ac749a2"
+    ],
+    "summary": "blocks projects M6 in tranche(s) 3",
+    "tranches": [
+     3
+    ]
+   },
+   "id": "OD-22",
+   "question": "whether M6 stays paused until a measured case (owner decision D4)",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
+   "status": "pending-owner",
+   "topic": "M6"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "ARCH-BIZ",
+     "ARCH-DATA",
+     "ARCH-MODEL",
+     "ARCH-PRELIM",
+     "ARCH-PRINCIPLES"
+    ],
+    "skeleton": [
+     "13af8357-c5cb-5701-b0c5-b7235a466da5",
+     "1836d29b-7d81-5ad6-8ba6-e1a16bbdaded",
+     "39642203-164f-5576-a858-63353598c1b3",
+     "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "7198601b-2eda-5630-ad9d-634b193e073e",
+     "79198578-f2af-5831-a039-df8ef37feeb4",
+     "8bb5c342-a2f2-5377-94b0-af1670f53d2f",
+     "b9e20b7d-9223-5649-b4a8-8c8900d7ae4c",
+     "c3c6071f-3f90-567e-9303-8a8883898d5c",
+     "d0cac381-d29d-5c8a-b1d8-5ec11fb91223"
+    ],
+    "summary": "blocks projects ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES in tranche(s) 0",
+    "tranches": [
+     0
+    ]
+   },
+   "id": "OD-27",
+   "question": "how the five ARCH projects are placed in the re-derived tranche order (they are the architecture capability itself; the architecture baseline precedes delivery)",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
+   "status": "pending-owner",
+   "topic": "ARCH-* placement"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "T10"
+    ],
+    "skeleton": [
+     "2a62f6fa-4638-510a-885d-c031e2c63c95",
+     "ef4fd371-caba-5a53-a0d3-a4d442a87100"
+    ],
+    "summary": "blocks projects T10 in tranche(s) 4",
+    "tranches": [
+     4
+    ]
+   },
+   "id": "OD-33",
+   "question": "whether SAFe 6.0 conformance is programme scope now, and under which project",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
+   "status": "pending-owner",
+   "topic": "SAFe 6.0 conformance"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph",
+    "tranches": []
+   },
+   "id": "OD-34",
+   "question": "the research capability: a new capability in the catalogue, or part of an existing one",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
+   "status": "pending-owner",
+   "topic": "research capability"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "M8"
+    ],
+    "skeleton": [
+     "c0797374-348d-511b-9fe3-1b84c7dc6434",
+     "c187ca5b-82b7-5be7-b267-99588868c5ae"
+    ],
+    "summary": "blocks projects M8 in tranche(s) 3",
+    "tranches": [
+     3
+    ]
+   },
+   "id": "OD-35",
+   "question": "the Strategy contract: fold into M8/C-18 or a new requirement",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
+   "status": "pending-owner",
+   "topic": "Strategy contract"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph",
+    "tranches": []
+   },
+   "id": "OD-36",
+   "question": "the HR staffing contract: a new capability, or part of organisation governance",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
+   "status": "pending-owner",
+   "topic": "HR staffing contract"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph",
+    "tranches": []
+   },
+   "id": "OD-37",
+   "question": "the conversation surface and principal presence: a new project, or fold into the GEMBA-WALK / T18 scope",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
+   "status": "pending-owner",
+   "topic": "conversation surface"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph",
+    "tranches": []
+   },
+   "id": "OD-38",
+   "question": "the prompt-parts loop: part of C-04 (work-package completion), or its own project",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
+   "status": "pending-owner",
+   "topic": "prompt-parts loop"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph",
+    "tranches": []
+   },
+   "id": "OD-39",
+   "question": "the marketing/GTM core: fold into M4/C-10 or its own requirement",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
+   "status": "pending-owner",
+   "topic": "marketing/GTM core"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph",
+    "tranches": []
+   },
+   "id": "OD-40",
+   "question": "the architecture companion items: register them, or retire them",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
+   "status": "pending-owner",
+   "topic": "architecture companion items"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph",
+    "tranches": []
+   },
+   "id": "OD-41",
+   "question": "record the 2026-11-17 rule (conveyor replaces fr, n8n, kanban, w2v) as a scope decision",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
+   "status": "pending-owner",
+   "topic": "conveyor replaces fr/n8n/kanban/w2v"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph",
+    "tranches": []
+   },
+   "id": "OD-42",
+   "question": "confirm the MinIO retirement decision and its scope removal",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
+   "status": "pending-owner",
+   "topic": "MinIO retirement"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "T11"
+    ],
+    "skeleton": [
+     "6e213ea8-bcdc-565e-a441-400cbc5a42ce",
+     "94bde805-58a3-5f24-98c6-b46611ce56c0"
+    ],
+    "summary": "blocks projects T11 in tranche(s) 1",
+    "tranches": [
+     1
+    ]
+   },
+   "id": "OD-43",
+   "question": "record the 2026-12-14 tenant-only licence ruling; confirm its capability mapping",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
+   "status": "pending-owner",
+   "topic": "tenant-only licences"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "A1"
+    ],
+    "skeleton": [
+     "7a8724d2-b452-567d-8cd7-39facf777633",
+     "b1a87ae3-11f4-5034-acd3-da19d384351b"
+    ],
+    "summary": "blocks projects A1 in tranche(s) 4",
+    "tranches": [
+     4
+    ]
+   },
+   "id": "OD-44",
+   "question": "record the 2026-12-23 MCP grant-surface ruling",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
+   "status": "pending-owner",
+   "topic": "MCP grant surface"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "M3",
+     "M6",
+     "M7"
+    ],
+    "skeleton": [
+     "0a3eb19e-8e5d-5459-abaf-05a6dc6bc7bf",
+     "2dbabb19-1e00-5cef-9f63-18e1d59c9ed4",
+     "493b48b9-f411-5415-8745-4d9468d0570f",
+     "764fb081-13f9-517f-af7a-3599ea24115d",
+     "8f9cf906-7dfc-5dd0-a39d-85bdc8fb5283",
+     "d29b5b1a-d6b0-5c9e-b35b-42f60ac749a2"
+    ],
+    "summary": "M3 deferral blocks C-11 and the M6/M7 prerequisites; blocks projects M3, M6, M7 in tranche(s) 2, 3",
+    "tranches": [
+     2,
+     3
+    ]
+   },
+   "id": "DEC-M3-DEFERRAL",
+   "question": "whether M3 opens: capability C-11 is DEFERRED until M3 opens, and M6 and M7 need M3",
+   "source": "docs/plans/architecture/capability-model.md \u00a72 (C-11 DEFERRED); A1 register OD-15; remediation plan \u00a7 A3 owner decisions",
+   "status": "pending-owner",
+   "topic": "M3 deferral"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "M7"
+    ],
+    "skeleton": [
+     "493b48b9-f411-5415-8745-4d9468d0570f",
+     "764fb081-13f9-517f-af7a-3599ea24115d"
+    ],
+    "summary": "blocks projects M7 in tranche(s) 3",
+    "tranches": [
+     3
+    ]
+   },
+   "id": "DEC-M7",
+   "question": "the disposition of M7 (w2v cutover and decommission; draft project)",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1) OD-23; remediation plan \u00a7 A3 owner decisions",
+   "status": "pending-owner",
+   "topic": "M7"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "W1"
+    ],
+    "skeleton": [
+     "a2206037-02c5-56b2-9c9f-e0a378d05591",
+     "e5b0d8d0-e968-5d27-854b-fc3a2ac07bce"
+    ],
+    "summary": "blocks projects W1 in tranche(s) 6",
+    "tranches": [
+     6
+    ]
+   },
+   "id": "DEC-W1",
+   "question": "the disposition of W1 (web presence; active project with no built output)",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1) OD-25; remediation plan \u00a7 A3 owner decisions",
+   "status": "pending-owner",
+   "topic": "W1"
+  },
+  {
+   "blocks": {
+    "projects": [
+     "ASSET"
+    ],
+    "skeleton": [
+     "209e01e2-6ce9-51ae-bb71-74515dd776db",
+     "527bbe2d-c46f-500a-ba6b-ccaf5be670fd"
+    ],
+    "summary": "blocks projects ASSET in tranche(s) 6",
+    "tranches": [
+     6
+    ]
+   },
+   "id": "DEC-ASSET",
+   "question": "the disposition of ASSET (asset-authoring register; active project with no built output)",
+   "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1) OD-06; remediation plan \u00a7 A3 owner decisions",
+   "status": "pending-owner",
+   "topic": "ASSET"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [
+     "01a261bc-c5d3-7416-b065-02cbe8563f59",
+     "01a261bc-c5dc-79b7-8c20-af988a05abe3",
+     "01a261bc-c5e3-747b-9b8c-65bd7388fa7d",
+     "01a261bc-c5e8-7ae0-aa71-23e0123cd834",
+     "01a261bc-c5ed-7ca2-aa7a-eba2de57019e",
+     "01a261bc-c5f3-7648-8e29-b675efeeb621",
+     "01a261bc-c5f8-71d8-ac12-bf804a77354f",
+     "01a261bc-c5fc-7892-93a5-9d7b92e58392",
+     "01a261bc-c600-7c54-9c61-79b78f34a1f7"
+    ],
+    "summary": "blocks the disposition of the 9 orphan WBS phases under project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c (A3 records cancel-pending-owner; the skeleton carries none of them)",
+    "tranches": []
+   },
+   "id": "DEC-ORPHAN-WBS",
+   "question": "whether the 9 orphan WBS phases are re-homed to an owning project or cancelled (the owning project id is absent from the 83 projects)",
+   "source": "docs/evidence/architecture/a3-snapshot-input-2026-12-25.json (9 phase nodes under project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c absent from the 83 projects)",
+   "status": "pending-owner",
+   "topic": "orphan WBS project"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks the A4 archive disposition of the 3 untranched snapshot rows: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, OPENPLANNER-V2-DEMO-PACKAGE-ASSE, PROCESS-FLOW-PROBE-2026-12-24",
+    "tranches": []
+   },
+   "id": "DEC-PROBES",
+   "question": "whether the 3 untranched snapshot rows (BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, OPENPLANNER-V2-DEMO-PACKAGE-ASSE, PROCESS-FLOW-PROBE-2026-12-24) are archived or registered",
+   "source": "docs/evidence/architecture/a3-snapshot-input-2026-12-25.json (3 untranched snapshot rows); A2-F-16",
+   "status": "pending-owner",
+   "topic": "probes"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 1)",
+    "tranches": []
+   },
+   "id": "ADR-0043-1",
+   "question": "one Projects v2 board per conveyor project (recommended) or one programme board with a Project field",
+   "source": "ADR 0043 \u00a7 Open owner decisions (docs/decisions/0043-work-package-pr-lineage.md at PR #3804 head b9d6b7a854)",
+   "status": "pending-owner",
+   "topic": "GitHub Project topology"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 2)",
+    "tranches": []
+   },
+   "id": "ADR-0043-2",
+   "question": "required work-package anchor issue (recommended; carries claim, task nesting and Closes) or the PR alone as the work package",
+   "source": "ADR 0043 \u00a7 Open owner decisions (docs/decisions/0043-work-package-pr-lineage.md at PR #3804 head b9d6b7a854)",
+   "status": "pending-owner",
+   "topic": "anchor issue"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 3)",
+    "tranches": []
+   },
+   "id": "ADR-0043-3",
+   "question": "wp/<project-key>-<wp8>-<slug> (recommended) or keep issue/<anchor>-<slug>",
+   "source": "ADR 0043 \u00a7 Open owner decisions (docs/decisions/0043-work-package-pr-lineage.md at PR #3804 head b9d6b7a854)",
+   "status": "pending-owner",
+   "topic": "branch convention"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 4)",
+    "tranches": []
+   },
+   "id": "ADR-0043-4",
+   "question": "GitHub App organisation Projects permission or a human-maintained board (pure projection now; live sync deferred)",
+   "source": "ADR 0043 \u00a7 Open owner decisions (docs/decisions/0043-work-package-pr-lineage.md at PR #3804 head b9d6b7a854)",
+   "status": "pending-owner",
+   "topic": "GitHub Projects v2 write route"
+  },
+  {
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 5)",
+    "tranches": []
+   },
+   "id": "ADR-0043-5",
+   "question": "whether the merge-queue ruleset moves from ALLGREEN/build-3 to HEADGREEN/build-1 as part of the A4 re-baseline, and who signs the ADR adoption",
+   "source": "ADR 0043 \u00a7 Open owner decisions (docs/decisions/0043-work-package-pr-lineage.md at PR #3804 head b9d6b7a854)",
+   "status": "pending-owner",
+   "topic": "merge-queue ruleset and ADR adoption"
+  }
+ ],
+ "provenance": {
+  "a3_branch": "origin/issue/3807-a3-rebased-plan-and-sequence",
+  "a3_head": "1d9fc83cd003c9947c63ea8bc1e4bdf78b3fd94a",
+  "a3_plan_blob": "bdad8dcdf359446a5c8b6b27404083d48a2375d6",
+  "a3_plan_path": "docs/plans/architecture/a3-remediation-plan.json",
+  "note": "the 27 pending owner decisions of the A3 plan at head 1d9fc83cd003, committed so A4REC.6 fails closed while A3 (PR #3810) is not yet on main; when the live plan exists the test cross-checks this fixture against it"
+ },
+ "schema": "conveyor-a4-owner-decisions-fixture/v1"
+}

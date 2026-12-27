@@ -582,10 +582,16 @@ pub async fn snapshot_tx(
     let tranches = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.programme_id, t.number), '[]'::jsonb) FROM (
-             SELECT id, programme_id, number, name, state, entry_criteria, exit_criteria, baseline_ref,
-                    review_at, authorised_at, authorisation_review_id, version, created_at,
-                    updated_at
-               FROM programme_tranche WHERE tenant_id = $1
+             SELECT t.id, t.programme_id, t.number, t.name, t.state, t.entry_criteria,
+                    t.exit_criteria, t.baseline_ref, t.review_at, t.authorised_at,
+                    t.authorisation_review_id, t.authorisation_approval_id,
+                    (a.id IS NOT NULL AND a.status = 'approved' AND a.gate = 'tranche.reopen'
+                     AND a.meta->>'target' = t.id::text) AS authorisation_approval_approved,
+                    t.version, t.created_at, t.updated_at
+               FROM programme_tranche t
+               LEFT JOIN approval a
+                 ON a.tenant_id = t.tenant_id AND a.id = t.authorisation_approval_id
+              WHERE t.tenant_id = $1
          ) t",
         tenant_id,
     )
@@ -2330,7 +2336,8 @@ fn stream_matrix(
 }
 
 /// `msp.tranche_reconciliation`: one entry per tranche, sorted by number. A tranche is
-/// `authorised` when its own row links the review that authorised it; the latest review's
+/// `authorised` when its own row links the review that authorised it, or links an approved
+/// `tranche.reopen` approval naming it (`authorisation_approval_approved`); the latest review's
 /// `continue` is the fallback for seed-era rows that carry no link. A closed project in a
 /// tranche with no authorisation is a flag, not a correction — the snapshot reports it.
 /// The final tranche's own review decides `close` (the programme's end), which is not an
@@ -2368,9 +2375,17 @@ fn tranche_reconciliation(tranches: &Value, reviews: &Value, projects: &Value) -
                 .and_then(Value::as_str)
                 .unwrap_or_default();
             let review = latest_review.get(id).copied();
+            let approval_authorised = tranche
+                .get("authorisation_approval_id")
+                .is_some_and(|value| !value.is_null())
+                && tranche
+                    .get("authorisation_approval_approved")
+                    .and_then(Value::as_bool)
+                    == Some(true);
             let authorised = tranche
                 .get("authorisation_review_id")
                 .is_some_and(|value| !value.is_null())
+                || approval_authorised
                 || review
                     .and_then(|review| review.get("decision"))
                     .and_then(Value::as_str)
@@ -2405,7 +2420,7 @@ fn tranche_reconciliation(tranches: &Value, reviews: &Value, projects: &Value) -
             // every bucket made the total and the active count contradict each other.
             let active = total.saturating_sub(closed + archived);
             let mut flags: Vec<&str> = Vec::new();
-            if review.is_none() {
+            if review.is_none() && !approval_authorised {
                 flags.push("review_missing");
             }
             if !authorised && closed > 0 {
@@ -2422,6 +2437,11 @@ fn tranche_reconciliation(tranches: &Value, reviews: &Value, projects: &Value) -
             let entry = json!({
                 "number": number,
                 "declared_state": tranche.get("state").cloned().unwrap_or(Value::Null),
+                "authorisation_approval_id": tranche
+                    .get("authorisation_approval_id")
+                    .cloned()
+                    .unwrap_or(Value::Null),
+                "authorisation_approval_approved": approval_authorised,
                 "review": review_value,
                 "authorised": authorised,
                 "projects": {

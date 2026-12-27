@@ -40,10 +40,12 @@ async fn the_catalogue_seed_imports_every_exported_row_and_is_idempotent() {
     // card types (83 -> 86) and the `crm` project type (49 -> 50).
     // #2105 adds the 17 content project types: the 16 blueprint codes plus `showcase` (50 -> 67).
     // #3050 adds `code_duplication_analysis`, the dedicated duplication card type: 86 -> 87.
+    // #2945 (CONTENT WP5) adds `content_publication`, the checked content publication card: 87 -> 88.
     // R1 of the research capability (conveyor#3423) adds the `research` project type: 67 -> 68.
-    // R12 of the research capability (conveyor#3423) adds its eight phase card types: 87 -> 95.
+    // R12 of the research capability (conveyor#3423) adds its eight phase card types: 88 -> 95, and
+    // R1's entry plus CONTENT WP5's type are carried in the merged export: 96 card types, 68 entries.
     assert_eq!(export.entries.len(), 68, "the export's catalogue entries");
-    assert_eq!(export.card_types.len(), 95, "the export's card types");
+    assert_eq!(export.card_types.len(), 96, "the export's card types");
     // #1612 adds `improvement` and `operations`, the two capability codes the live role
     // definitions name: 18 -> 20.
     assert_eq!(

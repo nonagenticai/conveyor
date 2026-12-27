@@ -278,18 +278,20 @@
         "id": "output:01a2757c-9199-7578-9358-31365340f499",
         "category": "architecture-principles",
         "title": "Architecture principles",
-        "verdict": "PROVEN",
+        "verdict": "UNPROVEN",
         "verified_by": "verify-claims --outputs",
         "evidence_recorded_at": "2026-12-15T18:51:35+00:00",
         "evidence_sha256": "6051e1e6279c0a1c7f79b7790bb424aa9ee8567999210f6f50c57ab95c957df6",
-        "note": "Recorded live observation names the retired v4 page document; re-measurement against the successor document is live-pending."
+        "note": "Recorded live observation names the retired v4 page document; re-measurement against the successor document is live-pending.",
+        "reason": "page existence proves the page, not the claim (2026-12-25 U3.3 proof rule); no behavioural proof recorded; live re-measurement against the successor document is live-pending."
       },
       "category_claim": {
         "id": "output-category:architecture-principles",
-        "verdict": "PROVEN",
+        "verdict": "UNPROVEN",
         "sample": 2,
         "verified_by": "verify-claims --outputs --recategorize",
-        "note": "Category sample was measured before the successor page exists; re-measure after publish (the v4 page remains an archive candidate)."
+        "note": "Category sample was measured before the successor page exists; re-measure after publish (the v4 page remains an archive candidate).",
+        "reason": "its sampled output pages are not PROVEN under the 2026-12-25 U3.3 proof rule; re-measure after publish (the v4 page remains an archive candidate)."
       },
       "documents_actions": {
         "count": 17,
@@ -307,13 +309,13 @@
     "stale_claims_found": [
       {
         "id": "output:01a2757c-9199-7578-9358-31365340f499",
-        "verdict": "PROVEN",
-        "reason": "Published page claim still names the retired v4 page body (sha256 83fc7282...); live re-measurement against the successor document is pending."
+        "verdict": "UNPROVEN",
+        "reason": "Published page claim is UNPROVEN under the 2026-12-25 U3.3 proof rule (page existence proves the page, not the claim) and still names the retired v4 page body (sha256 83fc7282...); live re-measurement is pending."
       },
       {
         "id": "output-category:architecture-principles",
-        "verdict": "PROVEN",
-        "reason": "Sample of 2 architecture-principles outputs was measured before the v5 page successor existed; re-measure after publish."
+        "verdict": "UNPROVEN",
+        "reason": "Sample of 2 architecture-principles outputs is UNPROVEN under the 2026-12-25 U3.3 proof rule; re-measure after publish."
       }
     ],
     "stale_v4_series_claim_in_page": false,

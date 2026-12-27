@@ -120,7 +120,7 @@ already built in this repository:
   returned or document stored: an approved approval for that exact target (distinct human
   approver) or an in-force earned `auto` waiver admits the call; otherwise it refuses with
   `403 approval_required`. This is locally built source only (no live approval row, decision or
-  invocation is claimed); runtime/preflight verdict is pending and the live clause stays
+  invocation is claimed); runtime/compile verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 and the live clause stays
   live-pending. **Consequence for shipped deck callers:** the blueprints and content stages
   whose steps invoke `decks.render` (e.g. `crates/produce/blueprints/*.json`,
   `seed/content-stages.json`, `crates/produce/src/film_plan.rs`) now need an approved approval
@@ -149,7 +149,7 @@ already built in this repository:
   `produce.qc` invocation outside a procedure step also persists its verdict, findings and
   judged evidence in the append-only tenant-scoped `produce_qc_result` table
   (`migrations/0289_produce_qc_result.sql`, `crates/store/src/qc_read.rs`). Locally built source
-  only; runtime/preflight verdict pending and the live clause stays live-pending.
+  only; runtime/compile verdict from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25 and the live clause stays live-pending.
 - **Live run clause:** one asset produced through `produce.deck` (`decks.render`), subject to the
   real invoke-boundary controls above, and judged by `produce.qc` over the stored deck
   `document_id` (D3.2). **Status:** live-pending #3164, #3337 and owner approval.
@@ -180,8 +180,7 @@ already built in this repository:
   the summary is the deterministic text derived from the measured figures
   (`crates/actions/src/campaign.rs`, `crates/store/src/campaign.rs`,
   `crates/actions/tests/campaign_diagnostics.rs`). Read back through `campaign.diagnostics_get`
-  and `campaign.diagnostics_list`. Local source only: compiled-registry wiring/preflight and
-  live state are pending; no live diagnostic row is claimed.
+  and `campaign.diagnostics_list`. Local source only: compiled-registry wiring is merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25; live state is pending; no live diagnostic row is claimed.
 - **Live run clause:** one `analyse.*` diagnostics measurement tied to the campaign closing
   publish → proof. **Status:** live-pending #3164, #3337 and owner approval.
 

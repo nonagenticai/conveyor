@@ -669,6 +669,12 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
+      "term": "authorisation_approval_id",
+      "definition": "Identifier of the approved `tranche.reopen` gate that re-authorised a Programme tranche row.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
       "term": "authorisation_review_id",
       "definition": "Identifier of the Authorisation review associated with a row.",
       "owner": "conveyor-delivery-data-owner",
@@ -1607,6 +1613,12 @@
     {
       "term": "client_msg_id",
       "definition": "Client-supplied idempotency identifier for a conversation turn.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "client_turn_id",
+      "definition": "Client-supplied idempotency key for a copilot conversation turn, unique within the conversation while the accepted turn holds it; cleared when the turn fails or is interrupted and by the retention sweep.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
     },
@@ -12031,6 +12043,12 @@
       "definition": "Company website URL.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_contract_acceptance_id",
+      "definition": "Identifier of the Sales contract acceptance row that generated or is linked to a record.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
     }
   ],
   "external_stores": [
@@ -30658,6 +30676,30 @@
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "client_turn_id",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Client-supplied idempotency key of an accepted conversation turn; unique within the conversation while present and cleared when the turn fails, is refused, is interrupted or ages out.",
+          "glossary_term": "client_turn_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "request_hash",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "SHA-256 digest of the prefixed turn body (`copilot-turn:v1:{body}`) stored beside `client_turn_id` to refuse a retried key with a different body.",
+          "glossary_term": "request_hash",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
         }
       ]
     },
@@ -38150,6 +38192,10 @@
           "kind": "foreign_key"
         },
         {
+          "to": "sales_contract_acceptance",
+          "kind": "foreign_key"
+        },
+        {
           "to": "tenant",
           "kind": "foreign_key"
         }
@@ -38175,7 +38221,9 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
-            "references tenant(id)"
+            "references sales_contract_acceptance(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, sales_contract_acceptance_id)"
           ],
           "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
@@ -38347,6 +38395,21 @@
           "constraints": [],
           "definition": "Timestamp the row was last updated.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "sales_contract_acceptance_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references sales_contract_acceptance(tenant_id, id)",
+            "unique (tenant_id, sales_contract_acceptance_id)"
+          ],
+          "definition": "Identifier of the sales contract acceptance row that generated the invoice, when bridged.",
+          "glossary_term": "sales_contract_acceptance_id",
           "owner": "conveyor-delivery-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -62232,6 +62295,10 @@
       "notes": "",
       "relationships": [
         {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
           "to": "programme",
           "kind": "foreign_key"
         },
@@ -62456,6 +62523,20 @@
           ],
           "definition": "Human-readable name of the Programme tranche row.",
           "glossary_term": "name",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "authorisation_approval_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references approval(id)"
+          ],
+          "definition": "Identifier of the approved `tranche.reopen` gate that re-authorised the Programme tranche row.",
+          "glossary_term": "authorisation_approval_id",
           "owner": "conveyor-delivery-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

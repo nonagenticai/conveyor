@@ -280,11 +280,25 @@ class DeclaredGateTests(unittest.TestCase):
                 self.assertNotEqual(module.check(Path(tmp) / "absent.json"), 0)
             self.assertIn("no evidence", stderr.getvalue())
 
-        # The committed fresh-evidence receipt shows the capability check passed.
+        # The committed fresh-evidence receipt shows the capability check passed and its
+        # content block still matches the current tested source and test-file digests.
         self.assertTrue(RECEIPT.is_file(), "the refreshed T16 receipt is missing")
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["T16-sop-gate"]["result"], "pass")
+        binding = module.gate_evidence.binding_from_script(
+            ROOT, ROOT / "scripts" / "check-t16-sop-gate.py"
+        )
+        self.assertEqual(
+            module.gate_evidence.content_block_problems(
+                by_id["T16-sop-gate"],
+                filters=binding["filters"],
+                test_files=binding["test_files"],
+                source_files=binding["source_files"],
+                expected_snapshot_sha=(receipt.get("snapshot") or {}).get("git_sha"),
+            ),
+            [],
+        )
 
 
 class OutputProvenanceTests(unittest.TestCase):

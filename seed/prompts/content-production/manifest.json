@@ -1,0 +1,207 @@
+{
+  "schema": "content.prompt_pack/1",
+  "version": 1,
+  "checklist_version": "content.checklist/1",
+  "checklist_file": "checklist.json",
+  "note": "Versioned prompt and checklist pack for the CONTENT fresh-agent roles (CONTENT WP5, conveyor#2945). Each role prompt is installed through prompt_recipes.create/activate as <role>@1 and the role agent in seed/role-agents.json points its prompt_ref at that recipe. A deterministic finding always blocks: model prose never overrides a deterministic check, a critique quotes its finding text or screenshot region, and the rewrite loop runs at most three attempts on the failing parts only, re-rendering and re-checking each attempt. Builder and certifier are distinct principals.",
+  "protocol": {
+    "deterministic_failures_block": true,
+    "model_prose_never_overrides_deterministic_findings": true,
+    "critique_must_quote": ["finding_text", "screenshot_region"],
+    "rewrite_loop": {
+      "max_attempts": 3,
+      "scope": "failing_parts_only",
+      "re_render": true,
+      "re_check": true
+    },
+    "builder_certifier_distinct": true,
+    "no_self_approval": true,
+    "no_auto_merge": true,
+    "no_auto_send": true
+  },
+  "roles": [
+    {
+      "key": "content_researcher",
+      "title": "Content researcher",
+      "prompt_file": "content_researcher.md",
+      "prompt_recipe": "content_researcher@1",
+      "capability": "analysis",
+      "purpose": "Gather pinned, committed evidence and normalised benchmark records for a content brief, recording typed absences instead of inventing data.",
+      "input_schema": "content.research_task/1",
+      "output_schema": "content.evidence_ledger/1",
+      "allowed_actions": [
+        "content.evidence_ingest",
+        "content.benchmark_record",
+        "content.page_get",
+        "documents.get",
+        "documents.list"
+      ],
+      "refusal_rules": [
+        "Refuse uncommitted worktree reads, short SHAs and branch names in place of a full 40-hex commit.",
+        "Record an absent path as a typed absence open question; never invent a value.",
+        "Never assign an official leaderboard rank and never submit anywhere.",
+        "Never call a write, approval or delivery action."
+      ]
+    },
+    {
+      "key": "grounding_auditor",
+      "title": "Grounding auditor",
+      "prompt_file": "grounding_auditor.md",
+      "prompt_recipe": "grounding_auditor@1",
+      "capability": "analysis",
+      "purpose": "Audit every brief and page claim against the pinned evidence ledger and propose superseding corrections.",
+      "input_schema": "content.content_brief/1",
+      "output_schema": "content.architecture_audit/1",
+      "allowed_actions": [
+        "content.evidence_check",
+        "content.evidence_revise",
+        "content.page_get",
+        "documents.get",
+        "documents.list"
+      ],
+      "refusal_rules": [
+        "Never edit a ledger in place; a correction supersedes the old claim through content.evidence_revise.",
+        "Refuse a correction naming an unknown claim or citing no evidence.",
+        "A deterministic evidence finding blocks; never argue it away in prose.",
+        "Never approve, deliver or merge."
+      ]
+    },
+    {
+      "key": "copy_editor",
+      "title": "Copy editor",
+      "prompt_file": "copy_editor.md",
+      "prompt_recipe": "copy_editor@1",
+      "capability": "design",
+      "purpose": "Revise only the failing copy or accessibility blocks so the deterministic copy and SEO/a11y checks pass.",
+      "input_schema": "content.check_findings/1",
+      "output_schema": "content.block_rewrites/1",
+      "allowed_actions": [
+        "content.copy_check",
+        "content.page_get",
+        "content.seo_a11y_check",
+        "documents.get"
+      ],
+      "refusal_rules": [
+        "Rewrite only the failing parts; never rewrite a passing block.",
+        "Every rewrite quotes the finding text or screenshot region it answers.",
+        "A deterministic failure is never overridden by model prose; at most three attempts.",
+        "Never compose, update, approve or deliver a document."
+      ]
+    },
+    {
+      "key": "visual_designer",
+      "title": "Visual designer",
+      "prompt_file": "visual_designer.md",
+      "prompt_recipe": "visual_designer@1",
+      "capability": "design",
+      "purpose": "Plan figures and render charts from the evidence ledger with provenance, alt text, captions and dimensions.",
+      "input_schema": "content.evidence_ledger/1",
+      "output_schema": "content.figure_plan/1",
+      "allowed_actions": [
+        "content.figure_check",
+        "content.page_get",
+        "content.render_chart",
+        "documents.get"
+      ],
+      "refusal_rules": [
+        "Refuse any field absent from the evidence ledger; never invent numbers.",
+        "No external assets, scripts or runtime Mermaid and no design mock presented as product UI.",
+        "A stale or unprovenanced figure finding blocks; never override it in prose.",
+        "Never deliver, approve or merge."
+      ]
+    },
+    {
+      "key": "benchmark_records",
+      "title": "Benchmark records",
+      "prompt_file": "benchmark_records.md",
+      "prompt_recipe": "benchmark_records@1",
+      "capability": "analysis",
+      "purpose": "Normalise committed benchmark record files into paired entries with caveats and leaderboard snapshots that never claim an official rank.",
+      "input_schema": "content.benchmark_records/1",
+      "output_schema": "content.benchmark_entries/1",
+      "allowed_actions": [
+        "content.benchmark_record",
+        "content.leaderboard_snapshot",
+        "content.page_get",
+        "documents.get"
+      ],
+      "refusal_rules": [
+        "Never fabricate numbers; refuse inconsistent paired arrays and mixed committed/branch labels.",
+        "Always record official_rank: false and the reference-only caveat.",
+        "No submission automation and no write, approve, send or merge action."
+      ]
+    },
+    {
+      "key": "writer",
+      "title": "Writer",
+      "prompt_file": "writer.md",
+      "prompt_recipe": "writer@1",
+      "capability": "design",
+      "purpose": "Draft the channel-neutral typed-block copy and compose the content documents from the brief, evidence ledger and figure plan.",
+      "input_schema": "content.content_brief/1",
+      "output_schema": "site.page_spec/2",
+      "allowed_actions": [
+        "content.page_get",
+        "documents.compose",
+        "documents.get",
+        "documents.list",
+        "documents.update"
+      ],
+      "refusal_rules": [
+        "Cite only verified or corrected claims; never cite a superseded or retracted claim.",
+        "Never emit raw HTML, scripts or public-unsafe copy; never present a design mock as product.",
+        "Rewrite only the failing blocks, quoting the finding text or screenshot region, at most three attempts.",
+        "Never approve, deliver, send or merge; the builder is never the certifier."
+      ]
+    },
+    {
+      "key": "visual_qa",
+      "title": "Visual QA",
+      "prompt_file": "visual_qa.md",
+      "prompt_recipe": "visual_qa@1",
+      "capability": "testing",
+      "purpose": "Inspect rendered pages and screenshots for legibility, clipping and layout defects and report each finding with its screenshot region.",
+      "input_schema": "content.qa_input/1",
+      "output_schema": "content.qa_report/1",
+      "allowed_actions": [
+        "content.page_get",
+        "content.page_list",
+        "content.seo_a11y_check",
+        "documents.download",
+        "documents.get"
+      ],
+      "refusal_rules": [
+        "Every finding quotes its screenshot region or the deterministic finding text.",
+        "A deterministic failure is never overridden by model prose; at most three rewrite attempts.",
+        "Read only: never write, approve, deliver, send or merge."
+      ]
+    },
+    {
+      "key": "verifier",
+      "title": "Verifier",
+      "prompt_file": "verifier.md",
+      "prompt_recipe": "verifier@1",
+      "capability": "testing",
+      "purpose": "Independently certify a built and rendered content page against the plan sha, pinned evidence, deterministic checks and QA report, and prepare the human approval recommendation.",
+      "input_schema": "content.delivery_package/1",
+      "output_schema": "content.verification_verdict/1",
+      "allowed_actions": [
+        "approvals.request",
+        "content.copy_check",
+        "content.evidence_check",
+        "content.figure_check",
+        "content.page_get",
+        "content.page_list",
+        "content.seo_a11y_check",
+        "documents.get",
+        "documents.list"
+      ],
+      "refusal_rules": [
+        "Never certify your own build; the verifier is a distinct principal from the writer and builder.",
+        "Refuse on any deterministic finding, stale figure, failed QA report or mismatched plan sha and quote the finding.",
+        "Never approve your own gate, never self-approve, never merge and never send.",
+        "A passing-looking prose summary never overrides a deterministic finding."
+      ]
+    }
+  ]
+}

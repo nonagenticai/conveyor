@@ -26,7 +26,7 @@
 //! The target strata service's destination and bearer come from the same uniform dependency
 //! rule as every other strata call ([`resolve_strata_dependency`]).
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::IpAddr;
 
 use conveyor_domain::TenantId;
 use conveyor_store as store;
@@ -217,65 +217,18 @@ pub struct SlotSyncOutcome {
     pub skip_reason: Option<String>,
 }
 
-/// Whether `address` is public unicast. IPv4-mapped IPv6 is evaluated as IPv4.
+/// Whether `address` is public unicast, aligned with the destination policy's refuse rules
+/// (`destination::check_ip`): only the `allowed_public_unicast` verdict counts.
 ///
 /// Strata only holds public unicast destinations, so platform-internal, private, loopback,
-/// link-local, multicast, reserved and IPv6 ULA addresses are all non-public here.
+/// link-local, multicast, reserved/documentation/benchmarking/broadcast and IPv6 ULA/compat/
+/// Teredo/6to4/site-local addresses are all non-public here. IPv4-mapped IPv6 is evaluated as
+/// IPv4 and NAT64 `64:ff9b::/96` as its embedded IPv4 address.
 fn is_public_unicast(address: IpAddr) -> bool {
-    match address {
-        IpAddr::V4(v4) => is_public_ipv4(v4),
-        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
-            Some(v4) => is_public_ipv4(v4),
-            None => is_public_ipv6(v6),
-        },
-    }
-}
-
-fn is_public_ipv4(v4: Ipv4Addr) -> bool {
-    let octets = v4.octets();
-    // 0.0.0.0/8 ("this network") is reserved, not public unicast.
-    if octets[0] == 0
-        || v4.is_loopback()
-        || v4.is_private()
-        || v4.is_link_local()
-        || v4.is_broadcast()
-        || v4.is_multicast()
-    {
-        return false;
-    }
-    // 100.64.0.0/10 carrier-grade NAT (Tailscale) is not public unicast.
-    if octets[0] == 100 && (64..=127).contains(&octets[1]) {
-        return false;
-    }
-    // 192.0.0.0/24 IETF protocol assignments, the 198.18.0.0/15 benchmarking range and the
-    // documentation ranges 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24.
-    if (octets[0] == 192 && octets[1] == 0 && (octets[2] == 0 || octets[2] == 2))
-        || (octets[0] == 198 && (18..=19).contains(&octets[1]))
-        || (octets[0] == 198 && octets[1] == 51 && octets[2] == 100)
-        || (octets[0] == 203 && octets[1] == 0 && octets[2] == 113)
-    {
-        return false;
-    }
-    // 240.0.0.0/4 is reserved.
-    octets[0] < 240
-}
-
-fn is_public_ipv6(v6: Ipv6Addr) -> bool {
-    if v6.is_unspecified() || v6.is_loopback() || v6.is_multicast() {
-        return false;
-    }
-    let segments = v6.segments();
-    // Link-local fe80::/10, unique local fc00::/7 (includes fd00:ec2::254), deprecated
-    // site-local fec0::/10 and documentation 2001:db8::/32 are not public unicast.
-    if (segments[0] & 0xffc0) == 0xfe80
-        || (segments[0] & 0xfe00) == 0xfc00
-        || (segments[0] & 0xffc0) == 0xfec0
-        || (segments[0] == 0x2001 && segments[1] == 0x0db8)
-    {
-        return false;
-    }
-    // Public IPv6 is global unicast 2000::/3.
-    (segments[0] & 0xe000) == 0x2000
+    matches!(
+        crate::service_endpoint::destination::check_ip(address),
+        Ok("allowed_public_unicast")
+    )
 }
 
 /// Resolve a hostname to its addresses. A test-only override (debug builds) maps `host=ip[,ip]`
@@ -321,10 +274,10 @@ fn test_dns_override(host: &str) -> Option<Vec<IpAddr>> {
 /// Classify a registration before any strata call: `Some(reason)` when strata cannot hold it
 /// and the sync must be skipped (conveyor#3533 P1).
 ///
-/// Skipped: `api.nonagentic.ai`; `*.internal`, `*.cluster.local`, `*.local`, `localhost`,
-/// `*.localhost`; a non-public IP literal; a hostname resolving to any non-public address; and a
-/// chat-slot registration whose format is not `openai_chat` (strata chat posts
-/// `{base_url}/chat/completions`).
+/// Skipped: `api.nonagentic.ai`; bare `internal`, `*.internal`, `*.cluster.local`, `*.local`,
+/// `localhost`, `*.localhost`; a non-public IP literal (aligned with the destination policy's
+/// refuse rules); a hostname resolving to any non-public address; and a chat-slot registration
+/// whose format is not `openai_chat` (strata chat posts `{base_url}/chat/completions`).
 async fn slot_skip_reason(mapping: SlotMapping, row: &EndpointRecord) -> Option<String> {
     if let Some(raw) = row
         .destination_url
@@ -358,7 +311,8 @@ async fn slot_skip_reason(mapping: SlotMapping, row: &EndpointRecord) -> Option<
                             .to_owned(),
                     );
                 }
-                if normalized == "localhost"
+                if normalized == "internal"
+                    || normalized == "localhost"
                     || normalized.ends_with(".localhost")
                     || normalized.ends_with(".internal")
                     || normalized.ends_with(".cluster.local")

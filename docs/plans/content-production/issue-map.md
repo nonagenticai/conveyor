@@ -77,7 +77,7 @@ never duplicated; closed related issues are cited, not reopened. No `blocked-by`
 | #2955 | open | CONTENT — content production (rollup) | parent rollup for #2941–#2945 (linked as native sub-issues) |
 | #2914 | closed | design: content production — project definition, architecture register and BDD build queue | closed by merged design PR #2927 (`ea4b8d2f7b`); design baseline for this queue |
 | #2927 | merged | design: content production — project definition, architecture register and BDD build queue | merged design PR closing #2914 |
-| #2941–#2945 | open | CONTENT work packages WP1–WP5 | live build queue; statuses and `blocked-by` edges are tracked on the issues |
+| #2941–#2945 | #2941 CLOSED; #2942–#2945 OPEN (measured 2026-12-25 with `gh issue view`) | CONTENT work packages WP1–WP5 | live build queue; statuses and `blocked-by` edges are tracked on the issues |
 
 ## Traceability
 
@@ -118,18 +118,18 @@ One row per scenario id in the five work-package bodies (listed without the tag 
 | Scenario | WP | Part | Requirement(s) | Verify target |
 |---|---|---|---|---|
 | `contentwp1.1` | WP1 | P1 | R19 | `crates/store/tests/seed_programme.rs::content_project_registered` (to create) |
-| `contentwp1.2` | WP1 | P2 | R1 | `crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1` (to create) |
-| `contentwp1.3` | WP1 | P2 | R2 | `crates/actions/tests/content_spec.rs::content_brief_document` (to create) |
-| `contentwp1.4` | WP1 | P3 | R3 | `crates/actions/tests/content_evidence.rs::ledger_ingest_pinned_and_absent` (to create) |
-| `contentwp1.5` | WP1 | P3 | R4 | `crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes` (to create) |
-| `contentwp1.6` | WP1 | P4 | R5 | `crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability` (to create) |
-| `contentwp1.7` | WP1 | P4 | R6 | `crates/actions/tests/content_benchmarks.rs::leaderboard_snapshot_official_rank_false` (to create) |
-| `contentwp2.1` | WP2 | P1 | R7 | `crates/actions/tests/media_content_render.rs::mermaid_and_html_render_extensions` (to create) |
-| `contentwp2.2` | WP2 | P2 | R7 | `crates/actions/tests/content_figures.rs::chart_from_ledger_records_plan` (to create) |
-| `contentwp2.3` | WP2 | P2 | R7 | `crates/actions/tests/content_figures.rs::provenance_freshness_svg_safety` (to create) |
-| `contentwp2.4` | WP2 | P3 | R8 | `crates/actions/tests/content_checks.rs::copy_evidence_seo_link` (to create) |
-| `contentwp2.5` | WP2 | P3 | R8 | `crates/actions/tests/content_checks.rs::clean_content_passes_with_checklist_version` (to create) |
-| `contentwp2.6` | WP2 | P4 | R18 | `crates/actions/tests/content_multimedia_assets.rs::shared_asset_plan_and_checks` (to create) |
+| `contentwp1.2` | WP1 | P2 | R1 | `crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1` (exists) |
+| `contentwp1.3` | WP1 | P2 | R2 | `crates/actions/tests/content_spec.rs::content_brief_document` (exists) |
+| `contentwp1.4` | WP1 | P3 | R3 | `crates/actions/tests/content_evidence.rs::ledger_ingest_pinned_and_absent` (exists) |
+| `contentwp1.5` | WP1 | P3 | R4 | `crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes` (exists) |
+| `contentwp1.6` | WP1 | P4 | R5 | `crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability` (exists) |
+| `contentwp1.7` | WP1 | P4 | R6 | `crates/actions/tests/content_benchmarks.rs::leaderboard_snapshot_official_rank_false` (exists) |
+| `contentwp2.1` | WP2 | P1 | R7 | `crates/actions/tests/media_content_render.rs::mermaid_and_html_render_extensions` (exists) |
+| `contentwp2.2` | WP2 | P2 | R7 | `crates/actions/tests/content_figures.rs::chart_from_ledger_records_plan` (exists) |
+| `contentwp2.3` | WP2 | P2 | R7 | `crates/actions/tests/content_figures.rs::provenance_freshness_svg_safety` (exists) |
+| `contentwp2.4` | WP2 | P3 | R8 | `crates/actions/tests/content_checks.rs::copy_evidence_seo_link` (exists) |
+| `contentwp2.5` | WP2 | P3 | R8 | `crates/actions/tests/content_checks.rs::clean_content_passes_with_checklist_version` (exists) |
+| `contentwp2.6` | WP2 | P4 | R18 | `crates/actions/tests/content_multimedia_assets.rs::shared_asset_plan_and_checks` (exists) |
 | `contentwp2.7` | WP2 | P4 | R15 | `crates/actions/tests/blog_publish.rs::one_pr_no_merge` (exists) |
 | `contentwp2.8` | WP2 | P4 | R15 | `crates/actions/tests/blog_review.rs::b06_3_failed_review_is_counted_as_rework` (exists) |
 | `contentwp3.1` | WP3 | P1 | R9 | `crates/actions/tests/content_qa.rs::qa_page_runner_viewport_matrix` (to create) |
@@ -137,16 +137,16 @@ One row per scenario id in the five work-package bodies (listed without the tag 
 | `contentwp3.3` | WP3 | P2 | R9 | `crates/actions/tests/content_qa.rs::qa_plan_sha_gate` (to create) |
 | `contentwp3.4` | WP3 | P3 | R10 | `crates/actions/tests/content_build_verify.rs::sandbox_profile_only` (to create) |
 | `contentwp3.5` | WP3 | P3 | R10 | `crates/actions/tests/content_build_verify.rs::report_and_changed_outputs` (to create) |
-| `contentwp4.1` | WP4 | P1 | R14 | `crates/actions/tests/content_website_adapter.rs::manifest_body_assets_handoff` (to create) |
+| `contentwp4.1` | WP4 | P1 | R14 | `crates/actions/tests/content_website_adapter.rs::manifest_body_assets_handoff` (exists) |
 | `contentwp4.2` | WP4 | P1 | R14 | `crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned` (exists) |
-| `contentwp4.3` | WP4 | P1 | R14 | `crates/actions/tests/content_website_adapter.rs::contract_fixture_pinned_commit` (to create) |
-| `contentwp4.4` | WP4 | P2 | R11 | `crates/actions/tests/content_delivery.rs::commit_adopts_plan_bounded_retry` (to create) |
-| `contentwp4.5` | WP4 | P2 | R11 | `crates/actions/tests/content_delivery.rs::build_verify_one_pr_no_merge` (to create) |
-| `contentwp4.6` | WP4 | P2 | R11 | `crates/actions/tests/content_delivery.rs::status_approval_merge_cleanup` (to create) |
-| `contentwp4.7` | WP4 | P2 | R8 | `crates/actions/tests/content_public_links.rs::public_non_fork_allowlisted` (to create) |
-| `contentwp4.8` | WP4 | P3 | R16 | `crates/actions/tests/content_newsletter.rs::issue_preview_and_qa` (to create) |
-| `contentwp4.9` | WP4 | P3 | R16 | `crates/actions/tests/content_newsletter.rs::approval_gated_send_no_transport` (to create) |
-| `contentwp4.10` | WP4 | P4 | R17 | `crates/actions/tests/content_video_inputs.rs::pack_handoff_without_render` (to create) |
+| `contentwp4.3` | WP4 | P1 | R14 | `crates/actions/tests/content_website_adapter.rs::contract_fixture_pinned_commit` (exists) |
+| `contentwp4.4` | WP4 | P2 | R11 | `crates/actions/tests/content_delivery.rs::commit_adopts_plan_bounded_retry` (exists) |
+| `contentwp4.5` | WP4 | P2 | R11 | `crates/actions/tests/content_delivery.rs::build_verify_one_pr_no_merge` (exists) |
+| `contentwp4.6` | WP4 | P2 | R11 | `crates/actions/tests/content_delivery.rs::status_approval_merge_cleanup` (exists) |
+| `contentwp4.7` | WP4 | P2 | R8 | `crates/actions/tests/content_public_links.rs::public_non_fork_allowlisted` (exists) |
+| `contentwp4.8` | WP4 | P3 | R16 | `crates/actions/tests/content_newsletter.rs::issue_preview_and_qa` (exists) |
+| `contentwp4.9` | WP4 | P3 | R16 | `crates/actions/tests/content_newsletter.rs::approval_gated_send_no_transport` (exists) |
+| `contentwp4.10` | WP4 | P4 | R17 | `crates/actions/tests/content_video_inputs.rs::pack_handoff_without_render` (exists) |
 | `contentwp5.1` | WP5 | P1 | R12 | `crates/actions/tests/content_roles.rs::prompt_pack_and_fresh_roles` (to create) |
 | `contentwp5.2` | WP5 | P2 | R12, R13 | `crates/actions/tests/content_workflow.rs::card_type_and_workflow_seeded` (to create) |
 | `contentwp5.3` | WP5 | P2 | R12 | `crates/actions/tests/content_workflow.rs::bounded_loop_deterministic_block` (to create) |

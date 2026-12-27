@@ -428,8 +428,8 @@ def common_problems(t):
         problems.append(f"{DOC}: live-pending status must remain")
     if "live_status: live-pending" not in doc:
         problems.append(f"{DOC}: frontmatter live_status must remain live-pending")
-    if "preflight pending" not in doc.lower():
-        problems.append(f"{DOC}: preflight pending status must be recorded")
+    if "merged in pr #3449" not in doc.lower() or "deployed 2026-12-25" not in doc.lower():
+        problems.append(f"{DOC}: PR #3449 merge/deploy status must be recorded")
     if "seed/output-standard.json" not in doc:
         problems.append(f"{DOC}: seed/output-standard.json category gap must be recorded")
     for token in ("go-to-market", "BMC", "operating-model"):
@@ -827,7 +827,7 @@ def main():
         return 1
     print(
         f"ok: {TAG} GTM engine local build-out (migration 0249, store/action modules, "
-        f"source-complete tests, doc BDD item, live-pending, preflight pending); "
+        f"source-complete tests, doc BDD item, live-pending, PR #3449 merge/deploy); "
         f"{refused} negative fixtures refused"
     )
     return 0

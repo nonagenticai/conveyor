@@ -94,6 +94,8 @@ mod copilot_surface_transport;
 mod copilot_truncated;
 #[path = "copilot_turn.rs"]
 mod copilot_turn;
+#[path = "copilot_turn_dedupe.rs"]
+mod copilot_turn_dedupe;
 #[path = "design_live.rs"]
 mod design_live;
 #[path = "document_outputs.rs"]

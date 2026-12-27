@@ -1,0 +1,308 @@
+== 3654-regen 2026-12-25T10:19:34Z ==
+worktree: <worktree>
+HEAD: ed54bcb2f4 branch issue/3654-t10-safet-tranches-15-17
+-- operator transport configured (key path and host omitted)
+-- probing transport with programme-record.py --check pm.get (T6)
+ok: transport live (pm.get returned a charter)
+== 1. install fresh design-pack-data bundle ==
+old installed manifest git_sha: e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee
+bundle commit: ff33a12d023b4c7ced236d9e1bf36380e3f12179
+install-design-pack-data: verified 20 data file(s) and 2227 docs page(s) against manifest.json
+install-design-pack-data: installed the data and docs halves from ff33a12d023b4c7ced236d9e1bf36380e3f12179 (ff33a12d023b4c7ced236d9e1bf36380e3f12179)
+installed manifest git_sha=e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee generated_at=2026-12-25T10:10:40.957342+00:00 outputs=2226 date=2026-12-25
+== 2. regenerate snapshot-affected project receipts: T6 T7 T10 T12 T13 T14 T15 T16 T20 ==
+-- verify-project T6
+== T6 ==
+PASS  T6-project  project T6 is closed
+PASS  T6-baseline  baseline 01a22ba6-1875-7512-a137-dda6f97d9f25 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen
+PASS  T6-charter  exit 0
+PASS  T6-contract  contract 01a27ffa-a293-7b39-a0f1-717368dfd40d approved by board decision 01a27ffb-3d7f-77ae-9a00-92538d320419 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc
+PASS  T6-review  review 01a27ffb-876a-7ca2-8ec2-bf3ed8a5c7fc (compliant) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b
+PASS  T6-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  T6-pi-cadence  PI cadence 01a22b97-0a26-7761-a570-2ba9601f0f27 and refinement 01a22b97-1085-7d19-9d49-fe3011a939e5 for tranche-11
+PASS  T6-pi-plan  the tranche-11 PI plan is published
+PASS  T6-pi-objectives  the tranche-11 PI objectives are published
+PASS  T6-wsjf  1 WBS node(s) carry the four WSJF inputs
+PASS  T6-demo-credits  1 accepted deliverable(s), each with a demo credit
+PASS  T6-lessons  lesson 01a22b97-74c7-797a-a6b9-3d3712a72f2f carries a statement and evidence from the tranche-11 retro
+PASS  T6-product  no open P0 package for this project
+PASS  T6-artefact-standard  no open standard artefact package for this project
+PASS  T6-rework  no unresolved P0/P1 package for this project
+PASS  T6-dev-gate  exit 0
+T6: green — 17 checks, 0 failures, 0 warnings
+ok: T6 verdict=green checks=17 snapshot=e1da7b1dc88c
+-- verify-project T7
+== T7 ==
+PASS  T7-project  project T7 is active
+PASS  T7-baseline  baseline 01a22214-579a-7bc6-b16c-fd8a9d92ec81 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen
+PASS  T7-charter  exit 0
+PASS  T7-contract  contract 01a27ff6-51d2-739e-a567-cbc31aab3464 approved by board decision 01a27ff6-90b7-7e05-9232-daa5dc11b148 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc
+PASS  T7-review  review 01a27ff7-cf06-7977-a57b-f2817604d413 (compliant) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b
+PASS  T7-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  T7-pi-cadence  PI cadence 01a22213-eb3e-7446-a435-853a6784c02b and refinement 01a22214-01a1-7e17-b901-c08d4b6964e4 for tranche-5
+PASS  T7-pi-plan  the tranche-5 PI plan is published
+PASS  T7-pi-objectives  the tranche-5 PI objectives are published
+PASS  T7-wsjf  6 WBS node(s) carry the four WSJF inputs
+PASS  T7-demo-credits  6 accepted deliverable(s), each with a demo credit
+PASS  T7-lessons  lesson 01a22214-3f1f-7f35-936a-b8c2003e3601 carries a statement and evidence from the tranche-5 retro
+PASS  T7-product  no open P0 package for this project
+PASS  T7-artefact-standard  no open standard artefact package for this project
+PASS  T7-rework  no unresolved P0/P1 package for this project
+PASS  T7-ops-gate  exit 0
+T7: green — 17 checks, 0 failures, 0 warnings
+ok: T7 verdict=green checks=17 snapshot=e1da7b1dc88c
+-- verify-project T10
+== T10 ==
+PASS  T10-project  project T10 is active
+PASS  T10-baseline  baseline 01a20289-7be3-7e47-afe0-f6b1f82f1892 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen
+PASS  T10-charter  exit 0
+PASS  T10-contract  contract 01a28012-e26f-7e32-a2f9-c41bf4fa2df1 approved by board decision 01a28012-f2de-7fcb-922a-b55be7e2e31a about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc
+PASS  T10-review  review 01a28013-1360-7410-8210-ad3ce8517c2b (consistent) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b
+PASS  T10-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  T10-pi-cadence  PI cadence 01a202a1-dbb9-7e49-b64a-cf97c3fab095 and refinement 01a202a2-2705-7392-a2d1-03ca2b3a174e for tranche-4
+PASS  T10-pi-plan  the tranche-4 PI plan is published
+PASS  T10-pi-objectives  the tranche-4 PI objectives are published
+PASS  T10-wsjf  1 WBS node(s) carry the four WSJF inputs
+PASS  T10-demo-credits  1 accepted deliverable(s), each with a demo credit
+PASS  T10-lessons  lesson 01a22211-c87c-797e-868c-0830442f078b carries a statement and evidence from the tranche-4 retro
+PASS  T10-product  no open P0 package for this project
+PASS  T10-artefact-standard  no open standard artefact package for this project
+PASS  T10-rework  no unresolved P0/P1 package for this project
+PASS  T10-cadence-gate  exit 0
+PASS  T10-live-governance  exit 0
+T10: green — 18 checks, 0 failures, 0 warnings
+ok: T10 verdict=green checks=18 snapshot=e1da7b1dc88c
+-- verify-project T12
+== T12 ==
+FAIL  acceptance-open  the acceptance manifest declares open acceptance: the production rollback exercise through the deployment repository and GitOps remains GATED (docs/evidence/receipts/2094/P4-runtime-rollback.md, p42: applier); the delivered rollback receipt docs/evidence/t6/production-deploy-rollback.json exercises the disposable t6-drill workload through development_projects.rollback/ops.k8s_rollback and records the failed live-verify command and the rollback_exercise read-back, not the deployment-repository/GitOps route
+PASS  T12-project  project T12 is active
+PASS  T12-baseline  baseline 01a22d2b-1364-79f5-95b7-a043a8499d31 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen
+PASS  T12-charter  exit 0
+PASS  T12-contract  contract 01a27ff9-e2d4-77bd-bdff-ff1443a34b77 approved by board decision 01a27ffa-135b-762a-9502-0ae94c3df719 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc
+PASS  T12-review  review 01a27ffa-71b2-7d90-9a99-d340e596b89c (consistent) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b
+PASS  T12-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  T12-pi-cadence  PI cadence 01a22d25-697e-780c-be60-76b0c3ddc522 and refinement 01a22d25-6fee-7876-8066-70a3b36dfefd for tranche-13
+PASS  T12-pi-plan  the tranche-13 PI plan is published
+PASS  T12-pi-objectives  the tranche-13 PI objectives are published
+PASS  T12-wsjf  1 WBS node(s) carry the four WSJF inputs
+PASS  T12-demo-credits  1 accepted deliverable(s), each with a demo credit
+PASS  T12-lessons  lesson 01a22d25-d4d7-796c-b281-74f45e2d9501 carries a statement and evidence from the tranche-13 retro
+PASS  T12-product  no open P0 package for this project
+PASS  T12-artefact-standard  no open standard artefact package for this project
+PASS  T12-rework  no unresolved P0/P1 package for this project
+PASS  T12-loop-gate  exit 0
+T12: red — 18 checks, 1 failures, 0 warnings
+ok: T12 verdict=red checks=18 snapshot=e1da7b1dc88c
+-- verify-project T13
+== T13 ==
+PASS  T13-project  project T13 is active
+PASS  T13-baseline  baseline 01a20277-9131-7ee2-acad-7e40ffa8f947 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen
+PASS  T13-charter  exit 0
+PASS  T13-contract  contract 01a27ffa-a293-702a-a99b-cd608e1fe6ed approved by board decision 01a27ffb-1009-7e6e-9ef3-8fbc1de97f38 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc
+PASS  T13-review  review 01a27ffb-911a-7198-bcc4-ad149b06de33 (compliant) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b
+PASS  T13-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  T13-pi-cadence  PI cadence 01a20280-a739-7bb9-823f-232f34b32aaa and refinement 01a20280-d52b-7791-a9b1-ebc2a10b5c3d for tranche-3
+PASS  T13-pi-plan  the tranche-3 PI plan is published
+PASS  T13-pi-objectives  the tranche-3 PI objectives are published
+PASS  T13-wsjf  2 WBS node(s) carry the four WSJF inputs
+PASS  T13-demo-credits  1 accepted deliverable(s), each with a demo credit
+PASS  T13-lessons  lesson 01a22210-371f-727c-b652-c4668587b45a carries a statement and evidence from the tranche-3 retro
+PASS  T13-product  no open P0 package for this project
+PASS  T13-artefact-standard  no open standard artefact package for this project
+PASS  T13-rework  no unresolved P0/P1 package for this project
+PASS  T13-tool-platform-gate  exit 0
+T13: green — 17 checks, 0 failures, 0 warnings
+ok: T13 verdict=green checks=17 snapshot=e1da7b1dc88c
+-- verify-project T14
+== T14 ==
+PASS  T14-project  project T14 is active
+PASS  T14-baseline  baseline 01a223a0-5853-792f-9e03-8f713960a806 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen
+PASS  T14-charter  exit 0
+PASS  T14-contract  contract 01a2800e-19eb-7c4b-8755-0407618353b7 approved by board decision 01a2800e-44a2-7c17-bea0-7b5c4ffbeb9d about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc
+PASS  T14-review  review 01a2800e-8d0c-7232-8cae-404bb3a5db91 (consistent) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b
+PASS  T14-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  T14-pi-cadence  PI cadence 01a202a1-dbb9-7e49-b64a-cf97c3fab095 and refinement 01a202a2-2705-7392-a2d1-03ca2b3a174e for tranche-4
+PASS  T14-pi-plan  the tranche-4 PI plan is published
+PASS  T14-pi-objectives  the tranche-4 PI objectives are published
+PASS  T14-wsjf  1 WBS node(s) carry the four WSJF inputs
+PASS  T14-demo-credits  1 accepted deliverable(s), each with a demo credit
+PASS  T14-lessons  lesson 01a22211-c87c-797e-868c-0830442f078b carries a statement and evidence from the tranche-4 retro
+PASS  T14-product  no open P0 package for this project
+PASS  T14-artefact-standard  no open standard artefact package for this project
+PASS  T14-rework  no unresolved P0/P1 package for this project
+PASS  T14-toolkit-gate  exit 0
+T14: green — 17 checks, 0 failures, 0 warnings
+ok: T14 verdict=green checks=17 snapshot=e1da7b1dc88c
+-- verify-project T15
+== T15 ==
+PASS  T15-project  project T15 is active
+PASS  T15-baseline  baseline 01a22c70-2e1b-7799-93b8-23ff2869ef2d approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e, snapshot frozen
+PASS  T15-charter  exit 0
+PASS  T15-contract  contract 01a27ff8-0a4a-701d-83a9-f336f713abbf approved by board decision 01a27ff8-9e44-734e-8474-3b9664706f2a about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc
+PASS  T15-review  review 01a27ff9-512e-7e19-9133-fc8df3449af2 (compliant) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b
+PASS  T15-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  T15-pi-cadence  PI cadence 01a22c69-f8db-7118-bcdb-1e7a021ad599 and refinement 01a22c69-ff43-769f-93a6-03910cbbe1b9 for tranche-12
+PASS  T15-pi-plan  the tranche-12 PI plan is published
+PASS  T15-pi-objectives  the tranche-12 PI objectives are published
+PASS  T15-wsjf  1 WBS node(s) carry the four WSJF inputs
+PASS  T15-demo-credits  1 accepted deliverable(s), each with a demo credit
+PASS  T15-lessons  lesson 01a22c6a-62ea-7179-a69f-ecb587e48433 carries a statement and evidence from the tranche-12 retro
+PASS  T15-product  no open P0 package for this project
+PASS  T15-artefact-standard  no open standard artefact package for this project
+PASS  T15-rework  no unresolved P0/P1 package for this project
+PASS  T15-tool-gate  exit 0
+T15: green — 17 checks, 0 failures, 0 warnings
+ok: T15 verdict=green checks=17 snapshot=e1da7b1dc88c
+-- verify-project T16
+== T16 ==
+PASS  T16-project  project T16 is active
+PASS  T16-baseline  baseline 01a22212-4c27-7b38-bb6b-b49f6312ad9d approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen
+PASS  T16-charter  exit 0
+PASS  T16-contract  contract 01a27fd3-003b-7c66-a707-6c896cc1abf8 approved by board decision 01a27fd3-2d4c-7ca3-bebb-7677d9d20312 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc
+PASS  T16-review  review 01a27fd3-7b99-7932-9724-6093c5147f59 (consistent) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b
+PASS  T16-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  T16-pi-cadence  PI cadence 01a202a1-dbb9-7e49-b64a-cf97c3fab095 and refinement 01a202a2-2705-7392-a2d1-03ca2b3a174e for tranche-4
+PASS  T16-pi-plan  the tranche-4 PI plan is published
+PASS  T16-pi-objectives  the tranche-4 PI objectives are published
+PASS  T16-wsjf  6 WBS node(s) carry the four WSJF inputs
+PASS  T16-demo-credits  6 accepted deliverable(s), each with a demo credit
+PASS  T16-lessons  lesson 01a22211-c87c-797e-868c-0830442f078b carries a statement and evidence from the tranche-4 retro
+PASS  T16-product  no open P0 package for this project
+PASS  T16-artefact-standard  no open standard artefact package for this project
+PASS  T16-rework  no unresolved P0/P1 package for this project
+PASS  T16-sop-gate  exit 0
+T16: green — 17 checks, 0 failures, 0 warnings
+ok: T16 verdict=green checks=17 snapshot=e1da7b1dc88c
+-- verify-project T20
+== T20 ==
+PASS  T20-project  project T20 is active
+PASS  T20-script-delivery  exit 0
+PASS  T20-script-model-source  exit 0
+PASS  T20-script-artefact-pack  exit 0
+PASS  T20-script-design-doc  exit 0
+PASS  T20-chart-projections  exit 0
+PASS  T20-escalation  exit 0
+PASS  T20-one-accountable  exit 0
+PASS  T20-sole-holder  exit 0
+PASS  T20-benefit-accountable-seat  exit 0
+PASS  T20-chain-gate  exit 0
+T20: green — 12 checks, 0 failures, 0 warnings
+ok: T20 verdict=green checks=12 snapshot=e1da7b1dc88c
+== 3. verify-claims --build then --check ==
+claims: 3819 rows {'PROVEN': 3122, 'UNPROVEN': 694, 'HONEST-EMPTY': 2, 'MISSING': 1} -> docs/evidence/claims.json
+claims: 3819 observations; every verdict has its evidence; 0 source claim(s) await intake (unproven)
+  project:T6: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-25T10:20:55.475570+00:00
+  project:T7: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-25T10:21:06.380201+00:00
+  project:T10: PROVEN — acceptance receipt green: 18 checks passed; probed 2026-12-25T10:21:21.630680+00:00
+  project:T12: UNPROVEN — the acceptance receipt is red: acceptance-open (P0): the acceptance manifest declares open
+  project:T13: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-25T10:22:04.776658+00:00
+  project:T14: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-25T10:22:22.003601+00:00
+  project:T15: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-25T10:22:39.099480+00:00
+  project:T16: PROVEN — acceptance receipt green: 17 checks passed; probed 2026-12-25T10:23:09.391866+00:00
+  project:T20: UNPROVEN — no approved closure gate for the project
+  outputs: 2226
+== 4. closure-open-items --check (no seed-out without the private issue list) ==
+closure open items: 160 items carried across 135 reviews
+note: --seed-out requires a private issues JSON list; the fresh bundle's new reviews read None. (0 items), so --check is expected to keep 135 reviews / 160 items.
+== 5. build-design-pack.sh --data-only --no-fetch ==
+claims: intake recorded 0 derived UNPROVEN row(s) for published outputs absent from the ledger
+build-design-pack: pack data regenerated from source (coverage, register, standards, manifest; pages kept from the fetched pack)
+-- coverage/v2-coverage checks
+coverage: docs/design/data/coverage.json is current
+coverage: docs/design/data/coverage.js is current
+build-v2-coverage: both outputs are current
+== 6. study snapshot evidence (3654-study.py) ==
+old -> new figure deltas (16 changed):
+  artefacts.documents: 2215 -> 2226
+  artefacts.documents_published: 2215 -> 2226
+  artefacts.governed_assets: 313 -> 315
+  contracts.kinds.request_for_architecture: 5 -> 6
+  contracts.kinds.statement_of_architecture_work: 105 -> 106
+  contracts.live: 151 -> 153
+  contracts.live_without_compliance_review: 99 -> 101
+  contracts.projects_with_live_contract: 53 -> 54
+  contracts.projects_without_live_contract: 28 -> 29
+  contracts.projects_without_live_contract_keys: ['A1', 'ARCH-BIZ', 'ARCH-DATA', 'ARCH-MODEL', 'ARCH-PRELIM', 'ARCH-PRINCIPLES', 'ASSET', 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING', 'BLOG-PROGRAMME', 'C1', 'C2', 'CODING-DRILL', 'CONTENT', 'M0', 'M1', 'M3', 'M4', 'M5A', 'M5B', 'M5C', 'M5T', 'M5V', 'M6', 'M7', 'M8', 'S06a', 'W1', 'WEBSITE-PROSPECTS'] -> ['A1', 'ARCH-BIZ', 'ARCH-DATA', 'ARCH-MODEL', 'ARCH-PRINCIPLES', 'ASSET', 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING', 'BLOG-PROGRAMME', 'C1', 'C2', 'CODING-DRILL', 'CONTENT', 'M0', 'M1', 'M3', 'M4', 'M5A', 'M5B', 'M5C', 'M5T', 'M5V', 'M6', 'M7', 'M8', 'OPENPLANNER-V2-DEMO-PACKAGE-ASSE', 'PROCESS-FLOW-PROBE-2026-12-24', 'S06a', 'W1', 'WEBSITE-PROSPECTS']
+  contracts.total: 319 -> 321
+  projects.adm_phase.unset: 4 -> 6
+  projects.programme_stage.unset: 6 -> 8
+  projects.status.active: 66 -> 68
+  projects.total: 81 -> 83
+  streams.unassigned: 20 -> 22
+target evidence directory: docs/evidence/study-snapshot-2026-12-25/
+manifest: generated_at 2026-12-25T10:10:40.957342+00:00 git_sha e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee migration {'description': 'produce qc result', 'version': 289}
+source_files: {
+  "architecture.json": "c9e390e2ec96a27b370d8c813b7edcf45c495609548735be78f6b106fed83481",
+  "artefacts.json": "0dab888a0de5fa428dab76fe302382324cce2c1606f426a6e8af3af8af569e39",
+  "msp.json": "2b3ab18f0ba138659f86d0cef979580abdf2b24b1eda3c982d5777f909cd72b1",
+  "programme.json": "0045418d2aad68add8c4ee07951a5befbbb73fcd87631b1fcdb135aac399234f"
+}
+wrote docs/evidence/study-snapshot-2026-12-25/figures.json and docs/evidence/study-snapshot-2026-12-25/README.md
+== 7. choice analysis shortcut register ==
+register: 12 findings -> docs/evidence/choice-analysis
+== 8. PROGRAMME-PROGRESS.md ==
+build-programme-progress: wrote /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/spec-v2-wave2/docs/plans/PROGRAMME-PROGRESS.md — 83 projects, 18 tranches, 2226 outputs, 2862 standards artefacts, 160 open items
+== 9. refresh evidence pack docs/evidence/rework/3654/snapshot-refresh ==
+wrote docs/evidence/rework/3654/snapshot-refresh
+== 10. post-regeneration checks ==
+study freshness: parity — 102 figures match study-snapshot-2026-12-25 (measured_at 2026-12-25T10:25:35Z)
+live record: generated_at 2026-12-25T10:10:40.957342+00:00 · git_sha e1da7b1dc — the stamp is a secondary signal; only a figure difference fails
+claims: 3819 observations; every verdict has its evidence; 0 source claim(s) await intake (unproven)
+closure open items: 160 items carried across 135 reviews
+coverage: docs/design/data/coverage.json is current
+coverage: docs/design/data/coverage.js is current
+build-v2-coverage: both outputs are current
+strict audit exit=1 (report /tmp/3654-audit-fresh/conformance-gap-register.json)
+  measured P0/P1 gaps: 37 {'P0': 2, 'P1': 35}
+  new vs blocker: 0 | closed vs blocker: 12
+   GONE: ('backlog_refinement_missing', 'tranche 15', 'P1')
+   GONE: ('backlog_refinement_missing', 'tranche 16', 'P1')
+   GONE: ('backlog_refinement_missing', 'tranche 17', 'P1')
+   GONE: ('pi_cadence_missing', 'tranche 15', 'P1')
+   GONE: ('pi_cadence_missing', 'tranche 16', 'P1')
+   GONE: ('pi_cadence_missing', 'tranche 17', 'P1')
+   GONE: ('pi_objectives_missing', 'tranche 15 PI', 'P1')
+   GONE: ('pi_objectives_missing', 'tranche 16 PI', 'P1')
+   GONE: ('pi_objectives_missing', 'tranche 17 PI', 'P1')
+   GONE: ('pi_plan_missing', 'tranche 16 PI', 'P0')
+   GONE: ('pi_plan_missing', 'tranche 17 PI', 'P0')
+   GONE: ('retro_lesson_missing', 'tranche 16', 'P1')
+-- T13 output count in fresh pack (residual expects 45):
+  T13 outputs: 45
+-- register check + ratchet:
+check-registers: 0 finding(s) — P0 0 / P1 0 / P2 0
+  risks 154 · issues 137 (open 96) · adr rows 121 · benefits 13 · measurements 35
+{
+  "schema": "check-registers/v1",
+  "generated_at": "2026-12-25T10:25:53.191998+00:00",
+  "snapshot": "docs/design/data",
+  "summary": {
+    "findings": 0,
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "risks": 154,
+    "issues": 137,
+    "open_issues": 96,
+    "adr_rows": 121,
+    "benefit_profiles": 13,
+    "benefit_measurements": 35
+  },
+  "findings": []
+}
+check-evidence-ratchet: register findings 0 (baseline 213); no growth
+-- record hygiene REC.2:
+ok: REC.2 the shortcut register states the published truth (live snapshot rebuild matches the committed register)
+
+== MANUAL follow-ups (not applied by this script) ==
+1. Pins (exact current values):
+   - scripts/ci/tests/claims27.sh: replace literal 2215 -> 2226 (lines 35,36,75-78)
+   - scripts/ci/tests/programme_progress_docs.sh: replace study-snapshot-2026-12-23 -> study-snapshot-2026-12-25 (lines 130,327,531)
+   - scripts/ci/tests/test_audit_t13.py: T13 output count 44 -> (printed above; residual expects 45); regenerate docs/evidence/rework/T13/output-provenance.json outputs_count accordingly
+2. Page docs/design/Program_Architecture_and_Benefits_Realization.md:
+   - §5 heading/date/bundle/stamp/migration/study path -> 2026-12-25 / ff33a12d02 / 2026-12-25T10:10:40.957342+00:00 / e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee
+   - apply the old->new figure deltas printed above by 3654-study.py (and §7 realization sentence, §8 reference entry)
+3. docs/evidence/rework/3570/snapshot-refresh-residual.md: #3590 already records the resolution for 4a205e36; add the superseding 2026-12-24-jeveration refresh note (bundle ff33a12d023b4c7ced236d9e1bf36380e3f12179, date 2026-12-25) without removing the #3590 text.
+4. docs/evidence/conformance-baseline-blocker.json: if gap set unchanged, update recorded_from (refs/heads/design-pack-data@ff33a12d023b4c7ced236d9e1bf36380e3f12179, manifest_git_sha e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee, generated_at 2026-12-25T10:10:40.957342+00:00, manifest_sha256 of docs/design/data/manifest.json, outputs 2226) and the reason's measured snapshot/counts; if gaps changed, reconcile (new gap = gate failure, needs fix or owner --accept-baseline).
+5. Run: bash scripts/ci/tests/study_remeasure.sh; bash scripts/ci/tests/programme_progress_docs.sh all; bash scripts/ci/tests/claims27.sh; bash scripts/ci/conformance-gate.sh; bash scripts/ci/tests/closure_record_reconciliation.sh
+== 3654-regen done ==

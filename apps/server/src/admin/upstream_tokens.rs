@@ -621,8 +621,8 @@ mod tests {
     use super::*;
 
     /// Each upstream names the sealed row its binding will read, the licences app the mint
-    /// presents and its mint route. The two licence-gated estates (speech, strata_rag) are here
-    /// because the shared `licence.token` is the wrong app for them. The service_endpoint
+    /// presents and its mint route. The two licence-gated estates (speech, strata_rag) keep
+    /// their own apps so a shared token cannot cross apps. The service_endpoint
     /// secrets (`tts`, `asr`, `vlm`, `ocr`) all mint on the active `conveyor` licence alongside
     /// `image_gen`, while the legacy `speech` row keeps its `speech` app and bundle-token route.
     #[test]

@@ -319,7 +319,7 @@ class OutputProvenanceTests(unittest.TestCase):
         counts = evidence.get("counts") or {}
         rows = evidence.get("outputs") or []
         self.assertEqual(counts.get("total"), len(rows))
-        self.assertEqual(len(rows), 44)
+        self.assertEqual(len(rows), 45)
         self.assertEqual(counts.get("with_gate"), len(rows))
         self.assertEqual(counts.get("missing_gate"), 0)
         self.assertEqual(counts.get("missing_page"), 0)

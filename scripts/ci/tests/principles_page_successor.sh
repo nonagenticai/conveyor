@@ -294,11 +294,16 @@ def verify_claims_problems(evidence, body, meta, ledger) -> list[str]:
             problems.append(f"verify_claims.requires_live_environment does not name {token!r}")
     page_claims = vc.get("page_and_action_claims") or {}
     page = page_claims.get("page_output_claim") or {}
-    if page.get("id") != "output:" + V4_DOC or page.get("verdict") != "PROVEN":
+    # U3.3 (2026-12-25): page existence proves the page, not the claim — the measured row is
+    # UNPROVEN until a behavioural proof (scenario run, live probe, command receipt, CI merge
+    # SHA) is recorded.
+    if page.get("id") != "output:" + V4_DOC or page.get("verdict") != "UNPROVEN":
         problems.append("page_output_claim does not record the v4 page output claim measured from the ledger")
+    if "page existence proves the page" not in str(page.get("reason") or ""):
+        problems.append("page_output_claim reason does not name the page-existence proof rule")
     category = page_claims.get("category_claim") or {}
     if category.get("id") != "output-category:architecture-principles" \
-            or category.get("verdict") != "PROVEN" or category.get("sample") != 2:
+            or category.get("verdict") != "UNPROVEN" or category.get("sample") != 2:
         problems.append("category_claim does not record the architecture-principles category claim")
     acts = page_claims.get("documents_actions") or {}
     if acts.get("count") != 17 or acts.get("proven") != 16 or len(acts.get("unproven") or []) != 1:
@@ -344,11 +349,14 @@ def verify_claims_problems(evidence, body, meta, ledger) -> list[str]:
     if len(step7) != 1 or step7[0].get("status") != "live-pending":
         problems.append("live_sequence does not record the verify-claims re-measure as live-pending")
     problems += stale_v4_claim_problems(body, meta, evidence)
-    # The ledger itself is read-only here; the v4 page claim remains recorded until the live re-measure.
+    # The ledger itself is read-only here; the v4 page claim is UNPROVEN on page existence
+    # (U3.3) and remains recorded until the live re-measure.
     rows = {row.get("id"): row for row in (ledger or {}).get("rows") or []}
     page_row = rows.get("output:" + V4_DOC)
-    if page_row is None or page_row.get("verdict") != "PROVEN":
-        problems.append("claims ledger has no PROVEN output row for the v4 page document")
+    if page_row is None or page_row.get("verdict") != "UNPROVEN":
+        problems.append("claims ledger has no UNPROVEN output row for the v4 page document")
+    elif "page existence proves the page" not in str(page_row.get("reason") or ""):
+        problems.append("claims ledger v4 page output row does not name the page-existence rule")
     else:
         evidence_block = page_row.get("evidence") or {}
         if page.get("evidence_recorded_at") != evidence_block.get("recorded_at"):
@@ -361,8 +369,8 @@ def verify_claims_problems(evidence, body, meta, ledger) -> list[str]:
     cat_row = rows.get("output-category:architecture-principles")
     cat_block = (cat_row or {}).get("evidence") or {}
     cat_detail = cat_block.get("detail") or {}
-    if cat_row is None or cat_row.get("verdict") != "PROVEN":
-        problems.append("claims ledger has no PROVEN category claim for architecture-principles")
+    if cat_row is None or cat_row.get("verdict") != "UNPROVEN":
+        problems.append("claims ledger has no UNPROVEN category claim for architecture-principles")
     elif cat_detail.get("sample") != category.get("sample"):
         problems.append("category_claim sample does not match the claims ledger detail")
     return problems

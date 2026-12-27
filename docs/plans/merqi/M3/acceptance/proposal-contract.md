@@ -72,7 +72,7 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   published governed document + version, and a contract submission opens an `approvals.*` gate
   decided by a distinct human; sending uses `email.send` and honours `email_suppression`; no
   electronic signature is claimed. The family is wired into `docs/design/data/actions.json`
-  (13 actions; 1412 actions / 221 families) and the compiled registry by the integration pass,
+  (13 actions; 1419 actions / 221 families) and the compiled registry by the integration pass,
   and every live clause stays `live-pending`; runtime/preflight verdict is pending.
 - **Local WP-PRICE build-out (owner ruling 2026-12-22, local only).** Migration
   `migrations/0260_pricing_acceptance.sql`, store `crates/store/src/pricing.rs` and actions
@@ -101,13 +101,26 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
     `contract.acceptance_get`, `contract.acceptance_list`). No electronic signature is claimed.
   The new tables carry ENABLE + FORCE RLS on `app_current_tenant()`, tenant-composite FKs and
   append-only triggers. Tests are `crates/actions/tests/proposals_acceptance.rs` and the
-  offline harness is `scripts/ci/tests/merqi_pricing_acceptance.sh` (PRICING.1–PRICING.3, see
+  offline harness is `scripts/ci/tests/merqi_pricing_acceptance.sh` (PRICING.1–PRICING.4, see
   `docs/plans/merqi/wave-e/pricing-acceptance.md`). The default templates are seeded from
   `seed/sales-templates.json` by `seed_catalogue`, the M3 procedure descriptor binds the
   proposal/contract steps to `proposal.default` / `contract.default`, and
   `opportunity.step_document` composes a governed document from an explicit `template_key` /
-  `template_version`. This is locally built source, preflight pending, live-pending; no live
-  writes are claimed.
+  `template_version`. This is locally built source, merged in PR #3449 (`b9b96f9849`), deployed
+  2026-12-25, live-pending; no live writes are claimed.
+- **Sales-acceptance → ERP invoice bridge (owner direction 2026-12-25, local only).** Migration
+  `0330_sales_acceptance_invoice_bridge.sql`, store `crates/store/src/erp.rs` and action
+  `erp.invoice_from_acceptance` (`crates/actions/src/erp/invoice.rs`) bridge an accepted
+  `sales_contract_acceptance` to a draft receivable `erp_invoice` in one transaction: it links
+  `erp_invoice.sales_contract_acceptance_id` (tenant-composite FK, unique per acceptance), maps
+  `amount_minor = sales_contract.amount_cents` and `currency = sales_contract.currency` (zero
+  refused `422 sales_contract_amount_zero`), creates a draft `erp_contract` when
+  `erp_contract_id` is absent or requires the supplied one to be active (`409
+  erp_contract_not_active`), refuses a second bridge `409 invoice_exists` carrying the existing
+  invoice id, and records the sales contract, acceptance, content hash, governed document
+  id/version and `terms_snapshot_sha256` in `extra`. No electronic signature is claimed and no
+  live deployment is claimed; tests are `crates/actions/tests/sales_invoice_bridge.rs`
+  (`@verify=PRICING.4`).
 - **What is built locally and what is still not built.** The earlier statement that no
   proposal/contract document-generation step existed is corrected: `opportunity.step_document`
   (WP-E1, migration `0247_sales_pipeline.sql` / `crates/actions/src/sales_pipeline.rs`) stores
@@ -120,8 +133,10 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   `seed/sales-templates.json`, the M3 step binding is carried by the code-declared M3
   procedure descriptor, and `opportunity.step_document` consumes an explicit template binding;
   `seed/processes/types/crm_lead.yaml` is unchanged because the process-seed YAML schema has
-  no template field. What is still not built: no e-signature
-  integration — the local acceptance flow records a person's non-electronic-signature
+  no template field. The sales-acceptance → ERP invoice bridge is locally built (2026-12-25:
+  `erp.invoice_from_acceptance`, migration `0330_sales_acceptance_invoice_bridge.sql`,
+  `crates/actions/src/erp/invoice.rs`, `crates/store/src/erp.rs`). What is still not built: no
+  e-signature integration — the local acceptance flow records a person's non-electronic-signature
   acceptance event with `e_signature_claimed` pinned false, and no electronic signature is
   claimed; no live deployment of any family. The M3 brief's proposal and contract steps are
   locally built and registered as source, **not claimed as shipped or delivered live**.
@@ -185,7 +200,7 @@ document step (migration 0247) plus the local dedicated proposals/pricing/contra
 (migration 0253, WP-M1) and the local pricing/acceptance/template source (migration 0260,
 WP-PRICE) are built as source under the owner ruling of 2026-12-22. The WP-M1 family and the
 WP-PRICE local source are wired into the action catalog and registry (locally built source,
-preflight pending and live-pending). The default templates are seeded from
+merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25 and live-pending). The default templates are seeded from
 `seed/sales-templates.json`, the M3 step template reference is on the code-declared procedure
 descriptor, and `opportunity.step_document` consumes an explicit `template_key` /
 `template_version`; a live e-signature integration (never claimed; acceptance is explicitly a

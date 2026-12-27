@@ -10,9 +10,12 @@ route is the GitHub-hosted `preflight.yml` for the compile/lint verdict and
 
 **Work is claimed by a GitHub issue, not by a branch or a conversation.** The slice status table below is
 *inventory* — what has been built. The *queue* is the open issues: `gh issue list --label unit --state open`.
-Run the `issue-pickup` skill before creating any branch. One issue = one branch = exactly one PR; a slice
-plan's remaining work is **one issue** (owner rule 2026-11-11), unless an explicit ≤5 split is written down.
-`03-DELIVERY.md` is the authority.
+Run the `issue-pickup` skill before creating any branch. From 2026-12-27 (owner direction 2026-12-27,
+ADR 0043 `docs/decisions/0043-work-package-pr-lineage.md`) new work is a work package = one PR: anchor
+issue `work-package` + `wp:<uuid>`, branch `wp/<project-key>-<wp8>-<slug>`, tasks as commits or nested
+issues; in-flight pre-2026-12-27 lanes keep the legacy one issue = one branch = exactly one PR rule.
+A slice plan's remaining work is **one issue/work package** (owner rule 2026-11-11), unless an explicit
+≤5 split is written down. `03-DELIVERY.md` is the authority.
 
 **Queue status 2026-11-17.** The V1 `S##` plans, the V2 `T0–T17` slices and the three
 cross-cutting projects are registered. The V2 units are #34 (T0) and #72–#88 (T1–T17);
@@ -963,11 +966,11 @@ codec, the golden fixtures — plus the three actions that need it (`models.rend
 
 S08 Part B1 corrections worth carrying (all measured, all fixed):
 - ⛔ **A model revision is written at publish and import, never per mutation.** `revision.content` is capped at
-  **256 KiB** by the data architecture, and a full-model snapshot per `view_objects.create` would be O(N²),
-  serialise the model row and breach the cap. `models.publish` freezes the graph, refuses an oversized document
-  with `422 revision-too-large` (**never truncates**), and supersedes the previous published revision in the
-  same transaction. `store/src/model.rs`'s test drives a 200-element graph past the cap and proves nothing was
-  written.
+  **512 KiB** by the data architecture (raised from 256 KiB by owner direction 2026-12-25), and a full-model
+  snapshot per `view_objects.create` would be O(N²), serialise the model row and breach the cap.
+  `models.publish` freezes the graph, refuses an oversized document with `422 revision-too-large`
+  (**never truncates**), and supersedes the previous published revision in the same transaction.
+  `store/src/model.rs`'s test drives a graph past the cap and proves nothing was written.
 - ⛔ **There are two `content_hash` conventions in the store and they disagree.**
   `governance::write_snapshot_revision` stores `conveyor_domain::compare::content_hash` (SHA-256 of the
   canonical JSON); `revision::insert_revision_tx` stores `md5(content::text)`. The model path uses the canonical

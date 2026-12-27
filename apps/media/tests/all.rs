@@ -40,6 +40,8 @@ mod media_residuals;
 mod music_bed;
 #[path = "parity.rs"]
 mod parity;
+#[path = "qa_page.rs"]
+mod qa_page;
 #[path = "render_frame.rs"]
 mod render_frame;
 #[path = "render_timeline.rs"]

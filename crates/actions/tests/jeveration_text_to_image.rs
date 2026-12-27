@@ -255,8 +255,8 @@ async fn jeveration_is_registrable_and_byo_only() {
         .expect("the services array");
     assert_eq!(
         rows.len(),
-        17,
-        "the catalogue's seventeen canonical services: {body}"
+        18,
+        "the catalogue's eighteen canonical services: {body}"
     );
     let row = rows
         .iter()

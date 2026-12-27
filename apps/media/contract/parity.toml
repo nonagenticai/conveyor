@@ -828,3 +828,7 @@ reason = "an executor is a batch pod; its liveness is the Job's activeDeadlineSe
 [[new]]
 kind = "media.render_mermaid"
 reason = "CONTENT WP2 (conveyor#2943): static Mermaid SVG rendered through a pinned @mermaid-js/mermaid-cli in the browser image (AD6); no captured reference operation evidences it"
+
+[[new]]
+kind = "media.qa_page"
+reason = "CONTENT WP3 (conveyor#2942): browser QA across the page path set and viewport matrix through the existing CDP Session and LaunchLock, declaring report.json and screenshots.zip; no captured reference operation evidences it"

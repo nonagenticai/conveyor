@@ -5,36 +5,67 @@
   "subject_gap": "ADM-F-GAP-04",
   "request": {
     "kind": "delivery_contract",
-    "phase_code": "f"
+    "phase_code": "f",
+    "title": "Delivery Contract — conveyor architecture capability buildout (Phase F)",
+    "purpose": "Delivery commitments and the method for assessing compliance for the conveyor architecture capability buildout after Phase F (Migration Planning): the compliance-review subject and the contract that opens the design gate (SPEC_V2 §8.1; governance-baseline §5).",
+    "scope": "The conveyor architecture capability buildout after Phase F: the implementation and migration plan (evolution phases 0–4, delivery waves 1–4, measured migration files and the programme/tranche/project plateau roadmap; ADM-PHASES §6) and the compliance method of governance-baseline §3–§5 (six compliance levels, waiver and PDCA review calendar, Phase-G design gate).",
+    "review_date": "2027-01-15",
+    "body": {
+      "subject": "Delivery Contract for the conveyor architecture capability buildout after Phase F (Migration Planning).",
+      "delivery_commitments": [
+        "Deliver the 14 canonical delivery units in waves 1–4: Wave 1 P-U1, C-U1, C-U2, C-U3; Wave 2 C-U0, P-U2, C-U9, C-U4; Wave 3 C-U5, C-U7, C-U8, P-U3; Wave 4 C-U6, DU4 (ARCHITECTURE-VISION.md §9; UNITS.md).",
+        "Execute the implementation and migration plan's evolution phases 0–4 (IMP-00…IMP-04): authority and reconciliation; graph bridge and join schema; catalogue, model core and strategy join; conveyor's own model bindings and mirror; contract (ADM-PHASES.md §6; ADM-PHASE-ARTEFACTS.json phase_f).",
+        "Run parallel programme tracks PT-1 (benefit baselines BL-01…BL-05) and PT-2 (compliance-review coverage, G-07) as governed programme work (ARCHITECTURE-VISION.md §9; UNITS.md §3).",
+        "Track delivery through the plateau schedule: 7 programme plateaus (P-programme-2026, P-programme-D1-spine…D5-product, P-programme-TARGET) and 17 tranche plateaus (P-tranche-00…P-tranche-16) (plateau-plan.md §2–§3)."
+      ],
+      "compliance_method": {
+        "subject": "The live delivery_contract is the compliance-review subject (governance-baseline.md §3, §5).",
+        "review": "architecture.reviews_record records exactly one of the six compliance levels (irrelevant, consistent, compliant, conformant, fully_conformant, non_conformant) by a reviewer distinct from the contract requester (409 requester_is_reviewer) under a standing delegation_ref (governance-baseline.md §3).",
+        "deviation": "A deviation is rejected, mitigated or waived for a defined period through architecture_waiver naming the accepting owner, reason, cost impact, risk impact and reassessment_at; a high or unknown risk needs an approved Architecture Board decision (governance-baseline.md §4).",
+        "pdca_calendar": "architecture_review_calendar stores the PDCA stages plan -> do -> check -> act driven by architecture.reviews_waive, architecture.waivers_renew and architecture.waivers_close (governance-baseline.md §4; migrations/0280_waiver_review_calendar.sql).",
+        "phase_g_gate": "assert_phase_g_tx requires a live delivery_contract, its one compliance review, an active unexpired waiver when the level is non_conformant or irrelevant, and a live statement_of_intent (409 architecture_soi_missing otherwise) (governance-baseline.md §5)."
+      },
+      "artefacts": [
+        "implementation_migration_plan — catalog, phase f, plateau hld, mandatory; 26 prepared entries IMP-00…IMP-04, WAVE-1…WAVE-4, MIG-01…MIG-08, PL-01…PL-09 (crates/store/src/architecture.rs seed_standard_tx; ADM-PHASE-ARTEFACTS.json phase_f.artefact)",
+        "business_capability_map — the other Phase-F artefact named by 00-decisions/02 §4B (ADM-PHASES.md §6)"
+      ],
+      "contract_chain": {
+        "order": "request_for_architecture -> statement_of_architecture_work -> delivery_contract -> statement_of_intent",
+        "predecessor": "statement_of_architecture_work (phase a)",
+        "successor": "statement_of_intent (phase g)",
+        "binding": "approve_contract_tx writes a trace_link derives edge between architecture_contract ends; the approved body is immutable (governance-baseline.md §5; migrations/0054_architecture.sql)"
+      },
+      "enacting_actions": [
+        "architecture.artifacts_create",
+        "architecture.artifacts_approve",
+        "architecture.reviews_record"
+      ],
+      "evidence": [
+        "docs/plans/architecture/preliminary/governance-baseline.md §3–§5",
+        "docs/SPEC_V2.md §8.1",
+        "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §6",
+        "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_f",
+        "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §8–§9",
+        "docs/plans/architecture/plateau-plan.md §2–§3"
+      ],
+      "approval_route": "A delivery_contract is approved only against an approved Architecture Board decision about this contract (architecture.board_decide, subject_kind contract); architecture.contracts_approve refuses the requester (409 requester_is_approver) and requires the board approval_id and delegation_ref (crates/actions/src/architecture.rs)."
+    }
   },
   "proposed": [
     {
       "field": "project_id",
       "placeholder": "PLACEHOLDER — live project id the contract governs; resolve via projects.list; not invented"
-    },
-    {
-      "field": "title",
-      "placeholder": "PLACEHOLDER — contract title; not authored in the package; not invented"
-    },
-    {
-      "field": "body",
-      "placeholder": "PLACEHOLDER — contract body; not authored in the package; not invented"
-    },
-    {
-      "field": "purpose",
-      "placeholder": "PLACEHOLDER — contract purpose (AS-06.3 metadata); not invented"
-    },
-    {
-      "field": "scope",
-      "placeholder": "PLACEHOLDER — contract scope (AS-06.3 metadata); not invented"
-    },
-    {
-      "field": "review_date",
-      "placeholder": "PLACEHOLDER — ISO review date (AS-06.3 metadata); not invented"
     }
   ],
-  "notes": "Prepared architecture.contracts_request payload for kind delivery_contract, phase f. No contract row is claimed (live-pending). Phase-F gate: the delivery_contract is approved with a Board decision (approval_id) and closes phase f together with the approved implementation_migration_plan artefact.",
+  "notes": "Prepared architecture.contracts_request payload for kind delivery_contract, phase f. The ContractRequestIn fields other than the live project_id are authored from committed sources: title, purpose and scope from governance-baseline.md §5, SPEC_V2 §8.1 and ADM-PHASES.md §6; review_date 2027-01-15 is the programme plan review date carried in the governance-baseline.md and plateau-plan.md frontmatter; body is a structured object carrying the delivery commitments, the compliance method (six levels, waiver and PDCA calendar, Phase-G gate), the Phase-F artefacts, the contract chain and the non-empty enacting_actions declaration architecture.contracts_approve requires (all registered architecture.* actions). project_id is the only live input left as a PLACEHOLDER. No contract row, Board decision, approval_id or delegation_ref is claimed (live-pending); the approval is a distinct-approver act through architecture.board_decide and architecture.contracts_approve (409 requester_is_approver otherwise). Phase-F gate: the delivery_contract is approved with a Board decision and closes phase f together with the approved implementation_migration_plan artefact. Read-backs after execution: architecture.contracts_get, architecture.contracts_list.",
   "sources": [
-    "docs/plans/architecture/preliminary/governance-baseline.md §5"
+    "docs/plans/architecture/preliminary/governance-baseline.md §3–§5",
+    "docs/SPEC_V2.md §8.1",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §6",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_f",
+    "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §8–§9",
+    "docs/plans/architecture/plateau-plan.md §2–§3",
+    "crates/actions/src/architecture.rs ContractRequestIn",
+    "crates/store/src/architecture.rs create_contract_tx / approve_contract_tx"
   ]
 }

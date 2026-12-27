@@ -304,6 +304,7 @@ async fn publish_freezes_one_revision_and_supersedes_the_previous() {
     tx.rollback().await.expect("rollback");
 }
 
+/// @verify=REF.4
 #[tokio::test]
 async fn the_revision_cap_is_a_refusal_not_a_truncation() {
     let db = support::TestDb::fresh().await;
@@ -314,9 +315,9 @@ async fn the_revision_cap_is_a_refusal_not_a_truncation() {
     let model = create_model_tx(&mut tx, tenant, &archimate("big"))
         .await
         .expect("create model");
-    // ~1.6 KiB of documentation per element; 200 of them clear the 256 KiB cap.
+    // ~1.6 KiB of documentation per element; 400 of them clear the 512 KiB cap.
     let filler = "x".repeat(1600);
-    for index in 0..200 {
+    for index in 0..400 {
         let mut element = element(model.id, "node", &format!("node-{index:03}"));
         element.documentation = filler.clone();
         create_element_tx(&mut tx, tenant, &element)

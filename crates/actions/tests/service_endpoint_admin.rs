@@ -141,7 +141,7 @@ async fn admin_set_list_get_delete_preserve_secret_and_isolate_tenants() {
 #[test]
 fn catalogue_lists_every_canonical_service_with_required_fields() {
     let definitions = service_endpoint::catalogue();
-    assert_eq!(definitions.len(), 17);
+    assert_eq!(definitions.len(), 18);
     let llm = definitions
         .iter()
         .find(|entry| entry.service == "llm_medium")

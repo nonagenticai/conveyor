@@ -1,0 +1,31 @@
+{
+  "http_status": 200,
+  "body": {
+    "duration_ms": 1094,
+    "output": {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-25T18:23:58.667547Z",
+      "decisions": [],
+      "description": "Publish the superseding T2 closure-review output 01a2ae71-eb66-7113-8549-93fa1ab85827 recording the 2026-12-25 reconciliation of the three carried items (issue #3724).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2ae72-0a52-7004-beec-2da46cb73f6a",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+      "proposed_input": {
+        "id": "01a2ae71-eb66-7113-8549-93fa1ab85827",
+        "publish": true
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ae71-eb66-7113-8549-93fa1ab85827",
+      "version": 2
+    },
+    "request_id": "fd662173-a3b3-4eaf-b02e-e4ed27c6c451"
+  }
+}

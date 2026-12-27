@@ -40,6 +40,9 @@ use crate::service_endpoint::{
 /// The longest the destination is given to answer.
 const PROBE_TIMEOUT: Duration = Duration::from_secs(3);
 
+/// The longest a DNS lookup is given when the caller sets no overall timeout.
+const DNS_LOOKUP_TIMEOUT: Duration = Duration::from_secs(5);
+
 const REACHABLE: &str = "reachable";
 const UNAUTHORIZED: &str = "unauthorized";
 const UNEXPECTED_STATUS: &str = "unexpected_status";
@@ -136,12 +139,23 @@ pub(crate) async fn guarded_client(
     let addresses: Vec<SocketAddr> = match &checked.host {
         Host::Ip(address) => vec![SocketAddr::new(*address, checked.port)],
         Host::Domain(domain) => {
-            match tokio::net::lookup_host((domain.as_str(), checked.port)).await {
-                Ok(resolved) => resolved.collect(),
-                Err(error) => {
+            let lookup_timeout = timeout.unwrap_or(DNS_LOOKUP_TIMEOUT);
+            match tokio::time::timeout(
+                lookup_timeout,
+                tokio::net::lookup_host((domain.as_str(), checked.port)),
+            )
+            .await
+            {
+                Ok(Ok(resolved)) => resolved.collect(),
+                Ok(Err(error)) => {
                     return Err(ClientError::Unreachable(format!(
                         "the destination did not resolve: {error}"
                     )));
+                }
+                Err(_) => {
+                    return Err(ClientError::Unreachable(
+                        "the destination did not resolve within the DNS lookup timeout".to_owned(),
+                    ));
                 }
             }
         }
@@ -227,10 +241,9 @@ fn effective_format(
     if let Some(default) = found.default_model_format {
         return Ok(Some(default.to_owned()));
     }
-    if found.formats.len() == 1 {
-        return Ok(found.formats.first().map(|format| (*format).to_owned()));
-    }
-    Ok(None)
+    // The contract rule: with no stored or draft api_format (and no default_model_format),
+    // the service's first declared format is used — never "/health" for an undefined format.
+    Ok(found.formats.first().map(|format| (*format).to_owned()))
 }
 
 #[crate::action(
@@ -321,7 +334,10 @@ pub(crate) async fn test_endpoint_core(
             source,
             None,
             UNCONFIGURED,
-            Some(format!("no tenant registration exists for {:?}", found.key)),
+            Some(format!(
+                "no tenant registration exists for {:?}; no request was made",
+                found.key
+            )),
         ));
     };
 
@@ -449,27 +465,19 @@ pub(crate) async fn test_endpoint_core(
             })
         }
         Err(error) => {
+            // The destination policy ran before the socket and the resolver is pinned to the
+            // checked addresses, so a transport error here is a DNS/connect/TLS/timeout failure
+            // after destination-policy admission: always `unreachable`.
             let latency_ms = Some(i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX));
-            let message = error.to_string();
-            let state =
-                if message.contains("dns_rebinding") || message.contains("destination refused") {
-                    DESTINATION_NOT_ALLOWED
-                } else {
-                    UNREACHABLE
-                };
             Ok(ServiceProbeOut {
                 service: found.key.to_owned(),
                 source: source.to_owned(),
                 destination_url: Some(destination_url),
-                state: state.to_owned(),
+                state: UNREACHABLE.to_owned(),
                 http_status: None,
                 status_class: None,
                 latency_ms,
-                detail: Some(if state == DESTINATION_NOT_ALLOWED {
-                    message
-                } else {
-                    format!("the request failed: {error}")
-                }),
+                detail: Some(format!("the request failed: {error}")),
             })
         }
     }
@@ -526,13 +534,10 @@ pub(crate) async fn execute_prepared(
         };
     }
     let builder = builder.json(&prepared.body);
-    let response = builder.send().await.map_err(|error| {
-        if error.to_string().contains("dns_rebinding") {
-            GatewayError::Destination("dns_rebinding: address changed before connect".to_owned())
-        } else {
-            GatewayError::Transport(error.to_string())
-        }
-    })?;
+    let response = builder
+        .send()
+        .await
+        .map_err(|error| GatewayError::Transport(error.to_string()))?;
     let status = response.status();
     if status.is_redirection() {
         return Err(GatewayError::Destination(

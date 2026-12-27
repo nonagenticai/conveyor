@@ -5358,6 +5358,24 @@ fn manifest_evidence_incoherence(
         "hypothesis",
         "frozen",
     ];
+    // Terms that explicitly name the frozen manifest evidence/RQ fields. A failure naming one of
+    // these stays the frozen-contract error even when the deterministic check also reports a
+    // citation finding: the manifest is still frozen and the fixer cannot repair it.
+    let manifest_field_terms = [
+        "manifest evidence",
+        "manifest field",
+        "manifest contract",
+        "evidence level",
+        "evidence field",
+        "rq-",
+        "rqs",
+        "stance",
+        "coherent",
+        "incoherent",
+        "demonstrated",
+        "hypothesis",
+        "frozen",
+    ];
     // An article quote that merely says the evidence is a design record is prose the fixer can
     // act on; only a manifest-field name in the quote (or the editor's reason) is contract.
     let quote_terms = [
@@ -5372,17 +5390,22 @@ fn manifest_evidence_incoherence(
         "demonstrated",
         "hypothesis",
     ];
-    let reason_citation = is_citation_text(&reason);
-    // A citation-repair reason ("missing citation for <source>") is fixable prose even when its
-    // quote happens to mention a design record; manifest incoherence is named in the reason or in
-    // a non-citation quote.
-    let strong = reason_terms.iter().any(|term| reason.contains(term))
-        || (!reason_citation && quote_terms.iter().any(|term| quote.contains(term)));
+    // "requires a citation to a declared manifest source" names the manifest `sources` list, a
+    // fixable citation defect, not the frozen manifest evidence/RQ fields.
+    let reason_citation = is_citation_text(&reason) || reason.contains("manifest source");
     let citation_signal = reason_citation || citation_check_finding(check).is_some();
-    // Only a manifest-field mention reframes the failure as the frozen contract; a generic
-    // evidence beat complaint ("the evidence is not sufficient") stays with the article fixer.
-    let manifest_field_text = !citation_signal && reason.contains("manifest");
-    if !strong && !manifest_field_text {
+    let explicit_manifest_field = manifest_field_terms
+        .iter()
+        .any(|term| reason.contains(term));
+    // A citation-repair reason ("missing citation for <source>") is fixable prose even when its
+    // quote happens to mention a design record; manifest incoherence is named by an explicit
+    // frozen field in the reason, a non-citation quote, or a non-citation manifest mention. A
+    // generic evidence beat complaint ("the evidence is not sufficient") stays with the article
+    // fixer.
+    let strong = explicit_manifest_field
+        || (!citation_signal && reason_terms.iter().any(|term| reason.contains(term)))
+        || (!reason_citation && quote_terms.iter().any(|term| quote.contains(term)));
+    if !strong {
         return None;
     }
     Some(format!(

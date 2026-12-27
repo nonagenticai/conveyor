@@ -1,12 +1,14 @@
-# 2026-12-26 design-pack record refresh (issue #3802) build log
+# 2026-12-26 design-pack record refresh (issue #3802; follow-up #3820) build log
 # Bundle: refs/heads/design-pack-data@d0281e071a0f952bd9614591fa7037cedd72e26e
+# Base: origin/main@c84e2d7b4edbf5a24890da7dba40a37901246a61 (#3805 merged)
 fetch-design-pack: pack from 1635d215ed71f20ada871a77522e19bc9c0c0da9
 install-design-pack-data: verified 20 data file(s) and 2228 docs page(s) against manifest.json
 install-design-pack-data: installed the data and docs halves from refs/heads/design-pack-data (d0281e071a0f952bd9614591fa7037cedd72e26e)
 claims: intake recorded 0 derived UNPROVEN row(s) for published outputs absent from the ledger
 build-design-pack: pack regenerated from source (coverage, pages, record analysis, standards, manifest)
-verify-project: T6 T7 T13 T14 T15 T16 T20 green (17/17/17/17/17/17/12 checks); T12 red on acceptance-open (18 checks, 1 failure)
-verify-claims --build: 3820 rows {'PROVEN': 3252, 'UNPROVEN': 565, 'HONEST-EMPTY': 2, 'MISSING': 1}
-verify-claims --check: 3820 observations; every verdict has its evidence; 0 source claim(s) await intake
+study snapshot docs/evidence/study-snapshot-2026-12-26: 2227 documents, 317 governed assets (316 from bundle d0281e071a0f plus the merged seed ADR 0043 carry), 83 projects, 321 contracts
+model-artefacts --coverage --complete: 163 typed rows satisfied; 0 null-type and 0 project-less rows named; 61 determinations; 0 unclassified
+verify-project: T6 T7 T10 T13 T14 T15 T16 T20 green (17/17/18/17/17/17/17/12 checks); T12 red on acceptance-open (18 checks, 1 failure)
+verify-claims --build: 3937 rows {'PROVEN': 3253, 'UNPROVEN': 681, 'HONEST-EMPTY': 2, 'MISSING': 1}
+verify-claims --check: 3937 observations; every verdict has its evidence; 0 source claim(s) await intake (unproven)
 closure-open-items --check: every seeded review carried (T20 row items cleared to match the published None. review)
-study snapshot: docs/evidence/study-snapshot-2026-12-26 (2227 documents, 83 projects, 321 contracts)

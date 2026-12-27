@@ -2498,7 +2498,6 @@ fn m5t_p7_1_the_new_actions_are_registered_in_every_mirror() {
 // ── #1725 P7.2 / P8 / P9: production phases, video contract, closure and live proof ────────
 
 const WEBSCRAPER_URL: &str = "CONVEYOR_EXTERNAL_WEBSCRAPER_URL";
-const MEDIA_DISCOVERY_URL: &str = "CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL";
 
 struct EchoStub {
     base: String,
@@ -2598,7 +2597,18 @@ async fn m5t_p7_2_the_asset_qc_and_delivery_phases_execute() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let stub = EchoStub::start().await;
     support::set_env(WEBSCRAPER_URL, &stub.base);
-    support::set_env(MEDIA_DISCOVERY_URL, &stub.base);
+    // media_discovery is a canonical BYO service (contract v2): the tenant's
+    // `tenant_service_endpoint` row supplies the destination and the sealed
+    // `media_discovery.token` supplies the credential — no env URL fallback.
+    support::register_service_endpoint(&pg, seeded.tenant, "media_discovery", &stub.base, None)
+        .await;
+    support::seal_tenant_secret(
+        &pg,
+        seeded.tenant,
+        "media_discovery.token",
+        "kbr-estate-media-token",
+    )
+    .await;
     seal_licence_token(&pg, &seeded).await;
     let running = support::Running::start(&pg).await;
 
@@ -2741,7 +2751,6 @@ async fn m5t_p7_2_the_asset_qc_and_delivery_phases_execute() {
     }
 
     support::unset_env(WEBSCRAPER_URL);
-    support::unset_env(MEDIA_DISCOVERY_URL);
     running.shutdown().await;
 }
 

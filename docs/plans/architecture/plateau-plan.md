@@ -113,7 +113,7 @@ seed itself names no programme plateau. The Board ratifies or re-cuts the groupi
 
 | Key | Tranches | Projects | Views fixed | Definition of done | Gap to the next plateau |
 |---|---|---|---|---|---|
-| `P-programme-2026` | none (as-is) | none — the baseline reads every seed row | business, application, data, technology as measured (`current-state.md` §2–§5) | the as-is description resolves and the coverage record is committed (81 rows) | the tranche-0 outputs are not yet baselined |
+| `P-programme-2026` | none (as-is) | none — the baseline reads every seed row | business, application, data, technology as measured (`current-state.md` §2–§5) | the as-is description resolves and the coverage record is committed (82 rows) | the tranche-0 outputs are not yet baselined |
 | `P-programme-D1-spine` | 0–3 | 16 | organisation spine, plan spine, decision ledger, action registry, tool platform, PM job | seed exits T0–T3; coverage regenerated (G-04) | governance, forums, cadence, operations, UI and the agent interface are absent |
 | `P-programme-D2-governance` | 4–6 | 20 | ADM/artefacts, forums, cadence, board/card, requirements, documents, operations incl. `ops.host_*`, agent direct interface, procedures | seed exits T4–T6; coverage regenerated | knowledge/memory, MCP tasks, connectors, process engine, instruments |
 | `P-programme-D3-knowledge` | 7–9 | 9 | knowledge and memory, MCP tasks, connectors, one procedure engine, eval/benchmark/hillclimb, compiled prompt | seed exits T7–T9; coverage regenerated; G-05 one-run-path evidence (T0 gate) | RACI, UI build-out, self-development, tool authoring/BYO, the one loop |
@@ -126,10 +126,10 @@ seed itself names no programme plateau. The Board ratifies or re-cuts the groupi
 **`P-programme-2026` — as-is.**
 Views: business — 3 industries, 14 departments, 61 jobs (21 active), 17 business services
 (BS-10/BS-11 have served action families; M3/M4 measure 0/0/0) (`current-state.md` §2);
-application — 10 apps, 25 crates, 1413 actions across 221 family prefixes, two executor kinds
-(§3); data — the aggregate groups and 284 migration files, 370 tables in 13 bounded contexts, 151
-table sightings (32 projects) / 441 action declarations (34 projects) / 57 module sightings (34
-projects), 36 zero-measured rows (§4); technology — one binary on `:8930`, PostgreSQL 19, Redis, MinIO,
+application — 10 apps, 25 crates, 1420 actions across 221 family prefixes, two executor kinds
+(§3); data — the aggregate groups and 326 migration files, 419 tables in 13 bounded contexts, 151
+table sightings (32 projects) / 444 action declarations (34 projects) / 57 module sightings (34
+projects), 37 zero-measured rows (§4); technology — one binary on `:8930`, PostgreSQL 19, Redis, MinIO,
 TS-01…TS-09 (§5); gaps G-01…G-13 (§6). Projects: none — this is the baseline every seed row is read against. DoD: the as-is claims
 resolve and the coverage record is committed. Gap: the tranche-0 outputs are not baselined as a
 plateau.
@@ -388,9 +388,9 @@ exit (`seed/programme-definition.json`).
    (briefs, inception analyses, WBS/baseline) and `plateau: capability` (closure reviews,
    evidence) beside PSA/HLD/SD. `programme_stage` in the seed uses `definition`, `delivery` and
    `capability` too. The two vocabularies are not reconciled.
-9. **Proof is programme-wide thin (G-13).** Ten rows are `built`/`PROVEN` (S05, S06, S06c, S15,
-   S18, S19, S21, T17, T19F, T3); S08 and S10 are now `unproven`. Of 81 rows 59 are `unproven`,
-   10 `planned`, 1 `standing` and 1 `archived`. No plateau's exit evidence can be a live proof
+9. **Proof is programme-wide thin (G-13).** Sixteen rows are `built` (S05, S06, S06c, S15,
+   S18, S19, S21, T13, T14, T15, T16, T17, T19F, T3, T6, T7) and 19 are `PROVEN`; 39 are `UNPROVEN`
+   and 24 `NONE`. Of 82 rows 50 are `unproven`, 14 `planned`, 1 `standing` and 1 `archived`. No plateau's exit evidence can be a live proof
    today; the best available evidence is a seed review record and the coverage record.
 10. **`adm_phase` cannot distinguish plateaus.** 55 of 75 seed rows carry `adm_phase: G`; 11
     carry `A`, six `Preliminary`, three `None`. A plateau derived from `adm_phase` would collapse
@@ -424,6 +424,12 @@ These are the Board's or the owner's to settle; no session decides them.
   `seed/programme-definition.json` and the seed, or left reported as they are?
 - **Q10 — The computed tranche.** Is `scripts/build-coverage.py`'s longest-path tranche to be
   reconciled with the declared tranche, or kept as a separate reported number?
+
+**Status 2026-12-25 (session 31).** Q5 stays open — no project reaches SD in this pack. Q8 stays
+open — the author is the architecture role per this plan and the approval is a live Board act.
+The plateau row content for the 7 programme and 17 tranche plateaus was authored 2026-12-25 in
+`docs/evidence/architecture-buildout/live-acts-prepared-2026-12-23/ADM-F-GAP-03-plateau-rows-create.json`
+(prepared, live-pending; no live row, project id, type or approval claimed).
 
 ## 7. What this plan does not claim
 

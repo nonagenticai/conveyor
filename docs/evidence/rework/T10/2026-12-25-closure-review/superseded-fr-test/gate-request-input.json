@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
+  "target": "document/01a2aca5-cea0-7063-bdc5-429133672982",
+  "proposed_input": {
+    "id": "01a2aca5-cea0-7063-bdc5-429133672982",
+    "publish": true
+  },
+  "description": "Publish the superseding T10 closure-review output 01a2aca5-cea0-7063-bdc5-429133672982 recording the 2026-12-25 reconciliation of the eight carried items and the tranche 15-17 SAFe record (issue #3654)."
+}

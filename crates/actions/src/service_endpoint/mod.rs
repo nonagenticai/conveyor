@@ -8,7 +8,7 @@
 //! `unconfigured` state; a missing `strata_rag` / `strata_ingest` row resolves to the
 //! deployment's `standard_dependency` (and keeps its deployment environment variable).
 //!
-//! The seventeen canonical catalogue keys are the only accepted service keys. The legacy
+//! The eighteen canonical catalogue keys are the only accepted service keys. The legacy
 //! `llm` / `inference` / `laya` names are internal engine routing aliases, not API keys: every
 //! service action refuses them as `unknown_service`. Nothing is stored under an alias and no
 //! response ever carries a token.
@@ -368,7 +368,7 @@ impl ServiceTestBody {
 
 /// Resolve a caller-named key to a canonical service row.
 ///
-/// The raw key, after trimming surrounding whitespace, must exactly match one of the seventeen
+/// The raw key, after trimming surrounding whitespace, must exactly match one of the eighteen
 /// canonical catalogue keys (case-sensitive). The legacy `llm` / `inference` / `laya` names are
 /// not canonical keys and are refused as `unknown_service`.
 pub(crate) fn registrable(raw: &str) -> Result<&'static Service, ActionError> {
@@ -891,12 +891,17 @@ async fn set_endpoint_core(
         token_present_before
     };
 
+    // A strata token-only PUT (omitted/blank/null destination_url) clears a previously stored
+    // destination so the deployment URL is used; every other service's omitted destination
+    // preserves the stored member.
+    let clear_destination_url = found.strata_standard_dependency && destination.is_none();
     let write = registry::EndpointWrite {
         destination_url: destination.as_deref(),
         provider: provider.as_deref(),
         api_format: api_format.as_deref(),
         model: model.as_deref(),
         settings: settings.as_ref(),
+        clear_destination_url,
     };
     let record = registry::upsert_row(&mut *conn, tenant, found.key, write, actor_id)
         .await

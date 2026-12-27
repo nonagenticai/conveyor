@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+  "target": "document/01a2ae72-ccfa-72aa-8633-388167925614",
+  "proposed_input": {
+    "id": "01a2ae72-ccfa-72aa-8633-388167925614",
+    "publish": true
+  },
+  "description": "Publish the superseding T1 closure-review output 01a2ae72-ccfa-72aa-8633-388167925614 discharging the five carried items of the 2026-12-14 review on the delivered evidence (issue #3723)."
+}

@@ -221,7 +221,7 @@ as the provider beside their technology services.
 ## 5. Layered service map
 
 Business service → application service → technology service. **Every application service names the
-action family that exposes it**, taken from `docs/design/data/actions.json` (1413 actions, version 1)
+action family that exposes it**, taken from `docs/design/data/actions.json` (1420 actions, version 1)
 or, where the spec names an action the registry does not yet serve, from §10.4/§12. A service with
 no action family would be marked **`ABSENT — gap`**; at HEAD every listed service has a family.
 

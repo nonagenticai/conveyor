@@ -1,0 +1,31 @@
+{
+  "http_status": 200,
+  "body": {
+    "duration_ms": 1059,
+    "output": {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-25T18:24:56.457207Z",
+      "decisions": [],
+      "description": "Publish the superseding T1 closure-review output 01a2ae72-ccfa-72aa-8633-388167925614 discharging the five carried items of the 2026-12-14 review on the delivered evidence (issue #3723).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2ae72-ec45-782e-ae6e-0507dc2a6b96",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "proposed_input": {
+        "id": "01a2ae72-ccfa-72aa-8633-388167925614",
+        "publish": true
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2ae72-ccfa-72aa-8633-388167925614",
+      "version": 2
+    },
+    "request_id": "930bc8dc-329c-42a1-8eb0-be3f930de1e5"
+  }
+}

@@ -379,6 +379,13 @@ enum AdminCommand {
         #[arg(long, conflicts_with = "expect")]
         write: Option<PathBuf>,
     },
+    /// Seed the canonical `media_discovery` BYO row and `media_discovery.token` from each
+    /// tenant's existing sealed `licence.token` (idempotent; never prints a token).
+    MediaDiscoveryBackfill {
+        /// Report what would change without writing any row, secret or audit event.
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Seal a tenant's BYO token for an upstream service (`laya`, `inference`, `speech`, `strata`,
     /// `lean4`, `image_gen`, `tts`, `asr`, `vlm`, `ocr`). Never prints it.
     UpstreamToken {
@@ -1520,6 +1527,12 @@ async fn admin(command: AdminCommand) -> Result<(), RunError> {
                 }
             }
             return Ok(());
+        }
+        AdminCommand::MediaDiscoveryBackfill { dry_run } => {
+            let report = admin::media_discovery_backfill::run(&pool, dry_run)
+                .await
+                .map_err(RunError::Refused)?;
+            println!("{}", serde_json::to_string(&report)?);
         }
         AdminCommand::UpstreamToken {
             tenant,

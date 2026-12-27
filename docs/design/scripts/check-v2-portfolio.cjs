@@ -451,6 +451,32 @@ const controlStaleFixture = controlFixture.controlStaleFixture;
         marker: node.getAttribute("data-pf-tranche"),
         cells: [...node.querySelectorAll("td")].map((cell) => cell.innerText.trim()),
       })),
+      truth: (() => {
+        const panel = document.querySelector('#main [data-pf="programme-truth"]');
+        const summary = panel?.querySelector("[data-truth-summary]");
+        const chips = [...(panel?.querySelectorAll("[data-truth-class-chip]") || [])].map(
+          (node) => ({
+            key: node.getAttribute("data-truth-class-chip"),
+            basis: node.getAttribute("data-truth-class-basis"),
+            text: node.textContent.trim(),
+          }),
+        );
+        return {
+          panels: document.querySelectorAll('#main [data-pf="programme-truth"]').length,
+          hasSummary: Boolean(summary),
+          loaded: summary?.getAttribute("data-truth-ledger-loaded") || "",
+          mismatch: summary?.getAttribute("data-truth-ledger-mismatch") || "",
+          head: panel?.querySelector(".e-panel-head")?.innerText || "",
+          summaryText: summary?.innerText || "",
+          chips,
+          rows: [...(panel?.querySelectorAll("[data-truth-project]") || [])].map((row) => ({
+            key: row.getAttribute("data-truth-project"),
+            noWp: row.getAttribute("data-truth-no-wp"),
+            complete: row.getAttribute("data-truth-complete"),
+            todo: row.querySelector("[data-truth-todo]")?.innerText || "",
+          })),
+        };
+      })(),
     }));
     check(
       membershipShape.gantts === 0 && membershipShape.groups === 0,
@@ -469,6 +495,40 @@ const controlStaleFixture = controlFixture.controlStaleFixture;
         membershipShape.trancheRows[0].cells[1] === "2",
       "PORTFOLIO.2 the dashboard reads the snapshot's two projects and invents no portfolio membership: " +
         JSON.stringify(membershipShape.trancheRows),
+    );
+    // #3735: the programme-truth panel renders at runtime. The fixture snapshot sha does not
+    // match the pinned audit ledger, so the summary must carry the mismatch flag and HISTORICAL
+    // disclosure, keep the ledger's own HONEST_EMPTY class total, and name "no work package"
+    // on every project row.
+    const portfolioTruth = membershipShape.truth;
+    check(
+      portfolioTruth.panels === 1 && portfolioTruth.hasSummary && portfolioTruth.loaded === "true",
+      "PORTFOLIO.3 the programme-truth panel renders its summary from the audit ledger: " +
+        JSON.stringify(portfolioTruth),
+    );
+    check(
+      portfolioTruth.mismatch === "true" &&
+        portfolioTruth.head.includes("HISTORICAL") &&
+        portfolioTruth.summaryText.includes("HISTORICAL") &&
+        portfolioTruth.summaryText.includes("current snapshot aaaaaaaa has 2 projects"),
+      "PORTFOLIO.3 a stale ledger renders HISTORICAL with a mismatch flag, never a current fully-done count: " +
+        JSON.stringify({ head: portfolioTruth.head, summary: portfolioTruth.summaryText }),
+    );
+    const honestChip = portfolioTruth.chips.find((chip) => chip.key === "HONEST_EMPTY");
+    check(
+      Boolean(honestChip) &&
+        honestChip.basis === "historical" &&
+        honestChip.text.includes("3 honest empty"),
+      "PORTFOLIO.3 the stale summary keeps the ledger's own HONEST_EMPTY=3 class total: " +
+        JSON.stringify(honestChip),
+    );
+    check(
+      portfolioTruth.rows.length === 2 &&
+        portfolioTruth.rows.every(
+          (row) => row.noWp === "true" && row.complete === "false" && row.todo.includes("no work package"),
+        ),
+      "PORTFOLIO.3 every fixture project row shows the no-work-package reason and is incomplete: " +
+        JSON.stringify(portfolioTruth.rows),
     );
 
     // 11b. A snapshot published before the projection names no portfolio: the dashboard is the

@@ -12,7 +12,7 @@ review_date: 2027-01-15
 # M5A acceptance — paid generation respects the programme budget (M5A.5)
 
 Status: acceptance verify record authored from repository evidence, including the local WP-CB
-build-out (locally built source, preflight pending, live-pending). No live spend, refusal or
+build-out (locally built source, merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending). No live spend, refusal or
 approval is claimed; every live clause is marked live-pending.
 
 ## Scenario (M5A.5)
@@ -67,8 +67,8 @@ From `docs/plans/merqi/M0/briefs/M5A-content-creation.md`:
   `scripts/ci/tests/merqi_campaign_budget.sh` (scenarios CBUDGET.1–3) pin the shape, gate,
   refusal-before-dispatch, approval and tenant-scoping claims; the design note is
   `docs/plans/merqi/wave-e/campaign-budget.md`.
-- **What remains pending.** This is locally built source, preflight pending, live-pending: the
-  Rust tests are source-complete and their compile/runtime verdict belongs to preflight/CI; no
+- **What remains pending.** This is locally built source, merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending: the
+  Rust tests are source-complete and their compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25; no
   live budget row, live spend, refusal or approval was produced and every live clause below
   stays live-pending. No approval or owner row is written here.
 
@@ -96,9 +96,8 @@ From `docs/plans/merqi/M0/briefs/M5A-content-creation.md`:
 ## Evidence status
 
 The enforcement code, decision, local WP-CB budget/roll-up/approval source and tests exist in the
-repository (locally built source, preflight pending, live-pending). The offline harness
-`merqi_campaign_budget.sh` passes locally; the Rust tests' compile/runtime verdict belongs to
-preflight/CI and is not claimed here. No live spend, refusal or approval was performed.
+repository (locally built source, merged in PR #3449 (`b9b96f9849`), deployed 2026-12-25, live-pending). The offline harness
+`merqi_campaign_budget.sh` passes locally; the Rust tests' compile and runtime verdict is from PR #3449 CI (`b9b96f9849`), deployed 2026-12-25. No live spend, refusal or approval was performed.
 
 ## Live clauses
 

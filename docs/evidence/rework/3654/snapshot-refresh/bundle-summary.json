@@ -1,0 +1,17 @@
+{
+  "binary_source": "origin/main e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee via ~/.claude/scripts/cargo-guard.py build --locked --bin conveyor in /private/tmp/3654-main; binary sha256 5c42e0e1a758e4e3577128859bbd87a4a6b986536719418b8d83eb442826696c",
+  "built_at": "2026-12-25T10:13:37Z",
+  "bundle_commit": "ff33a12d023b4c7ced236d9e1bf36380e3f12179",
+  "docs_pages": 2227,
+  "generated_at": "2026-12-25T10:10:40.957342+00:00",
+  "git_sha": "e1da7b1dc88cd7b2c6e84eeb8de45d9ab1655bee",
+  "governed_assets": 315,
+  "manifest_sha256": "9d35ba14dfa966de4ce1f64be301833f24c1f6d974dd517a42fbd60938e49346",
+  "migration": {
+    "description": "produce qc result",
+    "version": 289
+  },
+  "outputs": 2226,
+  "projects": 83,
+  "schema": "design-pack-snapshot-refresh/v1"
+}

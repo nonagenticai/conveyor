@@ -10,9 +10,10 @@
 //! `CONVEYOR_EXTERNAL_<SERVICE>_URL` is process-global, and each test points its services at its
 //! own stub.
 //!
-//! The media service's static-path actions are a separate suite (`media_discovery_tools.rs`): they
-//! carry the tenant's `licence.token`, which this fixture does not seal, and #688 removed the auth
-//! objection that once kept them out of the registry altogether.
+//! The media service's static-path actions are a separate suite (`media_discovery_tools.rs`):
+//! they resolve the tenant's canonical `media_discovery` row and sealed `media_discovery.token`,
+//! which this fixture does not register, and #688 removed the auth objection that once kept them
+//! out of the registry altogether.
 
 use crate::support;
 

@@ -1,0 +1,229 @@
+{
+  "action": "cadences.list",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "read_at_utc": "2026-12-25T09:57:06.206806Z",
+  "total": 67,
+  "items": [
+    {
+      "ends_on": "2026-12-21",
+      "id": "01a2ac9f-5a83-7704-9e55-eb237eed3167",
+      "kind": "pi",
+      "meeting_type_key": null,
+      "meta": {
+        "board_id": "01a1e14c-50f2-7773-ab40-4181cddcfb29",
+        "card_type_code": "development_feature_new",
+        "drafted": 0,
+        "effective_config": {
+          "locked": [
+            "approval_policy_default"
+          ],
+          "values": {
+            "approval_policy_default": "the tenant default; a destructive action needs a distinct approver",
+            "budget_basis": "inference is metered per call; no programme money budget while the rework completes",
+            "cadence": "a PI, a refinement and a retro per tranche",
+            "job_families": "delivery, governance and platform jobs are catalogued and bound",
+            "knowledge_pins": "the programme definition set and the accepted conformance baseline"
+          }
+        },
+        "materialised_at": "2026-12-25T09:55:35.745292+00:00",
+        "tranche_id": "01a249bc-72cf-700f-b323-eea5181a52b1",
+        "tranche_number": 15
+      },
+      "period": "tranche-15",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "starts_on": "2026-12-15",
+      "state": "materialised",
+      "tranche_id": "01a249bc-72cf-700f-b323-eea5181a52b1",
+      "version": 4
+    },
+    {
+      "ends_on": "2026-12-21",
+      "id": "01a2ac9f-80e3-7407-b494-3c5e2224d5ec",
+      "kind": "pi",
+      "meeting_type_key": null,
+      "meta": {
+        "board_id": "01a1e14c-50f2-7773-ab40-4181cddcfb29",
+        "card_type_code": "development_feature_new",
+        "drafted": 0,
+        "effective_config": {
+          "locked": [
+            "approval_policy_default"
+          ],
+          "values": {
+            "approval_policy_default": "the tenant default; a destructive action needs a distinct approver",
+            "budget_basis": "inference is metered per call; no programme money budget while the rework completes",
+            "cadence": "a PI, a refinement and a retro per tranche",
+            "job_families": "delivery, governance and platform jobs are catalogued and bound",
+            "knowledge_pins": "the programme definition set and the accepted conformance baseline"
+          }
+        },
+        "materialised_at": "2026-12-25T09:55:36.440698+00:00",
+        "tranche_id": "01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6",
+        "tranche_number": 16
+      },
+      "period": "tranche-16",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "starts_on": "2026-12-15",
+      "state": "materialised",
+      "tranche_id": "01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6",
+      "version": 4
+    },
+    {
+      "ends_on": "2027-01-04",
+      "id": "01a2ac9f-9386-72fb-8273-73ed554c5984",
+      "kind": "pi",
+      "meeting_type_key": null,
+      "meta": {
+        "board_id": "01a1e14c-50f2-7773-ab40-4181cddcfb29",
+        "card_type_code": "development_feature_new",
+        "drafted": 0,
+        "effective_config": {
+          "locked": [
+            "approval_policy_default"
+          ],
+          "values": {
+            "approval_policy_default": "the tenant default; a destructive action needs a distinct approver",
+            "budget_basis": "inference is metered per call; no programme money budget while the rework completes",
+            "cadence": "a PI, a refinement and a retro per tranche",
+            "job_families": "delivery, governance and platform jobs are catalogued and bound",
+            "knowledge_pins": "the programme definition set and the accepted conformance baseline"
+          }
+        },
+        "materialised_at": "2026-12-25T09:55:37.076898+00:00",
+        "tranche_id": "01a29281-cf55-7e8a-82bb-903f1b6a28e5",
+        "tranche_number": 17
+      },
+      "period": "tranche-17",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "starts_on": "2026-12-21",
+      "state": "materialised",
+      "tranche_id": "01a29281-cf55-7e8a-82bb-903f1b6a28e5",
+      "version": 4
+    },
+    {
+      "ends_on": null,
+      "id": "01a2ac9f-a248-7bdd-ba98-a8e6e334753e",
+      "kind": "refinement",
+      "meeting_type_key": null,
+      "meta": {
+        "effective_config": {
+          "locked": [
+            "approval_policy_default"
+          ],
+          "values": {
+            "approval_policy_default": "the tenant default; a destructive action needs a distinct approver",
+            "budget_basis": "inference is metered per call; no programme money budget while the rework completes",
+            "cadence": "a PI, a refinement and a retro per tranche",
+            "job_families": "delivery, governance and platform jobs are catalogued and bound",
+            "knowledge_pins": "the programme definition set and the accepted conformance baseline"
+          }
+        },
+        "flagged": 0,
+        "refined_at": "2026-12-25T09:54:35.403269+00:00",
+        "revalidated": 5,
+        "tranche_id": "01a249bc-72cf-700f-b323-eea5181a52b1",
+        "tranche_number": 15
+      },
+      "period": "tranche-15",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "starts_on": null,
+      "state": "materialised",
+      "tranche_id": null,
+      "version": 2
+    },
+    {
+      "ends_on": null,
+      "id": "01a2ac9f-b125-7c67-a43f-20ff4d54d687",
+      "kind": "refinement",
+      "meeting_type_key": null,
+      "meta": {
+        "effective_config": {
+          "locked": [
+            "approval_policy_default"
+          ],
+          "values": {
+            "approval_policy_default": "the tenant default; a destructive action needs a distinct approver",
+            "budget_basis": "inference is metered per call; no programme money budget while the rework completes",
+            "cadence": "a PI, a refinement and a retro per tranche",
+            "job_families": "delivery, governance and platform jobs are catalogued and bound",
+            "knowledge_pins": "the programme definition set and the accepted conformance baseline"
+          }
+        },
+        "flagged": 0,
+        "refined_at": "2026-12-25T09:54:48.579267+00:00",
+        "revalidated": 5,
+        "tranche_id": "01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6",
+        "tranche_number": 16
+      },
+      "period": "tranche-16",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "starts_on": null,
+      "state": "materialised",
+      "tranche_id": null,
+      "version": 2
+    },
+    {
+      "ends_on": null,
+      "id": "01a2ac9f-bfb9-79d0-b194-aedd0a6d6be5",
+      "kind": "refinement",
+      "meeting_type_key": null,
+      "meta": {
+        "effective_config": {
+          "locked": [
+            "approval_policy_default"
+          ],
+          "values": {
+            "approval_policy_default": "the tenant default; a destructive action needs a distinct approver",
+            "budget_basis": "inference is metered per call; no programme money budget while the rework completes",
+            "cadence": "a PI, a refinement and a retro per tranche",
+            "job_families": "delivery, governance and platform jobs are catalogued and bound",
+            "knowledge_pins": "the programme definition set and the accepted conformance baseline"
+          }
+        },
+        "flagged": 0,
+        "refined_at": "2026-12-25T09:54:49.72891+00:00",
+        "revalidated": 5,
+        "tranche_id": "01a29281-cf55-7e8a-82bb-903f1b6a28e5",
+        "tranche_number": 17
+      },
+      "period": "tranche-17",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "starts_on": null,
+      "state": "materialised",
+      "tranche_id": null,
+      "version": 2
+    },
+    {
+      "ends_on": null,
+      "id": "01a2ac9f-d01e-75e4-a590-3d351a610936",
+      "kind": "retro",
+      "meeting_type_key": null,
+      "meta": {
+        "board_id": "01a1e14c-50f2-7773-ab40-4181cddcfb29",
+        "card_type_code": "coach",
+        "effective_config": {
+          "locked": [
+            "approval_policy_default"
+          ],
+          "values": {
+            "approval_policy_default": "the tenant default; a destructive action needs a distinct approver",
+            "budget_basis": "inference is metered per call; no programme money budget while the rework completes",
+            "cadence": "a PI, a refinement and a retro per tranche",
+            "job_families": "delivery, governance and platform jobs are catalogued and bound",
+            "knowledge_pins": "the programme definition set and the accepted conformance baseline"
+          }
+        },
+        "recorded_by": "#3654 tranche-16 SAFe record completion (2026-12-25)",
+        "retrospective": true,
+        "tranche_id": "01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6",
+        "tranche_number": 16
+      },
+      "period": "tranche-16",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "starts_on": null,
+      "state": "closed",
+      "tranche_id": "01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6",
+      "version": 3
+    }
+  ]
+}

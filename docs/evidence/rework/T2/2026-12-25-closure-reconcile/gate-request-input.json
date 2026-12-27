@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+  "target": "document/01a2ae71-eb66-7113-8549-93fa1ab85827",
+  "proposed_input": {
+    "id": "01a2ae71-eb66-7113-8549-93fa1ab85827",
+    "publish": true
+  },
+  "description": "Publish the superseding T2 closure-review output 01a2ae71-eb66-7113-8549-93fa1ab85827 recording the 2026-12-25 reconciliation of the three carried items (issue #3724)."
+}
