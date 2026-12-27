@@ -60,7 +60,10 @@ SHARED_ROOT = _common_root(ROOT)
 # this suite never does.
 GUARD_OVERRIDE_ENV = (
     "CONVEYOR_PR_GATE",
+    "CONVEYOR_PR_BASE_JSON",
     "DOR_VERDICT_JSON",
+    "ROLLUP_RECORD_JSON",
+    "ROLLUP_RECORD_PATH",
     "WIP_LANE_COUNT",
     "CLAUDE_PROJECT_DIR",
     "GATE_OVERRIDE_AUDIT_LOG",
@@ -79,6 +82,9 @@ def scrub_guard_env() -> None:
 
 
 scrub_guard_env()
+# Default the PR-base pin to "no PR known": a squash merge then keeps the main rule and the
+# suite never shells out to `gh pr view`. A case that wants a non-main base pins it via `env`.
+os.environ["CONVEYOR_PR_BASE_JSON"] = "{}"
 # Audit writes land in the suite's own temp dir, never ~/.claude, whatever the shell held. The
 # ungated and thrash guards read their audit path at import, so the assignment precedes the loads.
 AUDIT_TMP = tempfile.mkdtemp(prefix="guard-audit-")
@@ -273,6 +279,105 @@ def main() -> int:
         True,
     )
     add("pr-missing-sections-deny", pr_guard, "gh pr create --head issue/39-x --body 'Closes #39'", SHARED_ROOT, False)
+    # ---- ADR 0044 hierarchy targets (HBM.1..HBM.3) ----
+    add(
+        "pr-wp-project-allow",
+        pr_guard,
+        f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        True,
+    )
+    add(
+        "pr-wp-main-deny",
+        pr_guard,
+        f"gh pr create --head wp/T1-11111111-smoke --base main --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        False,
+    )
+    add(
+        "pr-wp-default-main-deny",
+        pr_guard,
+        f"gh pr create --head wp/T1-11111111-smoke --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        False,
+    )
+    add(
+        "pr-wp-other-project-deny",
+        pr_guard,
+        f"gh pr create --head wp/T1-11111111-smoke --base project/T2 --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        False,
+    )
+    add(
+        "pr-project-tranche-allow",
+        pr_guard,
+        "gh pr create --head project/T1 --base tranche/2-tranche-2 --body 'Rolls-up: project T1'",
+        SHARED_ROOT,
+        True,
+    )
+    add(
+        "pr-project-marker-missing-deny",
+        pr_guard,
+        "gh pr create --head project/T1 --base tranche/2-tranche-2 --body 'Closes #1'",
+        SHARED_ROOT,
+        False,
+    )
+    add(
+        "pr-project-marker-mismatch-deny",
+        pr_guard,
+        "gh pr create --head project/T1 --base tranche/2-tranche-2 --body 'Rolls-up: project T2'",
+        SHARED_ROOT,
+        False,
+    )
+    add(
+        "pr-project-main-deny",
+        pr_guard,
+        "gh pr create --head project/T1 --base main --body 'Rolls-up: project T1'",
+        SHARED_ROOT,
+        False,
+    )
+    add(
+        "pr-tranche-main-allow",
+        pr_guard,
+        "gh pr create --head tranche/2-tranche-2 --base main --body 'Rolls-up: tranche 2'",
+        SHARED_ROOT,
+        True,
+    )
+    add(
+        "pr-tranche-marker-missing-deny",
+        pr_guard,
+        "gh pr create --head tranche/2-tranche-2 --base main --body 'Closes #1'",
+        SHARED_ROOT,
+        False,
+    )
+    add(
+        "pr-tranche-marker-mismatch-deny",
+        pr_guard,
+        "gh pr create --head tranche/2-tranche-2 --base main --body 'Rolls-up: tranche 3'",
+        SHARED_ROOT,
+        False,
+    )
+    add(
+        "pr-tranche-project-deny",
+        pr_guard,
+        "gh pr create --head tranche/2-tranche-2 --base project/T1 --body 'Rolls-up: tranche 2'",
+        SHARED_ROOT,
+        False,
+    )
+    add(
+        "pr-task-branch-deny",
+        pr_guard,
+        f"gh pr create --head task/do-a-thing --base project/T1 --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        False,
+    )
+    add(
+        "pr-legacy-project-base-deny",
+        pr_guard,
+        f"gh pr create --head issue/39-x --base project/T1 --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        False,
+    )
     add(
         "pr-partial-sections-deny",
         pr_guard,
@@ -350,6 +455,30 @@ def main() -> int:
     add("pr-flag-mention-allow", pr_flags_guard, "echo gh pr create --draft", ROOT, True)
     add("pr-flag-heredoc-allow", pr_flags_guard, "cat > /tmp/doc.md <<'EOF'\ngh pr merge 1 --squash\nEOF", ROOT, True)
     add("pr-flag-unparseable-allow", pr_flags_guard, "gh pr merge 'unterminated", ROOT, True)
+    # ---- ADR 0044 base-aware squash (HBM.4, HBM.5) ----
+    project_base = {"CONVEYOR_PR_BASE_JSON": json.dumps({"123": "project/T1"})}
+    tranche_base = {"CONVEYOR_PR_BASE_JSON": json.dumps({"123": "tranche/2-tranche-2"})}
+    main_base = {"CONVEYOR_PR_BASE_JSON": json.dumps({"123": "main"})}
+    add("pr-flag-squash-project-allow", pr_flags_guard, "gh pr merge 123 --squash", ROOT, True, project_base)
+    add("pr-flag-squash-tranche-allow", pr_flags_guard, "gh pr merge 123 -s", ROOT, True, tranche_base)
+    add("pr-flag-squash-main-pin-deny", pr_flags_guard, "gh pr merge 123 --squash", ROOT, False, main_base)
+    add("pr-flag-squash-unknown-base-deny", pr_flags_guard, "gh pr merge 123 --squash", ROOT, False)
+    add(
+        "pr-flag-squash-project-delete-deny",
+        pr_flags_guard,
+        "gh pr merge 123 --squash --delete-branch",
+        ROOT,
+        False,
+        project_base,
+    )
+    add(
+        "pr-flag-delete-main-pin-deny",
+        pr_flags_guard,
+        "gh pr merge 123 --delete-branch",
+        ROOT,
+        False,
+        main_base,
+    )
 
     # The queue-arming guard shells out to queue_latency.py (which calls `gh`). Stub it for the
     # matrix: PR 4242 is the red-preflight shape; every other merge reaches the flag checks.
@@ -572,6 +701,8 @@ def main() -> int:
         (f"lane-{cap}-bash-c-deny", "bash -c 'git switch -c issue/1927-next'", cap, False),
         (f"lane-{cap}-rescue-allow", "git switch -c rescue/dead-lane", cap, True),
         (f"lane-{cap}-automation-allow", "git checkout -b automation/refresh", cap, True),
+        (f"lane-{cap}-project-allow", "git switch -c project/T1", cap, True),
+        (f"lane-{cap}-tranche-allow", "git switch -c tranche/0-tranche-0", cap, True),
         (
             f"lane-{cap}-heredoc-allow",
             "cat > /tmp/doc.md <<'EOF'\ngit switch -c issue/1927-next\nEOF",
@@ -1395,6 +1526,83 @@ def main() -> int:
     print(f"{'PASS' if logged else 'FAIL':4} {'dor-override-audited':34}")
     if not logged:
         failures += 1
+
+    # ---- roll-up branch creation (ADR 0044, HBM.6) ---------------------------------------
+    # A project/<KEY> or tranche/<n>-<slug> branch is a roll-up action, not a unit claim:
+    # admitted when the record says the project/tranche is active or the branch exists.
+    rollup_record = {
+        "tranches": [
+            {"number": 0, "state": "planned", "depends_on_tranches": []},
+            {"number": 1, "state": "planned", "depends_on_tranches": [0]},
+            {"number": 2, "state": "planned", "depends_on_tranches": [0, 1]},
+        ],
+        "projects": [
+            {"id": "p0", "key": "T0", "status": "active", "tranche": 0},
+        ],
+        "wbs_nodes": [],
+        "wbs_dependencies": [],
+        "dependencies": {"edges": []},
+    }
+
+    def rollup_decide(command, record, cwd=ROOT):
+        saved = {
+            key: os.environ.get(key)
+            for key in (
+                "ROLLUP_RECORD_JSON",
+                "ROLLUP_RECORD_PATH",
+                "DOR_VERDICT_JSON",
+                "DOR_OVERRIDE_LOG",
+            )
+        }
+        os.environ.pop("ROLLUP_RECORD_PATH", None)
+        os.environ.pop("DOR_VERDICT_JSON", None)
+        os.environ["ROLLUP_RECORD_JSON"] = json.dumps(record)
+        os.environ["DOR_OVERRIDE_LOG"] = dor_log
+        try:
+            return unready_guard.decide(command, cwd)
+        finally:
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
+    rollup_cases = [
+        ("rollup-project-admitted", "git switch -c project/T0", rollup_record, True, "admits"),
+        ("rollup-tranche-admitted", "git switch -c tranche/0-tranche-0", rollup_record, True, "admits"),
+        ("rollup-tranche-dep-deny", "git switch -c tranche/2-tranche-2", rollup_record, False, "tranche_dependency_open"),
+        ("rollup-unknown-project-deny", "git switch -c project/UNKNOWN", rollup_record, False, "unknown_project"),
+    ]
+    for name, command, record, expect_allow, token in rollup_cases:
+        ok, why = rollup_decide(command, record)
+        verdict = ok == expect_allow and token in why
+        if not verdict:
+            failures += 1
+        extras += 1
+        print(f"{'PASS' if verdict else 'FAIL':4} {name:34} allow={ok}")
+
+    # A branch that already exists is admitted even when the record does not admit it.
+    existing_lane = "project/HBMTEST4194"
+    subprocess.run(
+        ["git", "-C", SHARED_ROOT, "branch", existing_lane],
+        capture_output=True, text=True, check=False,
+    )
+    try:
+        ok, why = rollup_decide(
+            f"git switch -c {existing_lane}",
+            {"tranches": [], "projects": [], "wbs_nodes": [], "wbs_dependencies": [],
+             "dependencies": {"edges": []}},
+        )
+        verdict = ok and "already exists" in why
+        if not verdict:
+            failures += 1
+        extras += 1
+        print(f"{'PASS' if verdict else 'FAIL':4} {'rollup-existing-branch-allow':34} allow={ok}")
+    finally:
+        subprocess.run(
+            ["git", "-C", SHARED_ROOT, "branch", "-D", existing_lane],
+            capture_output=True, text=True, check=False,
+        )
 
     # @verify=DORPIN.1 a verdict supplied by DOR_VERDICT_JSON leaves one audit line, tagged.
     # Without it the bypass is invisible: an exported env var replaces board.py for the rest of

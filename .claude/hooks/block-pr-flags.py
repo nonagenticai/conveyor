@@ -15,8 +15,17 @@ DENIED in this repo:
     the PR head's newest preflight run is red or cannot be resolved. The guard fails closed on
     a missing script, a timeout or a non-zero exit.
 
-ALLOWED: `gh pr merge <n> --auto`, a plain `gh pr merge <n>`, every other `gh pr` command, another
-repository (`-R`), a quoted mention and data inside a heredoc.
+ADR 0044 (hierarchical branch/merge CI, 2026-12-27) makes `--squash` base-aware: a merge whose
+PR base is NOT `main` (a `project/<KEY>` or `tranche/<n>-<slug>` roll-up) squashes directly on a
+green strict-up-to-date PR with no merge queue, so `--squash` is allowed there. On `main` the
+merge queue squashes on the latest base, so `--squash` stays denied there. The PR base is read
+from `gh pr view <ref> --json baseRefName`; `CONVEYOR_PR_BASE_JSON` is the documented
+test/emergency pin (a JSON object mapping the PR ref to its base branch). An unresolved base
+keeps the `main` rule (deny `--squash`, run the queue arming guard).
+
+ALLOWED: `gh pr merge <n> --auto`, a plain `gh pr merge <n>`, `gh pr merge <n> --squash` when the
+PR base is not `main`, every other `gh pr` command, another repository (`-R`), a quoted mention
+and data inside a heredoc.
 
 FAILS OPEN on anything it cannot resolve: an unparseable command, an unreadable cwd, another
 repository. A wrong deny blocks every PR merge for every session in this repo. The queue arming
@@ -37,6 +46,10 @@ import sys
 from typing import NoReturn
 
 REPO = "nonagenticai/conveyor"
+# The documented test/emergency pin for the PR-base lookup: a JSON object mapping the PR ref
+# (its number or branch) to its base branch (`{"123": "project/T1"}`). Set, the hook never
+# calls `gh pr view`.
+PR_BASE_PIN_ENV = "CONVEYOR_PR_BASE_JSON"
 WRAPPERS = {"env", "command", "exec", "nohup", "time", "nice", "sudo", "caffeinate"}
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 # The hook's own checkout (a linked worktree may be newer than the shared checkout's working tree).
@@ -215,6 +228,53 @@ def _has_flag(args: list[str], *names: str) -> bool:
     return False
 
 
+def _pr_ref(args: list[str]) -> str | None:
+    """The PR positional argument of `gh pr merge` (number, branch or URL), or None."""
+    for tok in args:
+        if tok.startswith("-"):
+            continue
+        return tok
+    return None
+
+
+def _resolve_pr_base(ref: str | None, cwd: str) -> str | None:
+    """The PR's base branch, or None when it cannot be resolved.
+
+    `CONVEYOR_PR_BASE_JSON` is the documented test/emergency pin (a JSON object mapping the PR
+    ref to its base branch). Otherwise `gh pr view <ref> --json baseRefName` is read with a 10 s
+    timeout; with no ref the current branch's PR is resolved by `gh pr view`. Any failure returns
+    None and the caller keeps the main-base rule.
+    """
+    pinned = os.environ.get(PR_BASE_PIN_ENV, "").strip()
+    if pinned:
+        try:
+            data = json.loads(pinned)
+        except json.JSONDecodeError:
+            return None
+        if not isinstance(data, dict) or ref is None:
+            return None
+        value = data.get(str(ref))
+        return str(value) if isinstance(value, str) and value.strip() else None
+    cmd = ["gh", "pr", "view"]
+    if ref:
+        cmd.append(str(ref))
+    cmd += ["--repo", REPO, "--json", "baseRefName", "--jq", ".baseRefName"]
+    try:
+        out = subprocess.run(
+            cmd, capture_output=True, text=True, timeout=10, cwd=cwd, check=False
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode != 0:
+        return None
+    base = (out.stdout or "").strip()
+    return base or None
+
+
+# Module-level indirection so the guard suite can stub the subprocess (which calls `gh`).
+_PR_BASE = _resolve_pr_base
+
+
 def _queue_arming_guard(command: str, cwd: str, repo_root: str) -> tuple[bool, str]:
     """(allow, reason) from `scripts/ci/queue_latency.py --guard-merge-command`.
 
@@ -344,14 +404,16 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
             )
 
         if sub == "merge":
-            if _has_flag(args, "--squash", "-s"):
+            base = _PR_BASE(_pr_ref(args), current or cwd)
+            lower_level = base is not None and base != "main"
+            if _has_flag(args, "--squash", "-s") and not lower_level:
                 return False, (
-                    "PR merge denied: `--squash` is not allowed.\n"
+                    "PR merge denied: `--squash` is not allowed on `main`.\n"
                     "main merges through the merge queue, which squashes on the latest base. "
                     "Enqueue with:\n"
                     "  gh pr merge <n> --auto\n"
                     "No `--squash`, no `--delete-branch`; delete the branch separately after "
-                    "the merge.\n"
+                    "the merge. A project/tranche roll-up (base not `main`) may use `--squash`.\n"
                     "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
                     "Full catalog: the `conveyor-refusals` skill."
                 )
@@ -364,9 +426,12 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                     "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
                     "Full catalog: the `conveyor-refusals` skill."
                 )
-            guard_ok, guard_reason = _QUEUE_GUARD(part, current or cwd, REPO_ROOT)
-            if not guard_ok:
-                return False, guard_reason
+            if not lower_level:
+                # The queue arming guard is main-only: a roll-up below main has no merge queue
+                # and its head carries no preflight run (project/** and tranche/** get no push CI).
+                guard_ok, guard_reason = _QUEUE_GUARD(part, current or cwd, REPO_ROOT)
+                if not guard_ok:
+                    return False, guard_reason
     return True, "no forbidden PR flag found"
 
 
