@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
-# conveyor#3298 — R-04 (owner decision 2026-12-19): adopt the full capability catalogue
-# C-01…C-22 (22 defined, 21 active, C-11 DEFERRED until M3 per R-11), the 7 L1 default
-# capability domains and the one-definition/two-usages rule, adoption date 2026-12-19.
+# conveyor#3298 — R-04 (owner decision 2026-12-19): adopt the full capability catalogue,
+# the 7 L1 default capability domains and the one-definition/two-usages rule, adoption date
+# 2026-12-19. The 2026-12-27 owner decisions (#4163) moved the live capability model to 24
+# defined / 24 active (C-11 opened with M3 on 2026-12-27 per DEC-M3-DEFERRAL; C-23 Research
+# per OD-34; C-24 HR staffing per OD-36): capability-model.md §2 and the A2 trace matrix
+# carry C-01…C-24 active. The signed 2026-12-19 decision record and TRACEABILITY keep the
+# R-04/R-11 wording (22 defined, 21 active, C-11 DEFERRED until M3) as the record of that
+# date, and the committed code catalogue still carries the pre-C-U1 21-active set (#3147).
 #
 # One scenario per `@verify` id. Run from anywhere in the repository:
 #   bash scripts/ci/tests/r04_catalogue_adoption.sh R04.1
@@ -9,20 +14,23 @@
 # Reads committed files only: no network, no clock, no database, no cargo compile, no live row.
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
-# @verify=R04.1 the committed catalogue in docs and code carries 22 defined capabilities
-#                 C-01…C-22, the 21 active ids C-01…C-10 and C-12…C-22, C-11 explicitly
-#                 DEFERRED until M3 per R-11 (no C-11 active row, seed or migration insert,
-#                 and no C-11 planning read), the 7 L1 default domains, the one-definition/
-#                 two-usages rule and the adoption date 2026-12-19 (R-04); the catalogue
-#                 definition agrees with 02-capability-catalogue-decision.md §3a/§3d and
-#                 TRACEABILITY.md (b) (0 mismatches over the 22 ids, labels and domains and the
-#                 21 active entries' stages, direct goals and AP principles).
+# @verify=R04.1 the committed 2026-12-19 decision record, TRACEABILITY (b) and code catalogue
+#                 carry the R-04/R-11 record (22 defined C-01…C-22, 21 active ids C-01…C-10 and
+#                 C-12…C-22, C-11 DEFERRED until M3), the 7 L1 default domains, the
+#                 one-definition/two-usages rule and adoption date 2026-12-19; the
+#                 capability-model.md projection carries the post-#4163 24-capability model
+#                 (24 defined / 24 active C-01…C-24 once C-U1 #3147 lands, C-11 opened with M3
+#                 on 2026-12-27, C-23 Research and C-24 HR staffing) and agrees with the A2
+#                 trace matrix on the 24 labels and domains; the 21 active code entries agree
+#                 with decision §3a/§3d and TRACEABILITY (b) on stages, direct goals and AP
+#                 principles (0 mismatches).
 # @verify=R04.2 the evidence pack (README.md + evidence.json) is present and valid against
-#                 committed sources, records each acceptance bullet with status and line
-#                 citations, and the checker is fail-closed: tampered copies where C-11 is
-#                 active (decision, TRACEABILITY or code catalogue), the adoption date is
-#                 changed, the evidence citations/status are tampered, or the @verify tags are
-#                 removed each fail.
+#                 committed sources (24 defined / 24 active capabilities, C-11 active, C-23/C-24
+#                 included), records each acceptance bullet with status and line citations, and
+#                 the checker is fail-closed: tampered copies where C-11 is DEFERRED in the
+#                 model, active in the decision/TRACEABILITY/code catalogue, the adoption date
+#                 is changed, the evidence citations/status are tampered, or the @verify tags
+#                 are removed each fail.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -49,6 +57,7 @@ ROOT = Path.cwd()
 
 ACTIVE_IDS = [f"C-{n:02d}" for n in range(1, 11)] + [f"C-{n:02d}" for n in range(12, 23)]
 ALL_IDS = [f"C-{n:02d}" for n in range(1, 23)]
+MODEL_IDS = [f"C-{n:02d}" for n in range(1, 25)]
 SEVEN = [
     "strategy_architecture",
     "programme_benefits",
@@ -82,6 +91,7 @@ PATHS = {
     "mig_0274": "migrations/0284_drop_business_capability.sql",
     "seed_cap": "seed/capability.json",
     "future_state": "docs/plans/architecture/future-state.md",
+    "a2": "docs/plans/architecture/a2-trace-matrix.json",
     "evidence_json": "docs/evidence/architecture-preliminary/r04-capability-catalogue-adoption/evidence.json",
     "readme": "docs/evidence/architecture-preliminary/r04-capability-catalogue-adoption/README.md",
 }
@@ -233,6 +243,41 @@ def model_rows(model):
     return rows, sec
 
 
+def model_domains(model):
+    if "## 2. Capability catalogue" not in model or "## 3." not in model:
+        return {}
+    sec = model.split("## 2. Capability catalogue", 1)[1].split("## 3.", 1)[0]
+    if "L1 default capability domains" not in sec:
+        return {}
+    text = sec.split("L1 default capability domains", 1)[1]
+    mapping = {}
+    for m in re.finditer(r"`([a-z_]+)`\s*\(([^)]*)\)", text):
+        name, body = m.group(1), m.group(2)
+        if name in SEVEN:
+            for code in expand_codes(body):
+                mapping[code] = name
+    return mapping
+
+
+def a2_capabilities(text):
+    try:
+        data = json.loads(text)
+    except (json.JSONDecodeError, TypeError):
+        return {}
+    caps = data.get("capabilities") if isinstance(data, dict) else None
+    if not isinstance(caps, dict):
+        return {}
+    out = {}
+    for code, row in caps.items():
+        if isinstance(row, dict):
+            out[code] = {
+                "name": row.get("name"),
+                "domain": row.get("domain"),
+                "state": row.get("state"),
+            }
+    return out
+
+
 def catalogue_errors(texts):
     """Validate the committed catalogue sources; returns a list of error strings."""
     errs = []
@@ -326,20 +371,33 @@ def catalogue_errors(texts):
         if d_domains.get(cid) and domain != d_domains[cid]:
             add(f"TRACEABILITY (b) domain for {cid} is {domain!r}, decision L1→L2 map says {d_domains[cid]!r}")
 
-    # ── capability-model.md §2 ───────────────────────────────────────────────────────────
+    # ── capability-model.md §2 (post-#4163: 24 defined / 24 active, C-11 active) ─────────
+    a2 = a2_capabilities(texts.get("a2", ""))
     m_rows, m_sec = model_rows(model)
-    if sorted(m_rows) != ALL_IDS:
-        add(f"capability-model §2 carries {len(m_rows)} capability rows, expected 22")
-    for needle in ("22 defined", "21 active", "`C-01…C-10`, `C-12…C-22`"):
+    if sorted(m_rows) != MODEL_IDS:
+        add(f"capability-model §2 carries {len(m_rows)} capability rows, expected 24")
+    for needle in ("24 defined", "24 active", "`C-01…C-24`", "C-11` opened with M3 on 2026-12-27"):
         if needle not in m_sec:
             add(f"capability-model §2 does not state {needle!r}")
-    if "DEFERRED" not in m_sec:
-        add("capability-model §2 does not mark C-11 DEFERRED")
+    if "DEFERRED" in m_sec:
+        add("capability-model §2 still marks a capability DEFERRED; C-11 opened with M3 on 2026-12-27")
+    c11_rows = [line for line in m_sec.splitlines() if re.match(r"^\|\s*\*\*C-11\*\*\s*\|", line)]
+    if not c11_rows or "DEFERRED" in c11_rows[0]:
+        add("capability-model §2 C-11 row is missing or still marked DEFERRED")
     for dom in SEVEN:
         if f"`{dom}`" not in m_sec:
             add(f"capability-model §2 does not name the L1 default domain {dom}")
-    for cid in ALL_IDS:
-        if cid in m_rows and cid in d_labels and m_rows[cid] != d_labels[cid]:
+    if len(a2) != 24:
+        add(f"a2-trace-matrix.json carries {len(a2)} capabilities, expected 24")
+    m_domains = model_domains(model)
+    if set(m_domains) != set(MODEL_IDS):
+        add(f"capability-model L1→L2 map carries {len(m_domains)} capability ids, expected 24")
+    for cid in MODEL_IDS:
+        if cid in m_rows and cid in a2 and m_rows[cid] != a2[cid]["name"]:
+            add(f"capability-model label for {cid} is {m_rows[cid]!r}, A2 trace matrix says {a2[cid]['name']!r}")
+        if cid in a2 and m_domains.get(cid) != a2[cid]["domain"]:
+            add(f"capability-model domain for {cid} is {m_domains.get(cid)!r}, A2 trace matrix says {a2[cid]['domain']!r}")
+        if cid in d_labels and cid in m_rows and m_rows[cid] != d_labels[cid]:
             add(f"capability-model label for {cid} is {m_rows[cid]!r}, decision §3a says {d_labels[cid]!r}")
 
     # ── DECISION-REGISTER (R-04, R-11, §1a, sign-off) ────────────────────────────────────
@@ -544,44 +602,47 @@ def evidence_errors(evidence, readme, texts):
         add("evidence live_written must be false")
     if evidence.get("live_status") != "live-pending":
         add("evidence live_status must be live-pending")
-    if evidence.get("measured_at") != "2026-12-22":
+    if evidence.get("measured_at") != "2026-12-27":
         add(f"evidence measured_at is {evidence.get('measured_at')!r}")
 
     cat = evidence.get("catalogue") or {}
-    if cat.get("defined") != 22 or cat.get("active") != 21 or cat.get("deferred") != 1:
-        add("evidence catalogue counts are not 22 defined / 21 active / 1 deferred")
-    if cat.get("all_ids") != ALL_IDS:
-        add("evidence catalogue.all_ids is not C-01…C-22")
-    if cat.get("active_ids") != ACTIVE_IDS:
-        add("evidence catalogue.active_ids is not the 21 active ids")
-    if cat.get("deferred_id") != "C-11":
-        add("evidence catalogue.deferred_id is not C-11")
+    if cat.get("defined") != 24 or cat.get("active") != 24 or cat.get("deferred") != 0:
+        add("evidence catalogue counts are not 24 defined / 24 active / 0 deferred")
+    if cat.get("all_ids") != MODEL_IDS:
+        add("evidence catalogue.all_ids is not C-01…C-24")
+    if cat.get("active_ids") != MODEL_IDS:
+        add("evidence catalogue.active_ids is not the 24 active ids")
+    if cat.get("deferred_id") is not None:
+        add("evidence catalogue.deferred_id is not null (no capability is deferred post-#4163)")
     if cat.get("l1_default_domains") != SEVEN:
         add("evidence catalogue.l1_default_domains is not the seven L1 default domains")
     adoption = cat.get("adoption") or {}
     if adoption.get("register_id") != "R-04" or adoption.get("adoption_date") != "2026-12-19":
         add("evidence adoption is not R-04 with adoption date 2026-12-19")
-    if adoption.get("excluded_until_m3") != "R-11":
-        add("evidence adoption excluded_until_m3 is not R-11")
+    if "DEC-M3-DEFERRAL" not in str(adoption.get("m3_deferral", "")):
+        add("evidence adoption does not record DEC-M3-DEFERRAL superseding R-11")
     rule = cat.get("one_definition_two_usages") or {}
     if "one definition" not in str(rule.get("rule", "")).lower() or "two usages" not in str(rule.get("rule", "")).lower():
         add("evidence one_definition_two_usages does not state the rule")
 
     d_labels = decision_labels(texts.get("decision", ""))
     d_domains = decision_domains(texts.get("decision", ""))
+    a2 = a2_capabilities(texts.get("a2", ""))
     entries = cat.get("entries")
-    if not isinstance(entries, list) or len(entries) != 22:
-        add("evidence catalogue.entries does not carry 22 entries")
+    if not isinstance(entries, list) or len(entries) != 24:
+        add("evidence catalogue.entries does not carry 24 entries")
     else:
-        if [e.get("id") for e in entries] != ALL_IDS:
-            add("evidence catalogue.entries ids are not C-01…C-22 in order")
+        if [e.get("id") for e in entries] != MODEL_IDS:
+            add("evidence catalogue.entries ids are not C-01…C-24 in order")
         for e in entries:
             cid = e.get("id")
-            if cid == "C-11":
-                if e.get("status") != "deferred":
-                    add("evidence C-11 status must be deferred")
-            elif e.get("status") != "active":
+            if e.get("status") != "active":
                 add(f"evidence {cid} status must be active")
+            if cid in a2:
+                if e.get("label") != a2[cid]["name"]:
+                    add(f"evidence label for {cid} is {e.get('label')!r}, A2 trace matrix says {a2[cid]['name']!r}")
+                if e.get("domain") != a2[cid]["domain"]:
+                    add(f"evidence domain for {cid} is {e.get('domain')!r}, A2 trace matrix says {a2[cid]['domain']!r}")
             if cid in d_labels and e.get("label") != d_labels[cid]:
                 add(f"evidence label for {cid} is {e.get('label')!r}, decision §3a says {d_labels[cid]!r}")
             if cid in d_domains and e.get("domain") != d_domains[cid]:
@@ -620,6 +681,8 @@ def evidence_errors(evidence, readme, texts):
         add("evidence c11_absence does not record the absent catalogue seed")
     if absence.get("migration_c_id_rows") != 0 or absence.get("c11_in_active_keys") is not False:
         add("evidence c11_absence does not record no C-11 active row / migration row / active key")
+    if absence.get("active_catalogue_entries_in_test") != 21:
+        add("evidence c11_absence does not record the pre-C-U1 21 active code entries")
 
     live = evidence.get("live_pending")
     if not isinstance(live, list) or not live:
@@ -679,9 +742,11 @@ def main():
         errors.extend(catalogue_errors(texts))
         if not errors:
             print(
-                "ok: R04.1 catalogue carries 22 defined / 21 active / C-11 DEFERRED until M3 per R-11, "
-                "7 L1 default domains, one definition/two usages adopted 2026-12-19, no C-11 active row or "
-                "planning read, and agreement with decision §3a/§3d and TRACEABILITY (b)"
+                "ok: R04.1 capability-model.md carries the post-#4163 24 defined / 24 active model "
+                "(C-11 opened with M3 2026-12-27, C-23 Research, C-24 HR staffing) and agrees with the "
+                "A2 trace matrix; the 2026-12-19 decision record, TRACEABILITY and code catalogue keep "
+                "R-04/R-11 (22 defined / 21 active / C-11 DEFERRED, 7 L1 domains, adoption 2026-12-19) "
+                "and the 21 active code entries agree with decision §3a/§3d and TRACEABILITY (b)"
             )
         else:
             for message in errors:
@@ -738,6 +803,24 @@ def main():
     tampered["trace"] = tr
     errs = catalogue_errors(tampered)
     problem = ensure_fails(errs, "a TRACEABILITY where C-11 is active")
+    if problem:
+        errors.append(problem)
+
+    # 2b. C-11 DEFERRED in capability-model.md §2.
+    tampered = dict(texts)
+    md = tampered["model"]
+    md = md.replace("| **C-11** | Sales |", "| **C-11** | Sales — **DEFERRED** |", 1)
+    tampered["model"] = md
+    errs = catalogue_errors(tampered)
+    problem = ensure_fails(errs, "a capability model where C-11 is DEFERRED")
+    if problem:
+        errors.append(problem)
+
+    # 2c. C-23 removed from capability-model.md §2.
+    tampered = dict(texts)
+    tampered["model"] = tampered["model"].replace("**C-23**", "**X-23**", 1)
+    errs = catalogue_errors(tampered)
+    problem = ensure_fails(errs, "a capability model missing C-23")
     if problem:
         errors.append(problem)
 
@@ -827,9 +910,10 @@ def main():
             print(f"FAIL: {message}")
         raise SystemExit(1)
     print(
-        "ok: R04.2 evidence pack present and valid against committed sources; fail-closed negative "
-        "fixtures (C-11 active in decision/TRACEABILITY/code, c-11 active key, changed adoption date, "
-        "tampered evidence citations/counts/status, missing @verify tag) all fail as required"
+        "ok: R04.2 evidence pack present and valid against committed sources (24 defined / 24 active, "
+        "C-11 active); fail-closed negative fixtures (C-11 DEFERRED in the model, missing C-23, C-11 "
+        "active in decision/TRACEABILITY/code, c-11 active key, changed adoption date, tampered "
+        "evidence citations/counts/status, missing @verify tag) all fail as required"
     )
 
 
