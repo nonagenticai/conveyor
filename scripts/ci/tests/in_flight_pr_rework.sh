@@ -398,7 +398,7 @@ edit30 = next(c for c in edits if c[2] == "30")
 assert "--title" in edit30 and "WP 11111111 T1 — alpha contract" in edit30, edit30
 assert f"T1,wp:{w1}" in edit30, edit30
 edit31 = next(c for c in edits if c[2] == "31")
-assert "--title" in edit31 and "LEGACY T0 — refresh ledger" in edit31, edit31
+assert "--title" not in edit31, edit31
 assert "T0" in edit31, edit31
 # Only `gh pr edit` (title/labels) and `gh pr comment` are issued; no close, merge, body edit
 # or branch mutation call can appear.
@@ -424,7 +424,6 @@ for pr in prs:
         pr["labels"] = ["T1", f"wp:{w1}"]
         pr["has_rework_comment"] = True
     elif pr["number"] == 31:
-        pr["title"] = "LEGACY T0 — refresh ledger"
         pr["labels"] = ["T0"]
         pr["has_rework_comment"] = True
     else:

@@ -41,9 +41,10 @@ THE RULES
   sequence PR with no A3 work-package match — the live in-flight set), `automation_exempt`
   (automation registry refresh, not a work-package PR).
 - Safe edits: `single_wp_pr` gets its project label + `wp:<uuid>` + `WP <wp8> <PROJECT> — ...`;
-  `legacy_in_flight` with one matched project gets the project label + `LEGACY <PROJECT> — ...`
-  (no wp8 exists, so a `WP` title would invent an identity); an ambiguous PR gets no guessed
-  project/work-package label; `automation_exempt` gets no edit. Every open PR gets one marker
+  `legacy_in_flight` with one matched project gets only its project label and keeps its own
+  title (no wp8 exists, so a `WP` title would invent an identity; a LEGACY prefix is not
+  applied); an ambiguous PR gets no guessed project/work-package label; `automation_exempt`
+  gets no edit. Every open PR gets one marker
   comment (`<!-- wp-lineage-rework 2026-12-27 -->`). The apply is idempotent and never edits a
   body, closes/merges a PR or touches a branch.
 
@@ -499,10 +500,8 @@ def propose_edits(row: dict[str, Any]) -> dict[str, Any]:
         wanted = f"WP {wp_id[:8]} {project} — {desc}"
         if wanted != row["title_before"]:
             title = wanted
-    elif project and disposition in ("legacy_in_flight", "duplicate_closing_issue"):
-        wanted = f"LEGACY {project} — {desc}"
-        if wanted != row["title_before"]:
-            title = wanted
+    # legacy_in_flight / duplicate_closing_issue PRs keep their own title: there is no wp8,
+    # so no WP identity is invented and no LEGACY prefix is applied (owner direction 2026-12-27).
     return {"add_labels": add_labels, "title": title, "comment": True}
 
 
