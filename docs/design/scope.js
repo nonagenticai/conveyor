@@ -33,7 +33,7 @@ window.ScopePack = (function () {
         name: "Tactical programme and architecture management",
         purpose: "Blueprint, ADM phases and plateaus, contracts, compliance, change and the chain of command.",
         rows: "architecture_artifact, architecture_contract, governance_body",
-        projects: ["T9", "T16", "T20"],
+        projects: ["T9", "T16", "T20", "ARCH-PRELIM", "ARCH-PRINCIPLES", "ARCH-DATA", "ARCH-MODEL", "ARCH-BIZ"],
       },
       {
         name: "Operational project execution",
@@ -103,7 +103,7 @@ window.ScopePack = (function () {
     domains: [
       {
         name: "Organisational management",
-        projects: ["T0", "T1", "T2", "T3", "T4", "T7", "T8", "T9", "T10", "T11", "T12", "T19", "T19F", "T20"],
+        projects: ["T0", "T1", "T2", "T3", "T4", "T7", "T8", "T9", "T10", "T11", "T12", "T19", "T19F", "T20", "ARCH-PRELIM", "ARCH-PRINCIPLES", "ARCH-DATA", "ARCH-MODEL", "ARCH-BIZ"],
       },
       {
         name: "Software delivery",

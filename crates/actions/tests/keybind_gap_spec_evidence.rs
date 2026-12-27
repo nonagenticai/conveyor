@@ -1111,7 +1111,7 @@ fn seed_def_adm_phase_present() {
 fn seed_def_embedded_parses() {
     let definition = definition_export().expect("the embedded definition parses");
     assert_eq!(definition.version, 1);
-    assert_eq!(definition.projects.len(), 75);
+    assert_eq!(definition.projects.len(), 80);
     let blog = definition
         .projects
         .get("BLOG-PROGRAMME")
@@ -1131,6 +1131,6 @@ fn seed_def_embedded_parses() {
         committed["projects"]
             .as_object()
             .map(|projects| projects.len()),
-        Some(75)
+        Some(80)
     );
 }

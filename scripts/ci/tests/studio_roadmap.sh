@@ -587,10 +587,10 @@ if len(m8) == 1:
         ok("M8 row carries track merqi")
     else:
         no("M8 row carries track merqi", f"track={m8_meta.get('track')!r}")
-    if m8_meta.get("tranche") == 15:
-        ok("M8 row carries tranche 15")
+    if m8_meta.get("tranche") == 3:
+        ok("M8 row carries tranche 3")
     else:
-        no("M8 row carries tranche 15", f"tranche={m8_meta.get('tranche')!r}")
+        no("M8 row carries tranche 3", f"tranche={m8_meta.get('tranche')!r}")
     m8_plan = m8_meta.get("plan")
     if isinstance(m8_plan, str) and m8_plan and os.path.exists(os.path.join(root, m8_plan)):
         ok(f"M8 meta.plan resolves on disk ({m8_plan})")

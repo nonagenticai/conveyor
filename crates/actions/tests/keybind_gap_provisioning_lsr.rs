@@ -159,7 +159,9 @@ print(json.dumps(module.project_claims(pathlib.Path(sys.argv[2]))))
     );
     assert_eq!(row["receipt"]["state"], "NOT-RUN");
 
-    // The committed ledger carries the manifest probe for every seed project.
+    // The committed ledger carries the manifest probe for every seed project that has an
+    // acceptance manifest, and an HONEST-EMPTY row naming the absent manifest for every seed
+    // project that does not (the ARCH-* capability rows carry no acceptance manifest).
     let ledger_text = std::fs::read_to_string(repo_root().join("docs/evidence/claims.json"))
         .expect("the committed claim ledger");
     let ledger: Value = serde_json::from_str(&ledger_text).expect("claims.json is JSON");
@@ -180,18 +182,27 @@ print(json.dumps(module.project_claims(pathlib.Path(sys.argv[2]))))
             .get(key)
             .unwrap_or_else(|| panic!("the ledger carries project:{key}"));
         let manifest = format!("acceptance/programme/{key}.toml");
-        assert_eq!(row["manifest"], manifest.as_str(), "{key}");
-        assert!(
-            repo_root().join(&manifest).is_file(),
-            "{key} has its acceptance manifest"
-        );
-        let probe = row["probe"].as_str().expect("probe");
-        assert!(
-            probe.starts_with(&format!("{manifest} gate_checks: ")),
-            "{key} probe must name its manifest gate checks: {probe}"
-        );
+        if repo_root().join(&manifest).is_file() {
+            assert_eq!(row["manifest"], manifest.as_str(), "{key}");
+            let probe = row["probe"].as_str().expect("probe");
+            assert!(
+                probe.starts_with(&format!("{manifest} gate_checks: ")),
+                "{key} probe must name its manifest gate checks: {probe}"
+            );
+            assert_ne!(row["verdict"], "HONEST-EMPTY", "{key}");
+        } else {
+            assert!(
+                row.get("manifest").is_none(),
+                "{key} has no acceptance manifest and its ledger row names none"
+            );
+            let honest = row["honest_empty"].as_str().expect("honest_empty");
+            assert!(
+                honest.contains(&format!("acceptance/programme/{key}.toml")),
+                "{key} honest-empty row names the absent manifest: {honest}"
+            );
+            assert_eq!(row["verdict"], "UNPROVEN", "{key}");
+        }
         assert_eq!(row["plan"], plan, "{key} keeps its plan path");
-        assert_ne!(row["verdict"], "HONEST-EMPTY", "{key}");
     }
 }
 

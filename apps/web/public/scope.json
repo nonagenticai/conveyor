@@ -30,7 +30,12 @@
       "projects": [
         "T9",
         "T16",
-        "T20"
+        "T20",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-BIZ"
       ]
     },
     {
@@ -131,7 +136,12 @@
         "T12",
         "T19",
         "T19F",
-        "T20"
+        "T20",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-BIZ"
       ]
     },
     {
