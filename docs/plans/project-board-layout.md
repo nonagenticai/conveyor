@@ -13,14 +13,17 @@ never closure authority and a field edit on the board never writes programme sta
 
 | Mode | Boards | Name | When |
 |---|---|---|---|
-| `projects` (**default**, ADR 0043 recommended) | one Projects v2 board per conveyor `project` | `<project key> — <project name>` | `project_board.py --mode projects` (the default) |
-| `programme` (alternative, ADR 0043 open decision 1) | one board for the whole programme, grouped by project | `conveyor programme` | `project_board.py --mode programme` |
+| `projects` (**default**, ADR 0043-1 owner decision) | one Projects v2 board per conveyor `project` | `<project key> — <project name>` | `project_board.py --mode projects` (the CLI and workflow default) |
+| `programme` (alternative, explicit dispatch choice) | one board for the whole programme, grouped by project | `conveyor programme` | `project_board.py --mode programme` |
 
-The **workflow** defaults to `programme`: its daily `schedule` and the `workflow_dispatch`
-`mode` input default both run `--mode programme`, so the sync maintains the single
-`conveyor programme` board (org project #2, 294 work packages) instead of creating 80
-per-project boards. `mode: projects` stays an explicit dispatch choice; the CLI default
-(`--mode projects`) is unchanged.
+The **workflow** defaults to `projects`: its daily `schedule` and the `workflow_dispatch`
+`mode` input default both run `--mode projects`, per the recorded owner answer ADR-0043-1
+(2026-12-27: "One Projects v2 board per project"). `mode: programme` stays an explicit dispatch
+choice that maintains the single `conveyor programme` board (org project #2, 294 work
+packages); the CLI default (`--mode projects`) matches.
+
+A board is named `<project key> — <project name>`; when the project name already starts with the
+key (for example `ARCH-BIZ — Phase B …`), the key appears once: `ARCH-BIZ — Phase B …`.
 
 Every board is **private**. The sync refuses to write to an existing board whose Projects v2
 `public` flag is true (`PUBLIC_BOARD_REFUSAL`); `createProjectV2` creates a private board, and
@@ -122,7 +125,7 @@ Offline plan helper: `project_board.py --sync-plan --board-file board.json [--ex
 ## 6. Workflow and token permissions
 
 `.github/workflows/project-board.yml` runs the sync on a daily `schedule` and on
-`workflow_dispatch` (inputs: `mode` = `programme`|`projects` — default `programme`, `project` =
+`workflow_dispatch` (inputs: `mode` = `projects`|`programme` — default `projects`, `project` =
 optional key or empty for all, `dry_run` = boolean). It checks out the default branch,
 materialises the design-pack snapshot (`scripts/ci/install-design-pack-data.sh
 refs/heads/design-pack-data`) for the record half, and runs the sync as `GH_TOKEN`.
@@ -140,10 +143,10 @@ mutates no board. The Actions `GITHUB_TOKEN` **cannot** manage organisation Proj
 — do not substitute it.
 
 **Mode default.** The workflow's `schedule` and the `workflow_dispatch` `mode` input default to
-`programme`: the live board is the single `conveyor programme` board (org project #2, 294
-items), so the daily sync keeps that one board instead of creating 80 per-project boards.
-`mode: projects` stays an explicit dispatch choice; the CLI default (`--mode projects`) is
-unchanged (ADR 0043 recommended topology).
+`projects` (ADR-0043-1: one Projects v2 board per conveyor project), so the daily sync maintains
+one private board per project. `mode: programme` stays an explicit dispatch choice that
+maintains the single `conveyor programme` board (org project #2, 294 items); the CLI default
+(`--mode projects`) matches.
 
 The owner must grant a token or App installation carrying **organisation Projects read/write**:
 
@@ -160,10 +163,18 @@ organisation Projects permission (it is not an organisation member), so the chec
 to the `createProjectV2` path; an existing board is updated with the Projects write permission
 alone.
 
-**Live state, 2026-12-27:** the `conveyor programme` board (org project #2, 294 items) is live
-and was synced with the operator token; the owner added Projects permissions to all GitHub Apps
-installed on conveyor on 2026-12-27, so the ci-bot App token can hold `projects: write`. A
-`workflow_dispatch` with `dry_run=true` is the read-only check of the App token path.
+**Live state, 2026-12-27:** the 80 per-project boards (one per A3 project, `<project key> —
+<project name>`, all private, 11 custom fields each) were created by the operator-token sync run
+(`python3 scripts/ci/project_board.py --sync --mode projects --token-env GH_TOKEN`): 80 boards,
+3,312 mutations (80 `createProjectV2`, 880 `createProjectV2Field`, 289 `addProjectV2ItemById`,
+5 `addProjectV2DraftIssue`, 2,058 `updateProjectV2ItemFieldValue`), 0 errors. A second
+`--mode projects --dry-run` after creation reports every board `reuse` with 0 mutations. The
+`conveyor programme` board (org project #2, 297 items) and `conveyor system roadmap` (#1, 271
+items) are unchanged. The owner added Projects permissions to all GitHub Apps installed on
+conveyor on 2026-12-27, so the ci-bot App token can hold `projects: write` and sync the existing
+boards (an App installation token reports `viewerCanCreateProjects: false`, so creating a missing
+board stays an operator-token step). A `workflow_dispatch` with `dry_run=true` is the read-only
+check of the App token path.
 
 **Read-only capability check, 2026-12-26:** `gh api graphql` (operator token scopes `admin:org`,
 `project`, `repo`, `workflow`) showed organisation `nonagenticai` has 1 private Projects v2 board
@@ -212,7 +223,10 @@ python3 scripts/ci/project_board.py --plan docs/plans/architecture/a3-remediatio
 # sync plan only (no network); live sync requires PROJECT_BOARD_TOKEN
 python3 scripts/ci/project_board.py --sync --repo nonagenticai/conveyor --dry-run
 
-# read-only check of the App token path (programme is the workflow default)
+# read-only check of the App token path (projects is the workflow default)
+gh workflow run project-board.yml --ref main -f dry_run=true
+
+# the explicit programme-board alternative (the single conveyor programme board)
 gh workflow run project-board.yml --ref main -f mode=programme -f dry_run=true
 
 # the offline harness (PB.1–PB.11)

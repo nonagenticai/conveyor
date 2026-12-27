@@ -1487,6 +1487,24 @@ def _board_state(
     return "In delivery"
 
 
+def _project_board_name(key: str, name: Any) -> str:
+    """The board title `<project key> — <project name>` without repeating the key.
+
+    Some project names already carry the key prefix (for example `ARCH-BIZ — Phase B …`); the
+    convention names the board `<key> — <name>`, so a name that already starts with the key
+    (case-insensitively, followed by a separator) keeps the key once.
+    """
+    clean = _string(name).strip()
+    if not clean:
+        return key
+    for separator in (" — ", " - ", ": "):
+        prefix = f"{key}{separator}"
+        if clean[: len(prefix)].lower() == prefix.lower():
+            clean = clean[len(prefix) :].strip()
+            break
+    return f"{key} — {clean}".strip() if clean else key
+
+
 def project_board(
     record: dict[str, Any], project_key: str, issues: Any = (), pull_requests: Any = ()
 ) -> dict[str, Any]:
@@ -1644,7 +1662,7 @@ def project_board(
         )
     return {
         "schema": BOARD_SCHEMA,
-        "name": f"{key} — {_string(project.get('name'))}".strip(),
+        "name": _project_board_name(key, project.get("name")),
         "project_key": key,
         "project_id": project.get("id"),
         "tranche": tranche,

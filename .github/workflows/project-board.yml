@@ -8,10 +8,11 @@ name: project-board
 # through scripts/ci/project_board.py. The sync is idempotent: a second run changes nothing,
 # stale extra items are reported and never deleted, and an existing PUBLIC board is refused.
 #
-# MODE. The workflow schedule and the `workflow_dispatch` default use `mode: programme`: the
-# live board is the single `conveyor programme` board (org project #2, 294 work packages), so the
-# daily sync maintains that one board instead of creating 80 per-project boards. `mode: projects`
-# stays an explicit dispatch choice; the CLI default (`--mode projects`) is unchanged.
+# MODE. Per the ADR 0043 adoption decision 1 (owner answer 2026-12-27, ADR-0043-1: "One
+# Projects v2 board per project"), the workflow schedule and the `workflow_dispatch` default use
+# `mode: projects`: one private Projects v2 board per conveyor project. `mode: programme` stays
+# an explicit dispatch choice that maintains the single `conveyor programme` board (org project
+# #2); the CLI default (`--mode projects`) matches.
 #
 # TOKEN. The Actions GITHUB_TOKEN cannot manage organisation Projects v2 boards. The sync job
 # prefers a short-lived token minted from the ci-bot GitHub App (secrets.CI_BOT_APP_ID /
@@ -56,9 +57,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Board topology: the single programme board (default) or one board per conveyor project"
+        description: "Board topology: one board per conveyor project (default) or the single programme board"
         type: choice
-        default: programme
+        default: projects
         options: [projects, programme]
       project:
         description: "Optional conveyor project key (empty = every project in mode projects)"
@@ -219,11 +220,11 @@ jobs:
           args=(--sync --repo "$REPO" --record docs/design/data
                 --plan docs/plans/architecture/a3-remediation-plan.json
                 --token-env GH_TOKEN --json)
-          # `:-programme` because a scheduled run has no inputs and `set -u` must not depend on
-          # whether Actions exports an empty value or omits the variable: the daily schedule
-          # keeps the single `conveyor programme` board instead of creating 80 per-project
-          # boards. Pass mode=projects explicitly to project per-project boards.
-          args+=(--mode "${MODE:-programme}")
+          # `:-projects` because a scheduled run has no inputs and `set -u` must not depend on
+          # whether Actions exports an empty value or omits the variable: the default topology
+          # is one board per conveyor project (ADR-0043-1). Pass mode=programme explicitly for
+          # the single `conveyor programme` board.
+          args+=(--mode "${MODE:-projects}")
           if [ -n "${PROJECT:-}" ]; then
             args+=(--project "$PROJECT")
           fi

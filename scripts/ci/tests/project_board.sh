@@ -10,9 +10,9 @@
 # @verify=PB.4 the sync plan is idempotent and minimal
 # @verify=PB.5 the sync emits the Projects v2 GraphQL mutations for each field type
 # @verify=PB.6 a missing token or a create-required Projects permission fails closed with the exact grant
-# @verify=PB.7 the workflow mints the ci-bot App token, falls back to the secret, defaults to programme and fails closed without a token
+# @verify=PB.7 the workflow mints the ci-bot App token, falls back to the secret, defaults to projects and fails closed without a token
 # @verify=PB.8 the committed A3 plan projects 80 projects, 14 tranches and 294 work packages honestly
-# @verify=PB.9 the board layout document names the layout, fields, states, token grants and the programme workflow default
+# @verify=PB.9 the board layout document names the layout, fields, states, token grants and the projects workflow default
 # @verify=PB.10 gh_runner retries a transient transport failure and raises a non-transient failure at once
 # @verify=PB.11 a draft item created before an interrupted sync is resumed by title, not duplicated
 set -uo pipefail
@@ -467,8 +467,8 @@ if wants PB.7; then
       "actions/create-github-app-token" "secrets.CI_BOT_APP_ID" \
       "secrets.CI_BOT_APP_PRIVATE_KEY" "permission-organization-projects: write" \
       "permission-contents: read" "permission-issues: read" \
-      "permission-pull-requests: read" "default: programme" \
-      "MODE:-programme" \
+      "permission-pull-requests: read" "default: projects" \
+      "MODE:-projects" \
       'steps.app-token.outputs.token || secrets.PROJECT_BOARD_TOKEN'; do
       if ! grep -Fq -- "$needle" "$wf"; then
         bad "PB.7 workflow lacks $needle"; pb7=0
@@ -484,14 +484,14 @@ if wants PB.7; then
       || [ "$app_line" -ge "$gate_line" ] || [ "$gate_line" -ge "$sync_line" ]; then
       bad "PB.7 App token mint and token gate must precede the sync step"; pb7=0
     fi
-    if grep -Eq 'default: *projects' "$wf"; then
-      bad "PB.7 workflow_dispatch default mode must be programme, not projects"; pb7=0
+    if grep -Eq 'default: *programme' "$wf"; then
+      bad "PB.7 workflow_dispatch default mode must be projects, not programme (ADR-0043-1)"; pb7=0
     fi
     if grep -Eq 'permission-projects:' "$wf"; then
       bad "PB.7 workflow requests the invalid permission-projects input (use permission-organization-projects)"; pb7=0
     fi
-    if grep -Fq 'MODE:-projects' "$wf"; then
-      bad "PB.7 schedule mode fallback must be programme, not projects"; pb7=0
+    if grep -Fq 'MODE:-programme' "$wf"; then
+      bad "PB.7 schedule mode fallback must be projects, not programme (ADR-0043-1)"; pb7=0
     fi
     if grep -Eq "public: *true|updateProjectV2|visibility" "$wf"; then
       bad "PB.7 workflow must not publish or directly mutate a board"; pb7=0
@@ -506,7 +506,7 @@ if wants PB.7; then
       echo "SKIP: actionlint absent (PB.7)"
     fi
   fi
-  [ "$pb7" -eq 1 ] && ok "PB.7 the project-board workflow mints the ci-bot App token (organization_projects: write), prefers it over PROJECT_BOARD_TOKEN, gates on a Projects-capable token before the sync step, defaults schedule and dispatch to programme, and publishes nothing"
+  [ "$pb7" -eq 1 ] && ok "PB.7 the project-board workflow mints the ci-bot App token (organization_projects: write), prefers it over PROJECT_BOARD_TOKEN, gates on a Projects-capable token before the sync step, defaults schedule and dispatch to projects (ADR-0043-1), and publishes nothing"
 fi
 
 # ---------------------------------------------------------------- PB.8
@@ -535,6 +535,9 @@ if wants PB.8; then
     expect_field "$tmp/a3.json" \
       "any(b['project_key'] == 'A1' and len(b['items']) == 5 and b['tranche'] == 4 for b in p['boards'])" \
       "PB.8 the A1 project board carries its 5 work packages in tranche 4" || pb8=0
+    expect_field "$tmp/a3.json" \
+      "all(b['name'].startswith(b['project_key'] + ' — ') and not b['name'].startswith(b['project_key'] + ' — ' + b['project_key']) for b in p['boards'])" \
+      "PB.8 every board name starts with its project key and does not repeat the key" || pb8=0
   else
     bad "PB.8 A3 projection failed (rc=$RC): $(head -c 400 "$tmp/a3.json.err")"; pb8=0
   fi
@@ -565,7 +568,7 @@ if wants PB.9; then
       "actions/create-github-app-token" "CI_BOT_APP_ID" "CI_BOT_APP_PRIVATE_KEY" \
       "ci-bot App" "permission-organization-projects: write" "permission-contents: read" \
       "permission-issues: read" "permission-pull-requests: read" \
-      'defaults to `programme`'; do
+      'defaults to `projects`'; do
       if ! grep -Fq -- "$needle" "$doc"; then
         bad "PB.9 layout doc lacks $needle"; pb9=0
       fi
@@ -585,7 +588,7 @@ if wants PB.9; then
       bad "PB.9 missing-snapshot message failed (rc=$RC): $(head -c 300 "$tmp/nomsp.json.err")"; pb9=0
     fi
   fi
-  [ "$pb9" -eq 1 ] && ok "PB.9 docs/plans/project-board-layout.md documents the default one-board-per-project topology, the programme-board alternative, the fields, states, idempotent sync, private-board rule, the ci-bot App token route with the PROJECT_BOARD_TOKEN fallback, the programme workflow default and the human-maintained fallback"
+  [ "$pb9" -eq 1 ] && ok "PB.9 docs/plans/project-board-layout.md documents the default one-board-per-project topology, the programme-board alternative, the fields, states, idempotent sync, private-board rule, the ci-bot App token route with the PROJECT_BOARD_TOKEN fallback, the projects workflow default and the human-maintained fallback"
 fi
 
 # ---------------------------------------------------------------- PB.10
