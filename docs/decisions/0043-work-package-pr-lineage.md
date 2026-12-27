@@ -84,12 +84,6 @@ stays in the conveyor record and the evidence ledger:
    compile/lint loop); the PR opens once when the local `gate-affected.sh` gate is green; the
    merge queue validates the group once (HEADGREEN / `max_entries_to_build: 1` is the target
    ruleset change). No push to probe CI and no task-level PR.
-7. **Issue titles are readable and hierarchy-first (owner direction 2026-12-27).** A
-   work-package anchor issue is titled
-   `T<tranche> - <TrancheName> - <PROJECT-KEY> - <ProjectName> - WP<index> - <WPName> - <wp8>`
-   and a task issue `... - IS<index> - <IssueName> - <wp8>`; the UUID is last, the full UUID
-   stays in the `wp:<uuid>` label. `scripts/ci/wp_titles.py` is the one deterministic title
-   model; `scripts/ci/wp_title_rework.py` applies it idempotently to the live issues.
 
 ## Alternatives considered
 
