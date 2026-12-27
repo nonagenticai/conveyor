@@ -262,7 +262,7 @@
     "gate (P0): the gate check 'S21-artefact-standard' did not pass; the gate check 'S21-rework' did not pass"
   ],
   "gate": "S21 is accepted when a step whose recipe requires `procedure` and whose run has none fails by name before a model call, the same recipe and the same facts compile byte-identically, changing the card changes the hash while changing an unrelated tenant's card does not, an over-budget section refuses with the measured size and never truncates, and the prompt audit can name the compiled text it audited by `(prompt_ref, prompt_sha256)`.",
-  "generated_at": "2026-12-26T22:39:59.504701+00:00",
+  "generated_at": "2026-12-27T06:16:50.954929+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S21.toml",
   "name": "Message construction",
@@ -271,7 +271,7 @@
   "snapshot": {
     "generated_at": "2026-12-26T22:16:10.612777+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
-    "path": "retained-snapshot/4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

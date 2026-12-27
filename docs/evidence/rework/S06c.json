@@ -215,7 +215,7 @@
     "gate (P0): the gate check 'S06c-artefact-standard' did not pass; the gate check 'S06c-rework' did not pass"
   ],
   "gate": "At the end, an MCP client that declares `io.modelcontextprotocol/tasks` calls `projects.execute`, receives `resultType:\"task\"`, polls `tasks/get` through a project that waits on an approval, answers it with `tasks/update`, and reads a terminal result \u2014 with no Python service in the path and no new table.",
-  "generated_at": "2026-12-26T22:39:16.227198+00:00",
+  "generated_at": "2026-12-27T06:16:14.803799+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06c.toml",
   "name": "MCP tasks \u2014 a long-running project asks for input",
@@ -224,7 +224,7 @@
   "snapshot": {
     "generated_at": "2026-12-26T22:16:10.612777+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
-    "path": "retained-snapshot/4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

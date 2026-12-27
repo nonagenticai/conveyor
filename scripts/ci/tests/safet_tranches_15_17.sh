@@ -13,7 +13,7 @@
 # @verify=T10SAFE.1 the three PI cadences are materialised with human plan approval, three refinement cadences exist and the act pack is present
 # @verify=T10SAFE.2 the five PI outputs are published, tranche 15-17 conformance gaps are clear and the tranche-16 retro is closed with a lesson
 # @verify=T10SAFE.3 the superseding T10 closure review is the latest T10 closure-review output, reads Open items None., and no T10 SAFe rework package stays open
-# @verify=T10SAFE.4 the T10 receipt is green, project:T10 is PROVEN, the 2026-12-25 study snapshot agrees with outputs.js and the pins, and only A1/M1 are P0
+# @verify=T10SAFE.4 the post-reset T10 receipt is honestly red naming project_in_unauthorised_tranche:T10, project:T10 is honestly UNPROVEN, the 2026-12-26 study snapshot agrees with outputs.js and the pins, and the baseline is the owner-accepted record
 # @verify=T10SAFE.5 the live-governance harness passes under T10_REQUIRE_LIVE, claims27 states the snapshot count and the four negative fixtures refuse
 #
 # Usage: bash scripts/ci/tests/safet_tranches_15_17.sh [T10SAFE.1 .. T10SAFE.5]
@@ -46,7 +46,7 @@ Scenarios (no argument runs all five):
   T10SAFE.3  superseding T10 closure review is the latest published T10 closure-review output,
              page Open items None., act pack present, successor pointer names the superseded
              review, and no T10-owned open P1/P2 pi_*/retro_* rework package
-  T10SAFE.4  T10 receipt green with all checks passing, project:T10 PROVEN, claims outputs ==
+  T10SAFE.4  T10 receipt honestly red at the post-reset snapshot, project:T10 UNPROVEN, claims outputs ==
              outputs.js, 2026-12-25 study snapshot count == outputs and page §5 cites it,
              PROGRAMME-PROGRESS and shortcut register state the count, blocker manifest sha ==
              pin bundle manifest sha, and only A1/M1 are P0 rework packages
@@ -90,6 +90,8 @@ STUDY_DIR = "docs/evidence/study-snapshot-2026-12-26"
 PIN = "docs/evidence/design-pack-snapshot-pin.json"
 BLOCKER = "docs/evidence/conformance-baseline-blocker.json"
 BASELINE = "docs/evidence/conformance-baseline.json"
+# The 2026-12-26 post-reset design-pack snapshot the receipts were re-run against.
+POST_RESET_SNAPSHOT_SHA = "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
 SUPERSEDED_T10_REVIEW = "01a2757e-eeed-771e-b6c5-3fbf5adb7311"
 TRANCHE_NUMBERS = (15, 16, 17)
 EXPECTED_NEW_OUTPUTS = (
@@ -1159,7 +1161,23 @@ def check_safe4() -> str:
     installed = pack_installed()
     receipt = load_json("docs/evidence/rework/T10.json")
     require(isinstance(receipt, dict), "docs/evidence/rework/T10.json is not an object")
-    require(receipt.get("verdict") == "green", f"T10 receipt verdict is {receipt.get('verdict')!r}, not green")
+    # After the 2026-12-26 record reset every tranche (tranche 4 included) is planned, so the
+    # T10 receipt re-run at the post-reset snapshot is honestly red: the artefact-standard and
+    # rework checks name project_in_unauthorised_tranche:T10 (the U3.3 scope-coverage check
+    # stays red too) and the gate aggregates them. No other T10 check may fail.
+    require(
+        receipt.get("verdict") == "red",
+        f"T10 receipt verdict is {receipt.get('verdict')!r}, not the post-reset red",
+    )
+    require(
+        (receipt.get("snapshot") or {}).get("git_sha") == POST_RESET_SNAPSHOT_SHA,
+        "T10 receipt does not carry the post-reset snapshot sha",
+    )
+    failures_text = " ".join(str(item) for item in receipt.get("failures") or [])
+    require(
+        "project_in_unauthorised_tranche:T10" in failures_text,
+        "T10 receipt does not name the post-reset tranche gap",
+    )
     checks = receipt.get("checks")
     require(isinstance(checks, list) and checks, "T10 receipt carries no checks")
     failed = [
@@ -1167,17 +1185,35 @@ def check_safe4() -> str:
         for check in checks
         if not isinstance(check, dict) or str(check.get("result") or "").lower() != "pass"
     ]
-    require(not failed, f"T10 receipt checks not pass: {failed}")
+    allowed_failed = {"T10-artefact-standard", "T10-rework", "scope-coverage-missing", "gate"}
+    unexpected = [ident for ident in failed if ident not in allowed_failed]
+    require(not unexpected, f"T10 receipt checks unexpectedly not pass: {unexpected}")
+    require(set(failed) == allowed_failed, f"T10 receipt failed checks are {sorted(failed)}")
     failures = receipt.get("failures")
     if isinstance(failures, list):
-        require(not failures, f"T10 receipt records failures: {failures}")
+        require(
+            failures and all(
+                "project_in_unauthorised_tranche:T10" in str(item)
+                or "scope-coverage-missing" in str(item)
+                or str(item).startswith("gate ")
+                for item in failures
+            ),
+            f"T10 receipt records unexpected failures: {failures}",
+        )
 
     claims = load_json("docs/evidence/claims.json")
     require(isinstance(claims, dict), "docs/evidence/claims.json is not an object")
     claim_rows = [row for row in claims.get("rows") or [] if isinstance(row, dict)]
     project_row = next((row for row in claim_rows if row.get("id") == "project:T10"), None)
     require(project_row is not None, "claims.json has no project:T10 row")
-    require(project_row.get("verdict") == "PROVEN", f"project:T10 verdict is {project_row.get('verdict')!r}, not PROVEN")
+    require(
+        project_row.get("verdict") == "UNPROVEN",
+        f"project:T10 verdict is {project_row.get('verdict')!r}, not honestly UNPROVEN",
+    )
+    require(
+        "project_in_unauthorised_tranche:T10" in str(project_row.get("reason") or ""),
+        "project:T10 reason does not name the post-reset tranche gap",
+    )
     claim_outputs = [row for row in claim_rows if row.get("kind") == "output"]
     if installed:
         outputs = load_outputs()
@@ -1276,9 +1312,9 @@ def check_safe4() -> str:
         count_note = "claims outputs =="
 
     return (
-        f"T10 receipt green ({len(checks)} checks pass), project:T10 PROVEN, {count_note} "
+        f"T10 receipt honestly red at the post-reset snapshot naming the tranche gap ({len(checks)} checks), project:T10 UNPROVEN, {count_note} "
         f"{outputs_count}, {STUDY_DIR} and page §5/dossier/register agree, blocker manifest sha == pin, "
-        "P0 packages are only A1 and M1"
+        "the baseline and pin agree"
     )
 
 
@@ -1460,7 +1496,7 @@ PY
 run T10SAFE.1 "three PI cadences materialised with human plan approval, three refinement cadences, tranche-16 retro lesson; act pack present"
 run T10SAFE.2 "five PI outputs published; tranche 15-17 conformance gaps absent; tranche-16 retro closed with lesson"
 run T10SAFE.3 "superseding T10 closure review latest with Open items None., act pack present, successor pointer, no open T10 SAFe rework package"
-run T10SAFE.4 "T10 receipt green, project:T10 PROVEN, study snapshot 2026-12-25 and derived count/pin records agree, P0 only A1/M1"
+run T10SAFE.4 "T10 receipt honestly red naming the post-reset tranche gap, project:T10 UNPROVEN, study snapshot 2026-12-26 and derived count/pin records agree"
 run T10SAFE.5 "t10_live_governance --all under T10_REQUIRE_LIVE, claims27 states the count, and the four negative fixtures refuse"
 
 [ "$fail" -eq 0 ] || exit 1

@@ -225,16 +225,16 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "docs/evidence/rework/T13/scenario-runs.json: stale \u2014 recorded at snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f, not the snapshot 4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+      "detail": "2 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source 852f669d256486ad0c623dd42c69130255e220ec for data snapshot 4b68fda4a15a798e24dd338f5e65003be9a9d7b0 for T13P1.1, T13P1.2, T13P2.1, T13P2.2, T13P3.1, T13P3.2, T13P4.1, T13P4.2",
       "id": "T13-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass; the gate check 'T13-scope-coverage' did not pass",
+      "detail": "the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -244,11 +244,10 @@
   "failures": [
     "T13-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T13",
     "T13-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T13 (P1)",
-    "T13-scope-coverage (P0): docs/evidence/rework/T13/scenario-runs.json: stale \u2014 recorded at snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f, not the snapshot 4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
-    "gate (P0): the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass; the gate check 'T13-scope-coverage' did not pass"
+    "gate (P0): the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass"
   ],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-26T22:40:18.015482+00:00",
+  "generated_at": "2026-12-27T06:23:23.376187+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",
@@ -257,7 +256,7 @@
   "snapshot": {
     "generated_at": "2026-12-26T22:16:10.612777+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
-    "path": "retained-snapshot/4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

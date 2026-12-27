@@ -295,17 +295,26 @@ class T4_1ExecutableCapabilityAcceptance(unittest.TestCase):
             gate_module.TEST_FILE = original
         self.assertEqual(gate_module.self_test(), 0)
 
-        # the refreshed acceptance receipt records the green snapshot run.
+        # The refreshed acceptance receipt re-run at the post-reset snapshot is honestly red:
+        # the 2026-12-26 record reset returned tranche 4 to planned (project_in_unauthorised_tranche:T4,
+        # std-safe-epic-t4:T4) and the U3.3 scope-coverage rule fails; the T4-coach-gate command
+        # check itself still passes, and the gate aggregates the failing checks.
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         self.assertEqual(receipt.get("project"), "T4")
-        self.assertEqual(receipt.get("verdict"), "green")
-        self.assertEqual(receipt.get("failures"), [])
+        self.assertEqual(receipt.get("verdict"), "red")
+        failures = " ".join(receipt.get("failures") or [])
+        self.assertIn("project_in_unauthorised_tranche:T4", failures)
+        self.assertIn("std-safe-epic-t4:T4", failures)
+        self.assertIn("scope-coverage-missing", failures)
         self.assertEqual(receipt.get("gate"), gate)
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["T4-coach-gate"].get("result"), "pass")
-        self.assertEqual(by_id["gate"].get("result"), "pass")
+        self.assertEqual(by_id["gate"].get("result"), "fail")
         self.assertEqual(receipt["snapshot"]["path"], "docs/design/data")
-        self.assertTrue(receipt["snapshot"].get("git_sha"))
+        self.assertEqual(
+            receipt["snapshot"].get("git_sha"),
+            "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+        )
 
 
 class T4_2OutputProvenance(unittest.TestCase):
@@ -397,6 +406,17 @@ class T4_3StatusMatchesTruth(unittest.TestCase):
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         checks = {check.get("id"): check for check in receipt.get("checks", [])}
+        # After the 2026-12-26 programme record reset T4 is reopened (active) and its receipt
+        # re-run at the post-reset snapshot is honestly red: the tranche-authorisation gap
+        # (project_in_unauthorised_tranche:T4) and the U3.3 scope-coverage rule fail the gate
+        # while the T4-coach-gate command check still passes. The historical audit readback
+        # (audit-2904) records the closed status it measured; on the current red receipt P1 is
+        # no longer green, so the same rule refuses a closed status.
+        self.assertEqual(receipt.get("verdict"), "red")
+        self.assertIn(
+            "project_in_unauthorised_tranche:T4", " ".join(receipt.get("failures") or [])
+        )
+        self.assertEqual(checks.get("T4-coach-gate", {}).get("result"), "pass")
         p1_pass = (
             receipt.get("verdict") == "green"
             and receipt.get("failures") == []
@@ -413,10 +433,13 @@ class T4_3StatusMatchesTruth(unittest.TestCase):
             and counts.get("placeholders") == 0
             and counts.get("test_identity_owners") == 0
         )
-        self.assertTrue(p1_pass, "P1 must be measured green before the closed status is allowed")
+        self.assertFalse(p1_pass, "the post-reset receipt is red, so P1 is not green")
         self.assertTrue(p2_pass, "P2 must pass before the closed status is allowed")
         gaps = list(receipt.get("failures") or [])
-        self.assertEqual(status_problems(project.get("status"), p1_pass, p2_pass, gaps), [])
+        self.assertTrue(
+            status_problems(project.get("status"), p1_pass, p2_pass, gaps),
+            "a closed status with a red P1 receipt must be refused",
+        )
         self.assertEqual(project.get("status"), "closed")
 
 

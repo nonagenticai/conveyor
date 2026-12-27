@@ -226,7 +226,7 @@ PY
     has "$V" "tranche_reconciliation" "the reconciliation rows are read"
     has "$V" "Review · tranche " "the existing tranche review heading stays"
     has "docs/design/scripts/check-v2-delivery.cjs" "Review · tranche 0" "the existing delivery check keeps its tranche assertion"
-    has "docs/design/scripts/check-v2-progress.cjs" "tranche 15 shows its authorised_at and its review_missing flag" "the progress check asserts tranche 15 truth"
+    has "docs/design/scripts/check-v2-progress.cjs" "tranche 15 shows its unset authorised_at and its review_missing flag" "the progress check asserts tranche 15 truth"
     browser_progress_check || true
     ;;
 

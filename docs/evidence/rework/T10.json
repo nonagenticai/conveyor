@@ -256,7 +256,7 @@
     "gate (P0): the gate check 'T10-artefact-standard' did not pass; the gate check 'T10-rework' did not pass"
   ],
   "gate": "PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized",
-  "generated_at": "2026-12-26T22:40:10.528515+00:00",
+  "generated_at": "2026-12-27T06:17:01.309624+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T10.toml",
   "name": "SAFe cadence and MSP tranches",
@@ -265,7 +265,7 @@
   "snapshot": {
     "generated_at": "2026-12-26T22:16:10.612777+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
-    "path": "retained-snapshot/4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

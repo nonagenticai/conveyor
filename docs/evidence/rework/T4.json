@@ -151,7 +151,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T4 (P1), std-safe-epic-t4:T4 (P1), seed_live_drift:T4 (P1)",
+      "detail": "2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T4 (P1), std-safe-epic-t4:T4 (P1)",
       "id": "T4-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -244,12 +244,12 @@
   ],
   "failures": [
     "T4-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T4, std-safe-epic-t4:T4",
-    "T4-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T4 (P1), std-safe-epic-t4:T4 (P1), seed_live_drift:T4 (P1)",
+    "T4-rework (P0): 2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T4 (P1), std-safe-epic-t4:T4 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'T4-artefact-standard' did not pass; the gate check 'T4-rework' did not pass"
   ],
   "gate": "an injected failure yields exactly one coach card and one remedy; a repeat signature escalates; no coach card about a coach card; a systemic class opens a kata",
-  "generated_at": "2026-12-26T22:42:30.874789+00:00",
+  "generated_at": "2026-12-27T06:19:10.571719+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T4.toml",
   "name": "Kanban coach",
@@ -258,7 +258,7 @@
   "snapshot": {
     "generated_at": "2026-12-26T22:16:10.612777+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
-    "path": "retained-snapshot/4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

@@ -233,7 +233,7 @@
     "gate (P0): the gate check 'M5C-brief' did not pass; the gate check 'M5C.1' did not pass; the gate check 'M5C.2' did not pass; the gate check 'M5C.3' did not pass; the gate check 'M5C.4' did not pass; the gate check 'M5C-baseline' did not pass; the gate check 'M5C-contract' did not pass; the gate check 'M5C-review' did not pass; the gate check 'M5C-wsjf' did not pass; the gate check 'M5C-demo-credits' did not pass; the gate check 'M5C-artefact-standard' did not pass; the gate check 'M5C-rework' did not pass"
   ],
   "gate": "a review report and a redesign specification/mockup are produced as documents; nothing is deployed (D82)",
-  "generated_at": "2026-12-26T22:38:25.402714+00:00",
+  "generated_at": "2026-12-27T06:15:38.829644+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M5C.toml",
   "name": "Website review and redesign",
@@ -242,7 +242,7 @@
   "snapshot": {
     "generated_at": "2026-12-26T22:16:10.612777+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
-    "path": "retained-snapshot/4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

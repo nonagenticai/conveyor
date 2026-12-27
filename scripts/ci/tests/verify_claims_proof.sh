@@ -918,10 +918,11 @@ with tempfile.TemporaryDirectory() as tmp:
         good_probe_check, manifest=live_manifest, root=root, project_key="FIXTURE"
     ) is None
 
-# The committed ledger: T10 alone is PROVEN on qualifying behavioural evidence (its
-# T10-live-governance harness); the reconciled and wave-2 receipts rest on record reads/
-# self-tests/static gates and are honestly UNPROVEN; T20 lacks a succeeded scenario run,
-# S05 is stale.
+# The committed ledger after the 2026-12-26 record reset: every tranche is planned, so every
+# project receipt re-run at the post-reset snapshot is honestly red and NO project is PROVEN.
+# The reconciled and wave-2 receipts also rest on record reads/self-tests/static gates and
+# name the missing behavioural evidence; T20 lacks a succeeded scenario run; S05 is red at the
+# post-reset snapshot naming the tranche gap and the missing behavioural evidence.
 ledger = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
 rows = {row["id"]: row for row in ledger["rows"]}
 t15 = rows.get("project:T15") or {}
@@ -929,17 +930,22 @@ assert t15.get("verdict") == "UNPROVEN", (t15.get("verdict"), t15.get("reason"))
 reason15 = str(t15.get("reason") or "")
 assert "no qualifying behavioural evidence" in reason15, reason15
 assert "record read" in reason15 or "self-test" in reason15, reason15
+assert "project_in_unauthorised_tranche:T15" in reason15, reason15
 receipt = json.loads(pathlib.Path("docs/evidence/rework/T15.json").read_text(encoding="utf-8"))
-assert receipt.get("verdict") == "green", receipt.get("verdict")
+assert receipt.get("verdict") == "red", receipt.get("verdict")
+assert "project_in_unauthorised_tranche:T15" in " ".join(receipt.get("failures") or []), receipt.get("failures")
+assert receipt.get("snapshot", {}).get("git_sha") == "4b68fda4a15a798e24dd338f5e65003be9a9d7b0", receipt.get("snapshot")
 t20 = rows.get("project:T20") or {}
 assert t20.get("verdict") == "UNPROVEN" and "has no succeeded scenario run" in str(t20.get("reason") or ""), t20.get("reason")
 s05 = rows.get("project:S05") or {}
-assert s05.get("verdict") == "UNPROVEN" and "stale" in str(s05.get("reason") or ""), s05.get("reason")
+reason05 = str(s05.get("reason") or "")
+assert s05.get("verdict") == "UNPROVEN" and "project_in_unauthorised_tranche:S05" in reason05, reason05
+assert "no qualifying behavioural evidence" in reason05, reason05
 proven_projects = [key for key, row in rows.items() if key.startswith("project:") and row.get("verdict") == "PROVEN"]
-assert proven_projects == ["project:T10"], proven_projects
+assert proven_projects == [], proven_projects
 
 # When the design-pack snapshot is installed, re-probe the committed ledger against it: no
-# project is PROVEN and no stale receipt flips back.
+# project is PROVEN and no red receipt flips back.
 manifest_path = pathlib.Path("docs/design/data/manifest.json")
 if manifest_path.is_file():
     NOW_REPO = dt.datetime(2026, 12, 25, 12, 0, tzinfo=dt.timezone.utc)
@@ -952,10 +958,10 @@ if manifest_path.is_file():
         row["id"]
         for row in copy["rows"]
         if row.get("kind") == "project" and row.get("verdict") == "PROVEN"
-    ) == ["project:T10"]
-    print(f"project proof rule: T15/T20/S05 honestly UNPROVEN; re-probe live {unproven} unproven")
+    ) == []
+    print(f"project proof rule: T15/T20/S05 honestly UNPROVEN, 0 PROVEN projects; re-probe live {unproven} unproven")
 else:
-    print("project proof rule: T15/T20/S05 honestly UNPROVEN, T10 PROVEN; pack absent, committed record checked")
+    print("project proof rule: T15/T20/S05 honestly UNPROVEN, 0 PROVEN projects; pack absent, committed record checked")
 PY
   then ok "CLAIMPROOF.3"; else bad "CLAIMPROOF.3"; fi
 fi
@@ -981,11 +987,11 @@ rows = ledger["rows"]
 outputs = [row for row in rows if row.get("kind") == "output"]
 categories = [row for row in rows if row.get("kind") == "output-category"]
 projects = {row["subject"]: row for row in rows if row.get("kind") == "project"}
-assert len(outputs) == 2227, f"output rows {len(outputs)}"
+assert len(outputs) == 2259, f"output rows {len(outputs)}"
 assert not [row for row in outputs if row.get("verdict") == "PROVEN"], "a PROVEN output remains"
 assert not [row for row in categories if row.get("verdict") == "PROVEN"], "a PROVEN category remains"
 proven_projects = sorted(key for key, row in projects.items() if row.get("verdict") == "PROVEN")
-assert proven_projects == ["T10"], f"unexpected PROVEN projects: {proven_projects}"
+assert proven_projects == [], f"unexpected PROVEN projects after the reset: {proven_projects}"
 assert projects["T15"]["verdict"] == "UNPROVEN"
 assert all(row.get("remediation_issue") == "#2997" for row in outputs), "an output row lacks its owner"
 assert all(row.get("remediation_issue") == "#2997" for row in categories), "a category row lacks its owner"

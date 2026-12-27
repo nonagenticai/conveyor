@@ -151,7 +151,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T2 (P1), std-safe-epic-t2:T2 (P1), seed_live_drift:T2 (P1)",
+      "detail": "2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T2 (P1), std-safe-epic-t2:T2 (P1)",
       "id": "T2-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -260,16 +260,16 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "docs/evidence/rework/T2/scenario-runs.json: stale \u2014 recorded at snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f, not the snapshot 4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+      "detail": "1 baseline item(s) map to 5 @verify scenario(s); 5 passing keyed scenario run(s) at source 852f669d256486ad0c623dd42c69130255e220ec for data snapshot 4b68fda4a15a798e24dd338f5e65003be9a9d7b0 for CLOWN.T2.1, CLOWN.T2.2, RULESP4.1, RULESP4.2, RULESP4.3",
       "id": "T2-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T2-project' did not pass; the gate check 'T2-artefact-standard' did not pass; the gate check 'T2-rework' did not pass; the gate check 'T2-scope-coverage' did not pass",
+      "detail": "the gate check 'T2-project' did not pass; the gate check 'T2-artefact-standard' did not pass; the gate check 'T2-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -279,12 +279,11 @@
   "failures": [
     "T2-project (P0): status is 'active', expected 'closed'; the manifest pin contradicts the measured row and no active evidenced architecture_waiver records the deviation for project T2",
     "T2-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T2, std-safe-epic-t2:T2",
-    "T2-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T2 (P1), std-safe-epic-t2:T2 (P1), seed_live_drift:T2 (P1)",
-    "T2-scope-coverage (P0): docs/evidence/rework/T2/scenario-runs.json: stale \u2014 recorded at snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f, not the snapshot 4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
-    "gate (P0): the gate check 'T2-project' did not pass; the gate check 'T2-artefact-standard' did not pass; the gate check 'T2-rework' did not pass; the gate check 'T2-scope-coverage' did not pass"
+    "T2-rework (P0): 2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T2 (P1), std-safe-epic-t2:T2 (P1)",
+    "gate (P0): the gate check 'T2-project' did not pass; the gate check 'T2-artefact-standard' did not pass; the gate check 'T2-rework' did not pass"
   ],
   "gate": "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
-  "generated_at": "2026-12-26T22:41:43.386690+00:00",
+  "generated_at": "2026-12-27T06:23:50.708798+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T2.toml",
   "name": "Decision ladder",
@@ -293,7 +292,7 @@
   "snapshot": {
     "generated_at": "2026-12-26T22:16:10.612777+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
-    "path": "retained-snapshot/4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

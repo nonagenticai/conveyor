@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1), seed_live_drift:T8 (P1)",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1)",
       "id": "T8-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -211,12 +211,12 @@
   ],
   "failures": [
     "T8-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T8",
-    "T8-rework (P0): 2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1), seed_live_drift:T8 (P1)",
+    "T8-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'T8-artefact-standard' did not pass; the gate check 'T8-rework' did not pass"
   ],
   "gate": "a lesson with one evidence ref is refused; two independent refs + review promotes a source draft; a bad run never becomes doctrine",
-  "generated_at": "2026-12-26T22:42:44.566911+00:00",
+  "generated_at": "2026-12-27T06:19:21.264739+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T8.toml",
   "name": "Organisational memory",
@@ -225,7 +225,7 @@
   "snapshot": {
     "generated_at": "2026-12-26T22:16:10.612777+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
-    "path": "retained-snapshot/4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

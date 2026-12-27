@@ -178,7 +178,7 @@
     "gate (P0): the gate check 'ASSET-plan' did not pass; the gate check 'ASSET-source' did not pass; the gate check 'ASSET-baseline' did not pass; the gate check 'ASSET-contract' did not pass; the gate check 'ASSET-review' did not pass; the gate check 'ASSET-wsjf' did not pass; the gate check 'ASSET-demo-credits' did not pass; the gate check 'ASSET-artefact-standard' did not pass; the gate check 'ASSET-rework' did not pass"
   ],
   "gate": "every register row resolves to governed outputs and no asset publishes itself",
-  "generated_at": "2026-12-26T22:37:11.619065+00:00",
+  "generated_at": "2026-12-27T06:14:44.046935+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ASSET.toml",
   "name": "Asset-authoring register",
@@ -187,7 +187,7 @@
   "snapshot": {
     "generated_at": "2026-12-26T22:16:10.612777+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
-    "path": "retained-snapshot/4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

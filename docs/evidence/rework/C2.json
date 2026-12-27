@@ -307,7 +307,7 @@
     "gate (P0): the gate check 'C2-plan' did not pass; the gate check 'C2-baseline' did not pass; the gate check 'C2-contract' did not pass; the gate check 'C2-review' did not pass; the gate check 'C2-wsjf' did not pass; the gate check 'C2-demo-credits' did not pass; the gate check 'C2-artefact-standard' did not pass; the gate check 'C2-rework' did not pass"
   ],
   "gate": "every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios",
-  "generated_at": "2026-12-26T22:37:15.705990+00:00",
+  "generated_at": "2026-12-27T06:14:47.684736+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/C2.toml",
   "name": "Data governance and management (the data maturity roadmap)",
@@ -316,7 +316,7 @@
   "snapshot": {
     "generated_at": "2026-12-26T22:16:10.612777+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
-    "path": "retained-snapshot/4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []
