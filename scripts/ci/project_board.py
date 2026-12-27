@@ -77,6 +77,7 @@ BOARD_FIELDS = (
     "Delivery PR",
     "PR link",
     "State",
+    "Status",
     "Owner",
     "Acceptance",
     "Merge SHA",
@@ -92,6 +93,18 @@ STATE_OPTIONS = (
     ("Cancelled", "PURPLE", "The WBS work-package row is cancelled"),
 )
 
+# The native Projects v2 `Status` lane, projected from the lineage `State` and the merged
+# fact by `work_package_lineage._board_status` (one derivation, no second source):
+# Ready -> Ready, In delivery -> In Progress, merged-awaiting-acceptance (State=Blocked) -> QA,
+# Accepted -> Done, blocked-by-prerequisite or cancelled -> Todo.
+STATUS_OPTIONS = (
+    ("Todo", "GRAY", "Blocked by an unaccepted prerequisite, cancelled, or not ready"),
+    ("Ready", "BLUE", "Ready to start; no delivery PR yet"),
+    ("In Progress", "YELLOW", "An open delivery PR is in flight"),
+    ("QA", "PURPLE", "Delivered (merged PR), awaiting verification and acceptance"),
+    ("Done", "GREEN", "Accepted with its merge receipt"),
+)
+
 FIELD_SPECS: tuple[dict[str, Any], ...] = (
     {"name": "Project", "data_type": "TEXT"},
     {"name": "Tranche", "data_type": "NUMBER"},
@@ -104,6 +117,14 @@ FIELD_SPECS: tuple[dict[str, Any], ...] = (
         "options": [
             {"name": name, "color": color, "description": description}
             for name, color, description in STATE_OPTIONS
+        ],
+    },
+    {
+        "name": "Status",
+        "data_type": "SINGLE_SELECT",
+        "options": [
+            {"name": name, "color": color, "description": description}
+            for name, color, description in STATUS_OPTIONS
         ],
     },
     {"name": "Owner", "data_type": "TEXT"},
@@ -382,6 +403,7 @@ def _enrich_board(
         "counts": {
             **(board.get("counts") if isinstance(board.get("counts"), dict) else {}),
             "states": _state_counts(items),
+            "statuses": _status_counts(items),
         },
     }
 
@@ -456,6 +478,7 @@ def project_board_bundle(
                 "tranches": len({b["tranche"] for b in boards if b["tranche"] is not None}),
                 "work_packages": len(items),
                 "states": _state_counts(items),
+                "statuses": _status_counts(items),
             },
         }
     return {
@@ -472,6 +495,9 @@ def project_board_bundle(
             "states": _state_counts(
                 [item for board in boards for item in board.get("items") or []]
             ),
+            "statuses": _status_counts(
+                [item for board in boards for item in board.get("items") or []]
+            ),
         },
     }
 
@@ -481,6 +507,14 @@ def _state_counts(items: Any) -> dict[str, int]:
     for item in items or []:
         state = _text((item.get("fields") or {}).get("State")) or "unknown"
         counts[state] = counts.get(state, 0) + 1
+    return dict(sorted(counts.items()))
+
+
+def _status_counts(items: Any) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for item in items or []:
+        status = _text((item.get("fields") or {}).get("Status")) or "unknown"
+        counts[status] = counts.get(status, 0) + 1
     return dict(sorted(counts.items()))
 
 
@@ -1509,8 +1543,11 @@ def _self_test() -> int:
     bundle = project_board_bundle(record, [], [], mode="projects", repo="o/r")
     board = bundle["boards"][0]
     item = board["items"][0]
-    if item["fields"]["State"] != "Ready" or item["fields"]["Owner"] is not None:
-        print("FAIL: self-test expected Ready with no owner", file=sys.stderr)
+    if item["fields"]["State"] != "Ready" or item["fields"]["Status"] != "Ready":
+        print("FAIL: self-test expected State/Status Ready", file=sys.stderr)
+        return 1
+    if item["fields"]["Owner"] is not None:
+        print("FAIL: self-test expected no owner", file=sys.stderr)
         return 1
     if item["fields"]["Acceptance"] != "smoke passes; 0/1 scenarios":
         print(f"FAIL: self-test acceptance {item['fields']['Acceptance']!r}", file=sys.stderr)

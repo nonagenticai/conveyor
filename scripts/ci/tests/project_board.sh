@@ -12,7 +12,9 @@
 # @verify=PB.6 a missing token or Projects permission fails closed with the exact grant
 # @verify=PB.7 the workflow runs on schedule and dispatch and fails clearly without a token
 # @verify=PB.8 the committed A3 plan projects 80 projects, 14 tranches and 294 work packages honestly
-# @verify=PB.9 the board layout document names the layout, fields, states and token grants
+# @verify=PB.9 the board layout document names the layout, fields, states, Status and token grants
+# @verify=PB.12 the native Status lane is derived from the lineage State and the merged fact
+# @verify=PB.13 the board resolves a PR work package from its branch wp8 and its closing anchor issue
 set -uo pipefail
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "project_board.sh: not inside a git work tree" >&2
@@ -22,8 +24,8 @@ cd "$root" || exit 2
 
 only="${1:-}"
 case "$only" in
-  ""|PB.1|PB.2|PB.3|PB.4|PB.5|PB.6|PB.7|PB.8|PB.9) ;;
-  *) echo "project_board.sh: unknown scenario $only (want PB.1..PB.9)" >&2; exit 2 ;;
+  ""|PB.1|PB.2|PB.3|PB.4|PB.5|PB.6|PB.7|PB.8|PB.9|PB.12|PB.13) ;;
+  *) echo "project_board.sh: unknown scenario $only (want PB.1..PB.9, PB.12, PB.13)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 
@@ -38,6 +40,8 @@ WPS_NEEDS="55555555-5555-4555-8555-555555555555"
 WPS_ACCEPTED="66666666-6666-4666-8666-666666666666"
 WPS_CANCELLED="88888888-8888-4888-8888-888888888888"
 WPS_OTHER="77777777-7777-4777-8777-777777777777"
+WPS_BRANCH="99999999-9999-4999-8999-999999999999"
+WPS_ANCHOR="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fail=0
@@ -84,29 +88,29 @@ if wants PB.1; then
       "p['schema'] == 'github-project-board-bundle/v1' and p['mode'] == 'projects' and len(p['boards']) == 1" \
       "PB.1 bundle envelope" || pb1=0
     expect_field "$tmp/t1.json" \
-      "p['boards'][0]['name'] == 'T1 — Fixture programme project' and p['boards'][0]['tranche'] == 2 and len(p['boards'][0]['items']) == 7" \
-      "PB.1 one board for the project and its 7 work packages" || pb1=0
+      "p['boards'][0]['name'] == 'T1 — Fixture programme project' and p['boards'][0]['tranche'] == 2 and len(p['boards'][0]['items']) == 9" \
+      "PB.1 one board for the project and its 9 work packages" || pb1=0
     expect_field "$tmp/t1.json" \
-      "p['fields'] == ['Project','Tranche','Work package','Delivery PR','PR link','State','Owner','Acceptance','Merge SHA','Scenarios','Tasks']" \
-      "PB.1 board fields include PR link, Owner and Acceptance" || pb1=0
+      "p['fields'] == ['Project','Tranche','Work package','Delivery PR','PR link','State','Status','Owner','Acceptance','Merge SHA','Scenarios','Tasks']" \
+      "PB.1 board fields include PR link, State, Status, Owner and Acceptance" || pb1=0
     expect_field "$tmp/t1.json" \
       "all(i['id'] != '$WPS_OTHER' for i in p['boards'][0]['items'])" \
       "PB.1 another project's items are excluded" || pb1=0
     expect_field "$tmp/t1.json" \
-      "any(i['id'] == '$WPS_OK' and i['fields']['State'] == 'Ready' and i['fields']['Owner'] == 'alice' and i['owner_source'] == 'wbs_node.owner' and i['fields']['Project'] == 'T1' and i['fields']['Tranche'] == 2 and i['fields']['PR link'] is None and i['fields']['Delivery PR'] is None and i['fields']['Merge SHA'] is None and 'the smoke scenario passes' in i['fields']['Acceptance'] and '0/1 scenarios' in i['fields']['Acceptance'] and i['fields']['Tasks'] == 0 for i in p['boards'][0]['items'])" \
+      "any(i['id'] == '$WPS_OK' and i['fields']['State'] == 'Ready' and i['fields']['Status'] == 'Ready' and i['fields']['Owner'] == 'alice' and i['owner_source'] == 'wbs_node.owner' and i['fields']['Project'] == 'T1' and i['fields']['Tranche'] == 2 and i['fields']['PR link'] is None and i['fields']['Delivery PR'] is None and i['fields']['Merge SHA'] is None and 'the smoke scenario passes' in i['fields']['Acceptance'] and '0/1 scenarios' in i['fields']['Acceptance'] and i['fields']['Tasks'] == 0 for i in p['boards'][0]['items'])" \
       "PB.1 Ready work package with record owner and acceptance" || pb1=0
     expect_field "$tmp/t1.json" \
-      "any(i['id'] == '$WPS_DELIV' and i['fields']['State'] == 'In delivery' and i['fields']['Owner'] == 'bob' and i['owner_source'] == 'delivery_pr.author' and i['fields']['Delivery PR'] == 4001 and i['fields']['PR link'] == 'https://github.com/nonagenticai/conveyor/pull/4001' and i['fields']['Tasks'] == 1 and i['fields']['Scenarios'] == '1/1' and i['anchor_issue'] == 5001 and i['tasks'][0]['number'] == 5002 and i['tasks'][0]['parent'] == 5001 for i in p['boards'][0]['items'])" \
+      "any(i['id'] == '$WPS_DELIV' and i['fields']['State'] == 'In delivery' and i['fields']['Status'] == 'In Progress' and i['fields']['Owner'] == 'bob' and i['owner_source'] == 'delivery_pr.author' and i['fields']['Delivery PR'] == 4001 and i['fields']['PR link'] == 'https://github.com/nonagenticai/conveyor/pull/4001' and i['fields']['Tasks'] == 1 and i['fields']['Scenarios'] == '1/1' and i['anchor_issue'] == 5001 and i['tasks'][0]['number'] == 5002 and i['tasks'][0]['parent'] == 5001 for i in p['boards'][0]['items'])" \
       "PB.1 In delivery work package with PR link, author owner, anchor and task" || pb1=0
     expect_field "$tmp/t1.json" \
-      "any(i['id'] == '$WPS_MERGED' and i['fields']['State'] == 'Blocked' and i['fields']['Merge SHA'] == 'abc1234' and i['fields']['Owner'] == 'carol' and i['fields']['Delivery PR'] == 4002 for i in p['boards'][0]['items'])" \
-      "PB.1 merged-awaiting-acceptance is Blocked with merge SHA" || pb1=0
+      "any(i['id'] == '$WPS_MERGED' and i['fields']['State'] == 'Blocked' and i['fields']['Status'] == 'QA' and i['fields']['Merge SHA'] == 'abc1234' and i['fields']['Owner'] == 'carol' and i['fields']['Delivery PR'] == 4002 for i in p['boards'][0]['items'])" \
+      "PB.1 merged-awaiting-acceptance is Blocked/QA with merge SHA" || pb1=0
     expect_field "$tmp/t1.json" \
-      "any(i['id'] == '$WPS_NEEDS' and i['fields']['State'] == 'Blocked' for i in p['boards'][0]['items']) and any(i['id'] == '$WPS_ACCEPTED' and i['fields']['State'] == 'Accepted' for i in p['boards'][0]['items']) and any(i['id'] == '$WPS_CANCELLED' and i['fields']['State'] == 'Cancelled' for i in p['boards'][0]['items'])" \
-      "PB.1 all five lineage states pass through" || pb1=0
+      "any(i['id'] == '$WPS_NEEDS' and i['fields']['State'] == 'Blocked' and i['fields']['Status'] == 'Todo' for i in p['boards'][0]['items']) and any(i['id'] == '$WPS_ACCEPTED' and i['fields']['State'] == 'Accepted' and i['fields']['Status'] == 'Done' for i in p['boards'][0]['items']) and any(i['id'] == '$WPS_CANCELLED' and i['fields']['State'] == 'Cancelled' and i['fields']['Status'] == 'Todo' for i in p['boards'][0]['items'])" \
+      "PB.1 all five lineage states pass through with their Status lane" || pb1=0
     expect_field "$tmp/t1.json" \
-      "p['boards'][0]['counts']['states'] == {'Accepted': 1, 'Blocked': 2, 'Cancelled': 1, 'In delivery': 1, 'Ready': 2}" \
-      "PB.1 board state counts" || pb1=0
+      "p['boards'][0]['counts']['states'] == {'Accepted': 1, 'Blocked': 2, 'Cancelled': 1, 'In delivery': 3, 'Ready': 2} and p['boards'][0]['counts']['statuses'] == {'Done': 1, 'In Progress': 3, 'QA': 1, 'Ready': 2, 'Todo': 2}" \
+      "PB.1 board state and status counts" || pb1=0
   else
     bad "PB.1 T1 projection failed (rc=$RC): $(head -c 400 "$tmp/t1.json.err")"; pb1=0
   fi
@@ -115,7 +119,7 @@ if wants PB.1; then
     --project T0 --json
   if [ "$RC" -eq 0 ]; then
     expect_field "$tmp/t0.json" \
-      "len(p['boards']) == 1 and len(p['boards'][0]['items']) == 1 and p['boards'][0]['items'][0]['id'] == '$WPS_OTHER' and p['boards'][0]['items'][0]['fields']['Project'] == 'T0' and p['boards'][0]['items'][0]['anchor_issue'] == 5017 and p['boards'][0]['items'][0]['fields']['State'] == 'Ready'" \
+      "len(p['boards']) == 1 and len(p['boards'][0]['items']) == 1 and p['boards'][0]['items'][0]['id'] == '$WPS_OTHER' and p['boards'][0]['items'][0]['fields']['Project'] == 'T0' and p['boards'][0]['items'][0]['anchor_issue'] == 5017 and p['boards'][0]['items'][0]['fields']['State'] == 'Ready' and p['boards'][0]['items'][0]['fields']['Status'] == 'Ready'" \
       "PB.1 other-project board isolation" || pb1=0
   else
     bad "PB.1 T0 projection failed (rc=$RC): $(head -c 400 "$tmp/t0.json.err")"; pb1=0
@@ -131,16 +135,16 @@ if wants PB.2; then
     --mode programme --json
   if [ "$RC" -eq 0 ]; then
     expect_field "$tmp/prog.json" \
-      "p['mode'] == 'programme' and p['name'] == 'conveyor programme' and len(p['groups']) == 2 and len(p['items']) == 8" \
+      "p['mode'] == 'programme' and p['name'] == 'conveyor programme' and len(p['groups']) == 2 and len(p['items']) == 10" \
       "PB.2 programme board grouping" || pb2=0
     expect_field "$tmp/prog.json" \
-      "[g['project_key'] for g in p['groups']] == ['T0', 'T1'] and p['groups'][0]['tranche'] == 0 and p['groups'][1]['tranche'] == 2 and p['groups'][1]['work_packages'] == 7" \
+      "[g['project_key'] for g in p['groups']] == ['T0', 'T1'] and p['groups'][0]['tranche'] == 0 and p['groups'][1]['tranche'] == 2 and p['groups'][1]['work_packages'] == 9" \
       "PB.2 project groups carry tranche and work-package counts" || pb2=0
     expect_field "$tmp/prog.json" \
-      "all(i['fields']['Project'] in ('T0', 'T1') for i in p['items']) and any(i['fields']['Project'] == 'T1' and i['id'] == '$WPS_DELIV' and i['fields']['State'] == 'In delivery' for i in p['items'])" \
+      "all(i['fields']['Project'] in ('T0', 'T1') for i in p['items']) and any(i['fields']['Project'] == 'T1' and i['id'] == '$WPS_DELIV' and i['fields']['State'] == 'In delivery' and i['fields']['Status'] == 'In Progress' for i in p['items'])" \
       "PB.2 every item carries its Project field" || pb2=0
     expect_field "$tmp/prog.json" \
-      "p['counts']['projects'] == 2 and p['counts']['tranches'] == 2 and p['counts']['work_packages'] == 8" \
+      "p['counts']['projects'] == 2 and p['counts']['tranches'] == 2 and p['counts']['work_packages'] == 10 and p['counts']['statuses'] == {'Done': 1, 'In Progress': 3, 'QA': 1, 'Ready': 3, 'Todo': 2}" \
       "PB.2 programme board counts" || pb2=0
     if grep -q '"mode": "programme"' "$tmp/prog.json"; then :; else bad "PB.2 mode"; pb2=0; fi
   else
@@ -197,11 +201,11 @@ if wants PB.4; then
         "p['schema'] == 'github-project-board-sync/v1' and p['changed'] is True and p['project']['action'] == 'reuse' and p['project']['id'] == 'PVT_x'" \
         "PB.4 first plan against an empty board is a change" || pb4=0
       expect_field "$tmp/plan_empty.json" \
-        "len(p['changes']['create_fields']) == 11 and len(p['changes']['create_items']) == 2 and len(p['changes']['create_drafts']) == 5" \
+        "len(p['changes']['create_fields']) == 12 and len(p['changes']['create_items']) == 4 and len(p['changes']['create_drafts']) == 5" \
         "PB.4 missing fields, content items and drafts are planned" || pb4=0
       expect_field "$tmp/plan_empty.json" \
-        "sorted((i['content']['kind'], i['content']['number']) for i in p['changes']['create_items']) == [('issue', 5001), ('pull_request', 4002)]" \
-        "PB.4 anchor issue and delivery PR become content items" || pb4=0
+        "sorted((i['content']['kind'], i['content']['number']) for i in p['changes']['create_items']) == [('issue', 5001), ('issue', 5003), ('pull_request', 4002), ('pull_request', 4003)]" \
+        "PB.4 anchor issues and delivery PRs become content items" || pb4=0
     else
       bad "PB.4 empty plan failed (rc=$RC): $(head -c 400 "$tmp/plan_empty.json.err")"; pb4=0
     fi
@@ -234,7 +238,7 @@ PY
       --existing "$tmp/existing.json" --project-id PVT_x --json
     if [ "$RC" -eq 0 ]; then
       expect_field "$tmp/plan_second.json" \
-        "p['changed'] is False and p['mutations'] == [] and p['changes']['unchanged_items'] == 7 and p['changes']['extras'] == []" \
+        "p['changed'] is False and p['mutations'] == [] and p['changes']['unchanged_items'] == 9 and p['changes']['extras'] == []" \
         "PB.4 second run over the produced state has zero changes" || pb4=0
     else
       bad "PB.4 second plan failed (rc=$RC)"; pb4=0
@@ -251,7 +255,7 @@ for item in ex["items"]:
 ex["items"].append({
     "item_id": "I_EXTRA",
     "content": {"content_type": "draft", "number": None, "title": "stale extra"},
-    "fields": {"Work package": "99999999-9999-4999-8999-999999999999"},
+    "fields": {"Work package": "ffffffff-ffff-4fff-8fff-ffffffffffff"},
 })
 json.dump(ex, open(sys.argv[2], "w"), indent=1)
 PY
@@ -274,7 +278,7 @@ PY
       bad "PB.4 third plan failed (rc=$RC)"; pb4=0
     fi
     # A public board is refused; a single-select missing an option is an unresolved error.
-    python3 - "$tmp/existing.json" "$tmp/existing_public.json" "$tmp/existing_noopt.json" <<'PY'
+    python3 - "$tmp/existing.json" "$tmp/existing_public.json" "$tmp/existing_noopt.json" "$tmp/existing_nostatus.json" <<'PY'
 import json, sys
 ex = json.load(open(sys.argv[1]))
 pub = json.loads(json.dumps(ex))
@@ -283,6 +287,9 @@ json.dump(pub, open(sys.argv[2], "w"), indent=1)
 noopt = json.loads(json.dumps(ex))
 noopt["fields"]["State"]["options"].pop("Cancelled")
 json.dump(noopt, open(sys.argv[3], "w"), indent=1)
+nostatus = json.loads(json.dumps(ex))
+nostatus["fields"]["Status"]["options"].pop("QA")
+json.dump(nostatus, open(sys.argv[4], "w"), indent=1)
 PY
     run_cli "$tmp/plan_public.json" --sync-plan --board-file "$tmp/board1.json" \
       --existing "$tmp/existing_public.json" --project-id PVT_x --json
@@ -299,6 +306,14 @@ PY
       :
     else
       bad "PB.4 missing single-select option was not refused (rc=$RC)"; pb4=0
+    fi
+    run_cli "$tmp/plan_nostatus.json" --sync-plan --board-file "$tmp/board1.json" \
+      --existing "$tmp/existing_nostatus.json" --project-id PVT_x --json
+    if [ "$RC" -eq 1 ] && grep -Fq '"field": "Status"' "$tmp/plan_nostatus.json" \
+      && grep -Fq '"missing": [' "$tmp/plan_nostatus.json"; then
+      :
+    else
+      bad "PB.4 missing Status single-select option was not refused (rc=$RC)"; pb4=0
     fi
   else
     bad "PB.4 board projection failed (rc=$RC)"; pb4=0
@@ -536,12 +551,12 @@ if wants PB.9; then
       "PROJECT_BOARD_TOKEN" "Projects: Read and write" "GITHUB_TOKEN" "Fallback" \
       "viewerCanCreateProjects" "never invented" "PR link" "Owner" "Acceptance" \
       "Merge SHA" "Scenarios" "Tasks" "Draft" "private" "install-design-pack-data.sh" \
-      "gitignored" "fixtures"; do
+      "gitignored" "fixtures" "Status" "Todo" "In Progress" "QA" "Done"; do
       if ! grep -Fq -- "$needle" "$doc"; then
         bad "PB.9 layout doc lacks $needle"; pb9=0
       fi
     done
-    for field in Project Tranche "Work package" "Delivery PR" "PR link" State Owner Acceptance "Merge SHA" Scenarios Tasks; do
+    for field in Project Tranche "Work package" "Delivery PR" "PR link" State Status Owner Acceptance "Merge SHA" Scenarios Tasks; do
       if ! grep -Fq -- "\`$field\`" "$doc"; then
         bad "PB.9 layout doc lacks field $field"; pb9=0
       fi
@@ -556,7 +571,70 @@ if wants PB.9; then
       bad "PB.9 missing-snapshot message failed (rc=$RC): $(head -c 300 "$tmp/nomsp.json.err")"; pb9=0
     fi
   fi
-  [ "$pb9" -eq 1 ] && ok "PB.9 docs/plans/project-board-layout.md documents the default one-board-per-project topology, the programme-board alternative, the fields, states, idempotent sync, private-board rule and exact token grants with the human-maintained fallback"
+  [ "$pb9" -eq 1 ] && ok "PB.9 docs/plans/project-board-layout.md documents the default one-board-per-project topology, the programme-board alternative, the fields, states and Status mapping, idempotent sync, private-board rule and exact token grants with the human-maintained fallback"
+fi
+
+# ---------------------------------------------------------------- PB.12
+if wants PB.12; then
+  pb12=1
+  run_cli "$tmp/status.json" --record "$FIX/record.json" --plan "$FIX/plan.json" \
+    --issues "$FIX/issues.json" --prs "$FIX/prs.json" --repo nonagenticai/conveyor \
+    --project T1 --json
+  if [ "$RC" -eq 0 ]; then
+    expect_field "$tmp/status.json" \
+      "any(i['id'] == '$WPS_OK' and i['fields']['State'] == 'Ready' and i['fields']['Status'] == 'Ready' for i in p['boards'][0]['items']) and any(i['id'] == '$WPS_DELIV' and i['fields']['State'] == 'In delivery' and i['fields']['Status'] == 'In Progress' for i in p['boards'][0]['items'])" \
+      "PB.12 Ready and In delivery map to Ready and In Progress" || pb12=0
+    expect_field "$tmp/status.json" \
+      "any(i['id'] == '$WPS_MERGED' and i['fields']['State'] == 'Blocked' and i['fields']['Status'] == 'QA' for i in p['boards'][0]['items'])" \
+      "PB.12 merged-awaiting-acceptance maps to QA while State stays Blocked" || pb12=0
+    expect_field "$tmp/status.json" \
+      "any(i['id'] == '$WPS_NEEDS' and i['fields']['State'] == 'Blocked' and i['fields']['Status'] == 'Todo' for i in p['boards'][0]['items']) and any(i['id'] == '$WPS_ACCEPTED' and i['fields']['State'] == 'Accepted' and i['fields']['Status'] == 'Done' for i in p['boards'][0]['items']) and any(i['id'] == '$WPS_CANCELLED' and i['fields']['State'] == 'Cancelled' and i['fields']['Status'] == 'Todo' for i in p['boards'][0]['items'])" \
+      "PB.12 blocked-prerequisite and cancelled are Todo and Accepted is Done" || pb12=0
+    expect_field "$tmp/status.json" \
+      "p['boards'][0]['counts']['statuses'] == {'Done': 1, 'In Progress': 3, 'QA': 1, 'Ready': 2, 'Todo': 2} and p['boards'][0]['counts']['states'] == {'Accepted': 1, 'Blocked': 2, 'Cancelled': 1, 'In delivery': 3, 'Ready': 2}" \
+      "PB.12 Status is derived from State with no second source" || pb12=0
+  else
+    bad "PB.12 projection failed (rc=$RC): $(head -c 400 "$tmp/status.json.err")"; pb12=0
+  fi
+  [ "$pb12" -eq 1 ] && ok "PB.12 every lineage State maps to one native Status value: Ready->Ready, In delivery->In Progress, merged-awaiting-acceptance->QA, Accepted->Done, blocked-prerequisite and cancelled->Todo"
+fi
+
+# ---------------------------------------------------------------- PB.13
+if wants PB.13; then
+  pb13=1
+  run_cli "$tmp/link.json" --record "$FIX/record.json" --plan "$FIX/plan.json" \
+    --issues "$FIX/issues.json" --prs "$FIX/prs.json" --repo nonagenticai/conveyor \
+    --project T1 --json
+  if [ "$RC" -eq 0 ]; then
+    expect_field "$tmp/link.json" \
+      "any(i['id'] == '$WPS_BRANCH' and i['fields']['State'] == 'In delivery' and i['fields']['Status'] == 'In Progress' and i['fields']['Delivery PR'] == 4003 for i in p['boards'][0]['items'])" \
+      "PB.13 branch wp8 resolves a PR with no wp: label or Programme row" || pb13=0
+    expect_field "$tmp/link.json" \
+      "any(i['id'] == '$WPS_ANCHOR' and i['fields']['State'] == 'In delivery' and i['fields']['Status'] == 'In Progress' and i['fields']['Delivery PR'] == 4004 and i['anchor_issue'] == 5003 for i in p['boards'][0]['items'])" \
+      "PB.13 closing anchor issue carrying wp:<uuid> resolves the PR" || pb13=0
+    expect_field "$tmp/link.json" \
+      "any(i['id'] == '$WPS_DELIV' and i['fields']['Delivery PR'] == 4001 and i['fields']['State'] == 'In delivery' for i in p['boards'][0]['items'])" \
+      "PB.13 existing label/Programme-row resolution is unchanged" || pb13=0
+  else
+    bad "PB.13 projection failed (rc=$RC): $(head -c 400 "$tmp/link.json.err")"; pb13=0
+  fi
+  if python3 - "$FIX/prs.json" "$FIX/issues.json" <<'PY'
+import json, sys
+prs = {p["number"]: p for p in json.load(open(sys.argv[1]))}
+issues = {i["number"]: i for i in json.load(open(sys.argv[2]))}
+for number in (4003, 4004):
+    pr = prs[number]
+    assert not any(l.startswith("wp:") for l in pr.get("labels") or []), f"PR {number} carries a wp: label"
+    assert "| work package" not in (pr.get("body") or "").lower(), f"PR {number} carries a Programme Work package row"
+assert "Closes #5003" in prs[4004]["body"]
+assert "wp:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" in issues[5003]["labels"]
+PY
+  then
+    :
+  else
+    bad "PB.13 linkage fixtures do not prove the label/Programme-free paths"; pb13=0
+  fi
+  [ "$pb13" -eq 1 ] && ok "PB.13 the board resolves a PR work package from its wp/<key>-<wp8>-<slug> branch and from a closing anchor issue carrying wp:<uuid>, without inventing labels or Programme rows"
 fi
 
 if [ "$fail" -eq 0 ]; then
