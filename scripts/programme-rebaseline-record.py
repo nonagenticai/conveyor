@@ -334,7 +334,12 @@ def build_plan(
         meta: dict[str, Any] = {
             "tranche": project.get("tranche"),
             "adm_phase": contract.get("adm_phase"),
-            "depends_on": depends_on.get(str(project.get("key")), []),
+            # The typed form the seed carries ({"kind": "needs", "to": <key>}); the engine's
+            # projects.programme_meta derives the `blocks` edges the start gate reads from it.
+            "depends_on": [
+                {"kind": "needs", "to": key}
+                for key in depends_on.get(str(project.get("key")), [])
+            ],
         }
         if project.get("output_class"):
             meta["output_class"] = project["output_class"]
@@ -713,6 +718,20 @@ def build_plan(
             "kind": "engine_surface",
             "acts": [row["key"] for row in archive_rows] or ["untranched-rows"],
             "detail": ARCHIVE_BLOCKED,
+        },
+        {
+            "id": "surface-needs-blocks-inverse",
+            "kind": "engine_surface",
+            "acts": ["project-dependencies"],
+            "detail": (
+                "project_dependencies.create refuses a kind `needs` edge (from needs to) when "
+                "the inverse `blocks` edge (to blocks from) exists: insert_dependency_tx's "
+                "cycle check treats every kind as a directed from -> to edge, while "
+                "projects.programme_meta maintains the `blocks` edges from meta.depends_on "
+                "(the form the start gate reads). The 203 plan `needs` edges are recorded as "
+                "those inverse `blocks` edges (and their typed meta.depends_on entries); no "
+                "parallel `needs` row can be written"
+            ),
         },
         {
             "id": "surface-wbs-dependency",
@@ -1411,6 +1430,27 @@ def apply_plan(
                 f"{edge['from_key']} needs {edge['to_key']}",
                 "skipped",
                 "edge exists",
+            )
+            continue
+        # The plan's `needs` edge (from needs to) is the inverse of the `blocks` edge
+        # (to blocks from) that projects.programme_meta maintains from meta.depends_on and the
+        # start gate reads. insert_dependency_tx refuses a `needs` row on top of its inverse
+        # `blocks` edge as a cycle (it treats every kind as a directed from -> to edge), so
+        # the dependency is already recorded and no parallel `needs` row is attempted.
+        inverse = any(
+            isinstance(row, dict)
+            and str(row.get("from_project")) == str(edge["to_id"])
+            and str(row.get("to_project")) == str(edge["from_id"])
+            and row.get("kind") == "blocks"
+            for row in rows or []
+        )
+        if inverse:
+            record(
+                "project_dependencies.create",
+                f"{edge['from_key']} needs {edge['to_key']}",
+                "skipped",
+                "recorded as the inverse blocks edge from meta.depends_on (surface gap "
+                "surface-needs-blocks-inverse: a needs row over it is refused as a cycle)",
             )
             continue
         payload = {

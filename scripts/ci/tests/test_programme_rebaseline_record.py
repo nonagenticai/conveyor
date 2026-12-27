@@ -107,7 +107,7 @@ if name == "benefits.link_list":
 if name == "architecture.contracts_list":
     emit({"items": [c for c in state.get("contracts", []) if str(c.get("project_id")) == str(payload.get("project_id"))]})
 if name == "project_dependencies.list":
-    emit({"items": [d for d in state.get("dependencies", []) if str(d.get("from_project")) == str(payload.get("project_id"))]})
+    emit({"items": [d for d in state.get("dependencies", []) if str(d.get("from_project")) == str(payload.get("project_id")) or str(d.get("to_project")) == str(payload.get("project_id"))]})
 if name == "baselines.list":
     emit({"items": [b for b in state.get("baselines", []) if str(b.get("project_id")) == str(payload.get("project_id"))]})
 if name == "pm.get":
@@ -1123,6 +1123,36 @@ def scenario_5() -> list[str]:
         ok(rc2 == 0, f"second apply exited {rc2}: {(err2 or out2).strip()[:300]}", gaps)
         writes2 = [c for c in calls2 if c["action"] in WRITE_ACTIONS]
         ok(not writes2, f"rerun wrote: {[c['action'] for c in writes2]}", gaps)
+        # A plan `needs` edge over the inverse `blocks` edge (the form projects.programme_meta
+        # maintains from meta.depends_on and the start gate reads) is not written again: the
+        # engine refuses it as a cycle (surface gap surface-needs-blocks-inverse).
+        state3 = stub_state(meta)
+        state3["dependencies"] = [
+            {
+                "id": u("blocks-p0-t1"),
+                "from_project": meta["projects"][0]["id"],
+                "to_project": meta["projects"][1]["id"],
+                "kind": "blocks",
+                "version": 1,
+            }
+        ]
+        rc3, out3, err3, calls3 = run_recorder(args, state3, tmp)
+        if rc3 != 0:
+            gaps.append(f"apply with an inverse blocks edge exited {rc3}: {(err3 or out3).strip()[:300]}")
+        else:
+            creates3 = [c for c in calls3 if c["action"] == "project_dependencies.create"]
+            ok(len(creates3) == 1, f"expected one needs create over an inverse blocks edge, got {len(creates3)}", gaps)
+            ok(all(c["input"]["kind"] == "needs" for c in creates3), "needs create kind", gaps)
+            acts3 = json.loads(out3).get("acts") or []
+            skipped = [a for a in acts3 if a["action"] == "project_dependencies.create" and a["status"] == "skipped"]
+            ok(len(skipped) == 1 and "inverse blocks" in skipped[0].get("detail", ""),
+               "the inverse-blocks dependency was not reported skipped", gaps)
+        # The project meta write carries the typed depends_on entries the seed uses.
+        meta_payload = json.loads((tmp / "state.json").read_text(encoding="utf-8"))
+        ok(all(isinstance(d, dict) and d.get("kind") == "needs" and d.get("to")
+               for p in meta_payload.get("projects", [])
+               for d in ((p.get("meta") or {}).get("depends_on") or [])),
+           "meta.depends_on is not the typed {kind: needs, to: key} form", gaps)
     return gaps
 
 
