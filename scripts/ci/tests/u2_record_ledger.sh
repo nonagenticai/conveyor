@@ -85,12 +85,14 @@ for path in sorted(glob.glob("docs/evidence/rework/*.json")):
         green.append(path)
 if len(receipts) != 75:
     sys.exit(f"expected 75 project receipts, found {len(receipts)}")
-if green:
-    sys.exit(f"{len(green)} receipt(s) are green after the reset: {green[:3]}")
+# T20 is the one green receipt at the reset snapshot: #4158 landed the approved frozen scope
+# baseline and the scope-coverage acceptance. Every other receipt stays red after the reset.
+if green != ["docs/evidence/rework/T20.json"]:
+    sys.exit(f"expected only T20 green at the reset snapshot, got: {green[:5]}")
 base = json.loads(pathlib.Path("docs/evidence/conformance-baseline.json").read_text(encoding="utf-8"))
 if (base.get("snapshot") or {}).get("git_sha") != "4b68fda4a15a798e24dd338f5e65003be9a9d7b0":
     sys.exit("the conformance baseline was not re-accepted for the post-reset snapshot")
-print("ok: 75 receipts carry the reset snapshot and 0 are green")
+print("ok: 75 receipts carry the reset snapshot; T20 is the one green receipt and the rest are red")
 PY
   echo "ok: U2REC.3 the receipts carry the reset snapshot; the conformance baseline is re-accepted for it"
   exit 0
