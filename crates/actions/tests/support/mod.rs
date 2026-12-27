@@ -2298,6 +2298,8 @@ pub struct Mcp {
     token: String,
     session: String,
     next_id: u64,
+    /// Extra headers sent on every request after `initialize` (e.g. `X-Conveyor-Mcp-Tools`).
+    headers: Vec<(String, String)>,
     /// The `initialize` result, kept so a protocol test can assert what the server advertised.
     pub initialize: Value,
 }
@@ -2306,6 +2308,12 @@ impl Mcp {
     /// `initialize` (which mints the session) and `notifications/initialized`.
     pub async fn connect(running: &Running, token: &str) -> Mcp {
         Self::connect_with_capabilities(running, token, json!({})).await
+    }
+
+    /// Set an extra request header sent with every later JSON-RPC request (one value per name).
+    pub fn set_header(&mut self, name: &str, value: &str) {
+        self.headers.retain(|(existing, _)| existing != name);
+        self.headers.push((name.to_owned(), value.to_owned()));
     }
 
     /// [`Self::connect`] with the client capabilities a protocol test declares — S06c's task
@@ -2383,6 +2391,7 @@ impl Mcp {
             token: token.to_owned(),
             session,
             next_id: 2,
+            headers: Vec::new(),
             initialize,
         }
     }
@@ -2408,6 +2417,9 @@ impl Mcp {
             .header("accept", "application/json, text/event-stream")
             .header("content-type", "application/json")
             .header("mcp-session-id", &self.session);
+        for (name, value) in &self.headers {
+            request = request.header(name, value);
+        }
         if let Some(key) = idempotency {
             request = request.header("idempotency-key", key);
         }

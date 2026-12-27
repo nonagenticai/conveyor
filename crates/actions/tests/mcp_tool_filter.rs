@@ -1,0 +1,172 @@
+//! The MCP tool-surface filter (`X-Conveyor-Mcp-Tools`): a per-request header that narrows
+//! `tools/list` and `tools/call` on the conveyor `/mcp` server to named action families and/or
+//! exact action ids, mirroring the coding service's `X-Coding-Mcp-Tools`.
+
+use conveyor_auth::Role;
+use serde_json::{Value, json};
+
+use crate::support;
+
+const HEADER: &str = "x-conveyor-mcp-tools";
+const TOKEN: &str = "dev:alice";
+
+async fn fixture() -> (support::Pg, support::Running) {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+    (pg, running)
+}
+
+/// The `_meta.operation` of every listed tool, sorted.
+fn operations(listed: &Value) -> Vec<String> {
+    let mut names: Vec<String> = listed["tools"]
+        .as_array()
+        .expect("tools is an array")
+        .iter()
+        .map(|tool| {
+            tool["_meta"]["operation"]
+                .as_str()
+                .unwrap_or_else(|| panic!("a tool without _meta.operation: {tool}"))
+                .to_owned()
+        })
+        .collect();
+    names.sort();
+    names
+}
+
+/// The admin role's granted registry surface, sorted — what an absent header must list.
+fn granted_surface() -> Vec<String> {
+    let mut names: Vec<String> = conveyor_actions::registry::registry()
+        .tools(Role::Admin)
+        .into_iter()
+        .filter_map(|tool| tool["_meta"]["operation"].as_str().map(str::to_owned))
+        .collect();
+    names.sort();
+    names
+}
+
+fn error_code(response: &Value) -> i64 {
+    response["error"]["code"]
+        .as_i64()
+        .unwrap_or_else(|| panic!("no JSON-RPC error in {response}"))
+}
+
+/// @verify=MCPFILTER.3 — an absent header keeps the granted tool surface unchanged.
+#[tokio::test]
+async fn absent_header_keeps_the_granted_surface() {
+    let (_pg, running) = fixture().await;
+    let mut mcp = support::Mcp::connect(&running, TOKEN).await;
+
+    let absent = operations(&mcp.list_tools().await);
+    let granted = granted_surface();
+    assert_eq!(
+        absent, granted,
+        "an absent header lists the full granted surface"
+    );
+    assert!(absent.contains(&"projects.get".to_owned()));
+    assert!(absent.contains(&"cards.get".to_owned()));
+
+    // `all` is the same full surface.
+    mcp.set_header(HEADER, "all");
+    assert_eq!(
+        operations(&mcp.list_tools().await),
+        granted,
+        "`all` is the full surface"
+    );
+
+    // An empty header is the full surface too, and a granted tool still invokes.
+    mcp.set_header(HEADER, "");
+    let me = mcp.call("me_get", json!({}), None).await;
+    assert_eq!(
+        me["isError"], false,
+        "a granted tool invokes through tools/call: {me}"
+    );
+}
+
+/// @verify=MCPFILTER.4 — a family token narrows tools/list to that family.
+#[tokio::test]
+async fn family_token_narrows_tools_list_to_the_family() {
+    let (_pg, running) = fixture().await;
+    let mut mcp = support::Mcp::connect(&running, TOKEN).await;
+    mcp.set_header(HEADER, "projects");
+
+    let names = operations(&mcp.list_tools().await);
+    assert!(!names.is_empty(), "the projects family has tools");
+    assert!(
+        names
+            .iter()
+            .all(|operation| operation.starts_with("projects.")),
+        "every listed tool is in the projects family: {names:?}"
+    );
+    assert!(names.contains(&"projects.get".to_owned()), "{names:?}");
+    assert!(!names.contains(&"cards.get".to_owned()), "{names:?}");
+}
+
+/// @verify=MCPFILTER.5 — an exact action token narrows tools/list to that action only.
+#[tokio::test]
+async fn exact_action_token_narrows_tools_list_to_that_action() {
+    let (_pg, running) = fixture().await;
+    let mut mcp = support::Mcp::connect(&running, TOKEN).await;
+    mcp.set_header(HEADER, "projects.get");
+
+    let names = operations(&mcp.list_tools().await);
+    assert_eq!(names, vec!["projects.get".to_owned()]);
+}
+
+/// @verify=MCPFILTER.6 — a bad token answers JSON-RPC -32602 on tools/list and tools/call.
+#[tokio::test]
+async fn bad_token_is_invalid_params_on_list_and_call() {
+    let (_pg, running) = fixture().await;
+    let mut mcp = support::Mcp::connect(&running, TOKEN).await;
+    mcp.set_header(HEADER, "bogus");
+
+    let listed = mcp.raw("tools/list", json!({})).await;
+    assert_eq!(error_code(&listed), -32602, "{listed}");
+    assert!(
+        listed["error"]["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("bogus"),
+        "the refusal names the unknown token: {listed}"
+    );
+
+    let called = mcp
+        .raw(
+            "tools/call",
+            json!({"name": "projects_get", "arguments": {"id": "00000000-0000-0000-0000-000000000000"}}),
+        )
+        .await;
+    assert_eq!(error_code(&called), -32602, "{called}");
+}
+
+/// @verify=MCPFILTER.7 — tools/call outside the filter is refused and inside it still invokes.
+#[tokio::test]
+async fn call_outside_the_filter_is_refused_and_inside_still_invokes() {
+    let (_pg, running) = fixture().await;
+    let mut mcp = support::Mcp::connect(&running, TOKEN).await;
+    mcp.set_header(HEADER, "projects,me.get");
+
+    let refused = mcp
+        .raw(
+            "tools/call",
+            json!({"name": "cards_get", "arguments": {"id": "00000000-0000-0000-0000-000000000000"}}),
+        )
+        .await;
+    assert_eq!(error_code(&refused), -32602, "{refused}");
+    assert!(
+        refused["error"]["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("tool \"cards_get\" is not exposed by this server (X-Conveyor-Mcp-Tools)"),
+        "the refusal is the not-exposed message: {refused}"
+    );
+
+    let allowed = mcp.call("me_get", json!({}), None).await;
+    assert_eq!(
+        allowed["isError"], false,
+        "a tool inside the filter is not refused and returns a result: {allowed}"
+    );
+}
