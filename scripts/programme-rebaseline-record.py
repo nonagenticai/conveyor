@@ -183,6 +183,21 @@ def harness_read(action: str, payload: dict) -> Any:
         raise Stop(f"read {action} returned non-JSON: {error}") from error
 
 
+def harness_read_optional(action: str, payload: dict) -> Any | None:
+    """A read that returns None when the action refuses (a 404 the caller reports as absent)."""
+    command = [
+        sys.executable, "-I", str(HARNESS), "--check", "--quiet",
+        "--action", action, "--input", json.dumps(payload, separators=(",", ":")),
+    ]
+    completed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    if completed.returncode != 0:
+        return None
+    try:
+        return json.loads(completed.stdout)
+    except ValueError:
+        return None
+
+
 def harness_write(
     action: str,
     payload: dict,
@@ -1830,6 +1845,20 @@ def apply_plan(
         )
         if already:
             record("benefits.link", f"{link['benefit']} {link['output_ref'][:8]}", "skipped", "link exists")
+            continue
+        # benefits.link requires output_ref to name a live wbs_node of the programme; the A3
+        # skeleton nodes are recorded only through projects.baseline (blocked on approved
+        # charter gates and work_package cards), so an unrecorded node is reported blocked
+        # with no doomed write.
+        if harness_read_optional("wbs.get", {"id": link["output_ref"]}) is None:
+            record(
+                "benefits.link",
+                f"{link['benefit']} {link['output_ref'][:8]}",
+                "blocked",
+                "output_ref names no wbs_node of this programme: the A3 WBS skeleton is not "
+                "recorded (projects.baseline blocked on charter gates and work_package cards; "
+                "gaps prerequisite-charter-gate, prerequisite-work-package-card)",
+            )
             continue
         payload = {
             "programme_id": programme_id_str,

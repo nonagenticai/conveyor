@@ -118,6 +118,12 @@ if name == "pm.get":
     emit({"project_id": payload.get("project_id"), "gates": state.get("pm", {}).get(str(payload.get("project_id")), {}).get("gates", [])})
 if name == "wbs.list":
     emit({"items": state.get("wbs", {}).get(str(payload.get("project_id")), [])})
+if name == "wbs.get":
+    node = next((n for n in state.get("wbs_nodes", []) if str(n.get("id")) == str(payload.get("id"))), None)
+    if node is None:
+        sys.stderr.write(json.dumps({"error": "not_found", "detail": "no such WBS node in this tenant"}) + "\\n")
+        sys.exit(1)
+    emit(node)
 
 if name == "benefits.update":
     r = row("benefits", "id", payload.get("id"))
@@ -170,6 +176,10 @@ if name == "benefits.unlink":
     state["benefit_links"] = [l for l in state.get("benefit_links", []) if str(l.get("id")) != str(link_id)]
     save(); emit({"deleted": link_id})
 if name == "benefits.link":
+    node_ids = {str(n.get("id")) for n in state.get("wbs_nodes", [])}
+    if str(payload.get("output_ref")) not in node_ids:
+        sys.stderr.write(json.dumps({"error": "benefit_output_unresolved", "detail": f"output_ref {payload.get('output_ref')!r} names no wbs_node of this programme"}) + "\\n")
+        sys.exit(1)
     item = {"id": str(uuid.uuid4()), "benefit_id": payload.get("benefit_id"), "output_ref": payload.get("output_ref"), "capability_ref": payload.get("capability_ref"), "operational_outcome": payload.get("operational_outcome"), "strategic_objective": payload.get("strategic_objective"), "kind": payload.get("kind"), "version": 1}
     state.setdefault("benefit_links", []).append(item)
     save(); emit(item)
@@ -707,7 +717,7 @@ def build_mini_fixture(tmp: Path) -> tuple[Path, Path, dict]:
 def stub_state(meta: dict, *, with_document: bool = True, with_reopen: bool = True,
                with_programme_baseline: bool = True, with_tranche_gate: bool = False,
                tranche_gate_created_at: str = "2026-12-26T21:00:00Z",
-               with_unlink_gates: bool = True) -> dict:
+               with_unlink_gates: bool = True, with_wbs_nodes: bool = True) -> dict:
     actions = [
         "tranches.update", "tranches.retire", "projects.programme_meta",
         "project_dependencies.create", "benefits.update", "benefits.link",
@@ -756,6 +766,12 @@ def stub_state(meta: dict, *, with_document: bool = True, with_reopen: bool = Tr
                     "version": 2,
                 }
             )
+    wbs_nodes = []
+    if with_wbs_nodes:
+        wbs_nodes = [
+            {"id": u("P0-deliverable"), "kind": "deliverable", "title": "P0 deliverable"},
+            {"id": u("T1-deliverable"), "kind": "deliverable", "title": "T1 deliverable"},
+        ]
     return {
         "actions": actions,
         "programme_id": programme_id,
@@ -777,6 +793,7 @@ def stub_state(meta: dict, *, with_document: bool = True, with_reopen: bool = Tr
         ),
         "tranches": tranches,
         "approvals": approvals,
+        "wbs_nodes": wbs_nodes,
         "programme_baselines": (
             [
                 {
@@ -1192,6 +1209,21 @@ def scenario_5() -> list[str]:
                for p in meta_payload.get("projects", [])
                for d in ((p.get("meta") or {}).get("depends_on") or [])),
            "meta.depends_on is not the typed {kind: needs, to: key} form", gaps)
+        # A benefit link whose output_ref is not a recorded wbs_node (the A3 skeleton is not
+        # recorded while projects.baseline is blocked) is reported blocked with no doomed write.
+        state5 = stub_state(meta)
+        state5["wbs_nodes"] = [n for n in state5["wbs_nodes"] if n["id"] != u("T1-deliverable")]
+        rc5, out5, err5, calls5 = run_recorder(args, state5, tmp)
+        if rc5 != 0:
+            gaps.append(f"apply with an unrecorded wbs node exited {rc5}: {(err5 or out5).strip()[:300]}")
+        else:
+            links5 = [c for c in calls5 if c["action"] == "benefits.link"]
+            ok(len(links5) == 1 and links5[0]["input"]["output_ref"] == u("P0-deliverable"),
+               f"expected one benefits.link for the recorded node, got {len(links5)}", gaps)
+            acts5 = json.loads(out5).get("acts") or []
+            blocked5 = [a for a in acts5 if a["action"] == "benefits.link" and a["status"] == "blocked"]
+            ok(len(blocked5) == 1 and "wbs_node" in blocked5[0].get("detail", ""),
+               "the unrecorded-wbs-node benefit link was not reported blocked", gaps)
     return gaps
 
 
