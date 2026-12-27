@@ -4854,6 +4854,57 @@ pub struct ReviewFixIn {
     /// Mutually exclusive with `request`.
     #[serde(default)]
     pub requests: Vec<serde_json::Value>,
+    /// The render contract (its `series` selects the taxonomy word band). Optional: a legacy
+    /// direct caller without it keeps the scope-only application behaviour.
+    #[serde(default)]
+    pub contract: Option<conveyor_blog::RenderContract>,
+    /// The pinned vocabulary whose taxonomy carries the series word bands. Optional with
+    /// `contract` and `questions`.
+    #[serde(default)]
+    pub vocabulary: Option<conveyor_blog::Vocabulary>,
+    /// The closing questions the article renders with, needed to compute the exact visible word
+    /// count the checker judges. Optional with `contract` and `vocabulary`.
+    #[serde(default)]
+    pub questions: Option<Vec<ReviewFixQuestion>>,
+}
+
+/// One closing question-answer pair carried by the review-fix word-band guard.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewFixQuestion {
+    /// The question text.
+    pub question: String,
+    /// The answer text.
+    pub answer: String,
+}
+
+/// The visible word count of the rendered article for the review-fix word-band guard, using the
+/// same renderer and normalisation the checker judges `words.range` against.
+fn review_fix_word_count(
+    sections: &conveyor_blog::ArticleSections,
+    contract: &conveyor_blog::RenderContract,
+    questions: &[ReviewFixQuestion],
+) -> Option<u64> {
+    let draft = conveyor_blog::Draft {
+        beats: sections
+            .order
+            .iter()
+            .map(|id| conveyor_blog::Beat {
+                id: id.clone(),
+                prose: sections.beats.get(id).cloned().unwrap_or_default(),
+            })
+            .collect(),
+        questions: questions
+            .iter()
+            .map(|question| conveyor_blog::Question {
+                question: question.question.clone(),
+                answer: question.answer.clone(),
+            })
+            .collect(),
+    };
+    let html = conveyor_blog::render(contract, &draft).ok()?;
+    let parsed = conveyor_blog::parse_manifest(&html)?;
+    Some(conveyor_blog::visible_word_count(&parsed.body))
 }
 
 /// The fixed article and the beats that changed.
@@ -4878,8 +4929,10 @@ pub struct ReviewFixOut {
 ///
 /// Refusal codes (`422`): `frozen_claim_immutable` / `unknown_beat` (a patch names the frozen
 /// claim or an absent beat), `request_conflict` (both `request` and `requests` supplied),
-/// `requests_required` (neither supplied), and `review_fix_no_progress` (every targeted beat's
-/// replacement is unchanged, naming the unchanged beats and replaying nothing).
+/// `requests_required` (neither supplied), `review_fix_no_progress` (every targeted beat's
+/// replacement is unchanged, naming the unchanged beats and replaying nothing), and
+/// `review_fix_word_shrink` (the replacement set reduces the rendered article below the contract
+/// series minimum from the vocabulary word band).
 #[crate::action(
     name = "blog.review_fix",
     version = 1,
@@ -4900,6 +4953,9 @@ async fn blog_review_fix(
         sections,
         request,
         requests,
+        contract,
+        vocabulary,
+        questions,
     } = input;
     let (raw_requests, batch) = match (request, requests.is_empty()) {
         (Some(request), true) => (vec![request], false),
@@ -4955,6 +5011,30 @@ async fn blog_review_fix(
                  cannot converge by retrying the same target. Repair every failing sentence or \
                  check finding in each targeted beat (per-sentence citations, design/requirement \
                  attribution) or fix the target/dossier contract, then run review again."
+            ),
+        ));
+    }
+    if let (Some(contract), Some(vocabulary), Some(questions)) =
+        (contract.as_ref(), vocabulary.as_ref(), questions.as_ref())
+        && let Some([min_words, max_words]) = vocabulary.taxonomy.word_band(contract.series.trim())
+        && let (Some(before), Some(after)) = (
+            review_fix_word_count(&sections, contract, questions),
+            review_fix_word_count(&next, contract, questions),
+        )
+        && after < min_words
+        && after < before
+    {
+        let series = contract.series.trim();
+        let beats = requested_beats.join(", ");
+        return Err(bad(
+            "review_fix_word_shrink",
+            format!(
+                "review_fix_word_shrink: the replacement set for {beats} reduces the article from \
+                 {before} to {after} visible words, below the {series} series minimum of \
+                 {min_words} words (band {min_words}–{max_words}). The fixer must preserve or \
+                 expand the beat with supported prose from the Dossier slice and must never repair \
+                 a failing words.range by deleting more; expand the beat with supported prose or \
+                 leave the article inside the series word band."
             ),
         ));
     }
@@ -5781,7 +5861,11 @@ fn derive_review_targets(
                         .to_owned(),
                 )
             })?;
-        let Some(beat) = conveyor_blog::beat_for_check_finding(&first.rule, &first.message) else {
+        let Some(beat) = conveyor_blog::beat_for_check_finding_with_sections(
+            &first.rule,
+            &first.message,
+            sections,
+        ) else {
             return Err(bad(
                 "review_target_underivable",
                 format!(
@@ -5819,8 +5903,11 @@ fn derive_review_targets(
             .iter()
             .filter(|finding| finding.level == conveyor_blog::Severity::Error)
         {
-            let Some(beat) = conveyor_blog::beat_for_check_finding(&finding.rule, &finding.message)
-            else {
+            let Some(beat) = conveyor_blog::beat_for_check_finding_with_sections(
+                &finding.rule,
+                &finding.message,
+                sections,
+            ) else {
                 // A pass-only check finding already failed closed above; when a convergence or
                 // editor failure drives the round, an unrelated unmappable rule does not block
                 // the fixable beats.
