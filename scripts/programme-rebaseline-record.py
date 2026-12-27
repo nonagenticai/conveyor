@@ -1048,6 +1048,24 @@ def approved_tranche_gates(
     return tranche_gates(approvals, tranche_id, "approved", not_before=not_before)
 
 
+def benefit_unlink_target(link_id: str) -> str:
+    """The approval target `benefits.unlink` computes from its input (`benefit/<id>/unlink`)."""
+    return f"benefit/{link_id}/unlink"
+
+
+def benefit_unlink_gates(
+    approvals: list[dict], link_id: str, status: str
+) -> list[dict]:
+    target = benefit_unlink_target(link_id)
+    return [
+        row
+        for row in approvals
+        if row.get("gate") == "benefits.unlink"
+        and row.get("status") == status
+        and str(row.get("target")) == target
+    ]
+
+
 # ── preflight ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -1319,6 +1337,74 @@ def request_gates(
                 "tranche": ident,
                 "number": row.get("number"),
                 "to_state": to_state,
+                "status": "requested",
+                "approval_id": output.get("id") if isinstance(output, dict) else None,
+            }
+        )
+    # `benefits.unlink` is a destructive action gated by its computed target
+    # (`benefit/<link id>/unlink`): the apply step names the approved gate in `approval_id`.
+    # Open one gate per planned unlink that has neither an approved nor a pending gate.
+    for unlink in plan_doc["acts"]["programme_definition"]["benefit_links_unlink"]:
+        link_id = str(unlink.get("id") or "")
+        if not link_id:
+            continue
+        target = benefit_unlink_target(link_id)
+        approved = benefit_unlink_gates(approvals, link_id, "approved")
+        pending_gates = benefit_unlink_gates(approvals, link_id, "pending")
+        if approved:
+            requested.append(
+                {
+                    "action": "benefits.unlink",
+                    "link": link_id,
+                    "target": target,
+                    "status": "already-approved",
+                    "approval_id": approved[-1].get("id"),
+                }
+            )
+            continue
+        if pending_gates:
+            requested.append(
+                {
+                    "action": "benefits.unlink",
+                    "link": link_id,
+                    "target": target,
+                    "status": "already-pending",
+                    "approval_id": pending_gates[-1].get("id"),
+                }
+            )
+            continue
+        payload = {
+            "gate": "benefits.unlink",
+            "kind": "gate",
+            "action": "benefits.unlink",
+            "input": {"id": link_id},
+            # A gate for a destructive action requires evidence; no approved project baseline
+            # covers a benefits-map edge, so the recorded waiver names the acceptance decision
+            # and the A3 finding (the waiver is stored on the approval's meta.evidence_waiver).
+            "evidence_waiver_reason": (
+                f"unlink authorised by the owner-accepted 2026-12-26 re-baseline decision "
+                f"{decision_ref} (CR-A4-01), recorded in the A3 plan: {unlink.get('reason')}; "
+                "no approved project baseline covers a benefits-map edge"
+            ),
+            "description": (
+                f"Unlink benefit {unlink.get('benefit')} from "
+                f"{str(unlink.get('output_ref') or '')[:40]} under the owner-accepted 2026-12-26 "
+                f"re-baseline (A4); reason: {unlink.get('reason')}; decision {decision_ref}"
+            ),
+        }
+        output = harness_write(
+            "approvals.request",
+            payload,
+            evidence,
+            read_action="approvals.list",
+            read_input={"status": "pending"},
+            read_id_from_output="id",
+        )
+        requested.append(
+            {
+                "action": "benefits.unlink",
+                "link": link_id,
+                "target": target,
                 "status": "requested",
                 "approval_id": output.get("id") if isinstance(output, dict) else None,
             }
@@ -1700,10 +1786,21 @@ def apply_plan(
     links_payload = harness_read("benefits.link_list", {"programme_id": programme_id_str})
     live_links = links_payload.get("items") if isinstance(links_payload, dict) else []
     live_links = [row for row in live_links or [] if isinstance(row, dict)]
+    unlink_approvals = live_approvals()
     for unlink in plan_doc["acts"]["programme_definition"]["benefit_links_unlink"]:
         current = next((row for row in live_links if str(row.get("id")) == str(unlink["id"])), None)
         if current is None:
             record("benefits.unlink", unlink["benefit"], "skipped", "link absent")
+            continue
+        gates_unlink = benefit_unlink_gates(unlink_approvals, str(unlink["id"]), "approved")
+        if not gates_unlink:
+            record(
+                "benefits.unlink",
+                f"{unlink['benefit']} {str(unlink.get('output_ref'))[:24]}",
+                "blocked",
+                f"no approved benefits.unlink gate for {benefit_unlink_target(str(unlink['id']))} "
+                "(--request-gates opens it; a distinct approver decides it)",
+            )
             continue
         version = current.get("version")
         harness_write(
@@ -1713,6 +1810,7 @@ def apply_plan(
             read_action="benefits.get",
             read_input={"id": unlink["benefit_id"]},
             if_match=version if isinstance(version, int) else None,
+            approval_id=gates_unlink[-1].get("id"),
         )
         after = harness_read("benefits.link_list", {"programme_id": programme_id_str})
         remaining = after.get("items") if isinstance(after, dict) else []

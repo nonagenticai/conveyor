@@ -63,13 +63,14 @@ try:
 except ValueError:
     payload = {}
 name = argv[argv.index("--name") + 1] if "--name" in argv else None
+approval_id = argv[argv.index("--approval-id") + 1] if "--approval-id" in argv else None
 if name == "approvals.request" and isinstance(payload, dict) and set(payload) == {"input"}:
     payload = payload["input"]
 state_path = os.environ["STUB_STATE"]
 log_path = os.environ["STUB_LOG"]
 state = json.loads(open(state_path, encoding="utf-8").read())
 with open(log_path, "a", encoding="utf-8") as handle:
-    handle.write(json.dumps({"action": name, "input": payload}) + "\\n")
+    handle.write(json.dumps({"action": name, "input": payload, "approval_id": approval_id}) + "\\n")
 
 def save():
     open(state_path, "w", encoding="utf-8").write(json.dumps(state))
@@ -155,8 +156,19 @@ if name == "projects.baseline":
     state.setdefault("baselines", []).append({"id": bid, "project_id": payload.get("project_id"), "kind": payload.get("baseline_kind") or "scope", "approved_by": None, "taken_at": "2026-12-26T00:00:00Z", "version": 1})
     save(); emit({"baseline_id": bid, "wbs_ids": [str(uuid.uuid4()) for _ in payload.get("wbs", [])], "approval_id": str(uuid.uuid4())})
 if name == "benefits.unlink":
-    state["benefit_links"] = [l for l in state.get("benefit_links", []) if str(l.get("id")) != str(payload.get("id"))]
-    save(); emit({"deleted": payload.get("id")})
+    link_id = payload.get("id")
+    target = f"benefit/{link_id}/unlink"
+    gate = None
+    for a in state.get("approvals", []):
+        if (approval_id and str(a.get("id")) == str(approval_id)
+                and a.get("gate") == "benefits.unlink" and a.get("status") == "approved"
+                and str(a.get("target")) == target):
+            gate = a
+    if gate is None:
+        sys.stderr.write(json.dumps({"error": "approval_required", "detail": f"benefits.unlink is gated: an approved approval for `{target}` must be named in `approval_id`"}) + "\\n")
+        sys.exit(1)
+    state["benefit_links"] = [l for l in state.get("benefit_links", []) if str(l.get("id")) != str(link_id)]
+    save(); emit({"deleted": link_id})
 if name == "benefits.link":
     item = {"id": str(uuid.uuid4()), "benefit_id": payload.get("benefit_id"), "output_ref": payload.get("output_ref"), "capability_ref": payload.get("capability_ref"), "operational_outcome": payload.get("operational_outcome"), "strategic_objective": payload.get("strategic_objective"), "kind": payload.get("kind"), "version": 1}
     state.setdefault("benefit_links", []).append(item)
@@ -169,6 +181,16 @@ if name == "approvals.request":
         sys.exit(1)
     if action == "tranches.reopen":
         sys.stderr.write(json.dumps({"error": "invalid_value", "detail": "tranches.reopen declares no approval target, so a gate cannot authorise it"}) + "\\n")
+        sys.exit(1)
+    if action == "benefits.unlink" and not payload.get("target"):
+        ident = (payload.get("input") or {}).get("id")
+        if not ident:
+            sys.stderr.write(json.dumps({"error": "missing", "detail": "naming an action requires the input it will be invoked with"}) + "\\n")
+            sys.exit(1)
+        payload = dict(payload)
+        payload["target"] = f"benefit/{ident}/unlink"
+    if action == "benefits.unlink" and not payload.get("evidence") and not str(payload.get("evidence_waiver_reason") or "").strip():
+        sys.stderr.write(json.dumps({"error": "gate_evidence_missing", "detail": "this gate requires at least one typed evidence reference"}) + "\\n")
         sys.exit(1)
     if not payload.get("target"):
         sys.stderr.write(json.dumps({"error": "missing", "detail": "an approval must belong to a project, a card or a run, or name a destructive action (with its input) whose computed target it authorises"}) + "\\n")
@@ -684,7 +706,8 @@ def build_mini_fixture(tmp: Path) -> tuple[Path, Path, dict]:
 
 def stub_state(meta: dict, *, with_document: bool = True, with_reopen: bool = True,
                with_programme_baseline: bool = True, with_tranche_gate: bool = False,
-               tranche_gate_created_at: str = "2026-12-26T21:00:00Z") -> dict:
+               tranche_gate_created_at: str = "2026-12-26T21:00:00Z",
+               with_unlink_gates: bool = True) -> dict:
     actions = [
         "tranches.update", "tranches.retire", "projects.programme_meta",
         "project_dependencies.create", "benefits.update", "benefits.link",
@@ -722,6 +745,17 @@ def stub_state(meta: dict, *, with_document: bool = True, with_reopen: bool = Tr
                 "created_at": tranche_gate_created_at,
             }
         )
+    if with_unlink_gates:
+        for link_name in ("link-b4-prose", "link-b7-misfile"):
+            approvals.append(
+                {
+                    "id": u(f"unlink-gate-{link_name}"),
+                    "gate": "benefits.unlink",
+                    "status": "approved",
+                    "target": f"benefit/{u(link_name)}/unlink",
+                    "version": 2,
+                }
+            )
     return {
         "actions": actions,
         "programme_id": programme_id,
@@ -1098,6 +1132,8 @@ def scenario_5() -> list[str]:
         ok(len(by_action.get("benefits.update", [])) == 1, "B7 profile relabel written", gaps)
         ok(by_action["benefits.update"][0]["input"].get("reference") == "B7", "B7 relabel reference", gaps)
         ok(len(by_action.get("benefits.unlink", [])) == 2, "legacy and mis-filed links unlinked", gaps)
+        ok(all(c.get("approval_id") for c in by_action.get("benefits.unlink", [])),
+           "benefits.unlink calls must name the approved gate in approval_id", gaps)
         ok(len(by_action.get("benefits.link", [])) == 2, "schedule benefit links created", gaps)
         link_inputs = [c["input"] for c in by_action.get("benefits.link", [])]
         ok(any(i["output_ref"] == meta["deliverables"]["P0"] for i in link_inputs), "P0 deliverable link", gaps)
@@ -1333,6 +1369,30 @@ def scenario_8() -> list[str]:
                "request-gates did not recognise a post-acceptance approved gate", gaps)
             ok(not [c for c in calls if c["action"] == "approvals.request"],
                "request-gates opened a second gate over a fresh approved one", gaps)
+        # benefits.unlink is a gated destructive action: without an approved gate,
+        # request-gates opens one per planned unlink carrying the action's input (the engine
+        # computes the target benefit/<link id>/unlink).
+        no_unlink_gates = stub_state(meta, with_unlink_gates=False)
+        rc, out, err, calls = run_recorder(
+            base + ["--request-gates", "--decision-ref", decision, "--evidence", str(plan_path), "--quiet"],
+            no_unlink_gates, tmp,
+        )
+        ok(rc == 0, f"request-gates without unlink gates exited {rc}: {(err or out).strip()[:300]}", gaps)
+        if rc == 0:
+            unlink_reqs = [c for c in calls if c["action"] == "approvals.request"
+                           and (c["input"] or {}).get("gate") == "benefits.unlink"]
+            ok(len(unlink_reqs) == 2, f"expected 2 benefits.unlink gate requests, got {len(unlink_reqs)}", gaps)
+            for c in unlink_reqs:
+                inp = c["input"]
+                ok(inp.get("action") == "benefits.unlink", "benefits.unlink gate must name the action", gaps)
+                ok(isinstance(inp.get("input"), dict) and inp["input"].get("id"),
+                   "benefits.unlink gate must carry the action input with the link id", gaps)
+                ok(bool(str(inp.get("evidence_waiver_reason") or "").strip()),
+                   "benefits.unlink gate must carry an evidence_waiver_reason (destructive gate needs evidence)", gaps)
+            gates = [a for a in json.loads((tmp / "state.json").read_text(encoding="utf-8")).get("approvals", [])
+                     if a.get("gate") == "benefits.unlink" and a.get("status") == "pending"]
+            ok(len(gates) == 2 and all(str(a.get("target", "")).startswith("benefit/") and str(a.get("target", "")).endswith("/unlink") for a in gates),
+               "pending benefits.unlink gates did not carry the computed target", gaps)
     return gaps
 
 
