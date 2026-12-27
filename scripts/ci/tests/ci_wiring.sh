@@ -83,6 +83,10 @@ grep -q 'bash scripts/ci/tests/programme_rebaseline_record.sh all' .github/workf
   || { echo "FAIL: ci-public.yml does not run programme_rebaseline_record.sh in a CI step"; fail=1; }
 grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_rebaseline_record.sh' scripts/ci/early-gate.sh \
   || { echo "FAIL: early-gate.sh does not run the programme_rebaseline_record fixture"; fail=1; }
+# conveyor#4299: the T0 acceptance-manifest fixture (12 behavioural @verify scenarios + scope
+# map + the scope_coverage pass on a fixture snapshot); wired through this roll-up because the
+# design-pack DATA list is a design input.
+bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 
