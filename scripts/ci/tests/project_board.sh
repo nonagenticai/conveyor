@@ -10,9 +10,9 @@
 # @verify=PB.4 the sync plan is idempotent and minimal
 # @verify=PB.5 the sync emits the Projects v2 GraphQL mutations for each field type
 # @verify=PB.6 a missing token or Projects permission fails closed with the exact grant
-# @verify=PB.7 the workflow runs on schedule and dispatch and fails clearly without a token
+# @verify=PB.7 the workflow mints the ci-bot App token, falls back to the secret, defaults to programme and fails closed without a token
 # @verify=PB.8 the committed A3 plan projects 80 projects, 14 tranches and 294 work packages honestly
-# @verify=PB.9 the board layout document names the layout, fields, states and token grants
+# @verify=PB.9 the board layout document names the layout, fields, states, token grants and the programme workflow default
 # @verify=PB.10 gh_runner retries a transient transport failure and raises a non-transient failure at once
 # @verify=PB.11 a draft item created before an interrupted sync is resumed by title, not duplicated
 set -uo pipefail
@@ -457,7 +457,13 @@ if wants PB.7; then
       "PROJECT_BOARD_TOKEN" "secrets.PROJECT_BOARD_TOKEN" "--sync" "--dry-run" \
       "install-design-pack-data.sh" "persist-credentials: false" \
       "bash scripts/ci/tests/project_board.sh" "Project board fixtures" \
-      "github.event_name != 'pull_request'"; do
+      "github.event_name != 'pull_request'" \
+      "actions/create-github-app-token" "secrets.CI_BOT_APP_ID" \
+      "secrets.CI_BOT_APP_PRIVATE_KEY" "permission-projects: write" \
+      "permission-contents: read" "permission-issues: read" \
+      "permission-pull-requests: read" "default: programme" \
+      "MODE:-programme" \
+      'steps.app-token.outputs.token || secrets.PROJECT_BOARD_TOKEN'; do
       if ! grep -Fq -- "$needle" "$wf"; then
         bad "PB.7 workflow lacks $needle"; pb7=0
       fi
@@ -465,10 +471,18 @@ if wants PB.7; then
     if ! grep -Fq "Require a Projects-capable token" "$wf"; then
       bad "PB.7 workflow lacks the token gate step"; pb7=0
     fi
+    app_line=$(grep -n "uses: actions/create-github-app-token" "$wf" | head -1 | cut -d: -f1)
     gate_line=$(grep -n "Require a Projects-capable token" "$wf" | head -1 | cut -d: -f1)
     sync_line=$(grep -n "name: Sync boards" "$wf" | head -1 | cut -d: -f1)
-    if [ -z "$gate_line" ] || [ -z "$sync_line" ] || [ "$gate_line" -ge "$sync_line" ]; then
-      bad "PB.7 token gate must precede the sync step"; pb7=0
+    if [ -z "$app_line" ] || [ -z "$gate_line" ] || [ -z "$sync_line" ] \
+      || [ "$app_line" -ge "$gate_line" ] || [ "$gate_line" -ge "$sync_line" ]; then
+      bad "PB.7 App token mint and token gate must precede the sync step"; pb7=0
+    fi
+    if grep -Eq 'default: *projects' "$wf"; then
+      bad "PB.7 workflow_dispatch default mode must be programme, not projects"; pb7=0
+    fi
+    if grep -Fq 'MODE:-projects' "$wf"; then
+      bad "PB.7 schedule mode fallback must be programme, not projects"; pb7=0
     fi
     if grep -Eq "public: *true|updateProjectV2|visibility" "$wf"; then
       bad "PB.7 workflow must not publish or directly mutate a board"; pb7=0
@@ -483,7 +497,7 @@ if wants PB.7; then
       echo "SKIP: actionlint absent (PB.7)"
     fi
   fi
-  [ "$pb7" -eq 1 ] && ok "PB.7 the project-board workflow triggers on schedule and workflow_dispatch, gates on the Projects-capable secret before any write, and publishes nothing"
+  [ "$pb7" -eq 1 ] && ok "PB.7 the project-board workflow mints the ci-bot App token (projects: write), prefers it over PROJECT_BOARD_TOKEN, gates on a Projects-capable token before the sync step, defaults schedule and dispatch to programme, and publishes nothing"
 fi
 
 # ---------------------------------------------------------------- PB.8
@@ -538,7 +552,11 @@ if wants PB.9; then
       "PROJECT_BOARD_TOKEN" "Projects: Read and write" "GITHUB_TOKEN" "Fallback" \
       "viewerCanCreateProjects" "never invented" "PR link" "Owner" "Acceptance" \
       "Merge SHA" "Scenarios" "Tasks" "Draft" "private" "install-design-pack-data.sh" \
-      "gitignored" "fixtures"; do
+      "gitignored" "fixtures" \
+      "actions/create-github-app-token" "CI_BOT_APP_ID" "CI_BOT_APP_PRIVATE_KEY" \
+      "ci-bot App" "permission-projects: write" "permission-contents: read" \
+      "permission-issues: read" "permission-pull-requests: read" \
+      'defaults to `programme`'; do
       if ! grep -Fq -- "$needle" "$doc"; then
         bad "PB.9 layout doc lacks $needle"; pb9=0
       fi
@@ -558,7 +576,7 @@ if wants PB.9; then
       bad "PB.9 missing-snapshot message failed (rc=$RC): $(head -c 300 "$tmp/nomsp.json.err")"; pb9=0
     fi
   fi
-  [ "$pb9" -eq 1 ] && ok "PB.9 docs/plans/project-board-layout.md documents the default one-board-per-project topology, the programme-board alternative, the fields, states, idempotent sync, private-board rule and exact token grants with the human-maintained fallback"
+  [ "$pb9" -eq 1 ] && ok "PB.9 docs/plans/project-board-layout.md documents the default one-board-per-project topology, the programme-board alternative, the fields, states, idempotent sync, private-board rule, the ci-bot App token route with the PROJECT_BOARD_TOKEN fallback, the programme workflow default and the human-maintained fallback"
 fi
 
 # ---------------------------------------------------------------- PB.10
