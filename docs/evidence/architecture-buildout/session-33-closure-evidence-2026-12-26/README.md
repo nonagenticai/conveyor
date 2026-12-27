@@ -25,17 +25,25 @@ refresh merge, the design-pack red fixes and the proof-rule correction that keep
 harness is a static source grep, not a behavioural run),
 `verify_project_behavioural_checks.sh` (VPB.1–5), `wave2_acceptance_truth.sh` (W2CLOSE),
 `safet_tranches_15_17.sh` (T10SAFE.1–5), `tranche_exit_gate.sh` (TEXIT.1–6),
-`study_snapshot_2026_12_26.sh` (R1750.P1–P4),
+`study_snapshot_2026_12_26.sh` (R1750.P1–P3; the P4 live freshness check is not in this
+offline matrix),
 `closure_record_reconciliation.sh` (RECON.1–20), `choice_analysis.sh` (15 findings, 3
 non-conformant superseded), `studio_roadmap.sh REM.2` (8 passed), `conformance_baseline_acceptance.sh`
 (BASELINE.ACCEPT.1–3), `verify-claims.py --check` (3975 observations; 992 PROVEN rows carry evidence),
 `test_verify_claims.py` (84 tests OK), `architecture_capability_practice.sh` (ARCHPRAC.1–3).
 
+`python3 scripts/ci/check-study-freshness.py --live` (R1750.P4) is the live check: it passed at
+`f493eae9` on 2026-12-26 (study freshness: parity, 103 figures match study-snapshot-2026-12-26)
+before the live post-reset. On 2026-12-27 it exits 1 with 7 figure drift because the live record
+advanced to `generated_at` 2026-12-26T22:16:10Z (2,259 documents; remote bundle `7c3cb9ee`); the
+post-reset ledger refresh is owned by `#3840` / PR `#3845`, not this branch.
+
 ## Closure recommendation for the ship-time PR
 
 - **Closable with this branch's merged PR:** `#3338`, `#3339`, `#3340` (code already on main;
   evidence above), `#3298` (R-04 adoption; evidence above), and `#3817` (#3822 live refresh
-  absorbed: bundle 0637672469, 2258 outputs, pin + receipts + study snapshot). The 12 P-series
+  absorbed: bundle 0637672469, 2258 outputs, pin + receipts + study snapshot; P4 live freshness
+  passed at `f493eae9` before the live post-reset, whose refresh is `#3840` / PR `#3845`). The 12 P-series
   issues completed in session 30 and `#3311` SPEC-V2 (completed session 32) may be closed with
   this PR's evidence once the GitHub evidence comments are posted (no GitHub writes this
   session).
