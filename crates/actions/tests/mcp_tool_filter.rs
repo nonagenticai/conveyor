@@ -1,6 +1,9 @@
 //! The MCP tool-surface filter (`X-Conveyor-Mcp-Tools`): a per-request header that narrows
 //! `tools/list` and `tools/call` on the conveyor `/mcp` server to named action families and/or
 //! exact action ids, mirroring the coding service's `X-Coding-Mcp-Tools`.
+//!
+//! The client is local to this file: the shared `support::Mcp` is content-bound by the
+//! T2/T4/T16 rework gate evidence, so this test must not edit `support/mod.rs`.
 
 use conveyor_actions::mcp::filter::ToolFilter;
 use conveyor_auth::Role;
@@ -19,6 +22,143 @@ async fn fixture() -> (support::Pg, support::Running) {
         .expect("the catalogue seed");
     let running = support::Running::start(&pg).await;
     (pg, running)
+}
+
+/// A minimal `/mcp` JSON-RPC client that carries `X-Conveyor-Mcp-Tools` per request.
+struct Client {
+    client: reqwest::Client,
+    base: String,
+    token: String,
+    session: String,
+    next_id: u64,
+    headers: Vec<(String, String)>,
+}
+
+impl Client {
+    /// `initialize` (which mints the session) and `notifications/initialized`.
+    async fn connect(running: &support::Running, token: &str) -> Client {
+        let client = reqwest::Client::new();
+        let base = running.base();
+        let response = client
+            .post(format!("{base}/mcp"))
+            .header("authorization", format!("Bearer {token}"))
+            .header("accept", "application/json, text/event-stream")
+            .header("content-type", "application/json")
+            .json(&json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2025-06-18",
+                    "capabilities": {},
+                    "clientInfo": {"name": "conveyor-mcp-tool-filter-test", "version": "1"}
+                }
+            }))
+            .send()
+            .await
+            .expect("mcp initialize");
+        assert!(
+            response.status().is_success(),
+            "initialize failed: {}",
+            response.status()
+        );
+        let session = response
+            .headers()
+            .get("mcp-session-id")
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned)
+            .expect("the server mints a session id");
+        let client_request = client
+            .post(format!("{base}/mcp"))
+            .header("authorization", format!("Bearer {token}"))
+            .header("accept", "application/json, text/event-stream")
+            .header("content-type", "application/json")
+            .header("mcp-session-id", &session)
+            .json(&json!({"jsonrpc": "2.0", "method": "notifications/initialized"}))
+            .send()
+            .await
+            .expect("initialized notification");
+        assert!(client_request.status().is_success());
+        Client {
+            client,
+            base,
+            token: token.to_owned(),
+            session,
+            next_id: 2,
+            headers: Vec::new(),
+        }
+    }
+
+    fn set_header(&mut self, name: &str, value: &str) {
+        self.headers.retain(|(existing, _)| existing != name);
+        self.headers.push((name.to_owned(), value.to_owned()));
+    }
+
+    /// One JSON-RPC request; the whole envelope (a protocol error has `error`, not `result`).
+    async fn raw(&mut self, method: &str, params: Value) -> Value {
+        let id = self.next_id;
+        self.next_id += 1;
+        let mut request = self
+            .client
+            .post(format!("{}/mcp", self.base))
+            .header("authorization", format!("Bearer {}", self.token))
+            .header("accept", "application/json, text/event-stream")
+            .header("content-type", "application/json")
+            .header("mcp-session-id", &self.session);
+        for (name, value) in &self.headers {
+            request = request.header(name, value);
+        }
+        let response = request
+            .json(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}))
+            .send()
+            .await
+            .unwrap_or_else(|error| panic!("mcp {method}: {error}"));
+        let status = response.status();
+        let content_type = response
+            .headers()
+            .get("content-type")
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or("")
+            .to_owned();
+        let bytes = response.bytes().await.unwrap_or_default();
+        assert!(
+            status.is_success(),
+            "mcp {method} HTTP {status}: {}",
+            String::from_utf8_lossy(&bytes)
+        );
+        if content_type.starts_with("text/event-stream") {
+            let text = String::from_utf8_lossy(&bytes);
+            for line in text.lines() {
+                if let Some(data) = line.strip_prefix("data:")
+                    && let Ok(value) = serde_json::from_str::<Value>(data.trim())
+                    && value.get("id").is_some()
+                {
+                    return value;
+                }
+            }
+            panic!("no JSON-RPC response in the SSE stream: {text}");
+        }
+        serde_json::from_slice(&bytes)
+            .unwrap_or_else(|error| panic!("mcp {method} body is not JSON: {error}"))
+    }
+
+    async fn list_tools(&mut self) -> Value {
+        let response = self.raw("tools/list", json!({})).await;
+        response
+            .get("result")
+            .cloned()
+            .unwrap_or_else(|| panic!("tools/list failed: {response}"))
+    }
+
+    async fn call(&mut self, tool: &str, arguments: Value) -> Value {
+        let response = self
+            .raw("tools/call", json!({"name": tool, "arguments": arguments}))
+            .await;
+        response
+            .get("result")
+            .cloned()
+            .unwrap_or_else(|| panic!("tools/call {tool} failed: {response}"))
+    }
 }
 
 /// The `_meta.operation` of every listed tool, sorted.
@@ -105,7 +245,7 @@ fn unknown_tokens_and_empty_selections_are_errors() {
 #[tokio::test]
 async fn absent_header_keeps_the_granted_surface() {
     let (_pg, running) = fixture().await;
-    let mut mcp = support::Mcp::connect(&running, TOKEN).await;
+    let mut mcp = Client::connect(&running, TOKEN).await;
 
     let absent = operations(&mcp.list_tools().await);
     let granted = granted_surface();
@@ -126,7 +266,7 @@ async fn absent_header_keeps_the_granted_surface() {
 
     // An empty header is the full surface too, and a granted tool still invokes.
     mcp.set_header(HEADER, "");
-    let me = mcp.call("me_get", json!({}), None).await;
+    let me = mcp.call("me_get", json!({})).await;
     assert_eq!(
         me["isError"], false,
         "a granted tool invokes through tools/call: {me}"
@@ -137,7 +277,7 @@ async fn absent_header_keeps_the_granted_surface() {
 #[tokio::test]
 async fn family_token_narrows_tools_list_to_the_family() {
     let (_pg, running) = fixture().await;
-    let mut mcp = support::Mcp::connect(&running, TOKEN).await;
+    let mut mcp = Client::connect(&running, TOKEN).await;
     mcp.set_header(HEADER, "projects");
 
     let names = operations(&mcp.list_tools().await);
@@ -156,7 +296,7 @@ async fn family_token_narrows_tools_list_to_the_family() {
 #[tokio::test]
 async fn exact_action_token_narrows_tools_list_to_that_action() {
     let (_pg, running) = fixture().await;
-    let mut mcp = support::Mcp::connect(&running, TOKEN).await;
+    let mut mcp = Client::connect(&running, TOKEN).await;
     mcp.set_header(HEADER, "projects.get");
 
     let names = operations(&mcp.list_tools().await);
@@ -167,7 +307,7 @@ async fn exact_action_token_narrows_tools_list_to_that_action() {
 #[tokio::test]
 async fn bad_token_is_invalid_params_on_list_and_call() {
     let (_pg, running) = fixture().await;
-    let mut mcp = support::Mcp::connect(&running, TOKEN).await;
+    let mut mcp = Client::connect(&running, TOKEN).await;
     mcp.set_header(HEADER, "bogus");
 
     let listed = mcp.raw("tools/list", json!({})).await;
@@ -193,7 +333,7 @@ async fn bad_token_is_invalid_params_on_list_and_call() {
 #[tokio::test]
 async fn call_outside_the_filter_is_refused_and_inside_still_invokes() {
     let (_pg, running) = fixture().await;
-    let mut mcp = support::Mcp::connect(&running, TOKEN).await;
+    let mut mcp = Client::connect(&running, TOKEN).await;
     mcp.set_header(HEADER, "projects,me.get");
 
     let refused = mcp
@@ -211,7 +351,7 @@ async fn call_outside_the_filter_is_refused_and_inside_still_invokes() {
         "the refusal is the not-exposed message: {refused}"
     );
 
-    let allowed = mcp.call("me_get", json!({}), None).await;
+    let allowed = mcp.call("me_get", json!({})).await;
     assert_eq!(
         allowed["isError"], false,
         "a tool inside the filter is not refused and returns a result: {allowed}"
