@@ -209,9 +209,10 @@ baseline stores yet.
 
 ## Owner-direction fold
 
-State and register disposition of the 48 rows of `docs/plans/owner-direction-register-2026-12-26.md`: 32 `folded`
-(record-derived; their target projects are mapped in the trace matrix) and 16 `decided` (answered by
-the owner on 2026-12-27; `docs/plans/architecture/owner-decisions-2026-12-27.md`).
+State and register disposition of the 49 rows of `docs/plans/owner-direction-register-2026-12-26.md`: 32 `folded`
+(record-derived; their target projects are mapped in the trace matrix) and 17 `decided` (the 16 answered by
+the owner on 2026-12-27 plus OD-49, the REMED project admission of the same day;
+`docs/plans/architecture/owner-decisions-2026-12-27.md`).
 
 | Direction | State | Disposition | Confirm |
 |---|---|---|---|
@@ -263,3 +264,4 @@ the owner on 2026-12-27; `docs/plans/architecture/owner-decisions-2026-12-27.md`
 | OD-46 | folded | supersedes | - |
 | OD-47 | folded | in-scope-architected | - |
 | OD-48 | folded | supersedes | - |
+| OD-49 | decided | new-requirement | decided |

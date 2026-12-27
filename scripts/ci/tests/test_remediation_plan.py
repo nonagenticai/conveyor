@@ -63,9 +63,9 @@ def scenario_1() -> list[str]:
     gaps: list[str] = []
     gaps.extend(gaps_of(PLAN))
     projects = PLAN.get("projects") or []
-    ok(len(projects) == 85, f"projects count is {len(projects)}, expected 85", gaps)
+    ok(len(projects) == 86, f"projects count is {len(projects)}, expected 86", gaps)
     ok(sorted(e.get("key") for e in projects) == A2_TRACED,
-       "project keys are not exactly the 85 traced A2 projects", gaps)
+       "project keys are not exactly the 86 traced A2 projects", gaps)
     for entry in projects:
         key = entry.get("key")
         for field in ("outcome", "boundary", "capability", "architecture_contract",
@@ -201,9 +201,14 @@ def scenario_4() -> list[str]:
     wps = [n for n in nodes if n.get("kind") == "work_package"]
     phases = [n for n in nodes if n.get("kind") == "phase"]
     deliverables = [n for n in nodes if n.get("kind") == "deliverable"]
-    ok(len(phases) == 170, f"phases: {len(phases)}, expected 170", gaps)
-    ok(len(wps) == 310, f"work packages: {len(wps)}, expected 310", gaps)
-    ok(len(deliverables) == 85, f"deliverables: {len(deliverables)}, expected 85", gaps)
+    ok(len(phases) == 172, f"phases: {len(phases)}, expected 172", gaps)
+    ok(len(wps) == 321, f"work packages: {len(wps)}, expected 321", gaps)
+    ok(len(deliverables) == 86, f"deliverables: {len(deliverables)}, expected 86", gaps)
+    remed = [p for p in PLAN.get("projects") or [] if p.get("key") == "REMED"]
+    ok(len(remed) == 1 and remed[0].get("capability") == "C-04" and remed[0].get("tranche") == 0,
+       "REMED is not one tranche 0 project under C-04", gaps)
+    remed_wps = [n for n in wps if n.get("project_key") == "REMED"]
+    ok(len(remed_wps) == 11, f"REMED work packages: {len(remed_wps)}, expected 11", gaps)
     by_project_wp = collections.Counter(n.get("project_key") for n in wps)
     for key in A2_TRACED:
         ok(by_project_wp.get(key, 0) >= 1, f"{key}: no work_package", gaps)
@@ -341,7 +346,7 @@ def scenario_7() -> list[str]:
             "| Untyped edges | 28 | 0 |",
             "| Tranche inversions | 0 | 0 |",
             "| Same-tranche edges | 6 | 0 |",
-            "| Projects with ≥1 work package | 12 | 85 |",
+            "| Projects with ≥1 work package | 12 | 86 |",
             "| Orphan WBS phases | 9 | 0 |",
             "| Claimed-status violation clusters | 3 | 0 |",
             "| Benefit projects without a deliverable | 6 | 0 |",

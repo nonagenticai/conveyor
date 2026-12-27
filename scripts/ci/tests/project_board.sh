@@ -11,7 +11,7 @@
 # @verify=PB.5 the sync emits the Projects v2 GraphQL mutations for each field type
 # @verify=PB.6 a missing token or Projects permission fails closed with the exact grant
 # @verify=PB.7 the workflow runs on schedule and dispatch and fails clearly without a token
-# @verify=PB.8 the committed A3 plan projects 85 projects, 14 tranches and 310 work packages honestly
+# @verify=PB.8 the committed A3 plan projects 86 projects, 14 tranches and 321 work packages honestly
 # @verify=PB.9 the board layout document names the layout, fields, states and token grants
 set -uo pipefail
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
@@ -490,13 +490,13 @@ if wants PB.8; then
   run_cli "$tmp/a3.json" --plan "$A3" --json
   if [ "$RC" -eq 0 ]; then
     expect_field "$tmp/a3.json" \
-      "p['mode'] == 'projects' and p['counts']['projects'] == 85 and p['counts']['tranches'] == 14 and p['counts']['work_packages'] == 310" \
-      "PB.8 committed A3 plan projects 85 projects, 14 tranches and 310 work packages" || pb8=0
+      "p['mode'] == 'projects' and p['counts']['projects'] == 86 and p['counts']['tranches'] == 14 and p['counts']['work_packages'] == 321" \
+      "PB.8 committed A3 plan projects 86 projects, 14 tranches and 321 work packages" || pb8=0
     expect_field "$tmp/a3.json" \
-      "len(p['boards']) == 85 and sum(len(b['items']) for b in p['boards']) == 310" \
-      "PB.8 85 boards carry the 310 items" || pb8=0
+      "len(p['boards']) == 86 and sum(len(b['items']) for b in p['boards']) == 321" \
+      "PB.8 86 boards carry the 321 items" || pb8=0
     expect_field "$tmp/a3.json" \
-      "p['counts']['states'] == {'Blocked': 238, 'Ready': 72} and 'In delivery' not in p['counts']['states'] and 'Accepted' not in p['counts']['states'] and 'Cancelled' not in p['counts']['states']" \
+      "p['counts']['states'] == {'Blocked': 238, 'Ready': 83} and 'In delivery' not in p['counts']['states'] and 'Accepted' not in p['counts']['states'] and 'Cancelled' not in p['counts']['states']" \
       "PB.8 states are the lineage derivation only (Ready, or Blocked by open needs prerequisites)" || pb8=0
     expect_field "$tmp/a3.json" \
       "all(set(i['fields']) == set(p['fields']) for b in p['boards'] for i in b['items'])" \
@@ -516,12 +516,12 @@ if wants PB.8; then
   run_cli "$tmp/a3prog.json" --plan "$A3" --mode programme --json
   if [ "$RC" -eq 0 ]; then
     expect_field "$tmp/a3prog.json" \
-      "p['mode'] == 'programme' and len(p['groups']) == 85 and len(p['items']) == 310 and p['counts']['tranches'] == 14" \
-      "PB.8 programme mode covers the same 85 groups and 310 items" || pb8=0
+      "p['mode'] == 'programme' and len(p['groups']) == 86 and len(p['items']) == 321 and p['counts']['tranches'] == 14" \
+      "PB.8 programme mode covers the same 86 groups and 321 items" || pb8=0
   else
     bad "PB.8 A3 programme mode failed (rc=$RC)"; pb8=0
   fi
-  [ "$pb8" -eq 1 ] && ok "PB.8 the committed A3 plan projects 85 projects, 14 tranches and 310 work packages honestly (72 Ready, 238 Blocked by open needs prerequisites, no invented owner, PR link or merge SHA)"
+  [ "$pb8" -eq 1 ] && ok "PB.8 the committed A3 plan projects 86 projects, 14 tranches and 321 work packages honestly (83 Ready, 238 Blocked by open needs prerequisites, no invented owner, PR link or merge SHA)"
 fi
 
 # ---------------------------------------------------------------- PB.9
