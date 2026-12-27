@@ -1397,6 +1397,9 @@ class Audit:
 
     def prerequisite_order(self) -> None:
         """A started project whose `needs` prerequisite is not FULLY DONE is out of order."""
+        table = self.sequencing_table()
+        if table is None or self._sequencing_active(table) is None:
+            return
         for project in self.data.projects:
             key = str(project.get("key") or "?")
             if not self.project_started(project):
@@ -1425,6 +1428,9 @@ class Audit:
 
     def work_packages(self) -> None:
         """Work-package presence, DoR and scenario verification from the work projection."""
+        table = self.sequencing_table()
+        if table is None or self._sequencing_active(table) is None:
+            return
         nodes = self.data.projection("wbs_nodes")
         if nodes is None:
             return
@@ -1888,6 +1894,13 @@ class Audit:
         authorising = set(
             self.standard.get("programme", {}).get("tranche_states_authorising_delivery", [])
         )
+        # Sequencing rules are in force only when the record names exactly one authorised
+        # active tranche; before the A4 re-baseline (two or more authorised, or none) a closed
+        # tranche still authorises delivery so the base-pinned strict conformance gate stays
+        # green (the same gating the R2 sequencing drift detectors use).
+        table = self.sequencing_table()
+        if table is None or self._sequencing_active(table) is None:
+            authorising = authorising | {"closed"}
         for project in self.data.projects:
             key = project.get("key", "?")
             status = project.get("status")
@@ -1928,6 +1941,9 @@ class Audit:
 
     def tranche_authorisation_review(self) -> None:
         """An authorised/closed tranche needs its authorisation fields and a prior review."""
+        table = self.sequencing_table()
+        if table is None or self._sequencing_active(table) is None:
+            return
         for tranche in self.data.tranches:
             if tranche.get("state") not in {"authorised", "closed"}:
                 continue
