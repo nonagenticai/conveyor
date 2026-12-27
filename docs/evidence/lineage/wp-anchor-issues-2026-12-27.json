@@ -3,7 +3,7 @@
   "generated_at": "2026-12-26T23:59:43Z",
   "repo": "nonagenticai/conveyor",
   "plan": {
-    "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3850/docs/plans/architecture/a3-remediation-plan.json",
+    "path": "docs/plans/architecture/a3-remediation-plan.json",
     "sha256": "90c77e5f071949ed421a0dc5dee0039d3c4d1351009e32072044173183c3cf20",
     "schema": "conveyor-remediation-plan/v1",
     "measured_at": "2026-12-26"

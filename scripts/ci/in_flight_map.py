@@ -240,6 +240,76 @@ def iso_utc(stamp: dt.datetime | None) -> str | None:
     return stamp.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+# Worktree paths are published evidence: a host home directory must never enter the report.
+WORKTREE_MARKER = "/.worktrees/"
+HOME_PATH_RE = re.compile(r"(?:/Users/[A-Za-z0-9._-]+|/home/[A-Za-z0-9._-]+)")
+HOME_PREFIX_RE = re.compile(r"^(?:/Users/[^/]+|/home/[^/]+)(?=/|$)")
+
+
+def _redact_home_paths(text: str) -> str:
+    """Replace any absolute home-directory prefix in free text with `~`."""
+    return HOME_PATH_RE.sub("~", text)
+
+
+def _display_worktree_path(path: str, repo_root: str | None = None) -> str:
+    """A host-independent worktree path for the report.
+
+    A worktree under `<root>/.worktrees/<name>` becomes `.worktrees/<name>`; the repository
+    root itself becomes `.`; any other path keeps its shape with a home-directory prefix
+    replaced by `~`. The result never carries `/Users/<name>` or `/home/<name>`.
+    """
+    text = str(path or "")
+    if not text:
+        return text
+    if WORKTREE_MARKER in text:
+        return ".worktrees/" + text.split(WORKTREE_MARKER, 1)[1]
+    if text.startswith(".worktrees/"):
+        return text
+    if repo_root:
+        if text == repo_root:
+            return "."
+        if text.startswith(repo_root + "/"):
+            return text[len(repo_root) + 1 :]
+    return HOME_PREFIX_RE.sub("~", text)
+
+
+def _worktree_repo_root(paths: Iterable[str]) -> str | None:
+    """The shared repository root inferred from the snapshot's own worktree paths."""
+    roots = {
+        text.split(WORKTREE_MARKER, 1)[0]
+        for text in paths
+        if isinstance(text, str) and WORKTREE_MARKER in text
+    }
+    return next(iter(roots)) if len(roots) == 1 else None
+
+
+def _normalise_snapshot_worktrees(
+    worktrees: list[dict[str, Any]], branches: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Rewrite snapshot worktree paths to their repo-relative display form.
+
+    The snapshot is evidence captured on one host; its absolute worktree paths (and the
+    branch `worktree` fields copied from them) must not leak the capturing home directory
+    into the committed report. The root is derived from the snapshot itself, so the result is
+    identical on any checkout.
+    """
+    paths = [str(w.get("path") or "") for w in worktrees]
+    paths += [str(b.get("worktree") or "") for b in branches if b.get("worktree")]
+    root = _worktree_repo_root(paths)
+    normalised_worktrees = []
+    for worktree in worktrees:
+        copy = dict(worktree)
+        copy["path"] = _display_worktree_path(str(worktree.get("path") or ""), root)
+        normalised_worktrees.append(copy)
+    normalised_branches = []
+    for branch in branches:
+        copy = dict(branch)
+        if copy.get("worktree"):
+            copy["worktree"] = _display_worktree_path(str(copy["worktree"]), root)
+        normalised_branches.append(copy)
+    return normalised_worktrees, normalised_branches
+
+
 def _labels(item: dict) -> list[str]:
     names: list[str] = []
     for label in item.get("labels") or []:
@@ -808,8 +878,9 @@ def build_map(plan: dict, snapshot: dict, plan_path: str = "", snapshot_path: st
     issue_facts: dict[str, dict[str, Any]] = {
         str(k): v for k, v in (snapshot.get("issue_facts") or {}).items() if isinstance(v, dict)
     }
-    branches = [b for b in (snapshot.get("branches") or []) if isinstance(b, dict)]
-    worktrees = [w for w in (snapshot.get("worktrees") or []) if isinstance(w, dict)]
+    raw_branches = [b for b in (snapshot.get("branches") or []) if isinstance(b, dict)]
+    raw_worktrees = [w for w in (snapshot.get("worktrees") or []) if isinstance(w, dict)]
+    worktrees, branches = _normalise_snapshot_worktrees(raw_worktrees, raw_branches)
 
     # ---- work-package anchors (ADR 0043: work-package + wp:<uuid> + project key + milestone T<n>)
     raw_anchors = [a for a in (snapshot.get("work_package_anchors") or []) if isinstance(a, dict)]
@@ -2318,7 +2389,7 @@ def collect_snapshot(
                 "created_at": pr.get("createdAt"),
                 "updated_at": pr.get("updatedAt"),
                 "labels": _normalise_gh_labels(pr),
-                "body": pr.get("body") or "",
+                "body": _redact_home_paths(pr.get("body") or ""),
                 "closing_issue_numbers": sorted(
                     {int(r["number"]) for r in closing if isinstance(r, dict) and r.get("number") is not None}
                 ),
@@ -2383,7 +2454,7 @@ def collect_snapshot(
                 "milestone": milestone.get("title") if isinstance(milestone, dict) else milestone,
                 "created_at": item.get("createdAt"),
                 "updated_at": item.get("updatedAt"),
-                "body": item.get("body") or "",
+                "body": _redact_home_paths(item.get("body") or ""),
             }
         )
     open_issues.sort(key=lambda i: i["number"])
@@ -2615,6 +2686,9 @@ def _collect_worktrees(git: Callable[..., str], root: str) -> list[dict[str, Any
             or path_norm == root_norm
             or path_norm.startswith(root_norm + "/.worktrees/")
         )
+        # Publish a host-independent path: repo-relative for an in-repo worktree, and no
+        # absolute home directory for any other (the report is public evidence).
+        worktree["path"] = _display_worktree_path(path_norm, shared_root)
         branch = worktree.get("branch")
         worktree["committed_at"] = iso_utc(parse_ts(local_dates.get(branch))) if branch in local_dates else None
     return worktrees

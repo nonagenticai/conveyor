@@ -150,14 +150,14 @@ Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h
 | `branch:batch/evidence-temp2` | branch | `batch/evidence-temp2` | True | `stale_lane_no_open_pr` | 103.93 | — |  |
 | `branch:batch/evidence-temp3` | branch | `batch/evidence-temp3` | True | `stale_lane_no_open_pr` | 104.34 | — |  |
 | `branch:fix/gate-affected-fail-fast` | branch | `fix/gate-affected-fail-fast` | True | `stale_lane_no_open_pr` | 152.16 | — |  |
-| `branch:issue/2214-exemption-fixtures-reaudit` | branch | `issue/2214-exemption-fixtures-reaudit` | True | `issue_closed_by_merged_pr` | 29.57 | 2 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/2221-redis-bus-spec-reaudit` | branch | `issue/2221-redis-bus-spec-reaudit` | True | `issue_closed_by_merged_pr` | 29.55 | 2 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/2227-rwg-report-reaudit` | branch | `issue/2227-rwg-report-reaudit` | True | `issue_closed_by_merged_pr` | 29.52 | 2 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/2235-receipt-spec-reaudit` | branch | `issue/2235-receipt-spec-reaudit` | True | `issue_closed_by_merged_pr` | 29.5 | 2 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/2240-rwg2-report-reaudit` | branch | `issue/2240-rwg2-report-reaudit` | True | `issue_closed_by_merged_pr` | 23.88 | 2 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/2241-s13-plan-spec-reaudit` | branch | `issue/2241-s13-plan-spec-reaudit` | True | `issue_closed_by_merged_pr` | 23.85 | 2 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/2244-t12-evidence-reaudit` | branch | `issue/2244-t12-evidence-reaudit` | True | `issue_closed_by_merged_pr` | 23.83 | 2 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/2345-voices-toolkit-reaudit` | branch | `issue/2345-voices-toolkit-reaudit` | True | `issue_closed_by_merged_pr` | 23.82 | 2 | /Users/georgedekker/Movies/nonagenticai… |
+| `branch:issue/2214-exemption-fixtures-reaudit` | branch | `issue/2214-exemption-fixtures-reaudit` | True | `issue_closed_by_merged_pr` | 29.57 | 2 | .worktrees/issue-2214 |
+| `branch:issue/2221-redis-bus-spec-reaudit` | branch | `issue/2221-redis-bus-spec-reaudit` | True | `issue_closed_by_merged_pr` | 29.55 | 2 | .worktrees/issue-2221 |
+| `branch:issue/2227-rwg-report-reaudit` | branch | `issue/2227-rwg-report-reaudit` | True | `issue_closed_by_merged_pr` | 29.52 | 2 | .worktrees/issue-2227 |
+| `branch:issue/2235-receipt-spec-reaudit` | branch | `issue/2235-receipt-spec-reaudit` | True | `issue_closed_by_merged_pr` | 29.5 | 2 | .worktrees/issue-2235 |
+| `branch:issue/2240-rwg2-report-reaudit` | branch | `issue/2240-rwg2-report-reaudit` | True | `issue_closed_by_merged_pr` | 23.88 | 2 | .worktrees/issue-2240 |
+| `branch:issue/2241-s13-plan-spec-reaudit` | branch | `issue/2241-s13-plan-spec-reaudit` | True | `issue_closed_by_merged_pr` | 23.85 | 2 | .worktrees/issue-2241 |
+| `branch:issue/2244-t12-evidence-reaudit` | branch | `issue/2244-t12-evidence-reaudit` | True | `issue_closed_by_merged_pr` | 23.83 | 2 | .worktrees/issue-2244 |
+| `branch:issue/2345-voices-toolkit-reaudit` | branch | `issue/2345-voices-toolkit-reaudit` | True | `issue_closed_by_merged_pr` | 23.82 | 2 | .worktrees/issue-2345 |
 | `branch:issue/3146-pf1-v5-principles` | branch | `issue/3146-pf1-v5-principles` | True | `issue_closed_by_merged_pr` | 127.27 | — |  |
 | `branch:issue/3147-capability-domains` | branch | `issue/3147-capability-domains` | True | `issue_closed_by_merged_pr` | 130.89 | — |  |
 | `branch:issue/3177-github-channel-sync` | branch | `issue/3177-github-channel-sync` | True | `issue_closed_by_merged_pr` | 130.38 | — |  |
@@ -170,38 +170,38 @@ Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h
 | `branch:issue/3334-contract-drop` | branch | `issue/3334-contract-drop` | True | `issue_closed_by_merged_pr` | 109.73 | — |  |
 | `branch:issue/3352-bash32-test-fixes` | branch | `issue/3352-bash32-test-fixes` | True | `issue_closed_by_merged_pr` | 118.73 | — |  |
 | `branch:issue/3443-jeveration-price` | branch | `issue/3443-jeveration-price` | True | `issue_closed_no_merged_pr` | 104.86 | — |  |
-| `branch:issue/3650-publish-fetch-depth` | branch | `issue/3650-publish-fetch-depth` | False | `local_worktree_issue_closed` | 45.09 | — | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3653-b023-review-target-citation-manifest` | branch | `issue/3653-b023-review-target-citation-manifest` | True | `issue_closed_by_merged_pr` | 23.1 | 4 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3654-t10-safet-tranches-15-17` | branch | `issue/3654-t10-safet-tranches-15-17` | True | `issue_closed_by_merged_pr` | 31.44 | 6 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3655-tenant-services-followups-3` | branch | `issue/3655-tenant-services-followups-3` | True | `issue_closed_by_merged_pr` | 22.55 | 645 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3665-bevy-game-architecture` | branch | `issue/3665-bevy-game-architecture` | True | `issue_closed_by_merged_pr` | 24.6 | 6 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3672-bevy-game-programme` | branch | `issue/3672-bevy-game-programme` | True | `issue_closed_by_merged_pr` | 24.59 | 6 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3675-bevy-game-council` | branch | `issue/3675-bevy-game-council` | True | `issue_closed_by_merged_pr` | 24.68 | 5 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3676-bevy-game-kanban` | branch | `issue/3676-bevy-game-kanban` | True | `issue_closed_by_merged_pr` | 24.59 | 7 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3677-bevy-game-project-wall` | branch | `issue/3677-bevy-game-project-wall` | True | `issue_closed_by_merged_pr` | 24.59 | 5 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3681-bevy-game-staffing-contract` | branch | `issue/3681-bevy-game-staffing-contract` | True | `issue_closed_by_merged_pr` | 24.59 | 5 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3682-bevy-game-strategy-contract` | branch | `issue/3682-bevy-game-strategy-contract` | True | `issue_closed_by_merged_pr` | 24.59 | 5 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3683-bevy-game-runtime` | branch | `issue/3683-bevy-game-runtime` | True | `issue_closed_by_merged_pr` | 24.59 | 8 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3721-programme-remediation-decision` | branch | `issue/3721-programme-remediation-decision` | True | `issue_closed_by_merged_pr` | 36.06 | 2 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3728-tranche-reopen` | branch | `issue/3728-tranche-reopen` | True | `issue_closed_by_merged_pr` | 22.43 | 21 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3731-conformance-baseline-acceptance` | branch | `issue/3731-conformance-baseline-acceptance` | True | `issue_closed_by_merged_pr` | 32.63 | 4 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3733-verify-project-behavioural-checks` | branch | `issue/3733-verify-project-behavioural-checks` | True | `issue_closed_by_merged_pr` | 22.77 | 4 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3734-tranche-exit-gate` | branch | `issue/3734-tranche-exit-gate` | True | `issue_closed_by_merged_pr` | 22.75 | 6 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3735-studio-progress-completion` | branch | `issue/3735-studio-progress-completion` | True | `issue_closed_by_merged_pr` | 31.41 | 8 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3737-claims-proof` | branch | `issue/3737-claims-proof` | True | `issue_closed_by_merged_pr` | 27.01 | 7 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3763-licences-python-terms` | branch | `issue/3763-licences-python-terms` | True | `issue_closed_by_merged_pr` | 23.92 | 9 | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3775-registry-refresh-age` | branch | `issue/3775-registry-refresh-age` | False | `local_worktree_issue_closed` | 23.11 | — | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3828-scenario-files-binding` | branch | `issue/3828-scenario-files-binding` | False | `local_worktree_issue_closed` | 7.72 | — | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3830-project-board` | branch | `issue/3830-project-board` | False | `local_worktree_issue_closed` | 7.17 | — | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:issue/3833-wp-backfill` | branch | `issue/3833-wp-backfill` | False | `local_worktree_issue_closed` | 6.97 | — | /Users/georgedekker/Movies/nonagenticai… |
+| `branch:issue/3650-publish-fetch-depth` | branch | `issue/3650-publish-fetch-depth` | False | `local_worktree_issue_closed` | 45.09 | — | .worktrees/issue-3650-publish-fetch-dep… |
+| `branch:issue/3653-b023-review-target-citation-manifest` | branch | `issue/3653-b023-review-target-citation-manifest` | True | `issue_closed_by_merged_pr` | 23.1 | 4 | .worktrees/issue-3653 |
+| `branch:issue/3654-t10-safet-tranches-15-17` | branch | `issue/3654-t10-safet-tranches-15-17` | True | `issue_closed_by_merged_pr` | 31.44 | 6 | .worktrees/issue-3654 |
+| `branch:issue/3655-tenant-services-followups-3` | branch | `issue/3655-tenant-services-followups-3` | True | `issue_closed_by_merged_pr` | 22.55 | 645 | .worktrees/issue-3655 |
+| `branch:issue/3665-bevy-game-architecture` | branch | `issue/3665-bevy-game-architecture` | True | `issue_closed_by_merged_pr` | 24.6 | 6 | .worktrees/issue-3665-bevy-game-archite… |
+| `branch:issue/3672-bevy-game-programme` | branch | `issue/3672-bevy-game-programme` | True | `issue_closed_by_merged_pr` | 24.59 | 6 | .worktrees/issue-3672-bevy-game-program… |
+| `branch:issue/3675-bevy-game-council` | branch | `issue/3675-bevy-game-council` | True | `issue_closed_by_merged_pr` | 24.68 | 5 | .worktrees/issue-3675-bevy-game-council |
+| `branch:issue/3676-bevy-game-kanban` | branch | `issue/3676-bevy-game-kanban` | True | `issue_closed_by_merged_pr` | 24.59 | 7 | .worktrees/issue-3676-bevy-game-kanban |
+| `branch:issue/3677-bevy-game-project-wall` | branch | `issue/3677-bevy-game-project-wall` | True | `issue_closed_by_merged_pr` | 24.59 | 5 | .worktrees/issue-3677-bevy-game-project… |
+| `branch:issue/3681-bevy-game-staffing-contract` | branch | `issue/3681-bevy-game-staffing-contract` | True | `issue_closed_by_merged_pr` | 24.59 | 5 | .worktrees/issue-3681-bevy-game-staffin… |
+| `branch:issue/3682-bevy-game-strategy-contract` | branch | `issue/3682-bevy-game-strategy-contract` | True | `issue_closed_by_merged_pr` | 24.59 | 5 | .worktrees/issue-3682-bevy-game-strateg… |
+| `branch:issue/3683-bevy-game-runtime` | branch | `issue/3683-bevy-game-runtime` | True | `issue_closed_by_merged_pr` | 24.59 | 8 | .worktrees/issue-3683-bevy-game-runtime |
+| `branch:issue/3721-programme-remediation-decision` | branch | `issue/3721-programme-remediation-decision` | True | `issue_closed_by_merged_pr` | 36.06 | 2 | .worktrees/issue-3721 |
+| `branch:issue/3728-tranche-reopen` | branch | `issue/3728-tranche-reopen` | True | `issue_closed_by_merged_pr` | 22.43 | 21 | .worktrees/issue-3728 |
+| `branch:issue/3731-conformance-baseline-acceptance` | branch | `issue/3731-conformance-baseline-acceptance` | True | `issue_closed_by_merged_pr` | 32.63 | 4 | .worktrees/issue-3731 |
+| `branch:issue/3733-verify-project-behavioural-checks` | branch | `issue/3733-verify-project-behavioural-checks` | True | `issue_closed_by_merged_pr` | 22.77 | 4 | .worktrees/issue-3733 |
+| `branch:issue/3734-tranche-exit-gate` | branch | `issue/3734-tranche-exit-gate` | True | `issue_closed_by_merged_pr` | 22.75 | 6 | .worktrees/issue-3734 |
+| `branch:issue/3735-studio-progress-completion` | branch | `issue/3735-studio-progress-completion` | True | `issue_closed_by_merged_pr` | 31.41 | 8 | .worktrees/issue-3735 |
+| `branch:issue/3737-claims-proof` | branch | `issue/3737-claims-proof` | True | `issue_closed_by_merged_pr` | 27.01 | 7 | .worktrees/issue-3737 |
+| `branch:issue/3763-licences-python-terms` | branch | `issue/3763-licences-python-terms` | True | `issue_closed_by_merged_pr` | 23.92 | 9 | .worktrees/issue-3763 |
+| `branch:issue/3775-registry-refresh-age` | branch | `issue/3775-registry-refresh-age` | False | `local_worktree_issue_closed` | 23.11 | — | .worktrees/issue-3775-registry-refresh-… |
+| `branch:issue/3828-scenario-files-binding` | branch | `issue/3828-scenario-files-binding` | False | `local_worktree_issue_closed` | 7.72 | — | .worktrees/issue-3828 |
+| `branch:issue/3830-project-board` | branch | `issue/3830-project-board` | False | `local_worktree_issue_closed` | 7.17 | — | .worktrees/issue-3830 |
+| `branch:issue/3833-wp-backfill` | branch | `issue/3833-wp-backfill` | False | `local_worktree_issue_closed` | 6.97 | — | .worktrees/issue-3833 |
 | `branch:lane/conversation-store` | branch | `lane/conversation-store` | True | `stale_lane_no_open_pr` | 307.97 | — |  |
 | `branch:lane/image-broker-timeout` | branch | `lane/image-broker-timeout` | True | `stale_lane_no_open_pr` | 86.02 | — |  |
 | `branch:lane/prompt-management-followup` | branch | `lane/prompt-management-followup` | True | `stale_lane_no_open_pr` | 111.66 | — |  |
 | `branch:lane/self-development` | branch | `lane/self-development` | True | `stale_lane_no_open_pr` | 87.71 | — |  |
 | `branch:lane/site-plan` | branch | `lane/site-plan` | True | `stale_lane_no_open_pr` | 324.67 | — |  |
 | `branch:lane/spec-v2-wave2` | branch | `lane/spec-v2-wave2` | True | `stale_lane_no_open_pr` | 139.23 | — |  |
-| `branch:local/long-lived` | branch | `local/long-lived` | False | `stale_lane_no_open_pr` | 50.63 | — | /Users/georgedekker/Movies/nonagenticai… |
-| `branch:repair/registry-3640` | branch | `repair/registry-3640` | False | `stale_lane_no_open_pr` | 44.76 | — | /Users/georgedekker/Movies/nonagenticai… |
+| `branch:local/long-lived` | branch | `local/long-lived` | False | `stale_lane_no_open_pr` | 50.63 | — | .worktrees/long-lived |
+| `branch:repair/registry-3640` | branch | `repair/registry-3640` | False | `stale_lane_no_open_pr` | 44.76 | — | .worktrees/pr-3640-registry-fix |
 | `branch:slice/2711-f1` | branch | `slice/2711-f1` | True | `issue_closed_by_merged_pr` | 282.17 | — |  |
 | `branch:slice/2711-f10` | branch | `slice/2711-f10` | True | `issue_closed_by_merged_pr` | 282.15 | — |  |
 | `branch:slice/2711-f2` | branch | `slice/2711-f2` | True | `issue_closed_by_merged_pr` | 282.48 | — |  |
@@ -335,25 +335,25 @@ Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h
 
 | Branch | Issue | Project | Tranche | WP | Disposition | Remote | In window | Worktree | Gaps |
 |---|---:|---|---:|---|---|---:|---:|---|---|
-| `issue/1163-acceptance-reaudit` | 1163 | T0 | 0 | — | `in_flight_wp_pr` | True | False | /Users/georgedekker/Movies/no… | legacy_branch_name, work_package_unassigned |
-| `issue/3182-pf1-v5-page-successor` | 3182 | T17 | 5 | — | `needs_owner` | False | False | /Users/georgedekker/Movies/no… | legacy_branch_name, local_only_branch, work_package_unassigned |
-| `issue/3350-snapshot-refresh-2026-12-25` | 3350 | T0 | 0 | — | `in_flight_wp_pr` | True | True | /Users/georgedekker/Movies/no… | legacy_branch_name, work_package_unassigned |
-| `issue/3736-sequencing-conformance-rules` | 3736 | T0 | 0 | — | `in_flight_wp_pr` | True | True | /Users/georgedekker/Movies/no… | legacy_branch_name, work_package_unassigned |
-| `issue/3766-agent-plan-round` | 3766 | T0 | 0 | — | `in_flight_wp_pr` | True | True | /Users/georgedekker/Movies/no… | legacy_branch_name, work_package_unassigned |
-| `issue/3767-agui-reasoning` | 3767 | T0 | 0 | — | `in_flight_wp_pr` | True | True | /Users/georgedekker/Movies/no… | legacy_branch_name, work_package_unassigned |
-| `issue/3769-router-judge` | 3769 | T0 | 0 | — | `in_flight_wp_pr` | True | True | /Users/georgedekker/Movies/no… | legacy_branch_name, work_package_unassigned |
-| `issue/3770-portfolio-truthful` | 3770 | T0 | 0 | — | `in_flight_wp_pr` | True | True | /Users/georgedekker/Movies/no… | legacy_branch_name, work_package_unassigned |
-| `issue/3771-media-promotion` | 3771 | T0 | 0 | — | `in_flight_wp_pr` | True | True | /Users/georgedekker/Movies/no… | legacy_branch_name, work_package_unassigned |
-| `issue/3772-slot-sync-replay` | 3772 | T0 | 0 | — | `in_flight_wp_pr` | True | True | /Users/georgedekker/Movies/no… | legacy_branch_name, work_package_unassigned |
-| `issue/3843-b023-external-uncited-classifier` | 3843 | BLOG-PROGRAMME | 0 | — | `in_flight_wp_pr` | True | True | /Users/georgedekker/Movies/no… | legacy_branch_name, work_package_unassigned |
-| `issue/3844-b023-review-fixer-guard` | 3844 | BLOG-PROGRAMME | 0 | — | `in_flight_wp_pr` | True | True | /Users/georgedekker/Movies/no… | legacy_branch_name, work_package_unassigned |
-| `issue/3848-wp-lineage-session-contract` | 3848 | T0 | 0 | — | `in_flight_wp_pr` | True | True | /Users/georgedekker/Movies/no… | legacy_branch_name, work_package_unassigned |
-| `issue/3849-issue-structure-rework` | 3849 | T0 | 0 | — | `in_flight_wp_pr` | True | True | /Users/georgedekker/Movies/no… | legacy_branch_name, work_package_unassigned |
-| `issue/3850-wp-anchor-issues` | 3850 | T0 | 0 | — | `in_flight_wp_pr` | True | True | /Users/georgedekker/Movies/no… | legacy_branch_name, work_package_unassigned |
-| `issue/3851-in-flight-pr-rework` | 3851 | T0 | 0 | — | `in_flight_wp_pr` | True | True | /Users/georgedekker/Movies/no… | legacy_branch_name, work_package_unassigned |
-| `issue/3852-in-flight-lineage-map` | 3852 | T0 | 0 | — | `in_flight_wp_pr` | True | True | /Users/georgedekker/Movies/no… | legacy_branch_name, work_package_unassigned |
+| `issue/1163-acceptance-reaudit` | 1163 | T0 | 0 | — | `in_flight_wp_pr` | True | False | .worktrees/issue-1163 | legacy_branch_name, work_package_unassigned |
+| `issue/3182-pf1-v5-page-successor` | 3182 | T17 | 5 | — | `needs_owner` | False | False | .worktrees/architecture-build… | legacy_branch_name, local_only_branch, work_package_unassigned |
+| `issue/3350-snapshot-refresh-2026-12-25` | 3350 | T0 | 0 | — | `in_flight_wp_pr` | True | True | .worktrees/issue-3350 | legacy_branch_name, work_package_unassigned |
+| `issue/3736-sequencing-conformance-rules` | 3736 | T0 | 0 | — | `in_flight_wp_pr` | True | True | .worktrees/issue-3736 | legacy_branch_name, work_package_unassigned |
+| `issue/3766-agent-plan-round` | 3766 | T0 | 0 | — | `in_flight_wp_pr` | True | True | .worktrees/issue-3766 | legacy_branch_name, work_package_unassigned |
+| `issue/3767-agui-reasoning` | 3767 | T0 | 0 | — | `in_flight_wp_pr` | True | True | .worktrees/issue-3767 | legacy_branch_name, work_package_unassigned |
+| `issue/3769-router-judge` | 3769 | T0 | 0 | — | `in_flight_wp_pr` | True | True | .worktrees/issue-3769 | legacy_branch_name, work_package_unassigned |
+| `issue/3770-portfolio-truthful` | 3770 | T0 | 0 | — | `in_flight_wp_pr` | True | True | .worktrees/issue-3770 | legacy_branch_name, work_package_unassigned |
+| `issue/3771-media-promotion` | 3771 | T0 | 0 | — | `in_flight_wp_pr` | True | True | .worktrees/issue-3771 | legacy_branch_name, work_package_unassigned |
+| `issue/3772-slot-sync-replay` | 3772 | T0 | 0 | — | `in_flight_wp_pr` | True | True | .worktrees/issue-3772 | legacy_branch_name, work_package_unassigned |
+| `issue/3843-b023-external-uncited-classifier` | 3843 | BLOG-PROGRAMME | 0 | — | `in_flight_wp_pr` | True | True | .worktrees/issue-3843 | legacy_branch_name, work_package_unassigned |
+| `issue/3844-b023-review-fixer-guard` | 3844 | BLOG-PROGRAMME | 0 | — | `in_flight_wp_pr` | True | True | .worktrees/issue-3844 | legacy_branch_name, work_package_unassigned |
+| `issue/3848-wp-lineage-session-contract` | 3848 | T0 | 0 | — | `in_flight_wp_pr` | True | True | .worktrees/issue-3848 | legacy_branch_name, work_package_unassigned |
+| `issue/3849-issue-structure-rework` | 3849 | T0 | 0 | — | `in_flight_wp_pr` | True | True | .worktrees/issue-3849 | legacy_branch_name, work_package_unassigned |
+| `issue/3850-wp-anchor-issues` | 3850 | T0 | 0 | — | `in_flight_wp_pr` | True | True | .worktrees/issue-3850 | legacy_branch_name, work_package_unassigned |
+| `issue/3851-in-flight-pr-rework` | 3851 | T0 | 0 | — | `in_flight_wp_pr` | True | True | .worktrees/issue-3851 | legacy_branch_name, work_package_unassigned |
+| `issue/3852-in-flight-lineage-map` | 3852 | T0 | 0 | — | `in_flight_wp_pr` | True | True | .worktrees/issue-3852 | legacy_branch_name, work_package_unassigned |
 | `lane/architecture-buildout` | — | — | — | — | `needs_owner` | True | True |  | branch_no_linked_issue, legacy_branch_name, work_package_unassigned |
-| `lane/research-capability` | — | — | — | — | `needs_owner` | True | True | /Users/georgedekker/Movies/no… | branch_no_linked_issue, legacy_branch_name, work_package_unassigned |
+| `lane/research-capability` | — | — | — | — | `needs_owner` | True | True | .worktrees/research-capability | branch_no_linked_issue, legacy_branch_name, work_package_unassigned |
 
 ## A3 work-package coverage by project
 
