@@ -233,7 +233,7 @@
     {
       "check": "scope_coverage",
       "description": "the approved scope baseline output maps to declared @verify scenarios, and every declared scenario has a passing keyed run in docs/evidence/rework/T10/scenario-runs.json at the snapshot git_sha",
-      "detail": "1 baseline item(s) map to 15 @verify scenario(s); 15 passing keyed scenario run(s) at source 6e0213caff4902914a0a7a8925372df26ea7d828 for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for T10P1.1, T10P1.2, T10P1.3, T10P1.4, T10P1.5, T10P2.1, T10P2.2, T10P2.3, T10P2.4, T10P2.5, T10SAFE.1, T10SAFE.2, T10SAFE.3, T10SAFE.4, T10SAFE.5",
+      "detail": "1 baseline item(s) map to 15 @verify scenario(s); 15 passing keyed scenario run(s) at source d7772af6d491960515d40462d144006cbc1c9e29 for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for T10P1.1, T10P1.2, T10P1.3, T10P1.4, T10P1.5, T10P2.1, T10P2.2, T10P2.3, T10P2.4, T10P2.5, T10SAFE.1, T10SAFE.2, T10SAFE.3, T10SAFE.4, T10SAFE.5",
       "id": "T10-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -251,7 +251,7 @@
   ],
   "failures": [],
   "gate": "PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized",
-  "generated_at": "2026-12-26T22:31:01.486463+00:00",
+  "generated_at": "2026-12-27T12:33:38.019200+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T10.toml",
   "name": "SAFe cadence and MSP tranches",
