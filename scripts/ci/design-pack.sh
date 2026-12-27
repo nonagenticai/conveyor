@@ -949,6 +949,16 @@ DATA=(
   # the committed PROGRAMME-PROGRESS.md equals the owning generator's output for the installed
   # snapshot (skipped, named, when the design pack is not installed).
   "bash scripts/ci/tests/programme_surface_truth.sh all"
+  # wave-2 acceptance truth unit #3831 / #3840 post-reset re-baseline: T1/T2/T10 acceptance
+  # receipts are honestly red at the post-reset snapshot; the T2/T13/T16/T20 keyed
+  # scenario-runs receipts bind the post-reset snapshot/source_sha/scenario_files; the claims
+  # ledger records 0 PROVEN projects (T20 UNPROVEN on the U3.3 missing scenario run); derived
+  # records agree with the installed post-reset bundle; verify-project evidence root and
+  # binding refusals pass.
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.1"
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.2"
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.3"
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.4"
 )
 
 

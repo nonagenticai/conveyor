@@ -11,6 +11,10 @@
 #   bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T2.2
 #   bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T20.1
 #   bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T20.2
+#   bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.1
+#   bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.2
+#   bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.3
+#   bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.4
 #   bash scripts/ci/tests/wave2_acceptance_truth.sh --self-test
 #   bash scripts/ci/tests/wave2_acceptance_truth.sh --help
 #
@@ -41,6 +45,21 @@
 #                   ledger records project:T20 UNPROVEN on the U3.3 behavioural proof rule, the 2026-12-25 study snapshot, study page,
 #                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance blocker and
 #                   claims27 pin agree with the installed manifest, and a falsely PROVEN claim refuses.
+# @verify=W2BEH.1 — the T1, T2 and T10 acceptance receipts are honestly red at the post-reset snapshot
+#                   with their expected failing checks; the T2 manifest declares behavioural scenarios
+#                   and scope coverage, and the keyed scenario-runs receipts for T2/T13/T16/T20 bind the
+#                   post-reset snapshot 4b68fda4a15a, source_sha and scenario_files digests matching HEAD
+#                   with every declared scenario passing
+# @verify=W2BEH.2 — the claims ledger records project:T1/T2/T10 UNPROVEN on the U3.3 behavioural proof
+#                   rule (T1/T2 naming the missing behavioural evidence, T10 its red receipt; 0 PROVEN
+#                   projects) and project:T20 UNPROVEN on the U3.3 missing scenario run;
+#                   verify-claims --check exits 0
+# @verify=W2BEH.3 — the post-reset snapshot pin d3242e469f9b (2,260 outputs), study figures, page §5, PROGRAMME-PROGRESS, shortcut register,
+#                   claims27 and the accepted conformance baseline agree with the installed manifest;
+#                   closure-open-items --check exits 0
+# @verify=W2BEH.4 — verify-project resolves the repository evidence root past the design-pack pages and
+#                   refuses a scenario-run receipt missing source_sha/scenario_files or with a changed
+#                   scenario file (VPB.1-5 and the verifier self-test exit 0)
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -48,10 +67,10 @@ cd "$ROOT" || exit 1
 
 only="${1:-}"
 case "$only" in
-  ""|W2CLOSE.T1.1|W2CLOSE.T1.2|W2CLOSE.T2.1|W2CLOSE.T2.2|W2CLOSE.T20.1|W2CLOSE.T20.2|--self-test|--help|-h) ;;
+  ""|W2CLOSE.T1.1|W2CLOSE.T1.2|W2CLOSE.T2.1|W2CLOSE.T2.2|W2CLOSE.T20.1|W2CLOSE.T20.2|W2BEH.1|W2BEH.2|W2BEH.3|W2BEH.4|--self-test|--help|-h) ;;
   *)
     echo "wave2_acceptance_truth.sh: unknown argument: $only" >&2
-    echo "usage: bash scripts/ci/tests/wave2_acceptance_truth.sh [W2CLOSE.T1.1|W2CLOSE.T1.2|W2CLOSE.T2.1|W2CLOSE.T2.2|W2CLOSE.T20.1|W2CLOSE.T20.2|--self-test]" >&2
+    echo "usage: bash scripts/ci/tests/wave2_acceptance_truth.sh [W2CLOSE.T1.1|W2CLOSE.T1.2|W2CLOSE.T2.1|W2CLOSE.T2.2|W2CLOSE.T20.1|W2CLOSE.T20.2|W2BEH.1|W2BEH.2|W2BEH.3|W2BEH.4|--self-test]" >&2
     exit 2
     ;;
 esac
@@ -62,7 +81,7 @@ Usage: bash scripts/ci/tests/wave2_acceptance_truth.sh [SCENARIO ...]
        bash scripts/ci/tests/wave2_acceptance_truth.sh --self-test
        bash scripts/ci/tests/wave2_acceptance_truth.sh --help
 
-Scenarios (no argument runs all six):
+Scenarios (no argument runs all ten):
   W2CLOSE.T1.1   superseding T1 closure review latest, active/publishable, Open items None.,
                  act pack complete, successor pointer, claim truth reports no open item
   W2CLOSE.T1.2   T1 receipt honestly red at the post-reset snapshot, project:T1 UNPROVEN (U3.3), 2026-12-27 study/progress/register/pin/
@@ -76,6 +95,10 @@ Scenarios (no argument runs all six):
                  active, act pack complete, pending/same-requester/rule/draft-pin-refusal
   W2CLOSE.T20.2  T20 receipt green at the post-reset snapshot (approved scope baseline), project:T20 UNPROVEN (U3.3), 2026-12-27 study/progress/register/pin/
                  claims27 records agree with the installed manifest, falsely PROVEN claim refused
+  W2BEH.1       T1/T2/T10 receipts honestly red at the post-reset snapshot; T2/T13/T16/T20 keyed scenario-runs receipts bind snapshot/source_sha/scenario_files
+  W2BEH.2       claims ledger: project:T1/T2/T10 UNPROVEN (T1/T2 missing behavioural evidence, T10 red receipt), project:T20 UNPROVEN on the missing scenario run; verify-claims --check
+  W2BEH.3       snapshot pin d3242e469f9b/2,260 outputs, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check
+  W2BEH.4       verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)
   --self-test    run only the pure negative fixtures on synthetic inputs
 EOF
   exit 0
@@ -103,6 +126,7 @@ import importlib.util
 import json
 import pathlib
 import re
+import subprocess
 import sys
 import tomllib
 from html import unescape
@@ -759,6 +783,7 @@ POST_RESET_SNAPSHOT_SHA = "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
 POST_RESET_RECEIPT_FAILURES = {
     "T1": {"T1-wsjf", "T1-artefact-standard", "T1-rework", "scope-coverage-missing", "gate"},
     "T2": {"T2-project", "T2-wsjf", "T2-artefact-standard", "T2-rework", "gate"},
+    "T10": {"T10-wsjf", "T10-artefact-standard", "T10-rework", "scope-coverage-missing", "gate"},
 }
 POST_RESET_RECEIPT_GAPS = {
     "T1": "project_in_unauthorised_tranche:T1",
@@ -1690,6 +1715,325 @@ def check_t20_closure_gate() -> str:
     )
 
 
+# ── wave-2 behavioural acceptance truth (W2BEH.1–4, post-reset) ────────────────────────
+
+
+BEH_PROJECTS = ("T1", "T2", "T10")
+# The projects whose manifests declare behavioural scenarios and carry a keyed scenario-runs
+# receipt at the post-reset snapshot (T2 carries the five decision-ladder scenarios; T13/T16/T20
+# carry their own declared scenario plans).
+BEH_SCENARIO_PROJECTS = ("T2", "T13", "T16", "T20")
+# T1/T2 rest on record reads/self-tests/static gates (no qualifying behavioural evidence); T10
+# carries the T10-live-governance harness but its post-reset receipt is red, so its reason
+# names the red acceptance receipt.
+BEH_REASON_NEEDLES = {
+    "T1": "no qualifying behavioural evidence",
+    "T2": "no qualifying behavioural evidence",
+    "T10": "the acceptance receipt is red",
+}
+BEH_POST_RESET_BUNDLE = "d3242e469f9b7685d5511679654312e9398d9079"
+BEH_POST_RESET_MANIFEST_SHA256 = (
+    "dd1945c3bceaefd63b0c527a5cbea807c939df688c0e4934073115ec6a324847"
+)
+BEH_POST_RESET_GENERATED_AT = "2026-12-27T06:18:36.529657+00:00"
+BEH_POST_RESET_OUTPUTS = 2260
+
+
+def _beh_snapshot_sha() -> str:
+    manifest_path = ROOT / "docs/design/data/manifest.json"
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("git_sha"):
+            return str(manifest["git_sha"])
+    study = load_json(f"{STUDY_DIR}/figures.json")
+    if isinstance(study, dict):
+        for holder in (
+            study.get("manifest"),
+            (study.get("figures") or {}).get("manifest")
+            if isinstance(study.get("figures"), dict)
+            else None,
+        ):
+            if isinstance(holder, dict) and holder.get("git_sha"):
+                return str(holder["git_sha"])
+    raise CheckFailure(
+        "no snapshot git_sha is available from the installed manifest or study figures"
+    )
+
+
+def check_beh1() -> str:
+    snapshot_sha = _beh_snapshot_sha()
+    if snapshot_sha != POST_RESET_SNAPSHOT_SHA:
+        raise CheckFailure(
+            f"installed snapshot git_sha {snapshot_sha!r} is not the post-reset snapshot"
+        )
+    detail = []
+    for key in BEH_PROJECTS:
+        receipt = load_json(f"docs/evidence/rework/{key}.json")
+        problems = receipt_post_reset_problems(receipt, key)
+        if problems:
+            raise CheckFailure(f"{key} receipt: {'; '.join(problems)}")
+        receipt_checks = receipt.get("checks") if isinstance(receipt, dict) else []
+        detail.append(f"{key}: {len(receipt_checks)} checks red on the post-reset gaps")
+    for key in BEH_SCENARIO_PROJECTS:
+        manifest = tomllib.loads(read_text(f"acceptance/programme/{key}.toml"))
+        project = manifest.get("project") if isinstance(manifest.get("project"), dict) else {}
+        checks = manifest.get("check") if isinstance(manifest.get("check"), list) else []
+        scenarios = manifest.get("scenario") if isinstance(manifest.get("scenario"), list) else []
+        declared = []
+        for row in scenarios:
+            if not isinstance(row, dict):
+                continue
+            ident = str(row.get("verify") or row.get("id") or "").strip()
+            if ident:
+                declared.append(ident)
+        if not declared:
+            raise CheckFailure(f"{key}.toml declares no behavioural scenario")
+        if len(set(declared)) != len(declared):
+            raise CheckFailure(f"{key}.toml repeats a declared @verify id")
+        if key == "T2":
+            if str(project.get("evidence_class") or "") != "behavioural":
+                raise CheckFailure("T2.toml does not declare evidence_class = behavioural")
+            gate_checks = [str(x) for x in (project.get("gate_checks") or [])]
+            scope_ids = [
+                c
+                for c in checks
+                if isinstance(c, dict) and str(c.get("check") or "") == "scope_coverage"
+            ]
+            if not scope_ids or not any(str(c.get("id") or "") in gate_checks for c in scope_ids):
+                raise CheckFailure("T2.toml scope_coverage check is not declared in gate_checks")
+        scopes = manifest.get("scope") if isinstance(manifest.get("scope"), list) else []
+        mapped = set()
+        for row in scopes:
+            if isinstance(row, dict):
+                mapped.update(str(x) for x in (row.get("scenarios") or []))
+        missing_scope = sorted(set(declared) - mapped)
+        if missing_scope:
+            raise CheckFailure(f"{key}.toml scope rows miss scenario(s): {missing_scope}")
+        runs_doc = load_json(f"docs/evidence/rework/{key}/scenario-runs.json")
+        if not isinstance(runs_doc, dict):
+            raise CheckFailure(f"{key} scenario-runs.json is missing")
+        if runs_doc.get("schema") != "scenario-runs/v1" or str(runs_doc.get("project") or "") != key:
+            raise CheckFailure(f"{key} scenario-runs.json schema/project is wrong")
+        run_snapshot = (
+            (runs_doc.get("snapshot") or {}).get("git_sha")
+            if isinstance(runs_doc.get("snapshot"), dict)
+            else ""
+        )
+        if str(run_snapshot or "") != snapshot_sha:
+            raise CheckFailure(f"{key} scenario-runs snapshot {run_snapshot!r} != {snapshot_sha}")
+        source_sha = str(runs_doc.get("source_sha") or "")
+        if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
+            raise CheckFailure(f"{key} scenario-runs carries no 40-hex source_sha")
+        scenario_files = runs_doc.get("scenario_files")
+        if not isinstance(scenario_files, dict) or not scenario_files:
+            raise CheckFailure(f"{key} scenario-runs carries no scenario_files digests")
+        manifest_rel = f"acceptance/programme/{key}.toml"
+        if manifest_rel not in scenario_files:
+            raise CheckFailure(f"{key} scenario-runs scenario_files omits {manifest_rel}")
+        for relative, expected in scenario_files.items():
+            path = ROOT / str(relative)
+            if not path.is_file():
+                raise CheckFailure(f"{key} scenario file {relative} is missing at HEAD")
+            actual = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+            if actual != expected:
+                raise CheckFailure(
+                    f"{key} scenario file {relative} changed since the receipt was recorded"
+                )
+        passed_keys = set()
+        runs = runs_doc.get("runs")
+        if not isinstance(runs, list) or not runs:
+            raise CheckFailure(f"{key} scenario-runs records no runs")
+        for run in runs:
+            if not isinstance(run, dict):
+                raise CheckFailure(f"{key} scenario-runs carries a non-object run")
+            status = str(run.get("status") or "").lower()
+            if status != "passed" or run.get("exit") not in (0, None):
+                raise CheckFailure(
+                    f"{key} scenario run {run.get('id')!r} did not pass "
+                    f"(status {status!r}, exit {run.get('exit')!r})"
+                )
+            keys = [str(x) for x in (run.get("scenario_keys") or [])]
+            if not keys:
+                raise CheckFailure(f"{key} scenario run {run.get('id')!r} carries no scenario_keys")
+            passed_keys.update(keys)
+        missing_runs = sorted(set(declared) - passed_keys)
+        if missing_runs:
+            raise CheckFailure(f"{key} scenario-runs has no passing run for {missing_runs}")
+        detail.append(f"{key}: {len(declared)} scenarios bound at HEAD")
+    return (
+        f"W2BEH.1 {', '.join(detail)} at snapshot {snapshot_sha}; scenario files bind HEAD"
+    )
+
+
+def check_beh2() -> str:
+    snapshot_sha = _beh_snapshot_sha()
+    claims = load_json("docs/evidence/claims.json")
+    if not isinstance(claims, dict):
+        raise CheckFailure("docs/evidence/claims.json is not an object")
+    rows = {str(r.get("id") or ""): r for r in (claims.get("rows") or []) if isinstance(r, dict)}
+    summary = []
+    for key in BEH_PROJECTS:
+        row = rows.get(f"project:{key}")
+        if not isinstance(row, dict):
+            raise CheckFailure(f"claims.json has no project:{key} row")
+        if row.get("verdict") != "UNPROVEN":
+            raise CheckFailure(f"project:{key} is {row.get('verdict')!r}, not UNPROVEN")
+        reason = str(row.get("reason") or "")
+        needle = BEH_REASON_NEEDLES[key]
+        if needle not in reason:
+            raise CheckFailure(
+                f"project:{key} reason does not name {needle!r}: {reason!r}"
+            )
+        receipt_path = ROOT / f"docs/evidence/rework/{key}.json"
+        evidence = row.get("evidence") if isinstance(row.get("evidence"), dict) else {}
+        if evidence.get("file") != f"docs/evidence/rework/{key}.json":
+            raise CheckFailure(f"project:{key} evidence.file is {evidence.get('file')!r}")
+        actual_sha = hashlib.sha256(receipt_path.read_bytes()).hexdigest()
+        if str(evidence.get("sha256") or "").lower() != actual_sha:
+            raise CheckFailure(f"project:{key} evidence.sha256 does not match the receipt")
+        detail = evidence.get("detail") if isinstance(evidence.get("detail"), dict) else {}
+        if str(detail.get("snapshot_sha") or "") != snapshot_sha:
+            raise CheckFailure(
+                f"project:{key} evidence snapshot_sha {detail.get('snapshot_sha')!r} != {snapshot_sha}"
+            )
+        summary.append(f"{key}=UNPROVEN({BEH_REASON_NEEDLES[key]})")
+    proven = sorted(
+        str(r.get("id"))
+        for r in rows.values()
+        if str(r.get("id") or "").startswith("project:") and r.get("verdict") == "PROVEN"
+    )
+    if proven:
+        raise CheckFailure(f"claims records PROVEN projects after the post-reset re-baseline: {proven}")
+    t20 = rows.get("project:T20")
+    if not isinstance(t20, dict):
+        raise CheckFailure("claims.json has no project:T20 row")
+    reason20 = str(t20.get("reason") or "")
+    if t20.get("verdict") != "UNPROVEN" or "has no succeeded scenario run" not in reason20:
+        raise CheckFailure(
+            f"project:T20 is {t20.get('verdict')!r} on {reason20!r}, not UNPROVEN on the missing scenario run"
+        )
+    installed = pack_installed()
+    cmd = [sys.executable, "-I", "scripts/verify-claims.py", "--check"]
+    if not installed:
+        cmd.append("--allow-absent-snapshot")
+    result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise CheckFailure(
+            f"verify-claims --check exit {result.returncode}: {(result.stdout + result.stderr)[-300:]}"
+        )
+    return (
+        f"W2BEH.2 {', '.join(summary)}; 0 PROVEN projects; T20=UNPROVEN(missing scenario run); "
+        "verify-claims --check exit 0"
+    )
+
+
+def check_beh3() -> str:
+    installed = pack_installed()
+    ct = load_claim_truth()
+    pin = load_json(PIN)
+    if not isinstance(pin, dict):
+        raise CheckFailure("snapshot pin is missing")
+    if pin.get("schema") != "design-pack-snapshot-pin/v1":
+        raise CheckFailure(f"snapshot pin schema is {pin.get('schema')!r}")
+    if pin.get("bundle_commit") != BEH_POST_RESET_BUNDLE or pin.get("outputs") != BEH_POST_RESET_OUTPUTS:
+        raise CheckFailure(
+            f"snapshot pin is {pin.get('bundle_commit')!r}/{pin.get('outputs')!r}, not the post-reset bundle"
+        )
+    if pin.get("generated_at") != BEH_POST_RESET_GENERATED_AT:
+        raise CheckFailure(f"snapshot pin generated_at is {pin.get('generated_at')!r}")
+    if pin.get("issue") != "#3840":
+        raise CheckFailure(f"snapshot pin issue is {pin.get('issue')!r}")
+    if (
+        str(pin.get("bundle_manifest_sha256") or "").lower()
+        != BEH_POST_RESET_MANIFEST_SHA256
+    ):
+        raise CheckFailure("snapshot pin bundle_manifest_sha256 is not the post-reset manifest")
+    claims = load_json("docs/evidence/claims.json")
+    rows = [r for r in (claims.get("rows") or []) if isinstance(r, dict)]
+    outputs = [r for r in rows if r.get("kind") == "output"]
+    count = len(outputs)
+    if count != BEH_POST_RESET_OUTPUTS:
+        raise CheckFailure(f"claims carries {count} output rows, not {BEH_POST_RESET_OUTPUTS}")
+    if installed:
+        manifest = json.loads((ROOT / "docs/design/data/manifest.json").read_text(encoding="utf-8"))
+        if str(manifest.get("git_sha") or "") != POST_RESET_SNAPSHOT_SHA:
+            raise CheckFailure(f"installed manifest git_sha is {manifest.get('git_sha')!r}")
+        if str(manifest.get("generated_at") or "") != pin.get("generated_at"):
+            raise CheckFailure("installed manifest generated_at != snapshot pin")
+        index = ct.load_outputs_index(ROOT)
+        if len(index) != count:
+            raise CheckFailure(f"outputs.js carries {len(index)} outputs, claims carries {count}")
+    study = load_json(f"{STUDY_DIR}/figures.json")
+    figures = (
+        study.get("figures")
+        if isinstance(study, dict) and isinstance(study.get("figures"), dict)
+        else {}
+    )
+    docs_count = (
+        (figures.get("artefacts") or {}).get("documents")
+        if isinstance(figures.get("artefacts"), dict)
+        else None
+    )
+    if docs_count != count:
+        raise CheckFailure(f"study figures documents {docs_count!r} != {count}")
+    study_manifest = study.get("manifest") if isinstance(study, dict) else None
+    if not isinstance(study_manifest, dict) or str(study_manifest.get("git_sha") or "") != _beh_snapshot_sha():
+        raise CheckFailure("study figures manifest git_sha != the snapshot")
+    page = read_text(STUDY_PAGE)
+    section = re.search(r"(?ms)^##\s+5\..*?(?=^##\s+|\Z)", page)
+    if section is None or "study-snapshot-2026-12-27" not in section.group(0) or "2,260" not in section.group(0):
+        raise CheckFailure("study page §5 does not cite study-snapshot-2026-12-27 / 2,260")
+    progress = read_text(PROGRESS)
+    if "2,260" not in progress:
+        raise CheckFailure("PROGRAMME-PROGRESS does not state 2,260 outputs")
+    register = load_json("docs/evidence/choice-analysis/shortcut-register.json")
+    if not isinstance(register, dict) or ((register.get("metrics") or {}).get("documents")) != count:
+        raise CheckFailure("shortcut register documents count != claims outputs")
+    claims27 = read_text(CLAIMS27)
+    literal = re.search(r"len\(\s*outs\s*\)\s*!=\s*(\d+)", claims27)
+    if not literal or int(literal.group(1)) != count:
+        raise CheckFailure("claims27.sh literal output count != 2260")
+    baseline = load_json("docs/evidence/conformance-baseline.json")
+    snap = (baseline or {}).get("snapshot") if isinstance(baseline, dict) else None
+    if not isinstance(snap, dict):
+        raise CheckFailure("conformance baseline carries no snapshot")
+    if str(snap.get("manifest_sha256") or "").lower() != str(pin.get("bundle_manifest_sha256") or "").lower():
+        raise CheckFailure("conformance baseline snapshot.manifest_sha256 != pin bundle_manifest_sha256")
+    if snap.get("outputs") != count or snap.get("generated_at") != pin.get("generated_at"):
+        raise CheckFailure("conformance baseline snapshot outputs/generated_at != the pin/count")
+    result = subprocess.run(
+        [sys.executable, "-I", "scripts/closure-open-items.py", "--check"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise CheckFailure(
+            f"closure-open-items --check exit {result.returncode}: {(result.stdout + result.stderr)[-300:]}"
+        )
+    return (
+        "W2BEH.3 pin d3242e469f9b/2,260 outputs/4b68fda4a15, study figures, page §5, "
+        "PROGRAMME-PROGRESS, shortcut register, claims27 and conformance baseline agree; "
+        "closure-open-items --check exit 0"
+    )
+
+
+def check_beh4() -> str:
+    for label, cmd in (
+        ("VPB.1-5", ["bash", "scripts/ci/tests/verify_project_behavioural_checks.sh"]),
+        ("verify-project self-test", [sys.executable, "-I", "scripts/verify-project.py", "--self-test"]),
+    ):
+        result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+        if result.returncode != 0:
+            raise CheckFailure(
+                f"{label} exit {result.returncode}: {(result.stdout + result.stderr)[-400:]}"
+            )
+    return (
+        "W2BEH.4 verify-project evidence root skips docs/design; missing source_sha/scenario_files "
+        "and changed scenario files are refused (VPB.1-5, self-test exit 0)"
+    )
+
+
 # ── derived records (T1.2 / T2.2 / T20.2) ──────────────────────────────────────────────
 
 
@@ -2003,6 +2347,10 @@ CHECKS = {
     "W2CLOSE.T2.2": lambda: check_derived_records("T2"),
     "W2CLOSE.T20.1": check_t20_closure_gate,
     "W2CLOSE.T20.2": lambda: check_derived_records("T20"),
+    "W2BEH.1": check_beh1,
+    "W2BEH.2": check_beh2,
+    "W2BEH.3": check_beh3,
+    "W2BEH.4": check_beh4,
     "--self-test": self_test,
 }
 
@@ -2041,6 +2389,14 @@ run W2CLOSE.T2.2 "T2 receipt honestly red at the post-reset snapshot, project:T2
 run W2CLOSE.T20.1 "T20 closure gate approved by distinct human approver, closure asset approved, row active and T20.toml pinned active"
 # @verify=W2CLOSE.T20.2 — T20 receipt green at the post-reset snapshot (approved scope baseline), project:T20 honestly UNPROVEN on the U3.3 behavioural proof rule, 2026-12-27 derived records agree, falsely PROVEN claim refused
 run W2CLOSE.T20.2 "T20 receipt green at the post-reset snapshot (approved scope baseline), project:T20 honestly UNPROVEN (U3.3), 2026-12-27 study/progress/claims27/pins agree"
+# @verify=W2BEH.1 — T1/T2/T10 receipts honestly red at the post-reset snapshot; T2/T13/T16/T20 keyed scenario-runs receipts bind snapshot/source_sha/scenario_files
+run W2BEH.1 "T1/T2/T10 receipts honestly red at the post-reset snapshot; T2/T13/T16/T20 keyed scenario-runs receipts bind snapshot/source_sha/scenario_files"
+# @verify=W2BEH.2 — claims ledger records project:T1/T2/T10 UNPROVEN (T1/T2 missing behavioural evidence, T10 red receipt) and project:T20 UNPROVEN on the missing scenario run; verify-claims --check
+run W2BEH.2 "claims ledger records project:T1/T2/T10 UNPROVEN (T1/T2 missing behavioural evidence, T10 red receipt) and project:T20 UNPROVEN on the missing scenario run; verify-claims --check"
+# @verify=W2BEH.3 — snapshot pin d3242e469f9b/2,260 outputs/4b68fda4a15, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check
+run W2BEH.3 "snapshot pin, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check"
+# @verify=W2BEH.4 — verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)
+run W2BEH.4 "verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)"
 
 [ "$fail" -eq 0 ] || exit 1
 if [ "$only" = "--self-test" ]; then
