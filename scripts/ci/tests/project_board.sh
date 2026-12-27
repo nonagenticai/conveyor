@@ -14,6 +14,7 @@
 # @verify=PB.8 the committed A3 plan projects 80 projects, 14 tranches and 294 work packages honestly
 # @verify=PB.9 the board layout document names the layout, fields, states and token grants
 # @verify=PB.10 gh_runner retries a transient transport failure and raises a non-transient failure at once
+# @verify=PB.11 a draft item created before an interrupted sync is resumed by title, not duplicated
 set -uo pipefail
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "project_board.sh: not inside a git work tree" >&2
@@ -23,8 +24,8 @@ cd "$root" || exit 2
 
 only="${1:-}"
 case "$only" in
-  ""|PB.1|PB.2|PB.3|PB.4|PB.5|PB.6|PB.7|PB.8|PB.9|PB.10) ;;
-  *) echo "project_board.sh: unknown scenario $only (want PB.1..PB.10)" >&2; exit 2 ;;
+  ""|PB.1|PB.2|PB.3|PB.4|PB.5|PB.6|PB.7|PB.8|PB.9|PB.10|PB.11) ;;
+  *) echo "project_board.sh: unknown scenario $only (want PB.1..PB.11)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 
@@ -637,6 +638,62 @@ PY
     bad "PB.10 GraphQL RATE_LIMITED error was not retried"; pb10=0
   fi
   [ "$pb10" -eq 1 ] && ok "PB.10 gh_runner retries a transient transport failure (HTTP/2 REFUSED_STREAM) and raises a non-transient failure at once"
+fi
+
+# ---------------------------------------------------------------- PB.11
+if wants PB.11; then
+  pb11=1
+  run_cli "$tmp/board11.json" --record "$FIX/record.json" --plan "$FIX/plan.json" \
+    --issues "$FIX/issues.json" --prs "$FIX/prs.json" --repo nonagenticai/conveyor \
+    --project T1 --json
+  if [ "$RC" -eq 0 ]; then
+    # Synthesise an interrupted sync: every item exists, but the draft items were created
+    # without any field value (the update phase never reached them).
+    python3 - "$tmp/board11.json" "$tmp/existing11.json" <<'PY'
+import json, sys
+sys.path.insert(0, "scripts/ci")
+import project_board as PB
+bundle = json.load(open(sys.argv[1]))
+desired = PB.desired_board(bundle=bundle)
+fields = {}
+for idx, spec in enumerate(PB.FIELD_SPECS):
+    options = {o["name"]: f"OPT_{spec['name']}_{o['name']}" for o in spec.get("options") or []}
+    fields[spec["name"]] = {"id": f"F{idx}", "data_type": spec["data_type"], "options": options}
+items = []
+for idx, item in enumerate(desired["items"]):
+    content = item.get("content")
+    if content:
+        ctype = content["kind"]
+        existing_content = {"content_type": ctype, "number": content["number"],
+                            "title": item["title"]}
+    else:
+        ctype = "draft"
+        existing_content = {"content_type": "draft", "number": None,
+                            "title": item["draft_title"]}
+    items.append({
+        "item_id": f"I{idx}",
+        "content": existing_content,
+        "fields": {} if ctype == "draft" else {k: v for k, v in item["fields"].items() if v is not None},
+    })
+json.dump({
+    "project": {"id": "PVT_x", "title": desired["name"], "number": 1, "public": False},
+    "fields": fields,
+    "items": items,
+}, open(sys.argv[2], "w"), indent=1)
+PY
+    run_cli "$tmp/plan_resume.json" --sync-plan --board-file "$tmp/board11.json" \
+      --existing "$tmp/existing11.json" --project-id PVT_x --json
+    if [ "$RC" -eq 0 ]; then
+      expect_field "$tmp/plan_resume.json" \
+        "p['changes']['create_drafts'] == [] and p['changes']['create_items'] == [] and p['changes']['extras'] == [] and len(p['matched_items']) == 7 and len(p['changes']['update_values']) == 34" \
+        "PB.11 interrupted draft items are resumed by title with no duplicate draft" || pb11=0
+    else
+      bad "PB.11 resume plan failed (rc=$RC)"; pb11=0
+    fi
+  else
+    bad "PB.11 board projection failed (rc=$RC)"; pb11=0
+  fi
+  [ "$pb11" -eq 1 ] && ok "PB.11 a draft item created before an interrupted sync is resumed by title, not duplicated"
 fi
 
 if [ "$fail" -eq 0 ]; then
