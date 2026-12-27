@@ -495,6 +495,46 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
         "Progress matched-ledger summary reads the audit ledger's fully-done count",
       );
     }
+    // The A3 programme-plan panel renders on the Progress tab from the generated projection
+    // (`docs/design/programme-plan.js`): summary counts, tranches 0-13 + retired 14-17, the
+    // owner decisions and the Projects board link, read from the loaded projection itself.
+    const progressPlan = await page.evaluate(() => {
+      const plan = window.CONVEYOR_PROGRAMME_PLAN || null;
+      const panel = document.querySelector('#main [data-pf="programme-plan"]');
+      return {
+        schema: plan?.schema || "",
+        summary: plan?.summary || null,
+        tranches: plan?.tranches?.length || 0,
+        retired: (plan?.tranches || []).filter((t) => t.state === "retired").map((t) => t.number),
+        decisions: plan?.owner_decisions?.length || 0,
+        panels: document.querySelectorAll('#main [data-pf="programme-plan"]').length,
+        trancheRows: panel?.querySelectorAll("[data-plan-tranche]").length || 0,
+        readyRows: panel?.querySelectorAll("[data-plan-ready-wp]").length || 0,
+        decisionRows: panel?.querySelectorAll("[data-plan-decision]").length || 0,
+        board: panel?.querySelector("[data-plan-board]")?.getAttribute("href") || "",
+        text: panel?.innerText || "",
+      };
+    });
+    check(
+      progressPlan.panels === 1 &&
+        progressPlan.schema === "programme-plan/v1" &&
+        progressPlan.trancheRows === progressPlan.tranches &&
+        progressPlan.trancheRows >= 18 &&
+        [14, 15, 16, 17].every((n) => progressPlan.retired.includes(n)) &&
+        progressPlan.readyRows === progressPlan.summary.ready &&
+        progressPlan.decisionRows === progressPlan.decisions &&
+        progressPlan.board === "https://github.com/orgs/nonagenticai/projects/2" &&
+        progressPlan.text.includes(
+          `${progressPlan.summary.ready.toLocaleString("en-US")} Ready · ${progressPlan.summary.blocked.toLocaleString("en-US")} Blocked`,
+        ),
+      "Progress renders the A3 programme-plan panel from window.CONVEYOR_PROGRAMME_PLAN: " +
+        JSON.stringify({
+          schema: progressPlan.schema,
+          trancheRows: progressPlan.trancheRows,
+          readyRows: progressPlan.readyRows,
+          decisionRows: progressPlan.decisionRows,
+        }),
+    );
     for (const token of [
       `${programme.projects.length} live`,
       `${seedTotal} seed`,

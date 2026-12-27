@@ -891,6 +891,13 @@ DATA=(
   "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.CLOSURE.1"
   "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.TRUTH.1"
   "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.TRUTH.2"
+  # #4170: the studio A3 programme plan view — the generated programme-plan.js projection
+  # (Ready/Blocked from the needs graph, retired tranches 14-17, the 27 owner decisions, the
+  # Projects board link) and its render assertions in the studio browser harnesses.
+  "bash scripts/ci/tests/studio_programme_plan.sh STUDIOPLAN.1"
+  "bash scripts/ci/tests/studio_programme_plan.sh STUDIOPLAN.2"
+  "bash scripts/ci/tests/studio_programme_plan.sh STUDIOPLAN.3"
+  "bash scripts/ci/tests/studio_programme_plan.sh STUDIOPLAN.4"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.1"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.2"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.3"
