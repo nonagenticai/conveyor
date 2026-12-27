@@ -77,6 +77,10 @@ def sha256_digest(text: str) -> str:
 def write_fixture(base: Path, mutate_pin=None, mutate_tree=None, pin_calls: int = 1) -> dict:
     (base / ".git").mkdir(exist_ok=True)
     (base / "scenario-proof.sh").write_text(SCENARIO_BODY, encoding="utf-8")
+    verify_text = VERIFY.read_text(encoding="utf-8")
+    verify_digest = sha256_digest(verify_text)
+    (base / "scripts").mkdir(parents=True, exist_ok=True)
+    (base / "scripts" / "verify-project.py").write_text(verify_text, encoding="utf-8")
     tree = base / "tree"
     test_file = tree / TEST_REL
     source_file = tree / SOURCE_REL
@@ -127,23 +131,6 @@ def write_fixture(base: Path, mutate_pin=None, mutate_tree=None, pin_calls: int 
     )
     evidence_dir = base / "docs" / "evidence" / "rework" / KEY
     evidence_dir.mkdir(parents=True, exist_ok=True)
-    (evidence_dir / "scenario-runs.json").write_text(
-        json.dumps(
-            {
-                "schema": "scenario-runs/v1",
-                "project": KEY,
-                "snapshot": {"git_sha": HEAD_SHA},
-                "source_sha": HEAD_SHA,
-                "scenario_files": {
-                    "scenario-proof.sh": sha256_digest(SCENARIO_BODY)
-                },
-                "runs": [
-                    {"id": "run-1", "status": "passed", "exit": 0, "scenario_keys": ["FIXTURE.1"]}
-                ],
-            }
-        ),
-        encoding="utf-8",
-    )
     (data / "manifest.json").write_text(
         json.dumps({"git_sha": HEAD_SHA, "generated_at": "2026-12-22T00:00:00Z"}),
         encoding="utf-8",
@@ -239,6 +226,31 @@ def write_fixture(base: Path, mutate_pin=None, mutate_tree=None, pin_calls: int 
         'kind = "benefit"\n'
         'id = "B1"\n'
         'scenarios = ["FIXTURE.1"]\n',
+        encoding="utf-8",
+    )
+    (evidence_dir / "scenario-runs.json").write_text(
+        json.dumps(
+            {
+                "schema": "scenario-runs/v1",
+                "project": KEY,
+                "snapshot": {"git_sha": HEAD_SHA},
+                "source_sha": HEAD_SHA,
+                "scenario_files": {
+                    "scenario-proof.sh": sha256_digest(SCENARIO_BODY),
+                    f"{KEY}.toml": sha256_digest(manifest_path.read_text(encoding="utf-8")),
+                    "scripts/verify-project.py": verify_digest,
+                },
+                "runs": [
+                    {
+                        "id": "run-1",
+                        "command": "bash scenario-proof.sh",
+                        "status": "passed",
+                        "exit": 0,
+                        "scenario_keys": ["FIXTURE.1"],
+                    }
+                ],
+            }
+        ),
         encoding="utf-8",
     )
     return {
