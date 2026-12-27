@@ -49,7 +49,7 @@ ANSWERS = {
  "DEC-M7": "Narrow M7 to non-render (video/render deferred until M5V proves parity)",
  "DEC-W1": "Build W1 in tranche 6",
  "DEC-ASSET": "Build ASSET in tranche 6",
- "DEC-ORPHAN-WBS": "Re-home the 9 orphan phases to an owning project (owning project not named — pick the most defensible owner from the A3 plan and flag for confirmation)",
+ "DEC-ORPHAN-WBS": "Re-home the 9 orphan phases to owning project M5V (owner-confirmed 2026-12-27)",
  "DEC-PROBES": "Register the 3 untranched snapshot rows as projects (need tranche, WBS and owner — derive from A3 and flag for confirmation)",
  "ADR-0043-1": "One Projects v2 board per project",
  "ADR-0043-2": "Required work-package anchor issue",
@@ -178,8 +178,10 @@ def scenario_2() -> list[str]:
 
     orphan = plan["dispositions"]["orphan_phases"]
     ok(len(orphan) == 9, "orphan phase dispositions are not 9", gaps)
-    ok(all(r.get("disposition") == "re-homed" and r.get("owning_project") == "T9" for r in orphan),
-       "orphan phases are not re-homed to T9", gaps)
+    ok(all(r.get("disposition") == "re-homed" and r.get("owning_project") == "M5V" for r in orphan),
+       "orphan phases are not re-homed to M5V", gaps)
+    ok((decisions.get("DEC-ORPHAN-WBS") or {}).get("confirmed_owner") == "M5V",
+       "DEC-ORPHAN-WBS does not record the owner-confirmed M5V", gaps)
     m7 = projects.get("M7") or {}
     ok("non-render" in str(m7.get("outcome") or "").lower(), "M7 outcome does not record the non-render narrowing", gaps)
     untranched = plan["dispositions"]["untranched_rows"]

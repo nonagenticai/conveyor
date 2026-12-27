@@ -671,7 +671,7 @@
    "topic": "ASSET"
   },
   {
-   "answer": "Re-home the 9 orphan phases to an owning project (owning project not named \u2014 pick the most defensible owner from the A3 plan and flag for confirmation)",
+   "answer": "Re-home the 9 orphan phases to owning project M5V (owner-confirmed 2026-12-27)",
    "blocks": {
     "projects": [],
     "skeleton": [
@@ -688,6 +688,8 @@
     "summary": "blocks the disposition of the 9 orphan WBS phases under project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c (A3 records cancel-pending-owner; the skeleton carries none of them)",
     "tranches": []
    },
+   "confirmed_at": "2026-12-27",
+   "confirmed_owner": "M5V",
    "decided_at": "2026-12-27",
    "id": "DEC-ORPHAN-WBS",
    "status": "decided",

@@ -67,8 +67,7 @@ Independent recomputation over the artefacts (not only the checkers):
 - **Owner decisions:** A3 recorded 27 decisions `pending-owner` at the 2026-12-26 verification;
   the owner answered all 27 on 2026-12-27 (recorded `decided` in the A3 plan, the register §3 and
   `owner-decisions-2026-12-27.md`); the 3 untranched snapshot rows are registered as projects and
-  the 9 orphan WBS phases are re-homed to T9 by the 2026-12-27 decisions (derived, flagged for
-  A4 confirmation).
+  the 9 orphan WBS phases are re-homed to M5V by the 2026-12-27 decisions (owner-confirmed).
 
 **Verdict: PASS** on the A1–A3 verification, with the known findings in §2 and the open owner
 acts of §5. No blocking defect was found in A1–A3.

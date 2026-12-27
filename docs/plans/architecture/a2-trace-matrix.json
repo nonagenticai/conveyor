@@ -2215,7 +2215,7 @@
   "note": "The A1 register at the pinned path is required present and its sha256 must equal the pinned digest; the checker compares every row's requirement, disposition, confirm, answer and decided_at with the matrix and the truth-pass table. Owner decisions recorded 2026-12-27.",
   "path": "docs/plans/owner-direction-register-2026-12-26.md",
   "ref": "issue/4157-owner-decisions-record (owner-decisions-2026-12-27)",
-  "sha256": "814b2f577bdb11085aac33fe1f326eecdab71933966a06db54c76544558b4a93"
+  "sha256": "73355f0ad387e693cd0c25fdaee4d41b4bb078cb16487a40f6f93bddabafdcdc"
  },
  "owners": [
   {

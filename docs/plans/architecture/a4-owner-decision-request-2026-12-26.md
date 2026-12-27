@@ -118,7 +118,7 @@ Decision answers (confirm / change, one line per decision) — **answered by the
 | `DEC-M7` | Narrow M7 to non-render (video/render deferred until M5V proves parity) |
 | `DEC-W1` | Build W1 in tranche 6 |
 | `DEC-ASSET` | Build ASSET in tranche 6 |
-| `DEC-ORPHAN-WBS` | Re-home the 9 orphan phases to an owning project (owning project not named — pick the most defensible owner from the A3 plan and flag for confirmation) |
+| `DEC-ORPHAN-WBS` | Re-home the 9 orphan phases to owning project M5V (owner-confirmed 2026-12-27) |
 | `DEC-PROBES` | Register the 3 untranched snapshot rows as projects (need tranche, WBS and owner — derive from A3 and flag for confirmation) |
 | `ADR-0043-1` | One Projects v2 board per project |
 | `ADR-0043-2` | Required work-package anchor issue |

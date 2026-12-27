@@ -57,7 +57,7 @@ PROGRAMME_MANIFEST = "programme/manifest.json"
 OWNER_REGISTER = "docs/plans/owner-direction-register-2026-12-26.md"
 
 SCHEMA = "conveyor-architecture-trace/v1"
-A1_REGISTER_SHA256 = "814b2f577bdb11085aac33fe1f326eecdab71933966a06db54c76544558b4a93"
+A1_REGISTER_SHA256 = "73355f0ad387e693cd0c25fdaee4d41b4bb078cb16487a40f6f93bddabafdcdc"
 A1_REGISTER_REF = "owner-decisions-2026-12-27"
 BASELINE_MAIN = "2546fb7273fe9d1bac4915834cae18fdc2582eb2"
 BASELINE_CAPABILITY_MODEL_BLOB = "bced8385175d734b46a5cd87c583fa508cef2576"

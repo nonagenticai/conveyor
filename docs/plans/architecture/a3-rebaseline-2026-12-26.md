@@ -280,8 +280,8 @@ carries the sequencing-table shape R2 (#3788, `scripts/ci/sequencing.py` /
 
 The 9 orphan WBS phase nodes in the snapshot belong to project id
 `01a261bc-c5c6-7f96-a596-26dae0a56d1c`, absent from the 83 projects. The owner decision
-DEC-ORPHAN-WBS (2026-12-27) re-homes them to owning project `T9` (TOGAF ADM capability, C-02;
-derived, flagged for A4 confirmation); the skeleton carries none of them and has zero orphan phases. BLOG-PROGRAMME's 9 snapshot ADM
+DEC-ORPHAN-WBS (2026-12-27) re-homes them to owning project `M5V` (owner-confirmed 2026-12-27);
+the skeleton carries none of them and has zero orphan phases. BLOG-PROGRAMME's 9 snapshot ADM
 phases are re-homed into the standard two-phase skeleton.
 
 The 6 benefit projects without a deliverable (A2-F-20) each get a WBS deliverable:
@@ -327,7 +327,7 @@ The `blocks` column names the sequence or skeleton part each decision unblocked.
 | DEC-M7 | M7 | decided | Narrow M7 to non-render (video/render deferred until M5V proves parity) | blocks projects M7 in tranche(s) 3 |
 | DEC-W1 | W1 | decided | Build W1 in tranche 6 | blocks projects W1 in tranche(s) 6 |
 | DEC-ASSET | ASSET | decided | Build ASSET in tranche 6 | blocks projects ASSET in tranche(s) 6 |
-| DEC-ORPHAN-WBS | orphan WBS project | decided | Re-home the 9 orphan phases to an owning project (owning project not named — pick the most defensible owner from the A3 plan and flag for confirmation) | blocks the disposition of the 9 orphan WBS phases under project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c (A3 records cancel-pending-owner; the skeleton carries none of them) |
+| DEC-ORPHAN-WBS | orphan WBS project | decided | Re-home the 9 orphan phases to owning project M5V (owner-confirmed 2026-12-27) | blocks the disposition of the 9 orphan WBS phases under project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c (A3 records cancel-pending-owner; the skeleton carries none of them) |
 | DEC-PROBES | probes | decided | Register the 3 untranched snapshot rows as projects (need tranche, WBS and owner — derive from A3 and flag for confirmation) | blocks the A4 archive disposition of the 3 untranched snapshot rows: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, OPENPLANNER-V2-DEMO-PACKAGE-ASSE, PROCESS-FLOW-PROBE-2026-12-24 |
 | ADR-0043-1 | GitHub Project topology | decided | One Projects v2 board per project | blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 1) |
 | ADR-0043-2 | anchor issue | decided | Required work-package anchor issue | blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 2) |

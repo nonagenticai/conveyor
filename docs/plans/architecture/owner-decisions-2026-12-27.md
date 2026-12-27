@@ -43,7 +43,7 @@ the derived placements flagged for A4 confirmation. The acceptance signature in
 | `DEC-M7` | Narrow M7 to non-render (video/render deferred until M5V proves parity) |
 | `DEC-W1` | Build W1 in tranche 6 |
 | `DEC-ASSET` | Build ASSET in tranche 6 |
-| `DEC-ORPHAN-WBS` | Re-home the 9 orphan phases to an owning project (owning project not named — pick the most defensible owner from the A3 plan and flag for confirmation) |
+| `DEC-ORPHAN-WBS` | Re-home the 9 orphan phases to owning project M5V (owner-confirmed 2026-12-27) |
 | `DEC-PROBES` | Register the 3 untranched snapshot rows as projects (need tranche, WBS and owner — derive from A3 and flag for confirmation) |
 | `ADR-0043-1` | One Projects v2 board per project |
 | `ADR-0043-2` | Required work-package anchor issue |
@@ -59,7 +59,7 @@ the derived placements flagged for A4 confirmation. The acceptance signature in
 | `OD-36` | New capability **C-24 HR staffing** (`organisation_governance`), delivered by `GEMBA-WALK` (tranche 0), requirement `RQ-16`. |
 | `OD-38` | New project `PROMPT-PARTS` under C-04 (derived tranche 9), scenarios `PROMPT-PARTS.1`. |
 | `DEC-PROBES` | The 3 untranched snapshot rows are registered as projects: `BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING` (C-10, tranche 0, owner BLOG-PROGRAMME); `OPENPLANNER-V2-DEMO-PACKAGE-ASSE` (C-04, tranche 4, owner T18); `PROCESS-FLOW-PROBE-2026-12-24` (C-04, tranche 8, owner S13). |
-| `DEC-ORPHAN-WBS` | The 9 orphan WBS phases are re-homed to owning project `T9` (TOGAF ADM capability, C-02). |
+| `DEC-ORPHAN-WBS` | The 9 orphan WBS phases are re-homed to owning project `M5V` (owner-confirmed 2026-12-27). |
 | `DEC-M7` | M7 is narrowed to non-render; video/render retirement is deferred until M5V proves parity. |
 | `DEC-M3-DEFERRAL` | M3 opens now; C-11 Sales is active; M3 needs its own design/requirements session (precondition); the prior sales implementation is re-architected. |
 | `OD-42` | Reverses the A3-recorded `retire` disposition: MinIO stays in scope (C-16). |
@@ -74,7 +74,7 @@ applications do not return. This is the in-tree record of the owner ruling of 20
 
 ## 3. Derived placements flagged for A4 confirmation
 
-- Owning project of the re-homed 9 orphan phases: `T9` (TOGAF ADM capability, C-02).
+- Owning project of the re-homed 9 orphan phases: `M5V` (owner-confirmed 2026-12-27; the earlier derived owner T9 is superseded).
 - Tranche, WBS and owner of the 3 registered probe rows: derived from the A3 plan as named in §2.
 - Tranche of the new `RESEARCH` project: 7; of `PROMPT-PARTS`: 9.
 

@@ -138,7 +138,7 @@ signature in `docs/plans/architecture/a4-owner-decision-request-2026-12-26.md` Â
 | `DEC-M7` | Narrow M7 to non-render (video/render deferred until M5V proves parity) |
 | `DEC-W1` | Build W1 in tranche 6 |
 | `DEC-ASSET` | Build ASSET in tranche 6 |
-| `DEC-ORPHAN-WBS` | Re-home the 9 orphan phases to an owning project (owning project not named â€” pick the most defensible owner from the A3 plan and flag for confirmation) |
+| `DEC-ORPHAN-WBS` | Re-home the 9 orphan phases to owning project M5V (owner-confirmed 2026-12-27) |
 | `DEC-PROBES` | Register the 3 untranched snapshot rows as projects (need tranche, WBS and owner â€” derive from A3 and flag for confirmation) |
 | `ADR-0043-1` | One Projects v2 board per project |
 | `ADR-0043-2` | Required work-package anchor issue |
@@ -156,8 +156,8 @@ signature in `docs/plans/architecture/a4-owner-decision-request-2026-12-26.md` Â
 - `DEC-PROBES` registers the 3 untranched snapshot rows as projects: `BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING`
   (C-10, tranche 0, owner BLOG-PROGRAMME), `OPENPLANNER-V2-DEMO-PACKAGE-ASSE` (C-04, tranche 4,
   owner T18) and `PROCESS-FLOW-PROBE-2026-12-24` (C-04, tranche 8, owner S13).
-- `DEC-ORPHAN-WBS` re-homes the 9 orphan phases to owning project `T9` (TOGAF ADM capability,
-  C-02; the most defensible owner in the A3 plan).
+- `DEC-ORPHAN-WBS` re-homes the 9 orphan phases to owning project `M5V` (owner-confirmed
+  2026-12-27).
 - `DEC-M7` narrows M7 to non-render: video/render retirement is deferred until M5V proves parity.
 - `DEC-M3-DEFERRAL` opens M3 now: C-11 Sales is active, M3 needs its own design/requirements
   session as a precondition, and the prior sales implementation is re-architected.
