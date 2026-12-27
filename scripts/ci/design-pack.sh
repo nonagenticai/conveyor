@@ -937,6 +937,14 @@ DATA=(
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T2.2"
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T20.1"
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T20.2"
+  # wave-2 acceptance truth unit #3831: T1/T2/T10 manifests + keyed scenario-runs receipts bind
+  # snapshot/source_sha/scenario_files and probe green; claims ledger records T1/T2/T10 PROVEN
+  # and T20 UNPROVEN on the U3.3 missing scenario run (main pre-U3.1 green receipt); derived records agree with the
+  # accepted 2026-12-25 bundle; verify-project evidence root and binding refusals pass.
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.1"
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.2"
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.3"
+  "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.4"
 )
 
 

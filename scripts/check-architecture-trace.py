@@ -57,8 +57,8 @@ PROGRAMME_MANIFEST = "programme/manifest.json"
 OWNER_REGISTER = "docs/plans/owner-direction-register-2026-12-26.md"
 
 SCHEMA = "conveyor-architecture-trace/v1"
-A1_REGISTER_SHA256 = "f02cc99cb7123550d6453583f485e7a175e9e595df14b4b57ee6e98a41db475f"
-A1_REGISTER_REF = "ba0e529f96"
+A1_REGISTER_SHA256 = "73355f0ad387e693cd0c25fdaee4d41b4bb078cb16487a40f6f93bddabafdcdc"
+A1_REGISTER_REF = "owner-decisions-2026-12-27"
 BASELINE_MAIN = "2546fb7273fe9d1bac4915834cae18fdc2582eb2"
 BASELINE_CAPABILITY_MODEL_BLOB = "bced8385175d734b46a5cd87c583fa508cef2576"
 BENEFITS_STRATEGY = "docs/plans/benefits/BENEFITS-STRATEGY.md"
@@ -67,8 +67,8 @@ EXPECTED_SEED_BASELINE_VALUES = {
     "B6": 28.0, "B7": 0.0, "B9": 0.0, "B10": 0.0, "B11": 0.0, "B12": 0.0,
 }
 STALE_MARKER = "Current record (reconciled 2026-12-26): 83 projects, 18 tranches, 13 benefit profiles"
-CAPABILITY_IDS = [f"C-{n:02d}" for n in range(1, 23)]
-REQUIREMENT_IDS = [f"RQ-{n:02d}" for n in range(1, 15)] + [f"CON-{n:02d}" for n in range(1, 9)]
+CAPABILITY_IDS = [f"C-{n:02d}" for n in range(1, 25)]
+REQUIREMENT_IDS = [f"RQ-{n:02d}" for n in range(1, 17)] + [f"CON-{n:02d}" for n in range(1, 9)]
 SEED_BENEFITS = [f"B{n}" for n in range(1, 13)]
 ARCH_PROJECTS = ["ARCH-PRELIM", "ARCH-PRINCIPLES", "ARCH-DATA", "ARCH-MODEL", "ARCH-BIZ"]
 DOMAINS = {
@@ -91,10 +91,11 @@ ORPHAN_CLASSES = {
     "duplicate", "incompatible-interface", "missing-owner", "orphan-benefit",
     "orphan-output", "orphan-requirement", "untraced-project",
 }
-PENDING_DIRECTIONS = {
+DECIDED_DIRECTIONS = {
     "OD-01", "OD-14", "OD-22", "OD-27", "OD-33", "OD-34", "OD-35", "OD-36",
     "OD-37", "OD-38", "OD-39", "OD-40", "OD-41", "OD-42", "OD-43", "OD-44",
 }
+# the owner answered every pending direction on 2026-12-27: the decided set is exactly these 16
 OWNER_DISPOSITIONS = {
     "in-scope-architected", "in-scope-unarchitected", "new-requirement",
     "supersedes", "retire",
@@ -252,9 +253,8 @@ def check_matrix(matrix: object, root: Path) -> list[str]:
             gaps.append(f"{cid}: name {cap.get('name')!r} differs from capability-model.md {names[cid]!r}")
         if cap.get("domain") not in DOMAINS:
             gaps.append(f"{cid}: domain {cap.get('domain')!r} is not one of the seven L1 domains")
-        expected_state = "deferred" if cid == "C-11" else "active"
-        if cap.get("state") != expected_state:
-            gaps.append(f"{cid}: state {cap.get('state')!r}, expected {expected_state!r}")
+        if cap.get("state") != "active":
+            gaps.append(f"{cid}: state {cap.get('state')!r}, expected 'active'")
         expected_projects = model_sets.get(cid, set()) | primary_sets.get(cid, set())
         if sorted(cap.get("projects") or []) != sorted(expected_projects):
             gaps.append(
@@ -560,18 +560,26 @@ def check_matrix(matrix: object, root: Path) -> list[str]:
         ids = [o.get("id") for o in ods if isinstance(o, dict)]
         if sorted(ids) != [f"OD-{n:02d}" for n in range(1, 49)]:
             gaps.append("owner_directions ids are not OD-01..OD-48 exactly once")
+        decided = {o.get("id") for o in ods if isinstance(o, dict) and o.get("state") == "decided"}
         pending = {o.get("id") for o in ods if isinstance(o, dict) and o.get("state") == "pending-owner"}
         folded = {o.get("id") for o in ods if isinstance(o, dict) and o.get("state") == "folded"}
-        if pending != PENDING_DIRECTIONS:
-            gaps.append(f"owner_directions pending set differs: {sorted(pending ^ PENDING_DIRECTIONS)}")
-        if len(folded) != 32 or folded & pending:
-            gaps.append("owner_directions must split into 32 folded and 16 pending-owner rows")
+        if pending:
+            gaps.append(f"owner_directions still pending: {sorted(pending)}")
+        if decided != DECIDED_DIRECTIONS:
+            gaps.append(f"owner_directions decided set differs: {sorted(decided ^ DECIDED_DIRECTIONS)}")
+        if len(folded) != 32 or folded & decided:
+            gaps.append("owner_directions must split into 32 folded and 16 decided rows")
         for o in ods:
             if not isinstance(o, dict):
                 continue
-            want = "owner" if o.get("id") in PENDING_DIRECTIONS else "-"
+            want = "decided" if o.get("id") in DECIDED_DIRECTIONS else "-"
             if o.get("confirm") != want:
                 gaps.append(f"{o.get('id')}: confirm {o.get('confirm')!r} must be {want!r}")
+            if o.get("id") in DECIDED_DIRECTIONS:
+                if not str(o.get("answer") or "").strip():
+                    gaps.append(f"{o.get('id')}: decided row has no answer")
+                if o.get("decided_at") != "2026-12-27":
+                    gaps.append(f"{o.get('id')}: decided_at {o.get('decided_at')!r} is not 2026-12-27")
     return gaps
 
 
@@ -668,7 +676,7 @@ def parse_truth_directions(text: str) -> tuple[list[tuple[str, str, str, str]], 
     rows: list[tuple[str, str, str, str]] = []
     for line in text.splitlines():
         m = re.match(
-            r"^\|\s*(OD-\d\d)\s*\|\s*(folded|pending-owner)\s*\|\s*([A-Za-z0-9-]+)\s*\|\s*(owner|-)\s*\|",
+            r"^\|\s*(OD-\d\d)\s*\|\s*(folded|pending-owner|decided)\s*\|\s*([A-Za-z0-9-]+)\s*\|\s*(owner|-|decided)\s*\|",
             line,
         )
         if m:
@@ -676,15 +684,18 @@ def parse_truth_directions(text: str) -> tuple[list[tuple[str, str, str, str]], 
     gaps: list[str] = []
     if len(rows) != 48:
         gaps.append(f"truth-pass owner-direction table has {len(rows)} rows, expected 48")
+    decided = {r[0] for r in rows if r[1] == "decided"}
     pending = {r[0] for r in rows if r[1] == "pending-owner"}
-    if pending != PENDING_DIRECTIONS:
-        gaps.append(f"truth-pass pending-owner set differs: {sorted(pending ^ PENDING_DIRECTIONS)}")
+    if pending:
+        gaps.append(f"truth-pass still pending-owner: {sorted(pending)}")
+    if decided != DECIDED_DIRECTIONS:
+        gaps.append(f"truth-pass decided set differs: {sorted(decided ^ DECIDED_DIRECTIONS)}")
     if len({r[0] for r in rows}) != len(rows):
         gaps.append("truth-pass owner-direction table repeats an id")
     for oid, state, disposition, confirm in rows:
         if disposition not in OWNER_DISPOSITIONS:
             gaps.append(f"truth-pass owner direction {oid}: disposition {disposition!r} is not in the closed set")
-        want_state = "pending-owner" if confirm == "owner" else "folded"
+        want_state = "decided" if confirm == "decided" else ("pending-owner" if confirm == "owner" else "folded")
         if state != want_state:
             gaps.append(f"truth-pass owner direction {oid}: state {state!r} disagrees with confirm {confirm!r}")
     return rows, gaps
@@ -757,8 +768,8 @@ def check_truth_pass(root: Path) -> list[str]:
             gaps.append(
                 f"owner-direction register {oid}: disposition {disposition!r} is not in the closed set"
             )
-        if confirm not in ("-", "owner"):
-            gaps.append(f"owner-direction register {oid}: confirm {confirm!r} is not '-' or 'owner'")
+        if confirm not in ("-", "owner", "decided"):
+            gaps.append(f"owner-direction register {oid}: confirm {confirm!r} is not '-', 'owner' or 'decided'")
         reg_rows[oid] = (requirement, disposition, confirm)
     if len(reg_rows) != 48:
         gaps.append(f"owner-direction register has {len(reg_rows)} rows, expected 48")
@@ -773,7 +784,7 @@ def check_truth_pass(root: Path) -> list[str]:
             if isinstance(o, dict) and o.get("id")
         }
     for oid, (requirement, disposition, confirm) in sorted(reg_rows.items()):
-        want_state = "pending-owner" if confirm == "owner" else "folded"
+        want_state = "decided" if confirm == "decided" else ("pending-owner" if confirm == "owner" else "folded")
         trow = truth_by_id.get(oid)
         if trow is None:
             gaps.append(f"owner-direction register {oid}: missing from the truth-pass table")
