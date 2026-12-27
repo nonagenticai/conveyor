@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Conformance-baseline acceptance — the 2026-12-25 remediation owner act (conveyor#3731).
+# Conformance-baseline acceptance — the 2026-12-25 remediation owner act (conveyor#3731),
+# re-accepted for the same snapshot under the owner decision 2026-12-27 (batch PR #4274).
 #
 # @verify=BASELINE.ACCEPT.1 the accepted baseline names the owner, the decision and the measured snapshot; the blocker record is absent
 # @verify=BASELINE.ACCEPT.2 the strict conformance gate passes with an accepted baseline and the committed baseline matches the installed snapshot
@@ -58,8 +59,8 @@ if doc.get("approver") != "the programme owner":
 if "proxy session" not in str(doc.get("accepted_by") or ""):
     problems.append("accepted_by does not name the owner's proxy session honestly")
 for field in ("acceptance_ref", "delegation_ref"):
-    if "owner direction 2026-12-25" not in str(doc.get(field) or ""):
-        problems.append(f"{field} does not cite the owner direction 2026-12-25")
+    if "owner decision 2026-12-27" not in str(doc.get(field) or ""):
+        problems.append(f"{field} does not cite the owner decision 2026-12-27")
 try:
     accepted_at = datetime.fromisoformat(str(doc.get("accepted_at")).replace("Z", "+00:00"))
     if accepted_at.tzinfo is None:
@@ -93,8 +94,8 @@ entries = doc.get("entries")
 if not isinstance(entries, list):
     problems.append("entries is not a list")
 else:
-    if len(entries) != 52:
-        problems.append(f"entries carries {len(entries)} entries, expected 52")
+    if len(entries) != 55:
+        problems.append(f"entries carries {len(entries)} entries, expected 55")
     severe = [e for e in entries if e.get("severity") in {"P0", "P1"}]
     dispositions = {"rework", "fold", "waiver", "correct-the-claim", "unprovable"}
     today = datetime.now(timezone.utc).date()
@@ -120,8 +121,8 @@ else:
             problems.append(f"entry reason still carries the old proposal boilerplate: {name}")
     p0 = sum(1 for e in severe if e.get("severity") == "P0")
     p1 = sum(1 for e in severe if e.get("severity") == "P1")
-    if (p0, p1) != (17, 35):
-        problems.append(f"severe entries are {p0} P0/{p1} P1, expected 17 P0/35 P1")
+    if (p0, p1) != (17, 38):
+        problems.append(f"severe entries are {p0} P0/{p1} P1, expected 17 P0/38 P1")
 if blocker_path.exists():
     problems.append("docs/evidence/conformance-baseline-blocker.json still exists")
 if problems:
@@ -149,7 +150,7 @@ if runs BASELINE.ACCEPT.2; then
       --baseline docs/evidence/conformance-baseline.json \
       --blocker "$tmp/no-blocker.json" 2>&1) &&
       printf '%s' "$out" | grep -q 'ok: conformance gate: strict audit OK' &&
-      printf '%s' "$out" | grep -q '52 P0/P1 gap(s) accepted'; then
+      printf '%s' "$out" | grep -q '55 P0/P1 gap(s) accepted'; then
       ok "BASELINE.ACCEPT.2 the committed baseline passes the gate against the installed snapshot"
     else
       printf '%s\n' "$out" | tail -20 >&2

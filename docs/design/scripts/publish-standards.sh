@@ -286,6 +286,13 @@ fi
 mkdir -p "$pack/data" "$pack/docs/standards" "$(dirname "$findings_ledger")"
 cp "$tmp/data/standards.json" "$tmp/data/standards.js" "$tmp/data/rework.js" "$pack/data/"
 cp "$tmp/standards-findings.json" "$findings_ledger"
+# The audit's gap register is a build output beside the record: design-data's
+# generate-standards --check (and check-v2-gap-ledger) read docs/evidence/conformance-gap-register.json,
+# and a stale copy carried forward from the published ref makes the freshly built record look
+# stale (the record's covered_key links follow the gaps). Publish the derived register with the
+# record it was derived beside.
+cp "$tmp/audit/conformance-gap-register.json" "$root/docs/evidence/conformance-gap-register.json"
+cp "$tmp/audit/conformance-gap-register.md" "$root/docs/evidence/conformance-gap-register.md"
 rsync -a --delete "$tmp/standards/" "$pack/docs/standards/"
 # The files just installed change `data/standards.json`, `data/standards.js` and `data/rework.js`;
 # the manifest the live publish hashed now names the old bytes, and check-data refuses a data file
