@@ -1,4 +1,4 @@
-# 03 — Delivery: one unit = one issue = one PR
+# 03 — Delivery: one work package = one PR (owner direction 2026-12-27; legacy one issue = one PR)
 
 **Read this after `00-INDEX.md`, before you create a branch.** `CLAUDE.md` is the short form;
 this file is the authority.
@@ -21,21 +21,55 @@ line.
 
 ## The unit
 
-**One issue = one deliverable = one branch = exactly one PR.**
+## Work-package PR lineage — the rule from 2026-12-27 (owner direction 2026-12-27)
 
-**Work-package PR lineage (ADR 0043, owner direction 2026-12-27).** New work is a **work package
-= one PR**: the anchor issue carries the `work-package` label and its `wp:<uuid>` label (the WBS
-`work_package` node id, never invented); the branch is `wp/<project-key>-<wp8>-<slug>` (`wp8` =
-the first 8 hex characters of the work-package UUID) with many commits — one per task/slice/
-defect; tasks are commits on that branch or `task` issues (`task` + `wp:<uuid>`) nested under the
-anchor and never own a branch or PR (`task_pr_forbidden`); the one PR closes the anchor and every
-task (`Closes #<anchor>` + one `Closes #<task>` per task) and carries the four delivery
-artefacts. The claim check is `python3 scripts/ci/work_package_claim.py --ref <branch>` (exit 0
-ready): `block-unready-claim.py` runs it on a `wp/` branch creation, `block-over-cap-lane.py`
-counts the branch as a lane, `board.yml` runs `board.py --branch-claim` on the create event and
-`block-unissued-pr.py` accepts the `wp/...` head when the body closes its anchor. A second PR for
-the same work package is refused (`duplicate_work_package_pr`). Legacy in-flight work keeps the
-one-issue rule below on `issue/<n>-<slug>`, grandfathered.
+**Owner direction 2026-12-27 — ADR 0043 (`docs/decisions/0043-work-package-pr-lineage.md`,
+design `docs/plans/work-package-pr-lineage.md`): a work package is ONE PR.** The delivery lineage
+is programme → tranche → project (GitHub Project) → work package (one PR) → task (issue or
+commit). For work claimed on/after 2026-12-27T00:00:00Z:
+
+- **Work package = one branch, one PR.** The branch is `wp/<project-key>-<wp8>-<slug>` (`wp8` =
+  the first 8 hex characters of the WBS `work_package` node UUID), carrying many commits — one
+  per task/slice/defect — and exactly one non-draft PR.
+- **Anchor issue.** The work package's anchor issue carries the `work-package` label and its
+  `wp:<uuid>` label (the `wbs_node(kind='work_package')` id from `docs/design/data/msp.json`,
+  never invented). It carries the claim, the discussion and the task nesting, and it is closed by
+  the PR (`Closes #<anchor>`).
+- **Task = issue or commit, never a branch or PR.** A task issue carries the `task` label and
+  `wp:<uuid>`, is nested under the anchor (native sub-issue) and lands as a commit on the
+  work-package branch; it closes with `Closes #<task>` in the same PR body. A task never gets its
+  own branch or PR — refused `task_pr_forbidden`.
+- **One PR per work package.** A second PR naming the same `wp:<uuid>` is refused
+  `duplicate_work_package_pr`.
+- **Claim check and hooks (hook-gate-wiring lane, issue #4166).** The claim check is
+  `python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <branch>` (exit 0
+  ready); `block-unready-claim.py` runs it on a `wp/` branch creation, `block-over-cap-lane.py`
+  counts the branch as a lane, `board.yml` runs `board.py --branch-claim` on the create event and
+  `block-unissued-pr.py` accepts the `wp/...` head when the body closes its anchor (refusing a
+  task-owned PR).
+- **Project = GitHub Project.** One Projects v2 board per conveyor project, projected from the
+  record + GitHub facts (`scripts/ci/work_package_lineage.py:project_board`); the board is
+  observable and derived, never closure or status authority.
+- **CI budget per work-package PR:** one `ci-public` `pull_request` run + one `merge_group` run +
+  at most one fix run after a red. Task commits are pushed before the PR opens (branch pushes run
+  only the free `preflight.yml` compile/lint loop); the PR opens once when
+  `scripts/ci/gate-affected.sh` is green.
+- **Transitional branch form:** an `issue/<anchor>-<slug>` branch whose anchor carries
+  `wp:<uuid>` on the same project is accepted until the anchor migrates. The pure resolver and
+  contract are `scripts/ci/work_package_lineage.py`; its harness is
+  `scripts/ci/tests/work_package_lineage.sh`.
+
+**Legacy exemption (forward-only).** Lanes in flight before 2026-12-27T00:00:00Z — an existing
+`issue/<n>-<slug>` branch or PR, a batch head — keep the legacy protocol described in § The unit
+below (one issue = one branch = exactly one PR) and are never reopened, re-branched or re-PR'd
+for the new model. The hooks (`block-unissued-pr.py`, `block-unready-claim.py`,
+`block-over-cap-lane.py`), `board.yml` and `board.py --branch-claim` accept `wp/` branches and
+PRs (the hook-gate-wiring lane, issue #4166); the `wp/**` `preflight.yml` trigger is the
+CI-budget lane (#3832/#3837) and the PR-contract lineage wiring is #3834/#3847.
+
+**One issue = one deliverable = one branch = exactly one PR.** *(Legacy protocol — in-flight
+lanes created before 2026-12-27T00:00:00Z only; new work uses the work-package PR lineage above,
+owner direction 2026-12-27.)*
 
 **`main` is the single integration branch.** Long-lived tranche or project branches are not the
 default; integrate through work-package PRs and the merge queue's batching instead.
@@ -70,6 +104,13 @@ default; integrate through work-package PRs and the merge queue's batching inste
   that cannot share a PR is the one exception; a defect found mid-flight is another commit on the
   lane. This is the owner's project/work-package branch model; it is **not** a WBS `wp:<uuid>`
   work package, which stays a plan node.
+- ⭐ **Work package = one PR (owner direction 2026-12-27, ADR 0043).** For new work the unit of
+  delivery is the WBS `work_package` node delivered as one PR on `wp/<project-key>-<wp8>-<slug>`
+  from an anchor issue (`work-package` + `wp:<uuid>`), with tasks as commits or nested `task`
+  issues (`docs/decisions/0043-work-package-pr-lineage.md`,
+  `docs/plans/work-package-pr-lineage.md`). The 2026-12-01 issue-shaped delivery work package
+  above and the one-issue rule in this section remain the legacy protocol for in-flight
+  pre-2026-12-27 lanes only.
 
 **One rule covers both.** The unit of delivery is the issue of record: a single unit, or a work
 package of 2–10 former units. In both cases it is one lane and exactly one PR; anything absorbed —
@@ -156,7 +197,7 @@ shape is `.github/ISSUE_TEMPLATE/unit.md`; the rules are:
   the files, the typed dependency, the benefit, the measured baseline — not the template's
   restatement: **Independent** (lands without another unit's files), **Negotiable** (outcome fixed,
   implementation settled at delivery), **Valuable** (maps to a benefit or removes a named gap),
-  **Estimable** (baseline and files named), **Small** (one issue, one PR), **Testable** (every
+  **Estimable** (baseline and files named), **Small** (one work package or unit, one PR), **Testable** (every
   scenario carries `@verify` and a `Verify:` whose command names a repository artifact the pipeline
   executes — a `path::test` or `cargo test --test <target>` node, a `scripts/ci/tests/*.sh` harness, a
   named repository script, or a `live:`/`Produced:` outcome on a unit that declares its
@@ -414,20 +455,24 @@ gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
 through `policy` (it is not a standalone required context). An unsigned claim marker reds `policy`
 and therefore `checks`, failing the whole PR (measured on conveyor#2022).
 
-**Work-package claim (ADR 0043, owner direction 2026-12-27).** For a work-package anchor (labels
-`work-package` + `wp:<uuid>`): check `git ls-remote --heads origin "wp/*-<wp8>-*"` and
-`gh pr list --state all --search "wp:<uuid>"` as well as the four checks; any hit is the same work
-package — resume it. Create the branch `wp/<project-key>-<wp8>-<slug>` from the anchor, run
+**Work-package claim — new work from 2026-12-27 (owner direction 2026-12-27, ADR 0043).** The
+claim is made on the work-package anchor issue (`work-package` + `wp:<uuid>`): check
+`git ls-remote --heads origin "wp/*-<wp8>-*"` and `gh pr list --state all --search "wp:<uuid>"`
+as well as the anchor's four checks; any hit is the same work package — resume it. Create the
+branch `wp/<project-key>-<wp8>-<slug>` from the anchor, run
 `python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <branch>` (exit 0
 ready), push its claim marker before the work, and record the branch in the anchor's `## Claim`
-block. Tasks are commits on that branch or nested `task` issues; they never create a branch or PR.
-The legacy `issue/N-<slug>` claim below applies to in-flight work only.
+block. Tasks are commits on that branch or nested `task` issues (native sub-issues); they never
+create a branch or PR. The `wp/**` hooks accept the `wp/` branch and PR; the `wp/**`
+`preflight.yml` trigger lands with the CI-budget lane (#3832/#3837) — until then push the branch
+and `gh workflow run preflight.yml --ref <branch>` for the compile loop. The legacy
+`issue/N-<slug>` claim below applies to in-flight work only.
 
 Write the `## Claim` block in the same operation — it is the machine-readable half of the claim:
 
 | Field | Value |
 |---|---|
-| Branch | `issue/N-<slug>` |
+| Branch | `issue/N-<slug>` (legacy) or `wp/<project-key>-<wp8>-<slug>` (new work) |
 | HEAD | `<sha>` |
 | Session | `<host>/<agent> (claim nonce <nonce>)` |
 | Updated | `<YYYY-MM-DD>` |
@@ -667,24 +712,38 @@ enforce the protocol:
   (chains the shared `<git-common-dir>/hooks/pre-push`) are installed by
   `bash scripts/install-hooks.sh` (`core.hooksPath=.githooks`).
 
+**Work-package PR lineage conflicts (recorded 2026-12-27; owner direction 2026-12-27).** The
+hooks, workflow triggers and contracts above still enforce the legacy `issue/<n>-*` head shape:
+`block-unissued-pr.py` (`HEAD_RE`), `block-unready-claim.py` (`ISSUE_REF_RE`),
+`block-over-cap-lane.py` (`BRANCH_PREFIX`), the `preflight.yml` push trigger,
+`board.py` (`LANE_REF_RE`), `issue_contract.py`, `pr_contract.py`, `queue_alarm.py`,
+`queue_heal.py`, `served-spec-lock.py`, `wip.py` and `control_snapshot.py`.
+`scripts/ci/work_package_lineage.py` holds the target rules (`lineage_verdict`, `parse_branch`,
+`duplicate_work_package_pr`, `task_pr_forbidden`). The repo hooks, `board.yml` and
+`board.py --branch-claim` now accept `wp/` branches and PRs (`scripts/ci/work_package_claim.py`,
+issue #4166); the remaining `wp/**` wiring — the `preflight.yml` trigger (#3832/#3837), the PR
+contract (#3834/#3847) and the other listed files — is the gate-wiring/CI-budget lanes' work.
+The full conflict report is `docs/evidence/work-package-lineage/2026-12-27-hook-gate-conflicts.md`.
+
 All the hooks **fail open** on an unparseable command: a parse gap must never block every
 session. The protocol text is authoritative; the hooks are the seatbelt. Their cases live in
 `.claude/hooks/tests/test-guards.py`.
 
 ## The PR — exactly one
 
-**One PR per work package** (ADR 0043, new work) or per legacy issue. A work-package PR has head
-`wp/<project-key>-<wp8>-<slug>` and closes its anchor and every task: `Closes #<anchor>` plus one
-`Closes #<task>` per task, with the four delivery artefacts and the evidence. A second PR for the
-same `wp:<uuid>` (`duplicate_work_package_pr`) or a task-owned PR (`task_pr_forbidden`) is refused.
+**One PR per work package** (new work, owner direction 2026-12-27, ADR 0043) or per legacy
+issue. The work-package PR body carries `Closes #<anchor>` and one `Closes #<task>` per task
+issue, the four delivery artefacts and the evidence; a second PR for the same `wp:<uuid>`
+(`duplicate_work_package_pr`) or a task-owned PR (`task_pr_forbidden`) is refused. The branch is
+`wp/<project-key>-<wp8>-<slug>` (transitional `issue/<anchor>-<slug>` accepted until the anchor
+migrates).
 
 ```bash
-# work-package PR (new work, ADR 0043)
 gh pr create --base main --head wp/<project-key>-<wp8>-<slug> \
   --title "<project-key> wp:<wp8> <work package title>" \
   --body-file -   # Closes #<anchor> + Closes #<task>, the four artefacts, evidence
 
-# legacy in-flight lane
+# legacy in-flight lane:
 gh pr create --base main --head issue/N-<slug> \
   --title "#N <issue title>" \
   --body-file -   # Closes #N, What, Why, evidence, Resume, risks
@@ -782,11 +841,12 @@ gh pr create --base main --head issue/N-<slug> \
   `queue-alarm.yml` keeps `pull_request` synchronize and `workflow_dispatch`; `ci-public.yml`
   carries a `merge_group` concurrency guard, `classify` runs on `ubuntu-latest`, and the Dockerfile
   `web` stage compiles third-party Rust dependencies in a cacheable layer before `COPY . .`.
-- **2 full pipeline runs per work package (legacy: per issue)**: one `ci-public` PR run and one
-  `merge_group` run, plus at most one fix run after a red (ADR 0043: the budget is per
-  work-package PR — one branch `wp/<project-key>-<wp8>-<slug>`, many task commits pushed before
-  the PR opens, paying only the free `preflight.yml` loop); preflight dispatches are the compile
-  loop and are not counted. Every run is a verdict, never a probe.
+- **2 full pipeline runs per work package (legacy: per issue)**: one `ci-public` `pull_request`
+  run and one `merge_group` run, plus at most one fix run after a red (owner direction 2026-12-27,
+  ADR 0043: the budget is per work-package PR — one branch `wp/<project-key>-<wp8>-<slug>`, many
+  task commits pushed before the PR opens; task commits pay only the free `preflight.yml` loop);
+  preflight dispatches are the compile loop and are not counted. Every run is a verdict, never a
+  probe.
 - **Affected shard plans (#2805) fail closed.** `classify` selects with
   `scripts/ci/affected.py --fail-closed`: an empty or unreadable diff, any global/CI path, any
   unowned path, or a failed workspace read selects every package (`full`, four shards). An owned
@@ -986,5 +1046,8 @@ issue names its own open `Blocker: #N`, and an issue whose only wait is the live
 ## Retired terms
 
 `lane` and `slice` remain as vocabulary for branches and for repos that do not use an issue
-queue. Here, a lane is not a unit of work: the issue is. A "train" is an owner-declared
-exception, never the default, and needs its own issue and acceptance.
+queue. From 2026-12-27 (owner direction 2026-12-27, ADR 0043) the unit of delivery is the work
+package — one PR, anchor issue `work-package` + `wp:<uuid>`, branch
+`wp/<project-key>-<wp8>-<slug>`, tasks as commits or nested issues; the legacy unit issue
+remains the anchor for in-flight pre-2026-12-27 lanes. A "train" is an owner-declared exception,
+never the default, and needs its own issue and acceptance.

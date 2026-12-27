@@ -55,13 +55,16 @@ from GitHub, and leave every other step alone.
    ```bash
    gh issue view N --json state,labels,assignee
    gh pr list --state all --search "issue/N-" --json number,url,state,isDraft,headRefOid,mergedAt,mergeCommit,baseRefName,statusCheckRollup
+   gh pr list --state all --search "wp:<uuid>" --json number,url,state,isDraft,headRefOid,mergedAt,mergeCommit,baseRefName,statusCheckRollup
    gh run view <run-id> --json status,conclusion,headSha,event
    git ls-remote --heads origin "issue/N-*"
+   git ls-remote --heads origin "wp/*-*"
    ```
 
 4. **Record only what is missing, with the shape the domain validates.**
-   - `branch` — `{"name":"issue/N-<slug>","base":"<the PR's baseRefName>"}`; the branch must exist
-     in `git ls-remote`.
+   - `branch` — `{"name":"issue/N-<slug>","base":"<the PR's baseRefName>"}` for a legacy unit, or
+     `{"name":"wp/<project-key>-<wp8>-<slug>","base":"<the PR's baseRefName>"}` for a work-package
+     PR (owner direction 2026-12-27, ADR 0043); the branch must exist in `git ls-remote`.
    - `pull_request` — `{"number","url","head_sha","paths"}`; `head_sha` is the PR's current head,
      `paths` from `gh pr view --json files`.
    - `ci` — `{"run_id","sha","verdict"}`; record `"green"` only when the run's `headSha` equals
