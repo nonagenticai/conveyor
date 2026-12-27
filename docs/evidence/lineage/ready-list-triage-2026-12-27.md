@@ -58,8 +58,8 @@ deterministic (position, then id)"; no `needs` edges exist inside tranche 0 to r
 | 19 | 3882 | 15a7ec2d | BLOG-PROGRAMME | draft | — | Campaign is a regular MSP programme with SAFe projects (RQ-13) |
 | 20 | 3855 | eeefd4a4 | CODING-DRILL | active | — | architecture contract and scope baseline |
 
-(21–25 CONTENT 3894/3895/3896/3897/3898 — see below; 32–34 M0 3905/3906/3907; 55–56
-WEBSITE-PROSPECTS 4142/4143. The full 56 are the ordered set of the same rule.)
+(21–22 CODING-DRILL 3894/3895; 23–25 CONTENT 3896/3897/3898; 32–34 M0 3905/3906/3907;
+55–56 WEBSITE-PROSPECTS 4142/4143. The full 56 are the ordered set of the same rule.)
 
 ## Triage — not actually ready (why)
 
