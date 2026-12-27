@@ -667,6 +667,11 @@ jobs:
           bash scripts/ci/tests/branch_model.sh
           bash scripts/ci/tests/branch_model_wiring.sh
 
+      # The work-package claim path (ADR 0043): the wp/ branch claim instrument, the three repo
+      # hooks that accept wp/ branches and PRs, the board create-event condition and the docs.
+      - name: work-package claim fixtures
+        run: bash scripts/ci/tests/work_package_claim.sh
+
       - name: issue-dor dispatchable trigger fixture
         run: bash scripts/ci/tests/issue_dor_dispatch.sh
 

@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""PreToolUse hook: refuse a NEW `issue/<n>-*` branch at the owner's WIP cap.
+"""PreToolUse hook: refuse a NEW `issue/<n>-*` or `wp/<project-key>-<wp8>-<slug>` branch at the
+owner's WIP cap.
 
 WHY: the WIP cap (`scripts/ci/wip.py`, `LANE_CAP`; owner decisions 2026-12-07, 2026-12-08,
 2026-12-10, 2026-12-13 and 2026-12-15, now fifty lanes) is consulted only by `board.py --claim-check`, which sessions do not
 run. Measured 2026-12-08: 24-26 active lanes against the cap of 4 then in force. This hook puts
 the cap where every session passes: the moment a lane is made -- `git checkout -b`,
 `git switch -c`, `git worktree add -b` -- so an over-cap claim is refused unless it carries an
-audited reason.
+audited reason. A work-package branch (`wp/<project-key>-<wp8>-<slug>`, ADR 0043) is a lane too:
+`board.py --lane-count` counts it once per ref alongside the `issue/<n>` lanes.
 
 This is NOT the PR-creation admission cap the owner removed on 2026-12-01 (see the
-`block-unissued-pr.py` header): it gates the claim (a new `issue/*` lane), not the PR.
+`block-unissued-pr.py` header): it gates the claim (a new `issue/*` or `wp/*` lane), not the PR.
 
-DENIED in this repo, at or above the cap: a branch-creating command naming `issue/*` unless
-the same simple command carries a non-blank `WIP_OVERRIDE="<reason>"` prefix. An admitted
+DENIED in this repo, at or above the cap: a branch-creating command naming `issue/*` or a
+`wp/<project-key>-<wp8>-<slug>` branch unless the same simple command carries a non-blank
+`WIP_OVERRIDE="<reason>"` prefix. An admitted
 override is appended to `~/.claude/wip-overrides.log` (or `WIP_OVERRIDE_LOG`) as one JSON
 line; appending never fails the command.
 
@@ -42,6 +45,11 @@ from typing import NoReturn
 
 REPO = "nonagenticai/conveyor"
 BRANCH_PREFIX = "issue/"
+# A work-package branch (ADR 0043): `wp/<project-key>-<wp8>-<slug>`, wp8 = first 8 hex of the
+# WBS work_package node UUID. Mirrors `scripts/ci/work_package_lineage.py:WP_BRANCH_RE`.
+WP_BRANCH_RE = re.compile(
+    r"^wp/(?P<project>[A-Za-z0-9][A-Za-z0-9._-]*)-(?P<wp8>[0-9a-f]{8})-(?P<slug>[a-z0-9][a-z0-9-]*)$"
+)
 
 HOOK_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(os.path.dirname(HOOK_DIR))
@@ -365,9 +373,10 @@ def _deny_reason(lane: str, info: dict) -> str:
         f"creating `{lane}` would make one more.",
         f"Active lanes: {lanes}.",
         "The owner's WIP cap (direction 2026-12-07; scripts/ci/wip.py) admits no new "
-        "`issue/*` lane at or above it.",
+        "`issue/*` or `wp/*` lane at or above it.",
         "To claim deliberately, re-run the same command with an audited reason prefix:",
         '  WIP_OVERRIDE="<why this lane is admitted>" git switch -c issue/<n>-<slug>',
+        '  (or a work-package branch wp/<project-key>-<wp8>-<slug>)',
         "The override is appended to ~/.claude/wip-overrides.log.",
     ]
     if info.get("residue"):
@@ -428,7 +437,7 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 return ok, reason
             continue
         lane, base = _new_branch(toks)
-        if lane is None or not lane.startswith(BRANCH_PREFIX):
+        if lane is None or not (lane.startswith(BRANCH_PREFIX) or WP_BRANCH_RE.match(lane)):
             continue
         if base is not None:
             target = os.path.expanduser(base)

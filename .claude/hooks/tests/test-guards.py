@@ -69,6 +69,8 @@ GUARD_OVERRIDE_ENV = (
     "DOR_OVERRIDE_LOG",
     "CLOSE_OVERRIDE_LOG",
     "THRASH_STATE_DIR",
+    "CONVEYOR_PR_ISSUES_JSON",
+    "WP_CLAIM_JSON",
 )
 
 
@@ -79,6 +81,14 @@ def scrub_guard_env() -> None:
 
 
 scrub_guard_env()
+# The PR guard's issue-label lookup pin: the suite never calls `gh`. Issues 39 and 40 are legacy
+# unit issues; the wp/ cases below pass their own pin. The legacy PR cases close #39/#40.
+os.environ["CONVEYOR_PR_ISSUES_JSON"] = json.dumps(
+    {
+        "39": {"labels": ["unit"], "state": "OPEN"},
+        "40": {"labels": ["unit"], "state": "OPEN"},
+    }
+)
 # Audit writes land in the suite's own temp dir, never ~/.claude, whatever the shell held. The
 # ungated and thrash guards read their audit path at import, so the assignment precedes the loads.
 AUDIT_TMP = tempfile.mkdtemp(prefix="guard-audit-")
@@ -122,6 +132,33 @@ PARTIAL_BODY = (
     "- [ ] **Independent** - one file\n"
 )
 SECTION_LABELS = ("User story", "Acceptance criteria", "Definition of ready", "Definition of done")
+
+
+def body_closing(number: int) -> str:
+    """COMPLETE_BODY with its `Closes #39` replaced by `Closes #<number>`."""
+    return COMPLETE_BODY.replace("Closes #39", f"Closes #{number}", 1)
+
+
+# The issue-label pin for the work-package (ADR 0043) PR cases: anchor 4000 (work-package +
+# wp:b9e20b7d), task 4001, a foreign anchor 4002, and the legacy unit 39.
+WP_ANCHOR_ISSUES = json.dumps(
+    {
+        "39": {"labels": ["unit"], "state": "OPEN"},
+        "40": {"labels": ["unit"], "state": "OPEN"},
+        "4000": {
+            "labels": ["work-package", "ARCH-BIZ", "wp:b9e20b7d-9223-5649-b4a8-8c8900d7ae4c"],
+            "state": "OPEN",
+        },
+        "4001": {"labels": ["task", "wp:b9e20b7d-9223-5649-b4a8-8c8900d7ae4c"], "state": "OPEN"},
+        "4002": {
+            "labels": ["work-package", "OTHER", "wp:11111111-2222-3333-4444-555555555555"],
+            "state": "OPEN",
+        },
+    }
+)
+WP_ANCHOR_BODY = body_closing(4000)
+WP_ANCHOR_TASK_BODY = WP_ANCHOR_BODY + "Closes #4001\n"
+WP_TASK_BODY = body_closing(4001)
 lane_guard = load("block_over_cap_lane", "block-over-cap-lane.py")
 unsigned_guard = load("block_unsigned_commit", "block-unsigned-commit.py")
 thrash_guard = load("block_session_thrash", "block-session-thrash.py")
@@ -330,6 +367,83 @@ def main() -> int:
     )
     add("pr-abs-gh-deny", pr_guard, "/opt/homebrew/bin/gh pr create --head lane/x --body 'Closes #1'", SHARED_ROOT, False)
     add("pr-unparseable-allow", pr_guard, "gh pr create --head \"unterminated", SHARED_ROOT,True)
+
+    # ---- work-package (ADR 0043) PR cases ------------------------------------------------
+    # (WPC.3 is tagged in scripts/ci/tests/work_package_claim.sh, the one binding for the id.)
+    # A wp/ head closing its work-package anchor is allowed, a task-only or non-anchor body is
+    # refused, and the legacy issue/ rules still hold.
+    add(
+        "pr-wp-anchor-allow",
+        pr_guard,
+        f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --body '{WP_ANCHOR_BODY}'",
+        SHARED_ROOT,
+        True,
+        {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+    )
+    add(
+        "pr-wp-anchor-and-task-allow",
+        pr_guard,
+        f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --body '{WP_ANCHOR_TASK_BODY}'",
+        SHARED_ROOT,
+        True,
+        {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+    )
+    add(
+        "pr-wp-task-only-deny",
+        pr_guard,
+        f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --body '{WP_TASK_BODY}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+    )
+    add(
+        "pr-wp-nonanchor-deny",
+        pr_guard,
+        f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --body '{body_closing(39)}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+    )
+    add(
+        "pr-wp-wp8-mismatch-deny",
+        pr_guard,
+        f"gh pr create --head wp/ARCH-BIZ-deadbeef-example --body '{WP_ANCHOR_BODY}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+    )
+    add(
+        "pr-wp-project-mismatch-deny",
+        pr_guard,
+        f"gh pr create --head wp/OTHER-b9e20b7d-example --body '{WP_ANCHOR_BODY}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+    )
+    add(
+        "pr-wp-foreign-anchor-deny",
+        pr_guard,
+        f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --body '{body_closing(4002)}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+    )
+    add(
+        "pr-legacy-task-head-deny",
+        pr_guard,
+        f"gh pr create --head issue/4001-x --body '{WP_TASK_BODY}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
+    )
+    add(
+        "pr-wp-unreadable-allow",
+        pr_guard,
+        f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --body '{WP_ANCHOR_BODY}'",
+        SHARED_ROOT,
+        True,
+        {"CONVEYOR_PR_ISSUES_JSON": "not-json"},
+    )
 
     # ---- PR-flag guard (draft create, squash/delete-branch merge) -----------------------
     # @verify=claude-flow.hooks.2 draft create and squash/delete-branch merge are denied;
@@ -578,6 +692,16 @@ def main() -> int:
             cap,
             True,
         ),
+        # Work-package branches (ADR 0043) are lanes at the cap too.
+        (f"wp-lane-{cap - 1}-allow", "git switch -c wp/ARCH-BIZ-b9e20b7d-example", cap - 1, True),
+        (f"wp-lane-{cap}-switch-deny", "git switch -c wp/ARCH-BIZ-b9e20b7d-example", cap, False),
+        (
+            f"wp-lane-{cap}-worktree-deny",
+            "git worktree add -b wp/ARCH-BIZ-b9e20b7d-example .worktrees/wp-b9e20b7d",
+            cap,
+            False,
+        ),
+        (f"wp-lane-{cap}-rescue-allow", "git switch -c rescue/dead-lane", cap, True),
     ]
     for name, command, count, expect_allow in lane_cases:
         ok, reason = lane_decide(command, count)
@@ -1592,6 +1716,112 @@ def main() -> int:
 
         _dor_shutil.rmtree(os.path.dirname(dor_fail_log), ignore_errors=True)
 
+    # ---- work-package claim guard (ADR 0043) -----------------------------------------------
+    # (WPC.4 is tagged in scripts/ci/tests/work_package_claim.sh, the one binding for the id.)
+    # A wp/<project-key>-<wp8>-<slug> branch creation is judged by the work-package claim
+    # verdict: not-ready is denied naming the gaps, ready is allowed, an audited DOR_OVERRIDE
+    # is admitted and logged, and an unreadable verdict fails open.
+    wp_total = 0
+    wp_log = os.path.join(tempfile.mkdtemp(prefix="wp-override-"), "overrides.log")
+    wp_not_ready = {
+        "schema": "work-package-claim/v1",
+        "ref": "wp/ARCH-BIZ-b9e20b7d-example",
+        "ready": False,
+        "gaps": [
+            "no work-package anchor issue (label `work-package` + `wp:b9e20b7d…`) exists for "
+            "project ARCH-BIZ wp8 b9e20b7d"
+        ],
+    }
+    wp_ready = {
+        "schema": "work-package-claim/v1",
+        "ref": "wp/ARCH-BIZ-b9e20b7d-example",
+        "ready": True,
+        "gaps": [],
+        "anchor": 4000,
+        "wp_id": "b9e20b7d-9223-5649-b4a8-8c8900d7ae4c",
+    }
+
+    def wp_decide(command, record):
+        saved = {key: os.environ.get(key) for key in ("WP_CLAIM_JSON", "DOR_OVERRIDE_LOG")}
+        os.environ.pop("WP_CLAIM_JSON", None)
+        if record is not None:
+            os.environ["WP_CLAIM_JSON"] = json.dumps(record)
+        os.environ["DOR_OVERRIDE_LOG"] = wp_log
+        try:
+            return unready_guard.decide(command, ROOT)
+        finally:
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
+    wp_cases = [
+        (
+            "wp-unready-switch-deny",
+            "git switch -c wp/ARCH-BIZ-b9e20b7d-example",
+            wp_not_ready,
+            False,
+        ),
+        (
+            "wp-unready-worktree-deny",
+            "git worktree add -b wp/ARCH-BIZ-b9e20b7d-example .worktrees/wp-b9e20b7d",
+            wp_not_ready,
+            False,
+        ),
+        ("wp-ready-allow", "git switch -c wp/ARCH-BIZ-b9e20b7d-example", wp_ready, True),
+        ("wp-other-branch-allow", "git switch -c fix/thing", wp_not_ready, True),
+        (
+            "wp-override-allow",
+            'DOR_OVERRIDE="owner said so" git switch -c wp/ARCH-BIZ-b9e20b7d-example',
+            wp_not_ready,
+            True,
+        ),
+    ]
+    saved_wp_subprocess = unready_guard.subprocess
+    unready_guard.subprocess = _FakeSubprocess(
+        lambda *a, **k: (dor_unexpected_calls.append(a), _FakeCP(2))[1]
+    )
+    try:
+        for name, command, record, expect_allow in wp_cases:
+            ok, _ = wp_decide(command, record)
+            verdict = "PASS" if ok == expect_allow else "FAIL"
+            if verdict == "FAIL":
+                failures += 1
+            wp_total += 1
+            print(f"{verdict:4} {name:34} allow={ok}")
+    finally:
+        unready_guard.subprocess = saved_wp_subprocess
+    if dor_unexpected_calls:
+        failures += 1
+        print(f"FAIL {'wp-matrix-no-real-claim':34} calls={len(dor_unexpected_calls)}")
+    # An unreadable work-package verdict (no pin; the instrument exits 2) fails open visibly.
+    wp_unreadable_calls = []
+    os.environ.pop("WP_CLAIM_JSON", None)
+    os.environ["DOR_OVERRIDE_LOG"] = wp_log
+    unready_guard.subprocess = _FakeSubprocess(
+        lambda *a, **k: (wp_unreadable_calls.append(a), _FakeCP(2))[1]
+    )
+    try:
+        unreadable_ok, unreadable_reason = unready_guard.decide(
+            "git switch -c wp/ARCH-BIZ-b9e20b7d-example", ROOT
+        )
+    finally:
+        unready_guard.subprocess = saved_wp_subprocess
+    unreadable_wp_ok = (
+        unreadable_ok and "unreadable" in unreadable_reason and len(wp_unreadable_calls) == 1
+    )
+    wp_total += 1
+    print(f"{'PASS' if unreadable_wp_ok else 'FAIL':4} {'wp-unreadable-allow':34} allow={unreadable_ok}")
+    if not unreadable_wp_ok:
+        failures += 1
+    _, wp_deny = wp_decide("git switch -c wp/ARCH-BIZ-b9e20b7d-example", wp_not_ready)
+    wp_gap_named = "no work-package anchor issue" in wp_deny and "DOR_OVERRIDE" in wp_deny
+    wp_total += 1
+    print(f"{'PASS' if wp_gap_named else 'FAIL':4} {'wp-deny-names-gaps':34}")
+    if not wp_gap_named:
+        failures += 1
+
     # ---- block-unmerged-close (#3548): closing a unit needs a merged delivering PR ----------
     # Scenarios CLOSE.1–CLOSE.4 are tagged in `scripts/ci/tests/unmerged_close_guard.sh` (the
     # single tagged binding); this suite mirrors the same cases as the CI guard run.
@@ -1802,7 +2032,7 @@ def main() -> int:
     gate_check("HERMENV.3-scrub-empties-all-vars", not leaked, f"leaked={leaked or 'none'}")
     gate_check("HERMENV.2-audit-paths-suite-owned", audit_owned, "paths outside ~/.claude")
 
-    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total + quote_total + 4 + 12
+    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total + wp_total + quote_total + 4 + 12
     # pings above: deny, override, unknown, cap-surface, settings, all-block-hooks-registered,
     # unsigned-wording, cap-fallback,
     # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases,
