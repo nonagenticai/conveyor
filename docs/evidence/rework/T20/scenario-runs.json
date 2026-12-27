@@ -1,0 +1,48 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "T20",
+  "snapshot": {
+    "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+  },
+  "recorded_at": "2026-12-27T07:20:00Z",
+  "source_sha": "f73763e52718a72833cffa39cece40180865d76c",
+  "scenario_files": {
+    "acceptance/programme/T20.toml": "sha256:f2980adfd9983f124531409384cd117bc496e1bc247e695b33b8c2835fa9f548",
+    "scripts/check-t20-chain-gate.py": "sha256:a24638f426173c7d7cf1fe320e55999f8cc65cd72697502a9049261051e5ec8f",
+    "scripts/ci/tests/t20_artefact_pack.sh": "sha256:7a95fafb0dbbabc3c56e6af87a2df413b4a480beeb63fc6a7b6c8ab3007ea1b6",
+    "scripts/ci/tests/t20_behavioural.sh": "sha256:868aab24b3dc05ff99854f86486c7975c4fa242218730eecb336611aea954417",
+    "scripts/ci/tests/t20_delivery.sh": "sha256:80e89d312466452ef35529a5e7b842375efbf52e11cca2819dcef6342dde760a",
+    "scripts/ci/tests/t20_design_doc.sh": "sha256:39d3e36df4db7651458dd8437ac3e901b6afb3fd36be9b280e243200780daae4",
+    "scripts/ci/tests/t20_model_source.sh": "sha256:762d521bcf7525a0293224820122cc7d0014a09c4e9620720da1b00f8d5cf732",
+    "scripts/ci/tests/t20_scope_baseline.sh": "sha256:c0b6f2c293537a06fc7b0225d59eed9598819b36d7a32860c38e7900fb7ad6e0"
+  },
+  "runs": [
+    {
+      "id": "T20BASE.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t20_scope_baseline.sh T20BASE.1",
+      "scenario_keys": [
+        "T20BASE.1"
+      ]
+    },
+    {
+      "id": "T20BASE.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t20_scope_baseline.sh T20BASE.2",
+      "scenario_keys": [
+        "T20BASE.2"
+      ]
+    },
+    {
+      "id": "T20BASE.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t20_scope_baseline.sh T20BASE.3",
+      "scenario_keys": [
+        "T20BASE.3"
+      ]
+    }
+  ]
+}
