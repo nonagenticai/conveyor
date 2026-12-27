@@ -55,6 +55,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -69,6 +70,37 @@ TOKEN_ENV = "PROJECT_BOARD_TOKEN"
 DEFAULT_PLAN = "docs/plans/architecture/a3-remediation-plan.json"
 DEFAULT_SNAPSHOT = "docs/design/data"
 MAX_TEXT_FIELD = 1024
+
+# Transient GitHub transport failures (HTTP/2 REFUSED_STREAM, connection reset, 5xx, rate
+# limit) are retried with a bounded exponential backoff: a long Projects v2 sync makes
+# thousands of sequential `gh api` calls, and one dropped connection must not abort it
+# part-way. The sync is idempotent, so repeating the same request is safe.
+GH_RETRY_ATTEMPTS = 5
+GH_RETRY_BASE_SECONDS = 2.0
+GH_RETRY_MAX_SECONDS = 30.0
+GH_TRANSIENT_MARKERS = (
+    "stream error",
+    "refused_stream",
+    "connection reset",
+    "connection refused",
+    "broken pipe",
+    "unexpected eof",
+    "i/o timeout",
+    "timeout",
+    "tls handshake",
+    "http2",
+    "bad gateway",
+    "service unavailable",
+    "gateway timeout",
+    "too many requests",
+    "rate limit",
+    "secondary rate limit",
+    "try again",
+    "http 500",
+    "http 502",
+    "http 503",
+    "http 504",
+)
 
 BOARD_FIELDS = (
     "Project",
@@ -851,8 +883,19 @@ class GitHubError(RuntimeError):
     """A GitHub API or gh-cli failure with the server message preserved."""
 
 
+def _is_transient_gh_error(message: str) -> bool:
+    """True for a transport/rate-limit failure worth retrying (never a 4xx validation error)."""
+    lowered = message.lower()
+    return any(marker in lowered for marker in GH_TRANSIENT_MARKERS)
+
+
 def gh_runner(token: str | None, repo: str | None = None):
-    """Return a callable running `gh api ...` with the token in GH_TOKEN."""
+    """Return a callable running `gh api ...` with the token in GH_TOKEN.
+
+    A transient transport failure is retried with bounded exponential backoff so a long sync
+    survives a dropped HTTP/2 stream; a non-transient failure (4xx validation, auth) is raised
+    at once.
+    """
 
     env = dict(os.environ)
     env["GH_SHIM"] = "off"
@@ -860,12 +903,20 @@ def gh_runner(token: str | None, repo: str | None = None):
         env["GH_TOKEN"] = token
 
     def run(args: list[str], stdin: str | None = None) -> str:
-        proc = subprocess.run(
-            ["gh", *args], input=stdin, capture_output=True, text=True, env=env
-        )
-        if proc.returncode != 0:
-            raise GitHubError((proc.stderr or proc.stdout or "gh failed").strip())
-        return proc.stdout
+        delay = GH_RETRY_BASE_SECONDS
+        last_error = ""
+        for attempt in range(1, GH_RETRY_ATTEMPTS + 1):
+            proc = subprocess.run(
+                ["gh", *args], input=stdin, capture_output=True, text=True, env=env
+            )
+            if proc.returncode == 0:
+                return proc.stdout
+            last_error = (proc.stderr or proc.stdout or "gh failed").strip()
+            if attempt >= GH_RETRY_ATTEMPTS or not _is_transient_gh_error(last_error):
+                break
+            time.sleep(delay)
+            delay = min(GH_RETRY_MAX_SECONDS, delay * 2)
+        raise GitHubError(last_error)
 
     return run
 
@@ -881,15 +932,22 @@ class GitHubClient:
 
     def graphql(self, query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
         payload = json.dumps({"query": query, "variables": variables or {}})
-        out = self._run(["api", "graphql", "--input", "-"], stdin=payload)
-        try:
-            data = json.loads(out)
-        except json.JSONDecodeError as error:
-            raise GitHubError(f"invalid GraphQL response: {error}") from error
-        if data.get("errors"):
-            messages = "; ".join(str(item.get("message", item)) for item in data["errors"])
-            raise GitHubError(messages)
-        return data.get("data") or {}
+        delay = GH_RETRY_BASE_SECONDS
+        for attempt in range(1, GH_RETRY_ATTEMPTS + 1):
+            out = self._run(["api", "graphql", "--input", "-"], stdin=payload)
+            try:
+                data = json.loads(out)
+            except json.JSONDecodeError as error:
+                raise GitHubError(f"invalid GraphQL response: {error}") from error
+            if data.get("errors"):
+                messages = "; ".join(str(item.get("message", item)) for item in data["errors"])
+                if attempt < GH_RETRY_ATTEMPTS and _is_transient_gh_error(messages):
+                    time.sleep(delay)
+                    delay = min(GH_RETRY_MAX_SECONDS, delay * 2)
+                    continue
+                raise GitHubError(messages)
+            return data.get("data") or {}
+        raise GitHubError("gh api graphql failed after retries")
 
     def rest_paginated(self, path: str) -> list[Any]:
         out = self._run(["api", "--paginate", "--slurp", path])
