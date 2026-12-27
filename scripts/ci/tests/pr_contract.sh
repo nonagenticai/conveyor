@@ -10,6 +10,9 @@
 #   an unfilled PR DoD cell (`unit_dod_unfilled`), and grandfathers a pre-gate unit
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+# Hermetic fixture: the checker reads the Actions event payload (GITHUB_EVENT_PATH) in CI for
+# the live PR metadata and the open-PR list; a fixture run must not inherit the runner's event.
+unset GITHUB_EVENT_PATH
 
 P="python3 scripts/ci/pr_contract.py"
 tmp=$(mktemp -d)
