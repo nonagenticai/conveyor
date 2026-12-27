@@ -1,6 +1,6 @@
 {
  "schema": "issue-wp-assignment/v1",
- "generated_at": "2026-12-27T07:15:04Z",
+ "generated_at": "2026-12-27T07:18:49Z",
  "repo": "nonagenticai/conveyor",
  "part": 2,
  "inputs": {
@@ -11,10 +11,10 @@
  },
  "method": "content review: each remaining open unit issue (title, goal, parts, references) against the A3 remediation plan's work packages (title, requirement definition, project, tranche). assigned = the WP requirement covers the issue's core deliverable and the WP project is the issue's project (or the content names it unambiguously) with no equally good fit; ambiguous = weak match, several plausible WPs, or project-label/content conflict; not_a_wp = programme record, closure carrier, closure follow-up evidence, record refresh or superseded record. Only assigned issues are applied (wp label + project label if missing + native sub-issue link under the WP anchor).",
  "summary": {
-  "issues_total": 118,
+  "issues_total": 119,
   "assigned": 7,
   "ambiguous": 82,
-  "not_a_wp": 29,
+  "not_a_wp": 30,
   "assignments": [
    {
     "issue": 656,
@@ -95,7 +95,8 @@
    3831,
    3840,
    4148,
-   4157
+   4157,
+   4160
   ],
   "ambiguous_issues": [
    911,
@@ -697,7 +698,8 @@
     "unit",
     "status:ready",
     "S18",
-    "T9"
+    "T9",
+    "wp:02aa2910-d2a2-540c-aeeb-1e8f20346ebb"
    ],
    "milestone": "T9",
    "classification": "assigned",
@@ -714,7 +716,10 @@
     ]
    },
    "anchor_issue": 4024,
-   "parent_issue": null,
+   "parent_issue": {
+    "number": 4024,
+    "title": "WP 02aa2910 S18 \u2014 Measured configuration change (RQ-09)"
+   },
    "candidates": [],
    "content_project": "S18",
    "reason": "raising the capability turn ceiling 20\u219232 is a configuration change adopted against a pre-registered 15-case probe and threshold (keep iff resolved \u22657 and withheld \u226410) \u2014 RQ-09 measured configuration change."
@@ -912,7 +917,8 @@
    "labels": [
     "unit",
     "status:needs-human",
-    "T10"
+    "T10",
+    "wp:3915f934-b4a0-538c-893a-b4b962886635"
    ],
    "milestone": "T10",
    "classification": "assigned",
@@ -1435,7 +1441,8 @@
    "labels": [
     "unit",
     "status:ready",
-    "M5T"
+    "M5T",
+    "wp:b63c5e37-4a33-5fd3-a2a5-c1261135559e"
    ],
    "milestone": null,
    "classification": "assigned",
@@ -3131,7 +3138,9 @@
    "state": "open",
    "labels": [
     "unit",
-    "status:needs-human"
+    "status:needs-human",
+    "S16",
+    "wp:9ad92de0-d2db-5dc9-94bd-b964b8ab6893"
    ],
    "milestone": null,
    "classification": "assigned",
@@ -3148,7 +3157,10 @@
     ]
    },
    "anchor_issue": 4015,
-   "parent_issue": null,
+   "parent_issue": {
+    "number": 4015,
+    "title": "WP 9ad92de0 S16 \u2014 Every model call ledgered and budgeted (RQ-08)"
+   },
    "candidates": [],
    "content_project": "S16",
    "reason": "inference-router ledger and cost events carry the four requested model identifiers and tenant/app/licence attribution \u2014 RQ-08 every model call ledgered and budgeted. The issue carries no project label; S16 (Inference ledger and prompt audit) is the content project, so the S16 label is added."
@@ -4886,7 +4898,8 @@
    "labels": [
     "unit",
     "status:ready",
-    "T11"
+    "T11",
+    "wp:4b209b08-3b59-5a59-9816-dc372b448183"
    ],
    "milestone": "T11",
    "classification": "assigned",
@@ -6039,7 +6052,8 @@
     "unit",
     "status:claimed",
     "T0",
-    "status:not-ready"
+    "status:not-ready",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
    ],
    "milestone": "T0",
    "classification": "assigned",
@@ -6056,7 +6070,10 @@
     ]
    },
    "anchor_issue": 4045,
-   "parent_issue": null,
+   "parent_issue": {
+    "number": 4045,
+    "title": "WP 9c5ba6b7 T0 \u2014 Delivery-item standard (D69) (RQ-01)"
+   },
    "candidates": [],
    "content_project": "T0",
    "reason": "lands the five work-package PR lineage branches (#3848\u2013#3852, ADR 0043) in one batch \u2014 the same work-package delivery-item standard WP those five branches were assigned to."
@@ -6166,6 +6183,25 @@
    "candidates": [],
    "content_project": null,
    "reason": "programme-level record: record the 27 owner decisions of 2026-12-27 in the A1/A4/A3 records and apply their structural consequences to the A3 plan, trace matrix and capability model (Package #4148)."
+  },
+  {
+   "issue": 4160,
+   "title": "programme: record the 27 owner decision answers (2026-12-27)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "programme-level record: record the 27 owner decision answers (2026-12-27) in the A4 owner decision request answer table and the acceptance dossier."
   }
  ],
  "applied": {
@@ -6183,8 +6219,7 @@
     "wp": "02aa2910",
     "anchor": 4024,
     "actions": [
-     "add_labels:wp:02aa2910-d2a2-540c-aeeb-1e8f20346ebb",
-     "link_subissue:4024"
+     "subissue_already:4024"
     ]
    },
    {
@@ -6192,7 +6227,6 @@
     "wp": "3915f934",
     "anchor": 4057,
     "actions": [
-     "add_labels:wp:3915f934-b4a0-538c-893a-b4b962886635",
      "skipped:parent_conflict:3403"
     ]
    },
@@ -6201,7 +6235,6 @@
     "wp": "b63c5e37",
     "anchor": 3926,
     "actions": [
-     "add_labels:wp:b63c5e37-4a33-5fd3-a2a5-c1261135559e",
      "skipped:parent_conflict:2415"
     ]
    },
@@ -6210,8 +6243,7 @@
     "wp": "9ad92de0",
     "anchor": 4015,
     "actions": [
-     "add_labels:wp:9ad92de0-d2db-5dc9-94bd-b964b8ab6893,S16",
-     "link_subissue:4015"
+     "subissue_already:4015"
     ]
    },
    {
@@ -6219,7 +6251,6 @@
     "wp": "4b209b08",
     "anchor": 4067,
     "actions": [
-     "add_labels:wp:4b209b08-3b59-5a59-9816-dc372b448183",
      "skipped:parent_conflict:3404"
     ]
    },
@@ -6228,8 +6259,7 @@
     "wp": "9c5ba6b7",
     "anchor": 4045,
     "actions": [
-     "add_labels:wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-     "link_subissue:4045"
+     "subissue_already:4045"
     ]
    }
   ]

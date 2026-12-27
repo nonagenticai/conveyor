@@ -168,6 +168,9 @@ D = {
            "programme-level record: record the 27 owner decisions of 2026-12-27 in the A1/A4/A3 "
            "records and apply their structural consequences to the A3 plan, trace matrix and "
            "capability model (Package #4148)."),
+    4160: ("not_a_wp", None, [], None,
+           "programme-level record: record the 27 owner decision answers (2026-12-27) in the A4 "
+           "owner decision request answer table and the acceptance dossier."),
 
     # --- ambiguous: weak match, several WPs, or project-label/content conflict ---
     911: ("ambiguous", None, ["1d8b9fcb", "9c5ba6b7", "a0d47bc5", "5f68c2a1"], "T0",
