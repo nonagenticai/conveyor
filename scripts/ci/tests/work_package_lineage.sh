@@ -811,7 +811,7 @@ if wants WPPR.7; then
     --issues "$tmp/issues.json" --prs "$tmp/prs_board.json" --json
   if [ "$RC" -eq 0 ]; then
     expect_field "$tmp/o7t1" "p['schema'] == 'work-package-board/v1' and p['project_key'] == 'T1' and p['tranche'] == 2 and p['state'] == 'active'" "WPPR.7 board header" || w7=0
-    expect_field "$tmp/o7t1" "p['fields'] == ['Project','Tranche','Work package','State','Delivery PR','Merge SHA','Scenarios','Tasks']" "WPPR.7 board fields" || w7=0
+    expect_field "$tmp/o7t1" "p['fields'] == ['Project','Tranche','Work package','State','Status','Delivery PR','Merge SHA','Scenarios','Tasks']" "WPPR.7 board fields" || w7=0
     expect_field "$tmp/o7t1" "len(p['items']) == 7 and all(i['id'] != '$WPS_OTHER' for i in p['items'])" "WPPR.7 only this project's items" || w7=0
     expect_field "$tmp/o7t1" "any(i['id'] == '$WPS_OK' and i['anchor_issue'] == 5001 and i['tasks'] == [{'number': 5002, 'title': 'Oracle scenario and fixtures', 'state': 'OPEN', 'parent': 5001, 'wp_id': '$WPS_OK'}] for i in p['items'])" "WPPR.7 anchor and nested tasks" || w7=0
     expect_field "$tmp/o7t1" "any(i['id'] == '$WPS_OK' and i['delivery']['pr_number'] == 4001 and i['delivery']['merged'] is True and i['delivery']['merge_sha'] == 'abc1234' and i['fields']['Scenarios'] == '1/1' and i['scenarios']['evidenced'] == 1 for i in p['items'])" "WPPR.7 delivery PR and scenario counts" || w7=0
@@ -827,11 +827,11 @@ if wants WPPR.7; then
     bad "WPPR.7 T0 board projection failed (rc=$RC): $(head -c 400 "$tmp/o7t0")"; w7=0
   fi
   if [ "$w7" -eq 1 ]; then
-    expect_field "$tmp/o7t1" "any(i['id'] == '$WPS_OK' and i['fields']['State'] == 'Blocked' for i in p['items'])" "WPPR.7 merged-awaiting-acceptance is Blocked" || w7=0
+    expect_field "$tmp/o7t1" "any(i['id'] == '$WPS_OK' and i['fields']['State'] == 'Blocked' and i['fields']['Status'] == 'QA' for i in p['items'])" "WPPR.7 merged-awaiting-acceptance is Blocked/QA" || w7=0
     expect_field "$tmp/o7t1" "any(i['id'] == '55555555-5555-4555-8555-555555555555' and i['fields']['State'] == 'Blocked' for i in p['items'])" "WPPR.7 unaccepted prerequisite is Blocked" || w7=0
-    expect_field "$tmp/o7t1" "any(i['id'] == '22222222-2222-4222-8222-222222222222' and i['fields']['State'] == 'Accepted' for i in p['items'])" "WPPR.7 accepted WP state" || w7=0
-    expect_field "$tmp/o7t1" "any(i['id'] == '66666666-6666-4666-8666-666666666666' and i['fields']['State'] == 'Ready' for i in p['items'])" "WPPR.7 ready WP state" || w7=0
-    expect_field "$tmp/o7t0" "p['items'][0]['fields']['State'] == 'In delivery'" "WPPR.7 open PR is In delivery" || w7=0
+    expect_field "$tmp/o7t1" "any(i['id'] == '22222222-2222-4222-8222-222222222222' and i['fields']['State'] == 'Accepted' and i['fields']['Status'] == 'Done' for i in p['items'])" "WPPR.7 accepted WP state and Status Done" || w7=0
+    expect_field "$tmp/o7t1" "any(i['id'] == '66666666-6666-4666-8666-666666666666' and i['fields']['State'] == 'Ready' and i['fields']['Status'] == 'Ready' for i in p['items'])" "WPPR.7 ready WP state and Status Ready" || w7=0
+    expect_field "$tmp/o7t0" "p['items'][0]['fields']['State'] == 'In delivery' and p['items'][0]['fields']['Status'] == 'In Progress'" "WPPR.7 open PR is In delivery/In Progress" || w7=0
   fi
   [ "$w7" -eq 1 ] && ok "WPPR.7 one conveyor project projects to one GitHub Project board with its work packages, delivery PRs, anchor and nested tasks only, and Ready/In delivery/Accepted/Blocked/Cancelled states"
 fi
