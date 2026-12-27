@@ -5,18 +5,47 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
 
 **Work is claimed by a GitHub issue, never by conversation or by a branch you create first.**
 
+**Work-package PR lineage — owner direction 2026-12-27 (ADR 0043).** New work is a **work
+package = one PR** — read `docs/decisions/0043-work-package-pr-lineage.md`,
+`docs/plans/work-package-pr-lineage.md` and `scripts/ci/work_package_lineage.py`:
+
+- **Hierarchy (ADR 0044).** `main` ← `tranche/<n>-<slug>` ← `project/<KEY>` ←
+  `wp/<project-key>-<wp8>-<slug>` ← task commits. A `wp/...` PR targets `project/<KEY>`; a
+  `project/<KEY>` roll-up targets `tranche/<n>-<slug>` and carries `Rolls-up: project <KEY>`; a
+  `tranche/<n>-<slug>` roll-up targets `main` and carries `Rolls-up: tranche <n>`. A wrong base
+  is refused `wrong_base`, a missing marker `rollup_marker_missing`, a task branch
+  `task_branch_forbidden`. `gh pr merge --squash` is allowed only when the PR base is not `main`.
+  Creating a `project/...`/`tranche/...` branch is a roll-up action, not a unit claim, and is
+  excluded from the WIP lane count.
+- One branch `wp/<project-key>-<wp8>-<slug>` (`wp8` = first 8 hex of the WBS work-package UUID),
+  many commits (one per task/slice/defect), **exactly one non-draft PR**. A second PR naming the
+  same `wp:<uuid>` is refused `duplicate_work_package_pr`.
+- The **anchor issue** carries the `work-package` label and the `wp:<uuid>` label (claim,
+  discussion, task nesting); the PR closes it with `Closes #<anchor>`. A **task** issue (`task` +
+  `wp:<uuid>`) nests under the anchor (native sub-issue) or lands as a commit on that branch; it
+  never gets its own branch or PR (`task_pr_forbidden`), and the same PR body carries
+  `Closes #<task>`.
+- A project is a GitHub Project board projected from the record (observable, never closure or
+  status authority).
+- The CI budget is **one `ci-public` PR run + one `merge_group` run + at most one fix run per
+  work-package PR** after a red. Task commits are pushed before the PR opens (branch pushes run
+  only the free `preflight.yml` compile/lint loop); the PR opens once when
+  `bash scripts/ci/gate-affected.sh` is green. No draft PRs, no push/draft to probe CI.
+- **Legacy exemption (forward-only).** Lanes in flight before 2026-12-27T00:00:00Z — an existing
+  `issue/<n>-<slug>` branch or PR, a batch head — keep the legacy protocol: one unit issue = one
+  branch `issue/<n>-<slug>` = **exactly one PR** (`Closes #<n>`), slices as commits on that
+  branch. They are never re-branched or re-PR'd for the new model. A **transitional**
+  `issue/<anchor>-<slug>` branch whose anchor carries `wp:<uuid>` on the same project is accepted
+  until the anchor migrates. The `wp/**` hook/PR-contract enforcement and the `wp/**`
+  `preflight.yml` trigger are wired by the gate-wiring lane (#3834 and siblings); until they
+  land, an anchor lane opens its one PR from `issue/<anchor>-<slug>`.
 - Before `git checkout -b` / `git switch -c` / `git worktree add -b`, run the `issue-pickup`
-  skill or perform its four checks. No issue → no branch → no work.
+  skill or perform its checks. No issue → no branch → no work.
 - An issue body follows `03-DELIVERY.md`'s **issue content contract**: Definition of Ready, BDD
   acceptance per part, typed dependencies, Definition of Done. `issue-pickup` refuses an unready
   issue; `issue-deliver` refuses to merge before the DoD.
-- One issue = one branch `issue/<n>-<slug>` = **exactly one PR** (`Closes #<n>`). Slices are
-  commits on that branch; they never get their own PR.
-- The PR opens only when the issue's acceptance command is green locally; the diff-scoped
-  pre-PR gate is `bash scripts/ci/gate-affected.sh`. No draft PRs, no push/draft to probe CI. The
-  CI budget is **2 full runs per issue**: the PR's full CI and its merge, plus at most one fix run
-  after a red; preflight dispatches are the compile loop and are not counted.
-- Work in `.worktrees/issue-<n>`; never commit in this shared root checkout.
+- Work in a worktree — `.worktrees/issue-<n>` (legacy) or `.worktrees/wp-<wp8>`; never commit in
+  this shared root checkout.
 - Install the checked-in git hooks once per clone: `bash scripts/install-hooks.sh` sets
   `core.hooksPath=.githooks`. `.githooks/pre-commit` runs `scripts/ci/early-gate.sh` (offline
   static checks that take several seconds; the wall time varies with machine load — shell/Python
@@ -24,19 +53,22 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
   `.githooks/commit-msg` enforces the `Signed-off-by:` trailer, and `.githooks/pre-push` chains
   the shared pre-push hook. A push to `issue/**`,
   `lane/**` or `slice/**` automatically runs `preflight.yml` — the free compile/lint loop (no
-  required status); the PR suite (`ci-public.yml`) runs on `pull_request`, `merge_group` and
-  `push: main` only.
+  required status; `wp/**` is the target trigger and lands with the gate-wiring lane); the PR
+  suite (`ci-public.yml`) runs on `pull_request`, `merge_group` and `push: main` only.
 - The repo-level `PreToolUse` guards are registered in `.claude/settings.json` (ten):
   `block-shared-root-commit.py` (no `git commit` in the shared root), `block-unissued-pr.py`
-  (issue head + `Closes #<n>` + the four delivery headings + no claim commit for an issue the body
-  does not close), `block-over-cap-lane.py` (WIP cap
-  fifty, `WIP_OVERRIDE`), `block-unready-claim.py` (DoR gate, `DOR_OVERRIDE`),
+  (hierarchy targets: `issue/<n>-*`→`main`, `wp/...`→`project/<KEY>`, `project/<KEY>`→`tranche/...`
+  with `Rolls-up: project <KEY>`, `tranche/...`→`main` with `Rolls-up: tranche <n>`; refuses
+  wrong bases, `task/...` and a claim commit for an issue the body does not close),
+  `block-over-cap-lane.py` (WIP cap fifty, `WIP_OVERRIDE`; roll-up branches excluded),
+  `block-unready-claim.py` (DoR gate, `DOR_OVERRIDE`; roll-up branches admitted by the record),
   `block-unsigned-commit.py` (no unsigned commit; DCO is step `id: dco` in `policy`, required
   through `checks`), `block-unfinished-push.py` (no `wip`/`fixup!`/unmerged index push,
   `PUSH_OVERRIDE`), `block-session-thrash.py` (no poll loops/filler sleeps/8th repeat,
   `THRASH_OVERRIDE`), `block-ungated-pr.py` (no PR without a `gate-affected.sh` stamp at HEAD,
   `GATE_OVERRIDE` audited), `block-pr-flags.py` (denies `gh pr create --draft` and
-  `gh pr merge --squash`/`--delete-branch`; allows `gh pr merge <n> --auto`), and
+  `gh pr merge --squash` on `main` and `--delete-branch` anywhere; allows `--squash` when the PR
+  base is not `main`; allows `gh pr merge <n> --auto`), and
   `block-unmerged-close.py` (no closing a `unit` issue without a MERGED linked PR,
   `CLOSE_OVERRIDE` audited). They fail open on an unparseable command; the text above is
   authoritative.
@@ -53,11 +85,13 @@ A hook refused you — that is the control working. The full catalog with the ex
 | `BLOCKED: bare \`cargo test\` compiles locally` | no local Rust compile: `preflight.yml` is the compile/lint verdict (automatic on a branch push to `issue/**`/`lane/**`/`slice/**`, or `gh workflow run preflight.yml --ref <branch>`); `~/.claude/scripts/cargo-guard.py` is interactive-only on m4, never a gate |
 | `FAIL: shell syntax` / `FAIL: python syntax` / `FAIL: fixture …` from `.githooks/pre-commit` | the early-gate pre-commit refusal: fix the named check, verify with `bash scripts/ci/early-gate.sh`, retry the same commit; never `--no-verify` |
 | push rejected because the branch is in the merge queue | dequeue (`dequeuePullRequest`), push the fix, re-enqueue with `gh pr merge <n> --auto`; load `queue-operations` |
-| `PR denied: … --draft` or `PR merge denied: … --squash` / `--delete-branch` | open non-draft; enqueue with `gh pr merge <n> --auto` (no `--squash`, no `--delete-branch`); delete the branch separately after `MERGED` |
+| `PR denied: … --draft` or `PR merge denied: … --squash` (on `main`) / `--delete-branch` | open non-draft; on `main` enqueue with `gh pr merge <n> --auto` (no `--squash`, no `--delete-branch`); a roll-up below `main` may squash; delete the branch separately after `MERGED` |
 | `Refused: … threw the exit code away` | keep the status: `set -o pipefail` / `PIPESTATUS`; report the exit you measured |
 | `Blocked: sleep N followed by: …` | `Monitor` with an until-loop, or `run_in_background: true` |
 | `#NNNN was MERGED … covers this work` | `gh pr view NNNN`; same unit → report where it is, different → `FLEET_CLAIM_OVERRIDE="why"` |
 | `\`issue/…\` is already pushed … claims this work` | resume on that branch; never force-push or fork a parallel one |
+| `duplicate_work_package_pr` (work-package lineage contract) | one PR per work package: a second PR naming the same `wp:<uuid>` is refused by `scripts/ci/work_package_lineage.py:lineage_verdict` — add the commits to the one work-package branch/PR or resume it |
+| `task_pr_forbidden` (work-package lineage contract) | a task issue (`task` + `wp:<uuid>`) never owns a branch or PR — land it as a commit or nested sub-issue under its anchor's work-package PR |
 | `403 human_only_gate` | global skill `conveyor-gate-approval` (approver ≠ requester) |
 | `Refused: a shell loop that sleeps on gh` / `Refused: this waits on nothing` / `… its N time` | `Monitor` with an until-condition, `run_in_background: true`, or one bounded check; a justified repeat states `THRASH_OVERRIDE="why"` |
 | `GATE BUSY: both build slots held; waited Ns` (exit 75) | not a red gate: hand off or wait on a condition; never retry in a loop |
@@ -107,7 +141,7 @@ this repository does not reach the cluster (conveyor#803).
 | Charter, advance, gate and close a delivery unit as a `development_project` row | `delivery-unit` |
 | Reconcile issue/PR/CI facts into the unit record; never invent the live digest | `programme-sync` |
 | Commit and push mechanics on a lane; the failure table and its recovery route | `conveyor-git` |
-| Tiered CI, the preflight compile loop, proven-push skip, queue batching, main as the single integration branch | `conveyor-ci-flow` |
+| Tiered CI, the preflight compile loop, proven-push skip, queue batching, the ADR 0044 hierarchical branch/merge model | `conveyor-ci-flow` |
 | Maturity and Skills Framework assessment (9 dimensions, 7 categories, plan) | `architecture-maturity` |
 | RCDA decision cycle and architecture runway practice | `architecture-rcda` |
 | Architecture Board operation (charter, sittings, decisions, compliance, waivers) | `architecture-board-operation` |
@@ -143,6 +177,9 @@ The table and `.claude/agents/` are checked against each other in both direction
 (`scripts/check-skills.py`): an installed agent with no row is invisible, and a row with no agent
 is a promise the repo cannot keep.
 
-Current queue: `gh issue list --label unit --state open`. `status:blocked` issues are not
-claimable. This file overrides the global `LANES` line for this repo: the lane's one-PR rule is
-kept, but the unit is the issue and the branch carries its number.
+Current queue: `gh issue list --label unit --state open` (legacy units) and the open
+`work-package` anchors. `status:blocked` issues are not claimable. This file overrides the global
+`LANES` line for this repo: the lane's one-PR rule is kept — from 2026-12-27 the unit of delivery
+is the work package (one PR, anchor issue `work-package` + `wp:<uuid>`, branch
+`wp/<project-key>-<wp8>-<slug>`, tasks as commits or nested issues); legacy in-flight lanes keep
+the unit issue and the `issue/<n>-<slug>` branch.

@@ -56,6 +56,8 @@
   "scenario_files": {
     "scripts/ci/tests/t1_t2_declared_rules.sh": "sha256:5d327a3988ae73b382a540bd7b186d70979620b92e81e029c1f66915ce978fd3",
     "scripts/ci/tests/closure_t2_decision_ladder.sh": "sha256:ecb0480b825a3dc75b397cfa0c8c995e493602face4967b7097a86c53fa284d5",
-    "acceptance/programme/T2.toml": "sha256:a597f46f8680c9530fb5c4bb893e24aaec7fb362c54268c179938c959d8ac698"
+    "acceptance/programme/T2.toml": "sha256:a597f46f8680c9530fb5c4bb893e24aaec7fb362c54268c179938c959d8ac698",
+    "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
+    "scripts/check-t2-decision-ladder-gate.py": "sha256:221c28df4dad64f88b492ac0cce46e749ba502c091d3e0bfdb2745d178bd90dc"
   }
 }

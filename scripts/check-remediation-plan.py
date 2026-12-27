@@ -29,6 +29,7 @@ import copy
 import json
 import re
 import sys
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,17 +43,17 @@ TAXONOMY = "docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.m
 SCHEMA = "conveyor-remediation-plan/v1"
 SNAPSHOT_SCHEMA = "conveyor-a3-snapshot-input/v1"
 EXPECTED_SCOPE = {
-    "traced_projects": 80,
+    "traced_projects": 85,
     "seed_projects": 75,
-    "capabilities": 22,
-    "capability_owners": 22,
-    "requirements": 22,
+    "capabilities": 24,
+    "capability_owners": 24,
+    "requirements": 24,
     "benefit_records": 14,
     "owner_subjects": 138,
     "tranches": 14,
 }
 EXPECTED_SCOPE_LISTS = {"arch_projects": 5, "untranched_rows": 3}
-EXPECTED_AFTER = {"dependency_edges": 203, "owner_decisions_pending": 27}
+EXPECTED_AFTER = {"dependency_edges": 203, "owner_decisions_pending": 0}
 REQUIRED_OWNER_DECISIONS = [
     "OD-01",
     "OD-14",
@@ -184,7 +185,7 @@ def check_plan(plan: dict, snapshot: dict, a2: dict, seed: dict, root: Path) -> 
     if sorted(by_key) != traced:
         missing = sorted(traced_set - set(by_key))
         extra = sorted(set(by_key) - traced_set)
-        gaps.append(f"projects are not exactly the 80 traced keys (missing {missing[:5]}, extra {extra[:5]})")
+        gaps.append(f"projects are not exactly the {len(traced)} traced keys (missing {missing[:5]}, extra {extra[:5]})")
 
     # recompute the A2-derived projections
     owners_by_project: dict[str, dict[str, list[str]]] = collections.defaultdict(
@@ -211,6 +212,17 @@ def check_plan(plan: dict, snapshot: dict, a2: dict, seed: dict, root: Path) -> 
 
     tranche_number = {e.get("key"): e.get("tranche") for e in projects}
     aid_ids = {p["id"] for p in snapshot.get("projects", [])}
+    dispositions = plan.get("dispositions") or {}
+    # Projects registered by the 2026-12-27 owner decisions carry a new deterministic UUID rather
+    # than a snapshot project id; the declaration in dispositions is the authority for that set.
+    owner_new_projects = set(
+        ((dispositions.get("owner_decision_projects") or {}).get("new_projects") or [])
+    )
+    # Projects registered by the 2026-12-27 owner decisions carry a new deterministic UUID rather
+    # than a snapshot project id; the declaration in dispositions is the authority for that set.
+    owner_new_projects = set(
+        ((dispositions.get("owner_decision_projects") or {}).get("new_projects") or [])
+    )
 
     # ---- P1 project re-baseline ----
     for key in traced:
@@ -226,7 +238,13 @@ def check_plan(plan: dict, snapshot: dict, a2: dict, seed: dict, root: Path) -> 
         if entry.get("name") != source.get("name"):
             gaps.append(f"{key}: name does not match the trace matrix")
         if entry.get("id") not in aid_ids:
-            gaps.append(f"{key}: project id {entry.get('id')!r} is not a snapshot project id")
+            if key not in owner_new_projects:
+                gaps.append(f"{key}: project id {entry.get('id')!r} is not a snapshot project id")
+            else:
+                try:
+                    uuid.UUID(str(entry.get("id")))
+                except ValueError:
+                    gaps.append(f"{key}: new-project id {entry.get('id')!r} is not a valid UUID")
         expected_outputs = [f"{key}:{c}" for c in source.get("outputs", [])]
         if entry.get("declared_outputs") != expected_outputs:
             gaps.append(f"{key}: declared_outputs do not match the A2 trace matrix")
@@ -275,14 +293,15 @@ def check_plan(plan: dict, snapshot: dict, a2: dict, seed: dict, root: Path) -> 
 
     # ---- untranched snapshot rows ----
     snap_keys = {p["key"] for p in snapshot.get("projects", [])}
-    untranched_expected = sorted(snap_keys - set(a2.get("projects", {}).keys()) - set(seed_projects))
-    dispositions = plan.get("dispositions") or {}
+    untranched_expected = sorted(snap_keys - set(seed_projects) - set(EXPECTED_ARCH))
     untranched_rows = dispositions.get("untranched_rows") or []
     if sorted(r.get("key") for r in untranched_rows) != untranched_expected:
         gaps.append("untranched_rows disposition does not match the 3 untranched snapshot rows")
     for row in untranched_rows:
         if not str(row.get("disposition") or "").strip():
             gaps.append(f"untranched row {row.get('key')} has no disposition")
+        if row.get("disposition") == "registered-as-project" and row.get("key") not in traced_set:
+            gaps.append(f"untranched row {row.get('key')} is declared registered-as-project but is not a traced project")
 
     # ---- P2 solution blocks ----
     blocks = plan.get("solution_blocks") or {}
@@ -474,9 +493,12 @@ def check_plan(plan: dict, snapshot: dict, a2: dict, seed: dict, root: Path) -> 
     wp_by_project: dict[str, list[dict]] = collections.defaultdict(list)
     phase_ids_by_project: dict[str, set[str]] = collections.defaultdict(set)
     deliverable_by_project: dict[str, list[dict]] = collections.defaultdict(list)
+    new_project_ids = {e.get("id") for e in projects if e.get("key") in owner_new_projects}
     for node in phase_nodes:
         project_key = node.get("project_key")
-        if project_key not in traced_set or node.get("project_id") not in aid_ids:
+        if project_key not in traced_set or (
+            node.get("project_id") not in aid_ids and node.get("project_id") not in new_project_ids
+        ):
             gaps.append(f"orphan phase {node.get('id')}: project {project_key!r} is not a traced project")
             continue
         phase_ids_by_project[project_key].add(node.get("id"))
@@ -646,8 +668,14 @@ def check_plan(plan: dict, snapshot: dict, a2: dict, seed: dict, root: Path) -> 
         if did in by_decision:
             gaps.append(f"duplicate owner decision {did}")
         by_decision[did] = decision
-        if decision.get("status") != "pending-owner":
-            gaps.append(f"owner decision {did} status is {decision.get('status')!r}, expected pending-owner")
+        status = decision.get("status")
+        if status not in ("pending-owner", "decided"):
+            gaps.append(f"owner decision {did} status is {status!r}, expected pending-owner or decided")
+        elif status == "decided":
+            if not str(decision.get("answer") or "").strip():
+                gaps.append(f"owner decision {did} is decided but carries no answer")
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(decision.get("decided_at") or "")):
+                gaps.append(f"owner decision {did} is decided but carries no decided_at date")
         blocks = decision.get("blocks")
         if not isinstance(blocks, dict) or not str(blocks.get("summary") or "").strip():
             gaps.append(f"owner decision {did}: blocks.summary is missing")
@@ -763,8 +791,11 @@ def recompute_before(snapshot: dict, seed: dict, a2: dict) -> dict:
     wbs = snapshot.get("wbs_nodes", [])
     deps = snapshot.get("dependencies", [])
     seed_by_key = {p["key"]: p for p in seed.get("projects", [])}
-    traced = set(a2.get("projects", {}).keys())
-    traced_keys = sorted(traced)
+    # The before state is the 2026-12-25 snapshot: a traced project must exist in that snapshot
+    # (the owner-decision projects added later are not part of the before measurement).
+    traced = (set(a2.get("projects", {}).keys()) & set(by_key)) - (
+        set(by_key) - set(seed_by_key) - set(EXPECTED_ARCH)
+    )
     untranched = sorted(set(by_key) - traced - set(seed_by_key))
     wp_projects = {w["project_id"] for w in wbs if w.get("kind") == "work_package"}
     dl_projects = {w["project_id"] for w in wbs if w.get("kind") == "deliverable"}
@@ -931,10 +962,13 @@ def self_test() -> int:
     bad["solution_blocks"]["capabilities"].append(extra)
     expect("duplicate canonical owner", bad, "capability solution blocks")
 
-    # 8. a decided owner decision
+    # 8. an unknown owner-decision status and a decided decision without an answer
     bad = copy.deepcopy(plan)
-    bad["owner_decisions"][0]["status"] = "decided"
-    expect("decided owner decision", bad, "expected pending-owner")
+    bad["owner_decisions"][0]["status"] = "done"
+    expect("invalid owner decision status", bad, "expected pending-owner or decided")
+    bad = copy.deepcopy(plan)
+    bad["owner_decisions"][0]["answer"] = ""
+    expect("decided without answer", bad, "carries no answer")
 
     # 9. before / after drift
     bad = copy.deepcopy(plan)
