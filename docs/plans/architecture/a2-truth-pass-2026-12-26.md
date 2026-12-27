@@ -70,21 +70,21 @@ was modified; governed writes stay in A4.
   record-derived rows are folded** into the trace matrix (their target projects are all mapped
   to capabilities: e.g. OD-10 CODING-DRILL → C-09; OD-11 CONTENT → C-12; OD-12 M0 → C-01;
   OD-23 M7 → C-09; OD-26 WEBSITE-PROSPECTS → C-10), and
-  the **16 owner-confirmation rows are recorded `pending-owner` only** — no owner decision is
-  invented (A2-F-21). The ARCH-\* project placement (OD-27) is pending-owner scope; the five
-  ARCH-\* projects are mapped as contributing projects in the trace matrix without an owner
-  decision. The matrix records the source digest of the A1 register at head `ba0e529f96`
-  (`owner_directions_source.sha256` = `f02cc99cb7123550d6453583f485e7a175e9e595df14b4b57ee6e98a41db475f`);
+  the **16 owner-confirmation rows were answered by the owner on 2026-12-27** (A2-F-21 closed).
+  The ARCH-\* project placement (OD-27) is confirmed in tranche 0; the five ARCH-\* projects are
+  mapped as contributing projects in the trace matrix. The matrix records the source digest of
+  the A1 register after the 2026-12-27 decision recording
+  (`owner_directions_source.sha256` = `814b2f577bdb11085aac33fe1f326eecdab71933966a06db54c76544558b4a93`);
   the checker is fail-closed: it requires the register file present at the pinned path with exactly
   that sha256 and compares every row's requirement, disposition, confirm and derived state against
   the matrix and the truth-pass table. The per-row state table follows in § Owner-direction fold.
 
 ## B — Business
 
-- **Capability catalogue.** 22 defined `C-01…C-22`, **21 active** (`C-01…C-10`, `C-12…C-22`),
-  **`C-11` DEFERRED** until M3 opens; seven L1 default domains
-  (`capability-model.md` §2; C-U1 #3147 / migration 0288). Capability labels agree with the
-  capability-model projection and `crates/actions/tests/capability_catalogue.rs`.
+- **Capability catalogue.** 24 defined `C-01…C-24`, **24 active** after the owner decisions of
+  2026-12-27 (`C-11` opened with M3; `C-23` Research and `C-24` HR staffing added); seven L1
+  default domains (`capability-model.md` §2; C-U1 #3147 / migration 0288). Capability labels agree
+  with the capability-model projection.
 - **Value streams and outcomes.** `VS-01…VS-03` with stages `ST-01…ST-14`; courses of action
   `COA-01…COA-07`; confirmed outcome catalogue `OUT-04`, `OUT-05`, `OUT-07`, `OUT-10`
   (`05-model/OUT-CATALOGUE.md`); goals `GO-01…GO-12`. Every capability carries its objective
@@ -210,12 +210,12 @@ baseline stores yet.
 ## Owner-direction fold
 
 State and register disposition of the 48 rows of `docs/plans/owner-direction-register-2026-12-26.md`: 32 `folded`
-(record-derived; their target projects are mapped in the trace matrix) and 16 `pending-owner`
-(judgement calls queued for the owner; recorded pending, no decision invented).
+(record-derived; their target projects are mapped in the trace matrix) and 16 `decided` (answered by
+the owner on 2026-12-27; `docs/plans/architecture/owner-decisions-2026-12-27.md`).
 
 | Direction | State | Disposition | Confirm |
 |---|---|---|---|
-| OD-01 | pending-owner | in-scope-unarchitected | owner |
+| OD-01 | decided | in-scope-unarchitected | decided |
 | OD-02 | folded | in-scope-architected | - |
 | OD-03 | folded | in-scope-architected | - |
 | OD-04 | folded | in-scope-architected | - |
@@ -228,7 +228,7 @@ State and register disposition of the 48 rows of `docs/plans/owner-direction-reg
 | OD-11 | folded | in-scope-unarchitected | - |
 | OD-12 | folded | in-scope-unarchitected | - |
 | OD-13 | folded | in-scope-architected | - |
-| OD-14 | pending-owner | in-scope-unarchitected | owner |
+| OD-14 | decided | in-scope-unarchitected | decided |
 | OD-15 | folded | in-scope-architected | - |
 | OD-16 | folded | in-scope-architected | - |
 | OD-17 | folded | in-scope-architected | - |
@@ -236,29 +236,29 @@ State and register disposition of the 48 rows of `docs/plans/owner-direction-reg
 | OD-19 | folded | in-scope-architected | - |
 | OD-20 | folded | in-scope-architected | - |
 | OD-21 | folded | in-scope-architected | - |
-| OD-22 | pending-owner | in-scope-architected | owner |
+| OD-22 | decided | in-scope-architected | decided |
 | OD-23 | folded | in-scope-unarchitected | - |
 | OD-24 | folded | in-scope-architected | - |
 | OD-25 | folded | in-scope-architected | - |
 | OD-26 | folded | in-scope-unarchitected | - |
-| OD-27 | pending-owner | in-scope-unarchitected | owner |
+| OD-27 | decided | in-scope-unarchitected | decided |
 | OD-28 | folded | supersedes | - |
 | OD-29 | folded | in-scope-architected | - |
 | OD-30 | folded | in-scope-architected | - |
 | OD-31 | folded | in-scope-architected | - |
 | OD-32 | folded | in-scope-architected | - |
-| OD-33 | pending-owner | new-requirement | owner |
-| OD-34 | pending-owner | new-requirement | owner |
-| OD-35 | pending-owner | new-requirement | owner |
-| OD-36 | pending-owner | new-requirement | owner |
-| OD-37 | pending-owner | new-requirement | owner |
-| OD-38 | pending-owner | new-requirement | owner |
-| OD-39 | pending-owner | new-requirement | owner |
-| OD-40 | pending-owner | new-requirement | owner |
-| OD-41 | pending-owner | new-requirement | owner |
-| OD-42 | pending-owner | retire | owner |
-| OD-43 | pending-owner | new-requirement | owner |
-| OD-44 | pending-owner | new-requirement | owner |
+| OD-33 | decided | in-scope-architected | decided |
+| OD-34 | decided | new-requirement | decided |
+| OD-35 | decided | in-scope-architected | decided |
+| OD-36 | decided | new-requirement | decided |
+| OD-37 | decided | in-scope-architected | decided |
+| OD-38 | decided | in-scope-architected | decided |
+| OD-39 | decided | in-scope-architected | decided |
+| OD-40 | decided | in-scope-architected | decided |
+| OD-41 | decided | new-requirement | decided |
+| OD-42 | decided | in-scope-architected | decided |
+| OD-43 | decided | in-scope-architected | decided |
+| OD-44 | decided | new-requirement | decided |
 | OD-45 | folded | supersedes | - |
 | OD-46 | folded | supersedes | - |
 | OD-47 | folded | in-scope-architected | - |
