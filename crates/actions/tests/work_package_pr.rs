@@ -898,9 +898,11 @@ async fn open_pr_refuses_sequencing_tranche_and_baseline() {
     )
     .await
     .expect("take the scope baseline");
-    store::spine::approve_baseline_tx(&mut tx, f.seeded.tenant, baseline.id, reviewer)
-        .await
-        .expect("approve the scope baseline");
+    let approved =
+        store::spine::approve_baseline_tx(&mut tx, f.seeded.tenant, baseline.id, reviewer)
+            .await
+            .expect("approve the scope baseline");
+    assert!(approved.is_some(), "the baseline row is approved");
     tx.commit().await.expect("commit the baseline");
 
     // A work package created after the baseline is absent from it.
