@@ -185,7 +185,7 @@ python3 scripts/ci/project_board.py --plan docs/plans/architecture/a3-remediatio
 # sync plan only (no network); live sync requires PROJECT_BOARD_TOKEN
 python3 scripts/ci/project_board.py --sync --repo nonagenticai/conveyor --dry-run
 
-# the offline harness (PB.1–PB.9)
+# the offline harness (PB.1–PB.11)
 bash scripts/ci/tests/project_board.sh
 ```
 
