@@ -40,9 +40,11 @@ not guess a verdict.
    its state. Evidence the builder produced is not acceptance evidence.
 4. **Run the acceptance evidence** at the exact head, recording each command, its exit and the
    SHA (the exact list is `conveyor-qa-queue` §4): `python3 scripts/ci/pr_contract.py --pr-body
-   <pr-body> --issue-body <anchor-body> --issue-number <anchor> --issue-created <YYYY-MM-DD>`;
-   `python3 scripts/ci/board.py --repo nonagenticai/conveyor --contract <anchor>` (the parser is
-   `scripts/ci/issue_contract.py`); `bash scripts/ci/gate-affected.sh`;
+   <pr-body> --issue-body <issue-body> --issue-number <n> --issue-created <YYYY-MM-DD>` (the
+   `unit` contract; a work-package anchor's four artefacts are checked on the PR body by
+   `scripts/ci/work_package_lineage.py`); `python3 scripts/ci/board.py --repo nonagenticai/conveyor
+   --contract <issue>` (the parser is `scripts/ci/issue_contract.py`; a work-package anchor is
+   not a `unit` issue); `bash scripts/ci/gate-affected.sh`;
    `python3 scripts/ci/scenario_attest.py --issue-body <anchor-body> --pr-body <pr-body>
    --head-sha <sha> --run-exec` (an absent, skipped or failed scenario is
    `unit_scenario_unverified`); `python3 scripts/verify-project.py --project <KEY>`;

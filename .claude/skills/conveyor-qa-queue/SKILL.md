@@ -77,8 +77,8 @@ Then run, from the checkout at the PR head, recording each command, its exit and
 
 | Evidence | Command | What it proves |
 |---|---|---|
-| PR contract | `python3 scripts/ci/pr_contract.py --pr-body <pr-body> --issue-body <anchor-body> --issue-number <anchor> --issue-created <YYYY-MM-DD>` | the PR body carries the story, Gherkin `@verify`, INVEST DoR and the per-scenario DoD; exit 0 is the gate |
-| Issue contract | `python3 scripts/ci/board.py --repo nonagenticai/conveyor --contract <anchor>` | the anchor's `## Programme` / contract rows (the parser is `scripts/ci/issue_contract.py`) |
+| PR contract | `python3 scripts/ci/pr_contract.py --pr-body <pr-body> --issue-body <issue-body> --issue-number <n> --issue-created <YYYY-MM-DD>` | the PR body carries the story, Gherkin `@verify`, INVEST DoR and the per-scenario DoD for a `unit` issue's contract; exit 0 is the gate. A work-package anchor's four artefacts live on the PR body and are checked there by `scripts/ci/work_package_lineage.py` (`bdd_gaps`, `lineage_verdict`) |
+| Issue contract | `python3 scripts/ci/board.py --repo nonagenticai/conveyor --contract <issue>` | the issue's `## Programme` / contract rows (the parser is `scripts/ci/issue_contract.py`); a `work-package` anchor is not a `unit` issue, so this reports "not a unit issue" — its four artefacts live on the PR body |
 | Diff-scoped gate | `bash scripts/ci/gate-affected.sh` | the exact-sha gate at the PR head (stamp written on exit 0) |
 | Scenario attestation | `python3 scripts/ci/scenario_attest.py --issue-body <anchor-body> --pr-body <pr-body> --head-sha <sha> --run-exec` | every `@verify` id has an executed result at the head; an absent, skipped or failed node is refused `unit_scenario_unverified` |
 | Project acceptance | `python3 scripts/verify-project.py --project <KEY>` | the project's executable acceptance manifest; exit 0 is a green manifest and writes the receipt |
