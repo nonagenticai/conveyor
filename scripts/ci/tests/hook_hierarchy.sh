@@ -44,6 +44,8 @@ def load(name: str, filename: str):
     spec = importlib.util.spec_from_file_location(name, path)
     assert spec and spec.loader, f"cannot load {path}"
     mod = importlib.util.module_from_spec(spec)
+    # Register before exec: Python 3.14 dataclasses look the module up in sys.modules.
+    sys.modules[name] = mod
     spec.loader.exec_module(mod)
     return mod
 
@@ -321,6 +323,7 @@ def scenario_hbm7() -> bool:
         "hbm_board", os.path.join(ROOT, "scripts", "ci", "board.py")
     )
     board = importlib.util.module_from_spec(spec)
+    sys.modules["hbm_board"] = board
     spec.loader.exec_module(board)
     excluded = (
         board.lane_issue("project/T1") is None

@@ -145,7 +145,15 @@ def _load_lineage():
         if spec is None or spec.loader is None:
             return None
         module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        # Register before exec: on Python 3.14 a `@dataclass` with
+        # `from __future__ import annotations` looks the module up in sys.modules, and an
+        # unregistered module makes dataclasses raise (measured in CI on 3.14.10).
+        sys.modules[spec.name] = module
+        try:
+            spec.loader.exec_module(module)
+        except Exception:
+            sys.modules.pop(spec.name, None)
+            raise
     except Exception:  # noqa: BLE001 — a broken import fails open, never blocks
         return None
     _LINEAGE = module
