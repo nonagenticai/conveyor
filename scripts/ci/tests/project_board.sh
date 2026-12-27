@@ -15,6 +15,7 @@
 # @verify=PB.9 the board layout document names the layout, fields, states, Status and token grants
 # @verify=PB.12 the native Status lane is derived from the lineage State and the merged fact
 # @verify=PB.13 the board resolves a PR work package from its branch wp8 and its closing anchor issue
+# @verify=PB.14 the sync ensures the five Status options and re-applies item Status after an option update
 set -uo pipefail
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "project_board.sh: not inside a git work tree" >&2
@@ -24,8 +25,8 @@ cd "$root" || exit 2
 
 only="${1:-}"
 case "$only" in
-  ""|PB.1|PB.2|PB.3|PB.4|PB.5|PB.6|PB.7|PB.8|PB.9|PB.12|PB.13) ;;
-  *) echo "project_board.sh: unknown scenario $only (want PB.1..PB.9, PB.12, PB.13)" >&2; exit 2 ;;
+  ""|PB.1|PB.2|PB.3|PB.4|PB.5|PB.6|PB.7|PB.8|PB.9|PB.12|PB.13|PB.14) ;;
+  *) echo "project_board.sh: unknown scenario $only (want PB.1..PB.9, PB.12, PB.13, PB.14)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 
@@ -219,7 +220,14 @@ desired = PB.desired_board(bundle=bundle)
 fields = {}
 for idx, spec in enumerate(PB.FIELD_SPECS):
     options = {o["name"]: f"OPT_{spec['name']}_{o['name']}" for o in spec.get("options") or []}
-    fields[spec["name"]] = {"id": f"F{idx}", "data_type": spec["data_type"], "options": options}
+    fields[spec["name"]] = {
+        "id": f"F{idx}", "data_type": spec["data_type"], "options": options,
+        "option_specs": [
+            {"id": options[o["name"]], "name": o["name"], "color": o.get("color"),
+             "description": o.get("description")}
+            for o in spec.get("options") or []
+        ],
+    }
 items = []
 for idx, item in enumerate(desired["items"]):
     items.append({
@@ -278,7 +286,7 @@ PY
       bad "PB.4 third plan failed (rc=$RC)"; pb4=0
     fi
     # A public board is refused; a single-select missing an option is an unresolved error.
-    python3 - "$tmp/existing.json" "$tmp/existing_public.json" "$tmp/existing_noopt.json" "$tmp/existing_nostatus.json" <<'PY'
+    python3 - "$tmp/existing.json" "$tmp/existing_public.json" "$tmp/existing_noopt.json" "$tmp/existing_status_default.json" <<'PY'
 import json, sys
 ex = json.load(open(sys.argv[1]))
 pub = json.loads(json.dumps(ex))
@@ -286,10 +294,29 @@ pub["project"]["public"] = True
 json.dump(pub, open(sys.argv[2], "w"), indent=1)
 noopt = json.loads(json.dumps(ex))
 noopt["fields"]["State"]["options"].pop("Cancelled")
+noopt["fields"]["State"]["option_specs"] = [
+    o for o in noopt["fields"]["State"]["option_specs"] if o["name"] != "Cancelled"
+]
 json.dump(noopt, open(sys.argv[3], "w"), indent=1)
-nostatus = json.loads(json.dumps(ex))
-nostatus["fields"]["Status"]["options"].pop("QA")
-json.dump(nostatus, open(sys.argv[4], "w"), indent=1)
+default = json.loads(json.dumps(ex))
+default["fields"]["Status"] = {
+    "id": default["fields"]["Status"]["id"], "data_type": "SINGLE_SELECT",
+    "options": {"Todo": "OPT_Todo", "In Progress": "OPT_In Progress", "Done": "OPT_Done"},
+    "option_specs": [
+        {"id": "OPT_Todo", "name": "Todo", "color": "GRAY",
+         "description": "This item hasn't been started"},
+        {"id": "OPT_In Progress", "name": "In Progress", "color": "YELLOW",
+         "description": "This item is being actively worked on"},
+        {"id": "OPT_Done", "name": "Done", "color": "GREEN",
+         "description": "This item is completed"},
+    ],
+}
+default["items"].append({
+    "item_id": "I_EXTRA_STATUS",
+    "content": {"content_type": "draft", "number": None, "title": "extra with status"},
+    "fields": {"Work package": "ffffffff-ffff-4fff-8fff-ffffffffffff", "Status": "In Progress"},
+})
+json.dump(default, open(sys.argv[4], "w"), indent=1)
 PY
     run_cli "$tmp/plan_public.json" --sync-plan --board-file "$tmp/board1.json" \
       --existing "$tmp/existing_public.json" --project-id PVT_x --json
@@ -307,13 +334,20 @@ PY
     else
       bad "PB.4 missing single-select option was not refused (rc=$RC)"; pb4=0
     fi
-    run_cli "$tmp/plan_nostatus.json" --sync-plan --board-file "$tmp/board1.json" \
-      --existing "$tmp/existing_nostatus.json" --project-id PVT_x --json
-    if [ "$RC" -eq 1 ] && grep -Fq '"field": "Status"' "$tmp/plan_nostatus.json" \
-      && grep -Fq '"missing": [' "$tmp/plan_nostatus.json"; then
-      :
+    run_cli "$tmp/plan_status_default.json" --sync-plan --board-file "$tmp/board1.json" \
+      --existing "$tmp/existing_status_default.json" --project-id PVT_x --json
+    if [ "$RC" -eq 0 ]; then
+      expect_field "$tmp/plan_status_default.json" \
+        "p['changed'] is True and len(p['changes']['update_fields']) == 1 and p['changes']['update_fields'][0]['field'] == 'Status' and [o['name'] for o in p['changes']['update_fields'][0]['options']] == ['Todo','Ready','In Progress','QA','Done']" \
+        "PB.4 incomplete Status field is reconciled via update_fields, not refused" || pb4=0
+      expect_field "$tmp/plan_status_default.json" \
+        "p['mutations'][0]['op'] == 'updateProjectV2Field' and p['mutations'][0]['variables']['name'] == 'Status' and [o['name'] for o in p['mutations'][0]['variables']['singleSelectOptions']] == ['Todo','Ready','In Progress','QA','Done']" \
+        "PB.4 updateProjectV2Field precedes the item value writes" || pb4=0
+      expect_field "$tmp/plan_status_default.json" \
+        "sum(1 for u in p['changes']['update_values'] if u['field'] == 'Status') == 10 and any(u['item_id'] == 'I_EXTRA_STATUS' and u['field'] == 'Status' and u['to'] == 'In Progress' for u in p['changes']['update_values'])" \
+        "PB.4 every desired item Status is re-applied and an extra's Status is restored after the option update" || pb4=0
     else
-      bad "PB.4 missing Status single-select option was not refused (rc=$RC)"; pb4=0
+      bad "PB.4 Status option reconciliation failed (rc=$RC): $(head -c 400 "$tmp/plan_status_default.json.err")"; pb4=0
     fi
   else
     bad "PB.4 board projection failed (rc=$RC)"; pb4=0
@@ -369,9 +403,14 @@ bundle = json.load(open(sys.argv[1]))
 desired = PB.desired_board(bundle=bundle)
 fields = {}
 for idx, spec in enumerate(PB.FIELD_SPECS):
+    opts = {o["name"]: f"O_{o['name']}" for o in spec.get("options") or []}
     fields[spec["name"]] = {
-        "id": f"F{idx}", "data_type": spec["data_type"],
-        "options": {o["name"]: f"O_{o['name']}" for o in spec.get("options") or []},
+        "id": f"F{idx}", "data_type": spec["data_type"], "options": opts,
+        "option_specs": [
+            {"id": opts[o["name"]], "name": o["name"], "color": o.get("color"),
+             "description": o.get("description")}
+            for o in spec.get("options") or []
+        ],
     }
 items = []
 for idx, item in enumerate(desired["items"]):
@@ -551,7 +590,8 @@ if wants PB.9; then
       "PROJECT_BOARD_TOKEN" "Projects: Read and write" "GITHUB_TOKEN" "Fallback" \
       "viewerCanCreateProjects" "never invented" "PR link" "Owner" "Acceptance" \
       "Merge SHA" "Scenarios" "Tasks" "Draft" "private" "install-design-pack-data.sh" \
-      "gitignored" "fixtures" "Status" "Todo" "In Progress" "QA" "Done"; do
+      "gitignored" "fixtures" "Status" "Todo" "In Progress" "QA" "Done" \
+      "updateProjectV2Field" "re-applies"; do
       if ! grep -Fq -- "$needle" "$doc"; then
         bad "PB.9 layout doc lacks $needle"; pb9=0
       fi
@@ -635,6 +675,218 @@ PY
     bad "PB.13 linkage fixtures do not prove the label/Programme-free paths"; pb13=0
   fi
   [ "$pb13" -eq 1 ] && ok "PB.13 the board resolves a PR work package from its wp/<key>-<wp8>-<slug> branch and from a closing anchor issue carrying wp:<uuid>, without inventing labels or Programme rows"
+fi
+
+# ---------------------------------------------------------------- PB.14
+if wants PB.14; then
+  pb14=1
+  if python3 - <<'PY'
+import sys
+sys.path.insert(0, "scripts/ci")
+import project_board as PB
+assert PB.STATUS_OPTIONS == (
+    ("Todo", "GREEN", "This item hasn't been started"),
+    ("Ready", "GRAY", "These items have fully met their DoR"),
+    ("In Progress", "YELLOW", "This is actively being worked on"),
+    ("QA", "GRAY", "These items are ready for QA"),
+    ("Done", "PURPLE", "This has been completed"),
+), PB.STATUS_OPTIONS
+spec = next(s for s in PB.FIELD_SPECS if s["name"] == "Status")
+assert spec["data_type"] == "SINGLE_SELECT"
+assert [(o["name"], o["color"], o["description"]) for o in spec["options"]] == list(PB.STATUS_OPTIONS)
+PY
+  then
+    :
+  else
+    bad "PB.14 STATUS_OPTIONS do not match the owner's five options"; pb14=0
+  fi
+  run_cli "$tmp/board14.json" --record "$FIX/record.json" --plan "$FIX/plan.json" \
+    --issues "$FIX/issues.json" --prs "$FIX/prs.json" --repo nonagenticai/conveyor \
+    --project T1 --json
+  if [ "$RC" -eq 0 ]; then
+    if python3 - "$tmp/board14.json" "$tmp/existing14.json" "$tmp/plan14.json" <<'PY'
+import json, sys
+sys.path.insert(0, "scripts/ci")
+import project_board as PB
+bundle = json.load(open(sys.argv[1]))
+desired = PB.desired_board(bundle=bundle)
+fields = {}
+for idx, spec in enumerate(PB.FIELD_SPECS):
+    opts = {o["name"]: f"OPT_{spec['name']}_{o['name']}" for o in spec.get("options") or []}
+    fields[spec["name"]] = {
+        "id": f"F{idx}", "data_type": spec["data_type"], "options": opts,
+        "option_specs": [
+            {"id": opts[o["name"]], "name": o["name"], "color": o.get("color"),
+             "description": o.get("description")}
+            for o in spec.get("options") or []
+        ],
+    }
+items = []
+for idx, item in enumerate(desired["items"]):
+    items.append({
+        "item_id": f"I{idx}",
+        "content": {"content_type": "draft", "number": None, "title": item["draft_title"]},
+        "fields": {k: v for k, v in item["fields"].items() if v is not None},
+    })
+# Board 82-style default Status: Todo/In Progress/Done only, values already set.
+fields["Status"] = {
+    "id": "F6", "data_type": "SINGLE_SELECT",
+    "options": {"Todo": "OPT_Todo", "In Progress": "OPT_In Progress", "Done": "OPT_Done"},
+    "option_specs": [
+        {"id": "OPT_Todo", "name": "Todo", "color": "GRAY",
+         "description": "This item hasn't been started"},
+        {"id": "OPT_In Progress", "name": "In Progress", "color": "YELLOW",
+         "description": "This item is being actively worked on"},
+        {"id": "OPT_Done", "name": "Done", "color": "GREEN",
+         "description": "This item is completed"},
+    ],
+}
+items.append({
+    "item_id": "I_EXTRA_STATUS",
+    "content": {"content_type": "draft", "number": None, "title": "extra with status"},
+    "fields": {"Work package": "ffffffff-ffff-4fff-8fff-ffffffffffff", "Status": "Done"},
+})
+existing = {
+    "project": {"id": "PVT_x", "title": desired["name"], "number": 1, "public": False},
+    "fields": fields,
+    "items": items,
+}
+json.dump(existing, open(sys.argv[2], "w"), indent=1)
+plan = PB.build_sync_plan(desired, existing=existing, project_id="PVT_x", owner="nonagenticai")
+json.dump(plan, open(sys.argv[3], "w"), indent=1)
+assert not plan["errors"], plan["errors"]
+assert [u["field"] for u in plan["changes"]["update_fields"]] == ["Status"]
+opts = plan["changes"]["update_fields"][0]["options"]
+assert [(o["name"], o["color"], o["description"]) for o in opts] == list(PB.STATUS_OPTIONS)
+assert plan["mutations"][0]["op"] == "updateProjectV2Field"
+assert plan["mutations"][0]["variables"]["fieldId"] == "F6"
+status_updates = [m for m in plan["mutations"] if m["op"] == "updateProjectV2ItemFieldValue"
+                  and m["variables"]["field"] == "Status"]
+assert len(status_updates) == 10, len(status_updates)
+assert any(m["variables"]["itemId"] == "I_EXTRA_STATUS" and m["variables"]["value"] == "Done"
+           for m in status_updates)
+# execute_sync: the option update goes first, then Status values with the new option ids.
+class FakeClient:
+    def __init__(self):
+        self.calls = []
+    def graphql(self, query, variables=None):
+        self.calls.append((query, variables or {}))
+        if "updateProjectV2Field" in query:
+            return {"updateProjectV2Field": {"projectV2Field": {
+                "id": "F6", "name": "Status", "dataType": "SINGLE_SELECT",
+                "options": [
+                    {"id": "NEW_" + name.replace(" ", "_"), "name": name,
+                     "color": color, "description": description}
+                    for name, color, description in PB.STATUS_OPTIONS
+                ],
+            }}}
+        return {"updateProjectV2ItemFieldValue": {"projectV2Item": {"id": "I"}}}
+client = FakeClient()
+PB.execute_sync(client, plan, owner_id="O_x", existing=existing)
+assert "updateProjectV2Field" in client.calls[0][0]
+assert [(o["name"], o["color"], o["description"]) for o in client.calls[0][1]["options"]] == list(PB.STATUS_OPTIONS)
+assert all("updateProjectV2ItemFieldValue" in q for q, _v in client.calls[1:])
+values = {v.get("value", {}).get("singleSelectOptionId") for _q, v in client.calls[1:]}
+assert "NEW_In_Progress" in values and "NEW_QA" in values and "NEW_Ready" in values, values
+# Idempotency after the update: the produced state carries the five options and every value.
+post = json.loads(json.dumps(existing))
+post["fields"]["Status"] = {
+    "id": "F6", "data_type": "SINGLE_SELECT",
+    "options": {name: "NEW_" + name.replace(" ", "_") for name, _c, _d in PB.STATUS_OPTIONS},
+    "option_specs": [
+        {"id": "NEW_" + name.replace(" ", "_"), "name": name,
+         "color": color, "description": description}
+        for name, color, description in PB.STATUS_OPTIONS
+    ],
+}
+for item in post["items"]:
+    key = item["fields"].get("Work package")
+    desired_item = next((d for d in desired["items"] if d["key"] == key), None)
+    if desired_item is not None:
+        item["fields"]["Status"] = desired_item["fields"]["Status"]
+plan2 = PB.build_sync_plan(desired, existing=post, project_id="PVT_x", owner="nonagenticai")
+assert plan2["changed"] is False and plan2["mutations"] == [], plan2["mutations"]
+# Fresh board: createProjectV2 yields GitHub's default fields (Status with 3 options); the
+# sync updates the Status options in place instead of creating a duplicate field, then writes
+# every item's Status with the new option ids.
+create_plan = PB.build_sync_plan(desired, existing=None, owner="nonagenticai")
+assert create_plan["project"]["action"] == "create"
+class CreateClient:
+    def __init__(self):
+        self.calls = []
+    def content_node_id(self, kind, number):
+        return f"NODE_{kind}_{number}"
+    def graphql(self, query, variables=None):
+        variables = variables or {}
+        self.calls.append((query, variables))
+        if "createProjectV2(" in query:
+            return {"createProjectV2": {"projectV2": {
+                "id": "PVT_new", "number": 99, "title": desired["name"],
+                "public": False, "url": ""}}}
+        if "fields(first: 50)" in query:
+            return {"node": {
+                "id": "PVT_new", "title": desired["name"], "number": 99,
+                "public": False, "url": "",
+                "fields": {"nodes": [{
+                    "id": "F_STATUS", "name": "Status", "dataType": "SINGLE_SELECT",
+                    "options": [
+                        {"id": "OLD_Todo", "name": "Todo", "color": "GRAY",
+                         "description": "This item hasn't been started"},
+                        {"id": "OLD_In Progress", "name": "In Progress", "color": "YELLOW",
+                         "description": "This item is being actively worked on"},
+                        {"id": "OLD_Done", "name": "Done", "color": "GREEN",
+                         "description": "This item is completed"},
+                    ]}]},
+                "items": {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": []}}}
+        if "updateProjectV2Field" in query:
+            return {"updateProjectV2Field": {"projectV2Field": {
+                "id": "F_STATUS", "name": "Status", "dataType": "SINGLE_SELECT",
+                "options": [
+                    {"id": "NEW_" + name.replace(" ", "_"), "name": name,
+                     "color": color, "description": description}
+                    for name, color, description in PB.STATUS_OPTIONS
+                ]}}}
+        if "createProjectV2Field" in query:
+            opts = [
+                {"id": f"OPT_{o['name']}", "name": o["name"], "color": o.get("color"),
+                 "description": o.get("description")}
+                for o in variables.get("options") or []
+            ]
+            return {"createProjectV2Field": {"projectV2Field": {
+                "id": "F_" + str(variables.get("name")), "name": variables.get("name"),
+                "dataType": variables.get("dataType"), "options": opts}}}
+        if "addProjectV2ItemById" in query:
+            return {"addProjectV2ItemById": {"item": {
+                "id": "ITEM_" + str(variables.get("contentId"))}}}
+        if "addProjectV2DraftIssue" in query:
+            return {"addProjectV2DraftIssue": {"projectItem": {
+                "id": "DRAFT_" + str(variables.get("title"))}}}
+        if "updateProjectV2ItemFieldValue" in query:
+            return {"updateProjectV2ItemFieldValue": {"projectV2Item": {
+                "id": variables.get("itemId")}}}
+        raise AssertionError("unexpected query: " + query[:80])
+client2 = CreateClient()
+PB.execute_sync(client2, create_plan, owner_id="O_x", existing=None)
+created_names = [v.get("name") for q, v in client2.calls if "createProjectV2Field" in q]
+assert "Status" not in created_names, created_names
+assert any("updateProjectV2Field" in q and [o["name"] for o in v["options"]] ==
+           ["Todo", "Ready", "In Progress", "QA", "Done"]
+           for q, v in client2.calls)
+status_writes = [v for q, v in client2.calls if "updateProjectV2ItemFieldValue" in q
+                 and v.get("fieldId") == "F_STATUS"]
+assert len(status_writes) == 9, len(status_writes)
+ids = {w["value"]["singleSelectOptionId"] for w in status_writes}
+assert "NEW_Ready" in ids and "NEW_In_Progress" in ids, ids
+PY
+    then
+      :
+    else
+      bad "PB.14 Status option reconciliation / re-apply / execute_sync failed"; pb14=0
+    fi
+  else
+    bad "PB.14 board projection failed (rc=$RC)"; pb14=0
+  fi
+  [ "$pb14" -eq 1 ] && ok "PB.14 every board sync ensures the Status single-select carries the owner's five options (Todo/Ready/In Progress/QA/Done with colours and descriptions), plans updateProjectV2Field when missing or incomplete, and re-applies every item's Status after the option update wipes values"
 fi
 
 if [ "$fail" -eq 0 ]; then
