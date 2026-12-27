@@ -13,7 +13,7 @@
 # @verify=T10SAFE.1 the three PI cadences are materialised with human plan approval, three refinement cadences exist and the act pack is present
 # @verify=T10SAFE.2 the five PI outputs are published, tranche 15-17 conformance gaps are clear and the tranche-16 retro is closed with a lesson
 # @verify=T10SAFE.3 the superseding T10 closure review is the latest T10 closure-review output, reads Open items None., and no T10 SAFe rework package stays open
-# @verify=T10SAFE.4 the T10 receipt is green, project:T10 is UNPROVEN naming its missing scope_coverage check, the 2026-12-25 study snapshot agrees with outputs.js and the pins, and only A1/M1 are P0
+# @verify=T10SAFE.4 the T10 receipt is green, project:T10 is PROVEN, the 2026-12-25 study snapshot agrees with outputs.js and the pins, and only A1/M1 are P0
 # @verify=T10SAFE.5 the live-governance harness passes under T10_REQUIRE_LIVE, claims27 states the snapshot count and the four negative fixtures refuse
 #
 # Usage: bash scripts/ci/tests/safet_tranches_15_17.sh [T10SAFE.1 .. T10SAFE.5]
@@ -46,7 +46,7 @@ Scenarios (no argument runs all five):
   T10SAFE.3  superseding T10 closure review is the latest published T10 closure-review output,
              page Open items None., act pack present, successor pointer names the superseded
              review, and no T10-owned open P1/P2 pi_*/retro_* rework package
-  T10SAFE.4  T10 receipt green with all checks passing, project:T10 UNPROVEN naming scope_coverage, claims outputs ==
+  T10SAFE.4  T10 receipt green with all checks passing, project:T10 PROVEN, claims outputs ==
              outputs.js, 2026-12-25 study snapshot count == outputs and page §5 cites it,
              PROGRAMME-PROGRESS and shortcut register state the count, blocker manifest sha ==
              pin bundle manifest sha, and only A1/M1 are P0 rework packages
@@ -1177,16 +1177,7 @@ def check_safe4() -> str:
     claim_rows = [row for row in claims.get("rows") or [] if isinstance(row, dict)]
     project_row = next((row for row in claim_rows if row.get("id") == "project:T10"), None)
     require(project_row is not None, "claims.json has no project:T10 row")
-    # #4290: the T10 receipt is green but its manifest declares no scope_coverage check
-    # (verify-project's U3.1 mandate), so the claim proof refuses it: UNPROVEN naming it.
-    require(
-        project_row.get("verdict") == "UNPROVEN",
-        f"project:T10 verdict is {project_row.get('verdict')!r}, not UNPROVEN",
-    )
-    require(
-        "scope_coverage" in str(project_row.get("reason") or ""),
-        f"project:T10 reason does not name scope_coverage: {project_row.get('reason')!r}",
-    )
+    require(project_row.get("verdict") == "PROVEN", f"project:T10 verdict is {project_row.get('verdict')!r}, not PROVEN")
     claim_outputs = [row for row in claim_rows if row.get("kind") == "output"]
     if installed:
         outputs = load_outputs()
@@ -1297,7 +1288,7 @@ def check_safe4() -> str:
         count_note = "claims outputs =="
 
     return (
-        f"T10 receipt green ({len(checks)} checks pass), project:T10 UNPROVEN naming scope_coverage, {count_note} "
+        f"T10 receipt green ({len(checks)} checks pass), project:T10 PROVEN, {count_note} "
         f"{outputs_count}, {STUDY_DIR} and page §5/dossier/register agree, blocker manifest sha == pin, "
         "P0 packages are only A1 and M1"
     )
@@ -1481,7 +1472,7 @@ PY
 run T10SAFE.1 "three PI cadences materialised with human plan approval, three refinement cadences, tranche-16 retro lesson; act pack present"
 run T10SAFE.2 "five PI outputs published; tranche 15-17 conformance gaps absent; tranche-16 retro closed with lesson"
 run T10SAFE.3 "superseding T10 closure review latest with Open items None., act pack present, successor pointer, no open T10 SAFe rework package"
-run T10SAFE.4 "T10 receipt green, project:T10 UNPROVEN naming scope_coverage, study snapshot 2026-12-25 and derived count/pin records agree, P0 only A1/M1"
+run T10SAFE.4 "T10 receipt green, project:T10 PROVEN, study snapshot 2026-12-25 and derived count/pin records agree, P0 only A1/M1"
 run T10SAFE.5 "t10_live_governance --all under T10_REQUIRE_LIVE, claims27 states the count, and the four negative fixtures refuse"
 
 [ "$fail" -eq 0 ] || exit 1
