@@ -1363,6 +1363,7 @@ mod tests {
                 None,
                 &Method::GET,
                 &Uri::from_static(path),
+                &HeaderMap::new(),
             )
             .await
             .unwrap_or_else(|| panic!("{path} is a walk path"));
@@ -1391,6 +1392,7 @@ mod tests {
                 None,
                 &Method::GET,
                 &Uri::from_static(path),
+                &HeaderMap::new(),
             )
             .await
             .unwrap_or_else(|| panic!("{path} is a walk asset"));
@@ -1411,6 +1413,7 @@ mod tests {
                 None,
                 &Method::GET,
                 &Uri::from_static("/src/missing.js"),
+                &HeaderMap::new(),
             )
             .await
             .is_none(),
@@ -1425,6 +1428,7 @@ mod tests {
             None,
             &Method::GET,
             &Uri::from_static("/walk/portfolio?x=1"),
+            &HeaderMap::new(),
         )
         .await
         .expect("the legacy redirect");
