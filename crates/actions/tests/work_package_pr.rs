@@ -1,0 +1,1135 @@
+//! conveyor#4312 (C5) — the work-package PR open and gated merge callers over the GitHub
+//! transport (`crates/actions/src/integrations/work_package_pr.rs`), against a local GitHub stub.
+//!
+//! Run with `conveyor-actions --test work_package_pr`.
+//!
+//! @verify=WPACT.1 `open_pr_opens_the_work_package_pr_and_adopts_a_repeat`: `work_package.pr_open`
+//! opens one non-draft PR on `wp/<KEY>-<wp8>-<slug>` targeting `project/<KEY>`, carrying the body
+//! contract and `Closes #<anchor>`/`Closes #<task>`, and a repeat on the same branch adopts it.
+//! @verify=WPACT.2 `open_pr_refuses_wrong_base_branch_and_body`: a base other than
+//! `project/<KEY>` is `wrong_base`, a mis-shaped branch `branch_identity_mismatch`, a body
+//! missing a delivery heading `body_contract_incomplete` and one without `Closes #<anchor>`
+//! `anchor_not_closed`; none opens a PR.
+//! @verify=WPACT.3 `open_pr_refuses_duplicate_unknown_and_ungranted`: an unknown id is
+//! `unknown_work_package`, a non-`work_package` node `not_work_package`, a project with no
+//! repository `publish_not_configured`, a second PR naming the same work package
+//! `duplicate_work_package_pr`, and a caller without `integrations:write` `action-forbidden`.
+//! @verify=WPACT.4 `open_pr_refuses_sequencing_tranche_and_baseline`: with exactly one active
+//! tranche a work package outside it is `sequencing_tranche`, one whose project has no accepted
+//! scope baseline `sequencing_baseline_missing`, and one absent from the baseline
+//! `sequencing_baseline_absent`; the work package in the active tranche and baseline opens.
+//! @verify=WPACT.5 `merge_enqueues_the_pr_behind_an_approved_gate`: `work_package.pr_merge`
+//! enqueues the open work-package PR on the merge queue behind an approved human gate decided by
+//! a distinct reviewer and never merges directly.
+//! @verify=WPACT.6 `merge_refuses_no_gate_self_approval_and_moved_head`: no gate is
+//! `approval_required`, an unapproved gate `approval_not_approved`, a self-approved gate
+//! `self_approved`, a moved head `branch_head_mismatch`, a wrong base `wrong_base`, a non-wp head
+//! `branch_identity_mismatch`, a closed PR `pr_not_open` and a refused queue entry
+//! `merge_queue_refused`.
+
+mod support;
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+
+use axum::Router;
+use axum::body::to_bytes;
+use axum::extract::Request;
+use axum::response::{IntoResponse, Response};
+use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
+use conveyor_auth::Role;
+use conveyor_store as store;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+const TOKEN: &str = "dev:alice";
+const REVIEWER: &str = "dev:reviewer";
+const GATE: &str = "work_package.pr_merge";
+const ANCHOR: u64 = 4312;
+const TASK: u64 = 4313;
+
+fn output(body: &Value) -> &Value {
+    body.get("output").unwrap_or(body)
+}
+
+// ── the GitHub stub ───────────────────────────────────────────────────────────────────────
+
+#[derive(Clone, Debug)]
+struct StubPull {
+    number: u64,
+    html_url: String,
+    body: String,
+    branch: String,
+    base: String,
+    sha: String,
+    state: String,
+    merged: bool,
+}
+
+#[derive(Default)]
+struct StubState {
+    pulls: Vec<StubPull>,
+    next: u64,
+    heads: BTreeMap<String, String>,
+    open_pull_calls: usize,
+    enqueue_calls: usize,
+    refuse_enqueue: bool,
+}
+
+#[derive(Clone)]
+struct GhStub {
+    base: String,
+    state: Arc<Mutex<StubState>>,
+}
+
+impl GhStub {
+    async fn start() -> GhStub {
+        let state = Arc::new(Mutex::new(StubState {
+            next: 100,
+            ..StubState::default()
+        }));
+        let stub = GhStub {
+            base: String::new(),
+            state,
+        };
+        let app = Router::new()
+            .fallback(stub_handler)
+            .with_state(stub.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind github stub");
+        let addr = listener.local_addr().expect("github stub addr");
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        GhStub {
+            base: format!("http://{addr}"),
+            ..stub
+        }
+    }
+
+    fn seed_pull(&self, number: u64, branch: &str, base: &str, body: &str, state: &str) {
+        let mut guard = self.state.lock().expect("stub state");
+        guard.pulls.push(StubPull {
+            number,
+            html_url: format!("https://github.example/acme/site/pull/{number}"),
+            body: body.to_owned(),
+            branch: branch.to_owned(),
+            base: base.to_owned(),
+            sha: "head-sha".to_owned(),
+            state: state.to_owned(),
+            merged: false,
+        });
+    }
+
+    fn set_pull_state(&self, number: u64, state: &str) {
+        let mut guard = self.state.lock().expect("stub state");
+        if let Some(pull) = guard.pulls.iter_mut().find(|pull| pull.number == number) {
+            pull.state = state.to_owned();
+        }
+    }
+
+    fn open_pull_calls(&self) -> usize {
+        self.state.lock().expect("stub state").open_pull_calls
+    }
+
+    fn enqueue_calls(&self) -> usize {
+        self.state.lock().expect("stub state").enqueue_calls
+    }
+}
+
+async fn stub_handler(
+    axum::extract::State(stub): axum::extract::State<GhStub>,
+    request: Request,
+) -> Response {
+    let method = request.method().as_str().to_owned();
+    let path = request.uri().path().to_owned();
+    let query = request.uri().query().unwrap_or_default().to_owned();
+    let body_bytes = to_bytes(request.into_body(), usize::MAX)
+        .await
+        .unwrap_or_default();
+    let body: Value = if body_bytes.is_empty() {
+        Value::Null
+    } else {
+        serde_json::from_slice(&body_bytes).unwrap_or(Value::Null)
+    };
+    let mut state = stub.state.lock().expect("stub state");
+    match route(&mut state, &method, &path, &query, &body) {
+        Some((status, value)) => (
+            axum::http::StatusCode::from_u16(status).expect("status"),
+            axum::Json(value),
+        )
+            .into_response(),
+        None => (
+            axum::http::StatusCode::NOT_FOUND,
+            axum::Json(json!({"message": "Not Found"})),
+        )
+            .into_response(),
+    }
+}
+
+fn percent_decode(value: &str) -> String {
+    let bytes = value.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let Ok(hex) = std::str::from_utf8(&bytes[i + 1..i + 3])
+                && let Ok(byte) = u8::from_str_radix(hex, 16)
+            {
+                out.push(byte);
+                i += 3;
+                continue;
+            }
+        }
+        if bytes[i] == b'+' {
+            out.push(b' ');
+        } else {
+            out.push(bytes[i]);
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn query_param(query: &str, key: &str) -> Option<String> {
+    query.split('&').find_map(|pair| {
+        let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
+        (name == key).then(|| percent_decode(value))
+    })
+}
+
+fn route(
+    state: &mut StubState,
+    method: &str,
+    path: &str,
+    query: &str,
+    body: &Value,
+) -> Option<(u16, Value)> {
+    let segments: Vec<&str> = path.trim_matches('/').split('/').collect();
+    if method == "POST" && segments == ["graphql"] {
+        let query_text = body
+            .get("query")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if query_text.contains("enqueuePullRequest") {
+            state.enqueue_calls += 1;
+            if state.refuse_enqueue {
+                return Some((
+                    200,
+                    json!({"errors": [{"message": "pull request is not mergeable"}]}),
+                ));
+            }
+            return Some((
+                200,
+                json!({"data": {"enqueuePullRequest": {"mergeQueueEntry": {"position": 2, "state": "QUEUED"}}}}),
+            ));
+        }
+        let number = body
+            .pointer("/variables/number")
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        let pull = state.pulls.iter().find(|pull| pull.number == number)?;
+        let state_name = if pull.merged {
+            "MERGED"
+        } else if pull.state == "open" {
+            "OPEN"
+        } else {
+            "CLOSED"
+        };
+        return Some((
+            200,
+            json!({"data": {"repository": {"pullRequest": {
+                "id": format!("PR_{number}"),
+                "state": state_name,
+                "headRefOid": pull.sha,
+            }}}}),
+        ));
+    }
+    if segments.len() < 4 || segments[0] != "repos" {
+        return None;
+    }
+    let rest = &segments[3..];
+    if method == "GET" && rest.len() == 1 && rest[0] == "pulls" {
+        let wanted_state = query_param(query, "state").unwrap_or_else(|| "open".to_owned());
+        let head = query_param(query, "head");
+        let rows: Vec<Value> = state
+            .pulls
+            .iter()
+            .filter(|pull| wanted_state == "all" || pull.state == wanted_state)
+            .filter(|pull| match &head {
+                Some(head) => head
+                    .split_once(':')
+                    .is_some_and(|(owner, branch)| owner == "acme" && branch == pull.branch),
+                None => true,
+            })
+            .map(|pull| {
+                json!({
+                    "number": pull.number,
+                    "html_url": pull.html_url,
+                    "body": pull.body,
+                    "state": pull.state,
+                    "title": "stub pull",
+                    "head": {
+                        "ref": pull.branch,
+                        "label": format!("acme:{}", pull.branch),
+                        "sha": pull.sha,
+                    },
+                    "base": {
+                        "ref": pull.base,
+                        "label": format!("acme:{}", pull.base),
+                        "sha": "",
+                    },
+                })
+            })
+            .collect();
+        return Some((200, Value::Array(rows)));
+    }
+    if method == "POST" && rest.len() == 1 && rest[0] == "pulls" {
+        let head = body.get("head").and_then(Value::as_str)?.to_owned();
+        let base = body.get("base").and_then(Value::as_str)?.to_owned();
+        let body_text = body
+            .get("body")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        state.next += 1;
+        let number = state.next;
+        let html_url = format!("https://github.example/acme/site/pull/{number}");
+        let sha = state
+            .heads
+            .get(&head)
+            .cloned()
+            .unwrap_or_else(|| "head-sha".to_owned());
+        state.open_pull_calls += 1;
+        state.pulls.push(StubPull {
+            number,
+            html_url: html_url.clone(),
+            body: body_text,
+            branch: head,
+            base,
+            sha,
+            state: "open".to_owned(),
+            merged: false,
+        });
+        return Some((201, json!({"number": number, "html_url": html_url})));
+    }
+    if method == "GET" && rest.len() == 2 && rest[0] == "pulls" {
+        let number: u64 = rest[1].parse().ok()?;
+        let pull = state.pulls.iter().find(|pull| pull.number == number)?;
+        return Some((
+            200,
+            json!({
+                "number": pull.number,
+                "state": pull.state,
+                "merged": pull.merged,
+                "merge_commit_sha": null,
+                "mergeable": true,
+                "html_url": pull.html_url,
+                "head": {
+                    "sha": pull.sha,
+                    "ref": pull.branch,
+                    "label": format!("acme:{}", pull.branch),
+                },
+                "base": {
+                    "ref": pull.base,
+                    "label": format!("acme:{}", pull.base),
+                    "sha": "",
+                },
+            }),
+        ));
+    }
+    None
+}
+
+// ── fixtures ──────────────────────────────────────────────────────────────────────────────
+
+struct Fixture {
+    pg: support::Pg,
+    seeded: support::Seeded,
+    stub: GhStub,
+    running: support::Running,
+}
+
+async fn fixture() -> Fixture {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let stub = GhStub::start().await;
+    let running =
+        support::Running::start_with_config(support::config_with_github(&pg, &stub.base)).await;
+    Fixture {
+        pg,
+        seeded,
+        stub,
+        running,
+    }
+}
+
+async fn project(
+    f: &Fixture,
+    key: &str,
+    programme_id: Option<Uuid>,
+    tranche_id: Option<Uuid>,
+) -> Uuid {
+    let (status, body) = f
+        .running
+        .invoke(
+            "projects.create",
+            TOKEN,
+            json!({
+                "title": format!("Work package PRs {key}"),
+                "key": key,
+                "project_type_code": "delivery",
+                "programme_id": programme_id,
+                "tranche_id": tranche_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "projects.create {key}: {body}");
+    Uuid::parse_str(output(&body)["id"].as_str().expect("project id")).expect("project uuid")
+}
+
+async fn link_repository(f: &Fixture, project_id: Uuid) {
+    let mut tx = store::begin_scoped(&f.pg.owner, f.seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let secret = store::secret::create_secret_tx(
+        &mut tx,
+        f.seeded.tenant,
+        "github.delivery",
+        b"test-delivery-token",
+        "tenant",
+    )
+    .await
+    .expect("the delivery secret");
+    let repo = store::repository::create_repository_tx(
+        &mut tx,
+        f.seeded.tenant,
+        &store::repository::NewRepository {
+            provider: "github".to_owned(),
+            url: "https://github.com/acme/site".to_owned(),
+            default_branch: "main".to_owned(),
+            installation_ref: None,
+            credential_secret_id: Some(secret.id),
+        },
+    )
+    .await
+    .expect("the repository row");
+    store::repository::link_repository_tx(&mut tx, f.seeded.tenant, project_id, repo.id, "primary")
+        .await
+        .expect("link the repository");
+    tx.commit().await.expect("commit repository");
+}
+
+async fn insert_wbs(f: &Fixture, project_id: Uuid, kind: &str, title: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO wbs_node (tenant_id, project_id, kind, title, meta)
+         VALUES ($1, $2, $3, $4, '{}'::jsonb) RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(project_id)
+    .bind(kind)
+    .bind(title)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert the wbs node")
+}
+
+fn wp8(id: Uuid) -> String {
+    id.simple().to_string()[..8].to_owned()
+}
+
+fn branch_for(key: &str, id: Uuid, slug: &str) -> String {
+    format!("wp/{key}-{}-{slug}", wp8(id))
+}
+
+fn pr_body(anchor: u64, tasks: &[u64]) -> String {
+    let mut body = String::from(
+        "## User story\n\nAs a delivery worker, I want the work package PR, so that it lands through the gate.\n\n\
+         ## Acceptance criteria\n\nScenario: the work-package PR opens on its branch\n  Given a work package\n  When the PR opens\n  Then it targets project/<KEY>\n\n\
+         ## Definition of ready\n\n| Criterion | Evidence |\n|---|---|\n| Independent | one work package |\n\n\
+         ## Definition of done\n\n| Scenario | Evidence |\n|---|---|\n| WPACT.1 | test |\n\n\
+         ## Programme\n\n| Field | Value |\n|---|---|\n| Package | #4312 |\n",
+    );
+    body.push_str(&format!("\nCloses #{anchor}\n"));
+    for task in tasks {
+        body.push_str(&format!("Closes #{task}\n"));
+    }
+    body
+}
+
+fn open_input(wp: Uuid, branch: &str, base: &str, tasks: &[u64]) -> Value {
+    json!({
+        "work_package_id": wp,
+        "branch": branch,
+        "base": base,
+        "anchor_issue": ANCHOR,
+        "title": "C5: work-package PR actions",
+        "body": pr_body(ANCHOR, tasks),
+        "task_issues": tasks,
+    })
+}
+
+async fn open_pr(f: &Fixture, input: Value) -> u64 {
+    let (status, body) = f
+        .running
+        .invoke("work_package.pr_open", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 200, "work_package.pr_open: {body}");
+    output(&body)["pr_number"].as_u64().expect("pr number")
+}
+
+async fn request_and_approve(running: &support::Running, gate: &str, target: &str) -> Uuid {
+    let (status, gate_body) = running
+        .invoke(
+            "approvals.request",
+            TOKEN,
+            json!({
+                "gate": gate,
+                "kind": "gate",
+                "description": "Human gate for the work-package merge",
+                "target": target,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approvals.request {gate}: {gate_body}");
+    let id = Uuid::parse_str(output(&gate_body)["id"].as_str().expect("the gate id"))
+        .expect("approval uuid");
+    let (status, decided) = running
+        .invoke(
+            "approvals.decide",
+            REVIEWER,
+            json!({"approval_id": id, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approvals.decide {gate}: {decided}");
+    id
+}
+
+async fn self_approve_gate(f: &Fixture, gate: &str, target: &str) -> Uuid {
+    let (status, gate_body) = f
+        .running
+        .invoke(
+            "approvals.request",
+            TOKEN,
+            json!({
+                "gate": gate,
+                "kind": "gate",
+                "description": "Self-approval fixture",
+                "target": target,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approvals.request self {gate}: {gate_body}");
+    let id = Uuid::parse_str(output(&gate_body)["id"].as_str().expect("gate id")).expect("uuid");
+    let mut tx = store::begin_scoped(&f.pg.runtime, f.seeded.tenant)
+        .await
+        .expect("scoped tx");
+    sqlx::query("UPDATE approval SET status = 'approved' WHERE id = $1")
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .expect("mark self-approved");
+    sqlx::query(
+        "INSERT INTO approval_decision (tenant_id, approval_id, approver_id, decision, decided_by_kind)
+         VALUES ($1, $2, $3, 'approve', 'human')",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(id)
+    .bind(f.seeded.user_id)
+    .execute(&mut *tx)
+    .await
+    .expect("insert self decision");
+    tx.commit().await.expect("commit self approval");
+    id
+}
+
+// ── WPACT.1 ───────────────────────────────────────────────────────────────────────────────
+
+/// @verify=WPACT.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn open_pr_opens_the_work_package_pr_and_adopts_a_repeat() {
+    let f = fixture().await;
+    let project_id = project(&f, "WPACT", None, None).await;
+    link_repository(&f, project_id).await;
+    let wp = insert_wbs(&f, project_id, "work_package", "C5 work-package PR actions").await;
+    let branch = branch_for("WPACT", wp, "work-package-pr-actions");
+    let base = "project/WPACT";
+    let input = open_input(wp, &branch, base, &[TASK]);
+
+    let (status, body) = f
+        .running
+        .invoke(
+            "work_package.pr_open",
+            TOKEN,
+            input.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "work_package.pr_open: {body}");
+    let out = output(&body);
+    assert_eq!(out["adopted"], json!(false));
+    assert_eq!(out["project_key"], json!("WPACT"));
+    assert_eq!(out["work_package_id"], json!(wp.to_string()));
+    assert_eq!(out["branch"], json!(branch));
+    assert_eq!(out["base"], json!(base));
+    let pr_number = out["pr_number"].as_u64().expect("pr number");
+    assert_eq!(
+        out["pr_url"],
+        json!(format!("https://github.example/acme/site/pull/{pr_number}"))
+    );
+    {
+        let state = f.stub.state.lock().expect("stub state");
+        assert_eq!(state.open_pull_calls, 1);
+        let pull = state
+            .pulls
+            .iter()
+            .find(|pull| pull.number == pr_number)
+            .expect("the opened pull");
+        assert_eq!(pull.branch, branch);
+        assert_eq!(pull.base, base);
+        assert!(pull.body.contains(&format!("Closes #{ANCHOR}")));
+        assert!(pull.body.contains(&format!("Closes #{TASK}")));
+    }
+
+    // A repeat on the same open branch adopts the PR, never a second one.
+    let (status, again) = f
+        .running
+        .invoke("work_package.pr_open", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 200, "repeat work_package.pr_open: {again}");
+    assert_eq!(output(&again)["adopted"], json!(true));
+    assert_eq!(output(&again)["pr_number"], json!(pr_number));
+    assert_eq!(f.stub.open_pull_calls(), 1);
+}
+
+// ── WPACT.2 ───────────────────────────────────────────────────────────────────────────────
+
+/// @verify=WPACT.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn open_pr_refuses_wrong_base_branch_and_body() {
+    let f = fixture().await;
+    let project_id = project(&f, "BASE", None, None).await;
+    link_repository(&f, project_id).await;
+    let wp = insert_wbs(&f, project_id, "work_package", "Base refusal").await;
+    let branch = branch_for("BASE", wp, "base-refusal");
+    let base = "project/BASE";
+
+    // Wrong base: a work-package PR never targets main.
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_open",
+            TOKEN,
+            open_input(wp, &branch, "main", &[]),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "wrong base: {refused}");
+    assert_eq!(refused["type"], json!("wrong_base"));
+
+    // A branch that is not wp/<KEY>-<wp8>-<slug> for this work package.
+    let wrong_branch = "wp/BASE-deadbeef-base-refusal";
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_open",
+            TOKEN,
+            open_input(wp, wrong_branch, base, &[]),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "wrong branch: {refused}");
+    assert_eq!(refused["type"], json!("branch_identity_mismatch"));
+
+    // A body missing the delivery headings.
+    let mut input = open_input(wp, &branch, base, &[]);
+    input["body"] = json!(format!("Closes #{ANCHOR}\n"));
+    let (status, refused) = f
+        .running
+        .invoke("work_package.pr_open", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 422, "body without headings: {refused}");
+    assert_eq!(refused["type"], json!("body_contract_incomplete"));
+
+    // A body with the headings but no `Closes #<anchor>`.
+    let mut input = open_input(wp, &branch, base, &[]);
+    input["body"] = json!(pr_body(ANCHOR, &[]).replace(&format!("Closes #{ANCHOR}"), ""));
+    let (status, refused) = f
+        .running
+        .invoke("work_package.pr_open", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 422, "body without anchor: {refused}");
+    assert_eq!(refused["type"], json!("anchor_not_closed"));
+
+    // A task issue named but not closed by the body.
+    let mut input = open_input(wp, &branch, base, &[]);
+    input["task_issues"] = json!([TASK]);
+    let (status, refused) = f
+        .running
+        .invoke("work_package.pr_open", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 422, "task not closed: {refused}");
+    assert_eq!(refused["type"], json!("anchor_not_closed"));
+
+    assert_eq!(f.stub.open_pull_calls(), 0, "no refusal opens a PR");
+}
+
+// ── WPACT.3 ───────────────────────────────────────────────────────────────────────────────
+
+/// @verify=WPACT.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn open_pr_refuses_duplicate_unknown_and_ungranted() {
+    let f = fixture().await;
+    let project_id = project(&f, "DUP", None, None).await;
+    link_repository(&f, project_id).await;
+    let wp = insert_wbs(&f, project_id, "work_package", "Duplicate refusal").await;
+    let branch = branch_for("DUP", wp, "duplicate-refusal");
+    let base = "project/DUP";
+
+    // Unknown work package id.
+    let unknown = Uuid::now_v7();
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_open",
+            TOKEN,
+            open_input(unknown, &branch, base, &[]),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "unknown work package: {refused}");
+    assert_eq!(refused["type"], json!("unknown_work_package"));
+
+    // A WBS node that is not a work_package.
+    let phase = insert_wbs(&f, project_id, "phase", "A phase").await;
+    let phase_branch = branch_for("DUP", phase, "phase-node");
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_open",
+            TOKEN,
+            open_input(phase, &phase_branch, base, &[]),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "not a work package: {refused}");
+    assert_eq!(refused["type"], json!("not_work_package"));
+
+    // A project with no linked repository.
+    let bare = project(&f, "NOREPO", None, None).await;
+    let bare_wp = insert_wbs(&f, bare, "work_package", "No repository").await;
+    let bare_branch = branch_for("NOREPO", bare_wp, "no-repository");
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_open",
+            TOKEN,
+            open_input(bare_wp, &bare_branch, "project/NOREPO", &[]),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "no repository: {refused}");
+    assert_eq!(refused["type"], json!("publish_not_configured"));
+
+    // A second PR naming the same work package (another branch) is a duplicate.
+    f.stub.seed_pull(
+        500,
+        "wp/DUP-deadbeef-older",
+        base,
+        &format!("wp:{wp}"),
+        "open",
+    );
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_open",
+            TOKEN,
+            open_input(wp, &branch, base, &[]),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "duplicate work-package PR: {refused}");
+    assert_eq!(refused["type"], json!("duplicate_work_package_pr"));
+
+    // A viewer holds no integrations:write: refused before the handler runs.
+    let request = InvokeRequest {
+        credential_alias: None,
+        action: "work_package.pr_open".to_owned(),
+        input: open_input(wp, &branch, base, &[]),
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: f.seeded.user_id,
+        actor_kind: "user".to_owned(),
+        role: Role::Viewer,
+        policy: Default::default(),
+        authority: Authority::Role,
+        request_id: Some("rid-wpact-ungranted".to_owned()),
+        trace_id: Some("trace-wpact".to_owned()),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None::<conveyor_actions::UsageContext>,
+    };
+    let error = invoke(&f.pg.runtime, registry(), f.seeded.tenant, request)
+        .await
+        .expect_err("a viewer must not open a work-package PR");
+    assert_eq!(error.status, 403, "{}", error.detail);
+    assert_eq!(error.code, "action-forbidden");
+
+    assert_eq!(f.stub.open_pull_calls(), 0, "no refusal opens a PR");
+}
+
+// ── WPACT.4 ───────────────────────────────────────────────────────────────────────────────
+
+/// @verify=WPACT.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn open_pr_refuses_sequencing_tranche_and_baseline() {
+    let f = fixture().await;
+    let programme_id: Uuid =
+        sqlx::query_scalar("INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id")
+            .bind(f.seeded.tenant_id)
+            .bind("WPACT programme")
+            .fetch_one(&f.pg.super_pool)
+            .await
+            .expect("insert the programme");
+    let tranche_zero: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
+         VALUES ($1, $2, 0, 'Tranche 0', 'authorised') RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(programme_id)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert tranche 0");
+    let tranche_one: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
+         VALUES ($1, $2, 1, 'Tranche 1', 'planned') RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(programme_id)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert tranche 1");
+    let project_id = project(&f, "SEQ", Some(programme_id), Some(tranche_one)).await;
+    link_repository(&f, project_id).await;
+    let wp = insert_wbs(&f, project_id, "work_package", "Sequenced work package").await;
+    let branch = branch_for("SEQ", wp, "sequenced-work-package");
+    let base = "project/SEQ";
+    let input = open_input(wp, &branch, base, &[]);
+
+    // (a) The project sits in tranche 1 while tranche 0 is the one active tranche.
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_open",
+            TOKEN,
+            input.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "tranche sequencing: {refused}");
+    assert_eq!(refused["type"], json!("sequencing_tranche"));
+
+    // Move the project into the active tranche 0: the baseline is now missing.
+    sqlx::query("UPDATE project SET tranche_id = $1 WHERE id = $2")
+        .bind(tranche_zero)
+        .bind(project_id)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("move the project to tranche 0");
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_open",
+            TOKEN,
+            input.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "baseline missing: {refused}");
+    assert_eq!(refused["type"], json!("sequencing_baseline_missing"));
+
+    // Take and approve the scope baseline (taken by alice, approved by the distinct reviewer).
+    let reviewer = support::reviewer_id(&f.pg).await;
+    let mut tx = store::begin_scoped(&f.pg.owner, f.seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let baseline = store::spine::take_baseline_tx(
+        &mut tx,
+        f.seeded.tenant,
+        project_id,
+        "scope",
+        f.seeded.user_id,
+        None,
+    )
+    .await
+    .expect("take the scope baseline");
+    store::spine::approve_baseline_tx(&mut tx, f.seeded.tenant, baseline.id, reviewer)
+        .await
+        .expect("approve the scope baseline");
+    tx.commit().await.expect("commit the baseline");
+
+    // A work package created after the baseline is absent from it.
+    let later = insert_wbs(&f, project_id, "work_package", "Added after the baseline").await;
+    let later_branch = branch_for("SEQ", later, "added-later");
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_open",
+            TOKEN,
+            open_input(later, &later_branch, base, &[]),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "baseline absent: {refused}");
+    assert_eq!(refused["type"], json!("sequencing_baseline_absent"));
+
+    // The work package in the active tranche and the accepted baseline opens.
+    let pr_number = open_pr(&f, input).await;
+    assert!(pr_number >= 101);
+    assert_eq!(f.stub.open_pull_calls(), 1);
+}
+
+// ── WPACT.5 ───────────────────────────────────────────────────────────────────────────────
+
+/// @verify=WPACT.5
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn merge_enqueues_the_pr_behind_an_approved_gate() {
+    let f = fixture().await;
+    let project_id = project(&f, "MERGE", None, None).await;
+    link_repository(&f, project_id).await;
+    let wp = insert_wbs(&f, project_id, "work_package", "Gated merge").await;
+    let branch = branch_for("MERGE", wp, "gated-merge");
+    let base = "project/MERGE";
+    let pr_number = open_pr(&f, open_input(wp, &branch, base, &[])).await;
+    let target = format!("wp:{wp}#{pr_number}");
+    let gate = request_and_approve(&f.running, GATE, &target).await;
+
+    let (status, body) = f
+        .running
+        .invoke(
+            "work_package.pr_merge",
+            TOKEN,
+            json!({
+                "work_package_id": wp,
+                "pr_number": pr_number,
+                "head_sha": "head-sha",
+                "approval_id": gate,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "work_package.pr_merge: {body}");
+    let out = output(&body);
+    assert_eq!(out["work_package_id"], json!(wp.to_string()));
+    assert_eq!(out["pr_number"], json!(pr_number));
+    assert_eq!(out["queued"], json!(true));
+    assert_eq!(out["state"], json!("QUEUED"));
+    assert_eq!(out["position"], json!(2));
+    assert_eq!(out["approval_id"], json!(gate.to_string()));
+    assert_eq!(out["merge_queue"], json!(true));
+    assert_eq!(out["automatic"], json!(false));
+    assert_eq!(f.stub.enqueue_calls(), 1);
+}
+
+// ── WPACT.6 ───────────────────────────────────────────────────────────────────────────────
+
+/// @verify=WPACT.6
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn merge_refuses_no_gate_self_approval_and_moved_head() {
+    let f = fixture().await;
+    let project_id = project(&f, "GATE", None, None).await;
+    link_repository(&f, project_id).await;
+    let wp = insert_wbs(&f, project_id, "work_package", "Merge gate refusals").await;
+    let branch = branch_for("GATE", wp, "merge-gate-refusals");
+    let base = "project/GATE";
+    let pr_number = open_pr(&f, open_input(wp, &branch, base, &[])).await;
+    let target = format!("wp:{wp}#{pr_number}");
+    let merge = |head: &str, approval: Option<Uuid>, number: u64| {
+        let mut input = json!({
+            "work_package_id": wp,
+            "pr_number": number,
+            "head_sha": head,
+        });
+        if let Some(id) = approval {
+            input["approval_id"] = json!(id);
+        }
+        input
+    };
+
+    // No gate named.
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_merge",
+            TOKEN,
+            merge("head-sha", None, pr_number),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 403, "no gate: {refused}");
+    assert_eq!(refused["type"], json!("approval_required"));
+
+    // A gate id that is not an approved gate for this target.
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_merge",
+            TOKEN,
+            merge("head-sha", Some(Uuid::now_v7()), pr_number),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 403, "unknown gate: {refused}");
+    assert_eq!(refused["type"], json!("approval_not_approved"));
+
+    // A gate approved by its own requester.
+    let self_gate = self_approve_gate(&f, GATE, &target).await;
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_merge",
+            TOKEN,
+            merge("head-sha", Some(self_gate), pr_number),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "self-approved gate: {refused}");
+    assert_eq!(refused["type"], json!("self_approved"));
+
+    // A gate approved by the distinct reviewer.
+    let gate = request_and_approve(&f.running, GATE, &target).await;
+
+    // The PR head moved after the review.
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_merge",
+            TOKEN,
+            merge("stale-sha", Some(gate), pr_number),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "moved head: {refused}");
+    assert_eq!(refused["type"], json!("branch_head_mismatch"));
+
+    // A PR on the same branch whose base is main, not project/<KEY>.
+    f.stub
+        .seed_pull(900, &branch, "main", &pr_body(ANCHOR, &[]), "open");
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_merge",
+            TOKEN,
+            merge("head-sha", Some(gate), 900),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "wrong base: {refused}");
+    assert_eq!(refused["type"], json!("wrong_base"));
+
+    // A PR whose head branch is not this work package's branch.
+    f.stub
+        .seed_pull(901, "feature/other", base, &pr_body(ANCHOR, &[]), "open");
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_merge",
+            TOKEN,
+            merge("head-sha", Some(gate), 901),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "wrong branch: {refused}");
+    assert_eq!(refused["type"], json!("branch_identity_mismatch"));
+
+    // A closed PR.
+    f.stub.set_pull_state(pr_number, "closed");
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_merge",
+            TOKEN,
+            merge("head-sha", Some(gate), pr_number),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "closed PR: {refused}");
+    assert_eq!(refused["type"], json!("pr_not_open"));
+
+    assert_eq!(
+        f.stub.enqueue_calls(),
+        0,
+        "no refusal reaches the merge queue"
+    );
+
+    // An open PR the merge queue itself refuses.
+    f.stub.set_pull_state(pr_number, "open");
+    f.stub.state.lock().expect("stub state").refuse_enqueue = true;
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_merge",
+            TOKEN,
+            merge("head-sha", Some(gate), pr_number),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "queue refused: {refused}");
+    assert_eq!(refused["type"], json!("merge_queue_refused"));
+    assert_eq!(f.stub.enqueue_calls(), 1);
+}

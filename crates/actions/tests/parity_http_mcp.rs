@@ -6030,6 +6030,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("value_streams.update", json!({}), None),
         plain("webdesign.redesign", json!({}), None),
         plain("webdesign.refine", json!({}), None),
+        plain("work_package.pr_merge", json!({}), None),
+        plain("work_package.pr_open", json!({}), None),
         plain("youtube.caption", json!({}), None),
         plain("youtube.consent_url", json!({}), None),
         plain("youtube.playlist_add", json!({}), None),
