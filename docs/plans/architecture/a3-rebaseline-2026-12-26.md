@@ -13,8 +13,8 @@ rationale: the A3 re-derived plan — project re-baseline, canonical solution bl
 # A3 re-derived plan, sequence and WBS skeleton — 2026-12-26
 
 Phase A, unit A3 of the approved 2026-12-25 remediation plan. Consumes the A2 truth pass and
-trace matrix (`docs/plans/architecture/a2-trace-matrix.json`, 80 traced projects, 22
-capabilities, 22 requirements, 138 owners, 14 benefit records). **Baseline:**
+trace matrix (`docs/plans/architecture/a2-trace-matrix.json`, 85 traced projects, 24
+capabilities, 24 requirements, 138 owners, 14 benefit records). **Baseline:**
 `origin/main@53525e96831ded9f1f1fdcbd6ca37befb8efb817`, measured 2026-12-26; 2026-12-25
 design-pack snapshot `generated_at` `2026-12-25T10:10:40.957342+00:00` recorded in
 `docs/evidence/architecture/a3-snapshot-input-2026-12-25.json`. No live programme or governed
@@ -31,14 +31,14 @@ record is modified; governed writes are A4.
 - `scripts/ci/tests/remediation_plan.sh` / `scripts/ci/tests/test_remediation_plan.py` — the
   REPLAN.1–REPLAN.7 harness.
 
-## 1. Re-baselined projects (80 traced + 3 untranched rows dispositioned)
+## 1. Re-baselined projects (85 traced; 3 untranched rows registered as projects)
 
-Every traced project (75 seed + 5 ARCH-*) carries outcome, boundary, canonical components
+Every traced project (75 seed + 5 ARCH-* + 5 owner-decision projects of 2026-12-27) carries outcome, boundary, canonical components
 and interfaces it owns (from the A2 owners map), declared outputs (from the A2 trace matrix),
 an architecture contract (ADM phase, plateau, mandatory artefacts and compliance gate from
 the TOGAF artefact taxonomy), source requirement ids and benefit ids, and its re-baselined
-tranche. The 3 untranched snapshot rows are dispositioned archive in A4 (pending owner
-decision DEC-PROBES).
+tranche. The 3 untranched snapshot rows are registered as projects by owner decision DEC-PROBES
+(2026-12-27), with derived tranche, WBS and owner flagged for A4 confirmation.
 
 The architecture contract's mandatory artefacts are the taxonomy's mandatory rows for the
 project's ADM phase: preliminary → psa (`principles_catalog`, `principle_derivation`,
@@ -132,6 +132,12 @@ project's ADM phase: preliminary → psa (`principles_catalog`, `principle_deriv
 | W1 | C-15 Web presence | 14 → 6 | a / psa | 4 | CON-03 | B9 |
 | WEBSITE-PROSPECTS | C-10 Marketing | 14 → 0 | g / hld | 1 | RQ-13 | — |
 
+| RESEARCH | C-23 Research | new → 7 | g / hld | 1 | RQ-15 | — |
+| PROMPT-PARTS | C-04 Work-package completion | new → 9 | g / hld | 1 | RQ-01, RQ-05, RQ-11 | — |
+| BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING | C-10 Marketing | new → 0 | g / hld | 1 | RQ-13 | — |
+| OPENPLANNER-V2-DEMO-PACKAGE-ASSE | C-04 Work-package completion | new → 4 | g / hld | 1 | RQ-01, RQ-05, RQ-11 | — |
+| PROCESS-FLOW-PROBE-2026-12-24 | C-04 Work-package completion | new → 8 | g / hld | 1 | RQ-01, RQ-05, RQ-11 | — |
+
 Two projects have empty `declared_outputs`: `CODING-DRILL` and `WEBSITE-PROSPECTS` carry a
 recorded `output_class: none` (their seed `expected_outputs` are empty and their decision
 records 0035/0039 record no standard outputs). Three projects have no recorded `adm_phase`
@@ -218,16 +224,16 @@ tranche 0.
 
 | Tranche | Projects | Capabilities delivered/proven | Benefit transitions realised |
 |---|---|---|---|
-| 0 | ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES, BLOG-PROGRAMME, CODING-DRILL, CONTENT, DESIGN-PUBLISH, GEMBA-WALK, M0, P0, PLATFORM, S00, S01, SPEC-V2, T0, WEBSITE-PROSPECTS | C-04 | B4, B5, B8-LIVE-GEMBA |
+| 0 | ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES, BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, BLOG-PROGRAMME, CODING-DRILL, CONTENT, DESIGN-PUBLISH, GEMBA-WALK, M0, P0, PLATFORM, S00, S01, SPEC-V2, T0, WEBSITE-PROSPECTS | C-04, C-24 | B4, B5, B8-LIVE-GEMBA |
 | 1 | M1, M2, M5T, M5V, S02, T1, T11 | C-01, C-07, C-20 | B6 |
 | 2 | C1, M3, M4, M5A, M5B, M5C, S03, T2 | C-10, C-11, C-12, C-13, C-14 | B10, B11, B8 |
 | 3 | M6, M7, M8, S04, T13, T3 | C-03, C-08 | B2 |
-| 4 | A1, S05, S07, S09, T10, T14, T16, T18, T19, T4, T9 | C-02, C-05, C-17, C-18, C-19, C-21 | B1, B12 |
+| 4 | A1, OPENPLANNER-V2-DEMO-PACKAGE-ASSE, S05, S07, S09, T10, T14, T16, T18, T19, T4, T9 | C-02, C-05, C-17, C-18, C-19, C-21 | B1, B12 |
 | 5 | C2, S06, S08, S17, T17, T20, T7 | C-06, C-22 | — |
 | 6 | ASSET, S06a, S06b, S10, S11, T19F, W1 | C-15 | B7, B9 |
-| 7 | S06c, S15, S16 | — | — |
-| 8 | S06d, S13, S19 | — | — |
-| 9 | S18, S20, S21 | — | — |
+| 7 | RESEARCH, S06c, S15, S16 | C-23 | — |
+| 8 | PROCESS-FLOW-PROBE-2026-12-24, S06d, S13, S19 | — | — |
+| 9 | PROMPT-PARTS, S18, S20, S21 | — | — |
 | 10 | S12, T5 | — | — |
 | 11 | S14, T6, T8 | C-09, C-16 | B3 |
 | 12 | T15 | — | — |
@@ -259,9 +265,9 @@ capabilities it owns are delivered and proven, and its benefit transitions are r
 
 ## 4. WBS skeleton
 
-Every one of the 80 traced projects has 2 phases (architecture/contract and delivery), at
+Every one of the 85 traced projects has 2 phases (architecture/contract and delivery), at
 least one `work_package` per requirement plus a contract work package, and one deliverable:
-**160 phases, 294 work packages, 80
+**170 phases, 310 work packages, 85
 deliverables**. Each work package names its requirement id(s), declared output(s) and
 `@verify` scenario ids (from the committed project documents and the service catalogue's 177
 `svc-NN.x` scenarios); the WBS carries 3155 typed `needs` edges, one
@@ -273,9 +279,9 @@ carries the sequencing-table shape R2 (#3788, `scripts/ci/sequencing.py` /
 ### Orphan phases and benefit deliverables
 
 The 9 orphan WBS phase nodes in the snapshot belong to project id
-`01a261bc-c5c6-7f96-a596-26dae0a56d1c`, absent from the 83 projects. A3 records them
-`cancel-pending-owner` (owner decision DEC-ORPHAN-WBS decides re-home vs cancel); the
-skeleton carries none of them and has zero orphan phases. BLOG-PROGRAMME's 9 snapshot ADM
+`01a261bc-c5c6-7f96-a596-26dae0a56d1c`, absent from the 83 projects. The owner decision
+DEC-ORPHAN-WBS (2026-12-27) re-homes them to owning project `T9` (TOGAF ADM capability, C-02;
+derived, flagged for A4 confirmation); the skeleton carries none of them and has zero orphan phases. BLOG-PROGRAMME's 9 snapshot ADM
 phases are re-homed into the standard two-phase skeleton.
 
 The 6 benefit projects without a deliverable (A2-F-20) each get a WBS deliverable:
@@ -290,42 +296,44 @@ The 6 benefit projects without a deliverable (A2-F-20) each get a WBS deliverabl
 | W1 | `a2206037-02c5-56b2-9c9f-e0a378d05591` |
 
 The 71 projects that had no work package each receive their work-package set; no traced
-project is left without one.
+project is left without one. The 5 owner-decision projects (RESEARCH, PROMPT-PARTS, the 3
+registered probe rows) receive the standard two-phase skeleton.
 
-## 5. Open owner decisions — recorded pending
+## 5. Owner decisions — decided 2026-12-27
 
-Every open decision is recorded `pending-owner`; no owner decision is invented. The
-`blocks` column names the sequence or skeleton part it blocks.
+Every one of the 27 decisions is recorded `decided` with the owner's verbatim answer and the date
+2026-12-27 (`docs/plans/architecture/owner-decisions-2026-12-27.md`); `owner_decisions_pending` is 0.
+The `blocks` column names the sequence or skeleton part each decision unblocked.
 
-| Decision | Topic | Status | Blocks |
-|---|---|---|---|
-| OD-01 | GEMBA-WALK | pending-owner | blocks projects GEMBA-WALK in tranche(s) 0 |
-| OD-14 | M2 | pending-owner | M2 is a prerequisite of M3, M4, M5A, M5B, M5C, M6, M7, M8, W1; blocks projects M2, M3, M4, M5A, M5B, M5C, M6, M7, M8, W1 in tranche(s) 1, 2, 3, 6 |
-| OD-22 | M6 | pending-owner | blocks projects M6 in tranche(s) 3 |
-| OD-27 | ARCH-* placement | pending-owner | blocks projects ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES in tranche(s) 0 |
-| OD-33 | SAFe 6.0 conformance | pending-owner | blocks projects T10 in tranche(s) 4 |
-| OD-34 | research capability | pending-owner | blocks no programme project in the dependency graph |
-| OD-35 | Strategy contract | pending-owner | blocks projects M8 in tranche(s) 3 |
-| OD-36 | HR staffing contract | pending-owner | blocks no programme project in the dependency graph |
-| OD-37 | conversation surface | pending-owner | blocks no programme project in the dependency graph |
-| OD-38 | prompt-parts loop | pending-owner | blocks no programme project in the dependency graph |
-| OD-39 | marketing/GTM core | pending-owner | blocks no programme project in the dependency graph |
-| OD-40 | architecture companion items | pending-owner | blocks no programme project in the dependency graph |
-| OD-41 | conveyor replaces fr/n8n/kanban/w2v | pending-owner | blocks no programme project in the dependency graph |
-| OD-42 | MinIO retirement | pending-owner | blocks no programme project in the dependency graph |
-| OD-43 | tenant-only licences | pending-owner | blocks projects T11 in tranche(s) 1 |
-| OD-44 | MCP grant surface | pending-owner | blocks projects A1 in tranche(s) 4 |
-| DEC-M3-DEFERRAL | M3 deferral | pending-owner | M3 deferral blocks C-11 and the M6/M7 prerequisites; blocks projects M3, M6, M7 in tranche(s) 2, 3 |
-| DEC-M7 | M7 | pending-owner | blocks projects M7 in tranche(s) 3 |
-| DEC-W1 | W1 | pending-owner | blocks projects W1 in tranche(s) 6 |
-| DEC-ASSET | ASSET | pending-owner | blocks projects ASSET in tranche(s) 6 |
-| DEC-ORPHAN-WBS | orphan WBS project | pending-owner | blocks the disposition of the 9 orphan WBS phases under project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c (A3 records cancel-pending-owner; the skeleton carries none of them) |
-| DEC-PROBES | probes | pending-owner | blocks the A4 archive disposition of the 3 untranched snapshot rows: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, OPENPLANNER-V2-DEMO-PACKAGE-ASSE, PROCESS-FLOW-PROBE-2026-12-24 |
-| ADR-0043-1 | GitHub Project topology | pending-owner | blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 1) |
-| ADR-0043-2 | anchor issue | pending-owner | blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 2) |
-| ADR-0043-3 | branch convention | pending-owner | blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 3) |
-| ADR-0043-4 | GitHub Projects v2 write route | pending-owner | blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 4) |
-| ADR-0043-5 | merge-queue ruleset and ADR adoption | pending-owner | blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 5) |
+| Decision | Topic | Status | Owner answer (2026-12-27) | Blocks |
+|---|---|---|---|---|
+| OD-01 | GEMBA-WALK | decided | Keep GEMBA-WALK in scope, tranche 0 | blocks projects GEMBA-WALK in tranche(s) 0 |
+| OD-14 | M2 | decided | Confirm M2 in tranche 1 (C-02) | M2 is a prerequisite of M3, M4, M5A, M5B, M5C, M6, M7, M8, W1; blocks projects M2, M3, M4, M5A, M5B, M5C, M6, M7, M8, W1 in tranche(s) 1, 2, 3, 6 |
+| OD-22 | M6 | decided | Resume M6 in tranche 3 | blocks projects M6 in tranche(s) 3 |
+| OD-27 | ARCH-* placement | decided | Confirm the five ARCH-* projects in tranche 0 | blocks projects ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES in tranche(s) 0 |
+| OD-33 | SAFe 6.0 conformance | decided | Keep SAFe 6.0 conformance under T10, tranche 4 | blocks projects T10 in tranche(s) 4 |
+| OD-34 | research capability | decided | New capability C-23 (research) | blocks no programme project in the dependency graph |
+| OD-35 | Strategy contract | decided | Fold Strategy contract into M8 / C-18 | blocks projects M8 in tranche(s) 3 |
+| OD-36 | HR staffing contract | decided | New capability C-24 (HR staffing) | blocks no programme project in the dependency graph |
+| OD-37 | conversation surface | decided | Fold conversation surface / principal presence into GEMBA-WALK | blocks no programme project in the dependency graph |
+| OD-38 | prompt-parts loop | decided | Own project under C-04 (prompt-parts loop) | blocks no programme project in the dependency graph |
+| OD-39 | marketing/GTM core | decided | Fold marketing/GTM core into M4 / C-10 | blocks no programme project in the dependency graph |
+| OD-40 | architecture companion items | decided | Register all architecture companion items | blocks no programme project in the dependency graph |
+| OD-41 | conveyor replaces fr/n8n/kanban/w2v | decided | Record conveyor-replaces-fr/n8n/kanban/w2v as an in-tree scope decision | blocks no programme project in the dependency graph |
+| OD-42 | MinIO retirement | decided | No retirement — MinIO stays in scope (REVERSES the A3-recorded retire disposition; the record must carry the reversal) | blocks no programme project in the dependency graph |
+| OD-43 | tenant-only licences | decided | Record tenant-only licences, map to T11 / C-07 | blocks projects T11 in tranche(s) 1 |
+| OD-44 | MCP grant surface | decided | Confirm broad MCP grant surface (narrowing declined) | blocks projects A1 in tranche(s) 4 |
+| DEC-M3-DEFERRAL | M3 deferral | decided | Open M3 now — needs its own design/requirements session (precondition); prior sales implementation re-architected | M3 deferral blocks C-11 and the M6/M7 prerequisites; blocks projects M3, M6, M7 in tranche(s) 2, 3 |
+| DEC-M7 | M7 | decided | Narrow M7 to non-render (video/render deferred until M5V proves parity) | blocks projects M7 in tranche(s) 3 |
+| DEC-W1 | W1 | decided | Build W1 in tranche 6 | blocks projects W1 in tranche(s) 6 |
+| DEC-ASSET | ASSET | decided | Build ASSET in tranche 6 | blocks projects ASSET in tranche(s) 6 |
+| DEC-ORPHAN-WBS | orphan WBS project | decided | Re-home the 9 orphan phases to an owning project (owning project not named — pick the most defensible owner from the A3 plan and flag for confirmation) | blocks the disposition of the 9 orphan WBS phases under project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c (A3 records cancel-pending-owner; the skeleton carries none of them) |
+| DEC-PROBES | probes | decided | Register the 3 untranched snapshot rows as projects (need tranche, WBS and owner — derive from A3 and flag for confirmation) | blocks the A4 archive disposition of the 3 untranched snapshot rows: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, OPENPLANNER-V2-DEMO-PACKAGE-ASSE, PROCESS-FLOW-PROBE-2026-12-24 |
+| ADR-0043-1 | GitHub Project topology | decided | One Projects v2 board per project | blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 1) |
+| ADR-0043-2 | anchor issue | decided | Required work-package anchor issue | blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 2) |
+| ADR-0043-3 | branch convention | decided | wp/<project-key>-<wp8>-<slug> branch convention | blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 3) |
+| ADR-0043-4 | GitHub Projects v2 write route | decided | GitHub App org Projects permission | blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 4) |
+| ADR-0043-5 | merge-queue ruleset and ADR adoption | decided | Merge queue HEADGREEN/build-1 + Claude architect agent signs ADR adoption | blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 5) |
 
 Sources: the 16 A1 owner-confirmation rows (`docs/plans/owner-direction-register-2026-12-26.md`
 §3: OD-01, OD-14, OD-22, OD-27, OD-33–OD-44); the named plan decisions (M2 = OD-14, M6 =
@@ -337,14 +345,14 @@ while OD-34 remains a pending capability-placement decision.
 
 | Metric | Before | After |
 |---|---:|---:|
-| Traced projects re-baselined | 80 | 80 |
+| Traced projects re-baselined | 80 | 85 |
 | Untranched snapshot rows dispositioned | 3 | 3 |
-| Projects with ≥1 work package | 12 | 80 |
+| Projects with ≥1 work package | 12 | 85 |
 | Projects without a work package | 71 | 0 |
-| Work packages | 54 | 294 |
-| Deliverables | 71 | 80 |
+| Work packages | 54 | 310 |
+| Deliverables | 71 | 85 |
 | Benefit projects without a deliverable | 6 | 0 |
-| WBS phases | 18 | 160 |
+| WBS phases | 18 | 170 |
 | Orphan WBS phases | 9 | 0 |
 | Dependency edges | 203 | 203 |
 | Typed `needs` edges | 175 | 203 |
@@ -354,9 +362,9 @@ while OD-34 remains a pending capability-placement decision.
 | Claimed-status violation clusters | 3 | 0 |
 | Claimed-status violation edges | 8 | 0 |
 | Tranches | 18 | 14 |
-| Capabilities scheduled per tranche | 0 | 22 |
+| Capabilities scheduled per tranche | 0 | 24 |
 | Benefit records scheduled per tranche | 0 | 14 |
-| Owner decisions pending (recorded) | 0 | 27 |
+| Owner decisions pending (recorded) | 0 | 0 |
 
 Before counts are recomputed from the committed snapshot extract and seed; after counts are
 recomputed by `scripts/check-remediation-plan.py` from the plan itself. The 3 claimed-status
@@ -379,5 +387,5 @@ zero by construction because every prerequisite is in a strictly earlier tranche
 
 No governed write: the plan artefact is the proposal A4 records through change control —
 projects, tranches, architecture contracts, WBS skeleton, scope baselines and benefit links.
-The open owner decisions in §5 are recorded pending, not decided; A4 accepts the re-baseline
-and authorises tranche 0.
+The owner decisions in §5 are recorded decided on 2026-12-27; A4 records the re-baseline live and
+authorises tranche 0.

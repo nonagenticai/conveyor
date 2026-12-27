@@ -1,7 +1,7 @@
 ---
 document: architecture/a4-owner-decision-request
 version: 1
-status: draft — owner answers recorded 2026-12-27; acceptance unsigned
+status: decided 2026-12-27 — owner answers recorded; acceptance unsigned
 owner: programme-owner (signs)
 prepared_by: A4 delivery session (issue #3814)
 review_date: 2026-12-26
@@ -42,7 +42,7 @@ Independent verification of A1–A3 was performed fresh for A4 and is recorded i
 A3 head (`check-architecture-trace.py --check`, `check-remediation-plan.py --check`,
 `remediation_plan.sh all`, `architecture_trace_matrix.sh all`, `owner_direction_register.sh all`).
 
-## 2. The 27 pending owner decisions
+## 2. The 27 owner decisions (decided 2026-12-27)
 
 Each row names exactly what the decision blocks in the re-baselined plan. The owner answered
 each (confirm or change) on 2026-12-27 — the answers are recorded in §3; a session never
@@ -98,33 +98,33 @@ Decision answers (confirm / change, one line per decision) — **answered by the
 
 | Decision | Owner answer |
 |---|---|
-| `OD-01` | Keep GEMBA-WALK in scope, tranche 0 — the Bevy game UI is far in development (mostly Codex, cinematic-walk worktree, merged); map to C-04, benefit B8-LIVE-GEMBA |
-| `OD-14` | Confirm M2 in tranche 1 (C-02) — unblocks M2 and its nine dependants |
-| `OD-22` | Resume M6 in tranche 3 — rebuild in the conveyor Rust fabric; CRM/ERP concepts exist; merqi M1–M* work soon |
+| `OD-01` | Keep GEMBA-WALK in scope, tranche 0 |
+| `OD-14` | Confirm M2 in tranche 1 (C-02) |
+| `OD-22` | Resume M6 in tranche 3 |
 | `OD-27` | Confirm the five ARCH-* projects in tranche 0 |
 | `OD-33` | Keep SAFe 6.0 conformance under T10, tranche 4 |
 | `OD-34` | New capability C-23 (research) |
-| `OD-35` | Fold the Strategy contract into M8 / C-18 |
+| `OD-35` | Fold Strategy contract into M8 / C-18 |
 | `OD-36` | New capability C-24 (HR staffing) |
-| `OD-37` | Fold the conversation surface and principal presence into GEMBA-WALK |
+| `OD-37` | Fold conversation surface / principal presence into GEMBA-WALK |
 | `OD-38` | Own project under C-04 (prompt-parts loop) |
-| `OD-39` | Fold the marketing/GTM core into M4 / C-10 |
+| `OD-39` | Fold marketing/GTM core into M4 / C-10 |
 | `OD-40` | Register all architecture companion items |
-| `OD-41` | Record the 2026-11-17 ruling as an in-tree scope decision (C-16, C-17) |
-| `OD-42` | No retirement — keep MinIO in scope (needed for conveyor now and in the future) |
-| `OD-43` | Record the tenant-only licence ruling; map to T11 / C-07 |
-| `OD-44` | Confirm the broad MCP grant surface (narrowing declined) |
-| `DEC-M3-DEFERRAL` | Open M3 now — needs its own design/requirements session; the previous sales implementation is not a good example and is to be re-architected |
-| `DEC-M7` | Narrow M7 to non-render (video/render retirement deferred until M5V proves parity) |
+| `OD-41` | Record conveyor-replaces-fr/n8n/kanban/w2v as an in-tree scope decision |
+| `OD-42` | No retirement — MinIO stays in scope (REVERSES the A3-recorded retire disposition; the record must carry the reversal) |
+| `OD-43` | Record tenant-only licences, map to T11 / C-07 |
+| `OD-44` | Confirm broad MCP grant surface (narrowing declined) |
+| `DEC-M3-DEFERRAL` | Open M3 now — needs its own design/requirements session (precondition); prior sales implementation re-architected |
+| `DEC-M7` | Narrow M7 to non-render (video/render deferred until M5V proves parity) |
 | `DEC-W1` | Build W1 in tranche 6 |
 | `DEC-ASSET` | Build ASSET in tranche 6 |
-| `DEC-ORPHAN-WBS` | Re-home the 9 orphan phases to an owning project |
-| `DEC-PROBES` | Register the 3 untranched snapshot rows as projects |
-| `ADR-0043-1` | One Projects v2 board per conveyor project |
-| `ADR-0043-2` | Required work-package anchor issue (label work-package, wp:<uuid>) |
-| `ADR-0043-3` | `wp/<project-key>-<wp8>-<slug>` branch convention |
-| `ADR-0043-4` | GitHub App organisation Projects permission — owner updated the app permissions 2026-12-27; verified `organization_projects: admin`, `repository_projects: write`; pure projection now, live sync deferred |
-| `ADR-0043-5` | Move the merge-queue ruleset to HEADGREEN/build-1 at the A4 re-baseline; the Claude architect agent signs the ADR 0043 adoption |
+| `DEC-ORPHAN-WBS` | Re-home the 9 orphan phases to an owning project (owning project not named — pick the most defensible owner from the A3 plan and flag for confirmation) |
+| `DEC-PROBES` | Register the 3 untranched snapshot rows as projects (need tranche, WBS and owner — derive from A3 and flag for confirmation) |
+| `ADR-0043-1` | One Projects v2 board per project |
+| `ADR-0043-2` | Required work-package anchor issue |
+| `ADR-0043-3` | wp/<project-key>-<wp8>-<slug> branch convention |
+| `ADR-0043-4` | GitHub App org Projects permission |
+| `ADR-0043-5` | Merge queue HEADGREEN/build-1 + Claude architect agent signs ADR adoption |
 
 ## 4. Signature block — UNSIGNED
 

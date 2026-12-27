@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""Scenario tests for the 2026-12-27 owner decisions recorded in-tree (issue #4157).
+
+Run through the harness:
+    bash scripts/ci/tests/owner_decisions_record.sh ODREC.1
+    ...
+    bash scripts/ci/tests/owner_decisions_record.sh all
+
+Each scenario prints `ok: ODREC.n` on success and `FAIL: ODREC.n` with its gaps on failure.
+Offline: reads committed files only; no network, no clock, no database.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+REGISTER = ROOT / "docs/plans/owner-direction-register-2026-12-26.md"
+REQUEST = ROOT / "docs/plans/architecture/a4-owner-decision-request-2026-12-26.md"
+DECISIONS_DOC = ROOT / "docs/plans/architecture/owner-decisions-2026-12-27.md"
+PLAN = ROOT / "docs/plans/architecture/a3-remediation-plan.json"
+MATRIX = ROOT / "docs/plans/architecture/a2-trace-matrix.json"
+MODEL = ROOT / "docs/plans/architecture/capability-model.md"
+TRUTH = ROOT / "docs/plans/architecture/a2-truth-pass-2026-12-26.md"
+SCENARIOS = ["ODREC.1", "ODREC.2", "ODREC.3", "ODREC.4"]
+
+ANSWERS = {
+ "OD-01": "Keep GEMBA-WALK in scope, tranche 0",
+ "OD-14": "Confirm M2 in tranche 1 (C-02)",
+ "OD-22": "Resume M6 in tranche 3",
+ "OD-27": "Confirm the five ARCH-* projects in tranche 0",
+ "OD-33": "Keep SAFe 6.0 conformance under T10, tranche 4",
+ "OD-34": "New capability C-23 (research)",
+ "OD-35": "Fold Strategy contract into M8 / C-18",
+ "OD-36": "New capability C-24 (HR staffing)",
+ "OD-37": "Fold conversation surface / principal presence into GEMBA-WALK",
+ "OD-38": "Own project under C-04 (prompt-parts loop)",
+ "OD-39": "Fold marketing/GTM core into M4 / C-10",
+ "OD-40": "Register all architecture companion items",
+ "OD-41": "Record conveyor-replaces-fr/n8n/kanban/w2v as an in-tree scope decision",
+ "OD-42": "No retirement — MinIO stays in scope (REVERSES the A3-recorded retire disposition; the record must carry the reversal)",
+ "OD-43": "Record tenant-only licences, map to T11 / C-07",
+ "OD-44": "Confirm broad MCP grant surface (narrowing declined)",
+ "DEC-M3-DEFERRAL": "Open M3 now — needs its own design/requirements session (precondition); prior sales implementation re-architected",
+ "DEC-M7": "Narrow M7 to non-render (video/render deferred until M5V proves parity)",
+ "DEC-W1": "Build W1 in tranche 6",
+ "DEC-ASSET": "Build ASSET in tranche 6",
+ "DEC-ORPHAN-WBS": "Re-home the 9 orphan phases to an owning project (owning project not named — pick the most defensible owner from the A3 plan and flag for confirmation)",
+ "DEC-PROBES": "Register the 3 untranched snapshot rows as projects (need tranche, WBS and owner — derive from A3 and flag for confirmation)",
+ "ADR-0043-1": "One Projects v2 board per project",
+ "ADR-0043-2": "Required work-package anchor issue",
+ "ADR-0043-3": "wp/<project-key>-<wp8>-<slug> branch convention",
+ "ADR-0043-4": "GitHub App org Projects permission",
+ "ADR-0043-5": "Merge queue HEADGREEN/build-1 + Claude architect agent signs ADR adoption",
+}
+DECIDED_ODS = [k for k in ANSWERS if k.startswith("OD-")]
+
+
+def ok(condition: bool, message: str, gaps: list[str]) -> None:
+    if not condition:
+        gaps.append(message)
+
+
+def load_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def section_table(text: str, heading: str) -> dict[str, str]:
+    """Rows of the first markdown table after a heading: first cell -> second cell."""
+    m = re.search(rf"(?ms)^{re.escape(heading)}.*?\n(.*?)(?=^## |\Z)", text)
+    if not m:
+        return {}
+    rows: dict[str, str] = {}
+    for line in m.group(1).splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 2 and cells[0] and not set(cells[0]) <= set("-| "):
+            key = cells[0].strip("`").strip()
+            rows[key] = cells[1]
+    return rows
+
+
+def scenario_1() -> list[str]:
+    """The 27 answers are recorded decided 2026-12-27 in the register, request and plan."""
+    gaps: list[str] = []
+    for path in (REGISTER, REQUEST, DECISIONS_DOC, PLAN):
+        ok(path.is_file(), f"missing {path.relative_to(ROOT)}", gaps)
+    if gaps:
+        return gaps
+    plan = load_json(PLAN)
+    decisions = {d["id"]: d for d in plan.get("owner_decisions") or []}
+    ok(sorted(decisions) == sorted(ANSWERS), "plan owner_decisions ids differ from the 27", gaps)
+    for did, answer in ANSWERS.items():
+        d = decisions.get(did) or {}
+        ok(d.get("status") == "decided", f"{did}: plan status is {d.get('status')!r}", gaps)
+        ok(d.get("answer") == answer, f"{did}: plan answer differs from the owner answer", gaps)
+        ok(d.get("decided_at") == "2026-12-27", f"{did}: plan decided_at is {d.get('decided_at')!r}", gaps)
+
+    register = REGISTER.read_text(encoding="utf-8")
+    reg_rows = {}
+    for line in register.splitlines():
+        if line.startswith("| OD-"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) == 9:
+                reg_rows[cells[0]] = cells
+    ok(len(reg_rows) == 48, f"register has {len(reg_rows)} rows, expected 48", gaps)
+    for did in DECIDED_ODS:
+        ok((reg_rows.get(did) or [""] * 9)[8] == "decided", f"{did}: register confirm is not decided", gaps)
+    for did, cells in reg_rows.items():
+        if did not in DECIDED_ODS:
+            ok(cells[8] == "-", f"{did}: record-derived row confirm is {cells[8]!r}", gaps)
+    reg_s3 = section_table(register, "## 3. Owner decisions")
+    ok("2026-12-27" in register, "register does not carry the 2026-12-27 date", gaps)
+    for did, answer in ANSWERS.items():
+        ok(reg_s3.get(did) == answer, f"{did}: register §3 answer missing or different", gaps)
+
+    request = REQUEST.read_text(encoding="utf-8")
+    req_answers = section_table(request, "Decision answers")
+    for did, answer in ANSWERS.items():
+        ok(req_answers.get(did) == answer, f"{did}: request answer missing or different", gaps)
+    ok("unsigned" in request.lower(), "request must keep the acceptance unsigned", gaps)
+    ok(not any(line.strip().lower().startswith("signed by:") for line in request.splitlines()),
+       "request contains a signature line", gaps)
+
+    matrix = load_json(MATRIX)
+    m_ods = {o["id"]: o for o in matrix.get("owner_directions") or []}
+    for did in DECIDED_ODS:
+        o = m_ods.get(did) or {}
+        ok(o.get("state") == "decided" and o.get("confirm") == "decided",
+           f"{did}: matrix owner direction is not decided", gaps)
+        ok(o.get("answer") == ANSWERS[did], f"{did}: matrix answer differs", gaps)
+        ok(o.get("decided_at") == "2026-12-27", f"{did}: matrix decided_at differs", gaps)
+
+    truth = TRUTH.read_text(encoding="utf-8")
+    for did in DECIDED_ODS:
+        ok(f"| {did} | decided |" in truth, f"{did}: truth pass row is not decided", gaps)
+    return gaps
+
+
+def scenario_2() -> list[str]:
+    """The A3 plan carries the structural consequences and the plan checker exits 0."""
+    gaps: list[str] = []
+    plan = load_json(PLAN)
+    decisions = {d["id"]: d for d in plan.get("owner_decisions") or []}
+    ok(all(d.get("status") == "decided" for d in decisions.values()),
+       "not all plan owner_decisions are decided", gaps)
+    ok(plan.get("after", {}).get("owner_decisions_pending") == 0,
+       "after.owner_decisions_pending is not 0", gaps)
+
+    matrix = load_json(MATRIX)
+    caps = matrix.get("capabilities") or {}
+    for cid in ("C-23", "C-24"):
+        ok(cid in caps, f"{cid} missing from the trace matrix", gaps)
+    blocks = {b["subject"] for b in plan["solution_blocks"]["capabilities"]}
+    for cid in ("C-23", "C-24"):
+        ok(cid in blocks, f"{cid} missing from the plan capability solution blocks", gaps)
+
+    projects = {e["key"]: e for e in plan["projects"]}
+    pp = projects.get("PROMPT-PARTS")
+    ok(pp is not None and pp.get("capability") == "C-04", "PROMPT-PARTS is not a C-04 project", gaps)
+    probes = {
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING": ("C-10", 0),
+        "OPENPLANNER-V2-DEMO-PACKAGE-ASSE": ("C-04", 4),
+        "PROCESS-FLOW-PROBE-2026-12-24": ("C-04", 8),
+    }
+    for key, (cap, tranche) in probes.items():
+        e = projects.get(key)
+        ok(e is not None, f"{key} is not registered as a project", gaps)
+        if e:
+            ok(e.get("capability") == cap, f"{key}: capability {e.get('capability')!r} != {cap}", gaps)
+            ok(e.get("tranche") == tranche, f"{key}: tranche {e.get('tranche')!r} != {tranche}", gaps)
+    ok(projects.get("RESEARCH", {}).get("capability") == "C-23", "RESEARCH is not a C-23 project", gaps)
+
+    orphan = plan["dispositions"]["orphan_phases"]
+    ok(len(orphan) == 9, "orphan phase dispositions are not 9", gaps)
+    ok(all(r.get("disposition") == "re-homed" and r.get("owning_project") == "T9" for r in orphan),
+       "orphan phases are not re-homed to T9", gaps)
+    m7 = projects.get("M7") or {}
+    ok("non-render" in str(m7.get("outcome") or "").lower(), "M7 outcome does not record the non-render narrowing", gaps)
+    untranched = plan["dispositions"]["untranched_rows"]
+    ok(all(r.get("disposition") == "registered-as-project" for r in untranched),
+       "untranched rows are not dispositioned registered-as-project", gaps)
+    check = subprocess.run([sys.executable, "-I", str(ROOT / "scripts/check-remediation-plan.py"), "--check"],
+                           capture_output=True, text=True, cwd=str(ROOT))
+    ok(check.returncode == 0, f"check-remediation-plan.py --check exited {check.returncode}: {check.stdout[:200]}", gaps)
+    return gaps
+
+
+def scenario_3() -> list[str]:
+    """The capability model and trace matrix reflect the owner answers; the trace checker exits 0."""
+    gaps: list[str] = []
+    model = MODEL.read_text(encoding="utf-8")
+    ok("**C-23**" in model and "**C-24**" in model, "capability-model lacks C-23 or C-24", gaps)
+    ok("**24 defined**" in model, "capability-model does not state 24 defined", gaps)
+    c11 = [l for l in model.splitlines() if re.match(r"^\|\s*\*\*C-11\*\*\s*\|", l)]
+    ok(c11 and "DEFERRED" not in c11[0], "capability-model C-11 still DEFERRED", gaps)
+    ok("RESEARCH" in model, "capability-model does not name RESEARCH", gaps)
+
+    matrix = load_json(MATRIX)
+    caps = matrix["capabilities"]
+    ok(caps["C-11"]["state"] == "active", "C-11 state is not active", gaps)
+    for cid in ("C-23", "C-24"):
+        cap = caps.get(cid) or {}
+        ok(cap.get("canonical_owner") in matrix["projects"], f"{cid}: canonical owner missing", gaps)
+        ok(cap.get("requirements"), f"{cid}: no requirement link", gaps)
+        ok(any(r.get("capability") == cid for r in matrix["trace"]), f"{cid}: no trace row", gaps)
+    ods = {o["id"]: o for o in matrix["owner_directions"]}
+    ok(ods["OD-42"]["disposition"] != "retire", "OD-42 disposition is still retire", gaps)
+    ok(ods["OD-42"]["disposition"] == "in-scope-architected", "OD-42 is not in-scope-architected", gaps)
+    # folds: the named capability project sets include the folded project
+    for cid, proj in (("C-18", "M8"), ("C-10", "M4"), ("C-04", "PROMPT-PARTS"), ("C-07", "T11"),
+                      ("C-01", "T10"), ("C-24", "GEMBA-WALK")):
+        ok(proj in (caps[cid].get("projects") or []), f"{cid} projects omit {proj}", gaps)
+    check = subprocess.run([sys.executable, "-I", str(ROOT / "scripts/check-architecture-trace.py"), "--check"],
+                           capture_output=True, text=True, cwd=str(ROOT))
+    ok(check.returncode == 0, f"check-architecture-trace.py --check exited {check.returncode}: {check.stdout[:200]}", gaps)
+    return gaps
+
+
+def scenario_4() -> list[str]:
+    """The existing harnesses and the early gate exit 0 at the new counts."""
+    gaps: list[str] = []
+    for cmd in (
+        ["bash", "scripts/ci/tests/remediation_plan.sh", "all"],
+        ["bash", "scripts/ci/tests/architecture_trace_matrix.sh", "all"],
+        ["bash", "scripts/ci/tests/owner_direction_register.sh", "all"],
+        ["bash", "scripts/ci/tests/programme_rebaseline_record.sh", "all"],
+        ["bash", "scripts/ci/early-gate.sh"],
+    ):
+        run = subprocess.run(cmd, capture_output=True, text=True, cwd=str(ROOT))
+        ok(run.returncode == 0,
+           f"{' '.join(cmd)} exited {run.returncode}: {(run.stdout + run.stderr)[-200:]}", gaps)
+    return gaps
+
+
+SCENARIO_FUNCS = {
+    "ODREC.1": scenario_1,
+    "ODREC.2": scenario_2,
+    "ODREC.3": scenario_3,
+    "ODREC.4": scenario_4,
+}
+
+
+def main(argv: list[str]) -> int:
+    only = argv[1] if len(argv) > 1 else "all"
+    if only == "all":
+        selected = SCENARIOS
+    elif only in SCENARIO_FUNCS:
+        selected = [only]
+    else:
+        print(f"usage: test_owner_decisions_record.py [all|{'|'.join(SCENARIOS)}]", file=sys.stderr)
+        return 2
+    failures = 0
+    for name in selected:
+        gaps = SCENARIO_FUNCS[name]()
+        if gaps:
+            print(f"FAIL: {name}")
+            for gap in gaps[:20]:
+                print("  - " + gap)
+            failures += 1
+        else:
+            print(f"ok: {name}")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

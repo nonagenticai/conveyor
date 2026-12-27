@@ -847,7 +847,7 @@ def scenario_1() -> list[str]:
     ok(counts.get("orphan_benefits") == 0, "orphan benefit count", gaps)
     ok(counts.get("orphan_projects") == 0, "orphan project count", gaps)
     ok(counts.get("duplicate_owners") == 0, "duplicate owner count", gaps)
-    ok(counts.get("owner_decisions_pending") == 27, "pending owner decision count", gaps)
+    ok(counts.get("owner_decisions_pending") == 0, "pending owner decision count", gaps)
     benefits = evidence.get("benefit_baselines") or {}
     ok(benefits.get("measured_seed_benefits") == 11, "measured seed benefits count", gaps)
     ok(benefits.get("unmeasured_seed_benefit") == "B8", "unmeasured seed benefit", gaps)
@@ -1134,7 +1134,7 @@ def scenario_6() -> list[str]:
     fixture = json.loads(DECISIONS_FIXTURE.read_text(encoding="utf-8"))
     fixture_decisions = {d["id"]: d for d in fixture.get("decisions") or []}
     ok(sorted(fixture_decisions) == sorted(OWNER_DECISION_IDS), "fixture decision ids", gaps)
-    ok(all(d.get("status") == "pending-owner" for d in fixture_decisions.values()), "fixture decisions must be pending-owner", gaps)
+    ok(all(d.get("status") == "decided" and d.get("answer") and d.get("decided_at") == "2026-12-27" for d in fixture_decisions.values()), "fixture decisions must be decided with answer and date", gaps)
     ok(all((d.get("blocks") or {}).get("summary") for d in fixture_decisions.values()), "fixture decisions must name what they block", gaps)
     request = REQUEST_DOC.read_text(encoding="utf-8")
     for decision_id in OWNER_DECISION_IDS:
@@ -1149,7 +1149,7 @@ def scenario_6() -> list[str]:
     ok(sorted(decisions) == sorted(OWNER_DECISION_IDS), "evidence decisions vs request", gaps)
     ok(all((decisions[d].get("blocks") or {}).get("summary") == fixture_decisions[d]["blocks"]["summary"] for d in decisions if d in fixture_decisions),
        "evidence decision blocks disagree with the 27-decision fixture", gaps)
-    ok(all(decisions[d].get("status") == "pending-owner" for d in decisions), "evidence decisions must be pending-owner", gaps)
+    ok(all(decisions[d].get("status") == "decided" for d in decisions), "evidence decisions must be decided", gaps)
     provenance = fixture.get("provenance") or {}
     # Fail-closed: the A3 plan is cross-checked when present; when it is not on this branch the
     # committed fixture's A3-head provenance must be pinned in the evidence, never skipped.
@@ -1163,7 +1163,7 @@ def scenario_6() -> list[str]:
             ok(live.get("status") == row.get("status"), f"fixture status disagrees with the live A3 plan for {decision_id}", gaps)
             ok((live.get("blocks") or {}).get("summary") == (row.get("blocks") or {}).get("summary"),
                f"fixture blocks disagree with the live A3 plan for {decision_id}", gaps)
-        ok((plan.get("owner_decisions") or [])[0].get("status") == "pending-owner", "live A3 decisions status", gaps)
+        ok((plan.get("owner_decisions") or [])[0].get("status") == "decided", "live A3 decisions status", gaps)
     else:
         a3 = (evidence.get("sources") or {}).get("a3_plan") or {}
         ok(a3.get("blob") == provenance.get("a3_plan_blob") and a3.get("ref", "").endswith("@" + str(provenance.get("a3_head"))),

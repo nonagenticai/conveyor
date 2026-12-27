@@ -46,10 +46,10 @@
   "before_untyped_edges": 28,
   "benefit_projects_without_deliverable": 0,
   "benefit_records": 14,
-  "capabilities": 22,
-  "capability_owners": 22,
+  "capabilities": 24,
+  "capability_owners": 24,
   "cycles": 0,
-  "deliverables": 80,
+  "deliverables": 85,
   "dependency_edges": 203,
   "duplicate_owners": 0,
   "orphan_benefits": 0,
@@ -57,20 +57,20 @@
   "orphan_projects": 0,
   "orphan_requirements": 0,
   "orphan_wbs_phases": 0,
-  "owner_decisions_pending": 27,
+  "owner_decisions_pending": 0,
   "owner_subjects": 138,
-  "phases": 160,
-  "requirements": 22,
+  "phases": 170,
+  "requirements": 24,
   "same_tranche_edges": 0,
-  "trace_rows": 40,
-  "traced_projects": 80,
+  "trace_rows": 42,
+  "traced_projects": 85,
   "tranche_inversions": 0,
   "tranches": 14,
   "typed_needs_edges": 203,
   "untranched_rows": 3,
   "untyped_edges": 0,
   "wbs_dependency_edges": 3155,
-  "work_packages": 294
+  "work_packages": 310
  },
  "generated_at": "2026-12-26",
  "independent_checks": [
@@ -278,6 +278,7 @@
  ],
  "owner_decisions": [
   {
+   "answer": "Keep GEMBA-WALK in scope, tranche 0",
    "blocks": {
     "projects": [
      "GEMBA-WALK"
@@ -291,11 +292,13 @@
      0
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "OD-01",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "GEMBA-WALK"
   },
   {
+   "answer": "Confirm M2 in tranche 1 (C-02)",
    "blocks": {
     "projects": [
      "M2",
@@ -339,11 +342,13 @@
      6
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "OD-14",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "M2"
   },
   {
+   "answer": "Resume M6 in tranche 3",
    "blocks": {
     "projects": [
      "M6"
@@ -357,11 +362,13 @@
      3
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "OD-22",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "M6"
   },
   {
+   "answer": "Confirm the five ARCH-* projects in tranche 0",
    "blocks": {
     "projects": [
      "ARCH-BIZ",
@@ -387,11 +394,13 @@
      0
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "OD-27",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "ARCH-* placement"
   },
   {
+   "answer": "Keep SAFe 6.0 conformance under T10, tranche 4",
    "blocks": {
     "projects": [
      "T10"
@@ -405,22 +414,26 @@
      4
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "OD-33",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "SAFe 6.0 conformance"
   },
   {
+   "answer": "New capability C-23 (research)",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks no programme project in the dependency graph",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "OD-34",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "research capability"
   },
   {
+   "answer": "Fold Strategy contract into M8 / C-18",
    "blocks": {
     "projects": [
      "M8"
@@ -434,88 +447,104 @@
      3
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "OD-35",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "Strategy contract"
   },
   {
+   "answer": "New capability C-24 (HR staffing)",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks no programme project in the dependency graph",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "OD-36",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "HR staffing contract"
   },
   {
+   "answer": "Fold conversation surface / principal presence into GEMBA-WALK",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks no programme project in the dependency graph",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "OD-37",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "conversation surface"
   },
   {
+   "answer": "Own project under C-04 (prompt-parts loop)",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks no programme project in the dependency graph",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "OD-38",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "prompt-parts loop"
   },
   {
+   "answer": "Fold marketing/GTM core into M4 / C-10",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks no programme project in the dependency graph",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "OD-39",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "marketing/GTM core"
   },
   {
+   "answer": "Register all architecture companion items",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks no programme project in the dependency graph",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "OD-40",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "architecture companion items"
   },
   {
+   "answer": "Record conveyor-replaces-fr/n8n/kanban/w2v as an in-tree scope decision",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks no programme project in the dependency graph",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "OD-41",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "conveyor replaces fr/n8n/kanban/w2v"
   },
   {
+   "answer": "No retirement \u2014 MinIO stays in scope (REVERSES the A3-recorded retire disposition; the record must carry the reversal)",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks no programme project in the dependency graph",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "OD-42",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "MinIO retirement"
   },
   {
+   "answer": "Record tenant-only licences, map to T11 / C-07",
    "blocks": {
     "projects": [
      "T11"
@@ -529,11 +558,13 @@
      1
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "OD-43",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "tenant-only licences"
   },
   {
+   "answer": "Confirm broad MCP grant surface (narrowing declined)",
    "blocks": {
     "projects": [
      "A1"
@@ -547,11 +578,13 @@
      4
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "OD-44",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "MCP grant surface"
   },
   {
+   "answer": "Open M3 now \u2014 needs its own design/requirements session (precondition); prior sales implementation re-architected",
    "blocks": {
     "projects": [
      "M3",
@@ -572,11 +605,13 @@
      3
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "DEC-M3-DEFERRAL",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "M3 deferral"
   },
   {
+   "answer": "Narrow M7 to non-render (video/render deferred until M5V proves parity)",
    "blocks": {
     "projects": [
      "M7"
@@ -590,11 +625,13 @@
      3
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "DEC-M7",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "M7"
   },
   {
+   "answer": "Build W1 in tranche 6",
    "blocks": {
     "projects": [
      "W1"
@@ -608,11 +645,13 @@
      6
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "DEC-W1",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "W1"
   },
   {
+   "answer": "Build ASSET in tranche 6",
    "blocks": {
     "projects": [
      "ASSET"
@@ -626,11 +665,13 @@
      6
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "DEC-ASSET",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "ASSET"
   },
   {
+   "answer": "Re-home the 9 orphan phases to an owning project (owning project not named \u2014 pick the most defensible owner from the A3 plan and flag for confirmation)",
    "blocks": {
     "projects": [],
     "skeleton": [
@@ -647,77 +688,94 @@
     "summary": "blocks the disposition of the 9 orphan WBS phases under project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c (A3 records cancel-pending-owner; the skeleton carries none of them)",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "DEC-ORPHAN-WBS",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "orphan WBS project"
   },
   {
+   "answer": "Register the 3 untranched snapshot rows as projects (need tranche, WBS and owner \u2014 derive from A3 and flag for confirmation)",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks the A4 archive disposition of the 3 untranched snapshot rows: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, OPENPLANNER-V2-DEMO-PACKAGE-ASSE, PROCESS-FLOW-PROBE-2026-12-24",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "DEC-PROBES",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "probes"
   },
   {
+   "answer": "One Projects v2 board per project",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 1)",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "ADR-0043-1",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "GitHub Project topology"
   },
   {
+   "answer": "Required work-package anchor issue",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 2)",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "ADR-0043-2",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "anchor issue"
   },
   {
+   "answer": "wp/<project-key>-<wp8>-<slug> branch convention",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 3)",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "ADR-0043-3",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "branch convention"
   },
   {
+   "answer": "GitHub App org Projects permission",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 4)",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "ADR-0043-4",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "GitHub Projects v2 write route"
   },
   {
+   "answer": "Merge queue HEADGREEN/build-1 + Claude architect agent signs ADR adoption",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 5)",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "ADR-0043-5",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "merge-queue ruleset and ADR adoption"
   }
  ],
+ "owner_decisions_recorded": {
+  "decided": 27,
+  "decided_at": "2026-12-27"
+ },
  "schema": "conveyor-a4-acceptance-evidence/v1",
  "sources": {
   "a1_register": {

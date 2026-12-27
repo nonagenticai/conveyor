@@ -2,30 +2,34 @@
  "after": {
   "benefit_projects_without_deliverable": 0,
   "benefit_records_scheduled": 14,
-  "capabilities_scheduled": 22,
+  "capabilities_scheduled": 24,
   "claimed_status_violation_clusters": 0,
   "claimed_status_violation_edges": 0,
-  "deliverables": 80,
+  "deliverables": 85,
   "dependency_edges": 203,
   "orphan_phases": 0,
   "orphan_phases_dispositioned": 9,
-  "owner_decisions_pending": 27,
-  "phases": 160,
-  "projects_with_work_package": 80,
+  "owner_decisions_pending": 0,
+  "phases": 170,
+  "projects_with_work_package": 85,
   "projects_without_work_package": 0,
   "same_tranche_edges": 0,
-  "traced_projects": 80,
+  "traced_projects": 85,
   "tranche_inversions": 0,
   "tranches": 14,
   "typed_needs_edges": 203,
   "untranched_rows_dispositioned": 3,
   "untyped_edges": 0,
   "wbs_dependencies": 3155,
-  "work_packages": 294
+  "work_packages": 310
  },
  "baseline": {
   "a2_trace_matrix_blob": "7641dde3145da82b37506eb7449bf307053a2bc7",
   "main_sha": "53525e96831ded9f1f1fdcbd6ca37befb8efb817",
+  "owner_decisions": {
+   "decided": 27,
+   "decided_at": "2026-12-27"
+  },
   "seed_definition_blob": "d61d43f391d80247853fb0ea007825d611fd6d59",
   "seed_programme_blob": "c382eff3b2006de1169caa9b80b54e8abd20450a",
   "snapshot_extract": "docs/evidence/architecture/a3-snapshot-input-2026-12-25.json",
@@ -1953,105 +1957,131 @@
   ],
   "orphan_phases": [
    {
-    "disposition": "cancel-pending-owner",
+    "disposition": "re-homed",
     "id": "01a261bc-c5d3-7416-b065-02cbe8563f59",
-    "note": "project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c is absent from the 83 snapshot projects; owner decision DEC-ORPHAN-WBS decides re-home vs cancel; the A3 skeleton carries no node for it",
+    "note": "re-homed to owning project T9 (TOGAF ADM capability, C-02) by owner decision DEC-ORPHAN-WBS (2026-12-27); the derived owner is flagged for A4 confirmation",
+    "owning_project": "T9",
     "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
     "status": "accepted",
     "title": "Phase preliminary"
    },
    {
-    "disposition": "cancel-pending-owner",
+    "disposition": "re-homed",
     "id": "01a261bc-c5dc-79b7-8c20-af988a05abe3",
-    "note": "project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c is absent from the 83 snapshot projects; owner decision DEC-ORPHAN-WBS decides re-home vs cancel; the A3 skeleton carries no node for it",
+    "note": "re-homed to owning project T9 (TOGAF ADM capability, C-02) by owner decision DEC-ORPHAN-WBS (2026-12-27); the derived owner is flagged for A4 confirmation",
+    "owning_project": "T9",
     "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
     "status": "open",
     "title": "Phase a"
    },
    {
-    "disposition": "cancel-pending-owner",
+    "disposition": "re-homed",
     "id": "01a261bc-c5e3-747b-9b8c-65bd7388fa7d",
-    "note": "project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c is absent from the 83 snapshot projects; owner decision DEC-ORPHAN-WBS decides re-home vs cancel; the A3 skeleton carries no node for it",
+    "note": "re-homed to owning project T9 (TOGAF ADM capability, C-02) by owner decision DEC-ORPHAN-WBS (2026-12-27); the derived owner is flagged for A4 confirmation",
+    "owning_project": "T9",
     "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
     "status": "open",
     "title": "Phase b"
    },
    {
-    "disposition": "cancel-pending-owner",
+    "disposition": "re-homed",
     "id": "01a261bc-c5e8-7ae0-aa71-23e0123cd834",
-    "note": "project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c is absent from the 83 snapshot projects; owner decision DEC-ORPHAN-WBS decides re-home vs cancel; the A3 skeleton carries no node for it",
+    "note": "re-homed to owning project T9 (TOGAF ADM capability, C-02) by owner decision DEC-ORPHAN-WBS (2026-12-27); the derived owner is flagged for A4 confirmation",
+    "owning_project": "T9",
     "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
     "status": "open",
     "title": "Phase c"
    },
    {
-    "disposition": "cancel-pending-owner",
+    "disposition": "re-homed",
     "id": "01a261bc-c5ed-7ca2-aa7a-eba2de57019e",
-    "note": "project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c is absent from the 83 snapshot projects; owner decision DEC-ORPHAN-WBS decides re-home vs cancel; the A3 skeleton carries no node for it",
+    "note": "re-homed to owning project T9 (TOGAF ADM capability, C-02) by owner decision DEC-ORPHAN-WBS (2026-12-27); the derived owner is flagged for A4 confirmation",
+    "owning_project": "T9",
     "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
     "status": "open",
     "title": "Phase d"
    },
    {
-    "disposition": "cancel-pending-owner",
+    "disposition": "re-homed",
     "id": "01a261bc-c5f3-7648-8e29-b675efeeb621",
-    "note": "project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c is absent from the 83 snapshot projects; owner decision DEC-ORPHAN-WBS decides re-home vs cancel; the A3 skeleton carries no node for it",
+    "note": "re-homed to owning project T9 (TOGAF ADM capability, C-02) by owner decision DEC-ORPHAN-WBS (2026-12-27); the derived owner is flagged for A4 confirmation",
+    "owning_project": "T9",
     "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
     "status": "open",
     "title": "Phase e"
    },
    {
-    "disposition": "cancel-pending-owner",
+    "disposition": "re-homed",
     "id": "01a261bc-c5f8-71d8-ac12-bf804a77354f",
-    "note": "project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c is absent from the 83 snapshot projects; owner decision DEC-ORPHAN-WBS decides re-home vs cancel; the A3 skeleton carries no node for it",
+    "note": "re-homed to owning project T9 (TOGAF ADM capability, C-02) by owner decision DEC-ORPHAN-WBS (2026-12-27); the derived owner is flagged for A4 confirmation",
+    "owning_project": "T9",
     "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
     "status": "open",
     "title": "Phase f"
    },
    {
-    "disposition": "cancel-pending-owner",
+    "disposition": "re-homed",
     "id": "01a261bc-c5fc-7892-93a5-9d7b92e58392",
-    "note": "project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c is absent from the 83 snapshot projects; owner decision DEC-ORPHAN-WBS decides re-home vs cancel; the A3 skeleton carries no node for it",
+    "note": "re-homed to owning project T9 (TOGAF ADM capability, C-02) by owner decision DEC-ORPHAN-WBS (2026-12-27); the derived owner is flagged for A4 confirmation",
+    "owning_project": "T9",
     "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
     "status": "open",
     "title": "Phase g"
    },
    {
-    "disposition": "cancel-pending-owner",
+    "disposition": "re-homed",
     "id": "01a261bc-c600-7c54-9c61-79b78f34a1f7",
-    "note": "project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c is absent from the 83 snapshot projects; owner decision DEC-ORPHAN-WBS decides re-home vs cancel; the A3 skeleton carries no node for it",
+    "note": "re-homed to owning project T9 (TOGAF ADM capability, C-02) by owner decision DEC-ORPHAN-WBS (2026-12-27); the derived owner is flagged for A4 confirmation",
+    "owning_project": "T9",
     "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
     "status": "open",
     "title": "Phase h"
    }
   ],
+  "owner_decision_projects": {
+   "decided_at": "2026-12-27",
+   "new_projects": [
+    "RESEARCH",
+    "PROMPT-PARTS"
+   ],
+   "orphan_phase_owner": "T9",
+   "registered_probe_projects": [
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+    "PROCESS-FLOW-PROBE-2026-12-24"
+   ]
+  },
   "untranched_rows": [
    {
-    "disposition": "archive-in-A4",
+    "disposition": "registered-as-project",
     "id": "01a289fa-bfcd-7993-b813-6b3737433ae9",
     "key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
-    "note": "non-programme snapshot row (A2-F-16); owner decision DEC-PROBES pending; not in the traced 80 or the re-derived sequence",
+    "note": "snapshot untranched row registered as a project by owner decision DEC-PROBES (2026-12-27); derived tranche/capability/owner flagged for A4 confirmation",
+    "project_key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
     "status": "active"
    },
    {
-    "disposition": "archive-in-A4",
+    "disposition": "registered-as-project",
     "id": "01a2aca0-6dd2-71de-acf8-02d8d2a4f528",
     "key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
-    "note": "non-programme snapshot row (A2-F-16); owner decision DEC-PROBES pending; not in the traced 80 or the re-derived sequence",
+    "note": "snapshot untranched row registered as a project by owner decision DEC-PROBES (2026-12-27); derived tranche/capability/owner flagged for A4 confirmation",
+    "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
     "status": "active"
    },
    {
-    "disposition": "archive-in-A4",
+    "disposition": "registered-as-project",
     "id": "01a2a547-a99a-763f-a2d9-bb6c7374b275",
     "key": "PROCESS-FLOW-PROBE-2026-12-24",
-    "note": "non-programme snapshot row (A2-F-16); owner decision DEC-PROBES pending; not in the traced 80 or the re-derived sequence",
+    "note": "snapshot untranched row registered as a project by owner decision DEC-PROBES (2026-12-27); derived tranche/capability/owner flagged for A4 confirmation",
+    "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
     "status": "active"
    }
   ]
  },
- "measured_at": "2026-12-26",
+ "measured_at": "2026-12-27",
  "owner_decisions": [
   {
+   "answer": "Keep GEMBA-WALK in scope, tranche 0",
    "blocks": {
     "projects": [
      "GEMBA-WALK"
@@ -2065,13 +2095,15 @@
      0
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "OD-01",
    "question": "whether the Gemba Walk stays programme scope (registered and closed but unproven; no capability trace)",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "GEMBA-WALK"
   },
   {
+   "answer": "Confirm M2 in tranche 1 (C-02)",
    "blocks": {
     "projects": [
      "M2",
@@ -2115,13 +2147,15 @@
      6
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "OD-14",
    "question": "whether M2 stays paused until M3 opens (owner decision D4) and its capability mapping",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "M2"
   },
   {
+   "answer": "Resume M6 in tranche 3",
    "blocks": {
     "projects": [
      "M6"
@@ -2135,13 +2169,15 @@
      3
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "OD-22",
    "question": "whether M6 stays paused until a measured case (owner decision D4)",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "M6"
   },
   {
+   "answer": "Confirm the five ARCH-* projects in tranche 0",
    "blocks": {
     "projects": [
      "ARCH-BIZ",
@@ -2167,13 +2203,15 @@
      0
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "OD-27",
    "question": "how the five ARCH projects are placed in the re-derived tranche order (they are the architecture capability itself; the architecture baseline precedes delivery)",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "ARCH-* placement"
   },
   {
+   "answer": "Keep SAFe 6.0 conformance under T10, tranche 4",
    "blocks": {
     "projects": [
      "T10"
@@ -2187,26 +2225,30 @@
      4
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "OD-33",
    "question": "whether SAFe 6.0 conformance is programme scope now, and under which project",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "SAFe 6.0 conformance"
   },
   {
+   "answer": "New capability C-23 (research)",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks no programme project in the dependency graph",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "OD-34",
    "question": "the research capability: a new capability in the catalogue, or part of an existing one",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "research capability"
   },
   {
+   "answer": "Fold Strategy contract into M8 / C-18",
    "blocks": {
     "projects": [
      "M8"
@@ -2220,104 +2262,121 @@
      3
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "OD-35",
    "question": "the Strategy contract: fold into M8/C-18 or a new requirement",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "Strategy contract"
   },
   {
+   "answer": "New capability C-24 (HR staffing)",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks no programme project in the dependency graph",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "OD-36",
    "question": "the HR staffing contract: a new capability, or part of organisation governance",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "HR staffing contract"
   },
   {
+   "answer": "Fold conversation surface / principal presence into GEMBA-WALK",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks no programme project in the dependency graph",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "OD-37",
    "question": "the conversation surface and principal presence: a new project, or fold into the GEMBA-WALK / T18 scope",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "conversation surface"
   },
   {
+   "answer": "Own project under C-04 (prompt-parts loop)",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks no programme project in the dependency graph",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "OD-38",
    "question": "the prompt-parts loop: part of C-04 (work-package completion), or its own project",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "prompt-parts loop"
   },
   {
+   "answer": "Fold marketing/GTM core into M4 / C-10",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks no programme project in the dependency graph",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "OD-39",
    "question": "the marketing/GTM core: fold into M4/C-10 or its own requirement",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "marketing/GTM core"
   },
   {
+   "answer": "Register all architecture companion items",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks no programme project in the dependency graph",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "OD-40",
    "question": "the architecture companion items: register them, or retire them",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "architecture companion items"
   },
   {
+   "answer": "Record conveyor-replaces-fr/n8n/kanban/w2v as an in-tree scope decision",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks no programme project in the dependency graph",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "OD-41",
    "question": "record the 2026-11-17 rule (conveyor replaces fr, n8n, kanban, w2v) as a scope decision",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "conveyor replaces fr/n8n/kanban/w2v"
   },
   {
+   "answer": "No retirement \u2014 MinIO stays in scope (REVERSES the A3-recorded retire disposition; the record must carry the reversal)",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks no programme project in the dependency graph",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "OD-42",
    "question": "confirm the MinIO retirement decision and its scope removal",
+   "reverses": "retire",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "MinIO retirement"
   },
   {
+   "answer": "Record tenant-only licences, map to T11 / C-07",
    "blocks": {
     "projects": [
      "T11"
@@ -2331,13 +2390,15 @@
      1
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "OD-43",
    "question": "record the 2026-12-14 tenant-only licence ruling; confirm its capability mapping",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "tenant-only licences"
   },
   {
+   "answer": "Confirm broad MCP grant surface (narrowing declined)",
    "blocks": {
     "projects": [
      "A1"
@@ -2351,13 +2412,15 @@
      4
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "OD-44",
    "question": "record the 2026-12-23 MCP grant-surface ruling",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "MCP grant surface"
   },
   {
+   "answer": "Open M3 now \u2014 needs its own design/requirements session (precondition); prior sales implementation re-architected",
    "blocks": {
     "projects": [
      "M3",
@@ -2378,13 +2441,15 @@
      3
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "DEC-M3-DEFERRAL",
    "question": "whether M3 opens: capability C-11 is DEFERRED until M3 opens, and M6 and M7 need M3",
    "source": "docs/plans/architecture/capability-model.md \u00a72 (C-11 DEFERRED); A1 register OD-15; remediation plan \u00a7 A3 owner decisions",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "M3 deferral"
   },
   {
+   "answer": "Narrow M7 to non-render (video/render deferred until M5V proves parity)",
    "blocks": {
     "projects": [
      "M7"
@@ -2398,13 +2463,15 @@
      3
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "DEC-M7",
    "question": "the disposition of M7 (w2v cutover and decommission; draft project)",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1) OD-23; remediation plan \u00a7 A3 owner decisions",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "M7"
   },
   {
+   "answer": "Build W1 in tranche 6",
    "blocks": {
     "projects": [
      "W1"
@@ -2418,13 +2485,15 @@
      6
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "DEC-W1",
    "question": "the disposition of W1 (web presence; active project with no built output)",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1) OD-25; remediation plan \u00a7 A3 owner decisions",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "W1"
   },
   {
+   "answer": "Build ASSET in tranche 6",
    "blocks": {
     "projects": [
      "ASSET"
@@ -2438,13 +2507,15 @@
      6
     ]
    },
+   "decided_at": "2026-12-27",
    "id": "DEC-ASSET",
    "question": "the disposition of ASSET (asset-authoring register; active project with no built output)",
    "source": "docs/plans/owner-direction-register-2026-12-26.md \u00a73 (A1) OD-06; remediation plan \u00a7 A3 owner decisions",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "ASSET"
   },
   {
+   "answer": "Re-home the 9 orphan phases to an owning project (owning project not named \u2014 pick the most defensible owner from the A3 plan and flag for confirmation)",
    "blocks": {
     "projects": [],
     "skeleton": [
@@ -2461,88 +2532,101 @@
     "summary": "blocks the disposition of the 9 orphan WBS phases under project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c (A3 records cancel-pending-owner; the skeleton carries none of them)",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "DEC-ORPHAN-WBS",
    "question": "whether the 9 orphan WBS phases are re-homed to an owning project or cancelled (the owning project id is absent from the 83 projects)",
    "source": "docs/evidence/architecture/a3-snapshot-input-2026-12-25.json (9 phase nodes under project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c absent from the 83 projects)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "orphan WBS project"
   },
   {
+   "answer": "Register the 3 untranched snapshot rows as projects (need tranche, WBS and owner \u2014 derive from A3 and flag for confirmation)",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks the A4 archive disposition of the 3 untranched snapshot rows: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, OPENPLANNER-V2-DEMO-PACKAGE-ASSE, PROCESS-FLOW-PROBE-2026-12-24",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "DEC-PROBES",
    "question": "whether the 3 untranched snapshot rows (BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, OPENPLANNER-V2-DEMO-PACKAGE-ASSE, PROCESS-FLOW-PROBE-2026-12-24) are archived or registered",
    "source": "docs/evidence/architecture/a3-snapshot-input-2026-12-25.json (3 untranched snapshot rows); A2-F-16",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "probes"
   },
   {
+   "answer": "One Projects v2 board per project",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 1)",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "ADR-0043-1",
    "question": "one Projects v2 board per conveyor project (recommended) or one programme board with a Project field",
    "source": "ADR 0043 \u00a7 Open owner decisions (docs/decisions/0043-work-package-pr-lineage.md at PR #3804 head b9d6b7a854)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "GitHub Project topology"
   },
   {
+   "answer": "Required work-package anchor issue",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 2)",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "ADR-0043-2",
    "question": "required work-package anchor issue (recommended; carries claim, task nesting and Closes) or the PR alone as the work package",
    "source": "ADR 0043 \u00a7 Open owner decisions (docs/decisions/0043-work-package-pr-lineage.md at PR #3804 head b9d6b7a854)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "anchor issue"
   },
   {
+   "answer": "wp/<project-key>-<wp8>-<slug> branch convention",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 3)",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "ADR-0043-3",
    "question": "wp/<project-key>-<wp8>-<slug> (recommended) or keep issue/<anchor>-<slug>",
    "source": "ADR 0043 \u00a7 Open owner decisions (docs/decisions/0043-work-package-pr-lineage.md at PR #3804 head b9d6b7a854)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "branch convention"
   },
   {
+   "answer": "GitHub App org Projects permission",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 4)",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "ADR-0043-4",
    "question": "GitHub App organisation Projects permission or a human-maintained board (pure projection now; live sync deferred)",
    "source": "ADR 0043 \u00a7 Open owner decisions (docs/decisions/0043-work-package-pr-lineage.md at PR #3804 head b9d6b7a854)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "GitHub Projects v2 write route"
   },
   {
+   "answer": "Merge queue HEADGREEN/build-1 + Claude architect agent signs ADR adoption",
    "blocks": {
     "projects": [],
     "skeleton": [],
     "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 5)",
     "tranches": []
    },
+   "decided_at": "2026-12-27",
    "id": "ADR-0043-5",
    "question": "whether the merge-queue ruleset moves from ALLGREEN/build-3 to HEADGREEN/build-1 as part of the A4 re-baseline, and who signs the ADR adoption",
    "source": "ADR 0043 \u00a7 Open owner decisions (docs/decisions/0043-work-package-pr-lineage.md at PR #3804 head b9d6b7a854)",
-   "status": "pending-owner",
+   "status": "decided",
    "topic": "merge-queue ruleset and ADR adoption"
   }
  ],
@@ -4140,7 +4224,8 @@
    "requirements": [
     "RQ-01",
     "RQ-05",
-    "RQ-11"
+    "RQ-11",
+    "RQ-16"
    ],
    "scenario_ids": [
     "GEMBA-WALK.1",
@@ -5310,7 +5395,7 @@
     "plateau": "hld"
    },
    "benefits": [],
-   "boundary": "capability-level delivery of C-09 (Software delivery); owns no application-service, component, interface or data subject",
+   "boundary": "capability-level delivery of C-09 (Software delivery), non-render scope only (video/render deferred until M5V proves parity); owns no application-service, component, interface or data subject",
    "canonical_components": [],
    "canonical_interfaces": [],
    "capability": "C-09",
@@ -5342,7 +5427,7 @@
     "tranche": 3
    },
    "name": "w2v cutover and decommission",
-   "outcome": "w2v cutover and decommission \u2014 delivers the Software delivery capability (C-09); gate: the old applications are retired and the drop register is signed with live probes passing",
+   "outcome": "w2v cutover and decommission \u2014 narrowed to non-render scope by owner decision DEC-M7 (2026-12-27): video/render retirement is deferred until M5V proves parity; delivers Software delivery (C-09); gate: the non-render old applications are retired and the drop register is signed with live probes passing",
    "output_class": null,
    "outputs_recorded": [],
    "requirements": [
@@ -10958,6 +11043,386 @@
      "83b7a976-81f1-5028-a69d-d2914e602187"
     ]
    }
+  },
+  {
+   "architecture_contract": {
+    "adm_phase": "g",
+    "adm_phase_source": "owner decision 2026-12-27 (derived default)",
+    "compliance_gate": {
+     "artefact": "compliance_review",
+     "gate": null,
+     "phase": "g",
+     "status": "pending-baseline (A4)"
+    },
+    "mandatory_artefacts": [
+     "compliance_review"
+    ],
+    "plateau": "hld"
+   },
+   "benefits": [],
+   "boundary": "owner-decision project registered 2026-12-27 under C-23 (Research); owns no application-service, component, interface or data subject",
+   "canonical_components": [],
+   "canonical_interfaces": [],
+   "capability": "C-23",
+   "capability_name": "Research",
+   "declared_outputs": [
+    "RESEARCH:project-brief",
+    "RESEARCH:evidence",
+    "RESEARCH:inception-analysis",
+    "RESEARCH:architecture-analysis",
+    "RESEARCH:architecture-design",
+    "RESEARCH:architecture-artifact",
+    "RESEARCH:statement-of-architecture-work",
+    "RESEARCH:delivery-contract",
+    "RESEARCH:compliance-review",
+    "RESEARCH:project-wbs",
+    "RESEARCH:project-baseline",
+    "RESEARCH:project-registers",
+    "RESEARCH:change-control",
+    "RESEARCH:user-stories",
+    "RESEARCH:acceptance-criteria",
+    "RESEARCH:definition-of-ready",
+    "RESEARCH:definition-of-done",
+    "RESEARCH:closure-review"
+   ],
+   "disposition": "re-baselined",
+   "id": "5e9e2256-3fb9-5c26-96a6-b2487666fa87",
+   "key": "RESEARCH",
+   "meta": {
+    "tranche": 7
+   },
+   "name": "Research capability",
+   "outcome": "Research capability \u2014 delivers Research (C-23); registered by the owner decision of 2026-12-27 (derived tranche 7, flagged for A4 confirmation)",
+   "output_class": null,
+   "outputs_recorded": [],
+   "requirements": [
+    "RQ-15"
+   ],
+   "scenario_ids": [
+    "RESEARCH.1"
+   ],
+   "scenarios": [
+    "RESEARCH.1"
+   ],
+   "status": "proposed",
+   "supporting_components": [],
+   "tranche": 7,
+   "tranche_before": null,
+   "wbs": {
+    "deliverables": [
+     "663e6fd4-1cd1-54d9-b909-6e1f9007561d"
+    ],
+    "needs": [],
+    "phases": [
+     "ca2aba33-27d0-5fce-8aaa-0adf3833578d",
+     "a49ea34d-f646-5031-b1fc-28344d4c2d9c"
+    ],
+    "work_packages": [
+     "25d8d84d-7bae-5275-b248-f6005e819fb5",
+     "eba21c6b-e9b8-596a-8205-58ba2f7fb172"
+    ]
+   }
+  },
+  {
+   "architecture_contract": {
+    "adm_phase": "g",
+    "adm_phase_source": "owner decision 2026-12-27 (derived default)",
+    "compliance_gate": {
+     "artefact": "compliance_review",
+     "gate": null,
+     "phase": "g",
+     "status": "pending-baseline (A4)"
+    },
+    "mandatory_artefacts": [
+     "compliance_review"
+    ],
+    "plateau": "hld"
+   },
+   "benefits": [],
+   "boundary": "owner-decision project registered 2026-12-27 under C-04 (Work-package completion); owns no application-service, component, interface or data subject",
+   "canonical_components": [],
+   "canonical_interfaces": [],
+   "capability": "C-04",
+   "capability_name": "Work-package completion",
+   "declared_outputs": [
+    "PROMPT-PARTS:project-brief",
+    "PROMPT-PARTS:evidence",
+    "PROMPT-PARTS:inception-analysis",
+    "PROMPT-PARTS:architecture-analysis",
+    "PROMPT-PARTS:architecture-design",
+    "PROMPT-PARTS:architecture-artifact",
+    "PROMPT-PARTS:statement-of-architecture-work",
+    "PROMPT-PARTS:delivery-contract",
+    "PROMPT-PARTS:compliance-review",
+    "PROMPT-PARTS:project-wbs",
+    "PROMPT-PARTS:project-baseline",
+    "PROMPT-PARTS:project-registers",
+    "PROMPT-PARTS:change-control",
+    "PROMPT-PARTS:user-stories",
+    "PROMPT-PARTS:acceptance-criteria",
+    "PROMPT-PARTS:definition-of-ready",
+    "PROMPT-PARTS:definition-of-done",
+    "PROMPT-PARTS:closure-review"
+   ],
+   "disposition": "re-baselined",
+   "id": "8d12c895-ded5-5b52-9701-229c02ffd0c7",
+   "key": "PROMPT-PARTS",
+   "meta": {
+    "tranche": 9
+   },
+   "name": "Prompt parts preparation and improvement loop",
+   "outcome": "Prompt parts preparation and improvement loop \u2014 delivers Work-package completion (C-04); registered by the owner decision of 2026-12-27 (derived tranche 9, flagged for A4 confirmation)",
+   "output_class": null,
+   "outputs_recorded": [],
+   "requirements": [
+    "RQ-01",
+    "RQ-05",
+    "RQ-11"
+   ],
+   "scenario_ids": [
+    "PROMPT-PARTS.1"
+   ],
+   "scenarios": [
+    "PROMPT-PARTS.1"
+   ],
+   "status": "proposed",
+   "supporting_components": [],
+   "tranche": 9,
+   "tranche_before": null,
+   "wbs": {
+    "deliverables": [
+     "3f4bc09c-e146-519d-84f9-22f66ace8acf"
+    ],
+    "needs": [],
+    "phases": [
+     "ab00d268-98f0-5739-a7ac-64febc7bb9d6",
+     "56f82d01-ac43-5d6a-b309-782347234d7c"
+    ],
+    "work_packages": [
+     "54bb221f-8c7e-5a0b-b604-3a6fdeb6bdca",
+     "990f74ee-b93c-5b74-9f4b-0ba5c40372f6",
+     "23853636-66f6-56a4-93a6-73933a85211e",
+     "7386d18a-88db-52b3-848f-fc9b2f94b4d5"
+    ]
+   }
+  },
+  {
+   "architecture_contract": {
+    "adm_phase": "g",
+    "adm_phase_source": "owner decision 2026-12-27 (derived default)",
+    "compliance_gate": {
+     "artefact": "compliance_review",
+     "gate": null,
+     "phase": "g",
+     "status": "pending-baseline (A4)"
+    },
+    "mandatory_artefacts": [
+     "compliance_review"
+    ],
+    "plateau": "hld"
+   },
+   "benefits": [],
+   "boundary": "owner-decision project registered 2026-12-27 under C-10 (Marketing); owns no application-service, component, interface or data subject",
+   "canonical_components": [],
+   "canonical_interfaces": [],
+   "capability": "C-10",
+   "capability_name": "Marketing",
+   "declared_outputs": [
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:project-brief",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:inception-analysis",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:architecture-design",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:user-stories",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:acceptance-criteria",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:definition-of-ready",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:definition-of-done",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:evidence",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:closure-review"
+   ],
+   "disposition": "re-baselined",
+   "id": "01a289fa-bfcd-7993-b813-6b3737433ae9",
+   "key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+   "meta": {
+    "tranche": 0
+   },
+   "name": "Blog article \u2014 visual-management-visible-without-asking",
+   "outcome": "Blog article \u2014 visual-management-visible-without-asking \u2014 delivers Marketing (C-10); registered by the owner decision of 2026-12-27 (derived tranche 0, flagged for A4 confirmation)",
+   "output_class": null,
+   "outputs_recorded": [],
+   "requirements": [
+    "RQ-13"
+   ],
+   "scenario_ids": [
+    "BLOG-B-023.1"
+   ],
+   "scenarios": [
+    "BLOG-B-023.1"
+   ],
+   "status": "active",
+   "supporting_components": [],
+   "tranche": 0,
+   "tranche_before": null,
+   "wbs": {
+    "deliverables": [
+     "dc56155c-0a24-5979-b489-c0b518ce937e"
+    ],
+    "needs": [],
+    "phases": [
+     "b4bf761b-6ee7-595e-bdac-4c9111804300",
+     "c3bd7bb3-b274-50b8-b4ce-a6683e8556a3"
+    ],
+    "work_packages": [
+     "35fcc6f3-294d-5ecb-934b-c0997c730cab",
+     "c8eaedea-24f5-550c-8472-0c5c80dd3270"
+    ]
+   }
+  },
+  {
+   "architecture_contract": {
+    "adm_phase": "g",
+    "adm_phase_source": "owner decision 2026-12-27 (derived default)",
+    "compliance_gate": {
+     "artefact": "compliance_review",
+     "gate": null,
+     "phase": "g",
+     "status": "pending-baseline (A4)"
+    },
+    "mandatory_artefacts": [
+     "compliance_review"
+    ],
+    "plateau": "hld"
+   },
+   "benefits": [],
+   "boundary": "owner-decision project registered 2026-12-27 under C-04 (Work-package completion); owns no application-service, component, interface or data subject",
+   "canonical_components": [],
+   "canonical_interfaces": [],
+   "capability": "C-04",
+   "capability_name": "Work-package completion",
+   "declared_outputs": [
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:project-brief",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:inception-analysis",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:architecture-design",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:user-stories",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:acceptance-criteria",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:definition-of-ready",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:definition-of-done",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:evidence",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:closure-review"
+   ],
+   "disposition": "re-baselined",
+   "id": "01a2aca0-6dd2-71de-acf8-02d8d2a4f528",
+   "key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "meta": {
+    "tranche": 4
+   },
+   "name": "OpenPlanner v2 demo package assembly 2026-12-24",
+   "outcome": "OpenPlanner v2 demo package assembly 2026-12-24 \u2014 delivers Work-package completion (C-04); registered by the owner decision of 2026-12-27 (derived tranche 4, flagged for A4 confirmation)",
+   "output_class": null,
+   "outputs_recorded": [],
+   "requirements": [
+    "RQ-01",
+    "RQ-05",
+    "RQ-11"
+   ],
+   "scenario_ids": [
+    "OPENPLANNER-V2-DEMO.1"
+   ],
+   "scenarios": [
+    "OPENPLANNER-V2-DEMO.1"
+   ],
+   "status": "active",
+   "supporting_components": [],
+   "tranche": 4,
+   "tranche_before": null,
+   "wbs": {
+    "deliverables": [
+     "e5bcd038-b274-5be4-a331-1b8da4f44983"
+    ],
+    "needs": [],
+    "phases": [
+     "b9b3cca9-ac4d-56a5-9240-cef24162ed38",
+     "2bd287ca-ed0d-5720-bb50-c74c4cc89ec3"
+    ],
+    "work_packages": [
+     "a4ce6467-201b-569f-8cbd-e17047c22f88",
+     "e2057f8d-c9c7-5d33-838b-1e5e4c040793",
+     "25b87376-57ed-50c1-a338-1439f9a8c904",
+     "bb827093-827f-5f8f-8035-dac76775af53"
+    ]
+   }
+  },
+  {
+   "architecture_contract": {
+    "adm_phase": "g",
+    "adm_phase_source": "owner decision 2026-12-27 (derived default)",
+    "compliance_gate": {
+     "artefact": "compliance_review",
+     "gate": null,
+     "phase": "g",
+     "status": "pending-baseline (A4)"
+    },
+    "mandatory_artefacts": [
+     "compliance_review"
+    ],
+    "plateau": "hld"
+   },
+   "benefits": [],
+   "boundary": "owner-decision project registered 2026-12-27 under C-04 (Work-package completion); owns no application-service, component, interface or data subject",
+   "canonical_components": [],
+   "canonical_interfaces": [],
+   "capability": "C-04",
+   "capability_name": "Work-package completion",
+   "declared_outputs": [
+    "PROCESS-FLOW-PROBE-2026-12-24:project-brief",
+    "PROCESS-FLOW-PROBE-2026-12-24:inception-analysis",
+    "PROCESS-FLOW-PROBE-2026-12-24:architecture-design",
+    "PROCESS-FLOW-PROBE-2026-12-24:user-stories",
+    "PROCESS-FLOW-PROBE-2026-12-24:acceptance-criteria",
+    "PROCESS-FLOW-PROBE-2026-12-24:definition-of-ready",
+    "PROCESS-FLOW-PROBE-2026-12-24:definition-of-done",
+    "PROCESS-FLOW-PROBE-2026-12-24:evidence",
+    "PROCESS-FLOW-PROBE-2026-12-24:closure-review"
+   ],
+   "disposition": "re-baselined",
+   "id": "01a2a547-a99a-763f-a2d9-bb6c7374b275",
+   "key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "meta": {
+    "tranche": 8
+   },
+   "name": "Process flow probe 2026-12-24",
+   "outcome": "Process flow probe 2026-12-24 \u2014 delivers Work-package completion (C-04); registered by the owner decision of 2026-12-27 (derived tranche 8, flagged for A4 confirmation)",
+   "output_class": null,
+   "outputs_recorded": [],
+   "requirements": [
+    "RQ-01",
+    "RQ-05",
+    "RQ-11"
+   ],
+   "scenario_ids": [
+    "PROCESS-FLOW-PROBE.1"
+   ],
+   "scenarios": [
+    "PROCESS-FLOW-PROBE.1"
+   ],
+   "status": "active",
+   "supporting_components": [],
+   "tranche": 8,
+   "tranche_before": null,
+   "wbs": {
+    "deliverables": [
+     "52f77ae7-b6d3-51e0-a752-5e4069bb86e2"
+    ],
+    "needs": [],
+    "phases": [
+     "b21f1d48-7064-5552-8807-e6a9ebc5e6e7",
+     "43401aad-909d-55d4-b826-039a13b31c06"
+    ],
+    "work_packages": [
+     "80fc50de-b9d6-5e2f-84b2-c87edf70c53b",
+     "12f66bbe-294d-57e9-b85a-05e48e2dfcd0",
+     "e4069ae1-6434-5999-b305-827a5d74a805",
+     "011f183b-6ceb-5283-95e6-c4c1b5dbf304"
+    ]
+   }
   }
  ],
  "scenario_inventory": [
@@ -14450,6 +14915,31 @@
    "id": "svc-44.4",
    "project": "A1",
    "source": "docs/plans/architecture/services/AS-44-channels-and-agent-capability.md"
+  },
+  {
+   "id": "RESEARCH.1",
+   "project": "RESEARCH",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "PROMPT-PARTS.1",
+   "project": "PROMPT-PARTS",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "BLOG-B-023.1",
+   "project": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "OPENPLANNER-V2-DEMO.1",
+   "project": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "PROCESS-FLOW-PROBE.1",
+   "project": "PROCESS-FLOW-PROBE-2026-12-24",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
   }
  ],
  "schema": "conveyor-remediation-plan/v1",
@@ -14462,12 +14952,12 @@
    "ARCH-PRINCIPLES"
   ],
   "benefit_records": 14,
-  "capabilities": 22,
-  "capability_owners": 22,
+  "capabilities": 24,
+  "capability_owners": 24,
   "owner_subjects": 138,
-  "requirements": 22,
+  "requirements": 24,
   "seed_projects": 75,
-  "traced_projects": 80,
+  "traced_projects": 85,
   "tranches": 14,
   "untranched_rows": [
    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
@@ -14605,6 +15095,21 @@
      {
       "basis": "a2-trace-matrix capability.projects (Delivered-by \u222a primary)",
       "project": "GEMBA-WALK",
+      "role": "contributing"
+     },
+     {
+      "basis": "a2-trace-matrix capability.projects (Delivered-by \u222a primary)",
+      "project": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+      "role": "contributing"
+     },
+     {
+      "basis": "a2-trace-matrix capability.projects (Delivered-by \u222a primary)",
+      "project": "PROCESS-FLOW-PROBE-2026-12-24",
+      "role": "contributing"
+     },
+     {
+      "basis": "a2-trace-matrix capability.projects (Delivered-by \u222a primary)",
+      "project": "PROMPT-PARTS",
       "role": "contributing"
      },
      {
@@ -14875,6 +15380,11 @@
     "candidate_solutions": [
      {
       "basis": "a2-trace-matrix capability.projects (Delivered-by \u222a primary)",
+      "project": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+      "role": "contributing"
+     },
+     {
+      "basis": "a2-trace-matrix capability.projects (Delivered-by \u222a primary)",
       "project": "BLOG-PROGRAMME",
       "role": "contributing"
      },
@@ -14921,7 +15431,7 @@
     "id": "SB-C-11",
     "kind": "capability",
     "name": "Sales",
-    "state": "deferred",
+    "state": "active",
     "subject": "C-11"
    },
    {
@@ -15234,6 +15744,38 @@
     "name": "Data architecture and ownership",
     "state": "active",
     "subject": "C-22"
+   },
+   {
+    "candidate_solutions": [
+     {
+      "basis": "a2-trace-matrix capability.projects (Delivered-by \u222a primary)",
+      "project": "RESEARCH",
+      "role": "canonical-owner"
+     }
+    ],
+    "canonical_owner_project": "RESEARCH",
+    "gaps": [],
+    "id": "SB-C-23",
+    "kind": "capability",
+    "name": "Research",
+    "state": "active",
+    "subject": "C-23"
+   },
+   {
+    "candidate_solutions": [
+     {
+      "basis": "a2-trace-matrix capability.projects (Delivered-by \u222a primary)",
+      "project": "GEMBA-WALK",
+      "role": "canonical-owner"
+     }
+    ],
+    "canonical_owner_project": "GEMBA-WALK",
+    "gaps": [],
+    "id": "SB-C-24",
+    "kind": "capability",
+    "name": "HR staffing",
+    "state": "active",
+    "subject": "C-24"
    }
   ],
   "duplicate_resolutions": [
@@ -17793,11 +18335,12 @@
     "B8-LIVE-GEMBA"
    ],
    "capabilities_delivered": [
-    "C-04"
+    "C-04",
+    "C-24"
    ],
    "depends_on_tranches": [],
    "entry_criteria": "the prior tranche's review records continue on recorded evidence; every `needs` prerequisite of this tranche's projects is FULLY DONE on the nine-gate standard",
-   "exit_criteria": "every project in this tranche is FULLY DONE on the nine-gate standard; capabilities delivered and proven: C-04; benefit transitions realised: B4, B5, B8-LIVE-GEMBA",
+   "exit_criteria": "every project in this tranche is FULLY DONE on the nine-gate standard; capabilities delivered and proven: C-04, C-24; benefit transitions realised: B4, B5, B8-LIVE-GEMBA",
    "id": "c0065859-cc78-5feb-8c6a-14c948733dac",
    "name": "Tranche 0",
    "number": 0,
@@ -17807,6 +18350,7 @@
     "ARCH-MODEL",
     "ARCH-PRELIM",
     "ARCH-PRINCIPLES",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
     "BLOG-PROGRAMME",
     "CODING-DRILL",
     "CONTENT",
@@ -18115,6 +18659,7 @@
    "number": 4,
    "projects": [
     "A1",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
     "S05",
     "S07",
     "S09",
@@ -18238,7 +18783,9 @@
   {
    "benefit_transitions": [],
    "benefits_realised": [],
-   "capabilities_delivered": [],
+   "capabilities_delivered": [
+    "C-23"
+   ],
    "depends_on_tranches": [
     1,
     2,
@@ -18248,11 +18795,12 @@
     6
    ],
    "entry_criteria": "the tranche 6 review records continue on recorded evidence; every `needs` prerequisite of this tranche's projects is FULLY DONE on the nine-gate standard",
-   "exit_criteria": "every project in this tranche is FULLY DONE on the nine-gate standard; capabilities delivered and proven: none; benefit transitions realised: none",
+   "exit_criteria": "every project in this tranche is FULLY DONE on the nine-gate standard; capabilities delivered and proven: C-23; benefit transitions realised: none",
    "id": "416d128e-581e-5259-87db-4c6df854cbd3",
    "name": "Tranche 7",
    "number": 7,
    "projects": [
+    "RESEARCH",
     "S06c",
     "S15",
     "S16"
@@ -18278,6 +18826,7 @@
    "name": "Tranche 8",
    "number": 8,
    "projects": [
+    "PROCESS-FLOW-PROBE-2026-12-24",
     "S06d",
     "S13",
     "S19"
@@ -18303,6 +18852,7 @@
    "name": "Tranche 9",
    "number": 9,
    "projects": [
+    "PROMPT-PARTS",
     "S18",
     "S20",
     "S21"
@@ -47594,6 +48144,574 @@
    ],
    "status": "open",
    "title": "WEBSITE-PROSPECTS \u2014 Website prospects: declared outputs and accepted evidence"
+  },
+  {
+   "id": "ca2aba33-27d0-5fce-8aaa-0adf3833578d",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 0,
+   "project_id": "5e9e2256-3fb9-5c26-96a6-b2487666fa87",
+   "project_key": "RESEARCH",
+   "status": "open",
+   "title": "RESEARCH \u2014 Architecture and contract (ADM g, hld)"
+  },
+  {
+   "id": "a49ea34d-f646-5031-b1fc-28344d4c2d9c",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "5e9e2256-3fb9-5c26-96a6-b2487666fa87",
+   "project_key": "RESEARCH",
+   "status": "open",
+   "title": "RESEARCH \u2014 Delivery and closure"
+  },
+  {
+   "id": "25d8d84d-7bae-5275-b248-f6005e819fb5",
+   "kind": "work_package",
+   "outputs": [
+    "RESEARCH:architecture-design"
+   ],
+   "parent_id": "ca2aba33-27d0-5fce-8aaa-0adf3833578d",
+   "position": 0,
+   "project_id": "5e9e2256-3fb9-5c26-96a6-b2487666fa87",
+   "project_key": "RESEARCH",
+   "requirements": [
+    "RQ-15"
+   ],
+   "scenarios": [
+    "RESEARCH.1"
+   ],
+   "status": "open",
+   "title": "RESEARCH \u2014 architecture contract and scope baseline"
+  },
+  {
+   "id": "eba21c6b-e9b8-596a-8205-58ba2f7fb172",
+   "kind": "work_package",
+   "outputs": [
+    "RESEARCH:evidence"
+   ],
+   "parent_id": "a49ea34d-f646-5031-b1fc-28344d4c2d9c",
+   "position": 0,
+   "project_id": "5e9e2256-3fb9-5c26-96a6-b2487666fa87",
+   "project_key": "RESEARCH",
+   "requirements": [
+    "RQ-15"
+   ],
+   "scenarios": [
+    "RESEARCH.1"
+   ],
+   "status": "open",
+   "title": "RESEARCH \u2014 Research capability (RQ-15)"
+  },
+  {
+   "benefits": [],
+   "id": "663e6fd4-1cd1-54d9-b909-6e1f9007561d",
+   "kind": "deliverable",
+   "outputs": [
+    "RESEARCH:project-brief",
+    "RESEARCH:evidence",
+    "RESEARCH:inception-analysis",
+    "RESEARCH:architecture-analysis",
+    "RESEARCH:architecture-design",
+    "RESEARCH:architecture-artifact",
+    "RESEARCH:statement-of-architecture-work",
+    "RESEARCH:delivery-contract",
+    "RESEARCH:compliance-review",
+    "RESEARCH:project-wbs",
+    "RESEARCH:project-baseline",
+    "RESEARCH:project-registers",
+    "RESEARCH:change-control",
+    "RESEARCH:user-stories",
+    "RESEARCH:acceptance-criteria",
+    "RESEARCH:definition-of-ready",
+    "RESEARCH:definition-of-done",
+    "RESEARCH:closure-review"
+   ],
+   "parent_id": "a49ea34d-f646-5031-b1fc-28344d4c2d9c",
+   "position": 0,
+   "project_id": "5e9e2256-3fb9-5c26-96a6-b2487666fa87",
+   "project_key": "RESEARCH",
+   "requirements": [
+    "RQ-15"
+   ],
+   "scenarios": [
+    "RESEARCH.1"
+   ],
+   "status": "open",
+   "title": "RESEARCH \u2014 Research capability: declared outputs and accepted evidence"
+  },
+  {
+   "id": "ab00d268-98f0-5739-a7ac-64febc7bb9d6",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 0,
+   "project_id": "8d12c895-ded5-5b52-9701-229c02ffd0c7",
+   "project_key": "PROMPT-PARTS",
+   "status": "open",
+   "title": "PROMPT-PARTS \u2014 Architecture and contract (ADM g, hld)"
+  },
+  {
+   "id": "56f82d01-ac43-5d6a-b309-782347234d7c",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "8d12c895-ded5-5b52-9701-229c02ffd0c7",
+   "project_key": "PROMPT-PARTS",
+   "status": "open",
+   "title": "PROMPT-PARTS \u2014 Delivery and closure"
+  },
+  {
+   "id": "54bb221f-8c7e-5a0b-b604-3a6fdeb6bdca",
+   "kind": "work_package",
+   "outputs": [
+    "PROMPT-PARTS:architecture-design"
+   ],
+   "parent_id": "ab00d268-98f0-5739-a7ac-64febc7bb9d6",
+   "position": 0,
+   "project_id": "8d12c895-ded5-5b52-9701-229c02ffd0c7",
+   "project_key": "PROMPT-PARTS",
+   "requirements": [
+    "RQ-01"
+   ],
+   "scenarios": [
+    "PROMPT-PARTS.1"
+   ],
+   "status": "open",
+   "title": "PROMPT-PARTS \u2014 architecture contract and scope baseline"
+  },
+  {
+   "id": "990f74ee-b93c-5b74-9f4b-0ba5c40372f6",
+   "kind": "work_package",
+   "outputs": [
+    "PROMPT-PARTS:evidence"
+   ],
+   "parent_id": "56f82d01-ac43-5d6a-b309-782347234d7c",
+   "position": 0,
+   "project_id": "8d12c895-ded5-5b52-9701-229c02ffd0c7",
+   "project_key": "PROMPT-PARTS",
+   "requirements": [
+    "RQ-01"
+   ],
+   "scenarios": [
+    "PROMPT-PARTS.1"
+   ],
+   "status": "open",
+   "title": "PROMPT-PARTS \u2014 Delivery-item standard (D69) (RQ-01)"
+  },
+  {
+   "id": "23853636-66f6-56a4-93a6-73933a85211e",
+   "kind": "work_package",
+   "outputs": [
+    "PROMPT-PARTS:inception-analysis"
+   ],
+   "parent_id": "56f82d01-ac43-5d6a-b309-782347234d7c",
+   "position": 1,
+   "project_id": "8d12c895-ded5-5b52-9701-229c02ffd0c7",
+   "project_key": "PROMPT-PARTS",
+   "requirements": [
+    "RQ-05"
+   ],
+   "scenarios": [
+    "PROMPT-PARTS.1"
+   ],
+   "status": "open",
+   "title": "PROMPT-PARTS \u2014 Decision ladder enforcement (RQ-05)"
+  },
+  {
+   "id": "7386d18a-88db-52b3-848f-fc9b2f94b4d5",
+   "kind": "work_package",
+   "outputs": [
+    "PROMPT-PARTS:architecture-analysis"
+   ],
+   "parent_id": "56f82d01-ac43-5d6a-b309-782347234d7c",
+   "position": 2,
+   "project_id": "8d12c895-ded5-5b52-9701-229c02ffd0c7",
+   "project_key": "PROMPT-PARTS",
+   "requirements": [
+    "RQ-11"
+   ],
+   "scenarios": [
+    "PROMPT-PARTS.1"
+   ],
+   "status": "open",
+   "title": "PROMPT-PARTS \u2014 Three interaction surfaces only (RQ-11)"
+  },
+  {
+   "benefits": [],
+   "id": "3f4bc09c-e146-519d-84f9-22f66ace8acf",
+   "kind": "deliverable",
+   "outputs": [
+    "PROMPT-PARTS:project-brief",
+    "PROMPT-PARTS:evidence",
+    "PROMPT-PARTS:inception-analysis",
+    "PROMPT-PARTS:architecture-analysis",
+    "PROMPT-PARTS:architecture-design",
+    "PROMPT-PARTS:architecture-artifact",
+    "PROMPT-PARTS:statement-of-architecture-work",
+    "PROMPT-PARTS:delivery-contract",
+    "PROMPT-PARTS:compliance-review",
+    "PROMPT-PARTS:project-wbs",
+    "PROMPT-PARTS:project-baseline",
+    "PROMPT-PARTS:project-registers",
+    "PROMPT-PARTS:change-control",
+    "PROMPT-PARTS:user-stories",
+    "PROMPT-PARTS:acceptance-criteria",
+    "PROMPT-PARTS:definition-of-ready",
+    "PROMPT-PARTS:definition-of-done",
+    "PROMPT-PARTS:closure-review"
+   ],
+   "parent_id": "56f82d01-ac43-5d6a-b309-782347234d7c",
+   "position": 0,
+   "project_id": "8d12c895-ded5-5b52-9701-229c02ffd0c7",
+   "project_key": "PROMPT-PARTS",
+   "requirements": [
+    "RQ-01",
+    "RQ-05",
+    "RQ-11"
+   ],
+   "scenarios": [
+    "PROMPT-PARTS.1"
+   ],
+   "status": "open",
+   "title": "PROMPT-PARTS \u2014 Prompt parts preparation and improvement loop: declared outputs and accepted evidence"
+  },
+  {
+   "id": "b4bf761b-6ee7-595e-bdac-4c9111804300",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 0,
+   "project_id": "01a289fa-bfcd-7993-b813-6b3737433ae9",
+   "project_key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+   "status": "open",
+   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Architecture and contract (ADM g, hld)"
+  },
+  {
+   "id": "c3bd7bb3-b274-50b8-b4ce-a6683e8556a3",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a289fa-bfcd-7993-b813-6b3737433ae9",
+   "project_key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+   "status": "open",
+   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Delivery and closure"
+  },
+  {
+   "id": "35fcc6f3-294d-5ecb-934b-c0997c730cab",
+   "kind": "work_package",
+   "outputs": [
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:architecture-design"
+   ],
+   "parent_id": "b4bf761b-6ee7-595e-bdac-4c9111804300",
+   "position": 0,
+   "project_id": "01a289fa-bfcd-7993-b813-6b3737433ae9",
+   "project_key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+   "requirements": [
+    "RQ-13"
+   ],
+   "scenarios": [
+    "BLOG-B-023.1"
+   ],
+   "status": "open",
+   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 architecture contract and scope baseline"
+  },
+  {
+   "id": "c8eaedea-24f5-550c-8472-0c5c80dd3270",
+   "kind": "work_package",
+   "outputs": [
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:inception-analysis"
+   ],
+   "parent_id": "c3bd7bb3-b274-50b8-b4ce-a6683e8556a3",
+   "position": 0,
+   "project_id": "01a289fa-bfcd-7993-b813-6b3737433ae9",
+   "project_key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+   "requirements": [
+    "RQ-13"
+   ],
+   "scenarios": [
+    "BLOG-B-023.1"
+   ],
+   "status": "open",
+   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)"
+  },
+  {
+   "benefits": [],
+   "id": "dc56155c-0a24-5979-b489-c0b518ce937e",
+   "kind": "deliverable",
+   "outputs": [
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:project-brief",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:inception-analysis",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:architecture-design",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:user-stories",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:acceptance-criteria",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:definition-of-ready",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:definition-of-done",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:evidence",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:closure-review"
+   ],
+   "parent_id": "c3bd7bb3-b274-50b8-b4ce-a6683e8556a3",
+   "position": 0,
+   "project_id": "01a289fa-bfcd-7993-b813-6b3737433ae9",
+   "project_key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+   "requirements": [
+    "RQ-13"
+   ],
+   "scenarios": [
+    "BLOG-B-023.1"
+   ],
+   "status": "open",
+   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Blog article \u2014 visual-management-visible-without-asking: declared outputs and accepted evidence"
+  },
+  {
+   "id": "b9b3cca9-ac4d-56a5-9240-cef24162ed38",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 0,
+   "project_id": "01a2aca0-6dd2-71de-acf8-02d8d2a4f528",
+   "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "status": "open",
+   "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 Architecture and contract (ADM g, hld)"
+  },
+  {
+   "id": "2bd287ca-ed0d-5720-bb50-c74c4cc89ec3",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a2aca0-6dd2-71de-acf8-02d8d2a4f528",
+   "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "status": "open",
+   "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 Delivery and closure"
+  },
+  {
+   "id": "a4ce6467-201b-569f-8cbd-e17047c22f88",
+   "kind": "work_package",
+   "outputs": [
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:architecture-design"
+   ],
+   "parent_id": "b9b3cca9-ac4d-56a5-9240-cef24162ed38",
+   "position": 0,
+   "project_id": "01a2aca0-6dd2-71de-acf8-02d8d2a4f528",
+   "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "requirements": [
+    "RQ-01"
+   ],
+   "scenarios": [
+    "OPENPLANNER-V2-DEMO.1"
+   ],
+   "status": "open",
+   "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 architecture contract and scope baseline"
+  },
+  {
+   "id": "e2057f8d-c9c7-5d33-838b-1e5e4c040793",
+   "kind": "work_package",
+   "outputs": [
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:inception-analysis"
+   ],
+   "parent_id": "2bd287ca-ed0d-5720-bb50-c74c4cc89ec3",
+   "position": 0,
+   "project_id": "01a2aca0-6dd2-71de-acf8-02d8d2a4f528",
+   "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "requirements": [
+    "RQ-01"
+   ],
+   "scenarios": [
+    "OPENPLANNER-V2-DEMO.1"
+   ],
+   "status": "open",
+   "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 Delivery-item standard (D69) (RQ-01)"
+  },
+  {
+   "id": "25b87376-57ed-50c1-a338-1439f9a8c904",
+   "kind": "work_package",
+   "outputs": [
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:architecture-design"
+   ],
+   "parent_id": "2bd287ca-ed0d-5720-bb50-c74c4cc89ec3",
+   "position": 1,
+   "project_id": "01a2aca0-6dd2-71de-acf8-02d8d2a4f528",
+   "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "requirements": [
+    "RQ-05"
+   ],
+   "scenarios": [
+    "OPENPLANNER-V2-DEMO.1"
+   ],
+   "status": "open",
+   "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 Decision ladder enforcement (RQ-05)"
+  },
+  {
+   "id": "bb827093-827f-5f8f-8035-dac76775af53",
+   "kind": "work_package",
+   "outputs": [
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:user-stories"
+   ],
+   "parent_id": "2bd287ca-ed0d-5720-bb50-c74c4cc89ec3",
+   "position": 2,
+   "project_id": "01a2aca0-6dd2-71de-acf8-02d8d2a4f528",
+   "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "requirements": [
+    "RQ-11"
+   ],
+   "scenarios": [
+    "OPENPLANNER-V2-DEMO.1"
+   ],
+   "status": "open",
+   "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 Three interaction surfaces only (RQ-11)"
+  },
+  {
+   "benefits": [],
+   "id": "e5bcd038-b274-5be4-a331-1b8da4f44983",
+   "kind": "deliverable",
+   "outputs": [
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:project-brief",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:inception-analysis",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:architecture-design",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:user-stories",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:acceptance-criteria",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:definition-of-ready",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:definition-of-done",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:evidence",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:closure-review"
+   ],
+   "parent_id": "2bd287ca-ed0d-5720-bb50-c74c4cc89ec3",
+   "position": 0,
+   "project_id": "01a2aca0-6dd2-71de-acf8-02d8d2a4f528",
+   "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "requirements": [
+    "RQ-01",
+    "RQ-05",
+    "RQ-11"
+   ],
+   "scenarios": [
+    "OPENPLANNER-V2-DEMO.1"
+   ],
+   "status": "open",
+   "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 OpenPlanner v2 demo package assembly 2026-12-24: declared outputs and accepted evidence"
+  },
+  {
+   "id": "b21f1d48-7064-5552-8807-e6a9ebc5e6e7",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 0,
+   "project_id": "01a2a547-a99a-763f-a2d9-bb6c7374b275",
+   "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "status": "open",
+   "title": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 Architecture and contract (ADM g, hld)"
+  },
+  {
+   "id": "43401aad-909d-55d4-b826-039a13b31c06",
+   "kind": "phase",
+   "parent_id": null,
+   "position": 1,
+   "project_id": "01a2a547-a99a-763f-a2d9-bb6c7374b275",
+   "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "status": "open",
+   "title": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 Delivery and closure"
+  },
+  {
+   "id": "80fc50de-b9d6-5e2f-84b2-c87edf70c53b",
+   "kind": "work_package",
+   "outputs": [
+    "PROCESS-FLOW-PROBE-2026-12-24:architecture-design"
+   ],
+   "parent_id": "b21f1d48-7064-5552-8807-e6a9ebc5e6e7",
+   "position": 0,
+   "project_id": "01a2a547-a99a-763f-a2d9-bb6c7374b275",
+   "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "requirements": [
+    "RQ-01"
+   ],
+   "scenarios": [
+    "PROCESS-FLOW-PROBE.1"
+   ],
+   "status": "open",
+   "title": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 architecture contract and scope baseline"
+  },
+  {
+   "id": "12f66bbe-294d-57e9-b85a-05e48e2dfcd0",
+   "kind": "work_package",
+   "outputs": [
+    "PROCESS-FLOW-PROBE-2026-12-24:inception-analysis"
+   ],
+   "parent_id": "43401aad-909d-55d4-b826-039a13b31c06",
+   "position": 0,
+   "project_id": "01a2a547-a99a-763f-a2d9-bb6c7374b275",
+   "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "requirements": [
+    "RQ-01"
+   ],
+   "scenarios": [
+    "PROCESS-FLOW-PROBE.1"
+   ],
+   "status": "open",
+   "title": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 Delivery-item standard (D69) (RQ-01)"
+  },
+  {
+   "id": "e4069ae1-6434-5999-b305-827a5d74a805",
+   "kind": "work_package",
+   "outputs": [
+    "PROCESS-FLOW-PROBE-2026-12-24:architecture-design"
+   ],
+   "parent_id": "43401aad-909d-55d4-b826-039a13b31c06",
+   "position": 1,
+   "project_id": "01a2a547-a99a-763f-a2d9-bb6c7374b275",
+   "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "requirements": [
+    "RQ-05"
+   ],
+   "scenarios": [
+    "PROCESS-FLOW-PROBE.1"
+   ],
+   "status": "open",
+   "title": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 Decision ladder enforcement (RQ-05)"
+  },
+  {
+   "id": "011f183b-6ceb-5283-95e6-c4c1b5dbf304",
+   "kind": "work_package",
+   "outputs": [
+    "PROCESS-FLOW-PROBE-2026-12-24:user-stories"
+   ],
+   "parent_id": "43401aad-909d-55d4-b826-039a13b31c06",
+   "position": 2,
+   "project_id": "01a2a547-a99a-763f-a2d9-bb6c7374b275",
+   "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "requirements": [
+    "RQ-11"
+   ],
+   "scenarios": [
+    "PROCESS-FLOW-PROBE.1"
+   ],
+   "status": "open",
+   "title": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 Three interaction surfaces only (RQ-11)"
+  },
+  {
+   "benefits": [],
+   "id": "52f77ae7-b6d3-51e0-a752-5e4069bb86e2",
+   "kind": "deliverable",
+   "outputs": [
+    "PROCESS-FLOW-PROBE-2026-12-24:project-brief",
+    "PROCESS-FLOW-PROBE-2026-12-24:inception-analysis",
+    "PROCESS-FLOW-PROBE-2026-12-24:architecture-design",
+    "PROCESS-FLOW-PROBE-2026-12-24:user-stories",
+    "PROCESS-FLOW-PROBE-2026-12-24:acceptance-criteria",
+    "PROCESS-FLOW-PROBE-2026-12-24:definition-of-ready",
+    "PROCESS-FLOW-PROBE-2026-12-24:definition-of-done",
+    "PROCESS-FLOW-PROBE-2026-12-24:evidence",
+    "PROCESS-FLOW-PROBE-2026-12-24:closure-review"
+   ],
+   "parent_id": "43401aad-909d-55d4-b826-039a13b31c06",
+   "position": 0,
+   "project_id": "01a2a547-a99a-763f-a2d9-bb6c7374b275",
+   "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "requirements": [
+    "RQ-01",
+    "RQ-05",
+    "RQ-11"
+   ],
+   "scenarios": [
+    "PROCESS-FLOW-PROBE.1"
+   ],
+   "status": "open",
+   "title": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 Process flow probe 2026-12-24: declared outputs and accepted evidence"
   }
  ]
 }

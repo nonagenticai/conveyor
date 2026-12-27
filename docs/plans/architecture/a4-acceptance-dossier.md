@@ -64,9 +64,11 @@ Independent recomputation over the artefacts (not only the checkers):
   measured; seed **B8** unmeasured — 11 of the 12 seed benefits measured, only seed B8
   unmeasured, while the live GEMBA-WALK profile is measured). The A2 benefit map re-links the
   seed's prose outputs to WBS node ids; 0 benefit projects without a deliverable.
-- **Owner decisions:** A3 records 27 decisions `pending-owner` and none decided; the 3
-  untranched snapshot rows are dispositioned archive-in-A4 and the 9 orphan WBS phases are
-  dispositioned.
+- **Owner decisions:** A3 recorded 27 decisions `pending-owner` at the 2026-12-26 verification;
+  the owner answered all 27 on 2026-12-27 (recorded `decided` in the A3 plan, the register §3 and
+  `owner-decisions-2026-12-27.md`); the 3 untranched snapshot rows are registered as projects and
+  the 9 orphan WBS phases are re-homed to T9 by the 2026-12-27 decisions (derived, flagged for
+  A4 confirmation).
 
 **Verdict: PASS** on the A1–A3 verification, with the known findings in §2 and the open owner
 acts of §5. No blocking defect was found in A1–A3.
@@ -166,10 +168,12 @@ the unsigned request text with the 27 decision rows is
 **Status: unsigned.** Acceptance is not recorded; the recorder refuses to write until a published
 active `decision` document is supplied as `--decision-ref`.
 
-## 5. The 27 owner decisions blocking A4
+## 5. The 27 owner decisions (decided 2026-12-27)
 
-All are `pending-owner` in the A3 plan; each row names what it blocks. Full wording and the
-answer table are in `docs/plans/architecture/a4-owner-decision-request-2026-12-26.md`.
+All 27 were decided by the owner on 2026-12-27 and are recorded `decided` in the A3 plan; each row
+names what it blocks. Full wording and the answer table are in
+`docs/plans/architecture/a4-owner-decision-request-2026-12-26.md` §3 and
+`docs/plans/architecture/owner-decisions-2026-12-27.md`.
 
 **Update 2026-12-27:** the owner's 27 answers are recorded in the request document §3 (the
 acceptance signature remains unsigned; the recorder still waits for the published `decision`
@@ -210,14 +214,15 @@ document).
 - **Ready to apply after the owner signs:** the dossier, the dry-run-verified recorder, the
   offline harness (A4REC.1–7), the owner decision request and the runbook
   (`docs/plans/procedures/programme-rebaseline-record.md`).
-- **Blocked on the owner:** the acceptance decision document (`--decision-ref`) and the 27
-  owner decisions; no record write happens first.
+- **Blocked on the owner:** the acceptance decision document (`--decision-ref`); the 27 owner
+  decisions are answered (2026-12-27) and recorded, but no record write happens before the
+  acceptance is signed and published.
 - **Blocked on merges:** PR #3780 (issue #3728) for `tranches.reopen`. (A3, PR #3810, is on
-  main; PR #3804 for ADR 0043's decisions landed with #3800 — its 5 decisions remain
-  pending-owner.)
+  main; PR #3804 for ADR 0043's decisions landed with #3800 — its 5 decisions are recorded decided
+  2026-12-27.)
 - **Blocked on the engine surface:** planned-genesis tranche-0 authorisation, archiving an active
   untranched row, WBS dependency edges, programme-definition jobs; and per-project charter gates
-  and 294 work_package cards before scope baselines.
+  and 310 work_package cards before scope baselines.
 
 ## 7. Evidence
 
