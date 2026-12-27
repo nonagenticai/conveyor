@@ -143,20 +143,20 @@ def anchor_gaps(ref: str, anchors: Any) -> list[str]:
             f"#{issue.get('number')}" for issue in matches if issue.get("number") is not None
         )
         return [f"work-package anchor {numbers or wp8} is closed, not open"]
-    anchor = open_matches[0]
-    number = anchor.get("number")
-    labels = _labels(anchor)
-    gaps: list[str] = []
-    if not any(label.lower() == project.lower() for label in labels):
-        gaps.append(
-            f"work-package anchor #{number} does not carry the project-key label "
+    project_matches = [
+        issue
+        for issue in open_matches
+        if any(label.lower() == project.lower() for label in _labels(issue))
+    ]
+    if not project_matches:
+        numbers = ", ".join(
+            f"#{issue.get('number')}" for issue in open_matches if issue.get("number") is not None
+        )
+        return [
+            f"work-package anchor {numbers or wp8} does not carry the project-key label "
             f"`{project}` for branch `{ref}`"
-        )
-    if not any(wp_id.startswith(wp8) for wp_id in _wp_ids(labels)):
-        gaps.append(
-            f"work-package anchor #{number} has no `wp:<uuid>` label starting with {wp8}"
-        )
-    return gaps
+        ]
+    return []
 
 
 def resolve_anchor(ref: str, anchors: Any) -> dict[str, Any] | None:
@@ -181,7 +181,10 @@ def claim_gaps(
     if gaps:
         return gaps
     anchor = resolve_anchor(ref, anchors)
-    labels = [f"wp:{wp_id}" for wp_id in _wp_ids(_labels(anchor))]
+    parsed = parse_ref(ref)
+    assert parsed is not None
+    wp8 = parsed["wp8"].lower()
+    labels = [f"wp:{wp_id}" for wp_id in _wp_ids(_labels(anchor)) if wp_id.startswith(wp8)]
     if not labels:
         return [f"work-package anchor #{anchor.get('number')} carries no `wp:<uuid>` label"]
     gaps.extend(contract.wp_baseline_gaps(labels, sequencing_table))
