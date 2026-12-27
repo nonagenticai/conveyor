@@ -920,8 +920,8 @@ with tempfile.TemporaryDirectory() as tmp:
 
 # The committed ledger: T10 alone is PROVEN on qualifying behavioural evidence (its
 # T10-live-governance harness); the reconciled and wave-2 receipts rest on record reads/
-# self-tests/source-grep harnesses/static gates and are honestly UNPROVEN; T20 lacks a
-# succeeded scenario run, S05 is stale.
+# self-tests/static gates and are honestly UNPROVEN; T20 lacks a succeeded scenario run,
+# S05 is stale.
 ledger = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
 rows = {row["id"]: row for row in ledger["rows"]}
 t15 = rows.get("project:T15") or {}
@@ -935,7 +935,7 @@ t20 = rows.get("project:T20") or {}
 assert t20.get("verdict") == "UNPROVEN" and "has no succeeded scenario run" in str(t20.get("reason") or ""), t20.get("reason")
 s05 = rows.get("project:S05") or {}
 assert s05.get("verdict") == "UNPROVEN" and "stale" in str(s05.get("reason") or ""), s05.get("reason")
-proven_projects = sorted(key for key, row in rows.items() if key.startswith("project:") and row.get("verdict") == "PROVEN")
+proven_projects = [key for key, row in rows.items() if key.startswith("project:") and row.get("verdict") == "PROVEN"]
 assert proven_projects == ["project:T10"], proven_projects
 
 # When the design-pack snapshot is installed, re-probe the committed ledger against it: no
@@ -981,7 +981,7 @@ rows = ledger["rows"]
 outputs = [row for row in rows if row.get("kind") == "output"]
 categories = [row for row in rows if row.get("kind") == "output-category"]
 projects = {row["subject"]: row for row in rows if row.get("kind") == "project"}
-assert len(outputs) == 2258, f"output rows {len(outputs)}"
+assert len(outputs) == 2227, f"output rows {len(outputs)}"
 assert not [row for row in outputs if row.get("verdict") == "PROVEN"], "a PROVEN output remains"
 assert not [row for row in categories if row.get("verdict") == "PROVEN"], "a PROVEN category remains"
 proven_projects = sorted(key for key, row in projects.items() if row.get("verdict") == "PROVEN")

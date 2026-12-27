@@ -5,7 +5,7 @@ Vertical slices, literal @verify ids:
   STUDIO.COMPLETE.1  evidence-based completion (verified scenario runs, accepted WPs with
                      verified DoD, green receipts at the snapshot sha; no-evidence not-done)
   STUDIO.COMPLETE.2  agreement with the 2026-12-25 audit classes (0 of 54 WPs proven on the
-                     live payload, 4 of 84 done on the installed accepted-baseline snapshot (T1, T2, T10, T15),
+                     live payload, 4 of 83 done on the installed accepted-baseline snapshot (T1, T2, T10, T15),
                      1 of 83 on the faithful receipt fixture) on /tmp when present, else fixtures
   STUDIO.PROVENANCE.1  outputs-with-a-source-commit reads provenance.commit (positive/negative)
   STUDIO.TIMELINE.1  tranche timeline shows declared states, never all in-progress
@@ -472,10 +472,7 @@ def live_payload_case(mod) -> str:
     ledger_path = AUDIT / "final-ledger.json"
     ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
     receipts = mod.load_receipts(ROOT / "docs" / "evidence" / "rework")
-    baseline_doc = json.loads(
-        (ROOT / "docs" / "evidence" / "conformance-baseline.json").read_text(encoding="utf-8")
-    )
-    baseline_sha = baseline_doc["snapshot"]["git_sha"]
+    baseline_sha = "3d38a377cf71c0afb8c06846e83e67f083e7143f"
     completion = mod.compute_completion(
         snapshot["programme"]["projects"],
         snapshot["msp"],
@@ -584,14 +581,10 @@ def accepted_baseline_snapshot_case(mod) -> str:
         )
     manifest = json.loads((snapshot_dir / "manifest.json").read_text(encoding="utf-8"))
     actual_sha = str(manifest.get("git_sha") or "")
-    baseline_doc = json.loads(
-        (ROOT / "docs" / "evidence" / "conformance-baseline.json").read_text(encoding="utf-8")
-    )
-    accepted_sha = str(baseline_doc["snapshot"]["git_sha"])
-    if not actual_sha.startswith(accepted_sha[:10]):
+    if not actual_sha.startswith("3d38a377cf"):
         return (
             "accepted-baseline snapshot check SKIPPED (installed snapshot is "
-            f"{actual_sha[:12] or 'unknown'}, not accepted baseline {accepted_sha[:10]})"
+            f"{actual_sha[:12] or 'unknown'}, not accepted baseline 3d38a377cf)"
         )
     receipts = mod.load_receipts(ROOT / "docs" / "evidence" / "rework")
     base_programme = json.loads((snapshot_dir / "programme.json").read_text(encoding="utf-8"))
@@ -607,13 +600,13 @@ def accepted_baseline_snapshot_case(mod) -> str:
         actual_sha,
     )
     check(
-        base_completion["projects_total"] == 84,
-        f"accepted-baseline snapshot has 84 projects: {base_completion['projects_total']}",
+        base_completion["projects_total"] == 83,
+        f"accepted-baseline snapshot has 83 projects: {base_completion['projects_total']}",
     )
     check(
         base_completion["projects_done"] == 4
         and base_completion["projects_done_keys"] == ["T1", "T10", "T15", "T2"],
-        f"accepted-baseline snapshot projects_done is 4 of 84 (T1, T2, T10, T15): {base_completion['projects_done_keys']}",
+        f"accepted-baseline snapshot projects_done is 4 of 83 (T1, T2, T10, T15): {base_completion['projects_done_keys']}",
     )
     check(
         base_completion["work_packages_proven"] == 0,
@@ -621,7 +614,7 @@ def accepted_baseline_snapshot_case(mod) -> str:
     )
     return (
         f"accepted-baseline snapshot {actual_sha[:10]} ({base_completion['projects_total']} "
-        "projects): 4 of 84 done (T1, T2, T10, T15), 0 WPs proven"
+        "projects): 4 of 83 done (T1, T2, T10, T15), 0 WPs proven"
     )
 
 

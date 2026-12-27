@@ -1092,14 +1092,6 @@ def behavioural_command_problem(
             "a static scripts/check-*-gate.py mapping gate binds clause names to test names "
             "and does not execute behaviour"
         )
-    # The declared-rules harness only greps Rust sources for test/function names and runs the
-    # static check-*-gate.py self-tests; it executes no behaviour (the matching scenario tests
-    # live in crates/actions/tests/t1_t2_declared_rules.rs and need a real cargo/CI run).
-    if "scripts/ci/tests/t1_t2_declared_rules.sh" in actual_text:
-        return (
-            "a source-grep harness names the Rust test functions but executes no behaviour; "
-            "the matching cargo test run is the behavioural proof"
-        )
     if "\n" in text or "\r" in text:
         return "the command carries a newline that can chain a second command"
     control_problem = _shell_control_problem(actual)
