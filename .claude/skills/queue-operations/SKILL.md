@@ -103,7 +103,8 @@ A branch with a queue entry rejects pushes. Order is dequeue → push → re-enq
 # 1. dequeue (the PR node id comes from the reporter's GraphQL call or `gh api graphql`)
 gh api graphql -f query='mutation($id:ID!){dequeuePullRequest(input:{id:$id}){pullRequest{number}}}' -F id=<PR_node_id>
 # 2. push the fixed commit on the lane branch
-git push origin HEAD:issue/<n>-<slug>
+git push origin HEAD:<branch>   # work package `wp/<project-key>-<wp8>-<slug>` (from 2026-12-27)
+                                # or legacy `issue/<n>-<slug>`
 # 3. re-enqueue only when pr_state.py shows no blockers
 gh pr merge <n> --auto
 ```

@@ -7,11 +7,14 @@ description: Use when deciding what CI runs for a conveyor change, reading the t
 
 The authority is `docs/plans/03-DELIVERY.md` § "CI budget" and § "Work and gate";
 `.github/workflows/ci-public.yml` and `.github/workflows/preflight.yml` are the live triggers.
-This card describes what is live on 2026-12-27: U1–U6 are landed, the #3281 latency fast paths
+**Work-package PR lineage — owner direction 2026-12-27 (ADR 0043).** A work package is one branch
+`wp/<project-key>-<wp8>-<slug>` and **one PR** (anchor issue `work-package` + `wp:<uuid>`, tasks
+as commits pushed before the PR opens); the CI budget is per work-package PR. Legacy in-flight
+pre-2026-12-27 lanes keep the per-issue budget. This card describes what is live on 2026-12-27: U1–U6 are landed, the #3281 latency fast paths
 are live, the #2917 superseded-generation sweep is restored (`queue-alarm.yml` `sweep` job on
 `arc-small` running `scripts/ci/queue_sweep.py --apply`), and ruleset 27178695's live tuple is
 **HEADGREEN**/`max_entries_to_build: 1` (moved 2026-12-27 by owner decision ADR-0043-5) with
-ALLGREEN / `max_entries_to_build: 3` the recorded rollback).
+ALLGREEN / `max_entries_to_build: 3` the recorded rollback.
 
 ## Tiered CI (`ci-public.yml`)
 
@@ -56,15 +59,19 @@ PR shards restore it from the shared `checks` key.
 
 ## The CI budget
 
-**2 full pipeline runs per issue** — the PR run and the merge run — plus **at most one fix run**
-after a red. A `preflight` dispatch is the compile loop and is **not counted**. Never push to
-probe.
+**2 full pipeline runs per work package** (owner direction 2026-12-27, ADR 0043; legacy in-flight
+lanes: **per issue**) — the PR run and the merge run — plus **at most one fix run** after a red.
+One work package = one branch `wp/<project-key>-<wp8>-<slug>` = one PR; task commits are pushed
+before the PR opens and pay only the free `preflight.yml` loop. A `preflight` dispatch is the
+compile loop and is **not counted**. Never push to probe.
 
 **No local Rust compilation.** The compile/lint verdict is `preflight.yml`: it runs
 automatically on a push to `issue/**`, `lane/**`, `slice/**` (the free GitHub-hosted compile
 loop; it writes no required status and runs fmt + clippy only, no tests and no service images
 — docs/scripts-only diffs exit 0 without compiling; #3332), or `gh workflow run preflight.yml
---ref <branch>`. Read one
+--ref <branch>`. `wp/**` is the target trigger for work-package branches (owner direction
+2026-12-27, ADR 0043) and lands with the gate-wiring/CI-budget lane (#3832); until then a
+work-package anchor push uses the transitional `issue/<anchor>-<slug>` branch or the dispatch. Read one
 bounded conclusion (≤10 min). `~/.claude/scripts/cargo-guard.py` is
 interactive-only on m4 and never a gate route. `scripts/ci/gate-affected.sh` stays the repo's
 diff-scoped pre-PR gate. Install the checked-in hooks once per clone with
@@ -149,8 +156,11 @@ stage compiles third-party Rust dependencies in a cacheable layer before `COPY .
 ## Integration branch policy
 
 **`main` is the single integration branch.** Long-lived tranche or project branches are not the
-default; integrate through work-package PRs and the merge queue's batching instead. One issue
-(or one work package of 2–10 absorbed units) is one lane and exactly one PR.
+default; integrate through work-package PRs and the merge queue's batching instead. From
+2026-12-27 a work package is one branch `wp/<project-key>-<wp8>-<slug>` and one PR (anchor issue
+`work-package` + `wp:<uuid>`, tasks as commits or nested sub-issues); legacy in-flight
+pre-2026-12-27 lanes keep one issue (or one delivery work package of 2–10 absorbed units) = one
+lane = exactly one PR.
 
 ## Never
 
