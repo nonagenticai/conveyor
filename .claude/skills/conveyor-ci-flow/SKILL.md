@@ -7,11 +7,11 @@ description: Use when deciding what CI runs for a conveyor change, reading the t
 
 The authority is `docs/plans/03-DELIVERY.md` § "CI budget" and § "Work and gate";
 `.github/workflows/ci-public.yml` and `.github/workflows/preflight.yml` are the live triggers.
-This card describes what is live on 2026-12-22: U1–U6 are landed, the #3281 latency fast paths
-are live, and the #2917 superseded-generation sweep is restored (`queue-alarm.yml` `sweep` job on
-`arc-small` running `scripts/ci/queue_sweep.py --apply`; ruleset 27178695 live tuple is still
-ALLGREEN/build 3, with **HEADGREEN**/`max_entries_to_build: 1` the recorded target and
-ALLGREEN/build 3 the rollback).
+This card describes what is live on 2026-12-27: U1–U6 are landed, the #3281 latency fast paths
+are live, the #2917 superseded-generation sweep is restored (`queue-alarm.yml` `sweep` job on
+`arc-small` running `scripts/ci/queue_sweep.py --apply`), and ruleset 27178695's live tuple is
+**HEADGREEN**/`max_entries_to_build: 1` (moved 2026-12-27 by owner decision ADR-0043-5) with
+ALLGREEN / `max_entries_to_build: 3` the recorded rollback).
 
 ## Tiered CI (`ci-public.yml`)
 
@@ -88,14 +88,15 @@ a cancelled merge_group run or cancelled required context is not proven.
 
 ## Merge queue batching and attribution
 
-Ruleset **27178695** (`main`, live-verified 2026-12-22) carries only the `merge_queue` rule:
-merge method `SQUASH`, grouping strategy **ALLGREEN**, `max_entries_to_build: 3`,
+Ruleset **27178695** (`main`, live-verified 2026-12-27) carries only the `merge_queue` rule:
+merge method `SQUASH`, grouping strategy **HEADGREEN**, `max_entries_to_build: 1`,
 `min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
-`max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`. The #2917 target is
-**HEADGREEN** with `max_entries_to_build: 1`, so a group of N entries completes **one validation**
-at the group head instead of N cumulative full suites; live ruleset 27178695 was reverted to
-ALLGREEN/build 3 by #2964, so those are the recorded rollback values and the live change is
-deferred while the queue is non-empty. The live required contexts
+`max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`. The ruleset was moved from
+ALLGREEN / `max_entries_to_build: 3` to HEADGREEN / `max_entries_to_build: 1` on 2026-12-27
+(owner decision ADR-0043-5), so a group of N entries completes **one validation** at the group
+head instead of N cumulative full suites; ALLGREEN with `max_entries_to_build: 3` is the
+recorded rollback (the value #2964 reverted the ruleset to on 2026-12-16). The live required
+contexts
 come from classic branch protection on
 `main` (nine contexts: `no-private-refs`, `image`, `secret-scan`, `service-image`, `walk-gate`,
 `web-gate`, `design-pack`, `checks-fast` and `checks`).
@@ -131,11 +132,12 @@ job (trusted `arc-small` default-branch code, job-scoped `actions: write`, `work
 the newest head (`merge_base_commit.sha == H_old` or status `ahead`/`identical`), the newest
 generation's runs are all active or successful (a failed/cancelled newer head blocks superseding),
 and an already-completed/already-cancelling cancel is non-fatal. Before any cancel the ruleset
-gate reads live ruleset 27178695 and refuses unless `HEADGREEN`/`max_entries_to_build: 1`; under
-the live ALLGREEN/build 3 rollback the sweep is gated inert and an unreadable payload **fails
-closed**. An unreadable, missing or ambiguous compare also **fails closed** (no cancel); it never
+gate reads live ruleset 27178695 and refuses unless `HEADGREEN`/`max_entries_to_build: 1`; the
+live HEADGREEN/build 1 ruleset opens the sweep, and rolling back to ALLGREEN/build 3 gates it
+inert; an unreadable payload **fails closed**. An unreadable, missing or ambiguous compare also
+**fails closed** (no cancel); it never
 cancels the newest head, the triggering run id, a terminal run, any non-`merge_group` run, or any
-`push` run. Combined with the **HEADGREEN**/`max_entries_to_build: 1` target it gives one
+`push` run. Combined with the **HEADGREEN**/`max_entries_to_build: 1` live tuple it gives one
 validation per group. #2964 had
 removed the first sweep after it cancelled `merge_group` run 49980004085 (PR #2946), whose
 required contexts were green but whose run concluded cancelled, so `merge_proven.py` rejected it
