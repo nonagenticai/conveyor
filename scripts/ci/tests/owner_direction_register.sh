@@ -19,7 +19,7 @@
 # ODR.3  closed disposition set and supersedes wording; an unknown disposition and a supersedes
 #        row whose requirement does not name what it supersedes must fail.
 # ODR.4  new-requirement rows name a CR- reference or the owner-confirm marker; negative fixture.
-# ODR.5  the owner-confirmation queue is exactly the confirm=owner rows; both directions fail.
+# ODR.5  the owner-decisions section is exactly the confirm=decided rows (decided 2026-12-27); both directions fail.
 # ODR.6  every cited repository path exists in the tree and every issue reference is numeric; a
 #        missing path must fail.
 #
@@ -106,8 +106,8 @@ def row_gaps(text):
         for idx, label in zip(range(1, 8), labels):
             if not cells[idx]:
                 gaps.append(f"{rid}: empty {label} cell")
-        if cells[8] not in {"-", "owner"}:
-            gaps.append(f"{rid}: confirm cell '{cells[8]}' is not '-' or 'owner'")
+        if cells[8] not in {"-", "owner", "decided"}:
+            gaps.append(f"{rid}: confirm cell '{cells[8]}' is not '-', 'owner' or 'decided'")
         if cells[3] and cells[3] not in CLOSED:
             gaps.append(f"{rid}: disposition '{cells[3]}' is not in the closed set")
     if not rows(text):
@@ -208,7 +208,7 @@ def odr4_base(text):
     for cells in rows(text):
         if len(cells) == 9 and cells[3] == "new-requirement":
             has_cr = bool(re.search(r"CR-[A-Za-z0-9-]+", cells[2]))
-            if not has_cr and cells[8] != "owner":
+            if not has_cr and cells[8] not in ("owner", "decided"):
                 gaps.append(f"{cells[0]}: new-requirement has no CR- reference and no owner-confirm")
     if not any(len(c) == 9 and c[3] == "new-requirement" for c in rows(text)):
         gaps.append("no new-requirement rows found")
@@ -235,25 +235,27 @@ def odr4(text):
 
 
 def queue_ids(text):
-    m = re.search(r"(?ms)^## 3\. Owner confirmation queue\s*\n(.*?)(?=^## )", text)
+    m = re.search(r"(?ms)^## 3\. Owner decisions[^\n]*\n(.*?)(?=^## )", text)
     if not m:
         return None
-    return re.findall(r"`(OD-\d{2})`", m.group(1))
+    return re.findall(r"^\|\s*`(OD-\d{2})`\s*\|", m.group(1), re.M)
 
 
 def odr5_base(text):
     gaps = []
-    owners = {c[0] for c in rows(text) if len(c) == 9 and c[8] == "owner"}
+    owners = {c[0] for c in rows(text) if len(c) == 9 and c[8] == "decided"}
     q = queue_ids(text)
     if q is None:
-        return ["Owner confirmation queue section is missing"]
+        return ["Owner decisions section is missing"]
     qset = set(q)
     for rid in sorted(owners - qset):
-        gaps.append(f"{rid}: confirm=owner but missing from the queue")
+        gaps.append(f"{rid}: confirm=decided but missing from the decisions section")
     for rid in sorted(qset - owners):
-        gaps.append(f"{rid}: in the queue but not confirm=owner")
+        gaps.append(f"{rid}: in the decisions section but not confirm=decided")
     if len(q) != len(qset):
-        gaps.append("queue names a row twice")
+        gaps.append("decisions section names a row twice")
+    if not owners:
+        gaps.append("no register row is confirm=decided")
     return gaps
 
 
@@ -261,14 +263,14 @@ def odr5(text):
     gaps = odr5_base(text)
     if gaps:
         return gaps
-    owners = sorted(c[0] for c in rows(text) if len(c) == 9 and c[8] == "owner")
+    owners = sorted(c[0] for c in rows(text) if len(c) == 9 and c[8] == "decided")
     if owners:
-        mut = text.replace(f"- `{owners[0]}`", "- `OD-99`", 1)
+        mut = text.replace(f"| `{owners[0]}` |", "| `OD-99` |", 1)
         if not odr5_base(mut):
-            gaps.append("negative fixture: swapping a queue id to OD-99 passed")
-        mut = text.replace(f"- `{owners[0]}`", "-", 1)
+            gaps.append("negative fixture: swapping a decisions id to OD-99 passed")
+        mut = text.replace(f"| `{owners[0]}` |", "|", 1)
         if not odr5_base(mut):
-            gaps.append("negative fixture: deleting a queue id passed")
+            gaps.append("negative fixture: deleting a decisions id passed")
     return gaps
 
 

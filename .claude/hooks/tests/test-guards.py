@@ -1667,7 +1667,7 @@ def main() -> int:
             {"number": 2, "state": "planned", "depends_on_tranches": [0, 1]},
         ],
         "projects": [
-            {"id": "p0", "key": "T0", "status": "active", "tranche": 0},
+            {"id": "p0", "key": "ZZT0", "status": "active", "tranche": 0},
         ],
         "wbs_nodes": [],
         "wbs_dependencies": [],
@@ -1698,9 +1698,9 @@ def main() -> int:
                     os.environ[key] = value
 
     rollup_cases = [
-        ("rollup-project-admitted", "git switch -c project/T0", rollup_record, True, "admits"),
-        ("rollup-tranche-admitted", "git switch -c tranche/0-tranche-0", rollup_record, True, "admits"),
-        ("rollup-tranche-dep-deny", "git switch -c tranche/2-tranche-2", rollup_record, False, "tranche_dependency_open"),
+        ("rollup-project-admitted", "git switch -c project/ZZT0", rollup_record, True, "admits"),
+        ("rollup-tranche-admitted", "git switch -c tranche/0-zzfixture", rollup_record, True, "admits"),
+        ("rollup-tranche-dep-deny", "git switch -c tranche/2-zzfixture", rollup_record, False, "tranche_dependency_open"),
         ("rollup-unknown-project-deny", "git switch -c project/UNKNOWN", rollup_record, False, "unknown_project"),
     ]
     for name, command, record, expect_allow, token in rollup_cases:

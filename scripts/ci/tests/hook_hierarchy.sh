@@ -78,7 +78,7 @@ RECORD = {
         {"number": 2, "state": "planned", "depends_on_tranches": [0, 1]},
     ],
     "projects": [
-        {"id": "p0", "key": "T0", "status": "active", "tranche": 0},
+        {"id": "p0", "key": "ZZT0", "status": "active", "tranche": 0},
         {"id": "p2", "key": "T2", "status": "active", "tranche": 2},
     ],
     "wbs_nodes": [],
@@ -299,11 +299,11 @@ def scenario_hbm6() -> bool:
         DOR_VERDICT_JSON=None,
         DOR_OVERRIDE_LOG=os.path.join(ROOT, ".git", "hbm-dor-overrides.log"),
     ):
-        allowed, why = decide_allow(unready_guard, "git switch -c project/T0")
+        allowed, why = decide_allow(unready_guard, "git switch -c project/ZZT0")
         ok &= check("HBM.6", "project T0 admitted by record", allowed and "admits" in why, why)
-        allowed, why = decide_allow(unready_guard, "git switch -c tranche/0-tranche-0")
+        allowed, why = decide_allow(unready_guard, "git switch -c tranche/0-zzfixture")
         ok &= check("HBM.6", "tranche 0 admitted by record", allowed and "admits" in why, why)
-        allowed, why = decide_allow(unready_guard, "git switch -c tranche/2-tranche-2")
+        allowed, why = decide_allow(unready_guard, "git switch -c tranche/2-zzfixture")
         ok &= check("HBM.6", "tranche 2 refused by dependency gap", (not allowed) and "tranche_dependency_open" in why, why[:120])
         allowed, why = decide_allow(unready_guard, "git switch -c project/UNKNOWN")
         ok &= check("HBM.6", "unknown project refused", (not allowed) and "unknown_project" in why, why[:120])
@@ -328,7 +328,7 @@ def scenario_hbm7() -> bool:
     with env_scope(WIP_LANE_COUNT=str(cap), WIP_OVERRIDE_LOG=os.path.join(ROOT, ".git", "hbm-wip-overrides.log")):
         allowed, why = decide_allow(lane_guard, "git switch -c project/T1")
         ok &= check("HBM.7", "project branch allowed at cap", allowed, why)
-        allowed, why = decide_allow(lane_guard, "git switch -c tranche/0-tranche-0")
+        allowed, why = decide_allow(lane_guard, "git switch -c tranche/0-zzfixture")
         ok &= check("HBM.7", "tranche branch allowed at cap", allowed, why)
         allowed, why = decide_allow(lane_guard, "git switch -c issue/1927-x")
         ok &= check("HBM.7", "issue lane still refused at cap", (not allowed) and "cap" in why, why[:80])
@@ -341,8 +341,8 @@ def scenario_hbm7() -> bool:
     spec.loader.exec_module(board)
     excluded = (
         board.lane_issue("project/T1") is None
-        and board.lane_issue("tranche/0-tranche-0") is None
-        and board.active_lanes(["project/T1", "tranche/0-tranche-0"], []) == []
+        and board.lane_issue("tranche/0-zzfixture") is None
+        and board.active_lanes(["project/T1", "tranche/0-zzfixture"], []) == []
     )
     ok &= check("HBM.7", "lane count excludes roll-up refs", excluded, "")
     return ok
