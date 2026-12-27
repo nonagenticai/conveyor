@@ -223,7 +223,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to a declared @verify scenario and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "10 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 25f4a936b1b6f4e7a7fa45565f5eab8d72c82190 for data snapshot 4b68fda4a15a798e24dd338f5e65003be9a9d7b0 for T20BASE.1, T20BASE.2, T20BASE.3",
+      "detail": "10 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source f73763e52718a72833cffa39cece40180865d76c for data snapshot 4b68fda4a15a798e24dd338f5e65003be9a9d7b0 for T20BASE.1, T20BASE.2, T20BASE.3",
       "id": "T20-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -241,7 +241,7 @@
   ],
   "failures": [],
   "gate": "a programme and a project each render their chart from the one position graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is `409 accountable_exists`; one seat as both `R` and `A` is `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card",
-  "generated_at": "2026-12-27T07:27:11.729688+00:00",
+  "generated_at": "2026-12-27T07:40:57.921608+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T20.toml",
   "name": "Org charts, the chain of command and RACI",

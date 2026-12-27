@@ -5,7 +5,7 @@
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
   },
   "recorded_at": "2026-12-27T07:20:00Z",
-  "source_sha": "25f4a936b1b6f4e7a7fa45565f5eab8d72c82190",
+  "source_sha": "f73763e52718a72833cffa39cece40180865d76c",
   "scenario_files": {
     "acceptance/programme/T20.toml": "sha256:f2980adfd9983f124531409384cd117bc496e1bc247e695b33b8c2835fa9f548",
     "scripts/check-t20-chain-gate.py": "sha256:a24638f426173c7d7cf1fe320e55999f8cc65cd72697502a9049261051e5ec8f",
