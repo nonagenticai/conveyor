@@ -8,37 +8,39 @@ long-lived shared local worktree. The remaining buildout is done locally on a sh
 the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C-U4 model chain**. The TOGAF
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
-> **State 2026-12-27 (session 33, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
-> local-only worktree session (no push, no PR edit, no GitHub/live write). Old lane tip
-> `25ab0d5c5c` preserved at `backup/lane-architecture-buildout-25ab0d5c5c`; fresh branch
-> `issue/3182-pf1-v5-page-successor` from `origin/main` `4b68fda4a1`; session-32 evidence
-> cherry-picked `4dca2c4338`; PR #3824 `fdb80cfaba` and PR #3822 `ae2c00acd8` merged locally.
-> Design-pack-publish reds fixed locally (`f9ad84ff53`): T1/T2/T10 manifests and receipts
-> re-probed at installed bundle `0637672469` (snapshot `9657884d…`, 2258 outputs); claims rebuilt
-> (3975 rows; 992 PROVEN rows carry evidence; T10 alone PROVEN, T1/T2 UNPROVEN after
-> `1cfd54e48e` excluded the source-grep declared-rules harness from behavioural proof); 7 new
-> action rows restored to honest evidence with remediation #2997; conformance baseline refreshed
-> (52 P0/P1 gaps unchanged: 0 new, 0 gone) with acceptance ordering assertion; closure/proof/
-> wave-2 pins aligned. Source-deck gap check + 10 grounded draft artefacts A1–A10
-> (`9f0d0d0605`): `docs/evidence/architecture-buildout/source-decks-2026-12-26/` and
-> `docs/plans/architecture/preliminary/architecture-capability-practice.md` (status draft,
-> Board review pending); ARCHPRAC.1–3 wired into design-pack DATA. Closure evidence pack
-> `docs/evidence/architecture-buildout/session-33-closure-evidence-2026-12-26/` re-run 36/36
-> pass at `1cfd54e48e`. Ship-time only: design-pack publish, `check-study-freshness.py --live`,
-> PR #3822/#3824 supersede, issue closures. Evidence:
-> `docs/evidence/architecture-buildout/session-33-closure-evidence-2026-12-26/`.
+> **State 2026-12-27 (session 33, re-scoped; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
+> The owner closed `#3817` as superseded by `#3840` / PR `#3845` (ported into the records batch
+> `#4228`) and opened the batch PRs `#4222` (wave-2 acceptance truth), `#4228` (records batch,
+> design-pack-publish reds) and `#4235` (capability/plan harness align for the CU0.2 red). Branch
+> `issue/3182-pf1-v5-page-successor` merged `origin/main` `e33e2d909c` (`8bbbdb56c3`) and was
+> re-scoped (`99c5413d92`) to the architecture-buildout delta only: 43 record/claims/acceptance
+> files restored to `origin/main`; the superseded `#3817` refresh evidence and the proof-rule
+> `claim_truth.py` change dropped. Kept (33 files): session-32 live-acts evidence + the `2cea1ac7`
+> release receipt; session-33 closure evidence; the 2026-12-26 source-deck provenance pack, gap
+> register and A1–A10 practice draft (`docs/plans/architecture/preliminary/architecture-capability-practice.md`,
+> status draft, Board review pending) with `ARCHPRAC.1–3` wired into design-pack DATA; STATE /
+> NEXT-SESSION / TOGAF inventory ledgers (326 migrations / 0331; 1537 actions; 419 tables / 5264
+> columns re-measured). Architecture harness matrix at the re-scoped HEAD: all 23 commands pass
+> (PF5PAGE.1–3, D100REG.1–2, PT2GOV.1–3, CU1.8, CU0.1, CU0.3, PGST.1–2, WFK.1–2, CADR.1–4,
+> REF.1–3, ARCHPRAC). Live `refs/heads/design-pack-data` is `d3242e46` (2,260 outputs, snapshot
+> `4b68fda4a15`); main's remaining design-pack-publish reds are `#4228` (T10 stale receipt,
+> `choice_analysis`) and `#4235` (`CU0.2`). No push, PR edit or GitHub/live write this session.
+> Evidence: `docs/evidence/architecture-buildout/session-33-closure-evidence-2026-12-26/`.
 
 ## Session 33 next steps (ship time, 2026-12-27)
 
-1. **Ship the local branch as one PR** from `issue/3182-pf1-v5-page-successor` (issue `#3817`
-   adoption per the local PR body prepared at `/tmp/s33-pr-body-ready.md`; #3822/#3824 closed
-   as superseded at ship time; local branch is the carrier, not pushed this session).
-2. **Run the merge-time gates** the local session could not: preflight compile/lint (Rust
-   `campaign_join` in #3340), full `design-pack-publish`, then verify
+1. **Ship the re-scoped branch as one PR** from `issue/3182-pf1-v5-page-successor`: body in
+   `/tmp/s33-pr-body-v3.md` (linked issue `#3339` — the only one of the three closable units
+   whose `@verify` ids bind a single test file and can fall back to a cited successful recorded
+   run; `PGST.*` and `CADR.*` each bind three/two files and would be refused `ambiguous verify
+   id` as the linked issue). `Closes #3339 #3338 #3340` plus the historical `Closes` lines for the
+   7 claim commits the merged history carries (`#3817 #3654 #3723 #3731 #3733 #3734 #3737`), as
+   batch PR `#4222` declares them.
+2. **Merge-time gates:** preflight compile/lint; after `#4222`/`#4228`/`#4235` land (the branch is
+   disjoint from their files) the design-pack-publish run should go green; verify
    `check-study-freshness.py --live` at the deployed SHA.
-3. **Close the units proven complete** in the session-33 evidence pack (#3338, #3339, #3340,
-   #3298, #3817); keep #3182/#3183/#3185/#3186 and live-pending refactors open with the reasons
-   in the pack and session-33 handoff.
+3. **Close `#3338`, `#3339`, `#3340`** with the PR's `Closes` lines; keep `#3182`/`#3183`/`#3185`/
+   `#3186` and the live-pending P-series refactors open with the reasons in the pack.
 4. **Board review** for the draft `architecture-capability-practice.md` (status draft; owner
    programme-architect; reviewer Board; review_date 2027-01-15); ADM-H-GAP-02 Design Board and
    ADM-F-GAP-03 plateau remain live-pending.
