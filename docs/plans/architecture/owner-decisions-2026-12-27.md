@@ -72,6 +72,17 @@ The legacy applications `fr`, `n8n`, `kanban` and `w2v` are replaced by conveyor
 are absorbed into conveyor (C-16 Knowledge and memory, C-17 Agent integration) and the legacy
 applications do not return. This is the in-tree record of the owner ruling of 2026-11-17.
 
+### ADR-0043-5 application (2026-12-27)
+
+The merge-queue ruleset 27178695 (`main`, only the `merge_queue` rule) was moved on 2026-12-27
+from `grouping_strategy: ALLGREEN` / `max_entries_to_build: 3` to `grouping_strategy: HEADGREEN` /
+`max_entries_to_build: 1`; every other parameter is unchanged (`merge_method: SQUASH`,
+`min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`, `max_entries_to_merge: 5`,
+`check_response_timeout_minutes: 300`). The before/after ruleset JSON and the rollback values
+(ALLGREEN / `max_entries_to_build: 3`) are recorded on #2917; the in-tree CI-flow record
+(`docs/plans/03-DELIVERY.md` § CI budget, the `conveyor-ci-flow` and `queue-operations` skills)
+names the live tuple.
+
 ## 3. Derived placements flagged for A4 confirmation
 
 - Owning project of the re-homed 9 orphan phases: `M5V` (owner-confirmed 2026-12-27; the earlier derived owner T9 is superseded).
