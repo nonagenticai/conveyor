@@ -1110,6 +1110,7 @@ def scenario_4() -> list[str]:
     return gaps
 
 
+# @verify=A4REC.5
 def scenario_5() -> list[str]:
     gaps: list[str] = []
     with tempfile.TemporaryDirectory(prefix="a4rec-apply-") as td:
@@ -1276,6 +1277,7 @@ def scenario_6() -> list[str]:
     return gaps
 
 
+# @verify=A4REC.7
 def scenario_7() -> list[str]:
     gaps: list[str] = []
     ok(RUNBOOK.is_file(), f"runbook missing: {RUNBOOK}", gaps)
@@ -1295,6 +1297,7 @@ def scenario_7() -> list[str]:
     return gaps
 
 
+# @verify=A4REC.8
 def scenario_8() -> list[str]:
     """request-gates opens a valid gate: literal target only, no action/input, and the stub
     enforces the live approvals.request validation (red-before: the old action/input payload
