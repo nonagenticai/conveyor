@@ -338,7 +338,10 @@ jobs:
           WALK_API_BASE: ${{ vars.WALK_API_BASE }}
           WALK_API_TOKEN_FILE: ${{ vars.WALK_API_TOKEN_FILE }}
           WALK_LOGIN_FILE: ${{ vars.WALK_LOGIN_FILE }}
+          # zizmor: ignore[secrets-outside-env] — operator transport by design (no environment holds
+          # them); the step names a missing secret and fails closed.
           CONVEYOR_SSH_KEY: ${{ secrets.CONVEYOR_SSH_KEY }}
+          # zizmor: ignore[secrets-outside-env] — same operator transport, same reason.
           CONVEYOR_HOST: ${{ secrets.CONVEYOR_HOST }}
         run: |
           set -euo pipefail
