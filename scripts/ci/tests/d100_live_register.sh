@@ -27,7 +27,7 @@
 #
 # @verify=D100REG.1  the live register carries spec-d100 without changing other rows.
 #   The SPEC §15.1 D100 source row exists and matches the prepared row content and pinned
-#   content_sha256; the seed expects 112 rows (43 adr + 69 spec, approved 106 draft 5) after ADR
+#   content_sha256; the seed expects 112 rows (43 adr + 69 spec, approved 107 draft 4) after ADR
 #   0042; the prepared live act names `scripts/seed-adr-register.py --apply` through
 #   `decisions.*` and the idempotent re-run expectation; the live row is honestly recorded
 #   as live-pending. Negative fixtures: an invented live row claimed present, a hash
@@ -359,8 +359,8 @@ if len(register.rows) != 112 or len(adr_rows) != 43 or len(spec_rows) != 69:
     err(f"seed expected 112 rows (43 adr + 69 spec), got {len(register.rows)} "
         f"({len(adr_rows)} adr + {len(spec_rows)} spec)")
 disp = Counter(r.status for r in register.rows)
-if disp.get("approved") != 106 or disp.get("draft") != 5 or disp.get("superseded") != 1:
-    err(f"seed dispositions expected approved=106 draft=5 superseded=1, got {dict(sorted(disp.items()))}")
+if disp.get("approved") != 107 or disp.get("draft") != 4 or disp.get("superseded") != 1:
+    err(f"seed dispositions expected approved=107 draft=4 superseded=1, got {dict(sorted(disp.items()))}")
 sc = measured.get("seed_check") or {}
 if (sc.get("adr_sources") != 42 or sc.get("rows_total") != 111 or sc.get("rows_adr") != 42
         or sc.get("rows_spec") != 69):
@@ -546,7 +546,7 @@ PY
 check_d100reg_1() {
   local out rc tmp
 
-  # Offline seed check: 43 ADR sources, 112 rows (43 adr + 69 spec), approved=106 draft=5, OK.
+  # Offline seed check: 43 ADR sources, 112 rows (43 adr + 69 spec), approved=107 draft=4, OK.
   set +e
   out="$("$py" -I scripts/seed-adr-register.py --check 2>&1)"
   rc=$?
@@ -558,7 +558,7 @@ check_d100reg_1() {
     return 0
   fi
   for needle in "ADR sources: 43 " "rows: 112 (43 adr + 69 spec)" \
-    "dispositions: approved=106, draft=5, in_review=0, superseded=1, archived=0" "check: OK"; do
+    "dispositions: approved=107, draft=4, in_review=0, superseded=1, archived=0" "check: OK"; do
     if ! printf '%s\n' "$out" | grep -qF -- "$needle"; then
       echo "FAIL: D100REG.1 seed --check output missing: $needle"
       fail=1
@@ -625,7 +625,7 @@ PY
   rm -rf "$tmp"
 
   if [ "$fail" -eq 0 ]; then
-    echo "ok: D100REG.1 SPEC D100 source row + prepared row hash, 112-row seed (43 adr + 69 spec, approved 106 draft 5), prepared --apply act (decisions.*) and idempotent re-run; invented live row, hash mismatch and forged approval refused; live row live-pending"
+    echo "ok: D100REG.1 SPEC D100 source row + prepared row hash, 112-row seed (43 adr + 69 spec, approved 107 draft 4), prepared --apply act (decisions.*) and idempotent re-run; invented live row, hash mismatch and forged approval refused; live row live-pending"
   fi
 }
 
