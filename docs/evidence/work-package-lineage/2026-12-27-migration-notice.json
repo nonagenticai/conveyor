@@ -85,13 +85,6 @@
       "url": "https://github.com/nonagenticai/conveyor/issues/3772"
     },
     {
-      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3828#issuecomment-8106578374",
-      "marker_present": true,
-      "number": 3828,
-      "title": "fix: bind scenario_files to the scenario command scripts and acceptance manifest (verify-project provenance follow-up)",
-      "url": "https://github.com/nonagenticai/conveyor/issues/3828"
-    },
-    {
       "comment_url": "https://github.com/nonagenticai/conveyor/issues/3831#issuecomment-8106579093",
       "marker_present": true,
       "number": 3831,
@@ -104,13 +97,6 @@
       "number": 3832,
       "title": "ci: work-package PR CI budget \u2014 per-PR supersession, wp/** preflight and duplicate-run guards",
       "url": "https://github.com/nonagenticai/conveyor/issues/3832"
-    },
-    {
-      "comment_url": "https://github.com/nonagenticai/conveyor/issues/3833#issuecomment-8106580614",
-      "marker_present": true,
-      "number": 3833,
-      "title": "programme: deterministic work-package backfill mapping, lineage report and guarded label apply (ADR 0043 follow-up)",
-      "url": "https://github.com/nonagenticai/conveyor/issues/3833"
     },
     {
       "comment_url": "https://github.com/nonagenticai/conveyor/issues/3834#issuecomment-8106581597",
@@ -191,12 +177,12 @@
     }
   ],
   "counts": {
-    "already_present": 36,
-    "claimed_issues": 27,
+    "already_present": 32,
+    "claimed_issues": 25,
     "missing": 0,
-    "open_prs": 9,
-    "posted": 0,
-    "total": 36
+    "open_prs": 8,
+    "posted": 1,
+    "total": 33
   },
   "marker": "<!-- work-package-lineage-migration-2026-12-27 -->",
   "open_prs": [
@@ -220,13 +206,6 @@
       "marker_present": true,
       "number": 3837,
       "url": "https://github.com/nonagenticai/conveyor/pull/3837"
-    },
-    {
-      "comment_url": "https://github.com/nonagenticai/conveyor/pull/3838#issuecomment-8106564297",
-      "head": "issue/3833-wp-backfill",
-      "marker_present": true,
-      "number": 3838,
-      "url": "https://github.com/nonagenticai/conveyor/pull/3838"
     },
     {
       "comment_url": "https://github.com/nonagenticai/conveyor/pull/3841#issuecomment-8106565674",
@@ -257,14 +236,14 @@
       "url": "https://github.com/nonagenticai/conveyor/pull/3847"
     },
     {
-      "comment_url": "https://github.com/nonagenticai/conveyor/pull/3853#issuecomment-8106604225",
-      "head": "automation/issue-registry-20261226T234133Z",
+      "comment_url": "https://github.com/nonagenticai/conveyor/pull/4144#issuecomment-8113410962",
+      "head": "automation/issue-registry-20261227T055936Z",
       "marker_present": true,
-      "number": 3853,
-      "url": "https://github.com/nonagenticai/conveyor/pull/3853"
+      "number": 4144,
+      "url": "https://github.com/nonagenticai/conveyor/pull/4144"
     }
   ],
-  "recorded_at": "2026-12-26T23:42:47Z",
+  "recorded_at": "2026-12-27T06:02:20Z",
   "repo": "nonagenticai/conveyor",
   "schema": "work-package-lineage-migration-notice/v1"
 }
