@@ -371,7 +371,7 @@ async fn project_status(running: &support::Running, id: &str) -> String {
     text(&output(&body)["project"], "status")
 }
 
-/// ARCHIVEACT.1 — the gap's shape: an active non-programme project with no closure gate archives.
+/// @verify=ARCHIVEACT.1 — the gap's shape: an active non-programme project with no closure gate archives.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_active_non_programme_project_archives_without_a_closure_gate() {
     let (_pg, running, _seeded) = fixture().await;
@@ -394,7 +394,7 @@ async fn an_active_non_programme_project_archives_without_a_closure_gate() {
     );
 }
 
-/// ARCHIVEACT.2 — `draft` and `paused` archive the same way; an archived row refuses.
+/// @verify=ARCHIVEACT.2 — `draft` and `paused` archive the same way; an archived row refuses.
 #[tokio::test(flavor = "multi_thread")]
 async fn draft_and_paused_non_programme_projects_archive_and_archived_refuses() {
     let (pg, running, seeded) = fixture().await;
@@ -433,7 +433,7 @@ async fn draft_and_paused_non_programme_projects_archive_and_archived_refuses() 
     }
 }
 
-/// ARCHIVEACT.3 — a programme project closes through the closure gate and archives from closed.
+/// @verify=ARCHIVEACT.3 — a programme project closes through the closure gate and archives from closed.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_programme_project_archive_is_refused_and_it_stays_active() {
     let (pg, running, seeded) = fixture().await;
@@ -450,7 +450,7 @@ async fn a_programme_project_archive_is_refused_and_it_stays_active() {
     assert_eq!(project_status(&running, &project).await, "active");
 }
 
-/// ARCHIVEACT.4 — a declared closure output that is not published refuses; publishing it allows.
+/// @verify=ARCHIVEACT.4 — a declared closure output that is not published refuses; publishing it allows.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_unpublished_closure_output_refuses_archive_until_it_is_published() {
     let (pg, running, seeded) = fixture().await;
@@ -510,7 +510,7 @@ async fn an_unpublished_closure_output_refuses_archive_until_it_is_published() {
     assert_eq!(output(&body)["project"]["status"], "archived", "{body}");
 }
 
-/// ARCHIVEACT.5 — a closure gate on the project that is not yet approved refuses the archive.
+/// @verify=ARCHIVEACT.5 — a closure gate on the project that is not yet approved refuses the archive.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_pending_closure_gate_refuses_archive() {
     let (_pg, running, _seeded) = fixture().await;
@@ -538,7 +538,7 @@ async fn a_pending_closure_gate_refuses_archive() {
     assert_eq!(project_status(&running, &project).await, "active");
 }
 
-/// ARCHIVEACT.6 — the closed path is unchanged: no gate re-run, and archived refuses.
+/// @verify=ARCHIVEACT.6 — the closed path is unchanged: no gate re-run, and archived refuses.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_closed_project_archives_unchanged_and_archived_refuses() {
     let (pg, running, seeded) = fixture().await;
