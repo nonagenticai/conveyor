@@ -16,6 +16,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -32,7 +33,7 @@ RUNBOOK = ROOT / "docs" / "plans" / "procedures" / "programme-rebaseline-record.
 PLAN_LIVE = ROOT / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"
 DECISIONS_FIXTURE = ROOT / "scripts" / "ci" / "tests" / "fixtures" / "a4" / "owner-decisions-27.json"
 
-SCENARIOS = [f"A4REC.{n}" for n in range(1, 9)]
+SCENARIOS = [f"A4REC.{n}" for n in range(1, 10)]
 OWNER_DECISION_IDS = [
     "OD-01", "OD-14", "OD-22", "OD-27", "OD-33", "OD-34", "OD-35", "OD-36", "OD-37",
     "OD-38", "OD-39", "OD-40", "OD-41", "OD-42", "OD-43", "OD-44",
@@ -1259,6 +1260,48 @@ def scenario_8() -> list[str]:
     return gaps
 
 
+def scenario_9() -> list[str]:
+    """The owner's 27 recorded answers are complete, concrete and the acceptance stays unsigned."""
+    gaps: list[str] = []
+    ok(REQUEST_DOC.is_file(), f"owner decision request missing: {REQUEST_DOC}", gaps)
+    if gaps:
+        return gaps
+    request = REQUEST_DOC.read_text(encoding="utf-8")
+    ok("Decision answers" in request, "the request has no decision-answers section", gaps)
+    answers_block = request.split("Decision answers", 1)[-1].split("## 4.", 1)[0]
+    answers: dict[str, str] = {}
+    for line in answers_block.splitlines():
+        match = re.match(r"^\|\s*`([^`]+)`\s*\|\s*(.*?)\s*\|\s*$", line)
+        if match and match.group(1) in OWNER_DECISION_IDS:
+            answers[match.group(1)] = match.group(2)
+    ok(
+        sorted(answers) == sorted(OWNER_DECISION_IDS),
+        f"the answer table does not name exactly the 27 decisions (missing {sorted(set(OWNER_DECISION_IDS) - set(answers))})",
+        gaps,
+    )
+    for decision_id in OWNER_DECISION_IDS:
+        answer = answers.get(decision_id, "")
+        ok(bool(answer.strip()) and "___" not in answer, f"{decision_id} has no recorded owner answer", gaps)
+    expected = {
+        "OD-01": "keep", "OD-14": "tranche 1", "OD-22": "resume", "OD-27": "tranche 0",
+        "OD-33": "T10", "OD-34": "C-23", "OD-35": "C-18", "OD-36": "C-24",
+        "OD-37": "GEMBA-WALK", "OD-38": "C-04", "OD-39": "C-10", "OD-40": "register",
+        "OD-41": "scope decision", "OD-42": "no retirement", "OD-43": "T11", "OD-44": "broad",
+        "DEC-M3-DEFERRAL": "open m3", "DEC-M7": "non-render", "DEC-W1": "tranche 6",
+        "DEC-ASSET": "tranche 6", "DEC-ORPHAN-WBS": "re-home", "DEC-PROBES": "register",
+        "ADR-0043-1": "one projects v2 board per conveyor project",
+        "ADR-0043-2": "anchor issue", "ADR-0043-3": "wp/",
+        "ADR-0043-4": "github app", "ADR-0043-5": "headgreen",
+    }
+    for decision_id, needle in expected.items():
+        ok(needle.lower() in answers.get(decision_id, "").lower(),
+           f"{decision_id} answer does not record {needle!r}", gaps)
+    ok("unsigned" in request.lower(), "the request must stay marked unsigned", gaps)
+    ok(not any(line.strip().lower().startswith("signed by:") for line in request.splitlines()),
+       "the request records a signature line", gaps)
+    return gaps
+
+
 def main(argv: list[str]) -> int:
     only = argv[0] if argv else "all"
     if only not in ("all", *SCENARIOS):
@@ -1274,6 +1317,7 @@ def main(argv: list[str]) -> int:
         "A4REC.6": scenario_6,
         "A4REC.7": scenario_7,
         "A4REC.8": scenario_8,
+        "A4REC.9": scenario_9,
     }
     failed = False
     for scenario in selected:
