@@ -55,3 +55,4 @@ crates/actions/src/service_endpoint/destination.rs:(\.internal suffix|model\.int
 apps/server/src/admin/media_discovery_backfill.rs:media-discovery\.internal  # the operator backfill's canonical default media_discovery destination, not estate infrastructure
 apps/server/tests/media_discovery_backfill.rs:media-discovery\.internal  # the backfill test's assertion on the canonical default destination, not estate infrastructure
 crates/actions/tests/tenant_services_followup_v3.rs:deployment-strata\.internal  # P3 provenance fixture: an HTTPS internal deployment standard dependency, not estate infrastructure
+docs/evidence/lineage/in-flight-snapshot-2026-12-27.json:evil\.<router>\.internal  # snapshot of the open issue bodies quotes #3769's Gherkin redaction-fixture placeholder hostname (same placeholder allowlisted at scripts/ci/tests/fetch_issues_transform.sh), not estate infrastructure
