@@ -5,9 +5,14 @@ description: Deliver exactly one claimed GitHub issue as one PR — the branch, 
 
 # issue-deliver
 
-The authority is `docs/plans/03-DELIVERY.md`. One issue = one branch = exactly one PR. Load
-`bdd-delivery` before the PR: the body carries the story and Gherkin, and the scenario evidence
-table has one row per `@verify` at the PR head.
+The authority is `docs/plans/03-DELIVERY.md`. **Owner direction 2026-12-27 (ADR 0043): one work
+package = one branch = exactly one PR** (owner direction 2026-12-27, ADR 0043; one work-package
+branch `wp/<project-key>-<wp8>-<slug>` = one PR) — anchor issue `work-package` + `wp:<uuid>`, branch
+`wp/<project-key>-<wp8>-<slug>`, tasks as commits or nested `task` issues, PR body
+`Closes #<anchor>` plus `Closes #<task>` per task. Legacy in-flight pre-2026-12-27 lanes: one
+issue = one branch `issue/<n>-<slug>` = exactly one PR (grandfathered; never re-branch or re-PR).
+Load `bdd-delivery` before the PR: the body carries the story and Gherkin, and the scenario
+evidence table has one row per `@verify` at the PR head.
 
 This card is the **GitHub mutation** half. The proof — the declared gate at the exact sha, the
 red-run rule, the Definition-of-done gate and the one bounded wait — is `issue-verify`. Do not open
@@ -27,8 +32,12 @@ a PR before `issue-verify` has signed the head off.
    `conveyor-git` — load it before the first delivery commit and before every delivery push.
 3. **Prove the head** — load `issue-verify` §1: the exact-sha gate, the docs checks and what
    each must show. **No PR until that exit is 0.**
-4. **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
-   one is the work in flight; a claimed issue with neither is a reservation. The claim is gated by
+4. **One work package is one branch and exactly one PR** (legacy in-flight: one issue is one
+   branch and exactly one PR). A live `wp/<project-key>-<wp8>-<slug>` or legacy `issue/<n>-*`
+   branch, or an open PR from one, is the work in flight; a claimed issue with neither is a
+   reservation. A task issue (`task` + `wp:<uuid>`) never owns a branch or PR
+   (`task_pr_forbidden`); a second PR naming the same `wp:<uuid>` is refused
+   `duplicate_work_package_pr`. The claim is gated by
    the WIP cap that `scripts/ci/wip.py` (`LANE_CAP`) and `block-over-cap-lane.py` enforce — read it
    from there, never from prose — checked by
    `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>`. An over-cap claim
@@ -36,10 +45,17 @@ a PR before `issue-verify` has signed the head off.
    Never open a second PR for the same issue, and never a draft PR to probe CI.
 5. **Open exactly one non-draft PR**:
    ```bash
+   gh pr create --base main --head wp/<project-key>-<wp8>-<slug> \
+     --title "<project-key> wp:<wp8> <work package title>" --body-file -
+   # legacy in-flight lane:
    gh pr create --base main --head issue/N-<slug> \
      --title "#N <issue title>" --body-file -
    ```
-   Body: `Closes #N`, What, Why/source, the issue's story and Gherkin, the six INVEST rows, the
+   The local `block-unissued-pr.py` guard still requires `issue/<n>-<slug>` until the
+   gate-wiring lane accepts `wp/**`; until then an anchor lane opens its one PR from the
+   transitional `issue/<anchor>-<slug>` branch with `wp:<uuid>` on the anchor. Body:
+   `Closes #<anchor>` (and one `Closes #<task>` per task issue), What, Why/source, the issue's
+   story and Gherkin, the six INVEST rows, the
    per-scenario DoD with one evidence row per `@verify` id, acceptance evidence (command → result
    → sha), Resume, Risks — the shape in `.github/pull_request_template.md`. The required `checks`
    context runs `scripts/ci/pr_contract.py` over the body and the linked issue; a missing scenario

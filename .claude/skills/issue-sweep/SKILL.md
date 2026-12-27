@@ -40,7 +40,7 @@ For every open `unit` issue, exactly one class:
 | Class | Test |
 |---|---|
 | **ready** | `status:ready`, no live `issue/<N>-*` head, no open PR whose body closes it, no merged commit naming it |
-| **claimed** | `status:claimed` **and** a live branch (an `issue/<N>-*` head, or a branch named in the `## Claim` block or a comment) |
+| **claimed** | `status:claimed` **and** a live branch (an `issue/<N>-*` head, a work-package `wp/<project-key>-<wp8>-<slug>` head for its anchor, or a branch named in the `## Claim` block or a comment) |
 | **in review** | no status label **and** one non-draft open PR whose body carries `Closes #<N>` |
 | **blocked** | `status:blocked` and a plain `Blocker: #<M>` line naming an **open** issue |
 | **needs human** | `status:needs-human` — list it, do not judge it |
@@ -54,8 +54,10 @@ Then the **drift** set — a row here is a lie the next session would act on:
    `Closes`/`Fixes`/`Resolves`, any spacing).
 5. **open-issue-with-merged-pr** — an open issue whose linked PR is `MERGED` (the `Closes` did not
    fire).
-6. **branch-without-issue** — a non-`main` head that is neither `issue/<n>-*` nor recorded in any
-   issue body/comment.
+6. **branch-without-issue** — a non-`main` head that is neither `issue/<n>-*` nor
+   `wp/<project-key>-<wp8>-<slug>` (work package from 2026-12-27, owner direction 2026-12-27, ADR
+   0043) nor recorded in any issue body/comment. A work package has one PR per `wp:<uuid>`
+   (`duplicate_work_package_pr`) and a `task` issue owns no branch or PR (`task_pr_forbidden`).
 7. **blocked-with-closed-blocker** — `status:blocked` whose `Blocker: #<M>` is closed.
 8. **orphan** — a `unit` issue with no status label, no PR, and no live branch.
 9. **abandoned-claim** — `status:claimed` with a live branch, but no push to that branch and no
