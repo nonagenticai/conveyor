@@ -157,8 +157,10 @@ TOKEN_REQUIREMENT = (
     "  - GitHub App installed on the organisation: Organization permission "
     "'Projects: Read and write' and repository permissions 'Issues: Read', "
     "'Pull requests: Read', 'Contents: Read'\n"
-    "  The account must also have organisation permission to create projects "
-    "(viewerCanCreateProjects: true).\n"
+    "  Creating a missing board also needs organisation project-create permission "
+    "(viewerCanCreateProjects: true for a user token; the GitHub App organisation permission "
+    "'Projects: Read and write' for an App installation token, which reports "
+    "viewerCanCreateProjects=false because it is not an organisation member).\n"
     "  The Actions GITHUB_TOKEN cannot manage organisation Projects v2 boards.\n"
     "  Fallback (ADR 0043 decision 4): run `project_board.py --json > board.json` offline and "
     "maintain the board by hand."
@@ -169,7 +171,9 @@ PERMISSION_REFUSAL = (
     "the organisation but cannot create Projects v2 boards.\n"
     "  The owner must grant organisation project-create permission (organisation role with "
     "'Create projects' or an organisation owner) and a token with the 'project' scope or the "
-    "GitHub App organisation permission 'Projects: Read and write'."
+    "GitHub App organisation permission 'Projects: Read and write'.\n"
+    "  This check applies only when a board must be created; an existing board is updated "
+    "without it."
 )
 
 PUBLIC_BOARD_REFUSAL = (
@@ -1261,7 +1265,13 @@ def existing_state_from_graphql(node: dict[str, Any]) -> dict[str, Any]:
 
 
 def _resolve_owner(client: GitHubClient, owner_login: str, owner_kind: str) -> dict[str, Any]:
-    """Read the owner node id and its projects (paginated). Refuses when it cannot create."""
+    """Read the owner node id and its projects (paginated), with the create-projects flag.
+
+    `viewerCanCreateProjects` is a property of the viewer account: a GitHub App installation
+    token reports false even when the App carries the organisation Projects permission (it is
+    not an organisation member). The refusal is therefore applied in `_require_project_create`
+    only where a board must actually be created — an existing board needs only Projects write.
+    """
     query = QUERY_ORG if owner_kind == "org" else QUERY_USER
     projects: list[dict[str, Any]] = []
     cursor: str | None = None
@@ -1283,8 +1293,6 @@ def _resolve_owner(client: GitHubClient, owner_login: str, owner_kind: str) -> d
         if not page.get("hasNextPage"):
             break
         cursor = page.get("endCursor")
-    if owner_kind == "org" and can_create is False:
-        raise PermissionError(PERMISSION_REFUSAL.format(owner=owner_login))
     return {
         "id": owner_id,
         "login": owner_login,
@@ -1292,6 +1300,22 @@ def _resolve_owner(client: GitHubClient, owner_login: str, owner_kind: str) -> d
         "viewer_can_create_projects": can_create,
         "projects": projects,
     }
+
+
+def _require_project_create(
+    owner: dict[str, Any], plan: dict[str, Any], owner_login: str
+) -> None:
+    """Refuse a board creation when the token reports viewerCanCreateProjects=false.
+
+    The check is scoped to the one operation that needs project-create permission: a plan
+    whose project action is `create`. Updating an existing board (its fields, items and field
+    values) needs only the Projects write permission, so a GitHub App installation token (which
+    always reports viewerCanCreateProjects=false) can sync an existing board.
+    """
+    if (plan.get("project") or {}).get("action") != "create":
+        return
+    if owner.get("viewer_can_create_projects") is False:
+        raise PermissionError(PERMISSION_REFUSAL.format(owner=owner_login))
 
 
 def _fetch_project_node(client: GitHubClient, project_id: str) -> dict[str, Any]:
@@ -1526,6 +1550,7 @@ def _sync_live(
             plan = build_sync_plan(
                 desired, existing=existing, project_id=project_id, owner=owner_login
             )
+            _require_project_create(owner, plan, owner_login)
             if args.dry_run or plan["errors"]:
                 reports.append(plan)
                 continue

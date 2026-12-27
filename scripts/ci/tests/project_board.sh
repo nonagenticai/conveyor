@@ -9,7 +9,7 @@
 # @verify=PB.3 the projection never invents state, owner or acceptance
 # @verify=PB.4 the sync plan is idempotent and minimal
 # @verify=PB.5 the sync emits the Projects v2 GraphQL mutations for each field type
-# @verify=PB.6 a missing token or Projects permission fails closed with the exact grant
+# @verify=PB.6 a missing token or a create-required Projects permission fails closed with the exact grant
 # @verify=PB.7 the workflow mints the ci-bot App token, falls back to the secret, defaults to programme and fails closed without a token
 # @verify=PB.8 the committed A3 plan projects 80 projects, 14 tranches and 294 work packages honestly
 # @verify=PB.9 the board layout document names the layout, fields, states, token grants and the programme workflow default
@@ -406,7 +406,9 @@ if wants PB.6; then
   else
     bad "PB.6 missing token gate failed (rc=$RC): $(head -c 400 "$tmp/token.err")"; pb6=0
   fi
-  # viewerCanCreateProjects=false must raise the owner-permission refusal, not create anything.
+  # viewerCanCreateProjects=false: the owner read succeeds (an App installation token reports
+  # false), a plan that must CREATE a board raises the owner-permission refusal and creates
+  # nothing, while a plan that updates an existing board is allowed.
   if python3 - "$tmp" <<'PY'
 import json, sys
 sys.path.insert(0, "scripts/ci")
@@ -425,16 +427,20 @@ def runner(args, stdin=None):
     raise AssertionError("unexpected non-graphql call")
 
 client = PB.GitHubClient("nonagenticai/conveyor", "tok", runner=runner)
+owner = PB._resolve_owner(client, "nonagenticai", "org")
+assert owner["viewer_can_create_projects"] is False, owner
+assert calls, "no call made"
+# only the read-only owner query was issued; nothing creates a board
+assert all("mutation" not in str(c) for c in calls)
+# an existing board (project action update) is synced without the create check
+PB._require_project_create(owner, {"project": {"action": "update"}}, "nonagenticai")
 try:
-    PB._resolve_owner(client, "nonagenticai", "org")
+    PB._require_project_create(owner, {"project": {"action": "create"}}, "nonagenticai")
 except PermissionError as error:
     message = str(error)
     assert "nonagenticai" in message
     assert "Projects: Read and write" in message
     assert "viewerCanCreateProjects=false" in message
-    assert calls, "no call made"
-    # only the read-only owner query was issued; nothing creates a board
-    assert all("mutation" not in str(c) for c in calls)
 else:
     raise SystemExit("expected PermissionError")
 PY
@@ -443,7 +449,7 @@ PY
   else
     bad "PB.6 permission refusal gate failed"; pb6=0
   fi
-  [ "$pb6" -eq 1 ] && ok "PB.6 a missing token or viewercancreateprojects=false fails closed with the exact secret and Projects permission the owner must grant and creates or mutates no board"
+  [ "$pb6" -eq 1 ] && ok "PB.6 a missing token or a create-required viewercancreateprojects=false fails closed with the exact secret and Projects permission the owner must grant, while an existing board is updated without the create check and nothing creates or mutates a board"
 fi
 
 # ---------------------------------------------------------------- PB.7

@@ -153,8 +153,12 @@ The owner must grant a token or App installation carrying **organisation Project
 | Classic PAT | scopes `project` and `read:org` (plus `repo` for a private repository's issues/PRs). The account also needs organisation permission to create projects (`viewerCanCreateProjects: true`) |
 | Fine-grained PAT | Organization permission **Projects: Read and write**; repository permissions **Issues: Read**, **Pull requests: Read**, **Contents: Read**; organisation approval for the token |
 
-If the token is present but `organization(login).viewerCanCreateProjects` is false, the sync
-exits 2 with the owner-permission refusal naming the required grant and creates nothing.
+If a board must be created and the token reports `organization(login).viewerCanCreateProjects`
+false, the sync exits 2 with the owner-permission refusal naming the required grant and creates
+nothing. A GitHub App installation token reports `viewerCanCreateProjects: false` even with the
+organisation Projects permission (it is not an organisation member), so the check applies only
+to the `createProjectV2` path; an existing board is updated with the Projects write permission
+alone.
 
 **Live state, 2026-12-27:** the `conveyor programme` board (org project #2, 294 items) is live
 and was synced with the operator token; the owner added Projects permissions to all GitHub Apps
