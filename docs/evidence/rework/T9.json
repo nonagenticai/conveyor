@@ -97,10 +97,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b63a-8f14-7911-b980-7d3d4148f988: every value input is zero, 01a2b63a-8f2d-7b3c-bb23-ec1bdbaf7732: every value input is zero, 01a2b63a-8f46-7802-b27f-c96f837a1e8a: every value input is zero, 01a2b63a-8f5f-769b-8741-95c05ee587fb: every value input is zero, 01a2b63a-8f78-786b-b031-a5b7cc5d41ce: every value input is zero, 01a2b63a-8f91-735a-b80b-27c7cd920af6: every value input is zero, 01a2b63a-8faa-71ca-bef3-247fef882a85: every value input is zero, 01a2b63a-8fc3-73d0-8243-1698f3d3eeb6: every value input is zero, 01a2b63a-8fdc-7bdc-98a8-500a3b0e24d7: every value input is zero",
       "id": "T9-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -174,7 +174,7 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t9-adm-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-26T22:16:10.612777+00:00",
+          "generated_at": "2026-12-27T06:18:36.529657+00:00",
           "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
         },
         "source_files": {},
@@ -243,7 +243,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T9-artefact-standard' did not pass; the gate check 'T9-rework' did not pass",
+      "detail": "the gate check 'T9-wsjf' did not pass; the gate check 'T9-artefact-standard' did not pass; the gate check 'T9-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -252,20 +252,21 @@
   ],
   "failures": [
     "manifest-status (P0): the manifest declares an active project but gates on T9-closure-outputs, T9-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
+    "T9-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-8f14-7911-b980-7d3d4148f988: every value input is zero, 01a2b63a-8f2d-7b3c-bb23-ec1bdbaf7732: every value input is zero, 01a2b63a-8f46-7802-b27f-c96f837a1e8a: every value input is zero, 01a2b63a-8f5f-769b-8741-95c05ee587fb: every value input is zero, 01a2b63a-8f78-786b-b031-a5b7cc5d41ce: every value input is zero, 01a2b63a-8f91-735a-b80b-27c7cd920af6: every value input is zero, 01a2b63a-8faa-71ca-bef3-247fef882a85: every value input is zero, 01a2b63a-8fc3-73d0-8243-1698f3d3eeb6: every value input is zero, 01a2b63a-8fdc-7bdc-98a8-500a3b0e24d7: every value input is zero",
     "T9-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T9",
     "T9-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T9 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'T9-artefact-standard' did not pass; the gate check 'T9-rework' did not pass"
+    "gate (P0): the gate check 'T9-wsjf' did not pass; the gate check 'T9-artefact-standard' did not pass; the gate check 'T9-rework' did not pass"
   ],
   "gate": "an architecture project passes Preliminary and A\u2013F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata",
-  "generated_at": "2026-12-27T06:19:23.630372+00:00",
+  "generated_at": "2026-12-27T08:00:26.600429+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T9.toml",
   "name": "TOGAF ADM capability",
   "project": "T9",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-26T22:16:10.612777+00:00",
+    "generated_at": "2026-12-27T06:18:36.529657+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
     "path": "docs/design/data"
   },

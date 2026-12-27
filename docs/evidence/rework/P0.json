@@ -106,10 +106,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b634-1293-7987-a586-eca21a9ac925: every value input is zero, 01a2b634-12ad-7ad6-b8d7-f4ee0ae44436: every value input is zero, 01a2b634-12c7-799d-b6ca-c7d194c195a9: every value input is zero, 01a2b634-12e1-7058-9966-37c1944168bb: every value input is zero, 01a2b634-12fc-7a81-be4a-5c884609854e: every value input is zero, 01a2b634-1317-7606-b013-b3e99810e06b: every value input is zero, 01a2b634-1339-7b66-869d-8611e920cc1d: every value input is zero, 01a2b634-1356-79bf-96ba-2c8a8fb787f6: every value input is zero, 01a2b634-1370-750b-bc9a-8a611fad780f: every value input is zero",
       "id": "P0-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -199,7 +199,7 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-p0-definition-set-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-26T22:16:10.612777+00:00",
+          "generated_at": "2026-12-27T06:18:36.529657+00:00",
           "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
         },
         "source_files": {},
@@ -249,7 +249,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass",
+      "detail": "the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -258,21 +258,22 @@
   ],
   "failures": [
     "manifest-status (P0): the manifest declares an active project but gates on P0-closure-outputs, P0-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
+    "P0-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-1293-7987-a586-eca21a9ac925: every value input is zero, 01a2b634-12ad-7ad6-b8d7-f4ee0ae44436: every value input is zero, 01a2b634-12c7-799d-b6ca-c7d194c195a9: every value input is zero, 01a2b634-12e1-7058-9966-37c1944168bb: every value input is zero, 01a2b634-12fc-7a81-be4a-5c884609854e: every value input is zero, 01a2b634-1317-7606-b013-b3e99810e06b: every value input is zero, 01a2b634-1339-7b66-869d-8611e920cc1d: every value input is zero, 01a2b634-1356-79bf-96ba-2c8a8fb787f6: every value input is zero, 01a2b634-1370-750b-bc9a-8a611fad780f: every value input is zero",
     "P0-demo-credits (P0): no accepted deliverable to demo",
     "P0-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:P0",
     "P0-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:P0 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass"
+    "gate (P0): the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass"
   ],
   "gate": "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded.",
-  "generated_at": "2026-12-27T06:15:46.403010+00:00",
+  "generated_at": "2026-12-27T07:56:25.631063+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/P0.toml",
   "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",
   "project": "P0",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-26T22:16:10.612777+00:00",
+    "generated_at": "2026-12-27T06:18:36.529657+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
     "path": "docs/design/data"
   },

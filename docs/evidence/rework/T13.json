@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "2 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b638-7abf-734c-90e6-97b7a5b56368: every value input is zero, 01a2b638-7ae2-79f7-8291-78ccb0c32e83: every value input is zero, 01a2b638-7b00-7ea5-877c-46d87fa94766: every value input is zero, 01a2b638-7b1f-7219-9408-c47afefc7d27: every value input is zero, 01a2b638-7b3d-7eac-b3d9-dced2300527a: every value input is zero, 01a2b638-7b57-7c20-a01e-6ab405a5d512: every value input is zero, 01a2b638-7b73-71c3-8987-9c3d591610bd: every value input is zero, 01a2b638-7b8d-70fb-bf01-e81ac8edade9: every value input is zero, 01a2b638-7ba8-7822-8046-3d84b0069d2f: every value input is zero",
       "id": "T13-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -167,7 +167,7 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t13-tool-platform-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-26T22:16:10.612777+00:00",
+          "generated_at": "2026-12-27T06:18:36.529657+00:00",
           "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
         },
         "source_files": {
@@ -234,7 +234,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass",
+      "detail": "the gate check 'T13-wsjf' did not pass; the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -242,19 +242,20 @@
     }
   ],
   "failures": [
+    "T13-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-7abf-734c-90e6-97b7a5b56368: every value input is zero, 01a2b638-7ae2-79f7-8291-78ccb0c32e83: every value input is zero, 01a2b638-7b00-7ea5-877c-46d87fa94766: every value input is zero, 01a2b638-7b1f-7219-9408-c47afefc7d27: every value input is zero, 01a2b638-7b3d-7eac-b3d9-dced2300527a: every value input is zero, 01a2b638-7b57-7c20-a01e-6ab405a5d512: every value input is zero, 01a2b638-7b73-71c3-8987-9c3d591610bd: every value input is zero, 01a2b638-7b8d-70fb-bf01-e81ac8edade9: every value input is zero, 01a2b638-7ba8-7822-8046-3d84b0069d2f: every value input is zero",
     "T13-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T13",
     "T13-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T13 (P1)",
-    "gate (P0): the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass"
+    "gate (P0): the gate check 'T13-wsjf' did not pass; the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass"
   ],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-27T06:23:23.376187+00:00",
+  "generated_at": "2026-12-27T07:58:05.128462+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",
   "project": "T13",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-26T22:16:10.612777+00:00",
+    "generated_at": "2026-12-27T06:18:36.529657+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
     "path": "docs/design/data"
   },

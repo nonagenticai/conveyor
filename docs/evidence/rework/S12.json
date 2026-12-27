@@ -97,10 +97,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b636-5aa9-7509-9bfc-b424d3b6d274: every value input is zero, 01a2b636-5ac2-7ea2-98a1-d623b946e7c4: every value input is zero, 01a2b636-5adc-74c6-9aff-8f56e2abe579: every value input is zero, 01a2b636-5af5-7114-b55c-009d16f11b39: every value input is zero, 01a2b636-5b0d-78af-b5de-899adb4a0c0a: every value input is zero, 01a2b636-5b27-7500-bbd2-7c5098ec37e4: every value input is zero, 01a2b636-5b40-78e9-b1ad-c7ac2c3ac8a9: every value input is zero, 01a2b636-5b59-7ec0-9f99-871c6282957e: every value input is zero, 01a2b636-5b72-7ec2-8c8e-ec3a22cc99dc: every value input is zero",
       "id": "S12-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -214,7 +214,7 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s12-ui-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-26T22:16:10.612777+00:00",
+          "generated_at": "2026-12-27T06:18:36.529657+00:00",
           "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
         },
         "source_files": {},
@@ -331,7 +331,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S12-artefact-standard' did not pass; the gate check 'S12-rework' did not pass",
+      "detail": "the gate check 'S12-wsjf' did not pass; the gate check 'S12-artefact-standard' did not pass; the gate check 'S12-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -339,20 +339,21 @@
     }
   ],
   "failures": [
+    "S12-wsjf (P0): WBS nodes without WSJF inputs: 01a2b636-5aa9-7509-9bfc-b424d3b6d274: every value input is zero, 01a2b636-5ac2-7ea2-98a1-d623b946e7c4: every value input is zero, 01a2b636-5adc-74c6-9aff-8f56e2abe579: every value input is zero, 01a2b636-5af5-7114-b55c-009d16f11b39: every value input is zero, 01a2b636-5b0d-78af-b5de-899adb4a0c0a: every value input is zero, 01a2b636-5b27-7500-bbd2-7c5098ec37e4: every value input is zero, 01a2b636-5b40-78e9-b1ad-c7ac2c3ac8a9: every value input is zero, 01a2b636-5b59-7ec0-9f99-871c6282957e: every value input is zero, 01a2b636-5b72-7ec2-8c8e-ec3a22cc99dc: every value input is zero",
     "S12-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S12 (2 not yet due: tranche planned)",
     "S12-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S12 (P1) (2 not yet due: tranche planned)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'S12-artefact-standard' did not pass; the gate check 'S12-rework' did not pass"
+    "gate (P0): the gate check 'S12-wsjf' did not pass; the gate check 'S12-artefact-standard' did not pass; the gate check 'S12-rework' did not pass"
   ],
   "gate": "S12 is accepted when every spec asserts empty state, error state and happy path \u2014 a spec that only asserts the happy path fails review \u2014 and the coverage table has no orphan.",
-  "generated_at": "2026-12-27T06:16:29.953896+00:00",
+  "generated_at": "2026-12-27T07:57:14.714095+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S12.toml",
   "name": "UI build-out",
   "project": "S12",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-26T22:16:10.612777+00:00",
+    "generated_at": "2026-12-27T06:18:36.529657+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
     "path": "docs/design/data"
   },

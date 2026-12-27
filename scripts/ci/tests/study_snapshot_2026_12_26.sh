@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Offline contract for the 2026-12-26 study re-measure (conveyor#1750, verified on the
-# post-reset snapshot bundle 7c3cb9eeb0, 2,259 documents).
+# Offline contract for the 2026-12-27 study re-measure (conveyor#1750, verified on the
+# re-baseline snapshot bundle d3242e469f9b, 2,260 documents).
 #
-# @verify=R1750.P1 the newest study snapshot carries the schema, bundle manifest, four source hashes and 2,259 documents
+# @verify=R1750.P1 the newest study snapshot carries the schema, bundle manifest, four source hashes and 2,260 documents
 # @verify=R1750.P2 the study page §5 states the newest snapshot's figures and names every unlinked project
 # @verify=R1750.P3 the freshness instrument fixture reads and compares the three re-measured sections
 #
@@ -21,7 +21,7 @@ fail=0
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
 
-NEWEST="docs/evidence/study-snapshot-2026-12-26"
+NEWEST="docs/evidence/study-snapshot-2026-12-27"
 PAGE="docs/design/Program_Architecture_and_Benefits_Realization.md"
 PIN="docs/evidence/design-pack-snapshot-pin.json"
 
@@ -38,18 +38,18 @@ ok = (
     and bool(d.get("command"))
     and bool(d.get("transport"))
     and d.get("supplementary_live_reads") is None
-    and d.get("manifest", {}).get("generated_at") == "2026-12-26T22:16:10.612777+00:00"
+    and d.get("manifest", {}).get("generated_at") == "2026-12-27T06:18:36.529657+00:00"
     and d.get("manifest", {}).get("git_sha") == "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
     and d.get("manifest", {}).get("migration", {}).get("version") == 331
     and len(sources) == 4
     and set(sources) == {"programme.json", "msp.json", "architecture.json", "artefacts.json"}
     and all(re.fullmatch(r"[0-9a-f]{64}", str(v)) for v in sources.values())
-    and pin.get("bundle_commit") == "7c3cb9eeb08136688219931c29bbc969cda82cdd"
-    and pin.get("outputs") == 2259
+    and pin.get("bundle_commit") == "d3242e469f9b7685d5511679654312e9398d9079"
+    and pin.get("outputs") == 2260
     and pin.get("generated_at") == d["manifest"]["generated_at"]
-    and f["artefacts"]["documents"] == 2259
-    and f["artefacts"]["documents_published"] == 2259
-    and f["artefacts"]["governed_assets"] == 317
+    and f["artefacts"]["documents"] == 2260
+    and f["artefacts"]["documents_published"] == 2260
+    and f["artefacts"]["governed_assets"] == 318
     and f["projects"]["total"] == 84
     and f["projects"]["status"]["active"] == 79
     and f["projects"]["status"].get("closed", 0) == 0
@@ -62,7 +62,7 @@ ok = (
 sys.exit(0 if ok else 1)
 PY
   then
-    ok "R1750.P1 the newest study snapshot carries the post-reset 2026-12-26T22:16Z live figures (bundle 7c3cb9eeb0, 2,259 documents)"
+    ok "R1750.P1 the newest study snapshot carries the re-baseline 2026-12-27T06:18Z live figures (bundle d3242e469f9b, 2,260 documents)"
   else
     bad "R1750.P1 the newest study snapshot is missing a required field or figure"
   fi
@@ -71,14 +71,14 @@ fi
 if wants R1750.P2; then
   missing=""
   for needle in \
-    "measured 2026-12-26" \
-    "bundle **7c3cb9eeb0**" \
-    "2,259 of 2,259 documents" \
+    "measured 2026-12-27" \
+    "bundle **d3242e469f9b**" \
+    "2,260 of 2,260 documents" \
     "84 projects" \
     "0 closed, 79 active" \
     "23 unassigned projects" \
-    "326 architecture contracts: 155 live and 170 superseded" \
-    "study-snapshot-2026-12-26/figures.json" \
+    "334 architecture contracts: 155 live and 170 superseded" \
+    "study-snapshot-2026-12-27/figures.json" \
     "PROCESS-FLOW-PROBE-2026-12-24"; do
     grep -qF "$needle" "$PAGE" || missing="$missing '$needle'"
   done

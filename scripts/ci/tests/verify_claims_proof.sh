@@ -918,11 +918,11 @@ with tempfile.TemporaryDirectory() as tmp:
         good_probe_check, manifest=live_manifest, root=root, project_key="FIXTURE"
     ) is None
 
-# The committed ledger after the 2026-12-26 record reset: every tranche is planned, so every
+# The committed ledger after the 2026-12-27 re-baseline: tranches 0-13 are planned, so every
 # project receipt re-run at the post-reset snapshot is honestly red and NO project is PROVEN.
 # The reconciled and wave-2 receipts also rest on record reads/self-tests/static gates and
 # name the missing behavioural evidence; T20 lacks a succeeded scenario run; S05 is red at the
-# post-reset snapshot naming the tranche gap and the missing behavioural evidence.
+# post-reset snapshot naming its WSJF gap and the missing behavioural evidence.
 ledger = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
 rows = {row["id"]: row for row in ledger["rows"]}
 t15 = rows.get("project:T15") or {}
@@ -930,7 +930,7 @@ assert t15.get("verdict") == "UNPROVEN", (t15.get("verdict"), t15.get("reason"))
 reason15 = str(t15.get("reason") or "")
 assert "no qualifying behavioural evidence" in reason15, reason15
 assert "record read" in reason15 or "self-test" in reason15, reason15
-assert "project_in_unauthorised_tranche:T15" in reason15, reason15
+assert "T15-wsjf" in reason15, reason15
 receipt = json.loads(pathlib.Path("docs/evidence/rework/T15.json").read_text(encoding="utf-8"))
 assert receipt.get("verdict") == "red", receipt.get("verdict")
 assert "project_in_unauthorised_tranche:T15" in " ".join(receipt.get("failures") or []), receipt.get("failures")
@@ -939,7 +939,7 @@ t20 = rows.get("project:T20") or {}
 assert t20.get("verdict") == "UNPROVEN" and "has no succeeded scenario run" in str(t20.get("reason") or ""), t20.get("reason")
 s05 = rows.get("project:S05") or {}
 reason05 = str(s05.get("reason") or "")
-assert s05.get("verdict") == "UNPROVEN" and "project_in_unauthorised_tranche:S05" in reason05, reason05
+assert s05.get("verdict") == "UNPROVEN" and "S05-wsjf" in reason05, reason05
 assert "no qualifying behavioural evidence" in reason05, reason05
 proven_projects = [key for key, row in rows.items() if key.startswith("project:") and row.get("verdict") == "PROVEN"]
 assert proven_projects == [], proven_projects
@@ -987,7 +987,7 @@ rows = ledger["rows"]
 outputs = [row for row in rows if row.get("kind") == "output"]
 categories = [row for row in rows if row.get("kind") == "output-category"]
 projects = {row["subject"]: row for row in rows if row.get("kind") == "project"}
-assert len(outputs) == 2259, f"output rows {len(outputs)}"
+assert len(outputs) == 2260, f"output rows {len(outputs)}"
 assert not [row for row in outputs if row.get("verdict") == "PROVEN"], "a PROVEN output remains"
 assert not [row for row in categories if row.get("verdict") == "PROVEN"], "a PROVEN category remains"
 proven_projects = sorted(key for key, row in projects.items() if row.get("verdict") == "PROVEN")

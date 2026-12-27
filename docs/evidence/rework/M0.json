@@ -11,7 +11,7 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-m0-definition-set-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-26T22:16:10.612777+00:00",
+          "generated_at": "2026-12-27T06:18:36.529657+00:00",
           "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
         },
         "source_files": {},
@@ -63,14 +63,14 @@
     "gate (P0): the gate check 'M0-definition-set-gate' did not pass"
   ],
   "gate": "the definition set is published and adopted at the tranche-14 review; no M1\u2013M7 unit is claimed before it",
-  "generated_at": "2026-12-27T06:15:31.344253+00:00",
+  "generated_at": "2026-12-27T07:56:08.042307+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M0.toml",
   "name": "Programme registration \u2014 merqi consolidation increment",
   "project": "M0",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-26T22:16:10.612777+00:00",
+    "generated_at": "2026-12-27T06:18:36.529657+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
     "path": "docs/design/data"
   },

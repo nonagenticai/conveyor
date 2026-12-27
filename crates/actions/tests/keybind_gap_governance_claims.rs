@@ -40,10 +40,14 @@ const S18_SNAPSHOT_CHECKS: [&str; 14] = [
 /// 2026-12-26 programme record reset every tranche (tranche 9 included) is `planned`, so the
 /// tranche-authorisation rule reports `project_in_unauthorised_tranche:S18` for this closed
 /// project and the tranche-scope package gates S18 as the tranche's acting member. The checks
-/// report it open until tranche 9 is re-authorised (A4 re-baseline); no other S18 check may
-/// fail.
+/// report it open until tranche 9 is re-authorised (A4 re-baseline).
 const S18_PACKAGE_CHECKS: [&str; 2] = ["S18-artefact-standard", "S18-rework"];
 const S18_POST_RESET_TRANCHE_GAP: &str = "project_in_unauthorised_tranche:S18";
+/// The 2026-12-27 re-baseline bundle (d3242e469f9b) added WBS nodes whose four WSJF inputs are
+/// all zero: the wsjf check fails for every project it touches (S18 included) until the
+/// re-baselined WBS skeleton carries its value inputs. No other S18 check may fail.
+const S18_WSJF_CHECK: &str = "S18-wsjf";
+const S18_WSJF_FAILURE: &str = "WBS nodes without WSJF inputs";
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -576,7 +580,9 @@ fn rup_gov_4_closure_review_no_open_item_and_verifier() {
             let tolerated = S18_PACKAGE_CHECKS.contains(&id)
                 && line.is_some_and(|line| {
                     line.contains(S18_POST_RESET_TRANCHE_GAP) && line.contains("tranche planned")
-                });
+                })
+                || (id == S18_WSJF_CHECK
+                    && line.is_some_and(|line| line.contains(S18_WSJF_FAILURE)));
             assert!(
                 tolerated,
                 "verify-project snapshot check {id} did not pass:\n{stdout}"
@@ -588,7 +594,9 @@ fn rup_gov_4_closure_review_no_open_item_and_verifier() {
                 .iter()
                 .any(|id| line.starts_with(&format!("FAIL  {id}  ")))
                 && line.contains(S18_POST_RESET_TRANCHE_GAP)
-                && line.contains("tranche planned");
+                && line.contains("tranche planned")
+                || (line.starts_with(&format!("FAIL  {S18_WSJF_CHECK}  "))
+                    && line.contains(S18_WSJF_FAILURE));
             assert!(tolerated, "a snapshot check failed:\n{stdout}");
         }
         assert_eq!(

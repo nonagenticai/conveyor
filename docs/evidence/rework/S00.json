@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b634-4f2c-7731-927f-170b93ba3465: every value input is zero, 01a2b634-4f46-7c52-bbd9-cc7488363731: every value input is zero, 01a2b634-4f61-73dc-a55b-26d2e130b14d: every value input is zero, 01a2b634-4f7b-7852-af71-e17451b1a4c8: every value input is zero, 01a2b634-4f95-7070-959e-c7df38626a47: every value input is zero, 01a2b634-4fae-7a67-be54-fdc6c59c37bc: every value input is zero, 01a2b634-4fc8-7492-ae4f-8eddba850e28: every value input is zero, 01a2b634-4fe2-7251-99ff-eb1572272b2b: every value input is zero, 01a2b634-4ffb-7c28-95f8-d287472e0170: every value input is zero",
       "id": "S00-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -149,7 +149,7 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s00-parity-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-26T22:16:10.612777+00:00",
+          "generated_at": "2026-12-27T06:18:36.529657+00:00",
           "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
         },
         "source_files": {},
@@ -181,7 +181,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S00-artefact-standard' did not pass; the gate check 'S00-rework' did not pass; the gate check 'S00-parity-gate' did not pass",
+      "detail": "the gate check 'S00-wsjf' did not pass; the gate check 'S00-artefact-standard' did not pass; the gate check 'S00-rework' did not pass; the gate check 'S00-parity-gate' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -189,21 +189,22 @@
     }
   ],
   "failures": [
+    "S00-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-4f2c-7731-927f-170b93ba3465: every value input is zero, 01a2b634-4f46-7c52-bbd9-cc7488363731: every value input is zero, 01a2b634-4f61-73dc-a55b-26d2e130b14d: every value input is zero, 01a2b634-4f7b-7852-af71-e17451b1a4c8: every value input is zero, 01a2b634-4f95-7070-959e-c7df38626a47: every value input is zero, 01a2b634-4fae-7a67-be54-fdc6c59c37bc: every value input is zero, 01a2b634-4fc8-7492-ae4f-8eddba850e28: every value input is zero, 01a2b634-4fe2-7251-99ff-eb1572272b2b: every value input is zero, 01a2b634-4ffb-7c28-95f8-d287472e0170: every value input is zero",
     "S00-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S00, std-safe-epic-s00:S00",
     "S00-rework (P0): 2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S00 (P1), std-safe-epic-s00:S00 (P1)",
     "S00-parity-gate (P0): exit 1: check-s00-parity-gate: S00 is 'active', not closed through its one gate",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'S00-artefact-standard' did not pass; the gate check 'S00-rework' did not pass; the gate check 'S00-parity-gate' did not pass"
+    "gate (P0): the gate check 'S00-wsjf' did not pass; the gate check 'S00-artefact-standard' did not pass; the gate check 'S00-rework' did not pass; the gate check 'S00-parity-gate' did not pass"
   ],
   "gate": "The A\u2013D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate.",
-  "generated_at": "2026-12-27T06:15:54.858924+00:00",
+  "generated_at": "2026-12-27T07:56:36.372110+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S00.toml",
   "name": "Usage inventory \u2192 parity/parity.yaml",
   "project": "S00",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-26T22:16:10.612777+00:00",
+    "generated_at": "2026-12-27T06:18:36.529657+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
     "path": "docs/design/data"
   },

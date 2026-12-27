@@ -100,7 +100,7 @@
     {
       "check": "pi_cadence",
       "description": "the project's PI has a cadence row and a backlog-refinement row",
-      "detail": "PI cadence 01a2ac9f-80e3-7407-b494-3c5e2224d5ec and refinement 01a2ac9f-b125-7c67-a43f-20ff4d54d687 for tranche-16",
+      "detail": "PI cadence 01a20280-a739-7bb9-823f-232f34b32aaa and refinement 01a20280-d52b-7791-a9b1-ebc2a10b5c3d for tranche-3",
       "id": "M7-pi-cadence",
       "kind": "snapshot",
       "result": "pass",
@@ -109,7 +109,7 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a27f48-b18e-7e18-a79a-85cd23088ef4: every value input is zero",
+      "detail": "WBS nodes without WSJF inputs: 01a2b633-d731-71d9-95b4-e9cc2578c2f3: every value input is zero, 01a27f48-b18e-7e18-a79a-85cd23088ef4: every value input is zero, 01a2b633-d74b-7667-9893-53f72a585c3c: every value input is zero, 01a2b633-d765-7385-b406-33b41d3dca1e: every value input is zero, 01a2b633-d77e-7546-894b-7e8000ad4602: every value input is zero, 01a2b633-d798-79da-8329-430de0465d79: every value input is zero, 01a2b633-d7b1-7287-a31f-8cf63652d6b6: every value input is zero, 01a2b633-d7ca-71a0-9054-b45a56ec6d87: every value input is zero, 01a2b633-d7e2-792d-ba54-fc9784e39307: every value input is zero, 01a2b633-d801-702a-a26c-fd3b799dab29: every value input is zero",
       "id": "M7-wsjf",
       "kind": "snapshot",
       "result": "fail",
@@ -127,16 +127,16 @@
     {
       "check": "product_findings",
       "description": "no open P0 product finding remains for the project",
-      "detail": "no open P0 package for this project",
+      "detail": "2 open P0 package(s): std-pmp-change-control-m7:M7, std-pmp-project-baseline-m7:M7",
       "id": "M7-product",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "4 mandatory artefact package(s) open: mandatory_artefacts:M7, unpublished_declared_output:M7, project_class_outputs:M7, project_decision_record:M7",
+      "detail": "11 mandatory artefact package(s) open: std-pmp-change-control-m7:M7, std-pmp-project-baseline-m7:M7, std-pmp-closure-review-m7:M7, std-pmp-project-registers-m7:M7, mandatory_artefacts:M7, std-togaf-delivery-contract-m7:M7, unpublished_declared_output:M7, project_class_outputs:M7, +3 more",
       "id": "M7-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -145,7 +145,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): mandatory_artefacts:M7 (P1)",
+      "detail": "6 unresolved P0/P1 package(s): std-pmp-change-control-m7:M7 (P0), std-pmp-project-baseline-m7:M7 (P0), std-pmp-closure-review-m7:M7 (P1), std-pmp-project-registers-m7:M7 (P1), mandatory_artefacts:M7 (P1), std-togaf-delivery-contract-m7:M7 (P1)",
       "id": "M7-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -183,10 +183,11 @@
     "M7-baseline (P0): no project baseline",
     "M7-contract (P0): no live board-approved delivery contract",
     "M7-review (P0): no Phase-G compliance review for the project's live contract",
-    "M7-wsjf (P0): WBS nodes without WSJF inputs: 01a27f48-b18e-7e18-a79a-85cd23088ef4: every value input is zero",
+    "M7-wsjf (P0): WBS nodes without WSJF inputs: 01a2b633-d731-71d9-95b4-e9cc2578c2f3: every value input is zero, 01a27f48-b18e-7e18-a79a-85cd23088ef4: every value input is zero, 01a2b633-d74b-7667-9893-53f72a585c3c: every value input is zero, 01a2b633-d765-7385-b406-33b41d3dca1e: every value input is zero, 01a2b633-d77e-7546-894b-7e8000ad4602: every value input is zero, 01a2b633-d798-79da-8329-430de0465d79: every value input is zero, 01a2b633-d7b1-7287-a31f-8cf63652d6b6: every value input is zero, 01a2b633-d7ca-71a0-9054-b45a56ec6d87: every value input is zero, 01a2b633-d7e2-792d-ba54-fc9784e39307: every value input is zero, 01a2b633-d801-702a-a26c-fd3b799dab29: every value input is zero",
     "M7-demo-credits (P0): no accepted deliverable to demo",
-    "M7-artefact-standard (P1): 4 mandatory artefact package(s) open: mandatory_artefacts:M7, unpublished_declared_output:M7, project_class_outputs:M7, project_decision_record:M7",
-    "M7-rework (P0): 1 unresolved P0/P1 package(s): mandatory_artefacts:M7 (P1)",
+    "M7-product (P0): 2 open P0 package(s): std-pmp-change-control-m7:M7, std-pmp-project-baseline-m7:M7",
+    "M7-artefact-standard (P1): 11 mandatory artefact package(s) open: std-pmp-change-control-m7:M7, std-pmp-project-baseline-m7:M7, std-pmp-closure-review-m7:M7, std-pmp-project-registers-m7:M7, mandatory_artefacts:M7, std-togaf-delivery-contract-m7:M7, unpublished_declared_output:M7, project_class_outputs:M7, +3 more",
+    "M7-rework (P0): 6 unresolved P0/P1 package(s): std-pmp-change-control-m7:M7 (P0), std-pmp-project-baseline-m7:M7 (P0), std-pmp-closure-review-m7:M7 (P1), std-pmp-project-registers-m7:M7 (P1), mandatory_artefacts:M7 (P1), std-togaf-delivery-contract-m7:M7 (P1)",
     "paperwork (P0): gate check(s) M7-brief, M7.1, M7.2, M7.3 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
     "M7-brief (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "M7.1 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
@@ -196,14 +197,14 @@
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run"
   ],
   "gate": "the old applications are retired and the drop register is signed with live probes passing",
-  "generated_at": "2026-12-27T06:15:41.262907+00:00",
+  "generated_at": "2026-12-27T07:56:20.332392+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M7.toml",
   "name": "w2v cutover and decommission",
   "project": "M7",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-26T22:16:10.612777+00:00",
+    "generated_at": "2026-12-27T06:18:36.529657+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
     "path": "docs/design/data"
   },

@@ -3,7 +3,7 @@
 #
 # @verify=CLAIMS27.1 the claim ledger parses and its tagged test passes
 # @verify=CLM.SYNC the claims ledger covers the current published output set
-# Current snapshot: 2259 published outputs (post-reset bundle 7c3cb9eeb0, generated 2026-12-26T22:16:10Z).
+# Current snapshot: 2260 published outputs (re-baseline bundle d3242e469f9b, generated 2026-12-27T06:18:36Z).
 # @verify=CLM.PUBLISH design-pack-publish succeeds on main with the current bundle
 # @verify=CLM.REGISTER the committed shortcut register matches the live snapshot rebuild
 # @verify=CLM-B72.SYNC the claims ledger covers the 2,203-output snapshot
@@ -33,8 +33,8 @@ if len(ids) != len(set(ids)):
     print("the ledger repeats a row id"); sys.exit(1)
 pub = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 outs = [r for r in rows if r.get("kind") == "output"]
-if len(outs) != 2259:
-    print(f"expected 2259 output rows, found {len(outs)}"); sys.exit(1)
+if len(outs) != 2260:
+    print(f"expected 2260 output rows, found {len(outs)}"); sys.exit(1)
 cats = {r.get("subject") for r in rows if r.get("kind") == "output-category"}
 for r in outs:
     s = r.get("subject")
@@ -73,8 +73,8 @@ PY
 fi
 if [ "$fail" = 0 ]; then
   echo "ok: CLAIMS27.1 the claim ledger parses and its tagged test passes"
-  echo "ok: CLM.SYNC the claims ledger covers the 2259 published outputs"
-  echo "ok: CLM.REGISTER the shortcut register matches the 2259-output snapshot"
-  echo "ok: CLM-B72.SYNC the claims ledger covers the 2259 published outputs"
-  echo "ok: CLM-B72.REGISTER the shortcut register matches the 2259-output snapshot"
+  echo "ok: CLM.SYNC the claims ledger covers the 2260 published outputs"
+  echo "ok: CLM.REGISTER the shortcut register matches the 2260-output snapshot"
+  echo "ok: CLM-B72.SYNC the claims ledger covers the 2260 published outputs"
+  echo "ok: CLM-B72.REGISTER the shortcut register matches the 2260-output snapshot"
 else exit 1; fi

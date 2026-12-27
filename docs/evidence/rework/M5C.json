@@ -126,7 +126,7 @@
     {
       "check": "pi_cadence",
       "description": "the project's PI has a cadence row and a backlog-refinement row",
-      "detail": "PI cadence 01a2ac9f-5a83-7704-9e55-eb237eed3167 and refinement 01a2ac9f-a248-7bdd-ba98-a8e6e334753e for tranche-15",
+      "detail": "PI cadence 01a2004a-51f4-7482-b5f8-455a4bd371b5 and refinement 01a2004a-739d-717e-81dd-15ddf37f4c2f for tranche-2",
       "id": "M5C-pi-cadence",
       "kind": "snapshot",
       "result": "pass",
@@ -135,7 +135,7 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a27f48-50cf-7ca3-ab78-50bad66ceec5: every value input is zero",
+      "detail": "WBS nodes without WSJF inputs: 01a2b633-5b60-7135-b2ae-0fd86abe13f2: every value input is zero, 01a27f48-50cf-7ca3-ab78-50bad66ceec5: every value input is zero, 01a2b633-5b79-725c-b5cd-5516789d4987: every value input is zero, 01a2b633-5b92-7286-919d-41af25666684: every value input is zero, 01a2b633-5bac-7772-83be-400bffc7bcab: every value input is zero, 01a2b633-5bc6-7c18-87ef-d857e5f8715f: every value input is zero, 01a2b633-5be0-76b7-abcd-a42930530a80: every value input is zero, 01a2b633-5bfa-71ed-9b2a-9e70522e9b90: every value input is zero, 01a2b633-5c14-724e-9e87-e85b9ece2ed6: every value input is zero, 01a2b633-5c2d-7d5a-90c1-11ddd85de20e: every value input is zero",
       "id": "M5C-wsjf",
       "kind": "snapshot",
       "result": "fail",
@@ -153,16 +153,16 @@
     {
       "check": "product_findings",
       "description": "no open P0 product finding remains for the project",
-      "detail": "no open P0 package for this project",
+      "detail": "2 open P0 package(s): std-pmp-change-control-m5c:M5C, std-pmp-project-baseline-m5c:M5C",
       "id": "M5C-product",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "5 mandatory artefact package(s) open: project_in_unauthorised_tranche:M5C, unpublished_declared_output:M5C, mandatory_artefacts:M5C, project_class_outputs:M5C, project_decision_record:M5C",
+      "detail": "13 mandatory artefact package(s) open: std-pmp-change-control-m5c:M5C, std-pmp-project-baseline-m5c:M5C, project_in_unauthorised_tranche:M5C, unpublished_declared_output:M5C, std-pmp-closure-review-m5c:M5C, std-pmp-project-registers-m5c:M5C, std-safe-epic-m5c:M5C, mandatory_artefacts:M5C, +5 more",
       "id": "M5C-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -171,7 +171,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:M5C (P1), unpublished_declared_output:M5C (P1), mandatory_artefacts:M5C (P1)",
+      "detail": "9 unresolved P0/P1 package(s): std-pmp-change-control-m5c:M5C (P0), std-pmp-project-baseline-m5c:M5C (P0), project_in_unauthorised_tranche:M5C (P1), unpublished_declared_output:M5C (P1), std-pmp-closure-review-m5c:M5C (P1), std-pmp-project-registers-m5c:M5C (P1), std-safe-epic-m5c:M5C (P1), mandatory_artefacts:M5C (P1), +1 more",
       "id": "M5C-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -207,7 +207,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'M5C-brief' did not pass; the gate check 'M5C.1' did not pass; the gate check 'M5C.2' did not pass; the gate check 'M5C.3' did not pass; the gate check 'M5C.4' did not pass; the gate check 'M5C-baseline' did not pass; the gate check 'M5C-contract' did not pass; the gate check 'M5C-review' did not pass; the gate check 'M5C-wsjf' did not pass; the gate check 'M5C-demo-credits' did not pass; the gate check 'M5C-artefact-standard' did not pass; the gate check 'M5C-rework' did not pass",
+      "detail": "the gate check 'M5C-brief' did not pass; the gate check 'M5C.1' did not pass; the gate check 'M5C.2' did not pass; the gate check 'M5C.3' did not pass; the gate check 'M5C.4' did not pass; the gate check 'M5C-baseline' did not pass; the gate check 'M5C-contract' did not pass; the gate check 'M5C-review' did not pass; the gate check 'M5C-wsjf' did not pass; the gate check 'M5C-demo-credits' did not pass; the gate check 'M5C-product' did not pass; the gate check 'M5C-artefact-standard' did not pass; the gate check 'M5C-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -218,10 +218,11 @@
     "M5C-baseline (P0): no project baseline",
     "M5C-contract (P0): no live board-approved delivery contract",
     "M5C-review (P0): no Phase-G compliance review for the project's live contract",
-    "M5C-wsjf (P0): WBS nodes without WSJF inputs: 01a27f48-50cf-7ca3-ab78-50bad66ceec5: every value input is zero",
+    "M5C-wsjf (P0): WBS nodes without WSJF inputs: 01a2b633-5b60-7135-b2ae-0fd86abe13f2: every value input is zero, 01a27f48-50cf-7ca3-ab78-50bad66ceec5: every value input is zero, 01a2b633-5b79-725c-b5cd-5516789d4987: every value input is zero, 01a2b633-5b92-7286-919d-41af25666684: every value input is zero, 01a2b633-5bac-7772-83be-400bffc7bcab: every value input is zero, 01a2b633-5bc6-7c18-87ef-d857e5f8715f: every value input is zero, 01a2b633-5be0-76b7-abcd-a42930530a80: every value input is zero, 01a2b633-5bfa-71ed-9b2a-9e70522e9b90: every value input is zero, 01a2b633-5c14-724e-9e87-e85b9ece2ed6: every value input is zero, 01a2b633-5c2d-7d5a-90c1-11ddd85de20e: every value input is zero",
     "M5C-demo-credits (P0): no accepted deliverable to demo",
-    "M5C-artefact-standard (P1): 5 mandatory artefact package(s) open: project_in_unauthorised_tranche:M5C, unpublished_declared_output:M5C, mandatory_artefacts:M5C, project_class_outputs:M5C, project_decision_record:M5C",
-    "M5C-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:M5C (P1), unpublished_declared_output:M5C (P1), mandatory_artefacts:M5C (P1)",
+    "M5C-product (P0): 2 open P0 package(s): std-pmp-change-control-m5c:M5C, std-pmp-project-baseline-m5c:M5C",
+    "M5C-artefact-standard (P1): 13 mandatory artefact package(s) open: std-pmp-change-control-m5c:M5C, std-pmp-project-baseline-m5c:M5C, project_in_unauthorised_tranche:M5C, unpublished_declared_output:M5C, std-pmp-closure-review-m5c:M5C, std-pmp-project-registers-m5c:M5C, std-safe-epic-m5c:M5C, mandatory_artefacts:M5C, +5 more",
+    "M5C-rework (P0): 9 unresolved P0/P1 package(s): std-pmp-change-control-m5c:M5C (P0), std-pmp-project-baseline-m5c:M5C (P0), project_in_unauthorised_tranche:M5C (P1), unpublished_declared_output:M5C (P1), std-pmp-closure-review-m5c:M5C (P1), std-pmp-project-registers-m5c:M5C (P1), std-safe-epic-m5c:M5C (P1), mandatory_artefacts:M5C (P1), +1 more",
     "paperwork (P0): gate check(s) M5C-brief, M5C.1, M5C.2, M5C.3, M5C.4 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
     "M5C-brief (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "M5C.1 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
@@ -230,17 +231,17 @@
     "M5C.4 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "not-behavioural (P0): the gate is discharged by no behavioural check (a scenario run keyed by @verify id, a live-probe receipt for a live surface, CI evidence pinned to the merge SHA, or a content-bound test gate); declare evidence_class = \"document\" for a document-only deliverable",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'M5C-brief' did not pass; the gate check 'M5C.1' did not pass; the gate check 'M5C.2' did not pass; the gate check 'M5C.3' did not pass; the gate check 'M5C.4' did not pass; the gate check 'M5C-baseline' did not pass; the gate check 'M5C-contract' did not pass; the gate check 'M5C-review' did not pass; the gate check 'M5C-wsjf' did not pass; the gate check 'M5C-demo-credits' did not pass; the gate check 'M5C-artefact-standard' did not pass; the gate check 'M5C-rework' did not pass"
+    "gate (P0): the gate check 'M5C-brief' did not pass; the gate check 'M5C.1' did not pass; the gate check 'M5C.2' did not pass; the gate check 'M5C.3' did not pass; the gate check 'M5C.4' did not pass; the gate check 'M5C-baseline' did not pass; the gate check 'M5C-contract' did not pass; the gate check 'M5C-review' did not pass; the gate check 'M5C-wsjf' did not pass; the gate check 'M5C-demo-credits' did not pass; the gate check 'M5C-product' did not pass; the gate check 'M5C-artefact-standard' did not pass; the gate check 'M5C-rework' did not pass"
   ],
   "gate": "a review report and a redesign specification/mockup are produced as documents; nothing is deployed (D82)",
-  "generated_at": "2026-12-27T06:15:38.829644+00:00",
+  "generated_at": "2026-12-27T07:56:16.915122+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M5C.toml",
   "name": "Website review and redesign",
   "project": "M5C",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-26T22:16:10.612777+00:00",
+    "generated_at": "2026-12-27T06:18:36.529657+00:00",
     "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
     "path": "docs/design/data"
   },

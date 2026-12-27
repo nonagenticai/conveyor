@@ -378,8 +378,8 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
         };
       });
     let tr = await trancheState();
-    // After the 2026-12-26 record reset every tranche is planned: the state badge reads
-    // planned and is neither a green done colour nor a warning colour.
+    // After the 2026-12-27 re-baseline tranches 0-13 are planned and 14-17 retired: the
+    // state badge reads planned and is neither a green done colour nor a warning colour.
     check(/planned/.test(tr.row0) && !/\bgreen\b/.test(tr.row0Tone) && !/amber/.test(tr.row0Tone), "a planned tranche state is neither green nor a warning colour");
     const t0Text = await content(page);
     check(
@@ -393,7 +393,7 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     await page.locator('[data-progress="tranche-row"][data-tranche="15"] [data-v2="msp-tranche"]').click();
     await waitForText(page, "Review · tranche 15");
     tr = await trancheState();
-    check(/planned/.test(tr.row15) && !/\bgreen\b/.test(tr.row15Tone) && !/amber/.test(tr.row15Tone), "tranche 15 is planned after the reset, neither green nor a warning colour");
+    check(/retired/.test(tr.row15) && !/\bgreen\b/.test(tr.row15Tone) && !/amber/.test(tr.row15Tone), "tranche 15 is retired after the re-baseline, neither green nor a warning colour");
     check(
       tr.detailText.includes("Authorised at") && tr.detailText.includes("—") && tr.detailFlags.includes("review_missing"),
       "tranche 15 shows its unset authorised_at and its review_missing flag in the detail",
@@ -412,11 +412,11 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     await waitForText(page, "Review · tranche 16");
     tr = await trancheState();
     check(
-      /planned/.test(tr.row16) &&
+      /retired/.test(tr.row16) &&
         !/\bgreen\b/.test(tr.row16Tone) &&
         !/amber/.test(tr.row16Tone) &&
-        /planned/.test(tr.detailState),
-      "tranche 16 is planned after the reset (its recorded continue review stays history)",
+        /retired/.test(tr.detailState),
+      "tranche 16 is retired after the re-baseline (its recorded continue review stays history)",
     );
     check(
       tr.detailFlags.length === 0 && /continue/.test(tr.review),
@@ -426,11 +426,11 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     await waitForText(page, "Review · tranche 17");
     tr = await trancheState();
     check(
-      /planned/.test(tr.row17) &&
+      /retired/.test(tr.row17) &&
         !/\bgreen\b/.test(tr.row17Tone) &&
         !/amber/.test(tr.row17Tone) &&
         tr.detailFlags.includes("review_missing"),
-      "tranche 17 is planned and shows its review_missing flag rather than a false green",
+      "tranche 17 is retired and shows its review_missing flag rather than a false green",
     );
     const t17Text = await content(page);
     check(t17Text.includes("review_missing"), "tranche 17 shows its review_missing flag rather than a false green");
