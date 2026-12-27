@@ -5,11 +5,11 @@
  "main_sha": "c0dc56e384ea5ad955c55e4909ee36e6268a2951",
  "plan": {
   "path": "docs/plans/architecture/a3-remediation-plan.json",
-  "sha256": "3186791dd880768e7b1c631b4ced1b6e546a9d3c5b75be5512adb2a3844ae583",
-  "blob": "bdad8dcdf359446a5c8b6b27404083d48a2375d6",
-  "projects": 80,
+  "sha256": "1c523600843a026bd0c88ab6dbda2318de0066c62a7e5e49c0ebb1436bfd3060",
+  "blob": "9d65bb87c305aec266a59c11bae4b76c76129f10",
+  "projects": 86,
   "tranches": 14,
-  "work_packages": 294
+  "work_packages": 321
  },
  "inputs_snapshot": "docs/evidence/lineage/open-prs-board-map-2026-12-27.inputs.json",
  "board": {

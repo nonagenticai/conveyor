@@ -1,27 +1,38 @@
 {
   "schema": "work-package-anchor-issues/v1",
-  "generated_at": "2026-12-27T15:49:05Z",
+  "generated_at": "2026-12-27T16:44:26Z",
   "repo": "nonagenticai/conveyor",
   "plan": {
     "path": "docs/plans/architecture/a3-remediation-plan.json",
-    "sha256": "147ed845efe1184a2b292c7872bec9ddc675902a9ec6a9daa748f17f82888a2b",
+    "sha256": "1c523600843a026bd0c88ab6dbda2318de0066c62a7e5e49c0ebb1436bfd3060",
     "schema": "conveyor-remediation-plan/v1",
     "measured_at": "2026-12-27"
   },
   "counts": {
-    "work_packages_total": 310,
-    "active_work_packages": 305,
-    "planned_create": 2,
-    "created": 2,
-    "existing": 303,
+    "work_packages_total": 321,
+    "active_work_packages": 316,
+    "planned_create": 11,
+    "created": 11,
+    "existing": 305,
     "retired_excluded": 5,
     "failed": 0
   },
   "labels": {
     "created": [
-      "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITH-1a7584ce"
+      "REMED",
+      "wp:2cce8537-4a0d-5c0a-9510-be17b88edbeb",
+      "wp:0f0df3f4-8283-598f-b18f-edad3e0e2b50",
+      "wp:43873513-5cd2-5bf1-8c80-bf9f6b0dceca",
+      "wp:1327bfd7-b9fb-59c3-bd07-19cd7a4df203",
+      "wp:57785091-e93e-5ecf-83f0-44f5239f76f3",
+      "wp:a1fbd666-fe7b-51cc-9408-9f396d47267a",
+      "wp:f4bf0a0d-02e2-5a84-8e11-522344c874ce",
+      "wp:84139457-47ab-5ce6-9025-16c1afe6ad05",
+      "wp:f7daa35f-156b-5c1a-ae5b-9893143f19d0",
+      "wp:c6b5e8f5-05e9-5ebf-a9dc-868ab2668c2e",
+      "wp:73b28e9b-9740-5246-971e-34b84a695a86"
     ],
-    "preexisting_count": 430
+    "preexisting_count": 431
   },
   "boards": {
     "visible": 50,
@@ -609,7 +620,7 @@
       "name": "architecture contract and scope baseline",
       "title": "WP 35fcc6f3 BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING — architecture contract and scope baseline",
       "tranche": 0,
-      "status": "created",
+      "status": "existing",
       "issue_number": 4252,
       "issue_title": "WP 35fcc6f3 BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING — architecture contract and scope baseline",
       "branch": "wp/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-35fcc6f3-architecture-contract-and-scope-baseline",
@@ -617,11 +628,6 @@
         "work-package",
         "wp:35fcc6f3-294d-5ecb-934b-c0997c730cab",
         "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITH-1a7584ce"
-      ],
-      "returned_labels": [
-        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITH-1a7584ce",
-        "work-package",
-        "wp:35fcc6f3-294d-5ecb-934b-c0997c730cab"
       ],
       "milestone": "T0",
       "needs_count": 0,
@@ -635,7 +641,7 @@
       "name": "Campaign is a regular MSP programme with SAFe projects (RQ-13)",
       "title": "WP c8eaedea BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING — Campaign is a regular MSP programme with SAFe projects (RQ-13)",
       "tranche": 0,
-      "status": "created",
+      "status": "existing",
       "issue_number": 4253,
       "issue_title": "WP c8eaedea BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING — Campaign is a regular MSP programme with SAFe projects (RQ-13)",
       "branch": "wp/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-c8eaedea-campaign-is-a-regular-msp-programme-with-safe-pr",
@@ -643,11 +649,6 @@
         "work-package",
         "wp:c8eaedea-24f5-550c-8472-0c5c80dd3270",
         "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITH-1a7584ce"
-      ],
-      "returned_labels": [
-        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITH-1a7584ce",
-        "work-package",
-        "wp:c8eaedea-24f5-550c-8472-0c5c80dd3270"
       ],
       "milestone": "T0",
       "needs_count": 0,
@@ -2290,6 +2291,292 @@
       "milestone": "T9",
       "needs_count": 0,
       "html_url": "https://github.com/nonagenticai/conveyor/issues/4240",
+      "board": null
+    },
+    {
+      "wp_uuid": "0f0df3f4-8283-598f-b18f-edad3e0e2b50",
+      "wp8": "0f0df3f4",
+      "project_key": "REMED",
+      "name": "Work-package PR lineage (ADR 0043)",
+      "title": "WP 0f0df3f4 REMED — Work-package PR lineage (ADR 0043)",
+      "tranche": 0,
+      "status": "created",
+      "issue_number": 4261,
+      "issue_title": "WP 0f0df3f4 REMED — Work-package PR lineage (ADR 0043)",
+      "branch": "wp/REMED-0f0df3f4-work-package-pr-lineage-adr-0043",
+      "labels": [
+        "work-package",
+        "wp:0f0df3f4-8283-598f-b18f-edad3e0e2b50",
+        "REMED"
+      ],
+      "returned_labels": [
+        "REMED",
+        "work-package",
+        "wp:0f0df3f4-8283-598f-b18f-edad3e0e2b50"
+      ],
+      "milestone": "T0",
+      "needs_count": 0,
+      "html_url": "https://github.com/nonagenticai/conveyor/issues/4261",
+      "board": null
+    },
+    {
+      "wp_uuid": "1327bfd7-b9fb-59c3-bd07-19cd7a4df203",
+      "wp8": "1327bfd7",
+      "project_key": "REMED",
+      "name": "Readable work-package and task titles",
+      "title": "WP 1327bfd7 REMED — Readable work-package and task titles",
+      "tranche": 0,
+      "status": "created",
+      "issue_number": 4263,
+      "issue_title": "WP 1327bfd7 REMED — Readable work-package and task titles",
+      "branch": "wp/REMED-1327bfd7-readable-work-package-and-task-titles",
+      "labels": [
+        "work-package",
+        "wp:1327bfd7-b9fb-59c3-bd07-19cd7a4df203",
+        "REMED"
+      ],
+      "returned_labels": [
+        "REMED",
+        "work-package",
+        "wp:1327bfd7-b9fb-59c3-bd07-19cd7a4df203"
+      ],
+      "milestone": "T0",
+      "needs_count": 0,
+      "html_url": "https://github.com/nonagenticai/conveyor/issues/4263",
+      "board": null
+    },
+    {
+      "wp_uuid": "2cce8537-4a0d-5c0a-9510-be17b88edbeb",
+      "wp8": "2cce8537",
+      "project_key": "REMED",
+      "name": "Branch and merge hierarchy (ADR 0044)",
+      "title": "WP 2cce8537 REMED — Branch and merge hierarchy (ADR 0044)",
+      "tranche": 0,
+      "status": "created",
+      "issue_number": 4260,
+      "issue_title": "WP 2cce8537 REMED — Branch and merge hierarchy (ADR 0044)",
+      "branch": "wp/REMED-2cce8537-branch-and-merge-hierarchy-adr-0044",
+      "labels": [
+        "work-package",
+        "wp:2cce8537-4a0d-5c0a-9510-be17b88edbeb",
+        "REMED"
+      ],
+      "returned_labels": [
+        "REMED",
+        "work-package",
+        "wp:2cce8537-4a0d-5c0a-9510-be17b88edbeb"
+      ],
+      "milestone": "T0",
+      "needs_count": 0,
+      "html_url": "https://github.com/nonagenticai/conveyor/issues/4260",
+      "board": null
+    },
+    {
+      "wp_uuid": "43873513-5cd2-5bf1-8c80-bf9f6b0dceca",
+      "wp8": "43873513",
+      "project_key": "REMED",
+      "name": "Programme board and truth surface",
+      "title": "WP 43873513 REMED — Programme board and truth surface",
+      "tranche": 0,
+      "status": "created",
+      "issue_number": 4262,
+      "issue_title": "WP 43873513 REMED — Programme board and truth surface",
+      "branch": "wp/REMED-43873513-programme-board-and-truth-surface",
+      "labels": [
+        "work-package",
+        "wp:43873513-5cd2-5bf1-8c80-bf9f6b0dceca",
+        "REMED"
+      ],
+      "returned_labels": [
+        "REMED",
+        "work-package",
+        "wp:43873513-5cd2-5bf1-8c80-bf9f6b0dceca"
+      ],
+      "milestone": "T0",
+      "needs_count": 0,
+      "html_url": "https://github.com/nonagenticai/conveyor/issues/4262",
+      "board": null
+    },
+    {
+      "wp_uuid": "57785091-e93e-5ecf-83f0-44f5239f76f3",
+      "wp8": "57785091",
+      "project_key": "REMED",
+      "name": "Merge-queue ruleset HEADGREEN",
+      "title": "WP 57785091 REMED — Merge-queue ruleset HEADGREEN",
+      "tranche": 0,
+      "status": "created",
+      "issue_number": 4264,
+      "issue_title": "WP 57785091 REMED — Merge-queue ruleset HEADGREEN",
+      "branch": "wp/REMED-57785091-merge-queue-ruleset-headgreen",
+      "labels": [
+        "work-package",
+        "wp:57785091-e93e-5ecf-83f0-44f5239f76f3",
+        "REMED"
+      ],
+      "returned_labels": [
+        "REMED",
+        "work-package",
+        "wp:57785091-e93e-5ecf-83f0-44f5239f76f3"
+      ],
+      "milestone": "T0",
+      "needs_count": 0,
+      "html_url": "https://github.com/nonagenticai/conveyor/issues/4264",
+      "board": null
+    },
+    {
+      "wp_uuid": "73b28e9b-9740-5246-971e-34b84a695a86",
+      "wp8": "73b28e9b",
+      "project_key": "REMED",
+      "name": "Re-audit of claimed and closed units",
+      "title": "WP 73b28e9b REMED — Re-audit of claimed and closed units",
+      "tranche": 0,
+      "status": "created",
+      "issue_number": 4270,
+      "issue_title": "WP 73b28e9b REMED — Re-audit of claimed and closed units",
+      "branch": "wp/REMED-73b28e9b-re-audit-of-claimed-and-closed-units",
+      "labels": [
+        "work-package",
+        "wp:73b28e9b-9740-5246-971e-34b84a695a86",
+        "REMED"
+      ],
+      "returned_labels": [
+        "REMED",
+        "work-package",
+        "wp:73b28e9b-9740-5246-971e-34b84a695a86"
+      ],
+      "milestone": "T0",
+      "needs_count": 0,
+      "html_url": "https://github.com/nonagenticai/conveyor/issues/4270",
+      "board": null
+    },
+    {
+      "wp_uuid": "84139457-47ab-5ce6-9025-16c1afe6ad05",
+      "wp8": "84139457",
+      "project_key": "REMED",
+      "name": "Claude Code setup",
+      "title": "WP 84139457 REMED — Claude Code setup",
+      "tranche": 0,
+      "status": "created",
+      "issue_number": 4267,
+      "issue_title": "WP 84139457 REMED — Claude Code setup",
+      "branch": "wp/REMED-84139457-claude-code-setup",
+      "labels": [
+        "work-package",
+        "wp:84139457-47ab-5ce6-9025-16c1afe6ad05",
+        "REMED"
+      ],
+      "returned_labels": [
+        "REMED",
+        "work-package",
+        "wp:84139457-47ab-5ce6-9025-16c1afe6ad05"
+      ],
+      "milestone": "T0",
+      "needs_count": 0,
+      "html_url": "https://github.com/nonagenticai/conveyor/issues/4267",
+      "board": null
+    },
+    {
+      "wp_uuid": "a1fbd666-fe7b-51cc-9408-9f396d47267a",
+      "wp8": "a1fbd666",
+      "project_key": "REMED",
+      "name": "Studio programme plan",
+      "title": "WP a1fbd666 REMED — Studio programme plan",
+      "tranche": 0,
+      "status": "created",
+      "issue_number": 4265,
+      "issue_title": "WP a1fbd666 REMED — Studio programme plan",
+      "branch": "wp/REMED-a1fbd666-studio-programme-plan",
+      "labels": [
+        "work-package",
+        "wp:a1fbd666-fe7b-51cc-9408-9f396d47267a",
+        "REMED"
+      ],
+      "returned_labels": [
+        "REMED",
+        "work-package",
+        "wp:a1fbd666-fe7b-51cc-9408-9f396d47267a"
+      ],
+      "milestone": "T0",
+      "needs_count": 0,
+      "html_url": "https://github.com/nonagenticai/conveyor/issues/4265",
+      "board": null
+    },
+    {
+      "wp_uuid": "c6b5e8f5-05e9-5ebf-a9dc-868ab2668c2e",
+      "wp8": "c6b5e8f5",
+      "project_key": "REMED",
+      "name": "Wave-2 acceptance truth",
+      "title": "WP c6b5e8f5 REMED — Wave-2 acceptance truth",
+      "tranche": 0,
+      "status": "created",
+      "issue_number": 4269,
+      "issue_title": "WP c6b5e8f5 REMED — Wave-2 acceptance truth",
+      "branch": "wp/REMED-c6b5e8f5-wave-2-acceptance-truth",
+      "labels": [
+        "work-package",
+        "wp:c6b5e8f5-05e9-5ebf-a9dc-868ab2668c2e",
+        "REMED"
+      ],
+      "returned_labels": [
+        "REMED",
+        "work-package",
+        "wp:c6b5e8f5-05e9-5ebf-a9dc-868ab2668c2e"
+      ],
+      "milestone": "T0",
+      "needs_count": 0,
+      "html_url": "https://github.com/nonagenticai/conveyor/issues/4269",
+      "board": null
+    },
+    {
+      "wp_uuid": "f4bf0a0d-02e2-5a84-8e11-522344c874ce",
+      "wp8": "f4bf0a0d",
+      "project_key": "REMED",
+      "name": "Owner decisions and A4 re-baseline record",
+      "title": "WP f4bf0a0d REMED — Owner decisions and A4 re-baseline record",
+      "tranche": 0,
+      "status": "created",
+      "issue_number": 4266,
+      "issue_title": "WP f4bf0a0d REMED — Owner decisions and A4 re-baseline record",
+      "branch": "wp/REMED-f4bf0a0d-owner-decisions-and-a4-re-baseline-record",
+      "labels": [
+        "work-package",
+        "wp:f4bf0a0d-02e2-5a84-8e11-522344c874ce",
+        "REMED"
+      ],
+      "returned_labels": [
+        "REMED",
+        "work-package",
+        "wp:f4bf0a0d-02e2-5a84-8e11-522344c874ce"
+      ],
+      "milestone": "T0",
+      "needs_count": 0,
+      "html_url": "https://github.com/nonagenticai/conveyor/issues/4266",
+      "board": null
+    },
+    {
+      "wp_uuid": "f7daa35f-156b-5c1a-ae5b-9893143f19d0",
+      "wp8": "f7daa35f",
+      "project_key": "REMED",
+      "name": "Seed, ledger and issue registry",
+      "title": "WP f7daa35f REMED — Seed, ledger and issue registry",
+      "tranche": 0,
+      "status": "created",
+      "issue_number": 4268,
+      "issue_title": "WP f7daa35f REMED — Seed, ledger and issue registry",
+      "branch": "wp/REMED-f7daa35f-seed-ledger-and-issue-registry",
+      "labels": [
+        "work-package",
+        "wp:f7daa35f-156b-5c1a-ae5b-9893143f19d0",
+        "REMED"
+      ],
+      "returned_labels": [
+        "REMED",
+        "work-package",
+        "wp:f7daa35f-156b-5c1a-ae5b-9893143f19d0"
+      ],
+      "milestone": "T0",
+      "needs_count": 0,
+      "html_url": "https://github.com/nonagenticai/conveyor/issues/4268",
       "board": null
     },
     {
