@@ -1355,12 +1355,22 @@ def _evidence_root(snapshot: Snapshot) -> Path:
     candidates: list[Path] = []
     for depth in range(min(len(base.parents), 5)):
         candidates.append(base.parents[depth])
-    candidates.append(ROOT)
     for candidate in candidates:
-        # The design pack itself carries docs/design/docs/evidence/rework/*.html pages; the
-        # repository evidence root is the tree that holds the committed JSON receipts.
-        rework = candidate / "docs" / "evidence" / "rework"
-        if rework.is_dir() and any(rework.rglob("*.json")):
+        # The design pack directory (``.../docs/design``) carries docs/design/docs/evidence/
+        # including rendered rework/ pages; it is never the repository evidence root.
+        if candidate.parts[-2:] == ("docs", "design"):
+            continue
+        # The repository evidence root is the tree that holds both the acceptance manifests
+        # and the docs/evidence/rework JSON receipts.
+        if (
+            (candidate / "docs" / "evidence" / "rework").is_dir()
+            and (candidate / "acceptance" / "programme").is_dir()
+        ):
+            return candidate
+    for candidate in candidates:
+        if candidate.parts[-2:] == ("docs", "design"):
+            continue
+        if (candidate / "docs" / "evidence" / "rework").is_dir():
             return candidate
     return ROOT
 

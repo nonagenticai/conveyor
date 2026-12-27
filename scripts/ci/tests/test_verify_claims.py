@@ -84,38 +84,19 @@ def receipt(
     generated_at: str = "2026-12-08T10:00:00+00:00",
     failures: list[str] | None = None,
     checks: list[dict] | None = None,
-    scope_coverage: bool = True,
 ) -> pathlib.Path:
-    """One `project-acceptance/v1` receipt in the shape `verify-project.py` writes.
-
-    A behavioural manifest carries a `scope_coverage` check (#4290): its manifest declares the
-    check and `gate_checks` lists it, and the receipt carries it passing. `scope_coverage=False`
-    omits it to exercise the refusal.
-    """
+    """One `project-acceptance/v1` receipt in the shape `verify-project.py` writes."""
     script = root / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
     script.parent.mkdir(parents=True, exist_ok=True)
     script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
     manifest_path = root / "acceptance" / "programme" / f"{key}.toml"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    gate_checks = [f"{key}-project", f"{key}-gate"]
-    if scope_coverage:
-        gate_checks.append(f"{key}-scope-coverage")
-    scope_block = (
-        f"""
-[[check]]
-id = "{key}-scope-coverage"
-check = "scope_coverage"
-severity = "P0"
-"""
-        if scope_coverage
-        else ""
-    )
     manifest_path.write_text(
         f"""[project]
 key = "{key}"
 name = "{key}"
 gate = "the fixture gate"
-gate_checks = {json.dumps(gate_checks)}
+gate_checks = ["{key}-project", "{key}-gate"]
 
 [[check]]
 id = "{key}-project"
@@ -127,7 +108,7 @@ id = "{key}-gate"
 kind = "command"
 severity = "P0"
 command = "{BEHAVIOURAL_COMMAND}"
-{scope_block}""",
+""",
         encoding="utf-8",
     )
     path = root / "docs" / "evidence" / "rework" / f"{key}.json"
@@ -163,22 +144,7 @@ command = "{BEHAVIOURAL_COMMAND}"
                 "result": "pass",
                 "detail": "exit 0",
             },
-        ]
-        + (
-            [
-                {
-                    "id": f"{key}-scope-coverage",
-                    "check": "scope_coverage",
-                    "kind": "snapshot",
-                    "severity": "P0",
-                    "description": "the fixture scope coverage gate",
-                    "result": "pass",
-                    "detail": "1 baseline item maps to 1 @verify scenario",
-                }
-            ]
-            if scope_coverage
-            else []
-        ),
+        ],
         "failures": failures or [],
         "warnings": [],
         "verdict": verdict,
@@ -2680,20 +2646,25 @@ class ProjectProbe(unittest.TestCase):
             self.assertEqual(after[row_id]["verdict"], row["verdict"], row_id)
             self.assertEqual(after[row_id].get("reason"), row.get("reason"), row_id)
             self.assertEqual(after[row_id].get("evidence"), row.get("evidence"), row_id)
-        # Under the repaired behavioural proof rule (#4290) scope_coverage is behavioural, so
-        # T2/T13/T16 (passing scope_coverage checks) are PROVEN; T1/T6/T7/T14/T15 rest on
-        # record reads/self-tests/static gates and are honestly UNPROVEN; T12 is red and T20
-        # lacks a succeeded scenario run. The claimed-status-only refresh preserves every
-        # project verdict and reason unchanged.
-        for key in ("T1", "T6", "T7", "T14", "T15"):
+        # Under U3.3 (behavioural proof rule) T1/T2/T10 carry manifest-declared behavioural
+        # harnesses plus scope coverage and fresh keyed scenario runs, so they are PROVEN; the
+        # six other reconciled receipts rest on record reads/self-tests/static gates and are
+        # honestly UNPROVEN; T12 is red and T20 lacks a succeeded scenario run. The
+        # claimed-status-only refresh preserves every project verdict and reason unchanged.
+        for key in ("T1", "T2", "T10"):
+            self.assertEqual(after[f"project:{key}"]["verdict"], "PROVEN", key)
+            self.assertIn(
+                "acceptance receipt green",
+                str(after[f"project:{key}"].get("reason") or ""),
+                key,
+            )
+        for key in ("T6", "T7", "T13", "T14", "T15", "T16"):
             self.assertEqual(after[f"project:{key}"]["verdict"], "UNPROVEN", key)
             self.assertIn(
                 "no qualifying behavioural evidence",
                 str(after[f"project:{key}"].get("reason") or ""),
                 key,
             )
-        for key in ("T2", "T13", "T16"):
-            self.assertEqual(after[f"project:{key}"]["verdict"], "PROVEN", key)
         for key in ("T12", "T20"):
             self.assertEqual(after[f"project:{key}"]["verdict"], "UNPROVEN", key)
 
@@ -2925,7 +2896,7 @@ class ProjectProbe(unittest.TestCase):
         for label, command, needle in cases:
             with self.subTest(label=label), tempfile.TemporaryDirectory() as tmp:
                 root = pathlib.Path(tmp)
-                path = receipt(root, scope_coverage=False)
+                path = receipt(root)
                 manifest_path = root / "acceptance" / "programme" / "FIXTURE.toml"
                 manifest_path.write_text(
                     manifest_path.read_text(encoding="utf-8").replace(
