@@ -54,11 +54,14 @@ use crate::state::AppState;
 /// How long a snapshot is served before GitHub is consulted again.
 pub const TTL: Duration = Duration::from_secs(30);
 
-/// The most GitHub calls one registry refresh may spend (issue pages plus pull pages). The
-/// registry is 1,034 objects today (461 issues + 573 pulls) = 11 issue pages + 6 pull pages;
-/// the headroom covers growth, and a refresh that still cannot finish is an error, never a
-/// silently short map.
-pub const MAX_CALLS: usize = 24;
+/// The most GitHub calls one registry refresh may spend (issue pages plus pull pages). Measured
+/// 2026-12-27: the repository holds 3,841 `/issues` objects (1,942 issues + 1,899 pull requests)
+/// = 39 issue pages, and 1,899 pulls = 19 pull pages, so a cold refresh spends 58 calls. The
+/// 160-call budget leaves room for ~10,600 objects (about 2.3 months at the measured
+/// ~100 objects/day growth from 1,034 on 2026-11-29): every pull appears once in `/issues` and
+/// again in `/pulls`, so growth costs ~1.5 calls per 100 objects. A refresh that still cannot
+/// finish is an error, never a silently short map.
+pub const MAX_CALLS: usize = 160;
 
 /// One page of GitHub's list endpoints.
 const PER_PAGE: usize = 100;
