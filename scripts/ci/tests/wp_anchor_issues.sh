@@ -86,6 +86,10 @@ plan = {
     "measured_at": "2026-12-26",
     "projects": projects,
     "wbs_nodes": wbs_nodes,
+    "tranches": [
+        {"number": 2, "name": "Foundations"},
+        {"number": 6, "name": "Web presence"},
+    ],
     "wbs_dependencies": [
         {"from": WP2, "kind": "needs", "to": WP1},
     ],
@@ -248,7 +252,7 @@ import json, re, sys
 rows = json.load(open(sys.argv[1], encoding="utf-8"))
 assert len(rows) == 2, len(rows)
 wp1 = next(r for r in rows if r["wp_uuid"] == "11111111-1111-4111-8111-111111111111")
-assert wp1["title"] == "WP 11111111 ZZ — first package", wp1["title"]
+assert wp1["title"] == "T2 - Foundations - ZZ - Zeta project - WP0 - first package - 11111111", wp1["title"]
 assert wp1["labels"] == ["work-package", "wp:11111111-1111-4111-8111-111111111111", "ZZ"], wp1["labels"]
 assert wp1["branch"] == "wp/ZZ-11111111-first-package", wp1["branch"]
 assert re.match(r"^wp/ZZ-11111111-[a-z0-9][a-z0-9-]*$", wp1["branch"])
@@ -256,7 +260,7 @@ assert wp1["milestone"] == "T2", wp1["milestone"]
 assert wp1["tranche"] == 2
 PY
   then
-    ok "WPA.1 anchor identity (title WP <wp8> <PROJECT> — <name>; labels work-package/wp:<uuid>/<PROJECT>; branch wp/<key>-<wp8>-<slug>; milestone T<tranche>)"
+    ok "WPA.1 anchor identity (title T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <wp8>; labels work-package/wp:<uuid>/<PROJECT>; branch wp/<key>-<wp8>-<slug>; milestone T<tranche>)"
   else
     bad "WPA.1 anchor identity assertion failed"
   fi
@@ -295,7 +299,7 @@ for needle in (
     "Closes #<this>",
 ):
     assert needle in body, f"missing {needle!r}"
-assert "WP 11111111 ZZ — first package" in body
+assert "T2 - Foundations - ZZ - Zeta project - WP0 - first package - 11111111" in body
 PY
   then
     ok "WPA.2 anchor body (WP id/uuid, project, tranche, needs prerequisites, outputs, requirements, benefits, scenario sources, anchor note)"
@@ -496,13 +500,13 @@ report = {
     "failures": [],
     "anchors": [
         {"wp_uuid": "11111111-1111-4111-8111-111111111111", "wp8": "11111111",
-         "project_key": "ZZ", "title": "WP 11111111 ZZ — first package", "tranche": 2,
+         "project_key": "ZZ", "title": "T2 - Foundations - ZZ - Zeta project - WP0 - first package - 11111111", "tranche": 2,
          "status": "created", "issue_number": 901,
          "branch": "wp/ZZ-11111111-first-package",
          "labels": ["work-package", "wp:11111111-1111-4111-8111-111111111111", "ZZ"],
          "milestone": "T2"},
         {"wp_uuid": "22222222-2222-4222-8222-222222222222", "wp8": "22222222",
-         "project_key": "ZZ", "title": "WP 22222222 ZZ — second package", "tranche": 2,
+         "project_key": "ZZ", "title": "T2 - Foundations - ZZ - Zeta project - WP1 - second package - 22222222", "tranche": 2,
          "status": "existing", "issue_number": 902,
          "branch": "wp/ZZ-22222222-second-package",
          "labels": ["work-package", "wp:22222222-2222-4222-8222-222222222222", "ZZ"],
