@@ -450,13 +450,12 @@ and the pins moved. Counts below were re-measured on 2026-12-25 at HEAD `7485a54
   `artifact_type` rows, 39 seeded diagram keys, 25 mapped ArchiMate viewpoints; measured at
   HEAD `f9ad84ff53` from `check-migration-ledger.py --check`,
   `check-registry-invariants.py --check` and `check-data-architecture.py --check`.
-- **Fresh design-pack record:** installed immutable bundle
-  `0637672469` (manifest sha256 `23d6a6a4…`, generated 2026-12-26T08:06:21Z, snapshot git_sha
-  `9657884d…`, 2258 published outputs, 317 governed assets, 122 ADR rows, 84 projects, 326
-  contracts). The design-pack-publish reds (T10 stale receipt, `choice_analysis` 12 vs 15,
-  REM.2 claims) are reconciled on the branch; evidence
-  `docs/evidence/rework/3817/snapshot-refresh/` and
-  `docs/evidence/rework/T10/scenario-runs.json`.
+- **Design-pack record (re-scoped 2026-12-27):** the live `refs/heads/design-pack-data` is
+  `d3242e46` (2,260 published outputs, snapshot git_sha `4b68fda4a15`) and the record, claims,
+  acceptance and snapshot-pin files are restored to `origin/main` on this branch (re-scope
+  `99c5413d92`). The design-pack-publish reds are owned by the batches: T10 stale receipt and
+  `choice_analysis` (12 vs 15) by the records batch `#4228`; `r04_catalogue_adoption.sh`
+  R04.1/R04.2 and `arch_capability_reconcile.sh` CU0.2 by the harness-align lane `#4235`.
 - **Source-deck gap check (owner-supplied decks and BizzDesign articles):** re-checked
   2026-12-26; `docs/evidence/architecture-buildout/source-decks-2026-12-26/` records the deck
   hashes (both 59 slides, byte-identical to `docs/conveyor-strategy-architecture-2026-12-19/04-originals/`),
@@ -467,10 +466,8 @@ and the pins moved. Counts below were re-measured on 2026-12-25 at HEAD `7485a54
   `scripts/ci/tests/architecture_capability_practice.sh` ARCHPRAC.1–3. Design Board
   (`ADM-H-GAP-02`), typed plateau rows (`ADM-F-GAP-03`), waiver/SoI live proof and G-07 coverage
   remain live-pending.
-- **Acceptance truth carry-over:** merged PR #3824 (wave-2 acceptance truth) and PR #3822
-  (live record refresh) into the branch; T10 alone is PROVEN on its behavioural harness at the
-  fresh snapshot (992 PROVEN rows carry evidence), while T1/T2 and the other open projects stay
-  honestly UNPROVEN — the T1/T2 declared-rules harness is a static source grep, which
-  `scripts/ci/claim_truth.py` now excludes from behavioural proof; 12 P-series refactors
-  completed and SPEC-V2 completed; live-pending refactors #3301/#3308/#3312/#3313/#3315 and
-  the needs-human #3186 benefit baseline remain open.
+- **Acceptance truth carry-over (re-scoped):** the wave-2 acceptance truth (PR #3824) and the
+  live record refresh (PR #3822) are carried by the batch PRs `#4222` and `#4228`; this branch
+  carries only the architecture-buildout evidence and the source-deck practice. 12 P-series
+  refactors completed and SPEC-V2 completed; live-pending refactors
+  #3301/#3308/#3312/#3313/#3315 and the needs-human #3186 benefit baseline remain open.

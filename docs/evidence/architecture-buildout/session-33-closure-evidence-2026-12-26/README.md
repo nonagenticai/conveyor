@@ -18,7 +18,7 @@ bundle is `d3242e46` (2,260 outputs, snapshot `4b68fda4a15`).
 | #3182 | `PF5PAGE.1–3` | `bash scripts/ci/tests/principles_page_successor.sh PF5PAGE.{1,2,3}` | 3/3 pass; the live successor document read-back stays live-pending (`principles-v5-page-successor.prepared.json`) |
 | #3183 | `D100REG.1–2` | `bash scripts/ci/tests/d100_live_register.sh D100REG.{1,2}` | 2/2 pass against the executed 122-ADR-row pack; `refs/heads/design-pack-live` updates when the post-merge publish runs |
 | #3185 | `PT2GOV.1–3` | `bash scripts/ci/tests/phase_g_compliance_coverage.sh PT2GOV.{1,2,3}` | 3/3 pass (prepared plans: 100 uncovered contracts, 73 projects without a live contract); live distinct-actor reviews/contracts remain owner/Board acts |
-| #3298 | `R04.1–4` | `bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8`; `arch_capability_reconcile.sh CU0.1/CU0.3` | pass; catalogue 22 defined / 21 active / C-11 deferred per R-11 (CU0.2 is red on main after the 2026-12-27 owner decisions added C-23/C-24; owned by #4235) |
+| #3298 | issue scenarios `R04.1–4` (harnesses `CU1.8`, `CU0.1`, `CU0.3`) | `bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8`; `arch_capability_reconcile.sh CU0.1`; `arch_capability_reconcile.sh CU0.3` | 3/3 pass; catalogue 22 defined / 21 active / C-11 deferred per R-11 (CU0.2 is red on main after the 2026-12-27 owner decisions added C-23/C-24; owned by #4235) |
 | #3338 | `PGST.1–2` | `bash scripts/ci/tests/arch_phase_model_stale.sh PGST.{1,2}` | 2/2 pass |
 | #3339 | `WFK.1–2` | `bash scripts/ci/tests/arch_waiver_calendar_fk.sh WFK.{1,2}` | 2/2 pass; migration present in the deployed 326-migration build |
 | #3340 | `CADR.1–4` | `bash scripts/ci/tests/arch_campaign_anchor_validation.sh CADR.{1,2,3,4}` | 4/4 pass; Rust `campaign_join` target awaits preflight/CI |
@@ -37,8 +37,8 @@ are identical to `origin/main`): `r04_catalogue_adoption.sh R04.1`, `R04.2` and
 `arch_capability_reconcile.sh CU0.2`, all caused by the 2026-12-27 owner decisions commit
 changing `docs/plans/architecture/capability-model.md` to 24 capabilities (C-23 research, C-24 HR
 staffing) while those harnesses still assert 22 defined / 21 active / C-11 DEFERRED — owned by
-`#4235` (capability/plan harness align). Re-run at the committed head:
-`FINAL_RUN_PLACEHOLDER`.
+`#4235` (capability/plan harness align). The re-run at the committed head is recorded in
+`docs/plans/architecture-buildout/STATE.md` (session-33 re-scope entry).
 
 ## Closure recommendation for the ship-time PR
 

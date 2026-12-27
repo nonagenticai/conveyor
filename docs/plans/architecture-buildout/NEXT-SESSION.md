@@ -47,8 +47,9 @@ architecture capability is the most important part of the conveyor, followed by 
 
 ## Session 32 next steps (2026-12-26) — superseded locally by session 33
 
-The three next steps below were executed locally in session 33 (design-pack reds fixed in the
-worktree; publish and study-freshness live run remain ship-time after merge).
+The three next steps below were executed locally in session 33; the design-pack red fixes were
+re-scoped back to `origin/main` on 2026-12-27 and are owned by the batches `#4222`/`#4228`/`#4235`
+(publish and study-freshness live run remain ship-time after merge).
 
 1. **Resolve the design-pack-publish red at `2cea1ac7` and re-run the publish.**
    - Run 52007246998 failed step "one atomic ref update, never a pull request" (163/166 checks
