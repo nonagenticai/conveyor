@@ -165,14 +165,7 @@ id = "CONTENT.10"
 kind = "command"
 severity = "P0"
 description = "a video-input pack hands off to the video studio without rendering: crates/actions/tests/content_video_inputs.rs::pack_handoff_without_render"
-command = '''python3 -c '
-import pathlib
-p = pathlib.Path("crates/actions/tests/content_video_inputs.rs")
-assert p.is_file(), "acceptance target absent: crates/actions/tests/content_video_inputs.rs"
-t = p.read_text(encoding="utf-8")
-assert len([line for line in t.splitlines() if line.strip()]) >= 5, "acceptance target empty: crates/actions/tests/content_video_inputs.rs"
-print("acceptance target present: crates/actions/tests/content_video_inputs.rs")
-''''
+command = '''bash scripts/ci/tests/content_wp4.sh contentwp4.10'''
 
 [[check]]
 id = "CONTENT.11"
