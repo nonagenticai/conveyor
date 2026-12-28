@@ -4680,6 +4680,13 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-27",
+      "reason": "server-side record action delivered by conveyor#4282 (task/a2-wp-cards): wbs.cards_backfill backfills work-package cards from the record; the walk has no work-package card-backfill surface yet",
+      "signer": "conveyor#4282 delivery author",
+      "surface": "wbs.cards_backfill"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-27",
       "reason": "server-side record action delivered by conveyor#3835 (ADR 0043 work-package graph): wbs.dependencies_list reads typed WBS needs edges for the plan; the walk has no dependency-graph surface yet",
       "signer": "conveyor#3835 delivery author",
       "surface": "wbs.dependencies_list"

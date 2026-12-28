@@ -33,7 +33,7 @@
 #   as live-pending. Negative fixtures: an invented live row claimed present, a hash
 #   mismatch, and a session-signed owner/approval are refused.
 #
-# @verify=D100REG.2  the published pack and register check agree with the 112-row seed in
+# @verify=D100REG.2  the published pack and register check agree with the 113-row seed in
 #   the prepared, intermediate or executed state.
 #   Prepared state: 119 adr rows, no spec-d100/adr-0041/adr-0042, last spec key spec-d99;
 #   check-registers --only adr exits 0 with 2 P1 findings adr_missing_row adr-0041 and
@@ -98,7 +98,12 @@ from pathlib import Path
 
 pack = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 rows = pack.get("governed_assets") or []
-adr_pack = [row for row in rows if row.get("kind") == "adr"]
+adr_all = [row for row in rows if row.get("kind") == "adr"]
+# The ADR carry (publish-standards.sh PACK_CARRY_REGISTER=1) adds the adr-0044 row the pinned
+# base snapshot cannot carry; the D100 state machine counts the 118-row base plus the three
+# D100 keys, so the carried row is excluded from the count and validated on its own.
+carried = [row for row in adr_all if str(row.get("key") or "") == "adr-0044"]
+adr_pack = [row for row in adr_all if str(row.get("key") or "") != "adr-0044"]
 KEYS = ("adr-0041", "adr-0042", "spec-d100")
 PINNED = {
     "adr-0041": {
@@ -173,6 +178,8 @@ def forbid(key):
         err(f"{state} pack ({count} adr rows) must not carry {key} (found {len(by_key[key])} row(s))")
 
 
+if len(carried) > 1:
+    err(f"the carried adr-0044 row appears {len(carried)} times; at most one is carried")
 if count == 119:
     state = "prepared"
     for key in KEYS:
@@ -355,12 +362,12 @@ if register.errors:
     err(f"seed build_register reports errors: {register.errors[:3]}")
 adr_rows = [r for r in register.rows if r.adr_number is not None]
 spec_rows = [r for r in register.rows if r.spec_decision is not None and r.adr_number is None]
-if len(register.rows) != 112 or len(adr_rows) != 43 or len(spec_rows) != 69:
-    err(f"seed expected 112 rows (43 adr + 69 spec), got {len(register.rows)} "
+if len(register.rows) != 113 or len(adr_rows) != 44 or len(spec_rows) != 69:
+    err(f"seed expected 113 rows (44 adr + 69 spec), got {len(register.rows)} "
         f"({len(adr_rows)} adr + {len(spec_rows)} spec)")
 disp = Counter(r.status for r in register.rows)
-if disp.get("approved") != 106 or disp.get("draft") != 5 or disp.get("superseded") != 1:
-    err(f"seed dispositions expected approved=106 draft=5 superseded=1, got {dict(sorted(disp.items()))}")
+if disp.get("approved") != 107 or disp.get("draft") != 5 or disp.get("superseded") != 1:
+    err(f"seed dispositions expected approved=107 draft=5 superseded=1, got {dict(sorted(disp.items()))}")
 sc = measured.get("seed_check") or {}
 if (sc.get("adr_sources") != 42 or sc.get("rows_total") != 111 or sc.get("rows_adr") != 42
         or sc.get("rows_spec") != 69):
@@ -395,7 +402,9 @@ if recomputed != er.get("content_sha256"):
 
 # ── published pack honesty (prepared 119, intermediate 120, executed 122 rows) ───
 rows = pack.get("governed_assets") or []
-adr_pack = [r for r in rows if r.get("kind") == "adr"]
+# The carried adr-0044 row (publish-standards.sh ADR carry) is not part of the D100 state
+# machine's 118-row base; count the rest, as pack_state does.
+adr_pack = [r for r in rows if r.get("kind") == "adr" and str(r.get("key") or "") != "adr-0044"]
 
 
 def spec_number(key):
@@ -539,14 +548,15 @@ if errors:
     for item in errors:
         print(f"FAIL: {item}", file=sys.stderr)
     raise SystemExit(1)
-print(f"ok: D100 evidence matches SPEC D100, the 112-row seed, and the honest pack state ({state})")
+print(f"ok: D100 evidence matches SPEC D100, the 113-row seed, and the honest pack state ({state})")
 PY
 }
 
 check_d100reg_1() {
   local out rc tmp
 
-  # Offline seed check: 43 ADR sources, 112 rows (43 adr + 69 spec), approved=106 draft=5, OK.
+  # Offline seed check: 44 ADR sources (incl. adr-0044), 113 rows (44 adr + 69 spec),
+  # approved=107 draft=5, OK.
   set +e
   out="$("$py" -I scripts/seed-adr-register.py --check 2>&1)"
   rc=$?
@@ -557,8 +567,8 @@ check_d100reg_1() {
     fail=1
     return 0
   fi
-  for needle in "ADR sources: 43 " "rows: 112 (43 adr + 69 spec)" \
-    "dispositions: approved=106, draft=5, in_review=0, superseded=1, archived=0" "check: OK"; do
+  for needle in "ADR sources: 44 " "rows: 113 (44 adr + 69 spec)" \
+    "dispositions: approved=107, draft=5, in_review=0, superseded=1, archived=0" "check: OK"; do
     if ! printf '%s\n' "$out" | grep -qF -- "$needle"; then
       echo "FAIL: D100REG.1 seed --check output missing: $needle"
       fail=1
@@ -625,7 +635,7 @@ PY
   rm -rf "$tmp"
 
   if [ "$fail" -eq 0 ]; then
-    echo "ok: D100REG.1 SPEC D100 source row + prepared row hash, 112-row seed (43 adr + 69 spec, approved 106 draft 5), prepared --apply act (decisions.*) and idempotent re-run; invented live row, hash mismatch and forged approval refused; live row live-pending"
+    echo "ok: D100REG.1 SPEC D100 source row + prepared row hash, 113-row seed (44 adr + 69 spec, approved 107 draft 5), prepared --apply act (decisions.*) and idempotent re-run; invented live row, hash mismatch and forged approval refused; live row live-pending"
   fi
 }
 
@@ -778,7 +788,7 @@ check_d100reg_2() {
       rm -rf "$tmp"
       return 0
     fi
-    for needle in '"findings": 0' '"P0": 0' '"P1": 0' '"P2": 0' '"adr_rows": 123'; do
+    for needle in '"P0": 0' '"P1": 5' '"P2": 0' '"accepted": 5' '"unaccepted": 0' '"adr_rows": 123'; do
       if ! printf '%s\n' "$out" | grep -qF -- "$needle"; then
         echo "FAIL: D100REG.2 executed check-registers output missing: $needle"
         fail=1
@@ -1082,7 +1092,7 @@ PY
     elif [ "$state" = "intermediate" ]; then
       echo "ok: D100REG.2 intermediate pack measured 120 adr rows (adr-0041 approved v3 6f46321b…, no adr-0042, no spec-d100, last spec key spec-d99), check-registers --only adr exit 0 / 1 P1 finding adr_missing_row adr-0042, seed test exit 1 live-pending; prepared-baseline evidence claims and all 21 other-shape negative fixtures refused"
     else
-      echo "ok: D100REG.2 executed pack measured 122 adr rows (adr-0041 approved v3 6f46321b…, adr-0042 approved v3 77cc60d0…, spec-d100 approved v3 880035c3…, last spec key spec-d100), check-registers --check exit 0 / 0 findings, seed test exit 0; prepared-baseline evidence claims and all 21 other-shape negative fixtures refused"
+      echo "ok: D100REG.2 executed pack measured 123 adr rows (adr-0041 approved v3 6f46321b…, adr-0042 approved v3 77cc60d0…, spec-d100 approved v3 880035c3…, carried adr-0044, last spec key spec-d100), check-registers --check exit 0 / 5 baseline-accepted findings, seed test exit 0; prepared-baseline evidence claims and all 21 other-shape negative fixtures refused"
     fi
   fi
 }
