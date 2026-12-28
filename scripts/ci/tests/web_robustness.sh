@@ -296,7 +296,8 @@ def check_w1() -> None:
     for rel, needle in (
         ("scripts/ci/gate.sh", "check-web-wire-models.py"),
         ("scripts/ci/gate-affected.sh", "check-web-wire-models.py"),
-        (".github/workflows/ci-public.yml", "check-web-wire-models.py --self-test"),
+        ("apps/web/tests/all.rs", "mod wire_models;"),
+        ("apps/web/tests/wire_models.rs", "scripts/check-web-wire-models.py"),
     ):
         require(needle in read(rel), f"{rel} does not run the wire-model check")
     for args in (["--self-test"], ["--repo", "."]):

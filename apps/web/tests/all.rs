@@ -6,3 +6,5 @@ mod decks_client;
 mod jobs_start;
 #[path = "services_ui.rs"]
 mod services_ui;
+#[path = "wire_models.rs"]
+mod wire_models;
