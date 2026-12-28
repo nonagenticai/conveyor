@@ -65,6 +65,10 @@ pub fn Preview() -> impl IntoView {
     let last_key = StoredValue::new(String::new());
     // Last-request-wins: a follow stops as soon as this no longer equals its generation.
     let generation = StoredValue::new(0_u64);
+    // Leaving the route stops the debounce/follow loop: no poller outlives the panel.
+    on_cleanup(move || {
+        generation.set_value(generation.get_value().wrapping_add(1));
+    });
 
     let timecode_now = move || {
         ctx.timeline

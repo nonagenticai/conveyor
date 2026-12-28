@@ -17,8 +17,9 @@ use leptos_router::hooks::{use_navigate, use_query_map};
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
-use crate::api::{ApiError, InvokeOptions};
+use crate::api::InvokeOptions;
 use crate::approvals::{Destructive, run_destructive};
+use crate::components::error_text;
 use crate::components::{Empty, StatusPill};
 use crate::evidence::{EvidencePanel, EvidencePicker};
 use crate::screens::v2_data::{int, read_all_rows, rows, text};
@@ -200,10 +201,6 @@ fn area_value(event: &web_sys::Event) -> String {
         .and_then(|target| target.dyn_into::<web_sys::HtmlTextAreaElement>().ok())
         .map(|area| area.value())
         .unwrap_or_default()
-}
-
-fn error_text(error: &ApiError) -> String {
-    error.to_string()
 }
 
 /// A numeric field as text: the integer or float the action returned, or `—` when absent.

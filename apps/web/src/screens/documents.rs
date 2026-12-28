@@ -170,7 +170,7 @@ pub fn DocumentsScreen() -> impl IntoView {
                 )
                 .await?;
             let row: DocumentRow = serde_json::from_value(invocation.output)
-                .map_err(|error| ApiError::Network(format!("document: {error}")))?;
+                .map_err(|error| ApiError::schema("document", error.to_string()))?;
             Ok(Some(row))
         }
     });
@@ -193,7 +193,7 @@ pub fn DocumentsScreen() -> impl IntoView {
                 )
                 .await?;
             let rows: Vec<RevisionRow> = serde_json::from_value(invocation.output)
-                .map_err(|error| ApiError::Network(format!("revisions: {error}")))?;
+                .map_err(|error| ApiError::schema("revisions", error.to_string()))?;
             Ok(rows)
         }
     });

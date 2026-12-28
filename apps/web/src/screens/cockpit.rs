@@ -39,7 +39,7 @@ pub fn Cockpit() -> impl IntoView {
         let client = ctx.client();
         let value = client.get(&format!("/api/cards/{id}")).await?;
         let card: CardView = serde_json::from_value(value)
-            .map_err(|error| ApiError::Network(format!("card: {error}")))?;
+            .map_err(|error| ApiError::schema("card", error.to_string()))?;
         let runs: Vec<RunOut> =
             read_all_items::<RunOut>(&client, "runs.list", json!({ "card_id": id, "limit": 50 }))
                 .await?;

@@ -12,9 +12,9 @@ use leptos_router::components::A;
 use leptos_router::hooks::use_location;
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
-use wasm_bindgen::closure::Closure;
 
 use crate::api::{InvokeOptions, Page};
+use crate::components::window_keydown;
 use crate::sse::{self, StreamState};
 use crate::state::AppCtx;
 
@@ -1092,19 +1092,12 @@ pub fn DestinationMap() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let pathname = use_location().pathname;
 
-    let keydown =
-        Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(move |event: web_sys::KeyboardEvent| {
-            if event.key() == "Escape" && ctx.map_open.get_untracked() {
-                event.prevent_default();
-                ctx.map_open.set(false);
-            }
-        });
-    if let Some(window) = web_sys::window() {
-        let _ =
-            window.add_event_listener_with_callback("keydown", keydown.as_ref().unchecked_ref());
-    }
-    // Mounted once for the app's lifetime, exactly like the palette's listener.
-    keydown.forget();
+    window_keydown("destination-map", move |event: web_sys::KeyboardEvent| {
+        if event.key() == "Escape" && ctx.map_open.get_untracked() {
+            event.prevent_default();
+            ctx.map_open.set(false);
+        }
+    });
 
     let close = move |_| ctx.map_open.set(false);
     let building = RwSignal::new(false);
@@ -1349,18 +1342,12 @@ pub fn ShellInbox() -> impl IntoView {
         }
     });
 
-    let keydown =
-        Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(move |event: web_sys::KeyboardEvent| {
-            if event.key() == "Escape" && ctx.inbox_open.get_untracked() {
-                event.prevent_default();
-                ctx.inbox_open.set(false);
-            }
-        });
-    if let Some(window) = web_sys::window() {
-        let _ =
-            window.add_event_listener_with_callback("keydown", keydown.as_ref().unchecked_ref());
-    }
-    keydown.forget();
+    window_keydown("shell-inbox", move |event: web_sys::KeyboardEvent| {
+        if event.key() == "Escape" && ctx.inbox_open.get_untracked() {
+            event.prevent_default();
+            ctx.inbox_open.set(false);
+        }
+    });
 
     let close = move |_| ctx.inbox_open.set(false);
     view! {

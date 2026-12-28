@@ -1298,9 +1298,7 @@ fn ModelDetail(row: OutputRow) -> impl IntoView {
                 .await?
                 .output;
             let views = if ctx.has_action("model_views.list") {
-                read_all_rows(&client, "model_views.list", json!({ "model_id": model_id }))
-                    .await
-                    .unwrap_or_default()
+                read_all_rows(&client, "model_views.list", json!({ "model_id": model_id })).await?
             } else {
                 Vec::new()
             };
@@ -1362,15 +1360,14 @@ fn AdmDetail(row: OutputRow) -> impl IntoView {
                 .await?
                 .output;
             let entries = if ctx.has_action("architecture.artifacts_entries") {
-                client
+                let invocation = client
                     .invoke(
                         "architecture.artifacts_entries",
                         json!({ "id": id }),
                         options(),
                     )
-                    .await
-                    .map(|invocation| items(&invocation.output))
-                    .unwrap_or_default()
+                    .await?;
+                items(&invocation.output)
             } else {
                 Vec::new()
             };
@@ -1689,17 +1686,13 @@ fn ReviewTab(
                     "documents.list",
                     json!({ "publish_requested": true, "limit": 200 }),
                 )
-                .await
-                .unwrap_or_default()
+                .await?
             } else {
                 Vec::new()
             };
             let review_items = if reviews {
-                client
-                    .invoke("review.inbox", json!({}), options())
-                    .await
-                    .map(|invocation| items(&invocation.output))
-                    .unwrap_or_default()
+                let invocation = client.invoke("review.inbox", json!({}), options()).await?;
+                items(&invocation.output)
             } else {
                 Vec::new()
             };

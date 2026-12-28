@@ -100,6 +100,11 @@ async fn run_boot(ctx: AppCtx) -> Result<(), ApiError> {
     let mut token = None;
     if let Some(config) = &config {
         token = auth::complete_login(config).await?;
+        // A page reload has no callback code: silently exchange the stored refresh token so
+        // the in-memory access token is restored before `/api/me` is read.
+        if token.is_none() {
+            token = auth::resume_session(config).await;
+        }
     }
     ctx.token.set(token);
 
@@ -142,15 +147,100 @@ pub fn App() -> impl IntoView {
     let boot = LocalResource::new(move || async move { run_boot(ctx).await });
 
     view! {
-        {move || match boot.get() {
-            None => view! {
-                <div class="boot"><p class="muted">"Starting Conveyor…"</p></div>
-            }.into_any(),
-            Some(Ok(())) => view! { <Shell/> }.into_any(),
-            Some(Err(ApiError::Unauthenticated)) => view! { <SignIn/> }.into_any(),
-            Some(Err(error)) => view! { <Fatal error=error/> }.into_any(),
-        }}
+        <ErrorBoundary fallback=crash_fallback>
+            {move || match boot.get() {
+                None => view! {
+                    <div class="boot"><p class="muted">"Starting Conveyor…"</p></div>
+                }.into_any(),
+                Some(Ok(())) => view! { <Shell/> }.into_any(),
+                Some(Err(ApiError::Unauthenticated)) => view! { <SignIn/> }.into_any(),
+                Some(Err(error)) => view! { <Fatal error=error/> }.into_any(),
+            }}
+        </ErrorBoundary>
     }
+}
+
+/// The top-level fallback for a panic or thrown error inside any view: a recoverable problem
+/// panel instead of a blank page.
+fn crash_fallback(errors: ArcRwSignal<Errors>) -> impl IntoView {
+    let messages = move || {
+        errors
+            .get()
+            .into_iter()
+            .map(|(_, error)| error.to_string())
+            .collect::<Vec<_>>()
+            .join(" · ")
+    };
+    let reload = move |_| {
+        if let Some(window) = web_sys::window() {
+            let _ = window.location().reload();
+        }
+    };
+    view! {
+        <main class="center">
+            <div class="panel problem" role="alert" data-state="panic">
+                <h1>"Conveyor hit an unexpected error"</h1>
+                <p>{messages()}</p>
+                <button class="btn" on:click=reload>"Reload"</button>
+            </div>
+        </main>
+    }
+}
+
+/// Install the shell's global 401 recovery: refresh the token silently when a refresh token
+/// is stored, otherwise redirect to Keycloak (or reload in dev-cookie mode).
+fn install_unauthorized_handler(ctx: AppCtx) {
+    crate::api::on_unauthorized(move || {
+        if !auth::begin_recovery() {
+            return;
+        }
+        let config = ctx.config.get_untracked();
+        leptos::task::spawn_local(async move {
+            let Some(config) = config else {
+                if let Some(window) = web_sys::window() {
+                    let _ = window.location().reload();
+                }
+                auth::end_recovery();
+                return;
+            };
+            match auth::refresh_access_token(&config).await {
+                Ok(Some(token)) => {
+                    ctx.token.set(Some(token));
+                    let client = ctx.client();
+                    if let Ok(me) = auth::load_me(&client).await {
+                        ctx.me.set(Some(me));
+                    }
+                    if let Ok(manifest) = client.manifest().await {
+                        ctx.manifest.set(Some(manifest));
+                    }
+                    auth::end_recovery();
+                }
+                _ => {
+                    let oidc =
+                        !config.issuer.trim().is_empty() && !config.client_id.trim().is_empty();
+                    if oidc {
+                        let _ = auth::begin_login(&config);
+                    } else if let Some(window) = web_sys::window() {
+                        let _ = window.location().reload();
+                    }
+                    auth::end_recovery();
+                }
+            }
+        });
+    });
+}
+
+/// Keep `document.title` on the current destination.
+#[component]
+fn RouteTitle() -> impl IntoView {
+    let pathname = use_location().pathname;
+    Effect::new(move |_| {
+        let label = destination_label(&pathname.get());
+        if let Some(document) = web_sys::window().and_then(|window| window.document()) {
+            document.set_title(&format!("{label} · Conveyor"));
+        }
+    });
+    ()
 }
 
 /// The retired inference-only settings page (conveyor#160): `/settings/inference` now redirects
@@ -180,6 +270,7 @@ fn Fatal(error: ApiError) -> impl IntoView {
 fn Shell() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let nav_open = RwSignal::new(false);
+    install_unauthorized_handler(ctx);
 
     // One switch, not twenty panels: the design's progressive-disclosure mechanism is a root
     // attribute every screen reads, not a per-screen setting.
@@ -234,6 +325,7 @@ fn Shell() -> impl IntoView {
 
     view! {
         <Router>
+            <RouteTitle/>
             <div
                 class="app"
                 class:nav-open=move || nav_open.get()
