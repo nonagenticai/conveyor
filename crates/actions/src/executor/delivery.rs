@@ -1044,7 +1044,7 @@ async fn load_steps(
         .collect())
 }
 
-fn succeeded_output<'a>(steps: &'a BTreeMap<i32, RunStepRow>, position: i32) -> Option<&'a Value> {
+fn succeeded_output(steps: &BTreeMap<i32, RunStepRow>, position: i32) -> Option<&Value> {
     steps
         .get(&position)
         .filter(|row| row.status == "succeeded")
@@ -1255,7 +1255,7 @@ async fn gate_step(
     } else {
         // A gate for this project and name that is not this run's is not adopted: its decision
         // does not resume this run.
-        let other = crate::development::find_gate(&mut *tx, ctx.tenant, ctx.project_id, gate)
+        let other = crate::development::find_gate(&mut tx, ctx.tenant, ctx.project_id, gate)
             .await
             .map_err(|error| Stop::Retry(ExecutorFailure::retryable(error.detail)))?;
         if let Some(other) = other {
