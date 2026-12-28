@@ -235,18 +235,22 @@
           "development"
         ],
         "procedure_ref": "proc-implement",
-        "executor_kind": "internal_agent",
+        "executor_kind": "delivery",
         "model_ref": "tier-medium",
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → delivery → backend",
         "memory": "work-package hot + one digest",
         "grants": [
           {
-            "op": "coding.jobs.create",
+            "op": "coding.workspace_create",
             "max_side_effect": "write"
           },
           {
-            "op": "coding.jobs.get",
+            "op": "coding.jobs_create",
+            "max_side_effect": "write"
+          },
+          {
+            "op": "coding.jobs_get",
             "max_side_effect": "read"
           },
           {
