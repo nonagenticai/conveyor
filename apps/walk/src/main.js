@@ -12,6 +12,9 @@ async function main() {
   const config = await loadConfig();
   const auth = new Auth(config);
   await auth.boot();
+  // A sign-in redirect is unloading this document; rendering the signed-out shell here would
+  // flash "Sign in" for the instant before the browser navigates to Keycloak.
+  if (auth.redirecting) return;
   const api = new Api(auth);
   const worldData = await fetch("/data/world.json", { cache: "no-store" }).then((response) => {
     if (!response.ok) throw new Error(`world.json answered ${response.status}`);

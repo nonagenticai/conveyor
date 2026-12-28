@@ -283,6 +283,59 @@ async fn start_paged_stub(issue_pages: Vec<Value>, pull_pages: Vec<Value>) -> St
     format!("http://{address}")
 }
 
+/// A Link-less, paged issues stub that records the peak number of concurrent page requests, so
+/// the live `/issues` shape (a `Link` header naming only `rel="next"`) is proved to sweep pages
+/// concurrently instead of one request per round trip.
+#[derive(Clone)]
+struct ConcurrentStub {
+    pages: Vec<Value>,
+    active: Arc<AtomicUsize>,
+    max_active: Arc<AtomicUsize>,
+}
+
+async fn concurrent_issues(
+    State(stub): State<ConcurrentStub>,
+    Query(query): Query<HashMap<String, String>>,
+) -> Json<Value> {
+    let current = stub.active.fetch_add(1, Ordering::SeqCst) + 1;
+    stub.max_active.fetch_max(current, Ordering::SeqCst);
+    tokio::time::sleep(Duration::from_millis(40)).await;
+    stub.active.fetch_sub(1, Ordering::SeqCst);
+    page_of(&stub.pages, &query)
+}
+
+async fn concurrent_pulls() -> Json<Value> {
+    Json(json!([]))
+}
+
+async fn concurrent_graphql() -> Json<Value> {
+    Json(empty_queue())
+}
+
+async fn start_concurrent_stub(pages: Vec<Value>) -> (String, Arc<AtomicUsize>) {
+    let max_active = Arc::new(AtomicUsize::new(0));
+    let app = Router::new()
+        .route(
+            "/repos/nonagenticai/conveyor/issues",
+            get(concurrent_issues),
+        )
+        .route("/repos/nonagenticai/conveyor/pulls", get(concurrent_pulls))
+        .route("/graphql", post(concurrent_graphql))
+        .with_state(ConcurrentStub {
+            pages,
+            active: Arc::new(AtomicUsize::new(0)),
+            max_active: Arc::clone(&max_active),
+        });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the stub");
+    let address = listener.local_addr().expect("stub address");
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (format!("http://{address}"), max_active)
+}
+
 /// A GitHub stub whose issues page 1 stays open until the test releases it, so a refresh can
 /// be held in flight while concurrent readers arrive. It counts the issues requests it saw.
 #[derive(Clone)]
@@ -1423,6 +1476,46 @@ async fn the_measured_registry_page_counts_fit_the_budget() {
         body["issues"].as_array().expect("rows").len(),
         3_841,
         "every row from all 39 issue pages is served"
+    );
+}
+
+/// GitHub's live `/issues` list names only `rel="next"` in its `Link` header (measured
+/// 2026-12-28) — no `rel="last"`. Without it the sweep used to walk ~38 pages one request at a
+/// time (~31-32 s, exceeding the old 30 s ceiling). The Link-less walk must still fetch its
+/// pages concurrently and stop at the first short page without serving a short map.
+// @verify=IRSWEEP.1 — a Link-less multi-page issue sweep fetches pages concurrently and completely.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_linkless_issue_sweep_fetches_pages_concurrently() {
+    let pg = support::Pg::fresh().await;
+    seeded_tenant(&pg).await;
+    let mut pages: Vec<Value> = Vec::new();
+    let mut number = 0u64;
+    for page in 1..=20u64 {
+        let count = if page == 20 { 5 } else { 100 };
+        let batch: Vec<Value> = (0..count)
+            .map(|_| {
+                number += 1;
+                issue(number, "linkless", "closed")
+            })
+            .collect();
+        pages.push(json!(batch));
+    }
+    let (base, max_active) = start_concurrent_stub(pages).await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
+
+    let response = signed_in_get(&running, "/api/issues").await;
+    assert_eq!(response.status(), 200, "the Link-less sweep completes");
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(
+        body["issues"].as_array().expect("rows").len(),
+        1_905,
+        "every row from all 20 pages is served"
+    );
+    assert!(
+        max_active.load(Ordering::SeqCst) >= 2,
+        "the Link-less issue pages are fetched concurrently, not one per round trip"
     );
 }
 
