@@ -433,13 +433,6 @@ impl GitHubError {
     }
 }
 
-/// Whether a value is a structured credential (JSON or PEM), not a bearer token. No GitHub token
-/// contains a brace, a quote or a PEM header, so the check is on content, not on a leading `{` that
-/// a byte-order mark or a wrapper would hide.
-fn is_structured_credential(value: &str) -> bool {
-    value.contains(['{', '[', '"']) || value.contains("-----BEGIN")
-}
-
 /// Remove a secret from text an upstream answered.
 pub(crate) fn redact(text: &str, secret: &str) -> String {
     let secret = secret.trim();
@@ -447,6 +440,18 @@ pub(crate) fn redact(text: &str, secret: &str) -> String {
         text.to_owned()
     } else {
         text.replace(secret, "<redacted>")
+    }
+}
+
+/// [`redact`] every string in a JSON value.
+fn redact_value(value: &mut Value, secret: &str) {
+    match value {
+        Value::String(text) => *text = redact(text, secret),
+        Value::Array(items) => items.iter_mut().for_each(|item| redact_value(item, secret)),
+        Value::Object(members) => members
+            .values_mut()
+            .for_each(|item| redact_value(item, secret)),
+        Value::Null | Value::Bool(_) | Value::Number(_) => {}
     }
 }
 
@@ -498,7 +503,7 @@ impl GitHub {
         if token.trim().is_empty() {
             return Err(GitHubError::Unavailable);
         }
-        if is_structured_credential(&token) {
+        if !conveyor_store::secret::is_raw_bearer(&token) {
             return Err(GitHubError::Credential(
                 "a raw bearer token is required, not a JSON or PEM credential".to_owned(),
             ));
@@ -637,7 +642,8 @@ impl GitHub {
     }
 
     /// Read a response. `bearer` is the token the request carried: it is removed from an error
-    /// body before that body can reach an error or a log.
+    /// body, and from the `errors` a GraphQL call answers with status 200, before either can reach
+    /// an error or a log.
     async fn check(
         &self,
         response: Response,
@@ -649,10 +655,16 @@ impl GitHub {
             return Ok(Value::Null);
         }
         if status.is_success() {
-            return response
+            let mut value = response
                 .json::<Value>()
                 .await
-                .map_err(|error| GitHubError::Protocol(error.to_string()));
+                .map_err(|error| GitHubError::Protocol(error.to_string()))?;
+            if let Some(bearer) = bearer
+                && let Some(errors) = value.get_mut("errors")
+            {
+                redact_value(errors, bearer);
+            }
+            return Ok(value);
         }
         let body = response.text().await.unwrap_or_default();
         let body = match bearer {

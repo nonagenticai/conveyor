@@ -255,6 +255,53 @@ async fn an_app_credential_ingests_with_a_minted_token() {
     running.shutdown().await;
 }
 
+/// A `github.token` that is no usable credential is reported as such, not as a missing secret.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_malformed_credential_is_not_reported_as_missing() {
+    let _serial = SERIAL.lock().await;
+    let (pg, seeded, running) = plain_fixture().await;
+    let ingest = json!({
+        "repository": REPO,
+        "ref": "refs/heads/main",
+        "commit": COMMIT,
+        "paths": ["docs/evidence/report.md"],
+        "title": "Bad credential evidence",
+    });
+    let (status, body) = running
+        .invoke(
+            "content.evidence_ingest",
+            TOKEN,
+            ingest.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(body["type"], "github_unconfigured", "{body}");
+
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    conveyor_store::secret::create_secret_tx(
+        &mut tx,
+        seeded.tenant,
+        "github.token",
+        br#"{"app_id":1,"private_key_pem":"KEY_MARKER"}"#,
+        "tenant",
+    )
+    .await
+    .expect("seal the malformed credential");
+    tx.commit().await.expect("commit secret");
+    let (status, body) = running
+        .invoke("content.evidence_ingest", TOKEN, ingest, None, None, None)
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "publish_not_configured", "{body}");
+    assert!(!body.to_string().contains("KEY_MARKER"), "{body}");
+    running.shutdown().await;
+}
+
 // @verify=contentwp1.4
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn ledger_ingest_pinned_and_absent() {
