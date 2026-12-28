@@ -1,8 +1,9 @@
 [project]
 key = "SPEC-V2"
 name = "SPEC V2 — the organisational operating model"
+evidence_class = "behavioural"
 gate = "The closure review exists and every declared closure output is published; the project re-closes through the one gate."
-gate_checks = ["SPEC-V2-project", "SPEC-V2-baseline", "SPEC-V2-charter", "SPEC-V2-closure-outputs", "SPEC-V2-contract", "SPEC-V2-review", "SPEC-V2-closure-gate", "SPEC-V2-waivers", "SPEC-V2-pi-cadence", "SPEC-V2-wsjf", "SPEC-V2-demo-credits", "SPEC-V2-product", "SPEC-V2-artefact-standard", "SPEC-V2-rework", "SPEC-V2-acceptance-gate"]
+gate_checks = ["SPEC-V2-project", "SPEC-V2-baseline", "SPEC-V2-charter", "SPEC-V2-closure-outputs", "SPEC-V2-contract", "SPEC-V2-review", "SPEC-V2-closure-gate", "SPEC-V2-waivers", "SPEC-V2-pi-cadence", "SPEC-V2-wsjf", "SPEC-V2-demo-credits", "SPEC-V2-product", "SPEC-V2-artefact-standard", "SPEC-V2-rework", "SPEC-V2-scope-coverage", "SPEC-V2-acceptance-gate"]
 [[check]]
 id = "SPEC-V2-project"
 check = "project"
@@ -105,3 +106,149 @@ kind = "command"
 severity = "P0"
 description = "the named tests and snapshot record prove the declared gate clause by clause: the closure review exists and every declared closure output is published; the project re-closes through the one gate."
 command = "python3 -I scripts/check-spec-v2-acceptance-gate.py --self-test"
+
+[[check]]
+id = "SPEC-V2-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every SPEC-V2 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── SPEC-V2's behavioural scenarios ──────────────────────────────────────────────────────
+#
+# Each [[scenario]] command is the offline proof harness for the named committed audit
+# unittest (scripts/ci/tests/spec_v2_acceptance_proof.sh <id>).
+
+[[scenario]]
+id = "SPEC-V2.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.1"
+
+[[scenario]]
+id = "SPEC-V2.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.2"
+
+[[scenario]]
+id = "SPEC-V2.3"
+surface = "code"
+description = "the live status matches the measured delivery: closed only when P1 and P2 pass; otherwise active with gaps"
+command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.3"
+
+# ── the scope map: SPEC-V2's requirements and declared outputs ───────────────────────────
+
+[[scope]]
+kind = "requirement"
+id = "CON-06"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-13"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "01a1ff42-b98c-754c-9931-882afc2043c3"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "9bbaef83-5243-5fbd-9bce-91dec54519b1"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:spec"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:project-brief"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:inception-analysis"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:architecture-analysis"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:architecture-design"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:architecture-artifact"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:statement-of-architecture-work"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:delivery-contract"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:compliance-review"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:project-wbs"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:project-baseline"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:project-registers"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:change-control"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:user-stories"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:acceptance-criteria"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:definition-of-ready"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:definition-of-done"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:evidence"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:closure-review"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
