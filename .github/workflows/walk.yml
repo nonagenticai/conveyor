@@ -43,9 +43,17 @@ jobs:
   # CONVEYOR_HOST tailnet address timed out). It runs on the in-cluster ARC runner (python3,
   # ssh, curl, git);
   # the Playwright suite stays on ubuntu-24.04 because arc-medium has no node/npx.
+  #
+  # Fork-safety rule (same as ci-public.yml's checks job): a fork PR can edit `runs-on`, so the
+  # self-hosted in-cluster runner is used only for trusted refs — push, workflow_dispatch and a
+  # pull_request whose head is this repository. A fork PR (and merge_group, whose ref carries
+  # the PR's own workflow file) gets ubuntu-latest and the job skips before any runner is
+  # allocated: it never executes the PR's scripts on the estate runner and never touches the
+  # operator secrets. walk-gate still requires the corpus for a walk change, so a fork PR that
+  # touches the walk fails the gate honestly rather than passing silently.
   walk-corpus:
-    if: ${{ !github.event.repository.private }}
-    runs-on: arc-medium
+    if: ${{ !github.event.repository.private && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) }}
+    runs-on: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'arc-medium' || 'ubuntu-latest' }}
     timeout-minutes: 60
     permissions:
       contents: read
@@ -170,6 +178,7 @@ jobs:
           # Write under the runner's own temp dir: the repository variables carry the
           # GitHub-hosted path (/home/runner/work/_temp), which does not exist on the
           # in-cluster ARC runner (RUNNER_TEMP=/home/runner/_work/_temp).
+          # Never echo the key or the credentials: write them only to 0600 files under RUNNER_TEMP.
           key="$RUNNER_TEMP/walk-ssh-key"
           api_token_file="$RUNNER_TEMP/walk-api-token"
           login_file="$RUNNER_TEMP/walk-login.json"

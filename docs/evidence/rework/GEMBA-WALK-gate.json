@@ -139,7 +139,7 @@
     "apps/walk/e2e/procedures-governance/processes.spec.ts": "sha256:b32b8cccf87ce402a700e72eda93742256e0df00bcab39ef256a283334e50e2a",
     "apps/walk/e2e/procedures-governance/requirements.spec.ts": "sha256:4617e5d7efbf4c0a0ed842d07e13340d2d25a6d6f3fee9f01b9eaccdd6dd6150",
     "apps/walk/src/shell/write-outcome.test.js": "sha256:90486e2b4b31a05fb90b1d2c17074c0334746a84e3aa47ceb3f4261db44bd242",
-    "scripts/ci/tests/walk_gate_decision.sh": "sha256:73adc8dcd668acaf4cb833e3d4b85fd4c01c735268e496a28c58745a58933bc7",
+    "scripts/ci/tests/walk_gate_decision.sh": "sha256:ed08a1f2050317d285c084afe6ad3ff0517fbbe318f6b843ea42b1e7587e14db",
     "scripts/ci/walk-gate-decision.sh": "sha256:8e45eb0c8caa99235f1ea2a6c348fd4a7cf602ea476b153d11798b5964a8e595",
     "apps/walk/e2e/a11y/keyboard.spec.ts": "sha256:4980a34b1c6f57cc8f084bb32903c2d33d5938b1cc2d19d92698e52d2b4c58e8",
     "apps/walk/e2e/a11y/layout.spec.ts": "sha256:39a367bf8b9658bf5af9dbfafc9d1ee89910a823e72dcde9dc6a858764214432",

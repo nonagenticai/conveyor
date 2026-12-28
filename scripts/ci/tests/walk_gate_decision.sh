@@ -61,6 +61,10 @@ run_case "no walk change passes" success false skipped skipped skipped 0 "no wal
 # refuses the gate and is named as the corpus.
 run_case "corpus failure is named" success true success failure success 1 "the executed walk corpus did not pass (failure)"
 run_case "corpus skipped with a walk change refuses" success true success skipped success 1 "the executed walk corpus did not pass (skipped)"
+# A fork PR runs no corpus on the self-hosted pool (its skipped job is honest): the gate
+# passes only when the change cannot touch the walk, and still refuses a walk change.
+run_case "fork PR non-walk with skipped corpus passes" success false skipped skipped skipped 0 "no walk change"
+run_case "fork PR walk change with skipped corpus refuses" success true success skipped skipped 1 "the executed walk corpus did not pass (skipped)"
 run_case "corpus failure with skipped suite blames the corpus" success true success failure skipped 1 "the executed walk corpus did not pass (failure)"
 # A census failure is named as the census — even when the suite passed.
 run_case "census failure is named" success true failure success success 1 "the grounding census did not pass (failure)"
