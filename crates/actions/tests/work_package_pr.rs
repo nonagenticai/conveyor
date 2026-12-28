@@ -1114,7 +1114,9 @@ async fn merge_refuses_no_gate_self_approval_and_moved_head() {
     assert_eq!(status, 409, "moved head: {refused}");
     assert_eq!(refused["type"], json!("branch_head_mismatch"));
 
-    // A PR on the same branch whose base is main, not project/<KEY>.
+    // A PR on the same branch whose base is main, not project/<KEY>. The gate names its own
+    // PR (`wp:<uuid>#<pr>`), so a gate is approved for target 900.
+    let gate_900 = request_and_approve(&f.running, GATE, &format!("wp:{wp}#900")).await;
     f.stub
         .seed_pull(900, &branch, "main", &pr_body(ANCHOR, &[]), "open");
     let (status, refused) = f
@@ -1122,7 +1124,7 @@ async fn merge_refuses_no_gate_self_approval_and_moved_head() {
         .invoke(
             "work_package.pr_merge",
             TOKEN,
-            merge("head-sha", Some(gate), 900),
+            merge("head-sha", Some(gate_900), 900),
             None,
             None,
             None,
@@ -1132,6 +1134,7 @@ async fn merge_refuses_no_gate_self_approval_and_moved_head() {
     assert_eq!(refused["type"], json!("wrong_base"));
 
     // A PR whose head branch is not this work package's branch.
+    let gate_901 = request_and_approve(&f.running, GATE, &format!("wp:{wp}#901")).await;
     f.stub
         .seed_pull(901, "feature/other", base, &pr_body(ANCHOR, &[]), "open");
     let (status, refused) = f
@@ -1139,7 +1142,7 @@ async fn merge_refuses_no_gate_self_approval_and_moved_head() {
         .invoke(
             "work_package.pr_merge",
             TOKEN,
-            merge("head-sha", Some(gate), 901),
+            merge("head-sha", Some(gate_901), 901),
             None,
             None,
             None,
