@@ -13,7 +13,7 @@
 # unchanged; --native-services accepts either a caller endpoint or Docker and refuses by name
 # when neither is available. cargo-audit is optional
 # and reported as skipped when absent; betterleaks is optional locally unless
-# --native-services/--require-betterleaks requires 1.10.1.
+# --native-services/--require-betterleaks requires 2.0.3.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -399,8 +399,8 @@ if command -v betterleaks >/dev/null 2>&1; then
   if [ "$REQUIRE_BETTERLEAKS" = 1 ]; then
     BLV="$(betterleaks version 2>/dev/null | head -1 | tr -d '[:space:]' || true)"
     echo "    betterleaks ${BLV:-unknown}"
-    if [ "$BLV" != "1.10.1" ]; then
-      echo "betterleaks 1.10.1 is required in native/remote mode (found '${BLV:-unknown}')" >&2
+    if [ "$BLV" != "2.0.3" ]; then
+      echo "betterleaks 2.0.3 is required in native/remote mode (found '${BLV:-unknown}')" >&2
       exit 1
     fi
   fi
@@ -409,7 +409,7 @@ if command -v betterleaks >/dev/null 2>&1; then
   # nothing about the gate that actually blocks a merge.
   #
   # ⛔ --config IS REQUIRED. betterleaks only auto-loads a target's own config under
-  # --unsafe-auto-load-config, so a bare `betterleaks dir` scans with the BUILT-IN defaults — which
+  # --unsafe-auto-load-config, so a bare `betterleaks fs` scans with the BUILT-IN defaults — which
   # are not gitleaks' defaults: measured on this tree, 605 findings (600 generic-credential-uri on
   # local dev DSNs, 5 generic-password on compose placeholders), none of them real.
   #
@@ -417,10 +417,9 @@ if command -v betterleaks >/dev/null 2>&1; then
   # Scanning `.` here also walks `target/` — 1.57 GB of build output, 12 findings measured
   # 2026-11-15, every one a binary that happened to match a rule. A local gate that disagrees with
   # CI is worse than no gate: it trains you to ignore the step.
-  git ls-files -z | xargs -0 -r betterleaks dir --redact --exit-code 1 --no-banner \
-    --config=.betterleaks.toml --gitleaks-ignore-path .betterleaksignore --
+  git ls-files -z | xargs -0 -r betterleaks fs --config=.betterleaks.toml --ignore-file=.betterleaksignore --redact --exit-code 1 --no-banner --
 elif [ "$REQUIRE_BETTERLEAKS" = 1 ]; then
-  echo "missing betterleaks 1.10.1: required in native/remote mode (https://github.com/betterleaks/betterleaks)" >&2
+  echo "missing betterleaks 2.0.3: required in native/remote mode (https://github.com/betterleaks/betterleaks)" >&2
   exit 1
 else
   echo "    skip: betterleaks not installed (https://github.com/betterleaks/betterleaks)"

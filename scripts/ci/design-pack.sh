@@ -314,7 +314,7 @@ DATA=(
   # refusal, unreachable-host fail-closed, self-test locality and the inner sentinel.
   "bash scripts/ci/tests/gate_remote.sh"
   # #2610: the full-gate remote wrapper/runner, native-services mode in gate.sh, required
-  # betterleaks 1.10.1 and the offline parity checks in gate-affected check 5.
+  # betterleaks 2.0.3 and the offline parity checks in gate-affected check 5.
   "bash scripts/ci/tests/gate_remote_full.sh"
   # #2755: the gate host pool — comma-separated host lists, a busy host falls through to the
   # next free lock, a verdict is not retried, 75 at pool exhaustion, 69 when none is reachable.
