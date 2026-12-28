@@ -1,0 +1,128 @@
+{
+  "baselines": [],
+  "charter_asset_id": null,
+  "gates": [],
+  "project": {
+    "id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+    "key": "ARCH-MODEL",
+    "name": "ARCH-MODEL — Motivation & Strategy model core and trace",
+    "status": "active",
+    "version": 4
+  },
+  "wbs": [
+    {
+      "id": "01a2b631-035c-7946-abfa-a6c99611268b",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase preliminary"
+    },
+    {
+      "id": "01a29284-93c6-735c-b5cb-c2459e1dd554",
+      "kind": "milestone",
+      "status": "open",
+      "title": "M1 — Model-backed ADM artefacts and trace bridge"
+    },
+    {
+      "id": "01a29285-f697-74db-8ee7-ab502082c3df",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P4.M1.1 — C-U2 trace_link END_TYPES 10→18 and trace meta column (0233) (#3148)"
+    },
+    {
+      "id": "01a29286-0896-7bee-9824-e7213c6365d2",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P4.M2.1 — C-U9 publish the programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/AP-01…AP-20) (#3151)"
+    },
+    {
+      "id": "01a29286-19b2-78a6-a668-8caa5d7ac047",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P4.M3.1 — C-U7 strategy-architect skill, viewpoints and allowlist tests (#3162)"
+    },
+    {
+      "id": "01a2b631-0376-7d30-bb2a-0bbe8243c8f4",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase a"
+    },
+    {
+      "id": "01a29284-aefa-78ec-bf45-0937b4422a88",
+      "kind": "milestone",
+      "status": "open",
+      "title": "M2 — Programme Motivation/Strategy model core and benefit trace"
+    },
+    {
+      "id": "01a29285-ffca-78c9-b9b5-2f20145c8c58",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P4.M1.2 — C-U3 model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model (#3149)"
+    },
+    {
+      "id": "01a29286-111d-79d1-ac9c-b85a11a7746c",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P4.M2.2 — C-U5 benefits.trace read and benefit_link text-ref resolution (#3160)"
+    },
+    {
+      "id": "01a29286-225f-7b5a-8844-acd37b120b75",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P4.M3.2 — C-U8 console Motivation & Strategy tab, benefit rail and Playwright (#3163)"
+    },
+    {
+      "id": "01a2b631-0390-7d64-a272-96ee1c0e36c7",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase b"
+    },
+    {
+      "id": "01a29284-cac9-70b7-a2ee-aef6ec089127",
+      "kind": "milestone",
+      "status": "open",
+      "title": "M3 — Strategy skill, console and model binding"
+    },
+    {
+      "id": "01a29286-2ad6-7b9b-9a90-900a405105ac",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P4.M3.3 — C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check (#3164)"
+    },
+    {
+      "id": "01a2b631-03aa-79c0-8c53-cfe99779a819",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase c"
+    },
+    {
+      "id": "01a2b631-03c3-7790-9351-cf67b5897b43",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase d"
+    },
+    {
+      "id": "01a2b631-03dd-7472-8869-95e245f4aef1",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase e"
+    },
+    {
+      "id": "01a2b631-03f6-7ea0-b117-b035d2abf664",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase f"
+    },
+    {
+      "id": "01a2b631-0411-7094-a57d-f5174065b6f5",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase g"
+    },
+    {
+      "id": "01a2b631-042a-7d65-a6e3-981f0aa1be5d",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase h"
+    }
+  ]
+}

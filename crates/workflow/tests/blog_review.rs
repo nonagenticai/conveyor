@@ -1168,7 +1168,7 @@ fn drive_convergence_review(fix_succeeds: bool) -> ConvergenceRun {
                             .filter(|beat| sections.beats.get(*beat) == next.beats.get(*beat))
                             .cloned()
                             .collect();
-                        let progressed = !changed.is_empty();
+                        let progressed = unchanged_beats.is_empty();
                         run.changed_beats.push((id.to_owned(), changed.clone()));
                         Ok(json!({
                             "sections": next,

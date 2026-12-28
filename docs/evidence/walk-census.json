@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-26",
-    "git_sha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+    "date": "2026-12-28",
+    "git_sha": "2fec25b5f99af3ebccd650fdc5185b94ac736649",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 96,
-    "actions": 1540,
-    "attrs": 1424,
+    "actions": 1548,
+    "attrs": 1432,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "43859db42cbe2676507d52fffa89fe597ab1c9dc38d77147bd7fa8b8e7115223",
-    "actions_sha256": "a216296856bd787b07c1c2681ba73ab2f7c365eed590a5ec035d57bcaa087199",
-    "actions_json_sha256": "4cfff753f3fb584d87c2e4b5e0cf8955e6ae332ba79939be8009b0d9fd6885c0",
+    "actions_sha256": "415b5748bfbaa7a20e195280aec2a652036ac7cfaceaf187e7506ed35d5ebd2e",
+    "actions_json_sha256": "45e0cc12a61ba69ca8f65ed8f72120e7b183b6de5fccd4db6b021c30371d04ec",
     "scope_map_entries": 87
   },
   "routes": [
@@ -8161,6 +8161,36 @@
       "status": "absent"
     },
     {
+      "name": "development_projects.pr_merge",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "development_projects.pr_open",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "development_projects.record_step",
       "source": "attr",
       "kind": "internal",
@@ -16213,6 +16243,21 @@
       "status": "absent"
     },
     {
+      "name": "programme_definition_jobs.set",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "programme_lessons.list",
       "source": "attr",
       "kind": "internal",
@@ -23288,6 +23333,22 @@
       "status": "absent"
     },
     {
+      "name": "wbs.cards_backfill",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 120000,
+      "scopes": [
+        "cards:write",
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "wbs.create",
       "source": "attr",
       "kind": "internal",
@@ -23310,6 +23371,36 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "wbs.dependencies_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "wbs.dependencies_set",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
@@ -23476,6 +23567,36 @@
       "timeout_ms": null,
       "scopes": null,
       "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "work_package.pr_merge",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "integrations:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "work_package.pr_open",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "integrations:write"
+      ],
+      "metadata_complete": true,
       "status": "absent"
     },
     {

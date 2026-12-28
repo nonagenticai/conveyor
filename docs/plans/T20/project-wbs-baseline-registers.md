@@ -116,10 +116,21 @@ decision 2026-11-25).
 
 | Baseline | id | approved_by | taken_at |
 |---|---|---|---|
-| WBS | to fill at the live act | to fill | to fill |
-| scope | to fill at the live act | to fill | to fill |
-| schedule | to fill at the live act | to fill | to fill |
-| cost | to fill at the live act | to fill | to fill |
+| WBS | `01a2b657-7b9b-70ec-aae9-a7d105933e53` (frozen in the scope baseline snapshot) | `01a1e8a7-8b23-76a9-9114-aafb95f7a545` | `2026-12-27T07:11:55Z` |
+| scope | `01a2b657-7b9b-70ec-aae9-a7d105933e53` | `01a1e8a7-8b23-76a9-9114-aafb95f7a545` | `2026-12-27T07:11:55Z` |
+| schedule | `01a2b657-c776-7602-abf9-70e2fccbf962` | `01a1e8a7-8b23-76a9-9114-aafb95f7a545` | `2026-12-27T07:12:15Z` |
+| cost | `01a2b657-e8c5-7901-ab1c-28465563492a` | `01a1e8a7-8b23-76a9-9114-aafb95f7a545` | `2026-12-27T07:12:23Z` |
+
+Recorded live on 2026-12-27 through `scripts/programme-record.py`: the charter asset
+`01a2b657-330a-7023-af07-a4bc79ebb2c6` and its gate `01a2b657-3413-7ec9-af84-4e77e6958f60` were
+approved; the three baselines were taken by `georgiedekker`
+`01a1efd4-c3e5-7b74-b32b-1b15683a8c4e` and approved by the distinct approver
+`conveyor-approver` `01a1e8a7-8b23-76a9-9114-aafb95f7a545` under the published standing
+delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b` (act pack
+`docs/evidence/rework/T20/2026-12-27-scope-baseline/`). Each baseline freezes the same 10 WBS
+nodes (9 ADM phase nodes and the work package `01a26f28-ed8e-7c0e-a1d3-5f958eeecd58`) with an
+empty register; the scope baseline is the approved, frozen row the acceptance manifest's
+`T20-scope-coverage` check reads.
 
 A re-baseline needs an approved change request citing the current baseline (`change_id`), as the
 engine's `baseline_change_guard` requires. A baseline write that refuses — a `human_only_gate` or a

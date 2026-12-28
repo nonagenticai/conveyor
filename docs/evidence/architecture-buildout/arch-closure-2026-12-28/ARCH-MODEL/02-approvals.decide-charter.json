@@ -1,0 +1,19 @@
+{
+  "approvals": 1,
+  "card_id": null,
+  "created_at": "2026-12-28T08:12:56.074849Z",
+  "decisions": [],
+  "description": "Approve the charter for ARCH-MODEL",
+  "expires_at": null,
+  "gate": "charter",
+  "id": "01a2bbb5-b233-71f4-9c2a-7edf9caa4ac6",
+  "kind": "pm",
+  "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+  "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "requested_by_label": "georgiedekker",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "approved",
+  "version": 2
+}

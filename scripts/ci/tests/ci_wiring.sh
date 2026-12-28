@@ -53,7 +53,13 @@ bash scripts/ci/tests/design_pack_publish_guard.sh || fail=1
 bash scripts/ci/tests/preflight_affected_tests.sh || fail=1
 # #3261: the static currency check for the preflight reusable-workflow SHA pin.
 bash scripts/ci/tests/preflight_pin_currency.sh || fail=1
+# conveyor#4289: the scenario-runs/v1 receipt producer fixture (scripts/ci/scenario_runs.py) —
+# the runner executes a manifest's @verify scenarios at HEAD and writes the receipt the verifier
+# reads; wired through this roll-up because the design-pack DATA list is a design input.
+bash scripts/ci/tests/scenario_runs_producer.sh || fail=1
 bash scripts/ci/tests/walk_game_touch_grep.sh || fail=1
+# #4305: the G1–G9 nine-gate evaluator fixture (close plan B8) — composed checkers over a fixture.
+bash scripts/ci/tests/nine_gate_evaluator.sh || fail=1
 grep -q 'python3 -I scripts/check-skills.py --check' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run check-skills in a CI step"; fail=1; }
 grep -q 'python3 -I .claude/hooks/tests/test-guards.py' .github/workflows/ci-public.yml \
@@ -83,6 +89,31 @@ grep -q 'bash scripts/ci/tests/programme_rebaseline_record.sh all' .github/workf
   || { echo "FAIL: ci-public.yml does not run programme_rebaseline_record.sh in a CI step"; fail=1; }
 grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_rebaseline_record.sh' scripts/ci/early-gate.sh \
   || { echo "FAIL: early-gate.sh does not run the programme_rebaseline_record fixture"; fail=1; }
+# conveyor#4299: the T0 acceptance-manifest fixture (12 behavioural @verify scenarios + scope
+# map + the scope_coverage pass on a fixture snapshot); wired through this roll-up because the
+# design-pack DATA list is a design input.
+bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
+# conveyor#4317: the T0 project-completion harness (scenario-runs receipt at the snapshot pin,
+# the four T0 work packages mapped to the 12 scenarios, the lineage drift detector and PB.1-PB.14).
+bash scripts/ci/tests/t0_project_completion.sh || fail=1
+# conveyor (close plan P1.3 / B2): the five ARCH-* acceptance-manifest backfill — the manifests,
+# their offline proof harness and the scope_coverage pass on a fixture snapshot.
+bash scripts/ci/tests/arch_manifest_coverage.sh || fail=1
+# the five ARCH-* closure packages (declared outputs + closure review + scenario-run receipts).
+bash scripts/ci/tests/arch_projects_closure_package.sh || fail=1
+
+# conveyor#4328: the T9 closure batch — the T9/P0/T3/T1/T2 behavioural manifests, their
+# proof harnesses, the scenario-run receipts and the rebuilt claims ledger.
+bash scripts/ci/tests/t9_closure_batch.sh || fail=1
+# conveyor#4332: the svc closure batch fixture (twelve behavioural manifests, the T13/T16
+# scenario commands, the scenario-run receipts and the rebuilt claims ledger); wired through
+# this roll-up because the design-pack DATA list is a design input.
+bash scripts/ci/tests/svc_closure_batch.sh || fail=1
+# conveyor (T0 delivery #4339): the BLOG-PROGRAMME and CONTENT acceptance-manifest backfill —
+# the manifests, their offline proof harness and the scope_coverage pass on a fixture snapshot.
+bash scripts/ci/tests/blog_content_manifest_coverage.sh || fail=1
+# the BLOG-PROGRAMME and CONTENT closure packages (declared outputs + closure review + receipts).
+bash scripts/ci/tests/blog_content_projects_closure_package.sh || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 
@@ -660,20 +691,25 @@ from pathlib import Path
 lines = Path(sys.argv[1]).read_text().splitlines()
 step_id, out = sys.argv[2], sys.argv[3]
 starts = [i for i, l in enumerate(lines) if l.strip() == f"- id: {step_id}"]
-if len(starts) != 1:
-    raise SystemExit(f"expected one step - id: {step_id}, found {len(starts)}")
-j = starts[0]
-while j < len(lines) and lines[j].strip() != "run: |":
-    j += 1
-if j >= len(lines):
-    raise SystemExit("step has no run: | block")
-indent = len(lines[j]) - len(lines[j].lstrip())
-k = j + 1
-body = []
-while k < len(lines) and (lines[k].strip() == "" or len(lines[k]) - len(lines[k].lstrip()) > indent):
-    body.append(lines[k][indent + 2 :] if lines[k].strip() else "")
-    k += 1
-Path(out).write_text("\n".join(body) + "\n")
+if not starts:
+    raise SystemExit(f"expected a step - id: {step_id}, found 0")
+bodies = []
+for start in starts:
+    j = start
+    while j < len(lines) and lines[j].strip() != "run: |":
+        j += 1
+    if j >= len(lines):
+        raise SystemExit("step has no run: | block")
+    indent = len(lines[j]) - len(lines[j].lstrip())
+    k = j + 1
+    body = []
+    while k < len(lines) and (lines[k].strip() == "" or len(lines[k]) - len(lines[k].lstrip()) > indent):
+        body.append(lines[k][indent + 2 :] if lines[k].strip() else "")
+        k += 1
+    bodies.append("\n".join(body) + "\n")
+if any(body != bodies[0] for body in bodies[1:]):
+    raise SystemExit(f"the {step_id} step copies differ across jobs")
+Path(out).write_text(bodies[0])
 PYSTEP
 }
 
@@ -720,7 +756,7 @@ text = Path(sys.argv[1]).read_text()
 old = 'mb="$(git merge-base "origin/$mq_base" "$MQ_HEAD" 2>/dev/null)"'
 if old not in text:
     raise SystemExit("mutation anchor not found")
-Path(sys.argv[2]).write_text(text.replace(old, 'mb="$MQ_BASE"', 1))
+Path(sys.argv[2]).write_text(text.replace(old, 'mb="$MQ_BASE"'))
 PYMUT
   g_mut="$(gate_fixture "$tmpd/old-$key.yml" "$tmpd/gate-mut-$key" "$code" "$key")" \
     || { echo "FAIL: $wname mutant fixture did not run"; fail=1; }

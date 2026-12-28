@@ -1767,6 +1767,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "wbs.dependencies_list": {
+      "class": "unclassified",
+      "reason": "effect read: unproven pending a green CI run of wbs_dependency_edges_set_and_list_round_trip in crates/actions/tests/work_package_lineage_record.rs",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "workflow_runs.get": {
       "class": "fixture",
       "reason": "input fixture absent (run_id: no discovery is declared for workflow_runs.get)",

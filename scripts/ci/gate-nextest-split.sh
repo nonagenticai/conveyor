@@ -12,6 +12,11 @@
 #      the total exceeds 500 — and splits it into p `--partition count:k/p` attempts (1 <= p <= N)
 #      filtered by `-E 'binary_id(=...)'`. p is weighted by the binary's measured runtime (or its
 #      test count when no measured weight exists) relative to the one-light-group target weight;
+#      a package's measured seconds are split across its binaries in proportion to their test
+#      counts (the merged `integration` binary carries nearly all of a package's tests and so
+#      nearly all of its time), and a measured heavy binary whose estimated runtime exceeds the
+#      per-attempt timeout budget (max(--timeout, 2400 s)) is split enough that each partition is
+#      estimated to fit it, even when the relative formula leaves it at one partition;
 #      all light binaries are assigned greedily to K groups (K = min(N, light binaries, jobs*2))
 #      balanced by the same weight, and each group runs as one `-E 'binary_id(=a) | ...'` attempt;
 #   3. runs at most --jobs attempts at a time, each under a per-attempt --timeout; on any test
@@ -524,6 +529,12 @@ import sys
 partitions = int(sys.argv[1])
 jobs = int(sys.argv[2])
 script_dir = sys.argv[3]
+timeout = int(sys.argv[4]) if len(sys.argv) > 4 else 2400
+
+# The per-attempt budget the partition floor plans against. The offline fixture passes a tiny
+# --timeout (1-30 s) so its stub finishes quickly; a timeout below the planner's own 2400 s
+# default is not a runtime budget, so the floor never plans tighter than that default.
+PARTITION_BUDGET_SECONDS = timeout if timeout > 2400 else 2400
 
 bins = []
 for line in sys.stdin.read().splitlines():
@@ -641,22 +652,38 @@ def resolve(bid):
 
 resolved = [resolve(bid) for bid, _ in bins]
 package_binaries = {}
-for kind, _, pkg_name in resolved:
+package_tests = {}
+for idx, (kind, _, pkg_name) in enumerate(resolved):
     if kind == "package" and pkg_name is not None:
         package_binaries[pkg_name] = package_binaries.get(pkg_name, 0) + 1
+        package_tests[pkg_name] = package_tests.get(pkg_name, 0) + bins[idx][1]
 
 weights = []
+measured = []
 for idx, (bid, count) in enumerate(bins):
     kind, val, pkg_name = resolved[idx]
+    is_measured = False
     if kind == "target" and val > 0:
         weight = val
+        is_measured = True
     elif kind == "package" and val > 0 and pkg_name is not None:
-        # Split a package's measured seconds across the binaries of that package in this list.
-        n = package_binaries.get(pkg_name, 1)
-        weight = max(1, (val + n - 1) // n)
+        # Split a package's measured seconds across the binaries of that package in this list in
+        # proportion to their runnable test counts: the merged `integration` binary carries
+        # nearly all of a package's tests and therefore nearly all of its time, while a separate
+        # binary with a handful of tests carries almost none. An even split understated
+        # `conveyor-actions::integration` (3448 tests) as 8365/22 = 381 s, so the relative
+        # formula planned it as one partition and it timed out at 2400 s.
+        tot = package_tests.get(pkg_name, 0)
+        if tot > 0:
+            weight = max(1, (val * count + tot - 1) // tot)
+        else:
+            n = package_binaries.get(pkg_name, 1)
+            weight = max(1, (val + n - 1) // n)
+        is_measured = True
     else:
         weight = count
     weights.append(max(1, weight))
+    measured.append(is_measured)
 
 total_tests = sum(c for _, c in bins)
 
@@ -707,7 +734,7 @@ def bid_filter(bid):
 
 out = ["M\t%d\t%d\t%d\t%d" % (len(heavy), n_light, light_k, len(groups))]
 
-for bid, count, weight, _ in heavy:
+for bid, count, weight, idx in heavy:
     if light_k > 0 and light_total_weight > 0:
         # ceil(weight * light_k / light_total_weight), relative to one light-group target.
         p = (weight * light_k + light_total_weight - 1) // light_total_weight
@@ -715,6 +742,13 @@ for bid, count, weight, _ in heavy:
         p = (weight * partitions + heavy_total_weight - 1) // heavy_total_weight
     else:
         p = partitions
+    # Floor: a measured heavy binary whose estimated runtime exceeds the per-attempt timeout
+    # budget must be split enough that each partition is estimated to fit it, even when the
+    # relative formula leaves it at one partition because other binaries dominate the weight.
+    if measured[idx] and weight > PARTITION_BUDGET_SECONDS:
+        needed = (weight + PARTITION_BUDGET_SECONDS - 1) // PARTITION_BUDGET_SECONDS
+        if needed > p:
+            p = needed
     if p < 1:
         p = 1
     if p > partitions:
@@ -733,7 +767,7 @@ for gi, group in enumerate(groups):
 sys.stdout.write("\n".join(out) + "\n")
 PY
 
-PLAN="$(python3 "$WORK/plan.py" "$PARTITIONS" "$JOBS" "$SCRIPT_DIR" < "$WORK/bins.tsv")"
+PLAN="$(python3 "$WORK/plan.py" "$PARTITIONS" "$JOBS" "$SCRIPT_DIR" "$TIMEOUT" < "$WORK/bins.tsv")"
 prc=$?
 if [ "$prc" -ne 0 ]; then
   echo "gate-nextest-split: failed to plan attempts (python3 exit $prc)" >&2

@@ -384,9 +384,9 @@ if current:
 
         item3 = items.get(3, "")
         for needle in (
-            "derives 421 tables from the migrations",
+            "derives 422 tables from the migrations",
             DATA_ENTITIES_REL,
-            "421 tables in 13 bounded contexts; 5292 columns; 28 core entities",
+            "422 tables in 13 bounded contexts; 5299 columns; 28 core entities",
             "remains to measure",
         ):
             if needle not in item3:
@@ -396,14 +396,14 @@ if current:
         contexts = catalogue.get("contexts", {}) if isinstance(catalogue, dict) else {}
         columns = sum(len(e.get("columns") or []) for e in entities if isinstance(e, dict))
         core = sum(1 for e in entities if isinstance(e, dict) and e.get("core"))
-        if len(entities) != 421 or len(contexts) != 13 or columns != 5292 or core != 28:
+        if len(entities) != 422 or len(contexts) != 13 or columns != 5299 or core != 28:
             error(
                 f"{DATA_ENTITIES_REL} measures {len(entities)} tables / {len(contexts)} contexts / "
-                f"{columns} columns / {core} core entities, expected 421 / 13 / 5292 / 28"
+                f"{columns} columns / {core} core entities, expected 422 / 13 / 5299 / 28"
             )
         arch_doc = read(DATA_ARCH_REL)
-        if "421 tables in 13 bounded contexts; 5292 columns; 28 core entities." not in arch_doc:
-            error(f"{DATA_ARCH_REL} does not carry the generated 421/13/5292/28 line")
+        if "422 tables in 13 bounded contexts; 5299 columns; 28 core entities." not in arch_doc:
+            error(f"{DATA_ARCH_REL} does not carry the generated 422/13/5299/28 line")
 
         item9 = items.get(9, "")
         for needle in (

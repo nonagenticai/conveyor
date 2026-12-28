@@ -303,15 +303,69 @@ def load_register_report(path: Path) -> dict[str, Any]:
     return document
 
 
+ACCEPTED_BASELINE = ROOT / "docs" / "evidence" / "conformance-baseline.json"
+# check-registers names the benefit map gap `benefit_map_incomplete`; the conformance audit
+# records the same gap as `benefit_profile_incomplete` (missing benefits-map edge).
+REGISTER_RULE_ALIASES = {"benefit_map_incomplete": "benefit_profile_incomplete"}
+
+
+def accepted_register_subjects(path: Path = ACCEPTED_BASELINE) -> set[tuple[str, str]]:
+    """The (rule, subject) pairs the owner-accepted conformance baseline carries while live.
+
+    A finding the accepted baseline names (with its owner and an unexpired `expires` date) is
+    accepted, not growth: the baseline is the governance record that owns the gap. An expired
+    or absent entry is not accepted.
+    """
+    import datetime
+
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return set()
+    today = datetime.date.today().isoformat()
+    accepted: set[tuple[str, str]] = set()
+    for entry in document.get("entries") or []:
+        if not isinstance(entry, dict):
+            continue
+        expires = str(entry.get("expires") or "")
+        if not expires or expires < today:
+            continue
+        accepted.add((str(entry.get("rule") or ""), str(entry.get("subject") or "")))
+    return accepted
+
+
 def register_gate(registers: Path, baseline_path: Path) -> int:
     """Refuse a register finding count that grows above the recorded high-water mark.
 
     The baseline is a measurement, not a governance re-baseline: it records the counts the
     live record read when the retroactive repair started (`register-ratchet/v1`). The gap may
-    only shrink; a check that disappears passes, and a new check with rows is growth.
+    only shrink; a check that disappears passes, and a new check with rows is growth. A
+    finding the owner-accepted conformance baseline (`docs/evidence/conformance-baseline.json`)
+    names with a live entry is accepted, not growth.
     """
     try:
-        current = register_counts(load_register_report(registers))
+        report = load_register_report(registers)
+        accepted = accepted_register_subjects()
+        accepted_report = {
+            **report,
+            "findings": [
+                finding
+                for finding in report.get("findings") or []
+                if not (
+                    isinstance(finding, dict)
+                    and (
+                        (str(finding.get("check") or ""), str(finding.get("subject") or ""))
+                        in accepted
+                        or (
+                            REGISTER_RULE_ALIASES.get(str(finding.get("check") or ""), ""),
+                            str(finding.get("subject") or ""),
+                        )
+                        in accepted
+                    )
+                )
+            ],
+        }
+        current = register_counts(accepted_report)
         baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError, ValueError) as error:
         print(f"check-evidence-ratchet: {error}", file=sys.stderr)

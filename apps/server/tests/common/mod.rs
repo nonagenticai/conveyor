@@ -16,6 +16,7 @@
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
+use chrono::{DateTime, Utc};
 use sqlx::postgres::PgPoolOptions;
 use sqlx::{AssertSqlSafe, PgPool};
 use tokio::sync::OnceCell;
@@ -437,18 +438,20 @@ pub struct WorkerChild {
 
 impl WorkerChild {
     /// Spawn `binary` (the caller's `env!("CARGO_BIN_EXE_conveyor")`, which only the integration
-    /// test target defines) against `db` with a short job lease.
-    pub fn spawn(binary: impl AsRef<std::ffi::OsStr>, db: &TestDb) -> Self {
-        Self::spawn_with_env(binary, db, &[])
+    /// test target defines) against `db` with a short job lease, and wait until the child has
+    /// ticked once ([`wait_worker_ready`]).
+    pub async fn spawn(binary: impl AsRef<std::ffi::OsStr>, db: &TestDb) -> Self {
+        Self::spawn_with_env(binary, db, &[]).await
     }
 
     /// As [`WorkerChild::spawn`], plus extra environment for the child (a model stub's URL, a
     /// feature flag) — the caller owns those values' lifetime.
-    pub fn spawn_with_env(
+    pub async fn spawn_with_env(
         binary: impl AsRef<std::ffi::OsStr>,
         db: &TestDb,
         extra: &[(&str, &str)],
     ) -> Self {
+        let mark = worker_heartbeat_mark(&db.super_pool).await;
         let mut command = Command::new(binary);
         command
             .arg("worker")
@@ -465,6 +468,7 @@ impl WorkerChild {
             command.env(key, value);
         }
         let child = command.spawn().expect("spawn the conveyor worker binary");
+        wait_worker_ready(&db.super_pool, mark).await;
         Self { child }
     }
 }
@@ -473,6 +477,69 @@ impl Drop for WorkerChild {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+    }
+}
+
+/// How long a spawned `conveyor worker` child may take to reach its first poll tick.
+///
+/// The child builds the whole action registry (`assert_registry_consistent`), connects and
+/// ticks once; on a loaded remote gate host that can outlast a test's functional timeout
+/// (measured 2026-12-27: four gate runs failed on `conveyor-server::integration` timing tests
+/// that started a 10–15 s wait at process spawn), so the functional wait starts after this
+/// readiness wait rather than at spawn.
+pub const WORKER_READY_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// The worker's liveness heartbeat as of now (`None` before any worker has ticked).
+///
+/// The poll loop upserts the `worker_heartbeat` row at the top of every tick, before any work
+/// (`crates/store/src/worker_heartbeat.rs`), so a heartbeat newer than this mark proves a
+/// worker spawned after the mark is up and polling. Read it BEFORE spawning the child and hand
+/// it to [`wait_worker_ready`].
+pub async fn worker_heartbeat_mark(pool: &PgPool) -> Option<DateTime<Utc>> {
+    sqlx::query_scalar("SELECT max(last_seen_at) FROM worker_heartbeat")
+        .fetch_one(pool)
+        .await
+        .expect("read the worker heartbeat mark")
+}
+
+/// Wait, bounded by `timeout`, until a worker child has ticked at least once after `mark`.
+///
+/// Returns the failure message instead of panicking so a test can assert it; the panicking
+/// form is [`wait_worker_ready`].
+pub async fn wait_worker_ready_within(
+    pool: &PgPool,
+    mark: Option<DateTime<Utc>>,
+    timeout: Duration,
+) -> Result<(), String> {
+    let deadline = std::time::Instant::now() + timeout;
+    loop {
+        let now: Option<DateTime<Utc>> =
+            sqlx::query_scalar("SELECT max(last_seen_at) FROM worker_heartbeat")
+                .fetch_one(pool)
+                .await
+                .map_err(|error| format!("read the worker heartbeat: {error}"))?;
+        let advanced = match (mark, now) {
+            (None, Some(_)) => true,
+            (Some(before), Some(after)) => after > before,
+            _ => false,
+        };
+        if advanced {
+            return Ok(());
+        }
+        if std::time::Instant::now() > deadline {
+            return Err(format!(
+                "the worker child recorded no worker heartbeat newer than {mark:?} within \
+                 {timeout:?} — the spawned `conveyor worker` did not reach its first poll tick"
+            ));
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+}
+
+/// As [`wait_worker_ready_within`] with [`WORKER_READY_TIMEOUT`], panicking on timeout.
+pub async fn wait_worker_ready(pool: &PgPool, mark: Option<DateTime<Utc>>) {
+    if let Err(message) = wait_worker_ready_within(pool, mark, WORKER_READY_TIMEOUT).await {
+        panic!("{message}");
     }
 }
 

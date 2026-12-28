@@ -70,6 +70,7 @@ import re
 import subprocess
 import sys
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -180,6 +181,21 @@ def harness_read(action: str, payload: dict) -> Any:
         return json.loads(completed.stdout)
     except ValueError as error:
         raise Stop(f"read {action} returned non-JSON: {error}") from error
+
+
+def harness_read_optional(action: str, payload: dict) -> Any | None:
+    """A read that returns None when the action refuses (a 404 the caller reports as absent)."""
+    command = [
+        sys.executable, "-I", str(HARNESS), "--check", "--quiet",
+        "--action", action, "--input", json.dumps(payload, separators=(",", ":")),
+    ]
+    completed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    if completed.returncode != 0:
+        return None
+    try:
+        return json.loads(completed.stdout)
+    except ValueError:
+        return None
 
 
 def harness_write(
@@ -333,7 +349,12 @@ def build_plan(
         meta: dict[str, Any] = {
             "tranche": project.get("tranche"),
             "adm_phase": contract.get("adm_phase"),
-            "depends_on": depends_on.get(str(project.get("key")), []),
+            # The typed form the seed carries ({"kind": "needs", "to": <key>}); the engine's
+            # projects.programme_meta derives the `blocks` edges the start gate reads from it.
+            "depends_on": [
+                {"kind": "needs", "to": key}
+                for key in depends_on.get(str(project.get("key")), [])
+            ],
         }
         if project.get("output_class"):
             meta["output_class"] = project["output_class"]
@@ -714,6 +735,20 @@ def build_plan(
             "detail": ARCHIVE_BLOCKED,
         },
         {
+            "id": "surface-needs-blocks-inverse",
+            "kind": "engine_surface",
+            "acts": ["project-dependencies"],
+            "detail": (
+                "project_dependencies.create refuses a kind `needs` edge (from needs to) when "
+                "the inverse `blocks` edge (to blocks from) exists: insert_dependency_tx's "
+                "cycle check treats every kind as a directed from -> to edge, while "
+                "projects.programme_meta maintains the `blocks` edges from meta.depends_on "
+                "(the form the start gate reads). The 203 plan `needs` edges are recorded as "
+                "those inverse `blocks` edges (and their typed meta.depends_on entries); no "
+                "parallel `needs` row can be written"
+            ),
+        },
+        {
             "id": "surface-wbs-dependency",
             "kind": "engine_surface",
             "acts": ["wbs-skeleton-dependencies"],
@@ -939,7 +974,11 @@ def live_approvals(status: str | None = None) -> list[dict]:
 
 
 def live_tranches(programme_id: str) -> list[dict]:
-    payload = harness_read("tranches.list", {"programme_id": programme_id})
+    # Include retired rows: the plan view hides them, so a resumed apply would not see a
+    # tranche it already retired and a read-back of a retire could never match the row.
+    payload = harness_read(
+        "tranches.list", {"programme_id": programme_id, "include_retired": True}
+    )
     rows = payload.get("items") if isinstance(payload, dict) else None
     if not isinstance(rows, list):
         raise Stop("tranches.list returned no items")
@@ -970,13 +1009,75 @@ def live_programme_baselines(programme_id: str) -> list[dict]:
     return [row for row in rows if isinstance(row, dict)]
 
 
-def approved_tranche_gates(approvals: list[dict], tranche_id: str) -> list[dict]:
-    return [
+def parse_timestamp(value: Any) -> datetime | None:
+    """Parse an ISO-8601 timestamp from an action payload, as UTC."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        stamp = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return stamp.astimezone(timezone.utc)
+
+
+def tranche_gates(
+    approvals: list[dict],
+    tranche_id: str,
+    status: str,
+    *,
+    not_before: Any = None,
+) -> list[dict]:
+    """`tranche.reopen` gates for this tranche in `status`.
+
+    A gate counts only when it was opened at or after the owner's acceptance decision was
+    published (`not_before`): a gate approved before the acceptance — such as the U2 reset's
+    gate that returned the tranche to `planned` — cannot authorise the re-baseline's action,
+    and must not be reported as the gate for it.
+    """
+    threshold = parse_timestamp(not_before)
+    rows = [
         row
         for row in approvals
         if row.get("gate") == "tranche.reopen"
-        and row.get("status") == "approved"
+        and row.get("status") == status
         and str(row.get("target")) == str(tranche_id)
+    ]
+    if threshold is None:
+        return rows
+    fresh = []
+    for row in rows:
+        opened = parse_timestamp(row.get("created_at"))
+        if opened is not None and opened >= threshold:
+            fresh.append(row)
+    return fresh
+
+
+def approved_tranche_gates(
+    approvals: list[dict], tranche_id: str, *, not_before: Any = None
+) -> list[dict]:
+    return tranche_gates(approvals, tranche_id, "approved", not_before=not_before)
+
+
+def benefit_unlink_target(link_id: str) -> str:
+    """The approval target `benefits.unlink` computes from its input (`benefit/<id>/unlink`)."""
+    return f"benefit/{link_id}/unlink"
+
+
+def benefit_unlink_gates(
+    approvals: list[dict], link_id: str, status: str
+) -> list[dict]:
+    target = benefit_unlink_target(link_id)
+    return [
+        row
+        for row in approvals
+        if row.get("gate") == "benefits.unlink"
+        and row.get("status") == status
+        and str(row.get("target")) == target
     ]
 
 
@@ -1053,6 +1154,9 @@ def preflight(plan_doc: dict, *, decision_ref: str, programme_id: str) -> dict[s
         else ("invalid" if acceptance_gaps else "published")
     )
     decision_title = document.get("title") if isinstance(document, dict) else None
+    decision_published_at = (
+        document.get("published_at") if isinstance(document, dict) else None
+    )
 
     tranches = live_tranches(programme_id)
     by_number = {int(t.get("number") or 0): t for t in tranches}
@@ -1094,7 +1198,11 @@ def preflight(plan_doc: dict, *, decision_ref: str, programme_id: str) -> dict[s
     approvals = live_approvals()
     zero_row = by_number.get(0) or {}
     zero_id = str(zero_row.get("id") or "")
-    gates_zero = approved_tranche_gates(approvals, zero_id) if zero_id else []
+    gates_zero = (
+        approved_tranche_gates(approvals, zero_id, not_before=decision_published_at)
+        if zero_id
+        else []
+    )
     pending: list[str] = []
     if not gates_zero:
         pending.append(
@@ -1158,6 +1266,9 @@ def request_gates(
             "; ".join(gaps)
             + "; no gate is requested before the owner's acceptance is recorded"
         )
+    decision_published_at = (
+        document.get("published_at") if isinstance(document, dict) else None
+    )
     names = live_action_names()
     if "approvals.request" not in names:
         raise Stop("approvals.request is not registered in the live action registry")
@@ -1186,14 +1297,12 @@ def request_gates(
     for row, to_state, reason in targets:
         ident = str(row.get("id"))
         if to_state == "authorised":
-            approved = approved_tranche_gates(approvals, ident)
-            pending = [
-                a
-                for a in approvals
-                if a.get("gate") == "tranche.reopen"
-                and a.get("status") == "pending"
-                and str(a.get("target")) == ident
-            ]
+            approved = approved_tranche_gates(
+                approvals, ident, not_before=decision_published_at
+            )
+            pending = tranche_gates(
+                approvals, ident, "pending", not_before=decision_published_at
+            )
             if approved:
                 requested.append(
                     {
@@ -1243,6 +1352,74 @@ def request_gates(
                 "tranche": ident,
                 "number": row.get("number"),
                 "to_state": to_state,
+                "status": "requested",
+                "approval_id": output.get("id") if isinstance(output, dict) else None,
+            }
+        )
+    # `benefits.unlink` is a destructive action gated by its computed target
+    # (`benefit/<link id>/unlink`): the apply step names the approved gate in `approval_id`.
+    # Open one gate per planned unlink that has neither an approved nor a pending gate.
+    for unlink in plan_doc["acts"]["programme_definition"]["benefit_links_unlink"]:
+        link_id = str(unlink.get("id") or "")
+        if not link_id:
+            continue
+        target = benefit_unlink_target(link_id)
+        approved = benefit_unlink_gates(approvals, link_id, "approved")
+        pending_gates = benefit_unlink_gates(approvals, link_id, "pending")
+        if approved:
+            requested.append(
+                {
+                    "action": "benefits.unlink",
+                    "link": link_id,
+                    "target": target,
+                    "status": "already-approved",
+                    "approval_id": approved[-1].get("id"),
+                }
+            )
+            continue
+        if pending_gates:
+            requested.append(
+                {
+                    "action": "benefits.unlink",
+                    "link": link_id,
+                    "target": target,
+                    "status": "already-pending",
+                    "approval_id": pending_gates[-1].get("id"),
+                }
+            )
+            continue
+        payload = {
+            "gate": "benefits.unlink",
+            "kind": "gate",
+            "action": "benefits.unlink",
+            "input": {"id": link_id},
+            # A gate for a destructive action requires evidence; no approved project baseline
+            # covers a benefits-map edge, so the recorded waiver names the acceptance decision
+            # and the A3 finding (the waiver is stored on the approval's meta.evidence_waiver).
+            "evidence_waiver_reason": (
+                f"unlink authorised by the owner-accepted 2026-12-26 re-baseline decision "
+                f"{decision_ref} (CR-A4-01), recorded in the A3 plan: {unlink.get('reason')}; "
+                "no approved project baseline covers a benefits-map edge"
+            ),
+            "description": (
+                f"Unlink benefit {unlink.get('benefit')} from "
+                f"{str(unlink.get('output_ref') or '')[:40]} under the owner-accepted 2026-12-26 "
+                f"re-baseline (A4); reason: {unlink.get('reason')}; decision {decision_ref}"
+            ),
+        }
+        output = harness_write(
+            "approvals.request",
+            payload,
+            evidence,
+            read_action="approvals.list",
+            read_input={"status": "pending"},
+            read_id_from_output="id",
+        )
+        requested.append(
+            {
+                "action": "benefits.unlink",
+                "link": link_id,
+                "target": target,
                 "status": "requested",
                 "approval_id": output.get("id") if isinstance(output, dict) else None,
             }
@@ -1360,6 +1537,27 @@ def apply_plan(
                 "edge exists",
             )
             continue
+        # The plan's `needs` edge (from needs to) is the inverse of the `blocks` edge
+        # (to blocks from) that projects.programme_meta maintains from meta.depends_on and the
+        # start gate reads. insert_dependency_tx refuses a `needs` row on top of its inverse
+        # `blocks` edge as a cycle (it treats every kind as a directed from -> to edge), so
+        # the dependency is already recorded and no parallel `needs` row is attempted.
+        inverse = any(
+            isinstance(row, dict)
+            and str(row.get("from_project")) == str(edge["to_id"])
+            and str(row.get("to_project")) == str(edge["from_id"])
+            and row.get("kind") == "blocks"
+            for row in rows or []
+        )
+        if inverse:
+            record(
+                "project_dependencies.create",
+                f"{edge['from_key']} needs {edge['to_key']}",
+                "skipped",
+                "recorded as the inverse blocks edge from meta.depends_on (surface gap "
+                "surface-needs-blocks-inverse: a needs row over it is refused as a cycle)",
+            )
+            continue
         payload = {
             "programme_id": programme_id,
             "from_project": edge["from_id"],
@@ -1427,7 +1625,7 @@ def apply_plan(
             payload,
             evidence,
             read_action="tranches.list",
-            read_input={"programme_id": programme_id},
+            read_input={"programme_id": programme_id, "include_retired": True},
             read_match=[f"id={row.get('id')}"],
             if_match=version if isinstance(version, int) else None,
         )
@@ -1458,7 +1656,7 @@ def apply_plan(
             {"id": row.get("id"), "reason": retire["reason"]},
             evidence,
             read_action="tranches.list",
-            read_input={"programme_id": programme_id},
+            read_input={"programme_id": programme_id, "include_retired": True},
             read_match=[f"id={row.get('id')}", "state=retired"],
             if_match=version if isinstance(version, int) else None,
         )
@@ -1603,10 +1801,21 @@ def apply_plan(
     links_payload = harness_read("benefits.link_list", {"programme_id": programme_id_str})
     live_links = links_payload.get("items") if isinstance(links_payload, dict) else []
     live_links = [row for row in live_links or [] if isinstance(row, dict)]
+    unlink_approvals = live_approvals()
     for unlink in plan_doc["acts"]["programme_definition"]["benefit_links_unlink"]:
         current = next((row for row in live_links if str(row.get("id")) == str(unlink["id"])), None)
         if current is None:
             record("benefits.unlink", unlink["benefit"], "skipped", "link absent")
+            continue
+        gates_unlink = benefit_unlink_gates(unlink_approvals, str(unlink["id"]), "approved")
+        if not gates_unlink:
+            record(
+                "benefits.unlink",
+                f"{unlink['benefit']} {str(unlink.get('output_ref'))[:24]}",
+                "blocked",
+                f"no approved benefits.unlink gate for {benefit_unlink_target(str(unlink['id']))} "
+                "(--request-gates opens it; a distinct approver decides it)",
+            )
             continue
         version = current.get("version")
         harness_write(
@@ -1616,6 +1825,7 @@ def apply_plan(
             read_action="benefits.get",
             read_input={"id": unlink["benefit_id"]},
             if_match=version if isinstance(version, int) else None,
+            approval_id=gates_unlink[-1].get("id"),
         )
         after = harness_read("benefits.link_list", {"programme_id": programme_id_str})
         remaining = after.get("items") if isinstance(after, dict) else []
@@ -1635,6 +1845,20 @@ def apply_plan(
         )
         if already:
             record("benefits.link", f"{link['benefit']} {link['output_ref'][:8]}", "skipped", "link exists")
+            continue
+        # benefits.link requires output_ref to name a live wbs_node of the programme; the A3
+        # skeleton nodes are recorded only through projects.baseline (blocked on approved
+        # charter gates and work_package cards), so an unrecorded node is reported blocked
+        # with no doomed write.
+        if harness_read_optional("wbs.get", {"id": link["output_ref"]}) is None:
+            record(
+                "benefits.link",
+                f"{link['benefit']} {link['output_ref'][:8]}",
+                "blocked",
+                "output_ref names no wbs_node of this programme: the A3 WBS skeleton is not "
+                "recorded (projects.baseline blocked on charter gates and work_package cards; "
+                "gaps prerequisite-charter-gate, prerequisite-work-package-card)",
+            )
             continue
         payload = {
             "programme_id": programme_id_str,
@@ -1700,7 +1924,7 @@ def apply_plan(
                 },
                 evidence,
                 read_action="tranches.list",
-                read_input={"programme_id": programme_id},
+                read_input={"programme_id": programme_id, "include_retired": True},
                 read_match=[f"id={zero.get('id')}", "state=authorised"],
                 approval_id=gate,
             )

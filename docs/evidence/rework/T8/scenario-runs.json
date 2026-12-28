@@ -1,0 +1,125 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "T8",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "svc-24.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-24.1",
+      "scenario_keys": [
+        "svc-24.1"
+      ]
+    },
+    {
+      "id": "svc-24.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-24.2",
+      "scenario_keys": [
+        "svc-24.2"
+      ]
+    },
+    {
+      "id": "svc-24.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-24.3",
+      "scenario_keys": [
+        "svc-24.3"
+      ]
+    },
+    {
+      "id": "svc-24.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-24.4",
+      "scenario_keys": [
+        "svc-24.4"
+      ]
+    },
+    {
+      "id": "svc-41.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-41.1",
+      "scenario_keys": [
+        "svc-41.1"
+      ]
+    },
+    {
+      "id": "svc-41.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-41.2",
+      "scenario_keys": [
+        "svc-41.2"
+      ]
+    },
+    {
+      "id": "svc-41.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-41.3",
+      "scenario_keys": [
+        "svc-41.3"
+      ]
+    },
+    {
+      "id": "svc-41.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-41.4",
+      "scenario_keys": [
+        "svc-41.4"
+      ]
+    },
+    {
+      "id": "svc-42.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-42.1",
+      "scenario_keys": [
+        "svc-42.1"
+      ]
+    },
+    {
+      "id": "svc-42.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-42.2",
+      "scenario_keys": [
+        "svc-42.2"
+      ]
+    },
+    {
+      "id": "svc-42.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-42.3",
+      "scenario_keys": [
+        "svc-42.3"
+      ]
+    },
+    {
+      "id": "svc-42.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t8_svc_proof.sh svc-42.4",
+      "scenario_keys": [
+        "svc-42.4"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-28T09:30:18Z",
+  "source_sha": "19a48592e5cc9694c649dc035a0ab4d2255c2cd3",
+  "scenario_files": {
+    "acceptance/programme/T8.toml": "sha256:4b9e8941a93348e8343ec620a9b6522d6f928d4c3f66e943209da67e5a3ca258",
+    "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
+    "scripts/check-t8-memory-gate.py": "sha256:06cb7a1cb130dfa47593d430977416f2fa5ad549ba9bd75fb296fd7275c1982a",
+    "scripts/ci/tests/t8_svc_proof.sh": "sha256:08407dd961dcc8f1cbf0b9b5478b6b2594e198dcfae0cdf87ab092cd8eb3e9a8"
+  }
+}

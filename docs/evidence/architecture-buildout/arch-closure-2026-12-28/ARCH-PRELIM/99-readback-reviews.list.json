@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "contract_id": "01a2b151-c138-75b7-8c96-fa0fee57ac8e",
+      "evidence": {
+        "approved_artifacts": 20,
+        "charter_asset_id": "01a2bbb6-8bf9-78ee-9164-062582658c78",
+        "charter_gate": "01a2bbb6-8d08-7357-b646-b3a65732c16d",
+        "contract_approval": "01a2b151-ce88-7987-b7f9-120a99927ae0",
+        "contract_requester": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "cost_baseline": "01a2bbb6-f45c-7caf-9fad-0f2d9c473c88",
+        "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+        "delivery_contract": "01a2b151-c138-75b7-8c96-fa0fee57ac8e",
+        "draft_contracts": [
+          "01a2b65a-bcfe-75d6-95a9-64e409ee9872"
+        ],
+        "live_contracts": [
+          "01a2ab51-3d24-73b6-9fc9-53b2367a08f4",
+          "01a2ab51-01d4-7076-9b2f-655f40470ccb",
+          "01a2b151-c138-75b7-8c96-fa0fee57ac8e",
+          "01a2b151-f44d-7651-89b1-40d4f87680e6"
+        ],
+        "manifest": "acceptance/programme/ARCH-PRELIM.toml",
+        "reviewer": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "scenario_ids": [
+          "ARCHPRELIM.1",
+          "ARCHPRELIM.2",
+          "ARCHPRELIM.3",
+          "ARCHPRELIM.4"
+        ],
+        "scenario_receipt": "docs/evidence/rework/ARCH-PRELIM/scenario-runs.json",
+        "schedule_baseline": "01a2bbb6-d9e0-7d52-8f8e-3b3610c63e05",
+        "scope_baseline": "01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd",
+        "snapshot_git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+        "source_sha": "843619a91a910b3b93a50eab876e2c3a9826dd12",
+        "wbs_open_nodes": 17
+      },
+      "findings": "This Phase-G compliance review records the level consistent for the ARCH-PRELIM delivery contract 01a2b151-c138-75b7-8c96-fa0fee57ac8e (live, phase f, version 2, approved by architecture_board approval 01a2b151-ce88-7987-b7f9-120a99927ae0 from conveyor-approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545, distinct from the requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc) under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b, recorded by conveyor-approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from the contract requester on 2026-12-28. Measured on the live record: the four contract chain rows are live (request_for_architecture 01a2ab51-3d24-73b6-9fc9-53b2367a08f4 phase h, statement_of_architecture_work 01a2ab51-01d4-7076-9b2f-655f40470ccb phase a, delivery_contract 01a2b151-c138-75b7-8c96-fa0fee57ac8e phase f, statement_of_intent 01a2b151-f44d-7651-89b1-40d4f87680e6 phase g); 20 architecture artefacts are approved; the charter gate 01a2bbb6-8d08-7357-b646-b3a65732c16d and the scope, schedule and cost baselines (01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd, 01a2bbb6-d9e0-7d52-8f8e-3b3610c63e05, 01a2bbb6-f45c-7caf-9fad-0f2d9c473c88) are approved; the behavioural acceptance passes (ARCHPRELIM.1-ARCHPRELIM.4, all passed, exit 0, receipt docs/evidence/rework/ARCH-PRELIM/scenario-runs.json at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, manifest acceptance/programme/ARCH-PRELIM.toml). The level is consistent rather than compliant because specified features remain missing on the live record: all 17 WBS nodes are open and no deliverable is accepted (6 work_package nodes open), the draft statement_of_architecture_work 01a2b65a-bcfe-75d6-95a9-64e409ee9872 is not approvable (refused 409: no architecture.* enacting action declared), the mandatory artefact packages remain open and no closure gate is recorded. No waiver is proposed, accepted or implied.",
+      "id": "01a2bbb7-8237-7d5c-8594-82248cb1e536",
+      "level": "consistent",
+      "outcome": null,
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "reviewed_at": "2026-12-28T08:14:55.216869Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "version": 1
+    }
+  ]
+}

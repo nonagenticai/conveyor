@@ -83,14 +83,15 @@ reserved for the lane's whole life; unused numbers are released only when the la
 | `issue/3728-tranche-reopen` | `0331`–`0331` | `0331_tranche_reopen.sql` (`programme_tranche.authorisation_approval_id` for the governed `tranches.reopen` action, conveyor#3728; renumbered from 0290 to 0329 over the research lane's 0290–0328 at the 2026-12-26 batch-3 merge, then to 0331 over main's 0329 turn-client-key migration at the 2026-12-26 origin/main merge) |
 | `lane/architecture-buildout` (renumbered tail) | `0330`–`0330` | `0330_sales_acceptance_invoice_bridge.sql` (the sales-acceptance → ERP invoice bridge; renumbered from 0291 over the research lane's 0290–0328 at the 2026-12-26 batch-3 merge) |
 | `lane/research-capability` | `0290`–`0328` | `0290_research_profile.sql`, `0291_research_protocol_corpus.sql`, `0292_research_evidence.sql`, `0293_research_screening.sql`, `0294_research_analysis.sql`, `0295_research_output.sql`, `0296_research_terminology_mapping.sql`, `0297_research_tools.sql`, `0298_research_consumers.sql`, `0299_research_compat.sql`, `0300_research_compat_gaps.sql`, `0301_research_packs.sql`, `0302_research_search_run.sql`, `0303_research_analysis_methods.sql`, `0304_research_analysis_methods_2.sql`, `0305_research_brand_guideline.sql`, `0306_department_industry_name.sql`, `0307_dedupe_cluster_append_only.sql`, `0308_research_vocabularies.sql`, `0309_research_analysis_psa_appraisal.sql`, `0310_research_terminology_mapping_metadata.sql`, `0311_job_industry_key.sql`, `0312_research_screening_conflict_reopen.sql`, `0313_research_immutable_parent_delete.sql`, `0314_research_r19_guards.sql`, `0315_research_r20_gate_guards.sql`, `0316_research_rights_grant.sql`, `0317_research_diagnostic_decision.sql`, `0318_research_output_withdraw.sql`, `0319_research_acceptance_gates.sql`, `0320_research_verification_run.sql`, `0321_research_terminology_release_pin.sql`, `0322_research_proposal_bundle.sql`, `0323_research_field_provenance.sql`, `0324_research_bitemporal.sql`, `0325_research_object.sql`, `0326_research_source_surveillance.sql`, `0327_research_synthesis_survival_methods.sql`, `0328_research_output_guard_publication_fix.sql` (renumbered from the lane's `0247`–`0266` and `0280`–`0298` at the 2026-12-25 merge over main's `0247`–`0266` and `0280`–`0289`) |
+| `issue/3835-work-package-lineage-record` | `0332`–`0332` | `0332_wbs_dependency.sql` (`wbs_dependency`, the typed WBS-to-WBS dependency edge table for the work-package `needs` graph, conveyor#3835) |
 
-| `issue/3766-agent-plan-round` | `0332`–`0332` | `0332_surface_action_nonce.sql` (`surface_action_nonce` replay-containment table, composite unique key and RLS, conveyor#3766; renumbered from 0331 over main's 0330 and 0331) |
-| `issue/3770-portfolio-truthful` | `0333`–`0333` | `0333_portfolio_recommendation_truth.sql` (portfolio recommendation evidence fingerprint, computed time and acceptance attribution, conveyor#3770; renumbered from 0332) |
-| `issue/3771-media-promotion` | `0334`–`0334` | `0334_authoring_promote_provenance.sql` (queued-media promotion claim/lease and provenance columns, conveyor#3771; renumbered from 0333) |
-| `issue/3772-slot-sync-replay` | `0335`–`0335` | `0335_slot_sync_replay.sql` (operator replay history, attribution and failed partial index for `slot_sync_outbox`, conveyor#3772; renumbered from 0334) |
-| `issue/3769-router-judge` | `0336`–`0336` | `0336_capability_agent_timeout_bound_1560.sql` (`capability_agent.timeout_secs` bound raised 1,500 s → 1,560 s, conveyor#3769 P6; renumbered from 0335) |
+| `issue/3766-agent-plan-round` | `0333`–`0333` | `0333_surface_action_nonce.sql` (`surface_action_nonce` replay-containment table, composite unique key and RLS, conveyor#3766; renumbered from 0331 over main's 0330 and 0331, then to 0333 over the carrier's 0332 wbs_dependency at the 2026-12-28 carrier merge) |
+| `issue/3770-portfolio-truthful` | `0334`–`0334` | `0334_portfolio_recommendation_truth.sql` (portfolio recommendation evidence fingerprint, computed time and acceptance attribution, conveyor#3770; renumbered from 0332, then to 0334) |
+| `issue/3771-media-promotion` | `0335`–`0335` | `0335_authoring_promote_provenance.sql` (queued-media promotion claim/lease and provenance columns, conveyor#3771; renumbered from 0333, then to 0335) |
+| `issue/3772-slot-sync-replay` | `0336`–`0336` | `0336_slot_sync_replay.sql` (operator replay history, attribution and failed partial index for `slot_sync_outbox`, conveyor#3772; renumbered from 0334, then to 0336) |
+| `issue/3769-router-judge` | `0337`–`0337` | `0337_capability_agent_timeout_bound_1560.sql` (`capability_agent.timeout_secs` bound raised 1,500 s → 1,560 s, conveyor#3769 P6; renumbered from 0335, then to 0337) |
 
-The next free number after the reserved blocks is `0337`.
+The next free number after the reserved blocks is `0338`.
 ### Observed unmerged migrations pending renumber
 
 The table below records collisions observed on 2026-12-22 on other active lane branches. These
@@ -103,5 +104,5 @@ Only the **Reserved blocks** table above claims numbers.
 | `lane/prompt-management-followup` | `0240`–`0242` | pending renumber |
 | `issue/3353-agent-platform-adoption` | `0244`–`0246` | pending renumber |
 
-The latest migration is `0336_capability_agent_timeout_bound_1560.sql`; the next free number is
-`0337`.
+The latest migration is `0337_capability_agent_timeout_bound_1560.sql`; the next free number is
+`0338`.

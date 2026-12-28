@@ -363,7 +363,7 @@ impl ResolvedAction {
                 self.effect.as_str()
             ),
             "inputSchema": self.input,
-            "outputSchema": self.output,
+            "outputSchema": crate::mcp::tool_output_schema(&self.output),
             "annotations": {
                 "readOnlyHint": self.effect.as_str() == "read",
                 "destructiveHint": self.effect.as_str() == "destructive",

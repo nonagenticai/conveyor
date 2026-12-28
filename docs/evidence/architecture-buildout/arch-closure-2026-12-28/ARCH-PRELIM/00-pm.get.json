@@ -1,0 +1,116 @@
+{
+  "baselines": [],
+  "charter_asset_id": null,
+  "gates": [],
+  "project": {
+    "id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+    "key": "ARCH-PRELIM",
+    "name": "ARCH-PRELIM — Preliminary foundations, governance & harness",
+    "status": "active",
+    "version": 4
+  },
+  "wbs": [
+    {
+      "id": "01a2b631-28b9-740b-b687-d12bc7e30ae5",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase preliminary"
+    },
+    {
+      "id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+      "kind": "milestone",
+      "status": "open",
+      "title": "M1 — Preliminary governance and capability baseline complete"
+    },
+    {
+      "id": "01a29285-63db-7537-923e-1a3f220f19c7",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P1.M1.1 — complete the architecture governance baseline — Design Board, procedures, contract chain and waiver PDCA (#3153)"
+    },
+    {
+      "id": "01a29285-8f6b-718a-ba93-fc8d3fb874a7",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P1.M2.1 — enforce the mandatory artefact metadata in the C-02/C-U3 artefact unit (#3152)"
+    },
+    {
+      "id": "01a2b631-28d2-7cd7-88cf-a19b090b50ba",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase a"
+    },
+    {
+      "id": "01a29284-08ce-772c-b69a-9d024a4f4f1b",
+      "kind": "milestone",
+      "status": "open",
+      "title": "M2 — Artefact metadata and ADM phase coverage enforced"
+    },
+    {
+      "id": "01a29285-7014-71e5-989b-67a38bea59b3",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P1.M1.2 — harden the maturity and skills assessment surface — duplicate group, maturity plan, job linkage and owner (#3154)"
+    },
+    {
+      "id": "01a29285-990e-7914-82a4-ec9b28887f7d",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P1.M2.2 — close the ADM phase coverage gaps — Phase D, Phase E, Phase H and Phase A content (#3157)"
+    },
+    {
+      "id": "01a2b631-29d1-71b8-9aae-2433a595d8ed",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase b"
+    },
+    {
+      "id": "01a29285-7ba5-7230-9190-10280b0161d1",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P1.M1.3 — publish the RCDA procedure drafts and exercise the architecture runway backlog (#3155)"
+    },
+    {
+      "id": "01a2b631-29ea-795a-8ae7-817e440a25a2",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase c"
+    },
+    {
+      "id": "01a29285-859b-7762-948c-750832b070b1",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P1.M1.4 — give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring (#3156)"
+    },
+    {
+      "id": "01a2b631-2a03-7844-8508-0792265f5e88",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase d"
+    },
+    {
+      "id": "01a2b631-2a1c-7ffe-95bf-a967f9d76b0d",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase e"
+    },
+    {
+      "id": "01a2b631-2a36-7b77-908c-5a6a616086ae",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase f"
+    },
+    {
+      "id": "01a2b631-2a50-750d-83a3-ec522eb6b853",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase g"
+    },
+    {
+      "id": "01a2b631-2a69-7b3d-88fa-c741f3c853b1",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase h"
+    }
+  ]
+}

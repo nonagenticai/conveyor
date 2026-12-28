@@ -48,12 +48,13 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
   research-capability lane's block `0290`–`0328`. At the 2026-12-26 batch-3 merge the lane's
   migrations 0290/0291 were renumbered to `0330_sales_acceptance_invoice_bridge.sql` and
   `0331_tranche_reopen.sql` over the research lane's 0290–0328, and main's turn-idempotency lane
-  added `0329_turn_client_key.sql`. The agent-plan round then added
-  `0332_surface_action_nonce.sql`, `0333_portfolio_recommendation_truth.sql`,
-  `0334_authoring_promote_provenance.sql`, `0335_slot_sync_replay.sql` and
-  `0336_capability_agent_timeout_bound_1560.sql` (renumbered above main's 0330 and 0331). At HEAD
-  the highest migration id is `0336_capability_agent_timeout_bound_1560.sql` (331 migrations), so
-  the next free migration id is **0337**.
+  added `0329_turn_client_key.sql`. The work-package lineage lane added `0332_wbs_dependency.sql`.
+  The agent-plan round then added
+  `0333_surface_action_nonce.sql`, `0334_portfolio_recommendation_truth.sql`,
+  `0335_authoring_promote_provenance.sql`, `0336_slot_sync_replay.sql` and
+  `0337_capability_agent_timeout_bound_1560.sql` (renumbered above main's 0330, 0331 and 0332). At HEAD
+  the highest migration id is `0337_capability_agent_timeout_bound_1560.sql` (332 migrations), so
+  the next free migration id is **0338**.
 - **Not executed here:** the #3117 remainder did not drop the table (the drop is not dropped here;
   it lives in DU4 #3165's `migrations/0284_drop_business_capability.sql`, prepared locally and
   **live-pending** — no live migration, deploy or restore ran on this lane);

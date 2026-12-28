@@ -12139,6 +12139,24 @@
       "definition": "Identifier of the Sales contract acceptance row that generated or is linked to a record.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "wbs_dependency",
+      "definition": "The `wbs_dependency` table stores typed WBS-to-WBS dependency edges (blocks, needs, supersedes, informs) in the delivery bounded context.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "from_node",
+      "definition": "The dependent WBS node of a WBS dependency edge.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "to_node",
+      "definition": "The prerequisite WBS node of a WBS dependency edge.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
     }
   ],
   "external_stores": [
@@ -85182,7 +85200,7 @@
     {
       "table": "slot_sync_outbox_history",
       "context": "inference",
-      "created_in": "0335_slot_sync_replay.sql",
+      "created_in": "0336_slot_sync_replay.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "Append-only attempt/replay history for slot_sync_outbox rows: one row per drainer attempt and per explicit operator replay or fold.",
@@ -90127,7 +90145,7 @@
     {
       "table": "surface_action_nonce",
       "context": "work",
-      "created_in": "0332_surface_action_nonce.sql",
+      "created_in": "0333_surface_action_nonce.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "Tenant-scoped replay containment for copilot surface actions: one row per admitted (conversation, surface, component, nonce) inside the freshness window.",
@@ -94551,6 +94569,132 @@
           "definition": "Timestamp of the last update to the View object row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "wbs_dependency",
+      "context": "delivery",
+      "created_in": "0332_wbs_dependency.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The `wbs_dependency` table stores typed WBS-to-WBS dependency edges (blocks, needs, supersedes, informs) in the delivery bounded context.",
+      "glossary_term": "wbs_dependency",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "wbs_node",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the WBS dependency row.",
+          "glossary_term": "id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, from_node, to_node, kind)"
+          ],
+          "definition": "Tenant that owns the WBS dependency row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "from_node",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (from_node <> to_node)",
+            "references wbs_node(id)",
+            "unique (tenant_id, from_node, to_node, kind)"
+          ],
+          "definition": "Identifier of the dependent `wbs_node` row associated with the WBS dependency row.",
+          "glossary_term": "from_node",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "to_node",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (from_node <> to_node)",
+            "references wbs_node(id)",
+            "unique (tenant_id, from_node, to_node, kind)"
+          ],
+          "definition": "Identifier of the prerequisite `wbs_node` row associated with the WBS dependency row.",
+          "glossary_term": "to_node",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (kind IN ('blocks', 'needs', 'supersedes', 'informs'))",
+            "unique (tenant_id, from_node, to_node, kind)"
+          ],
+          "definition": "Kind that selects the variant of the WBS dependency row.",
+          "glossary_term": "kind",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "meta",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [],
+          "definition": "Free-form JSON metadata attached to the WBS dependency row.",
+          "glossary_term": "meta",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the WBS dependency row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-delivery-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
         }

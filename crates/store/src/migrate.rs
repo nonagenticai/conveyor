@@ -1279,26 +1279,29 @@ mod tests {
                 // main's 0329_turn_client_key at the 2026-12-26 origin/main merge
                 // (0331_tranche_reopen.sql).
                 (331, "tranche reopen".to_owned()),
+                // conveyor#3835 (ADR 0043 / A4 gap `surface-wbs-dependency`): typed WBS-to-WBS
+                // `needs` dependency edges (0332_wbs_dependency.sql).
+                (332, "wbs dependency".to_owned()),
                 // Surface action replay containment (#3766 P5/P8): the tenant-scoped nonce
                 // store with its composite unique key and RLS
-                // (0332_surface_action_nonce.sql).
-                (332, "surface action nonce".to_owned()),
+                // (0333_surface_action_nonce.sql).
+                (333, "surface action nonce".to_owned()),
                 // conveyor#3770: the recommendation evidence fingerprint, computed time and
                 // acceptance attribution columns on portfolio_recommendation
-                // (0333_portfolio_recommendation_truth.sql).
-                (333, "portfolio recommendation truth".to_owned()),
+                // (0334_portfolio_recommendation_truth.sql).
+                (334, "portfolio recommendation truth".to_owned()),
                 // #3771 P8: queued-media promotion provenance and claim/lease columns
-                // (0334_authoring_promote_provenance.sql).
-                (334, "authoring promote provenance".to_owned()),
+                // (0335_authoring_promote_provenance.sql).
+                (335, "authoring promote provenance".to_owned()),
                 // conveyor#3772: operator list/replay of failed slot_sync_outbox rows — replay
                 // attribution, fold link, skip_reason, attempt/replay history, the failed partial
                 // index and the (tenant, service) advisory lock on enqueue
-                // (0335_slot_sync_replay.sql).
-                (335, "slot sync replay".to_owned()),
+                // (0336_slot_sync_replay.sql).
+                (336, "slot sync replay".to_owned()),
                 // conveyor#3769 P6: the capability_agent timeout bound moves 60 s above the
                 // 1,500 s tool ceiling to 1,560 s
-                // (0336_capability_agent_timeout_bound_1560.sql).
-                (336, "capability agent timeout bound 1560".to_owned()),
+                // (0337_capability_agent_timeout_bound_1560.sql).
+                (337, "capability agent timeout bound 1560".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

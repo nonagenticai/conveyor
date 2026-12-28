@@ -3,7 +3,7 @@ key = "T16"
 name = "SOP, RDF/OWL and process-document ingestion"
 evidence_class = "behavioural"
 gate ="a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds"
-gate_checks = ["T16-project", "T16-baseline", "T16-charter", "T16-contract", "T16-review", "T16-waivers", "T16-pi-cadence", "T16-pi-plan", "T16-pi-objectives", "T16-wsjf", "T16-demo-credits", "T16-lessons", "T16-product", "T16-artefact-standard", "T16-rework", "T16-scope-coverage", "T16-sop-gate"]
+gate_checks = ["T16-project", "T16-baseline", "T16-charter", "T16-contract", "T16-review", "T16-waivers", "T16-pi-cadence", "T16-pi-plan", "T16-pi-objectives", "T16-wsjf", "T16-demo-credits", "T16-lessons", "T16-product", "T16-artefact-standard", "T16-rework", "T16-scope-coverage", "T16-scenario-T16P1.1", "T16-scenario-T16P1.2", "T16-scenario-T16P1.3", "T16-scenario-T16P1.4", "T16-scenario-T16P1.5", "T16-scenario-T16P1.6", "T16-scenario-T16P1.7", "T16-scenario-T16P1.8", "T16-sop-gate"]
 [[check]]
 id = "T16-project"
 check = "project"
@@ -117,41 +117,49 @@ command = "python3 -I scripts/check-t16-sop-gate.py --check"
 id = "T16P1.1"
 surface = "code"
 description = "a draw.io export becomes a procedure draft on procedures.ingest_process"
+command = "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.1"
 
 [[scenario]]
 id = "T16P1.2"
 surface = "code"
 description = "a Visio (.vsdx) export becomes a procedure draft on the same path"
+command = "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.2"
 
 [[scenario]]
 id = "T16P1.3"
 surface = "code"
 description = "a malformed/unsupported diagram is refused and every converted draft stays gated"
+command = "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.3"
 
 [[scenario]]
 id = "T16P1.4"
 surface = "code"
 description = "a real SOP becomes a PDDL procedure draft through procedures.ingest_sop"
+command = "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.4"
 
 [[scenario]]
 id = "T16P1.5"
 surface = "code"
 description = "RDF/OWL/Turtle is imported as a strata knowledge pack bound by knowledge_pack_ref"
+command = "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.5"
 
 [[scenario]]
 id = "T16P1.6"
 surface = "code"
 description = "the draft is published behind a human gate; the drafting job cannot publish its own procedure"
+command = "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.6"
 
 [[scenario]]
 id = "T16P1.7"
 surface = "code"
 description = "a re-ingest creates the next draft version while the published row keeps its source and pack"
+command = "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.7"
 
 [[scenario]]
 id = "T16P1.8"
 surface = "code"
 description = "a bound job runs the PDDL steps and an unreviewed source never binds"
+command = "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.8"
 
 [[scope]]
 kind = "output"
@@ -188,3 +196,59 @@ id = "T16-scope-coverage"
 check = "scope_coverage"
 severity = "P0"
 description = "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[check]]
+id = "T16-scenario-T16P1.1"
+kind = "command"
+severity = "P0"
+description = "the T16P1.1 scenario harness passes: a draw.io export becomes a procedure draft on procedures.ingest_process"
+command = "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.1"
+
+[[check]]
+id = "T16-scenario-T16P1.2"
+kind = "command"
+severity = "P0"
+description = "the T16P1.2 scenario harness passes: a Visio (.vsdx) export becomes a procedure draft on the same path"
+command = "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.2"
+
+[[check]]
+id = "T16-scenario-T16P1.3"
+kind = "command"
+severity = "P0"
+description = "the T16P1.3 scenario harness passes: a malformed/unsupported diagram is refused and every converted draft stays gated"
+command = "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.3"
+
+[[check]]
+id = "T16-scenario-T16P1.4"
+kind = "command"
+severity = "P0"
+description = "the T16P1.4 scenario harness passes: a real SOP becomes a PDDL procedure draft through procedures.ingest_sop"
+command = "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.4"
+
+[[check]]
+id = "T16-scenario-T16P1.5"
+kind = "command"
+severity = "P0"
+description = "the T16P1.5 scenario harness passes: RDF/OWL/Turtle is imported as a strata knowledge pack bound by knowledge_pack_ref"
+command = "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.5"
+
+[[check]]
+id = "T16-scenario-T16P1.6"
+kind = "command"
+severity = "P0"
+description = "the T16P1.6 scenario harness passes: the draft is published behind a human gate; the drafting job cannot publish its own procedure"
+command = "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.6"
+
+[[check]]
+id = "T16-scenario-T16P1.7"
+kind = "command"
+severity = "P0"
+description = "the T16P1.7 scenario harness passes: a re-ingest creates the next draft version while the published row keeps its source and pack"
+command = "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.7"
+
+[[check]]
+id = "T16-scenario-T16P1.8"
+kind = "command"
+severity = "P0"
+description = "the T16P1.8 scenario harness passes: a bound job runs the PDDL steps and an unreviewed source never binds"
+command = "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.8"

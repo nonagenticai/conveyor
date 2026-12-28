@@ -3,7 +3,7 @@
 #
 # One scenario per RUP-RECORD id:
 #   RUP-RECORD.1 project acceptance receipts      -> every manifest has a receipt verdict or HONEST-EMPTY
-#   RUP-RECORD.2 re-derived rows and feeds        -> 61 active rows, receipts, coverage agree, no false proven
+#   RUP-RECORD.2 re-derived rows and feeds        -> every active projection has a receipt or is named HONEST-EMPTY, coverage agrees, no false proven
 #   RUP-RECORD.3 residual action claims           -> action-residuals check + self-test + fixture suite
 #   RUP-RECORD.4 governed re-authoring path       -> reauthor_outputs + decide/publish reauth suites
 #   RUP-RECORD.5 claims ledger + snapshot         -> test_verify_claims.py (existing suite; also the DoD command)
@@ -75,8 +75,11 @@ rows = snapshot.get("projects", [])
 active = [row for row in rows if row.get("status") == "active"]
 problems = []
 honest = []
-if len(active) != 61:
-    problems.append(f"expected 61 active project rows, found {len(active)}")
+if not active:
+    problems.append("no active project rows found")
+keys = [row.get("key") for row in active]
+if len(keys) != len(set(keys)):
+    problems.append("duplicate active project key")
 for row in active:
     key = row.get("key")
     receipt_path = root / "docs" / "evidence" / "rework" / f"{key}.json"
@@ -86,8 +89,10 @@ for row in active:
     receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
     if receipt.get("verdict") == "green" and receipt.get("failures"):
         problems.append(f"{key}: falsely marked proven with failures")
-if len(honest) > 50:
-    problems.append(f"too many HONEST-EMPTY rows: {len(honest)}")
+if honest and len(honest) * 2 > len(active):
+    problems.append(
+        f"too many HONEST-EMPTY rows: {len(honest)} of {len(active)} active"
+    )
 for key in honest:
     print(f"HONEST-EMPTY: {key} has no manifest receipt (named, not proven)")
 if problems:

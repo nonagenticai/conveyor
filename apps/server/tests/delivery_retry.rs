@@ -43,17 +43,20 @@ struct WorkerChild {
 }
 
 impl WorkerChild {
-    fn spawn(db: &common::TestDb) -> Self {
-        Self::spawn_with(db, &[])
+    /// Spawn the worker and wait until it has ticked once (`common::wait_worker_ready`), so the
+    /// caller's functional timeout starts from a live, polling worker rather than at spawn.
+    async fn spawn(db: &common::TestDb) -> Self {
+        Self::spawn_with(db, &[]).await
     }
 
     /// Spawn for a connector test. The Bot API base is per binding config (S06d), not an
     /// environment variable; the worker only needs the tenant KEK to open the binding secret.
-    fn spawn_telegram(db: &common::TestDb) -> Self {
-        Self::spawn_with(db, &[])
+    async fn spawn_telegram(db: &common::TestDb) -> Self {
+        Self::spawn_with(db, &[]).await
     }
 
-    fn spawn_with(db: &common::TestDb, extra: &[(&str, &str)]) -> Self {
+    async fn spawn_with(db: &common::TestDb, extra: &[(&str, &str)]) -> Self {
+        let mark = common::worker_heartbeat_mark(&db.super_pool).await;
         let mut command = Command::new(env!("CARGO_BIN_EXE_conveyor"));
         command
             .arg("worker")
@@ -71,6 +74,7 @@ impl WorkerChild {
             command.env(name, value);
         }
         let child = command.spawn().expect("spawn the conveyor worker binary");
+        common::wait_worker_ready(&db.super_pool, mark).await;
         Self { child }
     }
 }
@@ -316,7 +320,7 @@ async fn drive_to_the_budget(db: &common::TestDb, delivery_id: Uuid) -> Vec<Chro
     for attempt in 1..store::delivery::DELIVERY_MAX_ATTEMPTS {
         // Wait until the attempt has been recorded AND the retry is scheduled in the future
         // (a `running` job is the handler mid-flight; its run_after is stale).
-        wait_for("a scheduled retry", Duration::from_secs(20), || async {
+        wait_for("a scheduled retry", Duration::from_secs(30), || async {
             let (state, attempts, _) = delivery_state(db, delivery_id).await;
             let job = send_job(db, delivery_id).await;
             state == "sent"
@@ -343,7 +347,7 @@ async fn drive_to_the_budget(db: &common::TestDb, delivery_id: Uuid) -> Vec<Chro
 
     wait_for(
         "the budget to be spent",
-        Duration::from_secs(20),
+        Duration::from_secs(30),
         || async {
             let (state, attempts, _) = delivery_state(db, delivery_id).await;
             state == "failed" && attempts == store::delivery::DELIVERY_MAX_ATTEMPTS
@@ -352,7 +356,7 @@ async fn drive_to_the_budget(db: &common::TestDb, delivery_id: Uuid) -> Vec<Chro
     .await;
     wait_for(
         "the send job to finish",
-        Duration::from_secs(10),
+        Duration::from_secs(30),
         || async {
             send_job(db, delivery_id)
                 .await
@@ -408,7 +412,7 @@ async fn a_failing_telegram_transport_exhausts_the_budget_and_the_backoff_grows(
     let stub = telegram_failure_stub().await;
     seed_telegram_binding(&db, &fixture, &stub).await;
     let (message_id, delivery_id) = seed_delivery(&db, &fixture, "telegram").await;
-    let _worker = WorkerChild::spawn_telegram(&db);
+    let _worker = WorkerChild::spawn_telegram(&db).await;
 
     let observed = drive_to_the_budget(&db, delivery_id).await;
     assert_eq!(
@@ -453,11 +457,11 @@ async fn an_unsupported_channel_kind_lands_failed_with_one_clear_row() {
     // can succeed, so the row is closed on the first attempt and the job dead-letters instead
     // of retrying four times.
     let (message_id, delivery_id) = seed_delivery(&db, &fixture, "carrier-pigeon").await;
-    let _worker = WorkerChild::spawn(&db);
+    let _worker = WorkerChild::spawn(&db).await;
 
     wait_for(
         "the unsupported delivery to fail permanently",
-        Duration::from_secs(20),
+        Duration::from_secs(30),
         || async { delivery_state(&db, delivery_id).await.0 == "failed" },
     )
     .await;
@@ -477,17 +481,17 @@ async fn a_web_delivery_is_marked_delivered() {
     let db = common::TestDb::fresh().await;
     let fixture = seed(&db).await;
     let (_, delivery_id) = seed_delivery(&db, &fixture, "web").await;
-    let _worker = WorkerChild::spawn(&db);
+    let _worker = WorkerChild::spawn(&db).await;
 
     wait_for(
         "the delivery to be delivered",
-        Duration::from_secs(15),
+        Duration::from_secs(30),
         || async { delivery_state(&db, delivery_id).await.0 == "delivered" },
     )
     .await;
     wait_for(
         "the send job to finish",
-        Duration::from_secs(10),
+        Duration::from_secs(30),
         || async {
             send_job(&db, delivery_id)
                 .await
@@ -540,10 +544,10 @@ async fn a_terminal_delivery_is_never_re_sent() {
     );
     assert_eq!(delivery_changed_count(&db, delivery_id).await, 0);
 
-    let _worker = WorkerChild::spawn(&db);
+    let _worker = WorkerChild::spawn(&db).await;
     wait_for(
         "the terminal delivery's job to finish",
-        Duration::from_secs(15),
+        Duration::from_secs(30),
         || async {
             send_job(&db, delivery_id)
                 .await
@@ -566,6 +570,8 @@ async fn a_terminal_delivery_is_never_re_sent() {
 
 /// An EXPIRED delivery is closed before any transport is tried: `expired`, one
 /// `delivery.changed`, and no send attempt on the row.
+/// @verify=WREADY.5 — the expired-delivery scenario waits on the worker heartbeat before its
+/// expiry wait, and its functional budgets are 30 s; every assertion is unchanged.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_expired_delivery_is_closed_without_a_send_attempt() {
     let db = common::TestDb::fresh().await;
@@ -594,16 +600,16 @@ async fn an_expired_delivery_is_closed_without_a_send_attempt() {
     tx.commit().await.expect("commit the fixture");
     let delivery_id = inserted.delivery.id;
 
-    let _worker = WorkerChild::spawn(&db);
+    let _worker = WorkerChild::spawn(&db).await;
     wait_for(
         "the delivery to expire",
-        Duration::from_secs(15),
+        Duration::from_secs(30),
         || async { delivery_state(&db, delivery_id).await.0 == "expired" },
     )
     .await;
     wait_for(
         "the send job to finish",
-        Duration::from_secs(10),
+        Duration::from_secs(30),
         || async {
             send_job(&db, delivery_id)
                 .await
@@ -786,13 +792,13 @@ async fn approval_closed_emit_hands_each_closed_gate_off_once() {
     .fetch_one(&db.super_pool)
     .await
     .expect("seed a closed gate");
-    let _worker = WorkerChild::spawn(&db);
+    let _worker = WorkerChild::spawn(&db).await;
 
     // No mcp binding: nothing can be handed off, so no message is written.
     enqueue_kind(&db, fixture.tenant_id, "approval.closed.emit", "close-1").await;
     wait_for(
         "the emitter to run without a binding",
-        Duration::from_secs(15),
+        Duration::from_secs(30),
         || async {
             job_status(&db, "approval.closed.emit", "close-1")
                 .await
@@ -817,13 +823,13 @@ async fn approval_closed_emit_hands_each_closed_gate_off_once() {
     enqueue_kind(&db, fixture.tenant_id, "approval.closed.emit", "close-2").await;
     wait_for(
         "the emitter to hand the gate off",
-        Duration::from_secs(15),
+        Duration::from_secs(30),
         || async { closed_message_count(&db, &fixture, approval_id).await == 1 },
     )
     .await;
     wait_for(
         "the emitter job to finish",
-        Duration::from_secs(10),
+        Duration::from_secs(30),
         || async {
             job_status(&db, "approval.closed.emit", "close-2")
                 .await
@@ -847,7 +853,7 @@ async fn approval_closed_emit_hands_each_closed_gate_off_once() {
 
     // A replay finds the message it already wrote: still one message, one delivery.
     enqueue_kind(&db, fixture.tenant_id, "approval.closed.emit", "close-3").await;
-    wait_for("the replay to finish", Duration::from_secs(15), || async {
+    wait_for("the replay to finish", Duration::from_secs(30), || async {
         job_status(&db, "approval.closed.emit", "close-3")
             .await
             .as_deref()

@@ -73,7 +73,7 @@ pub use review::{
     ArticleSections, Attempt, CertificationError, Decision, EditorVerdict, FROZEN_CLAIM_BEAT,
     FixerError, FixerRequest, LoopError, MAX_ATTEMPTS, RecheckLoop, Row, Verdict, VerdictError,
     apply_fixer, beat_for_check_finding, beat_for_check_finding_with_sections, beat_for_check_rule,
-    beat_for_text, changed_beats, request_verdict, validate_verdict,
+    beat_for_text, beats_for_text, changed_beats, request_verdict, validate_verdict,
 };
 
 pub use contract::{

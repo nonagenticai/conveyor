@@ -31,6 +31,8 @@ pub mod shutdown;
 // #3209 P2: the provider-slot sync drainer for the tenant_service_endpoint outbox.
 pub mod slot_sync_relay;
 pub mod telemetry;
+// C7 — the tranche/programme driver (`tranche.advance` job).
+pub mod tranche_driver;
 pub mod worker;
 // #182 slice B: the `youtube.upload` job — one document to the tenant's own YouTube channel.
 pub mod youtube_upload;

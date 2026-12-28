@@ -11,6 +11,9 @@
 # @verify=TRANCHE.2 a missing, planned, retired, review-missing (unlinked) or
 #   authorised-without-authorised_at tranche is refused with its number and state
 # @verify=TRANCHE.3 an unreadable tranche source fails closed
+# @verify=TRANCHE.4 a tranche table with no accepted tranche at all (the post-reset freeze,
+#   every tranche planned) leaves the tranche-authorisation rule not in force, like the
+#   sequencing gate
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -450,6 +453,34 @@ if runs TRANCHE.3; then
   fi
   if [ "$ok3" -eq 1 ]; then
     ok "TRANCHE.3 an absent or unreadable tranche source fails closed naming the source and is never ready"
+  fi
+fi
+
+
+# ---------------------------------------------------------------- TRANCHE.4
+if runs TRANCHE.4; then
+  body="$tmp/tranche-0-planned-table.md"
+  write_body 0 "$body"
+  planned="$tmp/tranches-all-planned.json"
+  python3 -I - "$FIXTURE" "$planned" <<'PYT4'
+import json
+import sys
+
+table = json.load(open(sys.argv[1], encoding="utf-8"))
+for row in table.get("tranches") or []:
+    row["state"] = "planned"
+    row["authorised_at"] = None
+for recon in table.get("tranche_reconciliation") or []:
+    recon["authorised"] = False
+open(sys.argv[2], "w", encoding="utf-8").write(json.dumps(table))
+PYT4
+  rc4=0
+  out4=$($B --contract-body "$body" --tranche-table "$planned" --json 2>&1) || rc4=$?
+  if [ "$rc4" -eq 0 ] && [[ "$out4" == *'"ready": true'* ]] \
+    && [[ "$out4" != *"not an authorised or closed tranche"* ]]; then
+    ok "TRANCHE.4 an all-planned tranche table (the post-reset freeze) is not in force and accepts the declared tranche"
+  else
+    bad "TRANCHE.4 the all-planned post-reset tranche table refused the declared tranche (rc=$rc4): $out4"
   fi
 fi
 

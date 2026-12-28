@@ -1,0 +1,6342 @@
+{
+ "schema": "issue-wp-assignment/v1",
+ "generated_at": "2026-12-27T07:18:49Z",
+ "repo": "nonagenticai/conveyor",
+ "part": 2,
+ "inputs": {
+  "plan": {
+   "path": "docs/plans/architecture/a3-remediation-plan.json",
+   "sha256": "3186791dd880768e7b1c631b4ced1b6e546a9d3c5b75be5512adb2a3844ae583"
+  }
+ },
+ "method": "content review: each remaining open unit issue (title, goal, parts, references) against the A3 remediation plan's work packages (title, requirement definition, project, tranche). assigned = the WP requirement covers the issue's core deliverable and the WP project is the issue's project (or the content names it unambiguously) with no equally good fit; ambiguous = weak match, several plausible WPs, or project-label/content conflict; not_a_wp = programme record, closure carrier, closure follow-up evidence, record refresh or superseded record. Only assigned issues are applied (wp label + project label if missing + native sub-issue link under the WP anchor).",
+ "summary": {
+  "issues_total": 119,
+  "assigned": 7,
+  "ambiguous": 82,
+  "not_a_wp": 30,
+  "assignments": [
+   {
+    "issue": 656,
+    "wp_id": "9beb3beb-99a0-5a1f-b5a8-0bbe147045a8",
+    "wp8": "9beb3beb",
+    "project": "S21",
+    "anchor_issue": 4036
+   },
+   {
+    "issue": 2042,
+    "wp_id": "02aa2910-d2a2-540c-aeeb-1e8f20346ebb",
+    "wp8": "02aa2910",
+    "project": "S18",
+    "anchor_issue": 4024
+   },
+   {
+    "issue": 2166,
+    "wp_id": "3915f934-b4a0-538c-893a-b4b962886635",
+    "wp8": "3915f934",
+    "project": "T10",
+    "anchor_issue": 4057
+   },
+   {
+    "issue": 2484,
+    "wp_id": "b63c5e37-4a33-5fd3-a2a5-c1261135559e",
+    "wp8": "b63c5e37",
+    "project": "M5T",
+    "anchor_issue": 3926
+   },
+   {
+    "issue": 3023,
+    "wp_id": "9ad92de0-d2db-5dc9-94bd-b964b8ab6893",
+    "wp8": "9ad92de0",
+    "project": "S16",
+    "anchor_issue": 4015
+   },
+   {
+    "issue": 3326,
+    "wp_id": "4b209b08-3b59-5a59-9816-dc372b448183",
+    "wp8": "4b209b08",
+    "project": "T11",
+    "anchor_issue": 4067
+   },
+   {
+    "issue": 4146,
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "anchor_issue": 4045
+   }
+  ],
+  "not_a_wp_issues": [
+   2094,
+   2497,
+   2509,
+   2549,
+   2554,
+   2596,
+   2682,
+   2722,
+   2827,
+   2997,
+   3064,
+   3065,
+   3066,
+   3067,
+   3068,
+   3069,
+   3158,
+   3350,
+   3364,
+   3366,
+   3367,
+   3368,
+   3371,
+   3424,
+   3425,
+   3831,
+   3840,
+   4148,
+   4157,
+   4160
+  ],
+  "ambiguous_issues": [
+   911,
+   915,
+   916,
+   1163,
+   1923,
+   1924,
+   1991,
+   2069,
+   2120,
+   2125,
+   2169,
+   2202,
+   2379,
+   2410,
+   2417,
+   2440,
+   2442,
+   2453,
+   2505,
+   2546,
+   2565,
+   2575,
+   2635,
+   2679,
+   2715,
+   2741,
+   2742,
+   2743,
+   2744,
+   2770,
+   2796,
+   2828,
+   2917,
+   2943,
+   2944,
+   2945,
+   2958,
+   2959,
+   2960,
+   2983,
+   2987,
+   3031,
+   3047,
+   3050,
+   3161,
+   3162,
+   3164,
+   3165,
+   3182,
+   3183,
+   3186,
+   3299,
+   3300,
+   3301,
+   3302,
+   3303,
+   3304,
+   3305,
+   3306,
+   3307,
+   3308,
+   3309,
+   3310,
+   3311,
+   3312,
+   3313,
+   3314,
+   3315,
+   3316,
+   3327,
+   3338,
+   3339,
+   3340,
+   3766,
+   3767,
+   3769,
+   3770,
+   3771,
+   3772,
+   3843,
+   3844,
+   4149
+  ]
+ },
+ "issues": [
+  {
+   "issue": 656,
+   "title": "add: the L1 laya gate \u2014 the ladder builds the case, the engine makes the call, the decision cites it",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "S21",
+    "T9",
+    "wp:9beb3beb-99a0-5a1f-b5a8-0bbe147045a8"
+   ],
+   "milestone": "T9",
+   "classification": "assigned",
+   "chosen_wp": {
+    "wp_id": "9beb3beb-99a0-5a1f-b5a8-0bbe147045a8",
+    "wp8": "9beb3beb",
+    "project": "S21",
+    "title": "S21 \u2014 Decision ladder enforcement (RQ-05)",
+    "requirements": [
+     "RQ-05"
+    ],
+    "outputs": [
+     "S21:evidence"
+    ]
+   },
+   "anchor_issue": 4036,
+   "parent_issue": {
+    "number": 1286,
+    "title": "T9 \u2014 governance and modelling (tranche rollup)"
+   },
+   "candidates": [],
+   "content_project": "S21",
+   "reason": "the L1 laya gate is the decision ladder's laya stage: the ladder builds the case, the engine performs the call, and ladder.evaluate records a decision only from that recorded exchange \u2014 RQ-05 decision ladder enforcement (Rule\u2192laya\u2192generation\u2192human)."
+  },
+  {
+   "issue": 911,
+   "title": "ci: the code-gate suite partitions by the matrix size and runs four shards",
+   "state": "open",
+   "labels": [
+    "unit",
+    "T0",
+    "status:not-ready"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "CI code-gate sharding (ci-public.yml nextest partition by matrix size) \u2014 none of T0's requirements (RQ-01/05/11) covers CI speed or sharding."
+  },
+  {
+   "issue": 915,
+   "title": "ci: the image build is the merge-latency critical path at 19\u201325 min \u2014 cache the release compiles",
+   "state": "open",
+   "labels": [
+    "unit",
+    "T0",
+    "status:not-ready"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "CI image-build compile caching \u2014 no T0 requirement covers CI build performance."
+  },
+  {
+   "issue": 916,
+   "title": "fix(walk): the client retains ~7 KB/s on an idle stream session (the soak budget)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "T0",
+    "GEMBA-WALK",
+    "status:not-ready"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "03e5cd8e-7c97-5b37-8761-e9225f77fea0",
+     "wp8": "03e5cd8e",
+     "project": "GEMBA-WALK",
+     "title": "GEMBA-WALK \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "GEMBA-WALK:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "e4b782b2-0fd3-57fd-8819-797c23d48fd0",
+     "wp8": "e4b782b2",
+     "project": "GEMBA-WALK",
+     "title": "GEMBA-WALK \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "GEMBA-WALK:project-brief"
+     ]
+    },
+    {
+     "wp_id": "9a6b68c4-efcc-5aae-b4a6-7da0eb480336",
+     "wp8": "9a6b68c4",
+     "project": "GEMBA-WALK",
+     "title": "GEMBA-WALK \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "GEMBA-WALK:evidence"
+     ]
+    },
+    {
+     "wp_id": "4db643db-8da2-5fbf-970b-67a2609df3ab",
+     "wp8": "4db643db",
+     "project": "GEMBA-WALK",
+     "title": "GEMBA-WALK \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "GEMBA-WALK:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "GEMBA-WALK",
+   "reason": "walk client memory retention (apps/walk soak) \u2014 no GEMBA-WALK requirement covers client memory/perf."
+  },
+  {
+   "issue": 1163,
+   "title": "fix: the acceptance manifest declares the ruleset's design-pack and web-gate contexts",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "acceptance manifest/workflow (acceptance/native.toml, acceptance.yml, study-freshness) \u2014 no T0 requirement WP covers the acceptance harness (part 1 decision carried forward)."
+  },
+  {
+   "issue": 1923,
+   "title": "walk: WALK-GEMBA chunk \u2014 executed evidence, coverage and walk wave 8",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "GEMBA-WALK"
+   ],
+   "milestone": null,
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "03e5cd8e-7c97-5b37-8761-e9225f77fea0",
+     "wp8": "03e5cd8e",
+     "project": "GEMBA-WALK",
+     "title": "GEMBA-WALK \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "GEMBA-WALK:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "e4b782b2-0fd3-57fd-8819-797c23d48fd0",
+     "wp8": "e4b782b2",
+     "project": "GEMBA-WALK",
+     "title": "GEMBA-WALK \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "GEMBA-WALK:project-brief"
+     ]
+    },
+    {
+     "wp_id": "9a6b68c4-efcc-5aae-b4a6-7da0eb480336",
+     "wp8": "9a6b68c4",
+     "project": "GEMBA-WALK",
+     "title": "GEMBA-WALK \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "GEMBA-WALK:evidence"
+     ]
+    },
+    {
+     "wp_id": "4db643db-8da2-5fbf-970b-67a2609df3ab",
+     "wp8": "4db643db",
+     "project": "GEMBA-WALK",
+     "title": "GEMBA-WALK \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "GEMBA-WALK:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "GEMBA-WALK",
+   "reason": "walk executed evidence/coverage chunk (media.run_gherkin evidence, coverage instrument, walk-live record) \u2014 only a thematic match to RQ-01 delivery-item standard."
+  },
+  {
+   "issue": 1924,
+   "title": "walk: the coverage instrument requires executed evidence and the published record accounts for it",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:blocked",
+    "T0",
+    "GEMBA-WALK"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "03e5cd8e-7c97-5b37-8761-e9225f77fea0",
+     "wp8": "03e5cd8e",
+     "project": "GEMBA-WALK",
+     "title": "GEMBA-WALK \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "GEMBA-WALK:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "e4b782b2-0fd3-57fd-8819-797c23d48fd0",
+     "wp8": "e4b782b2",
+     "project": "GEMBA-WALK",
+     "title": "GEMBA-WALK \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "GEMBA-WALK:project-brief"
+     ]
+    },
+    {
+     "wp_id": "9a6b68c4-efcc-5aae-b4a6-7da0eb480336",
+     "wp8": "9a6b68c4",
+     "project": "GEMBA-WALK",
+     "title": "GEMBA-WALK \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "GEMBA-WALK:evidence"
+     ]
+    },
+    {
+     "wp_id": "4db643db-8da2-5fbf-970b-67a2609df3ab",
+     "wp8": "4db643db",
+     "project": "GEMBA-WALK",
+     "title": "GEMBA-WALK \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "GEMBA-WALK:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "GEMBA-WALK",
+   "reason": "walk coverage instrument requires executed evidence and publishes the walk-live record \u2014 only a thematic match to RQ-01."
+  },
+  {
+   "issue": 1991,
+   "title": "fix: migration 0157 must carry a plain-http destination instead of aborting on it (and the store keeps the write rule)",
+   "state": "open",
+   "labels": [
+    "bug",
+    "unit",
+    "T0",
+    "status:not-ready"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "migration 0157 plain-http destination fix \u2014 a schema migration bug, no T0 requirement."
+  },
+  {
+   "issue": 2042,
+   "title": "capability: the turn ceiling is 32 \u2014 the estate cap, the loop and the served schema move together",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "S18",
+    "T9",
+    "wp:02aa2910-d2a2-540c-aeeb-1e8f20346ebb"
+   ],
+   "milestone": "T9",
+   "classification": "assigned",
+   "chosen_wp": {
+    "wp_id": "02aa2910-d2a2-540c-aeeb-1e8f20346ebb",
+    "wp8": "02aa2910",
+    "project": "S18",
+    "title": "S18 \u2014 Measured configuration change (RQ-09)",
+    "requirements": [
+     "RQ-09"
+    ],
+    "outputs": [
+     "S18:evidence"
+    ]
+   },
+   "anchor_issue": 4024,
+   "parent_issue": {
+    "number": 4024,
+    "title": "WP 02aa2910 S18 \u2014 Measured configuration change (RQ-09)"
+   },
+   "candidates": [],
+   "content_project": "S18",
+   "reason": "raising the capability turn ceiling 20\u219232 is a configuration change adopted against a pre-registered 15-case probe and threshold (keep iff resolved \u22657 and withheld \u226410) \u2014 RQ-09 measured configuration change."
+  },
+  {
+   "issue": 2069,
+   "title": "S18: GOVERNANCE-S18 chunk \u2014 live katas-tenant iteration and closure record",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "S18",
+    "T9"
+   ],
+   "milestone": "T9",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "d82cf846-05ed-546d-bcd6-a22e838da110",
+     "wp8": "d82cf846",
+     "project": "S18",
+     "title": "S18 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "S18:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "b855385d-24b0-5f07-91d3-d8112fe7142c",
+     "wp8": "b855385d",
+     "project": "S18",
+     "title": "S18 \u2014 Every model call ledgered and budgeted (RQ-08)",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "S18:project-brief"
+     ]
+    },
+    {
+     "wp_id": "02aa2910-d2a2-540c-aeeb-1e8f20346ebb",
+     "wp8": "02aa2910",
+     "project": "S18",
+     "title": "S18 \u2014 Measured configuration change (RQ-09)",
+     "requirements": [
+      "RQ-09"
+     ],
+     "outputs": [
+      "S18:evidence"
+     ]
+    },
+    {
+     "wp_id": "c1554c45-b15f-5799-a62f-12e482b31dbd",
+     "wp8": "c1554c45",
+     "project": "S18",
+     "title": "S18 \u2014 Tenant policy rows over code (RQ-10)",
+     "requirements": [
+      "RQ-10"
+     ],
+     "outputs": [
+      "S18:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "S18",
+   "reason": "GOVERNANCE-S18 chunk \u2014 live katas-tenant iteration and closure record \u2014 no S18 requirement (RQ-08/09/10) covers the live iteration/closure record."
+  },
+  {
+   "issue": 2094,
+   "title": "receipts: the V4 release, live acceptance and the outstanding proofs are recorded at the deployed revision",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "S14",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "release receipts and live proofs recorded at the deployed revision \u2014 closure evidence record, not a work package deliverable."
+  },
+  {
+   "issue": 2120,
+   "title": "design family: web_design and web_design_v2 prove redesign \u2192 document end to end",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T15",
+    "M5C"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "78fa5512-af4f-5e81-9731-f924aa816d21",
+     "wp8": "78fa5512",
+     "project": "M5C",
+     "title": "M5C \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5C:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "97a276a1-9e20-5a05-b2e5-566be6dd5d3e",
+     "wp8": "97a276a1",
+     "project": "M5C",
+     "title": "M5C \u2014 Video/render deferred (CON-01)",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5C:project-brief"
+     ]
+    }
+   ],
+   "content_project": "M5C",
+   "reason": "web_design/web_design_v2 redesign\u2192document design family \u2014 M5C's only requirement is CON-01 (video/render deferred), which does not cover the design family."
+  },
+  {
+   "issue": 2125,
+   "title": "S2: the capture connector \u2014 a prospect from the website onto the live CRM board, and a Helpdesk ticket",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T15"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "9a034f8d-d43e-5125-acdd-a8a2660b18b3",
+     "wp8": "9a034f8d",
+     "project": "T15",
+     "title": "T15 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T15:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "88e3dd3b-4eb5-5bad-a027-3682a6b344cf",
+     "wp8": "88e3dd3b",
+     "project": "T15",
+     "title": "T15 \u2014 One service = one database = one database user (CON-07)",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T15:project-brief"
+     ]
+    },
+    {
+     "wp_id": "af5c6e07-f373-5de9-9731-066a14635dea",
+     "wp8": "af5c6e07",
+     "project": "T15",
+     "title": "T15 \u2014 Fail closed on missing configuration (RQ-07)",
+     "requirements": [
+      "RQ-07"
+     ],
+     "outputs": [
+      "T15:evidence"
+     ]
+    }
+   ],
+   "content_project": "T15",
+   "reason": "S2 capture connector (prospect \u2192 CRM board, Helpdesk ticket, licence token) \u2014 no T15 requirement (CON-07/RQ-07) covers the capture connector."
+  },
+  {
+   "issue": 2166,
+   "title": "benefits: the four benefit-gate tests (LIFE.1\u2013LIFE.4, split of #2090)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T10",
+    "wp:3915f934-b4a0-538c-893a-b4b962886635"
+   ],
+   "milestone": "T10",
+   "classification": "assigned",
+   "chosen_wp": {
+    "wp_id": "3915f934-b4a0-538c-893a-b4b962886635",
+    "wp8": "3915f934",
+    "project": "T10",
+    "title": "T10 \u2014 Benefit profile six field groups (RQ-03)",
+    "requirements": [
+     "RQ-03"
+    ],
+    "outputs": [
+     "T10:inception-analysis"
+    ]
+   },
+   "anchor_issue": 4057,
+   "parent_issue": {
+    "number": 3403,
+    "title": "T10 \u2014 S12, T20, T5 (tranche rollup)"
+   },
+   "candidates": [],
+   "content_project": "T10",
+   "reason": "the four benefit-gate tests (LIFE.1\u2013LIFE.4: realized needs a measured baseline; typed baseline/post values; typed owner and approved tranche baseline; PMP closure reads every baseline) are RQ-03 benefit profile six field groups."
+  },
+  {
+   "issue": 2169,
+   "title": "measure: the toolkit catalogue, v1 ledger and census divergence are proved (#2092 slice A)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T13"
+   ],
+   "milestone": "T13",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
+     "wp8": "f3bca681",
+     "project": "T13",
+     "title": "T13 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T13:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "e80aabe7-a1ad-5fde-ba09-3851b0327306",
+     "wp8": "e80aabe7",
+     "project": "T13",
+     "title": "T13 \u2014 One service = one database = one database user (CON-07)",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T13:project-brief"
+     ]
+    },
+    {
+     "wp_id": "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
+     "wp8": "3082b7a6",
+     "project": "T13",
+     "title": "T13 \u2014 No local Rust compilation (CON-08)",
+     "requirements": [
+      "CON-08"
+     ],
+     "outputs": [
+      "T13:evidence"
+     ]
+    },
+    {
+     "wp_id": "d34d5c59-c539-53f9-bede-101ad1b1afe1",
+     "wp8": "d34d5c59",
+     "project": "T13",
+     "title": "T13 \u2014 Fail closed on missing configuration (RQ-07)",
+     "requirements": [
+      "RQ-07"
+     ],
+     "outputs": [
+      "T13:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T13",
+   "reason": "toolkit catalogue, v1 ledger and census divergence measurement \u2014 no T13 requirement (CON-07/CON-08/RQ-07) covers the toolkit catalogue measurement."
+  },
+  {
+   "issue": 2202,
+   "title": "ci: the walk job installs Chromium on a Playwright-supported runner image so walk-gate is not blocked by an apt failure",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "walk job installs Chromium on a Playwright-supported runner image \u2014 CI workflow fix, no T0 requirement."
+  },
+  {
+   "issue": 2379,
+   "title": "coding: the coding toolkit republishes above v2 and a fresh agent provisions a repository (deployment-gated)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T13"
+   ],
+   "milestone": "T13",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
+     "wp8": "f3bca681",
+     "project": "T13",
+     "title": "T13 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T13:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "e80aabe7-a1ad-5fde-ba09-3851b0327306",
+     "wp8": "e80aabe7",
+     "project": "T13",
+     "title": "T13 \u2014 One service = one database = one database user (CON-07)",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T13:project-brief"
+     ]
+    },
+    {
+     "wp_id": "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
+     "wp8": "3082b7a6",
+     "project": "T13",
+     "title": "T13 \u2014 No local Rust compilation (CON-08)",
+     "requirements": [
+      "CON-08"
+     ],
+     "outputs": [
+      "T13:evidence"
+     ]
+    },
+    {
+     "wp_id": "d34d5c59-c539-53f9-bede-101ad1b1afe1",
+     "wp8": "d34d5c59",
+     "project": "T13",
+     "title": "T13 \u2014 Fail closed on missing configuration (RQ-07)",
+     "requirements": [
+      "RQ-07"
+     ],
+     "outputs": [
+      "T13:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T13",
+   "reason": "coding toolkit republish above v2 and fresh-agent repository provisioning \u2014 no T13 requirement covers toolkit publish/binding."
+  },
+  {
+   "issue": 2410,
+   "title": "coding: the create tool's input carries the repo_read contract (R6)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T13"
+   ],
+   "milestone": "T13",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
+     "wp8": "f3bca681",
+     "project": "T13",
+     "title": "T13 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T13:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "e80aabe7-a1ad-5fde-ba09-3851b0327306",
+     "wp8": "e80aabe7",
+     "project": "T13",
+     "title": "T13 \u2014 One service = one database = one database user (CON-07)",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T13:project-brief"
+     ]
+    },
+    {
+     "wp_id": "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
+     "wp8": "3082b7a6",
+     "project": "T13",
+     "title": "T13 \u2014 No local Rust compilation (CON-08)",
+     "requirements": [
+      "CON-08"
+     ],
+     "outputs": [
+      "T13:evidence"
+     ]
+    },
+    {
+     "wp_id": "d34d5c59-c539-53f9-bede-101ad1b1afe1",
+     "wp8": "d34d5c59",
+     "project": "T13",
+     "title": "T13 \u2014 Fail closed on missing configuration (RQ-07)",
+     "requirements": [
+      "RQ-07"
+     ],
+     "outputs": [
+      "T13:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T13",
+   "reason": "coding create tool input carries the repo_read contract \u2014 no T13 requirement covers the coding broker schema."
+  },
+  {
+   "issue": 2417,
+   "title": "runs: lineage, checkpoint editing and restart-plan preview",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T15",
+    "M5A"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "0b7a7a41-df6f-55e2-b745-57f1fd98c76e",
+     "wp8": "0b7a7a41",
+     "project": "M5A",
+     "title": "M5A \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5A:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "f1f54e46-d8bf-5b83-9cfd-54ba5493d37c",
+     "wp8": "f1f54e46",
+     "project": "M5A",
+     "title": "M5A \u2014 Video/render deferred (CON-01)",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5A:project-brief"
+     ]
+    },
+    {
+     "wp_id": "89cc3318-1c22-5ebc-87d2-a5de5be06dc2",
+     "wp8": "89cc3318",
+     "project": "M5A",
+     "title": "M5A \u2014 Every model call ledgered and budgeted (RQ-08)",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "M5A:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "M5A",
+   "reason": "runs.* lineage, checkpoint editing and restart-plan preview \u2014 M5A's requirements (CON-01, RQ-08) do not cover run operability."
+  },
+  {
+   "issue": 2440,
+   "title": "provisioning: conveyor tenant provisioning and the Telegram approval flow",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T15"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "9a034f8d-d43e-5125-acdd-a8a2660b18b3",
+     "wp8": "9a034f8d",
+     "project": "T15",
+     "title": "T15 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T15:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "88e3dd3b-4eb5-5bad-a027-3682a6b344cf",
+     "wp8": "88e3dd3b",
+     "project": "T15",
+     "title": "T15 \u2014 One service = one database = one database user (CON-07)",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T15:project-brief"
+     ]
+    },
+    {
+     "wp_id": "af5c6e07-f373-5de9-9731-066a14635dea",
+     "wp8": "af5c6e07",
+     "project": "T15",
+     "title": "T15 \u2014 Fail closed on missing configuration (RQ-07)",
+     "requirements": [
+      "RQ-07"
+     ],
+     "outputs": [
+      "T15:evidence"
+     ]
+    }
+   ],
+   "content_project": "T15",
+   "reason": "tenant provisioning and Telegram approval flow \u2014 T15's requirements (CON-07, RQ-07) do not cover provisioning; CON-05 (provisioning outside conveyor) is another project."
+  },
+  {
+   "issue": 2442,
+   "title": "publish: the live YouTube proof \u2014 private upload, verify and retract",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T15",
+    "M5A"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "0b7a7a41-df6f-55e2-b745-57f1fd98c76e",
+     "wp8": "0b7a7a41",
+     "project": "M5A",
+     "title": "M5A \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5A:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "f1f54e46-d8bf-5b83-9cfd-54ba5493d37c",
+     "wp8": "f1f54e46",
+     "project": "M5A",
+     "title": "M5A \u2014 Video/render deferred (CON-01)",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5A:project-brief"
+     ]
+    },
+    {
+     "wp_id": "89cc3318-1c22-5ebc-87d2-a5de5be06dc2",
+     "wp8": "89cc3318",
+     "project": "M5A",
+     "title": "M5A \u2014 Every model call ledgered and budgeted (RQ-08)",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "M5A:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "M5A",
+   "reason": "live YouTube proof (private upload, verify, retract) \u2014 CON-01 defers video/render; the issue is a publish-chain live proof, not the deferral."
+  },
+  {
+   "issue": 2453,
+   "title": "M3 \u2014 first governed unit: M3 capability has a first governed unit in the queue with its scope, its two acceptance blocks and its evidence path.",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T15",
+    "M3"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "2dbabb19-1e00-5cef-9f63-18e1d59c9ed4",
+     "wp8": "2dbabb19",
+     "project": "M3",
+     "title": "M3 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "M3:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "933d6b98-f5ff-5b26-9ade-486391e04516",
+     "wp8": "933d6b98",
+     "project": "M3",
+     "title": "M3 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "M3:project-brief"
+     ]
+    },
+    {
+     "wp_id": "3ba30e03-b4f4-5461-b472-80441f22528e",
+     "wp8": "3ba30e03",
+     "project": "M3",
+     "title": "M3 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "M3:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "M3",
+   "reason": "M3 first governed unit (lead card, sales procedure, gates) \u2014 spans the M3 capability; RQ-01 (delivery-item standard) and RQ-05 (decision ladder/gate) are both plausible."
+  },
+  {
+   "issue": 2484,
+   "title": "analyse: named vlm and ocr actions consume the tenant registrations",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "M5T",
+    "wp:b63c5e37-4a33-5fd3-a2a5-c1261135559e"
+   ],
+   "milestone": null,
+   "classification": "assigned",
+   "chosen_wp": {
+    "wp_id": "b63c5e37-4a33-5fd3-a2a5-c1261135559e",
+    "wp8": "b63c5e37",
+    "project": "M5T",
+    "title": "M5T \u2014 Fail closed on missing configuration (RQ-07)",
+    "requirements": [
+     "RQ-07"
+    ],
+    "outputs": [
+     "M5T:inception-analysis"
+    ]
+   },
+   "anchor_issue": 3926,
+   "parent_issue": {
+    "number": 2415,
+    "title": "T15 \u2014 content creation, analysis and the video studio (tranche rollup)"
+   },
+   "candidates": [],
+   "content_project": "M5T",
+   "reason": "analyse.vision/analyse.ocr consume the tenant's registered vlm/ocr endpoints and refuse with a typed unconfigured naming the missing service when no destination exists, no request leaving the process \u2014 RQ-07 fail closed on missing configuration."
+  },
+  {
+   "issue": 2497,
+   "title": "record: RECORD-CLAIMS chunk \u2014 project receipts, residual claims, records and screens",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "RECORD-CLAIMS chunk \u2014 project receipts, residual claims, records and screens; a record refresh, not a work package."
+  },
+  {
+   "issue": 2505,
+   "title": "docs: bring four slice plans inside their prose caps and close the stale approval.eval_id CCR note",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "docs hygiene: four slice plans inside prose caps and a stale approval.eval_id CCR note \u2014 no T0 requirement."
+  },
+  {
+   "issue": 2509,
+   "title": "ledger: re-seed after the served pack carries the four closed reviews",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "re-seed the closure carrier ledger from the served pack \u2014 record refresh."
+  },
+  {
+   "issue": 2546,
+   "title": "ci: the shard compile is partitioned by package, so the suite fits the runner disk",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "CI shard compile partitioned by package (runner disk) \u2014 no T0 requirement."
+  },
+  {
+   "issue": 2549,
+   "title": "claims: restore the 2,180-output claim set #2533 pruned, and refuse a silent prune",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "restore the 2,180-output claim set in docs/evidence/claims.json \u2014 record refresh."
+  },
+  {
+   "issue": 2554,
+   "title": "claims: re-record the screen rows to the committed screens.json and regenerate the derived coverage (main-red repair)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "re-record the claims ledger screen rows to screens.json \u2014 record refresh."
+  },
+  {
+   "issue": 2565,
+   "title": "seed: a programe project may defer its ADM phase to install",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T15"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "9a034f8d-d43e-5125-acdd-a8a2660b18b3",
+     "wp8": "9a034f8d",
+     "project": "T15",
+     "title": "T15 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T15:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "88e3dd3b-4eb5-5bad-a027-3682a6b344cf",
+     "wp8": "88e3dd3b",
+     "project": "T15",
+     "title": "T15 \u2014 One service = one database = one database user (CON-07)",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T15:project-brief"
+     ]
+    },
+    {
+     "wp_id": "af5c6e07-f373-5de9-9731-066a14635dea",
+     "wp8": "af5c6e07",
+     "project": "T15",
+     "title": "T15 \u2014 Fail closed on missing configuration (RQ-07)",
+     "requirements": [
+      "RQ-07"
+     ],
+     "outputs": [
+      "T15:evidence"
+     ]
+    }
+   ],
+   "content_project": "T15",
+   "reason": "seed: a programme project may defer its ADM phase to install (BLOG-PROGRAMME) \u2014 a seed parser fix, no T15 requirement."
+  },
+  {
+   "issue": 2575,
+   "title": "Merge queue: compile once, fan the test phase across shards",
+   "state": "open",
+   "labels": [
+    "unit",
+    "T0",
+    "status:not-ready"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "merge queue: compile once, fan the test phase across shards (body is thin) \u2014 no T0 requirement."
+  },
+  {
+   "issue": 2596,
+   "title": "actions: the 213 residual action claims close against their named owners",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "the 213 residual action claims close against named owners \u2014 claims record."
+  },
+  {
+   "issue": 2635,
+   "title": "ci: split conveyor-actions across shards and stop the third full suite on push main",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "CI: split conveyor-actions across shards and stop the third full suite on push main \u2014 no T0 requirement."
+  },
+  {
+   "issue": 2679,
+   "title": "work package: one work package completes end to end through six role agents",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T13"
+   ],
+   "milestone": "T13",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
+     "wp8": "f3bca681",
+     "project": "T13",
+     "title": "T13 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T13:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "e80aabe7-a1ad-5fde-ba09-3851b0327306",
+     "wp8": "e80aabe7",
+     "project": "T13",
+     "title": "T13 \u2014 One service = one database = one database user (CON-07)",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T13:project-brief"
+     ]
+    },
+    {
+     "wp_id": "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
+     "wp8": "3082b7a6",
+     "project": "T13",
+     "title": "T13 \u2014 No local Rust compilation (CON-08)",
+     "requirements": [
+      "CON-08"
+     ],
+     "outputs": [
+      "T13:evidence"
+     ]
+    },
+    {
+     "wp_id": "d34d5c59-c539-53f9-bede-101ad1b1afe1",
+     "wp8": "d34d5c59",
+     "project": "T13",
+     "title": "T13 \u2014 Fail closed on missing configuration (RQ-07)",
+     "requirements": [
+      "RQ-07"
+     ],
+     "outputs": [
+      "T13:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T13",
+   "reason": "one work package completes end to end through six role agents (card_done gate chain, BDD-to-Lean evidence, GitHub gateway toolkit) \u2014 T13 carries no RQ-01 WP."
+  },
+  {
+   "issue": 2682,
+   "title": "record: re-seed the claims and closure ledgers for the live T17/T19F closure reviews",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "re-seed the claims and closure ledgers for the T17/T19F closure reviews \u2014 record refresh."
+  },
+  {
+   "issue": 2715,
+   "title": "[unit] coding round-3: mirror workspace history, job files, github, command and language profiles into conveyor",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T13"
+   ],
+   "milestone": "T13",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
+     "wp8": "f3bca681",
+     "project": "T13",
+     "title": "T13 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T13:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "e80aabe7-a1ad-5fde-ba09-3851b0327306",
+     "wp8": "e80aabe7",
+     "project": "T13",
+     "title": "T13 \u2014 One service = one database = one database user (CON-07)",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T13:project-brief"
+     ]
+    },
+    {
+     "wp_id": "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
+     "wp8": "3082b7a6",
+     "project": "T13",
+     "title": "T13 \u2014 No local Rust compilation (CON-08)",
+     "requirements": [
+      "CON-08"
+     ],
+     "outputs": [
+      "T13:evidence"
+     ]
+    },
+    {
+     "wp_id": "d34d5c59-c539-53f9-bede-101ad1b1afe1",
+     "wp8": "d34d5c59",
+     "project": "T13",
+     "title": "T13 \u2014 Fail closed on missing configuration (RQ-07)",
+     "requirements": [
+      "RQ-07"
+     ],
+     "outputs": [
+      "T13:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T13",
+   "reason": "coding round-3 mirror (workspace history, job files, github, command, language profiles) \u2014 no T13 requirement covers the coding action mirror."
+  },
+  {
+   "issue": 2722,
+   "title": "record: the SPEC_V2 D80\u2013D86 decisions carry spec-dNN register rows (adr_rows_complete:programme)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "seed the SPEC_V2 D80\u2013D86 spec-dNN register rows \u2014 programme register record."
+  },
+  {
+   "issue": 2741,
+   "title": "produce: demo-film package manifest, artifact verification and export",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "M5A"
+   ],
+   "milestone": null,
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "0b7a7a41-df6f-55e2-b745-57f1fd98c76e",
+     "wp8": "0b7a7a41",
+     "project": "M5A",
+     "title": "M5A \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5A:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "f1f54e46-d8bf-5b83-9cfd-54ba5493d37c",
+     "wp8": "f1f54e46",
+     "project": "M5A",
+     "title": "M5A \u2014 Video/render deferred (CON-01)",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5A:project-brief"
+     ]
+    },
+    {
+     "wp_id": "89cc3318-1c22-5ebc-87d2-a5de5be06dc2",
+     "wp8": "89cc3318",
+     "project": "M5A",
+     "title": "M5A \u2014 Every model call ledgered and budgeted (RQ-08)",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "M5A:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "M5A",
+   "reason": "produce demo-film package manifest, artifact verification and export \u2014 CON-01/RQ-08 do not cover the film package."
+  },
+  {
+   "issue": 2742,
+   "title": "decks: theme tokens, Office .thmx/.potx export and persisted render",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T15",
+    "M5A"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "0b7a7a41-df6f-55e2-b745-57f1fd98c76e",
+     "wp8": "0b7a7a41",
+     "project": "M5A",
+     "title": "M5A \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5A:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "f1f54e46-d8bf-5b83-9cfd-54ba5493d37c",
+     "wp8": "f1f54e46",
+     "project": "M5A",
+     "title": "M5A \u2014 Video/render deferred (CON-01)",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5A:project-brief"
+     ]
+    },
+    {
+     "wp_id": "89cc3318-1c22-5ebc-87d2-a5de5be06dc2",
+     "wp8": "89cc3318",
+     "project": "M5A",
+     "title": "M5A \u2014 Every model call ledgered and budgeted (RQ-08)",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "M5A:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "M5A",
+   "reason": "deck theme tokens, .thmx/.potx export and persisted render \u2014 no M5A requirement covers deck rendering."
+  },
+  {
+   "issue": 2743,
+   "title": "analyse: live-app CSS design tokens become a reusable theme profile",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T15",
+    "M5B"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d49e862-daea-5f89-9817-7e0b8e4ea0a1",
+     "wp8": "1d49e862",
+     "project": "M5B",
+     "title": "M5B \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "M5B:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "ea1d18f7-fb42-56fb-9d86-92784d88d5db",
+     "wp8": "ea1d18f7",
+     "project": "M5B",
+     "title": "M5B \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "M5B:project-brief"
+     ]
+    }
+   ],
+   "content_project": "M5B",
+   "reason": "live-app CSS design tokens become a reusable theme profile \u2014 M5B's only requirement is RQ-01 (delivery-item standard), which does not cover token extraction."
+  },
+  {
+   "issue": 2744,
+   "title": "media: crop, split and downscale a stored screenshot for slides",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T15",
+    "M5A"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "0b7a7a41-df6f-55e2-b745-57f1fd98c76e",
+     "wp8": "0b7a7a41",
+     "project": "M5A",
+     "title": "M5A \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5A:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "f1f54e46-d8bf-5b83-9cfd-54ba5493d37c",
+     "wp8": "f1f54e46",
+     "project": "M5A",
+     "title": "M5A \u2014 Video/render deferred (CON-01)",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5A:project-brief"
+     ]
+    },
+    {
+     "wp_id": "89cc3318-1c22-5ebc-87d2-a5de5be06dc2",
+     "wp8": "89cc3318",
+     "project": "M5A",
+     "title": "M5A \u2014 Every model call ledgered and budgeted (RQ-08)",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "M5A:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "M5A",
+   "reason": "media crop/split/downscale a stored screenshot \u2014 no M5A requirement covers media image operations."
+  },
+  {
+   "issue": 2770,
+   "title": "webscraper: POST /api/search works from its deployed egress (Bing primary + fallback)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "webscraper POST /api/search provider chain from deployed egress \u2014 no T0 requirement."
+  },
+  {
+   "issue": 2796,
+   "title": "web: C2-DATA chunk \u2014 data governance capability and destination",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T15",
+    "C2"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "5d30feda-bc5f-5cbc-bdd3-3db715ddbc50",
+     "wp8": "5d30feda",
+     "project": "C2",
+     "title": "C2 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-05"
+     ],
+     "outputs": [
+      "C2:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "071a819b-1927-5011-8d77-a80a7279a4ab",
+     "wp8": "071a819b",
+     "project": "C2",
+     "title": "C2 \u2014 Tenant provisioning outside conveyor (CON-05)",
+     "requirements": [
+      "CON-05"
+     ],
+     "outputs": [
+      "C2:project-brief"
+     ]
+    },
+    {
+     "wp_id": "f9a34bf9-3766-5c73-93d4-4bcce83eed0d",
+     "wp8": "f9a34bf9",
+     "project": "C2",
+     "title": "C2 \u2014 One service = one database = one database user (CON-07)",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "C2:inception-analysis"
+     ]
+    },
+    {
+     "wp_id": "2a825628-cdd9-5dfa-ae0d-77fcb40a937b",
+     "wp8": "2a825628",
+     "project": "C2",
+     "title": "C2 \u2014 Every model call ledgered and budgeted (RQ-08)",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "C2:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "7abb09de-74b6-5d09-9254-966d887a9967",
+     "wp8": "7abb09de",
+     "project": "C2",
+     "title": "C2 \u2014 Measured configuration change (RQ-09)",
+     "requirements": [
+      "RQ-09"
+     ],
+     "outputs": [
+      "C2:architecture-analysis"
+     ]
+    },
+    {
+     "wp_id": "4e755218-e0cb-586d-99f5-3159a84079f7",
+     "wp8": "4e755218",
+     "project": "C2",
+     "title": "C2 \u2014 Tenant policy rows over code (RQ-10)",
+     "requirements": [
+      "RQ-10"
+     ],
+     "outputs": [
+      "C2:architecture-artifact"
+     ]
+    },
+    {
+     "wp_id": "e2fc05bb-da6b-585c-9625-8334edc5ae75",
+     "wp8": "e2fc05bb",
+     "project": "C2",
+     "title": "C2 \u2014 Tenant isolation structural (RQ-14)",
+     "requirements": [
+      "RQ-14"
+     ],
+     "outputs": [
+      "C2:statement-of-architecture-work"
+     ]
+    }
+   ],
+   "content_project": "C2",
+   "reason": "C2-DATA chunk \u2014 data governance domain (governance rows, lineage, master entities, C2 registration, Data governance destination) spans several C2 requirements; no single WP covers it (RQ-10 tenant policy rows is only the closest)."
+  },
+  {
+   "issue": 2827,
+   "title": "claims: re-record the ledger to the 2026-12-15 published outputs index",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "re-record the claims ledger to the 2026-12-15 published outputs index \u2014 record refresh."
+  },
+  {
+   "issue": 2828,
+   "title": "web: reconcile the plan workspace tabs after #2794 and #2699 (main image and web-gate red)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "web: reconcile plan workspace tabs after #2794/#2699 (merge-conflict compile fix) \u2014 no T0 requirement covers the plan screen."
+  },
+  {
+   "issue": 2917,
+   "title": "ci: validate a merge-queue group once \u2014 ruleset reconcile and superseded-generation sweep",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "CI: validate a merge-queue group once (ruleset reconcile, superseded-generation sweep) \u2014 no T0 requirement."
+  },
+  {
+   "issue": 2943,
+   "title": "content: WP2 \u2014 figures, deterministic checks and shared multimedia assets",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T15",
+    "programme"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "9a034f8d-d43e-5125-acdd-a8a2660b18b3",
+     "wp8": "9a034f8d",
+     "project": "T15",
+     "title": "T15 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T15:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "88e3dd3b-4eb5-5bad-a027-3682a6b344cf",
+     "wp8": "88e3dd3b",
+     "project": "T15",
+     "title": "T15 \u2014 One service = one database = one database user (CON-07)",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T15:project-brief"
+     ]
+    },
+    {
+     "wp_id": "af5c6e07-f373-5de9-9731-066a14635dea",
+     "wp8": "af5c6e07",
+     "project": "T15",
+     "title": "T15 \u2014 Fail closed on missing configuration (RQ-07)",
+     "requirements": [
+      "RQ-07"
+     ],
+     "outputs": [
+      "T15:evidence"
+     ]
+    }
+   ],
+   "content_project": "T15",
+   "reason": "content WP2 \u2014 figures, deterministic checks and shared multimedia assets \u2014 T15's requirements (CON-07, RQ-07) do not cover content production."
+  },
+  {
+   "issue": 2944,
+   "title": "content: WP4 \u2014 delivery adapters and governance (website, delivery lane, newsletter, video hand-off)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:blocked",
+    "T15",
+    "programme"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "9a034f8d-d43e-5125-acdd-a8a2660b18b3",
+     "wp8": "9a034f8d",
+     "project": "T15",
+     "title": "T15 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T15:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "88e3dd3b-4eb5-5bad-a027-3682a6b344cf",
+     "wp8": "88e3dd3b",
+     "project": "T15",
+     "title": "T15 \u2014 One service = one database = one database user (CON-07)",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T15:project-brief"
+     ]
+    },
+    {
+     "wp_id": "af5c6e07-f373-5de9-9731-066a14635dea",
+     "wp8": "af5c6e07",
+     "project": "T15",
+     "title": "T15 \u2014 Fail closed on missing configuration (RQ-07)",
+     "requirements": [
+      "RQ-07"
+     ],
+     "outputs": [
+      "T15:evidence"
+     ]
+    }
+   ],
+   "content_project": "T15",
+   "reason": "content WP4 \u2014 delivery adapters and governance (website, delivery lane, newsletter, video hand-off) \u2014 no T15 requirement covers content delivery."
+  },
+  {
+   "issue": 2945,
+   "title": "content: WP5 \u2014 orchestration, roles, UI and end-to-end proof",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:blocked",
+    "T15",
+    "programme"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "9a034f8d-d43e-5125-acdd-a8a2660b18b3",
+     "wp8": "9a034f8d",
+     "project": "T15",
+     "title": "T15 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T15:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "88e3dd3b-4eb5-5bad-a027-3682a6b344cf",
+     "wp8": "88e3dd3b",
+     "project": "T15",
+     "title": "T15 \u2014 One service = one database = one database user (CON-07)",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T15:project-brief"
+     ]
+    },
+    {
+     "wp_id": "af5c6e07-f373-5de9-9731-066a14635dea",
+     "wp8": "af5c6e07",
+     "project": "T15",
+     "title": "T15 \u2014 Fail closed on missing configuration (RQ-07)",
+     "requirements": [
+      "RQ-07"
+     ],
+     "outputs": [
+      "T15:evidence"
+     ]
+    }
+   ],
+   "content_project": "T15",
+   "reason": "content WP5 \u2014 orchestration, roles, UI and end-to-end proof \u2014 no T15 requirement."
+  },
+  {
+   "issue": 2958,
+   "title": "media: a walkthrough recording runs past 120 s \u2014 raise the recording ceiling to 600 s",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T15",
+    "M5A"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "0b7a7a41-df6f-55e2-b745-57f1fd98c76e",
+     "wp8": "0b7a7a41",
+     "project": "M5A",
+     "title": "M5A \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5A:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "f1f54e46-d8bf-5b83-9cfd-54ba5493d37c",
+     "wp8": "f1f54e46",
+     "project": "M5A",
+     "title": "M5A \u2014 Video/render deferred (CON-01)",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5A:project-brief"
+     ]
+    },
+    {
+     "wp_id": "89cc3318-1c22-5ebc-87d2-a5de5be06dc2",
+     "wp8": "89cc3318",
+     "project": "M5A",
+     "title": "M5A \u2014 Every model call ledgered and budgeted (RQ-08)",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "M5A:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "M5A",
+   "reason": "media: raise the walkthrough recording ceiling from 120 s to 600 s \u2014 no M5A requirement covers recording limits."
+  },
+  {
+   "issue": 2959,
+   "title": "media: muxed narration is not loudness-mastered \u2014 master media.mux_video narration to -14 LUFS",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T15",
+    "M5A"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "0b7a7a41-df6f-55e2-b745-57f1fd98c76e",
+     "wp8": "0b7a7a41",
+     "project": "M5A",
+     "title": "M5A \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5A:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "f1f54e46-d8bf-5b83-9cfd-54ba5493d37c",
+     "wp8": "f1f54e46",
+     "project": "M5A",
+     "title": "M5A \u2014 Video/render deferred (CON-01)",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5A:project-brief"
+     ]
+    },
+    {
+     "wp_id": "89cc3318-1c22-5ebc-87d2-a5de5be06dc2",
+     "wp8": "89cc3318",
+     "project": "M5A",
+     "title": "M5A \u2014 Every model call ledgered and budgeted (RQ-08)",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "M5A:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "M5A",
+   "reason": "media: master media.mux_video narration to -14 LUFS \u2014 no M5A requirement covers audio mastering."
+  },
+  {
+   "issue": 2960,
+   "title": "media: virtual-time page recordings honour bypass_csp and hide_css",
+   "state": "open",
+   "labels": [
+    "unit",
+    "T15",
+    "status:not-ready",
+    "M5A"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "0b7a7a41-df6f-55e2-b745-57f1fd98c76e",
+     "wp8": "0b7a7a41",
+     "project": "M5A",
+     "title": "M5A \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5A:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "f1f54e46-d8bf-5b83-9cfd-54ba5493d37c",
+     "wp8": "f1f54e46",
+     "project": "M5A",
+     "title": "M5A \u2014 Video/render deferred (CON-01)",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "M5A:project-brief"
+     ]
+    },
+    {
+     "wp_id": "89cc3318-1c22-5ebc-87d2-a5de5be06dc2",
+     "wp8": "89cc3318",
+     "project": "M5A",
+     "title": "M5A \u2014 Every model call ledgered and budgeted (RQ-08)",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "M5A:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "M5A",
+   "reason": "media: virtual-time page recordings honour bypass_csp and hide_css \u2014 no M5A requirement."
+  },
+  {
+   "issue": 2983,
+   "title": "governance & compliance: compliance domain, lifecycles, dashboards, web screen and studio publication",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T9"
+   ],
+   "milestone": "T9",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "761bb5ff-c209-5dcf-9eb8-eb28ca935f28",
+     "wp8": "761bb5ff",
+     "project": "T9",
+     "title": "T9 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-05"
+     ],
+     "outputs": [
+      "T9:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "df0cf166-983f-57df-82ea-169e435ac7b3",
+     "wp8": "df0cf166",
+     "project": "T9",
+     "title": "T9 \u2014 Tenant provisioning outside conveyor (CON-05)",
+     "requirements": [
+      "CON-05"
+     ],
+     "outputs": [
+      "T9:project-brief"
+     ]
+    },
+    {
+     "wp_id": "d29d956a-8393-521f-9741-c3d75a84bc46",
+     "wp8": "d29d956a",
+     "project": "T9",
+     "title": "T9 \u2014 One service = one database = one database user (CON-07)",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T9:inception-analysis"
+     ]
+    },
+    {
+     "wp_id": "2c666bcb-bd64-5a1e-b743-790f04d8684f",
+     "wp8": "2c666bcb",
+     "project": "T9",
+     "title": "T9 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+     "requirements": [
+      "RQ-02"
+     ],
+     "outputs": [
+      "T9:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "70a2f4a9-179c-56f2-92c2-5ab7c02a0e0f",
+     "wp8": "70a2f4a9",
+     "project": "T9",
+     "title": "T9 \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "T9:architecture-principles"
+     ]
+    },
+    {
+     "wp_id": "8acf19b7-e9ca-5603-8a5e-bf385e2cf672",
+     "wp8": "8acf19b7",
+     "project": "T9",
+     "title": "T9 \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "T9:adm-profile"
+     ]
+    },
+    {
+     "wp_id": "677b4c60-f1a2-5dac-9075-ae0a8520cd4e",
+     "wp8": "677b4c60",
+     "project": "T9",
+     "title": "T9 \u2014 Tenant policy rows over code (RQ-10)",
+     "requirements": [
+      "RQ-10"
+     ],
+     "outputs": [
+      "T9:artifact-standard"
+     ]
+    },
+    {
+     "wp_id": "90515a30-ae84-5056-a9a2-da0e329d4360",
+     "wp8": "90515a30",
+     "project": "T9",
+     "title": "T9 \u2014 Strategy claim evidence and person approval (M8) (RQ-12)",
+     "requirements": [
+      "RQ-12"
+     ],
+     "outputs": [
+      "T9:architecture-artifact"
+     ]
+    },
+    {
+     "wp_id": "a290efcb-6828-5861-8d76-61c71b500702",
+     "wp8": "a290efcb",
+     "project": "T9",
+     "title": "T9 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+     "requirements": [
+      "RQ-13"
+     ],
+     "outputs": [
+      "T9:statement-of-architecture-work"
+     ]
+    },
+    {
+     "wp_id": "d283d640-ceb2-53cb-973c-8eef9ff41d95",
+     "wp8": "d283d640",
+     "project": "T9",
+     "title": "T9 \u2014 Tenant isolation structural (RQ-14)",
+     "requirements": [
+      "RQ-14"
+     ],
+     "outputs": [
+      "T9:compliance-review"
+     ]
+    }
+   ],
+   "content_project": "T9",
+   "reason": "governance & compliance domain, lifecycles, dashboards, web screen and studio publication \u2014 spans several T9 requirements; no single T9 WP covers the compliance domain (RQ-02 typed ADM artefacts is only the closest)."
+  },
+  {
+   "issue": 2987,
+   "title": "signup: intake, Telegram approval decision and approval-driven provisioning (#2441 P3\u2013P4)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T15"
+   ],
+   "milestone": "T15",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "9a034f8d-d43e-5125-acdd-a8a2660b18b3",
+     "wp8": "9a034f8d",
+     "project": "T15",
+     "title": "T15 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T15:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "88e3dd3b-4eb5-5bad-a027-3682a6b344cf",
+     "wp8": "88e3dd3b",
+     "project": "T15",
+     "title": "T15 \u2014 One service = one database = one database user (CON-07)",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T15:project-brief"
+     ]
+    },
+    {
+     "wp_id": "af5c6e07-f373-5de9-9731-066a14635dea",
+     "wp8": "af5c6e07",
+     "project": "T15",
+     "title": "T15 \u2014 Fail closed on missing configuration (RQ-07)",
+     "requirements": [
+      "RQ-07"
+     ],
+     "outputs": [
+      "T15:evidence"
+     ]
+    }
+   ],
+   "content_project": "T15",
+   "reason": "signup intake, Telegram approval decision and approval-driven provisioning (#2441 P3\u2013P4) \u2014 no T15 requirement covers signup/provisioning (dual control RQ-06 is T10/T3)."
+  },
+  {
+   "issue": 2997,
+   "title": "claims: the residual non-PROVEN action and screen claims stay owned by an open unit",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "closure carrier: keeps residual non-PROVEN claim rows owned by an open unit."
+  },
+  {
+   "issue": 3023,
+   "title": "feat(inference-router): preserve four model identifiers and tenant/app/licence attribution on usage records",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "S16",
+    "wp:9ad92de0-d2db-5dc9-94bd-b964b8ab6893"
+   ],
+   "milestone": null,
+   "classification": "assigned",
+   "chosen_wp": {
+    "wp_id": "9ad92de0-d2db-5dc9-94bd-b964b8ab6893",
+    "wp8": "9ad92de0",
+    "project": "S16",
+    "title": "S16 \u2014 Every model call ledgered and budgeted (RQ-08)",
+    "requirements": [
+     "RQ-08"
+    ],
+    "outputs": [
+     "S16:project-brief"
+    ]
+   },
+   "anchor_issue": 4015,
+   "parent_issue": {
+    "number": 4015,
+    "title": "WP 9ad92de0 S16 \u2014 Every model call ledgered and budgeted (RQ-08)"
+   },
+   "candidates": [],
+   "content_project": "S16",
+   "reason": "inference-router ledger and cost events carry the four requested model identifiers and tenant/app/licence attribution \u2014 RQ-08 every model call ledgered and budgeted. The issue carries no project label; S16 (Inference ledger and prompt audit) is the content project, so the S16 label is added."
+  },
+  {
+   "issue": 3031,
+   "title": "coding: mirror the coding analyze duplication v4 request contract",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "coding: mirror the coding analyze duplication v4 request contract \u2014 no T0 requirement."
+  },
+  {
+   "issue": 3047,
+   "title": "fix: Laya shadow dedupe, deterministic saturation sampling, tool signal and labelled metrics",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "Laya shadow classifier dedupe/sampling/metrics in the inference router \u2014 the shadow classifier is not the decision ladder; no T0 requirement."
+  },
+  {
+   "issue": 3050,
+   "title": "coding: duplication dispatch, artifacts action and code_duplication_analysis process",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human"
+   ],
+   "milestone": null,
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": null,
+   "reason": "coding duplication dispatch, artifacts action and code_duplication_analysis process \u2014 no project label and no A3 requirement covers the coding duplication surface."
+  },
+  {
+   "issue": 3064,
+   "title": "closure: T10 governance gates own the five P1 findings v1-p83-1..5",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T4"
+   ],
+   "milestone": "T4",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "closure carrier: T10 governance gates own the five P1 findings v1-p83-1..5."
+  },
+  {
+   "issue": 3065,
+   "title": "closure: T2 decision ladder owns the two P1 findings v1-t2-3 and v1-t2-6",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T2"
+   ],
+   "milestone": "T2",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "closure carrier: T2 decision ladder owns the two P1 findings v1-t2-3 and v1-t2-6."
+  },
+  {
+   "issue": 3066,
+   "title": "closure: T4 systemic and kata owns the three P1 findings v1-p6-2, v1-p6-4 and v1-p6-5",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T4"
+   ],
+   "milestone": "T4",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "closure carrier: T4 systemic and kata owns the three P1 findings v1-p6-2, v1-p6-4, v1-p6-5."
+  },
+  {
+   "issue": 3067,
+   "title": "closure: T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T5",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "closure carrier: T9 board and contracts owns the four P1 findings v1-p81-4/5, v1-w2a-3/4."
+  },
+  {
+   "issue": 3068,
+   "title": "closure: S07 artefact standard owns the two P1 findings",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T4",
+    "S07"
+   ],
+   "milestone": "T4",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "closure carrier: S07 artefact standard owns the two P1 findings."
+  },
+  {
+   "issue": 3069,
+   "title": "closure: remaining open closure-review items have one open catch-all owner unit",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "closure carrier: remaining open closure-review items catch-all owner unit."
+  },
+  {
+   "issue": 3158,
+   "title": "arch: P-U2 AP-## namespace migration and check-principles lint (absorbed by #3146)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T4"
+   ],
+   "milestone": "T4",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "superseded scope record \u2014 delivered by #3146 (PU1.5); retained as the superseded record."
+  },
+  {
+   "issue": 3161,
+   "title": "arch: P-U3 derivation/realization refresh, phase-gate refusal and evidence truth",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T4"
+   ],
+   "milestone": "T4",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    },
+    {
+     "wp_id": "2c666bcb-bd64-5a1e-b743-790f04d8684f",
+     "wp8": "2c666bcb",
+     "project": "T9",
+     "title": "T9 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+     "requirements": [
+      "RQ-02"
+     ],
+     "outputs": [
+      "T9:architecture-design"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "arch P-U3 derivation/realization refresh, phase-gate refusal and evidence truth \u2014 the content is ARCH-PRINCIPLES (RQ-04/RQ-02) but the issue label is T4 (Kanban coach), which carries RQ-08/09/10."
+  },
+  {
+   "issue": 3162,
+   "title": "arch: C-U7 strategy-architect skill, viewpoints and allowlist tests",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T4"
+   ],
+   "milestone": "T4",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "arch C-U7 strategy-architect skill, viewpoints and allowlist tests \u2014 architecture buildout content, label T4 (Kanban coach) conflicts."
+  },
+  {
+   "issue": 3164,
+   "title": "arch: C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:blocked",
+    "T4"
+   ],
+   "milestone": "T4",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    },
+    {
+     "wp_id": "2c666bcb-bd64-5a1e-b743-790f04d8684f",
+     "wp8": "2c666bcb",
+     "project": "T9",
+     "title": "T9 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+     "requirements": [
+      "RQ-02"
+     ],
+     "outputs": [
+      "T9:architecture-design"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "arch C-U6 bind published model to campaigns, benefits and strategy sets \u2014 spans RQ-02 phase advance and RQ-04 trace links; label T4 conflicts."
+  },
+  {
+   "issue": 3165,
+   "title": "arch: DU4 contract migration (renumbered at pickup; next free \u2265 0234) drop business_capability",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T4"
+   ],
+   "milestone": "T4",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1fcb32cc-25fd-5e5d-ba84-e846ad7fa921",
+     "wp8": "1fcb32cc",
+     "project": "T4",
+     "title": "T4 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "T4:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "63a132a2-303a-5252-812a-756b9e111440",
+     "wp8": "63a132a2",
+     "project": "T4",
+     "title": "T4 \u2014 Every model call ledgered and budgeted (RQ-08)",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "T4:project-brief"
+     ]
+    },
+    {
+     "wp_id": "8a16e632-90b4-5142-a6a2-f2d8afaea1d5",
+     "wp8": "8a16e632",
+     "project": "T4",
+     "title": "T4 \u2014 Measured configuration change (RQ-09)",
+     "requirements": [
+      "RQ-09"
+     ],
+     "outputs": [
+      "T4:evidence"
+     ]
+    },
+    {
+     "wp_id": "37b2c638-9528-51d0-88f9-616b384474f1",
+     "wp8": "37b2c638",
+     "project": "T4",
+     "title": "T4 \u2014 Tenant policy rows over code (RQ-10)",
+     "requirements": [
+      "RQ-10"
+     ],
+     "outputs": [
+      "T4:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T4",
+   "reason": "arch DU4 contract migration drops business_capability and regenerates the data catalogue \u2014 no T4 requirement (RQ-08/09/10) covers the schema cleanup."
+  },
+  {
+   "issue": 3182,
+   "title": "arch: re-author the PF-1 v5 principles output page as a new published document successor and re-verify the v5 receipt",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "re-author the PF-1 v5 principles output page as a document successor \u2014 principles content (ARCH-PRINCIPLES), label T17 conflicts."
+  },
+  {
+   "issue": 3183,
+   "title": "arch: seed the PF-1 v5 decision (D100) into the live decision register and published pack",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "seed the PF-1 v5 decision D100 into the live decision register \u2014 governed-asset record (ARCH-PRINCIPLES RQ-04), label T17 conflicts."
+  },
+  {
+   "issue": 3186,
+   "title": "arch: measure the unmeasured benefit baselines BL-01\u2026BL-05 or record the owner's disposition (G-06, PT-1)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "3915f934-b4a0-538c-893a-b4b962886635",
+     "wp8": "3915f934",
+     "project": "T10",
+     "title": "T10 \u2014 Benefit profile six field groups (RQ-03)",
+     "requirements": [
+      "RQ-03"
+     ],
+     "outputs": [
+      "T10:inception-analysis"
+     ]
+    },
+    {
+     "wp_id": "7834e964-76d1-5466-a307-3dc6f0f6bcf3",
+     "wp8": "7834e964",
+     "project": "T11",
+     "title": "T11 \u2014 Benefit profile six field groups (RQ-03)",
+     "requirements": [
+      "RQ-03"
+     ],
+     "outputs": [
+      "T11:architecture-analysis"
+     ]
+    }
+   ],
+   "content_project": "T10",
+   "reason": "measure the unmeasured benefit baselines BL-01\u2026BL-05 \u2014 RQ-03 benefit profile six field groups content, but the issue label is T17 (Tenant asset authoring, reqs CON-01/RQ-08) which carries no RQ-03; T10 and T11 both have an RQ-03 WP."
+  },
+  {
+   "issue": 3299,
+   "title": "[ARCH] Refactor compliance review 01a27fff-8de5-7280-99d4-598c4ac39d60 (S06) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 principles/citation truth (ARCH-PRINCIPLES) content, label T17 conflicts."
+  },
+  {
+   "issue": 3300,
+   "title": "[ARCH] Refactor compliance review 01a27fff-e454-72c7-8e3c-1177dc7e4860 (S06b) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3301,
+   "title": "[ARCH] Refactor compliance review 01a27ffe-a561-74a5-a1aa-c6ee9882661c (S06c) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3302,
+   "title": "[ARCH] Refactor compliance review 01a27fff-1046-725c-a97d-add625de8fdd (S06d) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3303,
+   "title": "[ARCH] Refactor compliance review 01a27fff-96f0-75f1-bc50-cb6de547745e (S08) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3304,
+   "title": "[ARCH] Refactor compliance review 01a28000-2863-7e89-8956-a4e08338f387 (S10) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3305,
+   "title": "[ARCH] Refactor compliance review 01a28000-7dbd-7699-b8cf-6001bea1e0df (S11) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3306,
+   "title": "[ARCH] Refactor compliance review 01a28010-de4f-7b72-b805-cf93cbca2e43 (S13) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3307,
+   "title": "[ARCH] Refactor compliance review 01a28011-738c-7acf-a5e1-29e4c3342c8f (S15) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3308,
+   "title": "[ARCH] Refactor compliance review 01a28011-bb3c-7dd5-8065-00aa0ea47dc9 (S16) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3309,
+   "title": "[ARCH] Refactor compliance review 01a28012-05b2-7dc5-91ac-5349167d176a (S17) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3310,
+   "title": "[ARCH] Refactor compliance review 01a28011-55c9-71a6-8c01-ad254058f119 (S19) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3311,
+   "title": "[ARCH] Refactor compliance review 01a2800e-a419-704e-9ba9-1425db10df30 (SPEC-V2) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3312,
+   "title": "[ARCH] Refactor compliance review 01a28012-6ec9-7b35-afcf-2e0b177a0ae8 (T0) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3313,
+   "title": "[ARCH] Refactor compliance review 01a27ffa-71b2-7d90-9a99-d340e596b89c (T12) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3314,
+   "title": "[ARCH] Refactor compliance review 01a2800f-5d59-7270-a3e5-9e7d2a7f4767 (T17) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3315,
+   "title": "[ARCH] Refactor compliance review 01a27ff0-0626-75c1-8f65-ff0e4f7f2e81 (T19) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3316,
+   "title": "[ARCH] Refactor compliance review 01a27f9a-1dc3-731e-92c6-80d66cab5992 (T19F) \u2014 retired principle citations to AP-01\u2026AP-33",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "71698e8a-99bd-5a04-bd9b-f84d7def3e99",
+     "wp8": "71698e8a",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
+     "wp8": "3c1bb130",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
+     "wp8": "1676f572",
+     "project": "ARCH-PRINCIPLES",
+     "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "ARCH-PRINCIPLES:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "ARCH-PRINCIPLES",
+   "reason": "compliance review refactor to AP-01\u2026AP-33 principle citations \u2014 label T17 conflicts."
+  },
+  {
+   "issue": 3326,
+   "title": "feat: arm the development gate set \u2014 accept the deploy-gate policy and persist the repository gate set",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T11",
+    "wp:4b209b08-3b59-5a59-9816-dc372b448183"
+   ],
+   "milestone": "T11",
+   "classification": "assigned",
+   "chosen_wp": {
+    "wp_id": "4b209b08-3b59-5a59-9816-dc372b448183",
+    "wp8": "4b209b08",
+    "project": "T11",
+    "title": "T11 \u2014 Tenant policy rows over code (RQ-10)",
+    "requirements": [
+     "RQ-10"
+    ],
+    "outputs": [
+     "T11:statement-of-architecture-work"
+    ]
+   },
+   "anchor_issue": 4067,
+   "parent_issue": {
+    "number": 3404,
+    "title": "T11 \u2014 S14, T6, T8 (tranche rollup)"
+   },
+   "candidates": [],
+   "content_project": "T11",
+   "reason": "the deploy-gate approval policy and the repository development gate set are tenant policy data (the issue's own feature line: 'the deploy-gate approval policy is tenant policy data'; D77 self-approval waiver) \u2014 RQ-10 tenant policy rows over code. Caveat: the content also touches T6 dual control on gates (937ce3a3); the issue's project label is T11, whose RQ-10 WP this is."
+  },
+  {
+   "issue": 3327,
+   "title": "feat: resolve a development role by name and refuse an unstaffed role with a named missing-role error",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T0",
+    "T20"
+   ],
+   "milestone": "T20",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "2d93498a-df03-5d13-8354-480c1f8bec6f",
+     "wp8": "2d93498a",
+     "project": "T20",
+     "title": "T20 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-02"
+     ],
+     "outputs": [
+      "T20:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "defdde1b-3749-575e-b6e8-8f49a3a9da60",
+     "wp8": "defdde1b",
+     "project": "T20",
+     "title": "T20 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+     "requirements": [
+      "RQ-02"
+     ],
+     "outputs": [
+      "T20:project-brief"
+     ]
+    },
+    {
+     "wp_id": "97c1d609-a145-59cb-93e6-701265afe6cd",
+     "wp8": "97c1d609",
+     "project": "T20",
+     "title": "T20 \u2014 Requirements Catalog types and trace links (RQ-04)",
+     "requirements": [
+      "RQ-04"
+     ],
+     "outputs": [
+      "T20:evidence"
+     ]
+    },
+    {
+     "wp_id": "ff02d44c-9e51-521f-abc9-17a662def0dc",
+     "wp8": "ff02d44c",
+     "project": "T20",
+     "title": "T20 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T20:inception-analysis"
+     ]
+    },
+    {
+     "wp_id": "efaf4e29-f463-5ba2-91e2-ea71be937260",
+     "wp8": "efaf4e29",
+     "project": "T20",
+     "title": "T20 \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "T20:architecture-analysis"
+     ]
+    }
+   ],
+   "content_project": "T20",
+   "reason": "resolve a development role by name and refuse an unstaffed role with a named missing-role error \u2014 no T20 requirement (RQ-02/04/05/06) covers role resolution."
+  },
+  {
+   "issue": 3338,
+   "title": "arch: phase_progress must mark model-bound stale mandatory artefacts not-evidenced like phases_advance",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "2c666bcb-bd64-5a1e-b743-790f04d8684f",
+     "wp8": "2c666bcb",
+     "project": "T9",
+     "title": "T9 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+     "requirements": [
+      "RQ-02"
+     ],
+     "outputs": [
+      "T9:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "cfdd6ef2-6ddf-57d0-8a4f-beb5d610b7ff",
+     "wp8": "cfdd6ef2",
+     "project": "ARCH-PRELIM",
+     "title": "ARCH-PRELIM \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+     "requirements": [
+      "RQ-02"
+     ],
+     "outputs": [
+      "ARCH-PRELIM:project-brief"
+     ]
+    },
+    {
+     "wp_id": "0d672fb8-274a-58a6-81dd-5b1c54400b51",
+     "wp8": "0d672fb8",
+     "project": "S08",
+     "title": "S08 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+     "requirements": [
+      "RQ-02"
+     ],
+     "outputs": [
+      "S08:project-brief"
+     ]
+    },
+    {
+     "wp_id": "df598c32-7eb7-5ff5-8938-770148e88b4f",
+     "wp8": "df598c32",
+     "project": "M2",
+     "title": "M2 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+     "requirements": [
+      "RQ-02"
+     ],
+     "outputs": [
+      "M2:project-brief"
+     ]
+    },
+    {
+     "wp_id": "defdde1b-3749-575e-b6e8-8f49a3a9da60",
+     "wp8": "defdde1b",
+     "project": "T20",
+     "title": "T20 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+     "requirements": [
+      "RQ-02"
+     ],
+     "outputs": [
+      "T20:project-brief"
+     ]
+    }
+   ],
+   "content_project": "T9",
+   "reason": "arch: phase_progress must mark model-bound stale mandatory artefacts not-evidenced like phases_advance \u2014 RQ-02 typed ADM artefacts and phase gates content, but the issue label is T17 (Tenant asset authoring) which carries no RQ-02."
+  },
+  {
+   "issue": 3339,
+   "title": "arch: migration 0240 makes architecture_review_calendar.waiver_id a tenant-composite FK",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "d283d640-ceb2-53cb-973c-8eef9ff41d95",
+     "wp8": "d283d640",
+     "project": "T9",
+     "title": "T9 \u2014 Tenant isolation structural (RQ-14)",
+     "requirements": [
+      "RQ-14"
+     ],
+     "outputs": [
+      "T9:compliance-review"
+     ]
+    },
+    {
+     "wp_id": "e2fc05bb-da6b-585c-9625-8334edc5ae75",
+     "wp8": "e2fc05bb",
+     "project": "C2",
+     "title": "C2 \u2014 Tenant isolation structural (RQ-14)",
+     "requirements": [
+      "RQ-14"
+     ],
+     "outputs": [
+      "C2:statement-of-architecture-work"
+     ]
+    },
+    {
+     "wp_id": "8a8c5df2-fe8d-52b2-850f-22b8bf6a50af",
+     "wp8": "8a8c5df2",
+     "project": "T11",
+     "title": "T11 \u2014 Tenant isolation structural (RQ-14)",
+     "requirements": [
+      "RQ-14"
+     ],
+     "outputs": [
+      "T11:compliance-review"
+     ]
+    },
+    {
+     "wp_id": "52b200e0-cbd3-5e76-890c-5cef28baeb9f",
+     "wp8": "52b200e0",
+     "project": "S03",
+     "title": "S03 \u2014 Tenant isolation structural (RQ-14)",
+     "requirements": [
+      "RQ-14"
+     ],
+     "outputs": [
+      "S03:architecture-analysis"
+     ]
+    },
+    {
+     "wp_id": "004a6bf0-9401-5193-81e5-c2bd4757830c",
+     "wp8": "004a6bf0",
+     "project": "ARCH-DATA",
+     "title": "ARCH-DATA \u2014 Tenant isolation structural (RQ-14)",
+     "requirements": [
+      "RQ-14"
+     ],
+     "outputs": [
+      "ARCH-DATA:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "7594cc4f-7ba9-5653-bcce-b3a37c155c72",
+     "wp8": "7594cc4f",
+     "project": "A1",
+     "title": "A1 \u2014 Tenant isolation structural (RQ-14)",
+     "requirements": [
+      "RQ-14"
+     ],
+     "outputs": [
+      "A1:architecture-analysis"
+     ]
+    }
+   ],
+   "content_project": "T9",
+   "reason": "arch: migration 0240 makes architecture_review_calendar.waiver_id a tenant-composite FK \u2014 RQ-14 tenant isolation structural content, but the label T17 carries no RQ-14 and several projects carry an RQ-14 WP."
+  },
+  {
+   "issue": 3340,
+   "title": "arch: campaign.create validates anchor relations (project in programme, strategy-set anchor consistency, model anchor)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T17",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "a290efcb-6828-5861-8d76-61c71b500702",
+     "wp8": "a290efcb",
+     "project": "T9",
+     "title": "T9 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+     "requirements": [
+      "RQ-13"
+     ],
+     "outputs": [
+      "T9:statement-of-architecture-work"
+     ]
+    },
+    {
+     "wp_id": "89a96d91-4460-5708-8e57-fb36c03ba9c7",
+     "wp8": "89a96d91",
+     "project": "T10",
+     "title": "T10 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+     "requirements": [
+      "RQ-13"
+     ],
+     "outputs": [
+      "T10:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "a22d5170-0109-5519-816a-24edb8b8d274",
+     "wp8": "a22d5170",
+     "project": "T1",
+     "title": "T1 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+     "requirements": [
+      "RQ-13"
+     ],
+     "outputs": [
+      "T1:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "a90275f4-b8b2-51b4-8f4f-efeff63217c3",
+     "wp8": "a90275f4",
+     "project": "T11",
+     "title": "T11 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+     "requirements": [
+      "RQ-13"
+     ],
+     "outputs": [
+      "T11:delivery-contract"
+     ]
+    },
+    {
+     "wp_id": "5a9177b6-7c78-55c5-92b6-cf0219f2df7b",
+     "wp8": "5a9177b6",
+     "project": "M0",
+     "title": "M0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+     "requirements": [
+      "RQ-13"
+     ],
+     "outputs": [
+      "M0:projects-dossier"
+     ]
+    },
+    {
+     "wp_id": "12725b2a-d560-5044-adff-8bff7bacd54e",
+     "wp8": "12725b2a",
+     "project": "P0",
+     "title": "P0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+     "requirements": [
+      "RQ-13"
+     ],
+     "outputs": [
+      "P0:blueprint"
+     ]
+    },
+    {
+     "wp_id": "9f854264-bc18-58b7-8770-57c93f291c10",
+     "wp8": "9f854264",
+     "project": "S00",
+     "title": "S00 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+     "requirements": [
+      "RQ-13"
+     ],
+     "outputs": [
+      "S00:evidence"
+     ]
+    },
+    {
+     "wp_id": "2c0fe87a-00fb-5478-8690-3afaa9b45fad",
+     "wp8": "2c0fe87a",
+     "project": "SPEC-V2",
+     "title": "SPEC-V2 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+     "requirements": [
+      "RQ-13"
+     ],
+     "outputs": [
+      "SPEC-V2:project-brief"
+     ]
+    },
+    {
+     "wp_id": "7803182c-a9e1-51c6-a1f7-0814bf0e3957",
+     "wp8": "7803182c",
+     "project": "M4",
+     "title": "M4 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+     "requirements": [
+      "RQ-13"
+     ],
+     "outputs": [
+      "M4:project-brief"
+     ]
+    },
+    {
+     "wp_id": "46545861-92f1-5b52-8a0f-0f17f2709b21",
+     "wp8": "46545861",
+     "project": "M6",
+     "title": "M6 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+     "requirements": [
+      "RQ-13"
+     ],
+     "outputs": [
+      "M6:project-brief"
+     ]
+    },
+    {
+     "wp_id": "83b7a976-81f1-5028-a69d-d2914e602187",
+     "wp8": "83b7a976",
+     "project": "WEBSITE-PROSPECTS",
+     "title": "WEBSITE-PROSPECTS \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+     "requirements": [
+      "RQ-13"
+     ],
+     "outputs": []
+    }
+   ],
+   "content_project": "T9",
+   "reason": "arch: campaign.create validates anchor relations \u2014 RQ-13 campaign as MSP programme content, but the label T17 carries no RQ-13 and several projects carry an RQ-13 WP."
+  },
+  {
+   "issue": 3350,
+   "title": "record: publish fresh design-pack-data snapshot (2,209 outputs) and rebuild claims, study and progress",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "record refresh: publish a fresh design-pack-data snapshot and rebuild claims, study and progress records."
+  },
+  {
+   "issue": 3364,
+   "title": "closure follow-up: record the #916 walk job, deployed suite and shell-byte evidence (closed #916)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0",
+    "GEMBA-WALK"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "closure follow-up evidence record for closed #916 (walk job, deployed suite, shell bytes)."
+  },
+  {
+   "issue": 3366,
+   "title": "closure follow-up: the #972 fresh arm's five cases are ok at the 1200 s bound (closed #972)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human"
+   ],
+   "milestone": null,
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "closure follow-up evidence record for closed #972 (fresh arm's five cases at 1200 s)."
+  },
+  {
+   "issue": 3367,
+   "title": "closure follow-up: run and evidence the #1213 governance-log fixpoint (closed #1213)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T9"
+   ],
+   "milestone": "T9",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "closure follow-up evidence record for closed #1213 (governance-log fixpoint)."
+  },
+  {
+   "issue": 3368,
+   "title": "closure follow-up: measure the #1215 design-pack adoption window and record the owner's decision (closed #1215)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T13",
+    "kata"
+   ],
+   "milestone": "T13",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "closure follow-up evidence record for closed #1215 (design-pack adoption window)."
+  },
+  {
+   "issue": 3371,
+   "title": "closure follow-up: record gate-affected.sh exit 0 at the #2505 head (closed #2505)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "closure follow-up evidence record for closed #2505 (gate-affected.sh exit 0 at head)."
+  },
+  {
+   "issue": 3424,
+   "title": "package: closure evidence A \u2014 S17 receipts, audit reconciliation, CI timing, web acceptance, walk proof, deploy completion \u2014 #3360, #3361, #3362, #3363, #3364, #3365",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "closure evidence package A \u2014 six closure-evidence gaps delivered on one lane."
+  },
+  {
+   "issue": 3425,
+   "title": "package: closure evidence B \u2014 prompt bound, governance-log fixpoint, adoption window, merge_sha equality, publish check, gate exit \u2014 #3366, #3367, #3368, #3369, #3370, #3371",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "closure evidence package B \u2014 six closure-evidence gaps delivered on one lane."
+  },
+  {
+   "issue": 3766,
+   "title": "surface: cap emitted A2UI documents and validate surface action freshness and context",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "S10",
+   "reason": "surface: A2UI document caps and surface action freshness/context \u2014 content is S10 Copilot/AG-UI; T0's RQ-11 is only a thematic surface match (part 1 decision carried forward)."
+  },
+  {
+   "issue": 3767,
+   "title": "copilot: AG-UI 1.0 conformance with deterministic message ids and terminal RUN_ERROR",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "S10",
+   "reason": "copilot AG-UI 1.0 conformance \u2014 content S10 Copilot/AG-UI; no S10 WP covers AG-UI serialization; T0 label conflicts (part 1 decision carried forward)."
+  },
+  {
+   "issue": 3769,
+   "title": "process: judge an inspection with the tenant inference-router model with Laya fallback",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T2/S13",
+   "reason": "process inspection judge via tenant inference-router with Laya fallback \u2014 the laya judge is the decision-ladder stage (T2 RQ-05, S13 RQ-05); several RQ-05 WPs fit and the T0 label conflicts (part 1 decision carried forward)."
+  },
+  {
+   "issue": 3770,
+   "title": "portfolio: truthful recommendations \u2014 stale evidence refused, accepted_ref resolved, non-actionable suppressed",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T1",
+   "reason": "portfolio recommendations truthfulness \u2014 T1 Plan spine content; no T1 requirement WP covers portfolio recommendations (part 1 decision carried forward)."
+  },
+  {
+   "issue": 3771,
+   "title": "authoring: promote a queued audio/video source to documents.ingest explicitly",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T17/S09",
+   "reason": "authoring.promote_source queued audio/video \u2192 documents.ingest \u2014 media promotion; no WP covers it and CON-01 is about video/render being deferred (part 1 decision carried forward)."
+  },
+  {
+   "issue": 3772,
+   "title": "tenant-services: operator replay of failed slot_sync_outbox rows",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T13/T15",
+   "reason": "tenant_services.slot_sync_list/replay for slot_sync_outbox \u2014 no WP covers operator replay; RQ-07 fail-closed is only a loose fit (part 1 decision carried forward)."
+  },
+  {
+   "issue": 3831,
+   "title": "wave-2: record the behavioural acceptance truth for T1/T2/T10 on the installed 2026-12-26 bundle (T20 honest residual)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "wave-2 behavioural acceptance truth record (scenario-run receipts, claims ledger PROVEN) \u2014 acceptance evidence record."
+  },
+  {
+   "issue": 3840,
+   "title": "record: land the post-reset U2 ledgers, receipts, snapshot records and seed on main (2026-12-25 remediation U2)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "record refresh: land the post-reset U2 ledgers, receipts, snapshot records and seed."
+  },
+  {
+   "issue": 3843,
+   "title": "fix: B-023 external citation classifier leaves design, recommendation and analysis prose uncited",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "status:not-ready",
+    "BLOG-PROGRAMME"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "14dd8deb-0164-57fe-9386-81ba4cd792a3",
+     "wp8": "14dd8deb",
+     "project": "BLOG-PROGRAMME",
+     "title": "BLOG-PROGRAMME \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "BLOG-PROGRAMME:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "e2bf70f1-0b45-55ea-8d0b-d5a8a4d5dd3f",
+     "wp8": "e2bf70f1",
+     "project": "BLOG-PROGRAMME",
+     "title": "BLOG-PROGRAMME \u2014 Video/render deferred (CON-01)",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "BLOG-PROGRAMME:project-brief"
+     ]
+    },
+    {
+     "wp_id": "f1c8094c-a9c8-5220-86ba-12cfd4d057eb",
+     "wp8": "f1c8094c",
+     "project": "BLOG-PROGRAMME",
+     "title": "BLOG-PROGRAMME \u2014 Every model call ledgered and budgeted (RQ-08)",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "BLOG-PROGRAMME:evidence"
+     ]
+    },
+    {
+     "wp_id": "15a7ec2d-ac73-5925-bc0b-34ef82b96281",
+     "wp8": "15a7ec2d",
+     "project": "BLOG-PROGRAMME",
+     "title": "BLOG-PROGRAMME \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+     "requirements": [
+      "RQ-13"
+     ],
+     "outputs": [
+      "BLOG-PROGRAMME:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "BLOG-PROGRAMME",
+   "reason": "B-023 external citation classifier (blog.check / claim_map review pipeline) \u2014 no BLOG-PROGRAMME requirement WP covers the blog review pipeline (part 1 decision carried forward)."
+  },
+  {
+   "issue": 3844,
+   "title": "fix: B-023 review fixer prompt source locator, citation beat routing and word-band guard",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T15",
+    "status:not-ready",
+    "BLOG-PROGRAMME"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "14dd8deb-0164-57fe-9386-81ba4cd792a3",
+     "wp8": "14dd8deb",
+     "project": "BLOG-PROGRAMME",
+     "title": "BLOG-PROGRAMME \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "BLOG-PROGRAMME:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "e2bf70f1-0b45-55ea-8d0b-d5a8a4d5dd3f",
+     "wp8": "e2bf70f1",
+     "project": "BLOG-PROGRAMME",
+     "title": "BLOG-PROGRAMME \u2014 Video/render deferred (CON-01)",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "BLOG-PROGRAMME:project-brief"
+     ]
+    },
+    {
+     "wp_id": "f1c8094c-a9c8-5220-86ba-12cfd4d057eb",
+     "wp8": "f1c8094c",
+     "project": "BLOG-PROGRAMME",
+     "title": "BLOG-PROGRAMME \u2014 Every model call ledgered and budgeted (RQ-08)",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "BLOG-PROGRAMME:evidence"
+     ]
+    },
+    {
+     "wp_id": "15a7ec2d-ac73-5925-bc0b-34ef82b96281",
+     "wp8": "15a7ec2d",
+     "project": "BLOG-PROGRAMME",
+     "title": "BLOG-PROGRAMME \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+     "requirements": [
+      "RQ-13"
+     ],
+     "outputs": [
+      "BLOG-PROGRAMME:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "BLOG-PROGRAMME",
+   "reason": "B-023 review fixer prompt / citation beat routing / word-band guard \u2014 no BLOG-PROGRAMME requirement WP covers the blog review pipeline (part 1 decision carried forward)."
+  },
+  {
+   "issue": 4146,
+   "title": "programme: land the five lineage-migration branches in one batch PR (work-package PR lineage, ADR 0043)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+   ],
+   "milestone": "T0",
+   "classification": "assigned",
+   "chosen_wp": {
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+    "requirements": [
+     "RQ-01"
+    ],
+    "outputs": [
+     "T0:project-brief"
+    ]
+   },
+   "anchor_issue": 4045,
+   "parent_issue": {
+    "number": 4045,
+    "title": "WP 9c5ba6b7 T0 \u2014 Delivery-item standard (D69) (RQ-01)"
+   },
+   "candidates": [],
+   "content_project": "T0",
+   "reason": "lands the five work-package PR lineage branches (#3848\u2013#3852, ADR 0043) in one batch \u2014 the same work-package delivery-item standard WP those five branches were assigned to."
+  },
+  {
+   "issue": 4148,
+   "title": "programme: re-baseline the frozen seed and definition to the A3 plan",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "programme-level record: re-baseline the frozen seed and programme definition to the A3 plan (seed/programme.json, seed/programme-definition.json)."
+  },
+  {
+   "issue": 4149,
+   "title": "ci: fetch-issues.sh truncates the registry at 2,000 issues (repo has 2,239)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready"
+   ],
+   "milestone": "T0",
+   "classification": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "ci: fetch-issues.sh truncates the issue registry at 2,000 issues \u2014 registry refresh tooling; no T0 requirement."
+  },
+  {
+   "issue": 4157,
+   "title": "programme: record the 27 owner decisions (2026-12-27) and apply their structural consequences to the A3 plan, trace matrix and capability model",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "programme-level record: record the 27 owner decisions of 2026-12-27 in the A1/A4/A3 records and apply their structural consequences to the A3 plan, trace matrix and capability model (Package #4148)."
+  },
+  {
+   "issue": 4160,
+   "title": "programme: record the 27 owner decision answers (2026-12-27)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready"
+   ],
+   "milestone": "T0",
+   "classification": "not_a_wp",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "parent_issue": null,
+   "candidates": [],
+   "content_project": null,
+   "reason": "programme-level record: record the 27 owner decision answers (2026-12-27) in the A4 owner decision request answer table and the acceptance dossier."
+  }
+ ],
+ "applied": {
+  "assignments": [
+   {
+    "issue": 656,
+    "wp": "9beb3beb",
+    "anchor": 4036,
+    "actions": [
+     "skipped:parent_conflict:1286"
+    ]
+   },
+   {
+    "issue": 2042,
+    "wp": "02aa2910",
+    "anchor": 4024,
+    "actions": [
+     "subissue_already:4024"
+    ]
+   },
+   {
+    "issue": 2166,
+    "wp": "3915f934",
+    "anchor": 4057,
+    "actions": [
+     "skipped:parent_conflict:3403"
+    ]
+   },
+   {
+    "issue": 2484,
+    "wp": "b63c5e37",
+    "anchor": 3926,
+    "actions": [
+     "skipped:parent_conflict:2415"
+    ]
+   },
+   {
+    "issue": 3023,
+    "wp": "9ad92de0",
+    "anchor": 4015,
+    "actions": [
+     "subissue_already:4015"
+    ]
+   },
+   {
+    "issue": 3326,
+    "wp": "4b209b08",
+    "anchor": 4067,
+    "actions": [
+     "skipped:parent_conflict:3404"
+    ]
+   },
+   {
+    "issue": 4146,
+    "wp": "9c5ba6b7",
+    "anchor": 4045,
+    "actions": [
+     "subissue_already:4045"
+    ]
+   }
+  ]
+ },
+ "verification": {
+  "ok": true,
+  "issues": [
+   {
+    "issue": 656,
+    "wp_label": true,
+    "project_label": true,
+    "subissue_of": 4036,
+    "linked": false,
+    "parent_issue": 1286,
+    "parent_conflict": true,
+    "ok": true
+   },
+   {
+    "issue": 2042,
+    "wp_label": true,
+    "project_label": true,
+    "subissue_of": 4024,
+    "linked": true,
+    "parent_issue": null,
+    "parent_conflict": false,
+    "ok": true
+   },
+   {
+    "issue": 2166,
+    "wp_label": true,
+    "project_label": true,
+    "subissue_of": 4057,
+    "linked": false,
+    "parent_issue": 3403,
+    "parent_conflict": true,
+    "ok": true
+   },
+   {
+    "issue": 2484,
+    "wp_label": true,
+    "project_label": true,
+    "subissue_of": 3926,
+    "linked": false,
+    "parent_issue": 2415,
+    "parent_conflict": true,
+    "ok": true
+   },
+   {
+    "issue": 3023,
+    "wp_label": true,
+    "project_label": true,
+    "subissue_of": 4015,
+    "linked": true,
+    "parent_issue": null,
+    "parent_conflict": false,
+    "ok": true
+   },
+   {
+    "issue": 3326,
+    "wp_label": true,
+    "project_label": true,
+    "subissue_of": 4067,
+    "linked": false,
+    "parent_issue": 3404,
+    "parent_conflict": true,
+    "ok": true
+   },
+   {
+    "issue": 4146,
+    "wp_label": true,
+    "project_label": true,
+    "subissue_of": 4045,
+    "linked": true,
+    "parent_issue": null,
+    "parent_conflict": false,
+    "ok": true
+   }
+  ]
+ }
+}

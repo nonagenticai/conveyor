@@ -12,6 +12,8 @@ mod actions_available;
 mod agent_budget;
 #[path = "agent_decides_gate.rs"]
 mod agent_decides_gate;
+#[path = "agent_evidence_bridge.rs"]
+mod agent_evidence_bridge;
 #[path = "agent_judge_reject.rs"]
 mod agent_judge_reject;
 #[path = "agent_run.rs"]
@@ -226,6 +228,8 @@ mod card_done_gate;
 mod card_handoff;
 #[path = "card_meta.rs"]
 mod card_meta;
+#[path = "card_process_start.rs"]
+mod card_process_start;
 #[path = "claim_release.rs"]
 mod claim_release;
 #[path = "close_gate.rs"]
@@ -334,6 +338,11 @@ mod deck_theme;
 mod decks_templates_preview;
 #[path = "definition_meeting.rs"]
 mod definition_meeting;
+
+#[path = "delivery_executor.rs"]
+mod delivery_executor;
+#[path = "delivery_tool_grants.rs"]
+mod delivery_tool_grants;
 #[path = "demo_credit.rs"]
 mod demo_credit;
 #[path = "demo_film.rs"]
@@ -356,6 +365,8 @@ mod dev_family;
 mod dev_gate_set;
 #[path = "development_closure_receipt.rs"]
 mod development_closure_receipt;
+#[path = "development_pr_actions.rs"]
+mod development_pr_actions;
 #[path = "development_project.rs"]
 mod development_project;
 #[path = "discovery_tools.rs"]
@@ -596,8 +607,12 @@ mod m7;
 mod machine_channel_refusal;
 #[path = "mcp_meta.rs"]
 mod mcp_meta;
+#[path = "mcp_output_schema.rs"]
+mod mcp_output_schema;
 #[path = "mcp_tasks_contract.rs"]
 mod mcp_tasks_contract;
+#[path = "mcp_tool_filter.rs"]
+mod mcp_tool_filter;
 #[path = "media_captions.rs"]
 mod media_captions;
 #[path = "media_compile_family.rs"]
@@ -730,6 +745,8 @@ mod programme_close;
 mod programme_refresh;
 #[path = "programme_streams.rs"]
 mod programme_streams;
+#[path = "project_archive.rs"]
+mod project_archive;
 #[path = "project_lifecycle.rs"]
 mod project_lifecycle;
 #[path = "project_promote.rs"]
@@ -1106,6 +1123,8 @@ mod work_package_e2e;
 mod work_package_gate_chain;
 #[path = "work_package_lean.rs"]
 mod work_package_lean;
+#[path = "work_package_lineage_record.rs"]
+mod work_package_lineage_record;
 #[path = "work_package_read.rs"]
 mod work_package_read;
 #[path = "work_package_roles.rs"]
@@ -1122,6 +1141,8 @@ mod workflow_runs;
 mod workflow_trace_export;
 #[path = "workflows.rs"]
 mod workflows;
+#[path = "wp_cards_backfill.rs"]
+mod wp_cards_backfill;
 #[path = "write_path.rs"]
 mod write_path;
 #[path = "youtube.rs"]

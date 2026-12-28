@@ -990,6 +990,13 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the sales screen company lookup lists companies via company.list; the walk has no company list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "company.list"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-04",
       "reason": "web-only: inline model completion is the console's; the walk's agent surfaces use the action sheets",
       "signer": "conveyor#1457 delivery author",
@@ -1239,6 +1246,13 @@
       "reason": "server-side: Wave E.2 sales pipeline contact links read; the walk hosts no sales-pipeline surface yet",
       "signer": "conveyor wave-e sales-pipeline delivery author",
       "surface": "contact.links"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the sales screen contact lookup lists contacts via contact.list; the walk has no contact list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "contact.list"
     },
     {
       "disposition": "plan",
@@ -1535,6 +1549,13 @@
       "surface": "data.crosswalk_get"
     },
     {
+      "surface": "data.crosswalk_set",
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "reason": "web-only: the approval-gated identity-crosswalk write delivered in session 28 WP-4; the data-governance destination exposes crosswalk reads and the walk has no master-data crosswalk write surface yet"
+    },
+    {
       "disposition": "plan",
       "expires": "2027-03-15",
       "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
@@ -1648,6 +1669,13 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the sales screen deal lookup lists deals via deal.list; the walk has no deal list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "deal.list"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-22",
       "reason": "server-side: Wave E.2 sales pipeline contract-gated deal open; the walk hosts no sales-pipeline surface yet",
       "signer": "conveyor wave-e sales-pipeline delivery author",
@@ -1708,6 +1736,20 @@
       "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
       "signer": "conveyor#3179 delivery author",
       "surface": "development_projects.merge_gate"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the gated work-package PR merge caller (C5) calls the coding gateway's github.pulls_merge after the review and merge gates approve; the walk has no development-project merge surface",
+      "signer": "conveyor#4282 delivery author",
+      "surface": "development_projects.pr_merge"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the work-package PR caller (C5) calls the coding gateway's github.pulls_create for a development project; the walk has no development-project PR surface",
+      "signer": "conveyor#4282 delivery author",
+      "surface": "development_projects.pr_open"
     },
     {
       "disposition": "exempt",
@@ -2586,6 +2628,20 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the marketing screen GTM measurement detail reads gtm.measurement_get; the walk has no GTM measurement view",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "gtm.measurement_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the marketing screen GTM measurements panel lists measurements via gtm.measurement_list; the walk has no GTM measurement view",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "gtm.measurement_list"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-22",
       "reason": "server-side: Wave E.7 GTM engine measurement record; the walk hosts no GTM surface yet",
       "signer": "conveyor wave-e gtm-engine delivery author",
@@ -2653,6 +2709,20 @@
       "reason": "server-side: Wave E.7 GTM engine run step; the walk hosts no GTM surface yet",
       "signer": "conveyor wave-e gtm-engine delivery author",
       "surface": "gtm.run_step"
+    },
+    {
+      "surface": "gtm.run_step_get",
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "reason": "web-only: the marketing screen reads one GTM run step via gtm.run_step_get; the walk has no GTM run-step surface"
+    },
+    {
+      "surface": "gtm.run_step_list",
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "reason": "web-only: the marketing screen lists GTM run steps via gtm.run_step_list; the walk has no GTM run-step surface"
     },
     {
       "disposition": "exempt",
@@ -3153,6 +3223,13 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the sales screen opportunity lookup lists opportunities via opportunity.list; the walk has no opportunity list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "opportunity.list"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-22",
       "reason": "server-side: Wave E.2 sales pipeline paid step; the walk hosts no sales-pipeline surface yet",
       "signer": "conveyor wave-e sales-pipeline delivery author",
@@ -3185,6 +3262,13 @@
       "reason": "server-side: Wave E.2 sales pipeline read; the walk hosts no sales-pipeline surface yet",
       "signer": "conveyor wave-e sales-pipeline delivery author",
       "surface": "pipeline.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the sales screen pipeline lookup lists pipelines via pipeline.list; the walk has no pipeline list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "pipeline.list"
     },
     {
       "disposition": "exempt",
@@ -3402,6 +3486,13 @@
       "reason": "server-side: \u00a710.4's name over programmes.update's shared_config patch (#2318); the walk's /programme room writes through programmes.update, so the alias has no separate surface",
       "signer": "conveyor#2318 delivery author",
       "surface": "programme_config.set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-27",
+      "reason": "server-side record action delivered by conveyor#3835: programme_definition_jobs.set records the four programme-definition governance jobs; the walk has no programme-definition-jobs surface yet",
+      "signer": "conveyor#3835 delivery author",
+      "surface": "programme_definition_jobs.set"
     },
     {
       "disposition": "plan",
@@ -3633,6 +3724,13 @@
       "reason": "web-only: the operator console's /recipes screen is the prompt-authoring surface (create, activate, retire, discard, diff, detail); the walk's /recipes destination reads the catalogue list only",
       "signer": "conveyor#1466 delivery author",
       "surface": "prompt_recipes.retire"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "web-only: the operator console's /recipes screen edits an immutable next draft via prompt_recipes.update (prompt knowledge parts and preparation policy); the walk's /recipes destination reads the catalogue list only",
+      "signer": "prompt-improvements delivery author",
+      "surface": "prompt_recipes.update"
     },
     {
       "disposition": "exempt",
@@ -4287,6 +4385,13 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the strategy room set picker lists strategy sets via strategy.set_list; the walk has no strategy set list",
+      "signer": "conveyor#3163 architecture buildout session 28",
+      "surface": "strategy.set_list"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-10",
       "reason": "web-only: the M5V editor's caption panel transcribes a stored media document through the tenant's ASR service (conveyor#1749 caption half); the walk hosts no editing surface",
       "signer": "conveyor#1749 delivery author",
@@ -4571,6 +4676,41 @@
       "reason": "web-only: the storyboard panel board / per-line voice-over review screen; the walk renders no storyboard artefact",
       "signer": "conveyor#1804 delivery author",
       "surface": "vo_lines.set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-27",
+      "reason": "server-side record action delivered by conveyor#4282 (task/a2-wp-cards): wbs.cards_backfill backfills work-package cards from the record; the walk has no work-package card-backfill surface yet",
+      "signer": "conveyor#4282 delivery author",
+      "surface": "wbs.cards_backfill"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-27",
+      "reason": "server-side record action delivered by conveyor#3835 (ADR 0043 work-package graph): wbs.dependencies_list reads typed WBS needs edges for the plan; the walk has no dependency-graph surface yet",
+      "signer": "conveyor#3835 delivery author",
+      "surface": "wbs.dependencies_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-27",
+      "reason": "server-side record action delivered by conveyor#3835 (ADR 0043 work-package graph): wbs.dependencies_set records typed WBS needs edges for the plan; the walk has no dependency-graph surface yet",
+      "signer": "conveyor#3835 delivery author",
+      "surface": "wbs.dependencies_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the work_package.pr_merge action enqueues a work package's PR behind its approved gate for the delivery chain; the walk hosts no work-package PR surface",
+      "signer": "conveyor#4312 delivery author",
+      "surface": "work_package.pr_merge"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the work_package.pr_open action opens a work package's PR over the GitHub gateway for the delivery chain; the walk hosts no work-package PR surface",
+      "signer": "conveyor#4312 delivery author",
+      "surface": "work_package.pr_open"
     },
     {
       "disposition": "exempt",

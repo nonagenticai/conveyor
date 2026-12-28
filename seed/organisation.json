@@ -250,10 +250,6 @@
             "max_side_effect": "read"
           },
           {
-            "op": "coding.test_runs.create",
-            "max_side_effect": "write"
-          },
-          {
             "op": "surfaces.show",
             "max_side_effect": "read"
           },
@@ -328,6 +324,34 @@
           {
             "op": "documents.revision_list",
             "max_side_effect": "read"
+          },
+          {
+            "op": "github.branches_create",
+            "max_side_effect": "write"
+          },
+          {
+            "op": "github.commits_create_file_changes",
+            "max_side_effect": "write"
+          },
+          {
+            "op": "github.pulls_create",
+            "max_side_effect": "write"
+          },
+          {
+            "op": "github.pulls_get",
+            "max_side_effect": "read"
+          },
+          {
+            "op": "github.pulls_checks",
+            "max_side_effect": "read"
+          },
+          {
+            "op": "github.pulls_merge",
+            "max_side_effect": "write"
+          },
+          {
+            "op": "verify.command",
+            "max_side_effect": "write"
           }
         ],
         "binding": "toolkit coding@4 · ceiling write · credential coding.tenant",
@@ -2519,6 +2543,10 @@
           },
           {
             "op": "approvals.request",
+            "max_side_effect": "write"
+          },
+          {
+            "op": "verify.command",
             "max_side_effect": "write"
           }
         ],
