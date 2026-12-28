@@ -1595,7 +1595,7 @@ async fn development_projects_charter(
 ///
 /// The repository row is what carries the sealed credential and the id the fact rows are keyed
 /// by. A project whose `repo` has no registered repository keeps the pre-channel behaviour.
-async fn resolve_repository_by_slug(
+pub(crate) async fn resolve_repository_by_slug(
     tx: &mut PgConnection,
     tenant: conveyor_domain::TenantId,
     slug: &str,
@@ -1669,7 +1669,9 @@ const PASSING_CHECK_CONCLUSIONS: [&str; 3] = ["success", "neutral", "skipped"];
 
 /// Derive a commit's CI verdict from its synced check runs: `Red` when any concluded failing,
 /// `Green` when every check is completed with a passing conclusion, `None` while incomplete.
-fn synced_ci_verdict(runs: &[store::github_channel::GithubCheckRunFact]) -> Option<CiVerdict> {
+pub(crate) fn synced_ci_verdict(
+    runs: &[store::github_channel::GithubCheckRunFact],
+) -> Option<CiVerdict> {
     if runs.is_empty() {
         return None;
     }
@@ -1688,6 +1690,75 @@ fn synced_ci_verdict(runs: &[store::github_channel::GithubCheckRunFact]) -> Opti
                 .is_some_and(|conclusion| PASSING_CHECK_CONCLUSIONS.contains(&conclusion))
     });
     all_passed.then_some(CiVerdict::Green)
+}
+
+/// What a commit's check runs say about the checks its repository requires.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum RequiredChecks {
+    /// Every required check completed with a passing conclusion.
+    Green,
+    /// These required checks have a run that has not completed.
+    Pending(Vec<String>),
+    /// These required checks concluded failing.
+    Red(Vec<String>),
+    /// These required checks have no run on the commit.
+    Missing(Vec<String>),
+}
+
+/// Judge `(name, status, conclusion)` check runs of ONE commit against the required check names.
+///
+/// A failing run decides over a missing one, and a missing one over a pending one. A completed run
+/// whose conclusion is not a passing one is red.
+pub(crate) fn required_checks_verdict<'a>(
+    required: &[String],
+    runs: impl Iterator<Item = (&'a str, &'a str, Option<&'a str>)> + Clone,
+) -> RequiredChecks {
+    let (mut red, mut missing, mut pending) = (Vec::new(), Vec::new(), Vec::new());
+    for name in required {
+        let mut own = runs.clone().filter(|run| run.0 == name).peekable();
+        if own.peek().is_none() {
+            missing.push(name.clone());
+            continue;
+        }
+        let (mut failed, mut incomplete) = (false, false);
+        for (_, status, conclusion) in own {
+            if status != "completed" {
+                incomplete = true;
+            } else if !conclusion.is_some_and(|value| PASSING_CHECK_CONCLUSIONS.contains(&value)) {
+                failed = true;
+            }
+        }
+        if failed {
+            red.push(name.clone());
+        } else if incomplete {
+            pending.push(name.clone());
+        }
+    }
+    if !red.is_empty() {
+        RequiredChecks::Red(red)
+    } else if !missing.is_empty() {
+        RequiredChecks::Missing(missing)
+    } else if !pending.is_empty() {
+        RequiredChecks::Pending(pending)
+    } else {
+        RequiredChecks::Green
+    }
+}
+
+/// The check names the repository's gate set requires; empty when none are configured. Which checks
+/// are required is the tenant's data, so a caller that needs green checks refuses an empty list.
+pub(crate) async fn required_checks_tx(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    repository_id: Uuid,
+    action: &'static str,
+) -> Result<Vec<String>, ActionError> {
+    let row = store::development::gate_set_tx(&mut *tx, tenant, repository_id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    Ok(dev_gate_set_out(repository_id, row.as_ref())?
+        .required_checks
+        .unwrap_or_default())
 }
 
 /// Attach the verified GitHub fact reference to an accepted step's evidence.

@@ -11,10 +11,12 @@
 //!    step that carries the run's `scenario_keys` plan;
 //! 4. `github.pulls_create` — the pull request from the development project's lane to
 //!    `project/<KEY>`;
-//! 5. `development_projects.record_step` for `branch`, `pull_request` and `ci`;
+//! 5. `development_projects.record_step` for `branch`, `pull_request` and `ci`, the last one from
+//!    GitHub's own check runs at the pull request's head sha and nothing else;
 //! 6. the human review gate (`development_projects.review`): the run parks `waiting_approval`;
 //! 7. the human merge gate (`development_projects.merge_gate`): the run parks again;
-//! 8. `github.pulls_merge`, then `development_projects.record_step` for `merge`;
+//! 8. `github.pulls_merge`, squashed and pinned to that head sha, then
+//!    `development_projects.record_step` for `merge`;
 //! 9. `delivery.receipt` — the run's receipt, then the run finishes `succeeded`.
 //!
 //! Every leg is one `run_step` row at its own position (attempt 1); a retried dispatch skips the
@@ -28,6 +30,19 @@
 //! delivery job is not used: the pull request is opened through `github.pulls_create` so the
 //! conveyor owns the base branch (`project/<KEY>`) and the head sha it later merges.
 //!
+//! **CI is GitHub's verdict, never the coding service's.** The `check` and `test` jobs are recorded
+//! as the coding jobs they are (steps 2–5) and prove nothing about CI. Before the `pull_request`,
+//! `ci` and `merge` records the chain runs `development_projects.sync_github`, so
+//! `development_projects.record_step` verifies each one against synced facts. The `ci` step is
+//! recorded `green` only when every check run on the head sha passed and every check the
+//! repository's `dev.gate_set` requires is among them; its `run_id` is the Actions workflow run of
+//! the first required check (`check-run:<id>` for a check that is not an Actions job, which
+//! `development_projects.close` does not resolve). A failing check fails the run
+//! `delivery_ci_red`, and a head that moved fails it `delivery_ci_stale`. A required check with no
+//! run at the head is retried once, because GitHub creates check runs after the pull request
+//! opens; still absent, it fails the run `delivery_ci_missing`, or `delivery_ci_stale` when the
+//! pull request's checks exist only on another sha.
+//!
 //! **Never self-approve.** The two gates are `approval` rows opened on the run itself
 //! (`kind = "development"`, `project_id` = the run's project, `meta.development_project_id` = the
 //! chartered project), so the existing decision writer's separation rule (implementer != decider,
@@ -40,18 +55,20 @@
 //! **Typed refusals before any external call** — `delivery_card_missing`,
 //! `work_package_spec_missing`, `delivery_project_missing`, `delivery_repo_missing`,
 //! `delivery_repo_mismatch`, `development_project_missing`, `delivery_grant_missing`,
-//! `delivery_gate_conflict` — finish the run `failed` with the class and write no step (a gate
+//! `delivery_repository_unregistered`, `delivery_repository_credential_missing`,
+//! `delivery_required_checks_missing`, `delivery_gate_conflict` — finish the run `failed` with the class and write no step (a gate
 //! conflict is raised before its gate step is started).
 //!
 //! **Polling is bounded by the queue, never a sleep loop.** `coding_jobs.get` is read once per
 //! dispatch; a job still `queued`/`running`/`pending` returns a retryable failure, so the worker
 //! re-dispatches `run.execute` under its own backoff (`RETRY_AFTER` 30 s, at most five attempts).
-//! A job still moving after the queue's attempts fails the run `dispatch_reclaimed` in
+//! GitHub checks still running at the head sha, and a pull request or merge GitHub does not list
+//! yet, return the same retryable failure. A job or check still moving after the queue's attempts fails the run `dispatch_reclaimed` in
 //! `execute_run`; a job that ended in a failure status fails it `delivery_implement_failed` or
 //! `delivery_test_failed`.
 //!
-//! **Not closed.** `development_projects.close` requires the deploy and live_verify steps and an
-//! approved deploy gate, which this chain does not run; the run ends `succeeded` with the
+//! **Not closed.** `development_projects.close` requires the rollback_plan, deploy and live_verify
+//! steps and an approved deploy gate, which this chain does not run; the run ends `succeeded` with the
 //! `delivery.receipt` step carrying the pull request, the merge sha and the two approval ids.
 
 use std::collections::BTreeMap;
@@ -59,20 +76,27 @@ use std::future::Future;
 use std::pin::Pin;
 
 use conveyor_auth::Role;
+use conveyor_domain::development::CiVerdict;
 use conveyor_domain::executor::ExecutorKind;
 use conveyor_domain::organisation::ReleaseAnatomy;
 use conveyor_domain::{ApprovalStatus, RunStatus, TenantId};
 use conveyor_store as store;
+use conveyor_store::github_channel::GithubCheckRunFact;
+use conveyor_store::repository::RepositoryRecord;
 use conveyor_store::workflow::run::{NewWorkflowStep, RunStepRow};
 use conveyor_workflow::trace::hash_value;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::development::{GATE_KIND, MERGE_GATE, REVIEW_GATE};
-use crate::integrations::github::RepoRef;
+use crate::development::{
+    GATE_KIND, MERGE_GATE, REVIEW_GATE, RequiredChecks, required_checks_tx,
+    required_checks_verdict, resolve_repository_by_slug, synced_ci_verdict,
+};
+use crate::integrations::github::{GitHubError, RepoRef};
 use crate::invoke::{ActionError, Authority, InvokeRequest, invoke};
 use crate::registry::registry;
+use crate::sources::IntegrationSources;
 use crate::spec::{Effect, admitted_by};
 
 use super::{ExecutorFailure, RunExecutor, RunRequest, finish_failed, finish_succeeded};
@@ -182,6 +206,10 @@ struct Delivery<'a> {
     implementer_id: Uuid,
     gate_set: Value,
     repo: String,
+    /// The registered repository whose synced facts back the pull request, CI and merge records.
+    repository: RepositoryRecord,
+    /// The check names the repository's gate set requires; never empty.
+    required_checks: Vec<String>,
     base: String,
     lane: String,
     title: String,
@@ -381,6 +409,56 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
         .await);
     };
 
+    // The GitHub facts the records are verified against need a registered, credentialed repository,
+    // and "green" needs to know which checks must be there.
+    let unreadable = |error: ActionError| {
+        Stop::Retry(ExecutorFailure::retryable(format!(
+            "{}: {}",
+            error.code, error.detail
+        )))
+    };
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(db)?;
+    let repository = resolve_repository_by_slug(&mut tx, tenant, &repo.slug(), "run.execute")
+        .await
+        .map_err(unreadable)?;
+    let required_checks = match &repository {
+        Some(repository) => required_checks_tx(&mut tx, tenant, repository.id, "run.execute")
+            .await
+            .map_err(unreadable)?,
+        None => Vec::new(),
+    };
+    tx.commit().await.map_err(db)?;
+    let ready = match repository {
+        None => Err((
+            "delivery_repository_unregistered",
+            "is not a registered repository of this tenant, so no GitHub fact can back its records",
+        )),
+        Some(repository) if repository.credential_secret_id.is_none() => Err((
+            "delivery_repository_credential_missing",
+            "has no sealed GitHub credential, so its GitHub facts cannot be synced",
+        )),
+        Some(_) if required_checks.is_empty() => Err((
+            "delivery_required_checks_missing",
+            "requires no checks in its dev.gate_set, so no check run can prove its CI green",
+        )),
+        Some(repository) => Ok(repository),
+    };
+    let repository = match ready {
+        Ok(repository) => repository,
+        Err((class, why)) => {
+            return Err(refuse_run(
+                pool,
+                tenant,
+                app_key,
+                run_id,
+                None,
+                class,
+                &format!("{} {why}", repo.slug()),
+            )
+            .await);
+        }
+    };
+
     let base = format!("project/{}", project.key);
     let lane = development.lane.trim().to_owned();
     let title = if card_name.trim().is_empty() {
@@ -413,6 +491,8 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
         implementer_id: development.implementer_id,
         gate_set: development.gate_set.clone(),
         repo: repo.slug(),
+        repository,
+        required_checks,
         base,
         lane,
         title,
@@ -740,26 +820,46 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
     }
 
     // ── 8. record the pull request ──────────────────────────────────────────────────────────
+    let mut synced = false;
     if succeeded_output(&steps, STEP_PULL_REQUEST_RECORD).is_none() {
-        record_step(
+        let evidence = json!({"number": pr_number, "url": pr_url, "head_sha": head_sha});
+        sync_github(
             &ctx,
             STEP_PULL_REQUEST_RECORD,
             "pull_request",
-            json!({"number": pr_number, "url": pr_url, "head_sha": head_sha}),
+            evidence.clone(),
         )
         .await?;
+        synced = true;
+        if synced_pull(&ctx, pr_number).await?.is_none() {
+            return Err(Stop::Retry(ExecutorFailure::retryable(format!(
+                "GitHub does not list pull request #{pr_number} yet"
+            ))));
+        }
+        record_step(&ctx, STEP_PULL_REQUEST_RECORD, "pull_request", evidence).await?;
     }
 
-    // ── 9. record the CI verdict at the PR head ─────────────────────────────────────────────
+    // ── 9. record GitHub's CI verdict at the PR head ────────────────────────────────────────
     if succeeded_output(&steps, STEP_CI_RECORD).is_none() {
+        let pending = json!({"sha": head_sha});
+        if synced {
+            start_record(&ctx, STEP_CI_RECORD, "ci", pending).await?;
+        } else {
+            sync_github(&ctx, STEP_CI_RECORD, "ci", pending).await?;
+        }
+        let seen_absent = steps
+            .get(&STEP_CI_RECORD)
+            .is_some_and(|row| row.output.get("absent_checks").is_some());
+        let check_run_id = green_check(&ctx, pr_number, &head_sha, seen_absent).await?;
+        let run_id = ci_run_id(&ctx, check_run_id).await?;
         record_step(
             &ctx,
             STEP_CI_RECORD,
             "ci",
             json!({
-                "run_id": format!("coding:{test_job_id}"),
+                "run_id": run_id,
                 "sha": head_sha,
-                "verdict": "green",
+                "verdict": CiVerdict::Green.as_str(),
             }),
         )
         .await?;
@@ -799,7 +899,10 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                 "op": "pulls_merge",
                 "repo": ctx.repo,
                 "pull_number": pr_number,
-                "merge_method": "merge",
+                // The base is below `main`: no merge queue, a squash merge (ADR 0044) of exactly
+                // the head the checks and both gates judged.
+                "merge_method": "squash",
+                "sha": head_sha,
             });
             start_step(&ctx, STEP_MERGE, "github.pulls_merge", &input, Vec::new()).await?;
             let body = step_action(
@@ -841,13 +944,17 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
 
     // ── 13. record the merge on the development project ─────────────────────────────────────
     if succeeded_output(&steps, STEP_MERGE_RECORD).is_none() {
-        record_step(
-            &ctx,
-            STEP_MERGE_RECORD,
-            "merge",
-            json!({"merge_sha": merge_sha}),
-        )
-        .await?;
+        let evidence = json!({"merge_sha": merge_sha});
+        sync_github(&ctx, STEP_MERGE_RECORD, "merge", evidence.clone()).await?;
+        if !synced_pull(&ctx, pr_number)
+            .await?
+            .is_some_and(|pull| pull.merged)
+        {
+            return Err(Stop::Retry(ExecutorFailure::retryable(format!(
+                "GitHub does not list pull request #{pr_number} as merged yet"
+            ))));
+        }
+        record_step(&ctx, STEP_MERGE_RECORD, "merge", evidence).await?;
     }
 
     // ── 14. the receipt, and the run finishes succeeded ─────────────────────────────────────
@@ -1108,13 +1215,13 @@ async fn finish_step(
     Ok(())
 }
 
-/// Record one development-project step through its action (`development_projects.record_step`).
-async fn record_step(
+/// Open the run step of one development-project record, returning the action input it names.
+async fn start_record(
     ctx: &Delivery<'_>,
     position: i32,
     step: &str,
     evidence: Value,
-) -> Result<(), Stop> {
+) -> Result<Value, ExecutorFailure> {
     let input = json!({
         "development_project_id": ctx.development_project_id,
         "step": step,
@@ -1128,6 +1235,221 @@ async fn record_step(
         Vec::new(),
     )
     .await?;
+    Ok(input)
+}
+
+/// Open a record's run step and sync the repository's GitHub facts the record is verified against.
+/// The sync is idempotent and carries no idempotency key, so every dispatch reads GitHub afresh.
+async fn sync_github(
+    ctx: &Delivery<'_>,
+    position: i32,
+    step: &str,
+    evidence: Value,
+) -> Result<(), Stop> {
+    start_record(ctx, position, step, evidence).await?;
+    step_action(
+        ctx,
+        position,
+        "development_projects.sync_github",
+        json!({"repository_id": ctx.repository.id}),
+        None,
+    )
+    .await?;
+    Ok(())
+}
+
+/// The synced fact of the run's pull request, when GitHub listed it.
+async fn synced_pull(
+    ctx: &Delivery<'_>,
+    pr_number: u64,
+) -> Result<Option<store::github_channel::GithubPullRequestFact>, ExecutorFailure> {
+    let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
+        .await
+        .map_err(db)?;
+    let pull = store::github_channel::pull_request_by_number_tx(
+        &mut tx,
+        ctx.tenant,
+        ctx.repository.id,
+        pr_number as i64,
+    )
+    .await
+    .map_err(db)?;
+    tx.commit().await.map_err(db)?;
+    Ok(pull)
+}
+
+/// What the synced check runs say about CI at one head sha.
+enum HeadChecks {
+    /// Every run passed and every required check is present; the first required check's run id.
+    Green(i64),
+    /// Runs exist that have not concluded.
+    Pending,
+    /// These checks failed.
+    Red(String),
+    /// These required checks have no run at the head, and nothing there is still running.
+    Absent(String),
+}
+
+/// Judge the check runs of ONE head sha. `synced_ci_verdict` is the rule
+/// `development_projects.record_step` verifies a `ci` claim with, so a `Green` here is recordable.
+fn head_checks(runs: &[GithubCheckRunFact], required: &[String]) -> HeadChecks {
+    let verdict = synced_ci_verdict(runs);
+    if verdict == Some(CiVerdict::Red) {
+        let failed: Vec<String> = runs
+            .iter()
+            .filter(|run| synced_ci_verdict(std::slice::from_ref(*run)) == Some(CiVerdict::Red))
+            .map(|run| run.name.clone())
+            .collect();
+        return HeadChecks::Red(failed.join(", "));
+    }
+    if !runs.is_empty() && verdict.is_none() {
+        return HeadChecks::Pending;
+    }
+    match required_checks_verdict(
+        required,
+        runs.iter().map(|run| {
+            (
+                run.name.as_str(),
+                run.status.as_str(),
+                run.conclusion.as_deref(),
+            )
+        }),
+    ) {
+        RequiredChecks::Red(names) => HeadChecks::Red(names.join(", ")),
+        RequiredChecks::Missing(names) => HeadChecks::Absent(names.join(", ")),
+        RequiredChecks::Pending(_) => HeadChecks::Pending,
+        RequiredChecks::Green => runs
+            .iter()
+            .find(|run| required.first() == Some(&run.name))
+            .map_or(HeadChecks::Pending, |run| HeadChecks::Green(run.github_id)),
+    }
+}
+
+/// The run id of the first required check, once GitHub's synced facts make CI green at `head_sha`.
+///
+/// Checks still running stop the dispatch retryable. Red, stale and missing checks fail the run.
+/// `seen_absent` says an earlier dispatch already found a required check absent.
+async fn green_check(
+    ctx: &Delivery<'_>,
+    pr_number: u64,
+    head_sha: &str,
+    seen_absent: bool,
+) -> Result<i64, Stop> {
+    let sha = head_sha.to_ascii_lowercase();
+    let pull = synced_pull(ctx, pr_number).await?;
+    let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
+        .await
+        .map_err(db)?;
+    let runs = store::github_channel::list_check_runs_tx(&mut tx, ctx.tenant, ctx.repository.id)
+        .await
+        .map_err(db)?;
+    tx.commit().await.map_err(db)?;
+    let (at_head, elsewhere): (Vec<_>, Vec<_>) =
+        runs.into_iter().partition(|run| run.head_sha == sha);
+
+    let (class, detail) = if let Some(pull) = pull.filter(|pull| pull.head_sha != sha) {
+        (
+            "delivery_ci_stale",
+            format!(
+                "pull request #{pr_number} moved to {}; the checks at {sha} no longer judge it",
+                pull.head_sha
+            ),
+        )
+    } else {
+        match head_checks(&at_head, &ctx.required_checks) {
+            HeadChecks::Green(check_run_id) => return Ok(check_run_id),
+            HeadChecks::Pending => {
+                return Err(Stop::Retry(ExecutorFailure::retryable(format!(
+                    "the GitHub checks of pull request #{pr_number} at {sha} are still running"
+                ))));
+            }
+            HeadChecks::Red(names) => (
+                "delivery_ci_red",
+                format!("the GitHub checks at {sha} failed: {names}"),
+            ),
+            HeadChecks::Absent(names) if !seen_absent => {
+                finish_step(
+                    ctx,
+                    STEP_CI_RECORD,
+                    "running",
+                    &json!({"absent_checks": names}),
+                )
+                .await?;
+                return Err(Stop::Retry(ExecutorFailure::retryable(format!(
+                    "GitHub has no run yet at {sha} for: {names}"
+                ))));
+            }
+            HeadChecks::Absent(names) => {
+                let stale = at_head.is_empty()
+                    && elsewhere
+                        .iter()
+                        .any(|run| run.pull_number == Some(pr_number as i64));
+                if stale {
+                    (
+                        "delivery_ci_stale",
+                        format!(
+                            "pull request #{pr_number} has check runs only on another sha, none at {sha}"
+                        ),
+                    )
+                } else {
+                    (
+                        "delivery_ci_missing",
+                        format!("GitHub has no run at {sha} for the required checks: {names}"),
+                    )
+                }
+            }
+        }
+    };
+    Err(refuse_run(
+        ctx.pool,
+        ctx.tenant,
+        ctx.app_key,
+        ctx.run_id,
+        Some(STEP_CI_RECORD),
+        class,
+        &detail,
+    )
+    .await)
+}
+
+/// The `run_id` a `ci` record names: the Actions workflow run `development_projects.close` later
+/// resolves, or `check-run:<id>` when the check is not an Actions job.
+async fn ci_run_id(ctx: &Delivery<'_>, check_run_id: i64) -> Result<String, ExecutorFailure> {
+    let unavailable = |detail: String| {
+        ExecutorFailure::retryable(format!(
+            "resolve the workflow run of check run {check_run_id}: {detail}"
+        ))
+    };
+    let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
+        .await
+        .map_err(db)?;
+    let github = crate::blog::repository_client(
+        &mut tx,
+        ctx.tenant,
+        &IntegrationSources::from_env(),
+        &ctx.repository,
+        "run.execute",
+    )
+    .await
+    .map_err(|error| unavailable(error.detail))?;
+    tx.commit().await.map_err(db)?;
+    let repo = RepoRef::parse_slug(&ctx.repo)
+        .ok_or_else(|| unavailable(format!("{} is not owner/name", ctx.repo)))?;
+    match github.check_workflow_run_id(&repo, check_run_id).await {
+        Ok(run_id) => Ok(run_id.to_string()),
+        Err(GitHubError::NotFound { .. }) => Ok(format!("check-run:{check_run_id}")),
+        Err(error) => Err(unavailable(error.to_string())),
+    }
+}
+
+/// Record one development-project step through its action (`development_projects.record_step`).
+async fn record_step(
+    ctx: &Delivery<'_>,
+    position: i32,
+    step: &str,
+    evidence: Value,
+) -> Result<(), Stop> {
+    let input = start_record(ctx, position, step, evidence).await?;
     let body = step_action(
         ctx,
         position,

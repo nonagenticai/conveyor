@@ -19,13 +19,21 @@
 //! scope baseline `sequencing_baseline_missing`, and one absent from the baseline
 //! `sequencing_baseline_absent`; the work package in the active tranche and baseline opens.
 //! @verify=WPACT.5 `merge_enqueues_the_pr_behind_an_approved_gate`: `work_package.pr_merge`
-//! enqueues the open work-package PR on the merge queue behind an approved human gate decided by
-//! a distinct reviewer and never merges directly.
+//! merges the open work-package PR directly into `project/<KEY>`, squashed and pinned to the
+//! reviewed head, behind an approved human gate decided by a distinct reviewer; the merge queue is
+//! used only for a PR based on `main`.
 //! @verify=WPACT.6 `merge_refuses_no_gate_self_approval_and_moved_head`: no gate is
 //! `approval_required`, an unapproved gate `approval_not_approved`, a self-approved gate
 //! `self_approved`, a moved head `branch_head_mismatch`, a wrong base `wrong_base`, a non-wp head
-//! `branch_identity_mismatch`, a closed PR `pr_not_open` and a refused queue entry
-//! `merge_queue_refused`.
+//! `branch_identity_mismatch`, a closed PR `pr_not_open` and a merge GitHub refuses
+//! `merge_refused`; none reaches the merge queue.
+//! @verify=WPACT.7 `open_pr_refuses_an_unaccepted_needs_prerequisite`: in the active tranche and
+//! baseline, a `needs` prerequisite that is not accepted is `sequencing_prerequisite_not_accepted`,
+//! one no WBS node carries `sequencing_prerequisite_missing`; an accepted one lets the PR open, and
+//! `informs` or incoming edges never gate it.
+//! @verify=WPACT.8 `merge_requires_green_required_checks_at_the_head`: below `main` a red, pending
+//! or missing required check, green checks on another SHA only, and a repository with no required
+//! checks are each refused with a typed code and merge nothing.
 
 mod support;
 
@@ -36,6 +44,8 @@ use axum::Router;
 use axum::body::to_bytes;
 use axum::extract::Request;
 use axum::response::{IntoResponse, Response};
+use conveyor_actions::integrations::github::{GitHub, MergeQueueEntry, RepoRef};
+use conveyor_actions::integrations::work_package_pr::{Landed, land_pull};
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;
 use conveyor_store as store;
@@ -73,7 +83,11 @@ struct StubState {
     heads: BTreeMap<String, String>,
     open_pull_calls: usize,
     enqueue_calls: usize,
-    refuse_enqueue: bool,
+    /// Every body the direct-merge route received.
+    merge_bodies: Vec<Value>,
+    refuse_merge: bool,
+    /// The check runs GitHub reports, by commit SHA.
+    checks: BTreeMap<String, Vec<Value>>,
 }
 
 #[derive(Clone)]
@@ -86,6 +100,7 @@ impl GhStub {
     async fn start() -> GhStub {
         let state = Arc::new(Mutex::new(StubState {
             next: 100,
+            checks: BTreeMap::from([("head-sha".to_owned(), vec![check("completed", "success")])]),
             ..StubState::default()
         }));
         let stub = GhStub {
@@ -133,9 +148,31 @@ impl GhStub {
         self.state.lock().expect("stub state").open_pull_calls
     }
 
+    fn set_checks(&self, checks: &[(&str, Vec<Value>)]) {
+        self.state.lock().expect("stub state").checks = checks
+            .iter()
+            .map(|(sha, runs)| ((*sha).to_owned(), runs.clone()))
+            .collect();
+    }
+
+    fn merge_calls(&self) -> usize {
+        self.state.lock().expect("stub state").merge_bodies.len()
+    }
+
     fn enqueue_calls(&self) -> usize {
         self.state.lock().expect("stub state").enqueue_calls
     }
+}
+
+/// One run of the repository's required check, `checks`; an empty conclusion is GitHub's `null`.
+fn check(status: &str, conclusion: &str) -> Value {
+    json!({
+        "id": 1,
+        "name": "checks",
+        "status": status,
+        "conclusion": (!conclusion.is_empty()).then_some(conclusion),
+        "pull_requests": [],
+    })
 }
 
 async fn stub_handler(
@@ -214,12 +251,6 @@ fn route(
             .unwrap_or_default();
         if query_text.contains("enqueuePullRequest") {
             state.enqueue_calls += 1;
-            if state.refuse_enqueue {
-                return Some((
-                    200,
-                    json!({"errors": [{"message": "pull request is not mergeable"}]}),
-                ));
-            }
             return Some((
                 200,
                 json!({"data": {"enqueuePullRequest": {"mergeQueueEntry": {"position": 2, "state": "QUEUED"}}}}),
@@ -313,6 +344,24 @@ fn route(
             merged: false,
         });
         return Some((201, json!({"number": number, "html_url": html_url})));
+    }
+    if method == "GET" && rest.len() == 3 && rest[0] == "commits" && rest[2] == "check-runs" {
+        let runs = state.checks.get(rest[1]).cloned().unwrap_or_default();
+        return Some((200, json!({"total_count": runs.len(), "check_runs": runs})));
+    }
+    if method == "PUT" && rest.len() == 3 && rest[0] == "pulls" && rest[2] == "merge" {
+        let number: u64 = rest[1].parse().ok()?;
+        state.merge_bodies.push(body.clone());
+        if state.refuse_merge {
+            return Some((405, json!({"message": "Pull Request is not mergeable"})));
+        }
+        let pull = state.pulls.iter_mut().find(|pull| pull.number == number)?;
+        if body["sha"] != json!(pull.sha) {
+            return Some((409, json!({"message": "Head branch was modified"})));
+        }
+        pull.merged = true;
+        pull.state = "closed".to_owned();
+        return Some((200, json!({"sha": "merge-sha", "merged": true})));
     }
     if method == "GET" && rest.len() == 2 && rest[0] == "pulls" {
         let number: u64 = rest[1].parse().ok()?;
@@ -424,6 +473,17 @@ async fn link_repository(f: &Fixture, project_id: Uuid) {
     store::repository::link_repository_tx(&mut tx, f.seeded.tenant, project_id, repo.id, "primary")
         .await
         .expect("link the repository");
+    store::development::set_gate_set_tx(
+        &mut tx,
+        f.seeded.tenant,
+        repo.id,
+        &json!([]),
+        &json!(["checks"]),
+        false,
+        None,
+    )
+    .await
+    .expect("the repository gate set");
     tx.commit().await.expect("commit repository");
 }
 
@@ -492,6 +552,68 @@ async fn insert_wbs(f: &Fixture, project_id: Uuid, kind: &str, title: &str) -> U
     .fetch_one(&f.pg.super_pool)
     .await
     .expect("insert the wbs node")
+}
+
+async fn set_wbs(f: &Fixture, id: Uuid, status: &str, meta: Value) {
+    sqlx::query("UPDATE wbs_node SET status = $1, meta = $2 WHERE id = $3")
+        .bind(status)
+        .bind(meta)
+        .bind(id)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("update the wbs node");
+}
+
+/// A programme whose one active tranche is number 0: `(programme, tranche 0, tranche 1)`.
+async fn programme_with_active_tranche(f: &Fixture) -> (Uuid, Uuid, Uuid) {
+    let programme_id: Uuid =
+        sqlx::query_scalar("INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id")
+            .bind(f.seeded.tenant_id)
+            .bind("WPACT programme")
+            .fetch_one(&f.pg.super_pool)
+            .await
+            .expect("insert the programme");
+    let mut tranches = Vec::new();
+    for (number, state) in [(0_i32, "authorised"), (1, "planned")] {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
+             VALUES ($1, $2, $3, $4, $5) RETURNING id",
+        )
+        .bind(f.seeded.tenant_id)
+        .bind(programme_id)
+        .bind(number)
+        .bind(format!("Tranche {number}"))
+        .bind(state)
+        .fetch_one(&f.pg.super_pool)
+        .await
+        .expect("insert the tranche");
+        tranches.push(id);
+    }
+    (programme_id, tranches[0], tranches[1])
+}
+
+/// Take the project's scope baseline as alice and approve it as the distinct reviewer.
+async fn accept_scope_baseline(f: &Fixture, project_id: Uuid) {
+    let reviewer = support::reviewer_id(&f.pg).await;
+    let mut tx = store::begin_scoped(&f.pg.owner, f.seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let baseline = store::spine::take_baseline_tx(
+        &mut tx,
+        f.seeded.tenant,
+        project_id,
+        "scope",
+        f.seeded.user_id,
+        None,
+    )
+    .await
+    .expect("take the scope baseline");
+    let approved =
+        store::spine::approve_baseline_tx(&mut tx, f.seeded.tenant, baseline.id, reviewer)
+            .await
+            .expect("approve the scope baseline");
+    assert!(approved.is_some(), "the baseline row is approved");
+    tx.commit().await.expect("commit the baseline");
 }
 
 fn wp8(id: Uuid) -> String {
@@ -868,31 +990,7 @@ async fn open_pr_refuses_duplicate_unknown_and_ungranted() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn open_pr_refuses_sequencing_tranche_and_baseline() {
     let f = fixture().await;
-    let programme_id: Uuid =
-        sqlx::query_scalar("INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id")
-            .bind(f.seeded.tenant_id)
-            .bind("WPACT programme")
-            .fetch_one(&f.pg.super_pool)
-            .await
-            .expect("insert the programme");
-    let tranche_zero: Uuid = sqlx::query_scalar(
-        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
-         VALUES ($1, $2, 0, 'Tranche 0', 'authorised') RETURNING id",
-    )
-    .bind(f.seeded.tenant_id)
-    .bind(programme_id)
-    .fetch_one(&f.pg.super_pool)
-    .await
-    .expect("insert tranche 0");
-    let tranche_one: Uuid = sqlx::query_scalar(
-        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
-         VALUES ($1, $2, 1, 'Tranche 1', 'planned') RETURNING id",
-    )
-    .bind(f.seeded.tenant_id)
-    .bind(programme_id)
-    .fetch_one(&f.pg.super_pool)
-    .await
-    .expect("insert tranche 1");
+    let (programme_id, tranche_zero, tranche_one) = programme_with_active_tranche(&f).await;
     let project_id = project(&f, "SEQ", Some(programme_id), Some(tranche_one)).await;
     link_repository(&f, project_id).await;
     let wp = insert_wbs(&f, project_id, "work_package", "Sequenced work package").await;
@@ -937,26 +1035,7 @@ async fn open_pr_refuses_sequencing_tranche_and_baseline() {
     assert_eq!(refused["type"], json!("sequencing_baseline_missing"));
 
     // Take and approve the scope baseline (taken by alice, approved by the distinct reviewer).
-    let reviewer = support::reviewer_id(&f.pg).await;
-    let mut tx = store::begin_scoped(&f.pg.owner, f.seeded.tenant)
-        .await
-        .expect("scoped tx");
-    let baseline = store::spine::take_baseline_tx(
-        &mut tx,
-        f.seeded.tenant,
-        project_id,
-        "scope",
-        f.seeded.user_id,
-        None,
-    )
-    .await
-    .expect("take the scope baseline");
-    let approved =
-        store::spine::approve_baseline_tx(&mut tx, f.seeded.tenant, baseline.id, reviewer)
-            .await
-            .expect("approve the scope baseline");
-    assert!(approved.is_some(), "the baseline row is approved");
-    tx.commit().await.expect("commit the baseline");
+    accept_scope_baseline(&f, project_id).await;
 
     // A work package created after the baseline is absent from it.
     let later = insert_wbs(&f, project_id, "work_package", "Added after the baseline").await;
@@ -978,6 +1057,87 @@ async fn open_pr_refuses_sequencing_tranche_and_baseline() {
     // The work package in the active tranche and the accepted baseline opens.
     let pr_number = open_pr(&f, input).await;
     assert!(pr_number >= 101);
+    assert_eq!(f.stub.open_pull_calls(), 1);
+}
+
+// ── WPACT.7 ───────────────────────────────────────────────────────────────────────────────
+
+/// @verify=WPACT.7
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn open_pr_refuses_an_unaccepted_needs_prerequisite() {
+    let f = fixture().await;
+    let (programme_id, tranche_zero, _) = programme_with_active_tranche(&f).await;
+    let project_id = project(&f, "NEEDS", Some(programme_id), Some(tranche_zero)).await;
+    link_repository(&f, project_id).await;
+    let prerequisite = insert_wbs(&f, project_id, "work_package", "Prerequisite").await;
+    let informs = insert_wbs(&f, project_id, "work_package", "Only informs").await;
+    let dependent = insert_wbs(&f, project_id, "work_package", "Depends on this one").await;
+    let wp = insert_wbs(&f, project_id, "work_package", "Dependent work package").await;
+    let mut tx = store::begin_scoped(&f.pg.owner, f.seeded.tenant)
+        .await
+        .expect("scoped tx");
+    // Only `wp needs prerequisite` gates `wp`: an `informs` edge and an incoming `needs` do not.
+    for (from, to, kind) in [(wp, prerequisite, "needs"), (dependent, wp, "needs")] {
+        let mut edges = vec![(to, kind.to_owned())];
+        if from == wp {
+            edges.push((informs, "informs".to_owned()));
+        }
+        store::work_package_lineage::set_wbs_dependencies_tx(
+            &mut tx,
+            f.seeded.tenant,
+            from,
+            &edges,
+        )
+        .await
+        .expect("set the dependency edges");
+    }
+    tx.commit().await.expect("commit the edges");
+    accept_scope_baseline(&f, project_id).await;
+    let branch = branch_for("NEEDS", wp, "dependent");
+    let input = open_input(wp, &branch, "project/NEEDS", &[]);
+
+    // Unmet, by both non-accepted statuses.
+    for unmet in ["open", "cancelled"] {
+        set_wbs(&f, prerequisite, unmet, json!({})).await;
+        let (status, refused) = f
+            .running
+            .invoke(
+                "work_package.pr_open",
+                TOKEN,
+                input.clone(),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 422, "prerequisite {unmet}: {refused}");
+        assert_eq!(
+            refused["type"],
+            json!("sequencing_prerequisite_not_accepted")
+        );
+    }
+
+    // A prerequisite named in the node's meta that no WBS node carries.
+    set_wbs(&f, prerequisite, "accepted", json!({})).await;
+    set_wbs(&f, wp, "open", json!({"needs": [Uuid::now_v7()]})).await;
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_open",
+            TOKEN,
+            input.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "prerequisite absent: {refused}");
+    assert_eq!(refused["type"], json!("sequencing_prerequisite_missing"));
+    assert_eq!(f.stub.open_pull_calls(), 0, "no refusal opens a PR");
+
+    // Met: the one `needs` prerequisite is accepted.
+    set_wbs(&f, wp, "open", json!({})).await;
+    open_pr(&f, input).await;
     assert_eq!(f.stub.open_pull_calls(), 1);
 }
 
@@ -1016,13 +1176,120 @@ async fn merge_enqueues_the_pr_behind_an_approved_gate() {
     let out = output(&body);
     assert_eq!(out["work_package_id"], json!(wp.to_string()));
     assert_eq!(out["pr_number"], json!(pr_number));
-    assert_eq!(out["queued"], json!(true));
-    assert_eq!(out["state"], json!("QUEUED"));
-    assert_eq!(out["position"], json!(2));
+    assert_eq!(out["merged"], json!(true));
+    assert_eq!(out["merge_sha"], json!("merge-sha"));
+    assert_eq!(out["state"], json!("MERGED"));
+    assert_eq!(out["queued"], json!(false));
+    assert_eq!(out["position"], json!(null));
     assert_eq!(out["approval_id"], json!(gate.to_string()));
-    assert_eq!(out["merge_queue"], json!(true));
+    assert_eq!(out["merge_queue"], json!(false));
     assert_eq!(out["automatic"], json!(false));
+    assert_eq!(f.stub.enqueue_calls(), 0, "no merge queue below main");
+    assert_eq!(
+        f.stub.state.lock().expect("stub state").merge_bodies,
+        vec![json!({"merge_method": "squash", "sha": "head-sha"})]
+    );
+
+    // The same PR shape based on `main` enters the merge queue instead, and is not merged.
+    f.stub.seed_pull(902, "tranche/0-spine", "main", "", "open");
+    let github = GitHub::with_credential("test-delivery-token", &f.stub.base, None)
+        .expect("the stub transport");
+    let repo = RepoRef::parse_slug("acme/site").expect("the repository slug");
+    let landed = land_pull(
+        &github,
+        &repo,
+        902,
+        "main",
+        "head-sha",
+        &["checks".to_owned()],
+        GATE,
+    )
+    .await
+    .expect("main takes the PR through its queue");
+    assert_eq!(
+        landed,
+        Landed::Queued(MergeQueueEntry {
+            position: Some(2),
+            state: "QUEUED".to_owned(),
+        })
+    );
     assert_eq!(f.stub.enqueue_calls(), 1);
+    assert_eq!(f.stub.merge_calls(), 1, "main is never merged directly");
+}
+
+// ── WPACT.8 ───────────────────────────────────────────────────────────────────────────────
+
+/// @verify=WPACT.8
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn merge_requires_green_required_checks_at_the_head() {
+    let f = fixture().await;
+    let project_id = project(&f, "CHECKS", None, None).await;
+    link_repository(&f, project_id).await;
+    let wp = insert_wbs(&f, project_id, "work_package", "Checked merge").await;
+    let branch = branch_for("CHECKS", wp, "checked-merge");
+    let pr_number = open_pr(&f, open_input(wp, &branch, "project/CHECKS", &[])).await;
+    let gate = request_and_approve(&f.running, GATE, &format!("wp:{wp}#{pr_number}")).await;
+    let input = json!({
+        "work_package_id": wp,
+        "pr_number": pr_number,
+        "head_sha": "head-sha",
+        "approval_id": gate,
+    });
+    let green = check("completed", "success");
+    let other = json!({"id": 2, "name": "lint", "status": "completed", "conclusion": "success"});
+    for (case, checks, code) in [
+        (
+            "red",
+            vec![("head-sha", vec![check("completed", "failure")])],
+            "required_checks_red",
+        ),
+        (
+            "pending",
+            vec![("head-sha", vec![check("in_progress", "")])],
+            "required_checks_pending",
+        ),
+        (
+            "missing beside another green check",
+            vec![("head-sha", vec![other])],
+            "required_checks_missing",
+        ),
+        (
+            "green on an older SHA only",
+            vec![("old-sha", vec![green.clone()])],
+            "required_checks_missing",
+        ),
+    ] {
+        f.stub.set_checks(&checks);
+        let (status, refused) = f
+            .running
+            .invoke(
+                "work_package.pr_merge",
+                TOKEN,
+                input.clone(),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 409, "{case}: {refused}");
+        assert_eq!(refused["type"], json!(code), "{case}");
+    }
+
+    // Green checks prove nothing when the repository declares none as required.
+    f.stub.set_checks(&[("head-sha", vec![green])]);
+    sqlx::query("DELETE FROM dev_gate_set WHERE tenant_id = $1")
+        .bind(f.seeded.tenant_id)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("drop the gate set");
+    let (status, refused) = f
+        .running
+        .invoke("work_package.pr_merge", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 409, "no required checks: {refused}");
+    assert_eq!(refused["type"], json!("required_checks_not_configured"));
+    assert_eq!(f.stub.merge_calls(), 0, "no refusal merges");
+    assert_eq!(f.stub.enqueue_calls(), 0, "no refusal enqueues");
 }
 
 // ── WPACT.6 ───────────────────────────────────────────────────────────────────────────────
@@ -1172,10 +1439,11 @@ async fn merge_refuses_no_gate_self_approval_and_moved_head() {
         0,
         "no refusal reaches the merge queue"
     );
+    assert_eq!(f.stub.merge_calls(), 0, "no refusal merges");
 
-    // An open PR the merge queue itself refuses.
+    // An open, green PR GitHub itself refuses to merge.
     f.stub.set_pull_state(pr_number, "open");
-    f.stub.state.lock().expect("stub state").refuse_enqueue = true;
+    f.stub.state.lock().expect("stub state").refuse_merge = true;
     let (status, refused) = f
         .running
         .invoke(
@@ -1187,7 +1455,8 @@ async fn merge_refuses_no_gate_self_approval_and_moved_head() {
             None,
         )
         .await;
-    assert_eq!(status, 409, "queue refused: {refused}");
-    assert_eq!(refused["type"], json!("merge_queue_refused"));
-    assert_eq!(f.stub.enqueue_calls(), 1);
+    assert_eq!(status, 409, "merge refused: {refused}");
+    assert_eq!(refused["type"], json!("merge_refused"));
+    assert_eq!(f.stub.merge_calls(), 1);
+    assert_eq!(f.stub.enqueue_calls(), 0, "no merge queue below main");
 }
