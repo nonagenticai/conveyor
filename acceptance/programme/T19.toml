@@ -1,8 +1,9 @@
 [project]
 key = "T19"
 name = "Decision forums (meetings)"
-gate = "the meeting is a card plus a typed record: an agenda item that decides names one approval, each qualifying seat records one position, close_item derives the item's outcome by arithmetic over the positions and the linked approval's stricter policy (quorum, required departments, dual control, evidence, conflict exclusion), an observer never counts, a human who requested the gate is always excluded (P4), a quorum miss defers with reason inquorate, an item with no outcome cannot close, and no transcript or chat is a decision; the eight meetings suites and the web room spec pass"
-gate_checks = ["T19-project", "T19-baseline", "T19-charter", "T19-contract", "T19-review", "T19-waivers", "T19-pi-cadence", "T19-pi-plan", "T19-pi-objectives", "T19-wsjf", "T19-demo-credits", "T19-lessons", "T19-product", "T19-artefact-standard", "T19-rework", "T19-meeting-gate"]
+evidence_class = "behavioural"
+gate ="the meeting is a card plus a typed record: an agenda item that decides names one approval, each qualifying seat records one position, close_item derives the item's outcome by arithmetic over the positions and the linked approval's stricter policy (quorum, required departments, dual control, evidence, conflict exclusion), an observer never counts, a human who requested the gate is always excluded (P4), a quorum miss defers with reason inquorate, an item with no outcome cannot close, and no transcript or chat is a decision; the eight meetings suites and the web room spec pass"
+gate_checks = ["T19-project", "T19-baseline", "T19-charter", "T19-contract", "T19-review", "T19-waivers", "T19-pi-cadence", "T19-pi-plan", "T19-pi-objectives", "T19-wsjf", "T19-demo-credits", "T19-lessons", "T19-product", "T19-artefact-standard", "T19-rework", "T19-scenario-svc-14.1", "T19-scenario-svc-14.2", "T19-scenario-svc-14.3", "T19-scenario-svc-14.4", "T19-scope-coverage", "T19-meeting-gate"]
 
 [[check]]
 id = "T19-project"
@@ -114,3 +115,96 @@ kind = "command"
 severity = "P0"
 description = "the named tests and actions exercise the declared gate clause by clause: the meeting is a card plus a typed record; an agenda item that decides names one approval; each qualifying seat records one position; close_item derives the item's outcome by arithmetic over the positions and the linked approval's stricter policy (quorum, required departments, dual control, evidence, conflict exclusion); an observer never counts; a human who requested the gate is always excluded (P4); a quorum miss defers with reason inquorate; an item with no outcome cannot close; and no transcript or chat is a decision; the eight meetings suites and the web room spec pass."
 command = "python3 -I scripts/check-t19-meeting-gate.py --self-test"
+
+[[check]]
+id = "T19-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every T19 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── T19's behavioural scenarios (AS-14) ─────────────────────────────────────────────────────
+#
+# Each [[scenario]] command is the offline proof harness for the named Rust test
+# (scripts/ci/tests/t19_svc_proof.sh <scenario-id>): it asserts the test is defined and not
+# #[ignore]d; the Rust proof itself runs in preflight.yml / ci-public.
+# svc-14.3: AS-14's Verify names `meetings_policy`, but the proving test lives in
+# crates/api/tests/meetings_decision.rs.
+
+[[scenario]]
+id = "svc-14.1"
+surface = "code"
+description = "a qualifying item is decided by the meeting's rule (crates/api/tests/meetings_decision.rs::majority_records_each_seat_and_keeps_dissent)"
+command = "bash scripts/ci/tests/t19_svc_proof.sh svc-14.1"
+
+[[scenario]]
+id = "svc-14.2"
+surface = "code"
+description = "an item missing a required department is deferred (crates/api/tests/meetings_attendance.rs::a_missing_department_defers_inquorate)"
+command = "bash scripts/ci/tests/t19_svc_proof.sh svc-14.2"
+
+[[scenario]]
+id = "svc-14.3"
+surface = "code"
+description = "a meeting cannot lower a linked approval's control (crates/api/tests/meetings_decision.rs::a_meeting_never_lowers_dual_control)"
+command = "bash scripts/ci/tests/t19_svc_proof.sh svc-14.3"
+
+[[scenario]]
+id = "svc-14.4"
+surface = "code"
+description = "an asynchronous seat decision is recorded as the meeting's (crates/api/tests/meetings_human_seat.rs::the_owner_decides_on_web_and_mcp_via_meeting)"
+command = "bash scripts/ci/tests/t19_svc_proof.sh svc-14.4"
+
+# ── the scope map: T19's requirements, declared outputs and benefits ────────────────────────
+
+[[scope]]
+kind = "benefit"
+id = "01a22409-6786-703c-ae60-770276d432b1"
+scenarios = ["svc-14.1", "svc-14.2", "svc-14.3", "svc-14.4"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22409-617f-7a82-a588-3d3752d57f4a"
+scenarios = ["svc-14.1", "svc-14.2", "svc-14.3", "svc-14.4"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5"
+scenarios = ["svc-14.1", "svc-14.2", "svc-14.3", "svc-14.4"]
+
+[[scope]]
+kind = "output"
+id = "01a22409-6da8-70d9-abd5-9d4681a008a4"
+scenarios = ["svc-14.1", "svc-14.2", "svc-14.3", "svc-14.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-06"
+scenarios = ["svc-14.1", "svc-14.2", "svc-14.3", "svc-14.4"]
+
+[[check]]
+id = "T19-scenario-svc-14.1"
+kind = "command"
+severity = "P0"
+description = "the svc-14.1 scenario harness passes: a qualifying item is decided by the meeting's rule (crates/api/tests/meetings_decision.rs::majority_records_each_seat_and_keeps_dissent)"
+command = "bash scripts/ci/tests/t19_svc_proof.sh svc-14.1"
+
+[[check]]
+id = "T19-scenario-svc-14.2"
+kind = "command"
+severity = "P0"
+description = "the svc-14.2 scenario harness passes: an item missing a required department is deferred (crates/api/tests/meetings_attendance.rs::a_missing_department_defers_inquorate)"
+command = "bash scripts/ci/tests/t19_svc_proof.sh svc-14.2"
+
+[[check]]
+id = "T19-scenario-svc-14.3"
+kind = "command"
+severity = "P0"
+description = "the svc-14.3 scenario harness passes: a meeting cannot lower a linked approval's control (crates/api/tests/meetings_decision.rs::a_meeting_never_lowers_dual_control)"
+command = "bash scripts/ci/tests/t19_svc_proof.sh svc-14.3"
+
+[[check]]
+id = "T19-scenario-svc-14.4"
+kind = "command"
+severity = "P0"
+description = "the svc-14.4 scenario harness passes: an asynchronous seat decision is recorded as the meeting's (crates/api/tests/meetings_human_seat.rs::the_owner_decides_on_web_and_mcp_via_meeting)"
+command = "bash scripts/ci/tests/t19_svc_proof.sh svc-14.4"

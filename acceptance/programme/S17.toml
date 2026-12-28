@@ -1,8 +1,9 @@
 [project]
 key = "S17"
 name = "Native benchmark harness"
-gate = "`conveyor-bench` is absorbed: the conveyor becomes the whole measurement loop — seed the SWE-bench subset, produce a patch per instance for an arm, run the graded test in a sandbox, parse the log with a ported swebench parser, resolve it, store the verdict, and compare runs."
-gate_checks = ["S17-project", "S17-baseline", "S17-charter", "S17-contract", "S17-review", "S17-waivers", "S17-pi-cadence", "S17-pi-plan", "S17-pi-objectives", "S17-wsjf", "S17-demo-credits", "S17-lessons", "S17-product", "S17-artefact-standard", "S17-rework", "S17-benchmark-gate"]
+evidence_class = "behavioural"
+gate ="`conveyor-bench` is absorbed: the conveyor becomes the whole measurement loop — seed the SWE-bench subset, produce a patch per instance for an arm, run the graded test in a sandbox, parse the log with a ported swebench parser, resolve it, store the verdict, and compare runs."
+gate_checks = ["S17-project", "S17-baseline", "S17-charter", "S17-contract", "S17-review", "S17-waivers", "S17-pi-cadence", "S17-pi-plan", "S17-pi-objectives", "S17-wsjf", "S17-demo-credits", "S17-lessons", "S17-product", "S17-artefact-standard", "S17-rework", "S17-scenario-svc-21.1", "S17-scenario-svc-21.2", "S17-scenario-svc-21.3", "S17-scenario-svc-21.4", "S17-scope-coverage", "S17-benchmark-gate"]
 [[check]]
 id = "S17-project"
 check = "project"
@@ -111,3 +112,94 @@ kind = "command"
 severity = "P0"
 description = "the named tests and anchors exercise the declared gate clause by clause: conveyor-bench is absorbed; the conveyor becomes the whole measurement loop; it seeds the SWE-bench subset, produces a patch per instance for an arm, runs the graded test in a sandbox, parses the log with a ported swebench parser, resolves it, stores the verdict, and compares runs."
 command = "python3 -I scripts/check-s17-benchmark-gate.py --self-test"
+
+[[check]]
+id = "S17-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S17 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── S17's behavioural scenarios (AS-21) ─────────────────────────────────────────────────────
+#
+# Each [[scenario]] command is the offline proof harness for the named Rust test
+# (scripts/ci/tests/s17_svc_proof.sh <scenario-id>): it asserts the test is defined and not
+# #[ignore]d; the Rust proof itself runs in preflight.yml / ci-public.
+
+[[scenario]]
+id = "svc-21.1"
+surface = "code"
+description = "an eval definition is one tenant-scoped draft with one event per transition (crates/actions/tests/evals.rs)"
+command = "bash scripts/ci/tests/s17_svc_proof.sh svc-21.1"
+
+[[scenario]]
+id = "svc-21.2"
+surface = "code"
+description = "an eval case never returns its gold answer key (crates/actions/tests/eval_cases.rs::eval_cases_create_update_delete_and_list_never_return_the_answer_key)"
+command = "bash scripts/ci/tests/s17_svc_proof.sh svc-21.2"
+
+[[scenario]]
+id = "svc-21.3"
+surface = "code"
+description = "an eval is ready only with both sign-offs, a metric and a locked split (crates/actions/tests/eval_signoff_gate.rs::both_signoffs_a_metric_and_a_locked_split_are_what_makes_an_eval_ready)"
+command = "bash scripts/ci/tests/s17_svc_proof.sh svc-21.3"
+
+[[scenario]]
+id = "svc-21.4"
+surface = "code"
+description = "a benchmark sandbox cannot be forged outside its trusted case and path jail (crates/actions/tests/benchmark_sandbox.rs::the_case_binding_and_the_path_jail_cannot_be_forged)"
+command = "bash scripts/ci/tests/s17_svc_proof.sh svc-21.4"
+
+# ── the scope map: S17's requirements, declared outputs and benefits ────────────────────────
+
+[[scope]]
+kind = "benefit"
+id = "01a22841-edd6-711c-862e-7ed0f350914a"
+scenarios = ["svc-21.1", "svc-21.2", "svc-21.3", "svc-21.4"]
+
+[[scope]]
+kind = "output"
+id = "01a22841-faaf-715e-ad41-95d7530f342d"
+scenarios = ["svc-21.1", "svc-21.2", "svc-21.3", "svc-21.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-08"
+scenarios = ["svc-21.1", "svc-21.2", "svc-21.3", "svc-21.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-09"
+scenarios = ["svc-21.1", "svc-21.2", "svc-21.3", "svc-21.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-10"
+scenarios = ["svc-21.1", "svc-21.2", "svc-21.3", "svc-21.4"]
+
+[[check]]
+id = "S17-scenario-svc-21.1"
+kind = "command"
+severity = "P0"
+description = "the svc-21.1 scenario harness passes: an eval definition is one tenant-scoped draft with one event per transition (crates/actions/tests/evals.rs)"
+command = "bash scripts/ci/tests/s17_svc_proof.sh svc-21.1"
+
+[[check]]
+id = "S17-scenario-svc-21.2"
+kind = "command"
+severity = "P0"
+description = "the svc-21.2 scenario harness passes: an eval case never returns its gold answer key (crates/actions/tests/eval_cases.rs::eval_cases_create_update_delete_and_list_never_return_the_answer_key)"
+command = "bash scripts/ci/tests/s17_svc_proof.sh svc-21.2"
+
+[[check]]
+id = "S17-scenario-svc-21.3"
+kind = "command"
+severity = "P0"
+description = "the svc-21.3 scenario harness passes: an eval is ready only with both sign-offs, a metric and a locked split (crates/actions/tests/eval_signoff_gate.rs::both_signoffs_a_metric_and_a_locked_split_are_what_makes_an_eval_ready)"
+command = "bash scripts/ci/tests/s17_svc_proof.sh svc-21.3"
+
+[[check]]
+id = "S17-scenario-svc-21.4"
+kind = "command"
+severity = "P0"
+description = "the svc-21.4 scenario harness passes: a benchmark sandbox cannot be forged outside its trusted case and path jail (crates/actions/tests/benchmark_sandbox.rs::the_case_binding_and_the_path_jail_cannot_be_forged)"
+command = "bash scripts/ci/tests/s17_svc_proof.sh svc-21.4"

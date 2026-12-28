@@ -112,6 +112,10 @@ bash scripts/ci/tests/arch_projects_closure_package.sh || fail=1
 # conveyor#4328: the T9 closure batch — the T9/P0/T3/T1/T2 behavioural manifests, their
 # proof harnesses, the scenario-run receipts and the rebuilt claims ledger.
 bash scripts/ci/tests/t9_closure_batch.sh || fail=1
+# conveyor#4332: the svc closure batch fixture (twelve behavioural manifests, the T13/T16
+# scenario commands, the scenario-run receipts and the rebuilt claims ledger); wired through
+# this roll-up because the design-pack DATA list is a design input.
+bash scripts/ci/tests/svc_closure_batch.sh || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 

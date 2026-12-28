@@ -333,9 +333,10 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(meta.get("reopen_decision_ref"))
             failures = " ".join(receipt.get("failures") or [])
             self.assertNotIn("T11-review", failures)
-            self.assertIn("T11-project", failures)
-            self.assertIn("std-safe-epic-t11:T11", failures)
-            self.assertIn("seed_live_drift:T11", failures)
+            # the measured red at the pinned snapshot: the mandatory standard artefact package
+            # std-pmp-project-registers-t11:T11 is open (the closure-debt owner unit #3069).
+            self.assertIn("T11-artefact-standard", failures)
+            self.assertIn("std-pmp-project-registers-t11:T11", failures)
 
 
 if __name__ == "__main__":

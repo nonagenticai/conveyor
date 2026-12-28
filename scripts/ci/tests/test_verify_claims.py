@@ -2646,16 +2646,22 @@ class ProjectProbe(unittest.TestCase):
             self.assertEqual(after[row_id]["verdict"], row["verdict"], row_id)
             self.assertEqual(after[row_id].get("reason"), row.get("reason"), row_id)
             self.assertEqual(after[row_id].get("evidence"), row.get("evidence"), row_id)
-        # Under U3.3 (behavioural proof rule) and the 2026-12-27 record reset every project
-        # receipt re-run at the live snapshot is honestly red and no project is PROVEN; the
-        # reconciled receipts also rest on record reads/self-tests/static gates and name the
-        # missing behavioural evidence; T12 is red and T20 lacks a succeeded scenario run. The
-        # claimed-status-only refresh preserves every project verdict and reason unchanged.
-        for key in ("T1", "T2", "T6", "T7", "T13", "T14", "T15", "T16"):
-            self.assertEqual(after[f"project:{key}"]["verdict"], "UNPROVEN", key)
-        for key in ("T6", "T7", "T13", "T14", "T15", "T16"):
+        # After the svc closure batch (#4332) T6, T7, T13, T15 and T16 carry their behavioural
+        # manifests, keyed scenario runs and per-scenario command checks, so they are PROVEN;
+        # the projects reopened by the 2026-12-27 reset (T1, T2, T10) and T14/T12/T20 carry red
+        # receipts at the live snapshot and are honestly UNPROVEN. The claimed-status-only
+        # refresh preserves every project verdict and reason unchanged.
+        for key in ("T6", "T7", "T13", "T15", "T16"):
+            self.assertEqual(after[f"project:{key}"]["verdict"], "PROVEN", key)
             self.assertIn(
-                "no qualifying behavioural evidence",
+                "acceptance receipt green",
+                str(after[f"project:{key}"].get("reason") or ""),
+                key,
+            )
+        for key in ("T14", "T1", "T2", "T10"):
+            self.assertEqual(after[f"project:{key}"]["verdict"], "UNPROVEN", key)
+            self.assertIn(
+                "the acceptance receipt is red",
                 str(after[f"project:{key}"].get("reason") or ""),
                 key,
             )

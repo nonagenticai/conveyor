@@ -1,0 +1,89 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "T6",
+  "snapshot": {
+    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+  },
+  "runs": [
+    {
+      "id": "svc-09.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t6_svc_proof.sh svc-09.1",
+      "scenario_keys": [
+        "svc-09.1"
+      ]
+    },
+    {
+      "id": "svc-09.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t6_svc_proof.sh svc-09.2",
+      "scenario_keys": [
+        "svc-09.2"
+      ]
+    },
+    {
+      "id": "svc-09.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t6_svc_proof.sh svc-09.3",
+      "scenario_keys": [
+        "svc-09.3"
+      ]
+    },
+    {
+      "id": "svc-09.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t6_svc_proof.sh svc-09.4",
+      "scenario_keys": [
+        "svc-09.4"
+      ]
+    },
+    {
+      "id": "svc-29.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t6_svc_proof.sh svc-29.1",
+      "scenario_keys": [
+        "svc-29.1"
+      ]
+    },
+    {
+      "id": "svc-29.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t6_svc_proof.sh svc-29.2",
+      "scenario_keys": [
+        "svc-29.2"
+      ]
+    },
+    {
+      "id": "svc-29.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t6_svc_proof.sh svc-29.3",
+      "scenario_keys": [
+        "svc-29.3"
+      ]
+    },
+    {
+      "id": "svc-29.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t6_svc_proof.sh svc-29.4",
+      "scenario_keys": [
+        "svc-29.4"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-28T07:47:06Z",
+  "source_sha": "fc471404cbb38ae8318137662755fd851d733aaa",
+  "scenario_files": {
+    "acceptance/programme/T6.toml": "sha256:d8ebc6b09c445a8cc93920f74d0fec04d3bc46853a52f9a120609211f7ebbdf3",
+    "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
+    "scripts/check-t6-dev-gate.py": "sha256:15864fd9749f613039c32131876fec6c4c5bd96720ad77eb86cac42dddc86374",
+    "scripts/ci/tests/t6_svc_proof.sh": "sha256:87d6b58b22ec52ffe857d336533c337a782e18d547c388f48f22e3b94fd82ade"
+  }
+}
