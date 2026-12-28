@@ -1184,6 +1184,37 @@ impl GitHub {
         })
     }
 
+    /// Squash-merge a pull request directly, pinned to `expected_head_sha`: GitHub refuses the merge
+    /// when the head moved. Only for a base without a merge queue (ADR 0044: every base below
+    /// `main`); the caller owns the gate and the check verdict. Returns the merge commit SHA.
+    pub async fn merge_pull(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+        expected_head_sha: &str,
+    ) -> Result<String, GitHubError> {
+        let merged = self
+            .send_json(
+                Method::PUT,
+                &format!("/repos/{}/{}/pulls/{number}/merge", repo.owner, repo.name),
+                &json!({"merge_method": "squash", "sha": expected_head_sha}),
+                "pull request merge",
+            )
+            .await?;
+        if merged.get("merged").and_then(Value::as_bool) != Some(true) {
+            return Err(GitHubError::Validation {
+                status: 409,
+                body: format!("pull request #{number} was not merged: {merged}"),
+            });
+        }
+        merged
+            .get("sha")
+            .and_then(Value::as_str)
+            .filter(|sha| !sha.is_empty())
+            .map(str::to_owned)
+            .ok_or_else(|| GitHubError::Protocol("the merge answer has no sha".to_owned()))
+    }
+
     /// The merge commit SHA of the merged pull request `number` (#3369).
     ///
     /// `None` when the PR is not merged or GitHub reports no merge commit — an open PR's
