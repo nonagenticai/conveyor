@@ -1,0 +1,43 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "M0",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "M0.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/m0_acceptance_proof.sh M0.1",
+      "scenario_keys": [
+        "M0.1"
+      ]
+    },
+    {
+      "id": "M0.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/m0_acceptance_proof.sh M0.2",
+      "scenario_keys": [
+        "M0.2"
+      ]
+    },
+    {
+      "id": "M0.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/m0_acceptance_proof.sh M0.3",
+      "scenario_keys": [
+        "M0.3"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-28T18:13:05Z",
+  "source_sha": "c0de98bd702b22119024485ae7b5e93b438e0cc9",
+  "scenario_files": {
+    "acceptance/programme/M0.toml": "sha256:1739810b2d2cf9a8687d19d8bb2a1ff7b23935f0dbfc00997f019b9106e753b4",
+    "scripts/check-m0-definition-set-gate.py": "sha256:2d16f0b669d5f87dda178c6c4b9b7f88051ff430cc7f8fe02c643ed746e04158",
+    "scripts/ci/tests/m0_acceptance_proof.sh": "sha256:aefed93c3678106e83678a3826ae21125b069d60ead0ee29d74afa822f1a39cb"
+  }
+}

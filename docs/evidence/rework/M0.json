@@ -31,7 +31,7 @@
     {
       "check": "scope_coverage",
       "description": "every M0 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "no approved, frozen scope baseline exists for project M0 (an approved baseline is required to measure scope coverage); scenario-run receipt for M0 docs/evidence/rework/M0/scenario-runs.json does not exist",
+      "detail": "no approved, frozen scope baseline exists for project M0 (an approved baseline is required to measure scope coverage)",
       "id": "M0-scope-coverage",
       "kind": "snapshot",
       "result": "fail",
@@ -49,11 +49,11 @@
   ],
   "failures": [
     "M0-definition-set-gate (P0): exit 1: m0-gate: scripts/ci/tests/merqi_m0_registration.sh changed since it was pinned (efdfbb6d3257 != 7e1083cd8534); update docs/evidence/rework/M0/test-pins.json in the same change",
-    "M0-scope-coverage (P0): no approved, frozen scope baseline exists for project M0 (an approved baseline is required to measure scope coverage); scenario-run receipt for M0 docs/evidence/rework/M0/scenario-runs.json does not exist",
+    "M0-scope-coverage (P0): no approved, frozen scope baseline exists for project M0 (an approved baseline is required to measure scope coverage)",
     "gate (P0): the gate check 'M0-definition-set-gate' did not pass; the gate check 'M0-scope-coverage' did not pass"
   ],
   "gate": "the definition set is published and adopted at the tranche-14 review; no M1\u2013M7 unit is claimed before it",
-  "generated_at": "2026-12-28T18:18:08.187861+00:00",
+  "generated_at": "2026-12-28T18:21:23.737750+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M0.toml",
   "name": "Programme registration \u2014 merqi consolidation increment",

@@ -1,0 +1,61 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "CODING-DRILL",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "CODINGDRILL.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/coding_drill_acceptance_proof.sh CODINGDRILL.1",
+      "scenario_keys": [
+        "CODINGDRILL.1"
+      ]
+    },
+    {
+      "id": "CODINGDRILL.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/coding_drill_acceptance_proof.sh CODINGDRILL.2",
+      "scenario_keys": [
+        "CODINGDRILL.2"
+      ]
+    },
+    {
+      "id": "CODINGDRILL.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/coding_drill_acceptance_proof.sh CODINGDRILL.3",
+      "scenario_keys": [
+        "CODINGDRILL.3"
+      ]
+    },
+    {
+      "id": "CODINGDRILL.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/coding_drill_acceptance_proof.sh CODINGDRILL.4",
+      "scenario_keys": [
+        "CODINGDRILL.4"
+      ]
+    },
+    {
+      "id": "CODINGDRILL.5",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/coding_drill_acceptance_proof.sh CODINGDRILL.5",
+      "scenario_keys": [
+        "CODINGDRILL.5"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-28T18:13:07Z",
+  "source_sha": "c0de98bd702b22119024485ae7b5e93b438e0cc9",
+  "scenario_files": {
+    "acceptance/programme/CODING-DRILL.toml": "sha256:bd96100e25b67da7fb803d8949e99a52949a598a17be111942e6628fb78c4225",
+    "scripts/check-coding-drill-gate.py": "sha256:57d1d31e1862b43cdd8e92a2207440a4f48741a25cd9e3bf1f9e1f6806e9cad2",
+    "scripts/ci/tests/coding_drill_acceptance_proof.sh": "sha256:6653ebb0b2610955eea1071bd9816558c18903374a1aeca3a56339cd98e89d8e"
+  }
+}

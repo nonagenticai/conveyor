@@ -22,13 +22,13 @@
       "check": null,
       "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d36-70c1-a5e8-f50956c5e3f9\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
       "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "T10-charter",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "FAILED: CONVEYOR_SSH_KEY is required for the real transport\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    d=json.loads(s[s.find(\"{\"):])\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py\", line 371, in loads\n    return _default_decoder.decode(s)\n           ~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)\n",
+      "stderr": "",
       "stdout": ""
     },
     {
@@ -233,7 +233,7 @@
     {
       "check": "scope_coverage",
       "description": "the approved scope baseline output maps to declared @verify scenarios, and every declared scenario has a passing keyed run in docs/evidence/rework/T10/scenario-runs.json at the snapshot git_sha",
-      "detail": "docs/evidence/rework/T10/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/ci/tests/safet_tranches_15_17.sh; docs/evidence/rework/T10/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/programme-record.py",
+      "detail": "scenario run failed or did not pass for @verify id(s): T10SAFE.4; no passing scenario_keys run for @verify id(s): T10SAFE.4",
       "id": "T10-scope-coverage",
       "kind": "snapshot",
       "result": "fail",
@@ -242,7 +242,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T10-charter' did not pass; the gate check 'T10-wsjf' did not pass; the gate check 'T10-artefact-standard' did not pass; the gate check 'T10-rework' did not pass; the gate check 'T10-scope-coverage' did not pass",
+      "detail": "the gate check 'T10-wsjf' did not pass; the gate check 'T10-artefact-standard' did not pass; the gate check 'T10-rework' did not pass; the gate check 'T10-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -250,15 +250,14 @@
     }
   ],
   "failures": [
-    "T10-charter (P0): exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
     "T10-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-10b5-7599-bc35-179fe1113905: every value input is zero, 01a2b638-10d0-7a65-bfbc-b2738c867629: every value input is zero, 01a2b638-11d0-7e10-9644-54d99e6505dc: every value input is zero, 01a2b638-11e9-7d5f-a583-d322168de40b: every value input is zero, 01a2b638-1203-7140-82d4-ab60c161c5ef: every value input is zero, 01a2b638-121b-7c78-81d2-ac6aa94de3eb: every value input is zero, 01a2b638-1234-7b26-85f3-aba1224a0307: every value input is zero, 01a2b638-124d-7ba1-8a43-615b9336626e: every value input is zero, 01a2b638-1267-772d-8424-2079eaadf499: every value input is zero",
     "T10-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T10",
     "T10-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T10 (P1)",
-    "T10-scope-coverage (P0): docs/evidence/rework/T10/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/ci/tests/safet_tranches_15_17.sh; docs/evidence/rework/T10/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/programme-record.py",
-    "gate (P0): the gate check 'T10-charter' did not pass; the gate check 'T10-wsjf' did not pass; the gate check 'T10-artefact-standard' did not pass; the gate check 'T10-rework' did not pass; the gate check 'T10-scope-coverage' did not pass"
+    "T10-scope-coverage (P0): scenario run failed or did not pass for @verify id(s): T10SAFE.4; no passing scenario_keys run for @verify id(s): T10SAFE.4",
+    "gate (P0): the gate check 'T10-wsjf' did not pass; the gate check 'T10-artefact-standard' did not pass; the gate check 'T10-rework' did not pass; the gate check 'T10-scope-coverage' did not pass"
   ],
   "gate": "PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized",
-  "generated_at": "2026-12-28T18:18:35.708701+00:00",
+  "generated_at": "2026-12-28T18:26:07.005719+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T10.toml",
   "name": "SAFe cadence and MSP tranches",

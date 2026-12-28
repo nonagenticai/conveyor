@@ -1,0 +1,44 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "SPEC-V2",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "SPEC-V2.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.1",
+      "scenario_keys": [
+        "SPEC-V2.1"
+      ]
+    },
+    {
+      "id": "SPEC-V2.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.2",
+      "scenario_keys": [
+        "SPEC-V2.2"
+      ]
+    },
+    {
+      "id": "SPEC-V2.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.3",
+      "scenario_keys": [
+        "SPEC-V2.3"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-28T18:13:04Z",
+  "source_sha": "c0de98bd702b22119024485ae7b5e93b438e0cc9",
+  "scenario_files": {
+    "acceptance/programme/SPEC-V2.toml": "sha256:dea011353bf9e67f92cd194e21596dd362808dee5d679cd084d239ddd5b794f1",
+    "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
+    "scripts/check-spec-v2-acceptance-gate.py": "sha256:c2a513cbeef4dd1658fc25faf8367103bb2403769d255d348484d387b395acc8",
+    "scripts/ci/tests/spec_v2_acceptance_proof.sh": "sha256:5d293fbd9a8522aef8026bba45776098fc6c5eabde2a55176a7c550fa531c53e"
+  }
+}
