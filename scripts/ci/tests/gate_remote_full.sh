@@ -124,7 +124,7 @@ EOF
 cat > "$BIN_BL/betterleaks" <<'EOF'
 #!/usr/bin/env bash
 if [ "${1:-}" = "version" ]; then
-  printf '%s\n' "${FAKE_BETTERLEAKS_VERSION:-1.10.1}"
+  printf '%s\n' "${FAKE_BETTERLEAKS_VERSION:-2.0.3}"
   exit 0
 fi
 printf '%s\n' "$*" >> "$FAKE_BETTERLEAKS_CALLS"
@@ -275,7 +275,7 @@ else
 fi
 
 # 2. Native-services mode: no Docker, ephemeral PostgreSQL 19 + two Redis servers, offline
-#    design-pack, bounded nextest threads, gate.sh's offline parity checks, betterleaks 1.10.1.
+#    design-pack, bounded nextest threads, gate.sh's offline parity checks, betterleaks 2.0.3.
 # @verify=gate-remote-full.6
 reset_markers
 out="$( export GATE_NEXTEST_THREADS=2; run_gate_sandbox "$BIN:$BIN_BL" --native-services --no-fetch 2>&1 )" && rc=0 || rc=$?
@@ -313,7 +313,7 @@ else
   bad "design-pack offline calls: $(cat "$DPSB/calls" 2>/dev/null || true)"
 fi
 grep -q -- '-j 2' "$FAKE_GUARD_CALLS" 2>/dev/null && ok "bounded nextest threads passed (-j 2)" || bad "nextest missing -j 2"
-grep -q '^dir --redact' "$FAKE_BETTERLEAKS_CALLS" 2>/dev/null && ok "native mode runs betterleaks 1.10.1 scan" || bad "betterleaks scan not run"
+grep -q '^fs ' "$FAKE_BETTERLEAKS_CALLS" 2>/dev/null && ok "native mode runs betterleaks 2.0.3 scan" || bad "betterleaks scan not run"
 grep -q '^--base origin/main' "$FAKE_RATCHET_CALLS" 2>/dev/null && ok "gate.sh runs the evidence ratchet" || bad "evidence ratchet not run: $(cat "$FAKE_RATCHET_CALLS" 2>/dev/null || true)"
 grep -q '^--repo \. --quiet' "$FAKE_REGISTRY_CALLS" 2>/dev/null && ok "gate.sh runs registry invariants" || bad "registry invariants not run"
 
@@ -342,18 +342,18 @@ else
 fi
 
 # 3. betterleaks requirement: remote/native path refuses missing or wrong version; --require-betterleaks
-#    enforces it without native services too; and the provision stream checks 1.10.1.
+#    enforces it without native services too; and the provision stream checks 2.0.3.
 # @verify=gate-remote-full.7
 reset_markers
 out="$(run_gate_sandbox "$BIN" --native-services --no-fetch 2>&1)" && rc=0 || rc=$?
 [ "$rc" -ne 0 ] && ok "native mode without betterleaks exits non-zero" || bad "native mode without betterleaks must fail"
-case "$out" in *"missing betterleaks 1.10.1"*) ok "missing-betterleaks refusal names 1.10.1" ;; *) bad "missing betterleaks message: $out" ;; esac
+case "$out" in *"missing betterleaks 2.0.3"*) ok "missing-betterleaks refusal names 2.0.3" ;; *) bad "missing betterleaks message: $out" ;; esac
 out="$( export FAKE_BETTERLEAKS_VERSION=1.9.0; run_gate_sandbox "$BIN:$BIN_BL" --native-services --no-fetch 2>&1 )" && rc=0 || rc=$?
 [ "$rc" -ne 0 ] && ok "native mode with wrong betterleaks version exits non-zero" || bad "wrong betterleaks version must fail"
-case "$out" in *"betterleaks 1.10.1 is required"*) ok "wrong-version refusal names 1.10.1" ;; *) bad "wrong betterleaks message: $out" ;; esac
+case "$out" in *"betterleaks 2.0.3 is required"*) ok "wrong-version refusal names 2.0.3" ;; *) bad "wrong betterleaks message: $out" ;; esac
 out="$(run_gate_sandbox "$BIN" --require-betterleaks 2>&1)" && rc=0 || rc=$?
 [ "$rc" -ne 0 ] && ok "--require-betterleaks refuses absent betterleaks" || bad "--require-betterleaks must fail without betterleaks"
-case "$out" in *"missing betterleaks 1.10.1"*) ok "--require-betterleaks refusal names 1.10.1" ;; *) bad "--require-betterleaks message: $out" ;; esac
+case "$out" in *"missing betterleaks 2.0.3"*) ok "--require-betterleaks refusal names 2.0.3" ;; *) bad "--require-betterleaks message: $out" ;; esac
 
 # 4. Opt-in routing in gate.sh: GATE_FULL_REMOTE routes; --print-route and the inner sentinel
 #    stay local; without the variable the local gate runs (checked in case 1).
@@ -406,14 +406,14 @@ out="$(cd "$REPO" && env PATH="$BIN:$CLEAN_PATH" \
   bash scripts/ci/gate-remote-full.sh --host stubhost --task affected 2>&1)" && rc=0 || rc=$?
 [ "$rc" -eq 2 ] && ok "wrapper refuses unknown --task (2)" || bad "unknown task exit $rc"
 
-# Provision stream names betterleaks 1.10.1 and the pinned toolchain.
+# Provision stream names betterleaks 2.0.3 and the pinned toolchain.
 rm -f "$FAKE_SSH_STDIN"
 out="$(cd "$REPO" && env PATH="$BIN:$CLEAN_PATH" \
   GATE_REMOTE_SSH="$BIN/ssh" GATE_REMOTE_URL="$REMOTE" \
   bash scripts/ci/gate-remote-full.sh --host stubhost --provision 2>&1)" && rc=0 || rc=$?
 [ "$rc" -eq 0 ] && ok "wrapper --provision streams and returns host verdict" || bad "provision exit $rc: $out"
 grep -q 'betterleaks' "$FAKE_SSH_STDIN" 2>/dev/null && ok "provision stream checks betterleaks" || bad "provision stream lacks betterleaks check"
-grep -q '1.10.1' "$FAKE_SSH_LAST" 2>/dev/null && ok "provision command requires betterleaks 1.10.1" || bad "provision command lacks 1.10.1"
+grep -q '2.0.3' "$FAKE_SSH_LAST" 2>/dev/null && ok "provision command requires betterleaks 2.0.3" || bad "provision command lacks 2.0.3"
 
 # Dirty tracked tree is refused before any transfer.
 # @verify=gate-remote-full.4
