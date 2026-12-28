@@ -207,15 +207,12 @@ async fn fetch_live(state: &AppState) -> Result<Cached, String> {
         .client
         .as_ref()
         .ok_or_else(|| "no http client".to_owned())?;
-    let token = state
+    let configured = state
         .config
         .github_read_token
         .as_ref()
-        // The variable may hold the JSON App credential, which must never be sent as a bearer: this
-        // route then reads the public record without a token.
-        .and_then(|secret| store::repository::credential_token(secret.expose().as_bytes()));
-    let json = get(client, &format!("{RAW}/standards.json"), token.as_deref()).await?;
-    let js = get(client, &format!("{RAW}/standards.js"), token.as_deref()).await?;
+        .map(|secret| secret.expose());
+    let (json, js) = fetch_pair(client, RAW, configured).await?;
     let document: Value =
         serde_json::from_str(&json).map_err(|error| format!("the served record: {error}"))?;
     if !document.get("artefacts").is_some_and(Value::is_array) {
@@ -235,6 +232,31 @@ async fn fetch_live(state: &AppState) -> Result<Cached, String> {
         last_attempt: Instant::now(),
         file_mtime: None,
     })
+}
+
+/// Read both halves of the record under `base`, with the configured GitHub credential.
+async fn fetch_pair(
+    client: &reqwest::Client,
+    base: &str,
+    configured: Option<&str>,
+) -> Result<(String, String), String> {
+    let token = read_token(configured);
+    let json = get(client, &format!("{base}/standards.json"), token.as_deref()).await?;
+    let js = get(client, &format!("{base}/standards.js"), token.as_deref()).await?;
+    Ok((json, js))
+}
+
+/// The bearer `GITHUB_READ_TOKEN` carries. The variable may hold the JSON App credential, which must
+/// never be sent as a bearer: the public record is then read without a token, and the log says so.
+fn read_token(configured: Option<&str>) -> Option<String> {
+    let configured = configured.filter(|value| !value.trim().is_empty())?;
+    let token = store::repository::credential_token(configured.as_bytes());
+    if token.is_none() {
+        tracing::warn!(
+            "GITHUB_READ_TOKEN is not a raw bearer token; the standards record is read without one"
+        );
+    }
+    token
 }
 
 async fn get(client: &reqwest::Client, url: &str, token: Option<&str>) -> Result<String, String> {
@@ -279,4 +301,62 @@ fn file_cached() -> Option<Cached> {
         last_attempt: Instant::now(),
         file_mtime,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex as StdMutex;
+
+    use super::*;
+
+    /// The `Authorization` values one [`fetch_pair`] sent for a configured credential.
+    async fn sent(configured: Option<&str>) -> Vec<Option<String>> {
+        let seen: Arc<StdMutex<Vec<Option<String>>>> = Arc::default();
+        let app = axum::Router::new().fallback({
+            let seen = seen.clone();
+            move |headers: axum::http::HeaderMap| {
+                let seen = seen.clone();
+                async move {
+                    let value = headers
+                        .get("authorization")
+                        .map(|value| String::from_utf8_lossy(value.as_bytes()).into_owned());
+                    seen.lock().expect("lock").push(value);
+                    "{}"
+                }
+            }
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the record host");
+        let addr = listener.local_addr().expect("record host addr");
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        fetch_pair(
+            &reqwest::Client::new(),
+            &format!("http://{addr}"),
+            configured,
+        )
+        .await
+        .expect("the record is read");
+        seen.lock().expect("lock").clone()
+    }
+
+    #[tokio::test]
+    async fn an_app_credential_reads_the_record_without_a_token() {
+        for structured in [
+            r#"{"app_id":1,"installation_id":2,"private_key_pem":"KEY_MARKER"}"#,
+            "\u{feff}{\"app_id\":1,\"private_key_pem\":\"KEY_MARKER\"}",
+            "-----BEGIN KEY_MARKER",
+        ] {
+            assert_eq!(
+                sent(Some(structured)).await,
+                [None::<String>, None],
+                "{structured:?}"
+            );
+        }
+        let bearer = Some("Bearer ghp_raw".to_owned());
+        assert_eq!(sent(Some("ghp_raw")).await, [bearer.clone(), bearer]);
+        assert_eq!(sent(None).await, [None::<String>, None]);
+    }
 }
