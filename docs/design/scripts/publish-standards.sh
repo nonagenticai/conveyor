@@ -187,8 +187,11 @@ test -f "$register" || {
 #     the guard: the record must not outrun the published register it is compared against.
 #     `--check` derives nothing and writes nothing.
 if [ "$mode" = "" ]; then
+  # The register's acceptance commands and the page name the checked-in pack, not this run's
+  # temp copy: a random /var/folders path would change every run and leak into the pack (#1556).
   python3 scripts/audit-programme-conformance.py \
-    --snapshot "$snapshot" --out "$tmp/audit" \
+    --snapshot "$snapshot" --out "$tmp/audit" --snapshot-label docs/design/data \
+    --path-label "$tmp/standards-findings.json=docs/evidence/standards-findings.json" \
     --findings docs/evidence/v1-conformance-findings.json \
     --findings "$tmp/standards-findings.json" \
     --deep-review docs/evidence/record-w3/deep-review-findings.json \

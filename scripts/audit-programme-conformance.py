@@ -1643,7 +1643,7 @@ class Audit:
                 gate.members(self.data.projects, number),
                 head,
                 receipt_for,
-                lambda key, evidence=evidence: f"no receipt at {evidence / (key + '.json')}",
+                lambda key, evidence=evidence: f"no receipt at {gate.receipt_label(evidence, key)}",
                 problems,
             )
             if not report["ready"]:

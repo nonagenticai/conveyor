@@ -7,11 +7,12 @@
 # @verify=TEXIT.4 a passing tranche review/authorisation act is refused when the gate exits 1 and recorded when it exits 0
 # @verify=TEXIT.5 the conformance audit reports P0 tranche_exit_unmet for a recorded review over red/stale/malformed/checkless/missing members and none when green and fresh
 # @verify=TEXIT.6 the programme-manager skill names the exit-check precondition and its refusal
+# @verify=TEXIT.7 a missing-receipt reason names a repo-relative path, never a checkout or home path
 #
 # Offline: builds throwaway snapshots, receipt directories and a fake programme-record transport
 # under a temp directory; no network, no live record and no compilation.
 #
-# Usage: bash scripts/ci/tests/tranche_exit_gate.sh [TEXIT.1|TEXIT.2|TEXIT.3|TEXIT.4|TEXIT.5|TEXIT.6|all]
+# Usage: bash scripts/ci/tests/tranche_exit_gate.sh [TEXIT.1|TEXIT.2|TEXIT.3|TEXIT.4|TEXIT.5|TEXIT.6|TEXIT.7|all]
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -19,9 +20,9 @@ cd "$ROOT" || exit 1
 
 only="${1:-all}"
 case "$only" in
-  all|TEXIT.1|TEXIT.2|TEXIT.3|TEXIT.4|TEXIT.5|TEXIT.6) ;;
+  all|TEXIT.1|TEXIT.2|TEXIT.3|TEXIT.4|TEXIT.5|TEXIT.6|TEXIT.7) ;;
   *)
-    echo "usage: bash scripts/ci/tests/tranche_exit_gate.sh [TEXIT.1|TEXIT.2|TEXIT.3|TEXIT.4|TEXIT.5|TEXIT.6|all]" >&2
+    echo "usage: bash scripts/ci/tests/tranche_exit_gate.sh [TEXIT.1|TEXIT.2|TEXIT.3|TEXIT.4|TEXIT.5|TEXIT.6|TEXIT.7|all]" >&2
     exit 2
     ;;
 esac
@@ -588,6 +589,20 @@ def case_texit_6() -> None:
     print("the programme-manager skill names the exit-check precondition and refusal")
 
 
+def case_texit_7() -> None:
+    # The reason is published in the derived rework register and the pack: an absolute checkout
+    # path (a developer home directory, /home/runner in CI) trips check-data's home-path scan.
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import tranche_exit_gate as gate
+
+    label = gate.receipt_label(ROOT / "docs" / "evidence" / "rework", "ARCH-BIZ")
+    assert label == "docs/evidence/rework/ARCH-BIZ.json", label
+    outside = gate.receipt_label(Path("/home/runner/work/conveyor/docs/evidence/rework"), "ARCH-BIZ")
+    assert outside == "rework/ARCH-BIZ.json", outside
+    assert not outside.startswith("/") and "/home/" not in outside and "/Users/" not in outside
+    print("a missing-receipt reason names a repo-relative path, never a checkout or home path")
+
+
 CASE_FUNCTIONS = {
     "TEXIT.1": case_texit_1,
     "TEXIT.2": case_texit_2,
@@ -595,6 +610,7 @@ CASE_FUNCTIONS = {
     "TEXIT.4": case_texit_4,
     "TEXIT.5": case_texit_5,
     "TEXIT.6": case_texit_6,
+    "TEXIT.7": case_texit_7,
 }
 
 CASE_FUNCTIONS[CASE]()
@@ -633,13 +649,16 @@ fi
 if wants TEXIT.6; then
   run_case TEXIT.6 "the programme-manager skill names the exit-check precondition and its refusal"
 fi
+if wants TEXIT.7; then
+  run_case TEXIT.7 "a missing-receipt reason names a repo-relative path, never a checkout or home path"
+fi
 
 if [ "$fail" -ne 0 ]; then
   echo "tranche_exit_gate: FAILED"
   exit 1
 fi
 if [ "$only" = "all" ]; then
-  echo "tranche_exit_gate: OK — 6 scenarios"
+  echo "tranche_exit_gate: OK — 7 scenarios"
 else
   echo "tranche_exit_gate: OK — $only"
 fi
