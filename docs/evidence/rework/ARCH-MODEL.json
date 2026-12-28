@@ -130,7 +130,7 @@
     "gate (P0): the gate check 'ARCH-MODEL-baseline' did not pass; the gate check 'ARCH-MODEL-contract' did not pass; the gate check 'ARCH-MODEL-review' did not pass; the gate check 'ARCH-MODEL-wsjf' did not pass; the gate check 'ARCH-MODEL-demo-credits' did not pass; the gate check 'ARCH-MODEL-artefact-standard' did not pass; the gate check 'ARCH-MODEL-rework' did not pass; the gate check 'ARCH-MODEL-scope-coverage' did not pass"
   ],
   "gate": "the programme Motivation/Strategy model core validates structurally, its published mirror binds by content hash, strategy sets and campaigns join the programme by tenant-composite keys, and benefits.trace reads the motivation-to-benefit path",
-  "generated_at": "2026-12-28T10:22:04.464996+00:00",
+  "generated_at": "2026-12-28T18:17:27.574539+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-MODEL.toml",
   "name": "ARCH-MODEL \u2014 Motivation & Strategy model core and trace",

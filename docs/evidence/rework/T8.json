@@ -22,13 +22,13 @@
       "check": null,
       "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d35-76bb-a22e-be49e3e95d16\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
       "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+      "exit": 1,
       "id": "T8-charter",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
+      "stderr": "FAILED: CONVEYOR_SSH_KEY is required for the real transport\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    d=json.loads(s[s.find(\"{\"):])\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py\", line 371, in loads\n    return _default_decoder.decode(s)\n           ~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)\n",
       "stdout": ""
     },
     {
@@ -142,10 +142,10 @@
     {
       "check": "scope_coverage",
       "description": "every T8 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "2 baseline item(s) map to 12 @verify scenario(s); 12 passing keyed scenario run(s) at source 19a48592e5cc9694c649dc035a0ab4d2255c2cd3 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-24.1, svc-24.2, svc-24.3, svc-24.4, svc-41.1, svc-41.2, svc-41.3, svc-41.4, svc-42.1, svc-42.2, svc-42.3, svc-42.4",
+      "detail": "docs/evidence/rework/T8/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/programme-record.py",
       "id": "T8-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -358,7 +358,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T8-wsjf' did not pass; the gate check 'T8-artefact-standard' did not pass; the gate check 'T8-rework' did not pass",
+      "detail": "the gate check 'T8-charter' did not pass; the gate check 'T8-wsjf' did not pass; the gate check 'T8-artefact-standard' did not pass; the gate check 'T8-rework' did not pass; the gate check 'T8-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -366,13 +366,15 @@
     }
   ],
   "failures": [
+    "T8-charter (P0): exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
     "T8-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-6ec5-74e6-b067-deb0ce81b506: every value input is zero, 01a2b63a-6ede-7915-b00f-61a6875bf07b: every value input is zero, 01a2b63a-6ef7-749f-a178-69b40c2d1dd4: every value input is zero, 01a2b63a-6f10-77dc-8106-1b5a67afa709: every value input is zero, 01a2b63a-6f29-7705-88ce-e1890c9cef6c: every value input is zero, 01a2b63a-6f42-703b-8f20-0ecb63778727: every value input is zero, 01a2b63a-6f5a-7f48-8a7d-706a488e242a: every value input is zero, 01a2b63a-6f73-7a90-9f52-ab2e6e6cf3aa: every value input is zero, 01a2b63a-6f8c-7b3c-ad4e-b175066fb2cc: every value input is zero",
     "T8-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T8",
     "T8-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1)",
-    "gate (P0): the gate check 'T8-wsjf' did not pass; the gate check 'T8-artefact-standard' did not pass; the gate check 'T8-rework' did not pass"
+    "T8-scope-coverage (P0): docs/evidence/rework/T8/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/programme-record.py",
+    "gate (P0): the gate check 'T8-charter' did not pass; the gate check 'T8-wsjf' did not pass; the gate check 'T8-artefact-standard' did not pass; the gate check 'T8-rework' did not pass; the gate check 'T8-scope-coverage' did not pass"
   ],
   "gate": "a lesson with one evidence ref is refused; two independent refs + review promotes a source draft; a bad run never becomes doctrine",
-  "generated_at": "2026-12-28T09:42:02.965775+00:00",
+  "generated_at": "2026-12-28T18:19:39.068020+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T8.toml",
   "name": "Organisational memory",

@@ -22,13 +22,13 @@
       "check": null,
       "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d38-7db1-b685-d76bd4cebf47\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
       "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+      "exit": 1,
       "id": "T17-charter",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
+      "stderr": "FAILED: CONVEYOR_SSH_KEY is required for the real transport\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    d=json.loads(s[s.find(\"{\"):])\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py\", line 371, in loads\n    return _default_decoder.decode(s)\n           ~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)\n",
       "stdout": ""
     },
     {
@@ -233,7 +233,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T17-wsjf' did not pass; the gate check 'T17-artefact-standard' did not pass; the gate check 'T17-rework' did not pass",
+      "detail": "the gate check 'T17-charter' did not pass; the gate check 'T17-wsjf' did not pass; the gate check 'T17-artefact-standard' did not pass; the gate check 'T17-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -241,14 +241,15 @@
     }
   ],
   "failures": [
+    "T17-charter (P0): exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
     "T17-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-fc04-79ff-8c9b-ad48c8b3d189: every value input is zero, 01a2b638-fc1f-77e4-ade2-2bb4f265a9ea: every value input is zero, 01a2b638-fc39-7927-ac9c-ee8bc7cc3c86: every value input is zero, 01a2b638-fc53-7a1e-a0c9-c738cee51154: every value input is zero, 01a2b638-fc6d-783b-988b-d8ad0aca414a: every value input is zero, 01a2b638-fc87-7806-9338-90191d027903: every value input is zero, 01a2b638-fca0-7f39-b6db-cad96607d2e7: every value input is zero, 01a2b638-fcb9-7bdd-a971-0a36f48d6d59: every value input is zero, 01a2b638-fcd3-7850-886f-7d7e14fd553e: every value input is zero",
     "T17-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T17",
     "T17-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T17 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'T17-wsjf' did not pass; the gate check 'T17-artefact-standard' did not pass; the gate check 'T17-rework' did not pass"
+    "gate (P0): the gate check 'T17-charter' did not pass; the gate check 'T17-wsjf' did not pass; the gate check 'T17-artefact-standard' did not pass; the gate check 'T17-rework' did not pass"
   ],
   "gate": "A tenant supplies a short brief plus documents, and a reviewed catalogue of departments, jobs, procedures and policies is published; no asset can publish itself or widen a tool grant.",
-  "generated_at": "2026-12-28T06:52:58.954298+00:00",
+  "generated_at": "2026-12-28T18:18:41.582224+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T17.toml",
   "name": "Tenant asset authoring",

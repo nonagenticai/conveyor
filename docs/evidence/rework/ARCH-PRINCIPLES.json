@@ -130,7 +130,7 @@
     "gate (P0): the gate check 'ARCH-PRINCIPLES-baseline' did not pass; the gate check 'ARCH-PRINCIPLES-contract' did not pass; the gate check 'ARCH-PRINCIPLES-review' did not pass; the gate check 'ARCH-PRINCIPLES-wsjf' did not pass; the gate check 'ARCH-PRINCIPLES-demo-credits' did not pass; the gate check 'ARCH-PRINCIPLES-artefact-standard' did not pass; the gate check 'ARCH-PRINCIPLES-rework' did not pass; the gate check 'ARCH-PRINCIPLES-scope-coverage' did not pass"
   ],
   "gate": "PF-1 v5 is the adopted principles catalogue (AP-01\u2026AP-33) with a derivation and a realization for every principle, and a gate cannot be decided by the principal that requested it",
-  "generated_at": "2026-12-28T10:22:11.202896+00:00",
+  "generated_at": "2026-12-28T18:17:27.884150+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-PRINCIPLES.toml",
   "name": "ARCH-PRINCIPLES \u2014 PF-1 v5 principles & citation truth",

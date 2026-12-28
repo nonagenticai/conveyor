@@ -215,6 +215,15 @@ DATA=(
   # #1010 P2: a baseline entry whose gap the committed pack no longer carries is stale; it is
   # caught here, on the pull request, naming the entry — never at the live publish.
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --stale-baseline-check --baseline docs/evidence/conformance-baseline.json"
+  # conveyor#4330 (close plan B5): the A3 re-derived plan, dependency order and WBS skeleton
+  # checked against the real tree — every traced project re-baselined, typed needs edges, zero
+  # tranche inversion, untyped edge, cycle or orphan phase, every work package traced to a
+  # requirement, output and scenario. Cheap (sub-second), reads committed plan artefacts only.
+  "python3 -I scripts/check-remediation-plan.py --check"
+  # conveyor#4330 (close plan B5): every programme delivery in the committed unit corpus is
+  # recorded as a development_project row or covered by a dated exemption — reconciled against
+  # the real corpus and the installed snapshot's delivery rows. Cheap (sub-second).
+  "python3 -I scripts/check-development-project-deliveries.py --check"
   # U2: the record's data architecture cannot drift from the migrations (the required half is
   # the `delivery-governance` job; this list is the one local/design-pack command list).
   "python3 scripts/check-data-architecture.py --self-test"
@@ -317,7 +326,7 @@ DATA=(
   # refusal, unreachable-host fail-closed, self-test locality and the inner sentinel.
   "bash scripts/ci/tests/gate_remote.sh"
   # #2610: the full-gate remote wrapper/runner, native-services mode in gate.sh, required
-  # betterleaks 1.10.1 and the offline parity checks in gate-affected check 5.
+  # betterleaks 2.0.3 and the offline parity checks in gate-affected check 5.
   "bash scripts/ci/tests/gate_remote_full.sh"
   # #2755: the gate host pool — comma-separated host lists, a busy host falls through to the
   # next free lock, a verdict is not retried, 75 at pool exhaustion, 69 when none is reachable.
@@ -463,6 +472,12 @@ DATA=(
   # #2150: the T0 project brief carries the output standard's eight headings, its cited paths
   # resolve, and its committed live receipt shows the published row and the live output page.
   "bash scripts/ci/tests/t0_project_brief.sh --receipt docs/evidence/closure-residuals/t0-project-brief.json"
+  # conveyor#4330 (close plan B5): the M8 acceptance manifest and receipt reconciliation
+  # (RECP1.3 — M8 names its manifest and receipt and its claims verdict follows the receipt).
+  # The other RECP scenarios are red on this tree today and are not wired: RECP1.1/RECP1.2
+  # (A1's manifest status pin reads active while the snapshot measures closed; A1 binds no
+  # closure_outputs check) and RECP1.4 (project_acceptance.sh: ARCH-BIZ has no receipt).
+  "bash scripts/ci/tests/t0_record_manifests.sh RECP1.3"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
   # #2380: a live `media.record_browser` on the deployed runner writes proof.mp4 — a named SKIP
@@ -974,6 +989,11 @@ DATA=(
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.2"
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.3"
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.4"
+  # conveyor#4330 (close plan B5/B8): the G1–G9 nine-gate evaluator composed over the real
+  # installed snapshot for T0 (the project this lane closes). Exit 0 = the report was produced
+  # (the gate verdicts are evidence, not this command's exit); exit 2 = an unreadable snapshot
+  # or unknown project, so snapshot drift is named in CI. Read-only on the tree (temp --out).
+  "python3 -I scripts/ci/nine_gate_evaluator.py --project T0 --quiet"
 )
 
 

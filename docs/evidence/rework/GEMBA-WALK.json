@@ -102,10 +102,10 @@
     {
       "check": "scope_coverage",
       "description": "every GEMBA-WALK baseline deliverable and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "14 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 0b15f5f754e640a69f5857c90f3ab6625863f877 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for GEMBA-WALK.1, GEMBA-WALK.2, GEMBA-WALK.3",
+      "detail": "docs/evidence/rework/GEMBA-WALK/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/ci/tests/walk_gate_decision.sh; docs/evidence/rework/GEMBA-WALK/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/ci/tests/walk_grounding.sh",
       "id": "GEMBA-WALK-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -125,14 +125,14 @@
       "check": null,
       "command": "bash scripts/ci/tests/walk_grounding.sh",
       "description": "every census route and served action is grounded in a walk scenario",
-      "detail": "exit 1: ed record carries every scenario\nok: a scenario without a run id and result is named\nok: a row without a run id is named\nok: a failed scenario carries its report and trace\nok: a named trace with no artefact is named\nok: a failure without its observed state is named\nok: an unavailable scenario must carry its reason\nok: an unavailable scenario is not a run under --require-run\nok: evidence for a missing scenario is named\nok: a record without its target origin is named\nwalk_grounding: failures above",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "GEMBA-WALK-walk-grounding",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: the corpus grounds the census\nFAIL: the action map grounds the served spec: exited non-zero: walk-grounding: census action development_projects.pr_merge is not in the served spec\nwalk-grounding: census action development_projects.pr_open is not in the served spec\nwalk-grounding: census action wbs.cards_backfill is not in the served spec\nwalk-grounding: orphan exclusion development_projects.pr_open: the served spec does not carry that action\nwalk-grounding: orphan exclusion development_projects.pr_merge: the served spec does not carry that action\nok: a record route without a scenario is unmapped\nok: a scenario outside the record is an orphan\nok: a second scenario for one route is a duplicate\nok: a scenario without a negative assertion is not observable\nok: the navigation path must match the route pattern\nok: a missing record ref names the fetch\nok: Background is refused\nok: Scenario Outline is refused\nok: a scenario without @route is named\nok: the action map grounds every served action\nok: an app-only action with no exclusion is named\nok: an approved exclusion grounds the action\nok: an expired exclusion is not approved\nok: an unsigned exclusion is not approved\nok: a grant to a missing scenario is named\nok: a grant step that is not committed is named\nok: a grant outside the served spec is an orphan\nok: a duplicate grant is named\nok: a served spec with no operations fails closed\nok: a served spec with no invocations fails closed\nok: a served action outside the census is named\nok: the executed record carries every scenario\nok: a scenario without a run id and result is named\nok: a row without a run id is named\nok: a failed scenario carries its report and trace\nok: a named trace with no artefact is named\nok: a failure without its observed state is named\nok: an unavailable scenario must carry its reason\nok: an unavailable scenario is not a run under --require-run\nok: evidence for a missing scenario is named\nok: a record without its target origin is named\nwalk_grounding: failures above\n"
+      "stdout": "ok: the corpus grounds the census\nok: the action map grounds the served spec\nok: a record route without a scenario is unmapped\nok: a scenario outside the record is an orphan\nok: a second scenario for one route is a duplicate\nok: a scenario without a negative assertion is not observable\nok: the navigation path must match the route pattern\nok: a missing record ref names the fetch\nok: Background is refused\nok: Scenario Outline is refused\nok: a scenario without @route is named\nok: the action map grounds every served action\nok: an app-only action with no exclusion is named\nok: an approved exclusion grounds the action\nok: an expired exclusion is not approved\nok: an unsigned exclusion is not approved\nok: a grant to a missing scenario is named\nok: a grant step that is not committed is named\nok: a grant outside the served spec is an orphan\nok: a duplicate grant is named\nok: a served spec with no operations fails closed\nok: a served spec with no invocations fails closed\nok: a served action outside the census is named\nok: the executed record carries every scenario\nok: a scenario without a run id and result is named\nok: a row without a run id is named\nok: a failed scenario carries its report and trace\nok: a report-named trace absent from the record is accepted when not published\nok: a recorded trace whose file is missing is named\nok: a failure without its observed state is named\nok: an unavailable scenario must carry its reason\nok: an unavailable scenario is not a run under --require-run\nok: evidence for a missing scenario is named\nok: a record without its target origin is named\nwalk_grounding: all cases passed\n"
     },
     {
       "check": null,
@@ -145,7 +145,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: classify failure refuses\nok: classify failure refuses even when proven\nok: no walk change passes\nok: census failure is named\nok: census failure with skipped suite blames the census\nok: suite failure is named\nok: green passes\nok: walk proven push passes citing the proof\nok: walk unproven push with skipped suite refuses\nok: ci-flow.sibling-proven.4 walk gate matrix: proven passes citing the proof and unproven failures are named\nok: web non-UI change passes\nok: web UI suite success passes\nok: web UI suite skip refuses\nok: web UI suite failure refuses\nok: web proven push passes citing the proof\nok: web classify failure refuses\nok: web classify failure refuses even when proven\nok: web proven false keeps the suite requirement (pass)\nok: web proven false with skipped suite refuses\nok: ci-flow.sibling-proven.2 web gate matrix: proven passes citing the proof and unproven requires the suite result\n\nwalk-gate decision: 18/18 passing\n"
+      "stdout": "ok: classify failure refuses\nok: classify failure refuses even when proven\nok: no walk change passes\nok: corpus failure is named\nok: corpus skipped with a walk change refuses\nok: corpus failure with skipped suite blames the corpus\nok: census failure is named\nok: census failure with skipped suite blames the census\nok: suite failure is named\nok: green passes\nok: walk proven push passes citing the proof\nok: walk unproven push with skipped suite refuses\nok: ci-flow.sibling-proven.4 walk gate matrix: proven passes citing the proof and unproven failures are named\nok: web non-UI change passes\nok: web UI suite success passes\nok: web UI suite skip refuses\nok: web UI suite failure refuses\nok: web proven push passes citing the proof\nok: web classify failure refuses\nok: web classify failure refuses even when proven\nok: web proven false keeps the suite requirement (pass)\nok: web proven false with skipped suite refuses\nok: ci-flow.sibling-proven.2 web gate matrix: proven passes citing the proof and unproven requires the suite result\n\nwalk-gate decision: 21/21 passing\n"
     },
     {
       "check": null,
@@ -223,7 +223,7 @@
           "apps/walk/src/world/index.test.js::the engine config carries the building the module embeds",
           "apps/walk/src/world/index.test.js::the engine config carries the seed and the census rows"
         ],
-        "output_digest": "sha256:131efbf747a3ea43f9e88c16f21712aea4cb976ca826265a428cbb5e34adc823",
+        "output_digest": "sha256:b165f36c5abfa35357a3001a2cb0caebcd840a863fcc9027bc383c7462eaf9da",
         "schema": "gate-content/v1",
         "script": "scripts/check-gemba-walk-gate.py",
         "snapshot": {
@@ -240,7 +240,7 @@
           "apps/walk/src/api/idempotency.js": "sha256:412078f0889296711f7d0f3e05c954ea350123402978ffd977f55b5cc46619c0",
           "apps/walk/src/api/problem.js": "sha256:c31032d21ed337303752f07351152595e18583e6103e3a065fd9383c9bc49d41",
           "apps/walk/src/auth/config.js": "sha256:db0ad506a22b5e471874bcdd33308706ace5fa9484e61fc05534892081cb30f8",
-          "apps/walk/src/auth/index.js": "sha256:6edcd61d3e2219d2573a367a1499919fcaed053004d0a8f83ad2a36e08aae3fb",
+          "apps/walk/src/auth/index.js": "sha256:b3e68408896c6d803484cb35c441375d8c6ceb0e8141606a872408657b696f31",
           "apps/walk/src/auth/pkce.js": "sha256:4a31188e212b2459318fa4bf211f73996ca86e53b5c7dee60147d202114d9b84",
           "apps/walk/src/destinations/adm.js": "sha256:0e9639afbbf2f35abb4bcdcd71e813e12485d94acdbd2ec873bd813e85438d9a",
           "apps/walk/src/destinations/agents.js": "sha256:c98d3c3619e5aba2b70b3c00c529f24ed62d23fe795cfec8bcc093715a9058f5",
@@ -338,10 +338,10 @@
           "apps/walk/src/world/index.js": "sha256:d3ad3ab091e57b27d0437628e0ab09b626851fd6cc968536f523545c56281864",
           "apps/walk/src/world/port.js": "sha256:05d9fcb7c35d845c0457303482733d8a445dc99beaf11e14dbd1f293ba4abc1a",
           "apps/walk/style.css": "sha256:53006aeb32e131a77110ddad9e0cbcafa4e3f45948db71fc74fc4b4241ccbf00",
-          "docs/evidence/walk-census.json": "sha256:5c3047d816ba29ba2945e2603eb9c076e348534bdb76ef31c0e918263dfd93f1",
+          "docs/evidence/walk-census.json": "sha256:d307badfb5cf85fa5b8dab9243bdae1f5eddf3d796f50e39328636208aa30788",
           "scripts/build-v2-coverage.py": "sha256:67c9c3c5215113912d09cc68a829f119545f6414096d9aac3b87c4ab2f0d6342",
           "scripts/build-walk-coverage.py": "sha256:47af8caa2d1c217ee69b40ed047fa9f999798e7d13ec49f6b7ac1ab2468dc833",
-          "scripts/ci/walk-grounding-check.py": "sha256:56208fccea2ccded0cd997c96157b4368fdaff8655167880e217df307dc81826"
+          "scripts/ci/walk-grounding-check.py": "sha256:9ac7e10a369c7161de5c02635e3c6529b859eb0cbb34714d7ae3a286cf11035c"
         },
         "test_files": {
           "apps/walk/e2e/a11y/keyboard.spec.ts": "sha256:4980a34b1c6f57cc8f084bb32903c2d33d5938b1cc2d19d92698e52d2b4c58e8",
@@ -366,26 +366,26 @@
           "apps/walk/src/shell/write-outcome.test.js": "sha256:90486e2b4b31a05fb90b1d2c17074c0334746a84e3aa47ceb3f4261db44bd242",
           "apps/walk/src/world/index.test.js": "sha256:b96faf398ebef215de1d8a15a9c5b6cdc677807540b7cd9abdd8ac79a0213ed0",
           "scripts/ci/tests/walk_coverage.sh": "sha256:bb67bfb7479704022a6490dba839bb7bbd9a72f5c53ea14cbf275d0cc1c63286",
-          "scripts/ci/tests/walk_gate_decision.sh": "sha256:832ea4efb1abb1eb72ade8e3ef507459f05445db26a7bcf5e23d9b7a848a28d0",
-          "scripts/ci/tests/walk_grounding.sh": "sha256:4d3fc97130302f86e475f28d180a68d6426eb291f9deaf95c51d9dd0fe93c78c",
-          "scripts/ci/walk-gate-decision.sh": "sha256:4ce83ff07bd6bdebecff5a76a80ca30e83e7f51d0c5a5338206e038ffe29029f"
+          "scripts/ci/tests/walk_gate_decision.sh": "sha256:73adc8dcd668acaf4cb833e3d4b85fd4c01c735268e496a28c58745a58933bc7",
+          "scripts/ci/tests/walk_grounding.sh": "sha256:93bdf53d09453efac883634d76ef6b22578bb29ef83eb22284c025eac7fbc006",
+          "scripts/ci/walk-gate-decision.sh": "sha256:8e45eb0c8caa99235f1ea2a6c348fd4a7cf602ea476b153d11798b5964a8e595"
         },
         "tests_passed": []
       },
       "description": "every clause of the declared gate maps to named existing walk checks and tests: four-state Playwright specs per destination, reachable and schema-rendered census actions, write flows with Idempotency-Key/If-Match, the parity instrument with no expired exemption, accessibility budgets, and the building map's home room for every census route",
-      "detail": "exit 1: gemba-walk-gate: a tested source file has changed since the recorded run",
+      "detail": "exit 1: gemba-walk-gate: the evidence is not JSON: Expecting property name enclosed in double quotes: line 5 column 1 (char 77)",
       "exit": 1,
       "id": "GEMBA-WALK-gate",
       "kind": "command",
       "result": "fail",
       "severity": "P0",
-      "stderr": "gemba-walk-gate: a tested source file has changed since the recorded run\n",
+      "stderr": "gemba-walk-gate: the evidence is not JSON: Expecting property name enclosed in double quotes: line 5 column 1 (char 77)\n",
       "stdout": ""
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'GEMBA-WALK-review' did not pass; the gate check 'GEMBA-WALK-wsjf' did not pass; the gate check 'GEMBA-WALK-artefact-standard' did not pass; the gate check 'GEMBA-WALK-rework' did not pass; the gate check 'GEMBA-WALK-walk-grounding' did not pass; the gate check 'GEMBA-WALK-gate' did not pass",
+      "detail": "the gate check 'GEMBA-WALK-review' did not pass; the gate check 'GEMBA-WALK-wsjf' did not pass; the gate check 'GEMBA-WALK-artefact-standard' did not pass; the gate check 'GEMBA-WALK-rework' did not pass; the gate check 'GEMBA-WALK-scope-coverage' did not pass; the gate check 'GEMBA-WALK-gate' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -397,12 +397,12 @@
     "GEMBA-WALK-wsjf (P0): WBS nodes without WSJF inputs: 01a2b632-5951-786c-aabb-a9e53ead12fd: every value input is zero, 01a2b632-596c-76c2-adb3-f388f6121779: every value input is zero, 01a2b632-5986-755e-8a2f-babe7d011c24: every value input is zero, 01a2b632-599f-7e3b-a025-26bef31d222a: every value input is zero, 01a2b632-59b9-78ee-b854-5c233a4e58b4: every value input is zero, 01a2b632-59d2-7ef9-a73b-1d9eefadadae: every value input is zero, 01a2b632-59ec-787e-92c9-1c47ec01129b: every value input is zero, 01a2b632-5a05-7c30-89ac-cae169e96e7f: every value input is zero, 01a2b632-5a20-7067-9986-de8307129717: every value input is zero",
     "GEMBA-WALK-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:GEMBA-WALK",
     "GEMBA-WALK-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:GEMBA-WALK (P1)",
-    "GEMBA-WALK-walk-grounding (P0): exit 1: ed record carries every scenario\nok: a scenario without a run id and result is named\nok: a row without a run id is named\nok: a failed scenario carries its report and trace\nok: a named trace with no artefact is named\nok: a failure without its observed state is named\nok: an unavailable scenario must carry its reason\nok: an unavailable scenario is not a run under --require-run\nok: evidence for a missing scenario is named\nok: a record without its target origin is named\nwalk_grounding: failures above",
-    "GEMBA-WALK-gate (P0): exit 1: gemba-walk-gate: a tested source file has changed since the recorded run",
-    "gate (P0): the gate check 'GEMBA-WALK-review' did not pass; the gate check 'GEMBA-WALK-wsjf' did not pass; the gate check 'GEMBA-WALK-artefact-standard' did not pass; the gate check 'GEMBA-WALK-rework' did not pass; the gate check 'GEMBA-WALK-walk-grounding' did not pass; the gate check 'GEMBA-WALK-gate' did not pass"
+    "GEMBA-WALK-scope-coverage (P0): docs/evidence/rework/GEMBA-WALK/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/ci/tests/walk_gate_decision.sh; docs/evidence/rework/GEMBA-WALK/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/ci/tests/walk_grounding.sh",
+    "GEMBA-WALK-gate (P0): exit 1: gemba-walk-gate: the evidence is not JSON: Expecting property name enclosed in double quotes: line 5 column 1 (char 77)",
+    "gate (P0): the gate check 'GEMBA-WALK-review' did not pass; the gate check 'GEMBA-WALK-wsjf' did not pass; the gate check 'GEMBA-WALK-artefact-standard' did not pass; the gate check 'GEMBA-WALK-rework' did not pass; the gate check 'GEMBA-WALK-scope-coverage' did not pass; the gate check 'GEMBA-WALK-gate' did not pass"
   ],
   "gate": "every \u00a710.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip with the correct headers; the parity instrument is green with no expired exemption; accessibility budgets are met; the building map assigns every census route a home room",
-  "generated_at": "2026-12-28T09:20:25.766070+00:00",
+  "generated_at": "2026-12-28T18:18:07.915515+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/GEMBA-WALK.toml",
   "name": "The Gemba Walk \u2014 a separate game-style client",

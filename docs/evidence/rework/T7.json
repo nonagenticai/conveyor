@@ -22,13 +22,13 @@
       "check": null,
       "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d34-7f89-a0be-f3de3c9f540e\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
       "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+      "exit": 1,
       "id": "T7-charter",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
+      "stderr": "FAILED: CONVEYOR_SSH_KEY is required for the real transport\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    d=json.loads(s[s.find(\"{\"):])\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py\", line 371, in loads\n    return _default_decoder.decode(s)\n           ~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)\n",
       "stdout": ""
     },
     {
@@ -142,10 +142,10 @@
     {
       "check": "scope_coverage",
       "description": "every T7 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "6 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 19a48592e5cc9694c649dc035a0ab4d2255c2cd3 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-30.1, svc-30.2, svc-30.3, svc-30.4",
+      "detail": "docs/evidence/rework/T7/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/programme-record.py",
       "id": "T7-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -261,7 +261,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T7-wsjf' did not pass; the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass",
+      "detail": "the gate check 'T7-charter' did not pass; the gate check 'T7-wsjf' did not pass; the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass; the gate check 'T7-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -269,13 +269,15 @@
     }
   ],
   "failures": [
+    "T7-charter (P0): exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
     "T7-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-4ea8-7886-9f18-fe8062e69ecd: every value input is zero, 01a2b63a-4ec1-7689-8e34-4846327d30d1: every value input is zero, 01a2b63a-4edb-7df1-95a6-28bd6a653ce4: every value input is zero, 01a2b63a-4ef5-7637-ae15-f66d602f5d18: every value input is zero, 01a2b63a-4f0e-72a8-a801-1bafeb56f746: every value input is zero, 01a2b63a-4f2a-7dfb-b761-fe80f7baf07e: every value input is zero, 01a2b63a-4f51-76bf-b838-7a218c7175e7: every value input is zero, 01a2b63a-4f7b-765e-ae08-b71c6b7e43b9: every value input is zero, 01a2b63a-5080-78e0-8532-362e016b947e: every value input is zero",
     "T7-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T7",
     "T7-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T7 (P1)",
-    "gate (P0): the gate check 'T7-wsjf' did not pass; the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass"
+    "T7-scope-coverage (P0): docs/evidence/rework/T7/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/programme-record.py",
+    "gate (P0): the gate check 'T7-charter' did not pass; the gate check 'T7-wsjf' did not pass; the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass; the gate check 'T7-scope-coverage' did not pass"
   ],
   "gate": "An injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable.",
-  "generated_at": "2026-12-28T09:41:55.147514+00:00",
+  "generated_at": "2026-12-28T18:19:36.288755+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T7.toml",
   "name": "Operations",

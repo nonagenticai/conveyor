@@ -43,7 +43,7 @@ from an older baseline.
 
 The seed `seed/programme.json` carries 86 project rows; the 2026-12-27 live snapshot publishes all 83 shared rows plus 1 snapshot-only row(s) (84 rows in all), and the live work record records 721 register items, 144 project baselines, 888 WBS nodes, 67 cadences and 82 lessons.
 
-**In short:** 84 live snapshot projects (86 seed rows plus 1 snapshot-only), 18 tranches, 2,261 published outputs, 3,101 standards artefacts (2,494 evidenced / 293 partial / 314 absent), 13 benefit profiles with 35 measurements and 13 transitions, 203 dependency rows (203 typed `needs` edges), 3 latest-review closure open items (135 closure reviews), and a 4,000-row claims ledger. Evidence-based completion: 0 of 54 work packages proven, 10 verified scenario runs, 2 green receipt(s) at the snapshot sha.
+**In short:** 84 live snapshot projects (86 seed rows plus 1 snapshot-only), 18 tranches, 2,261 published outputs, 3,101 standards artefacts (2,494 evidenced / 293 partial / 314 absent), 13 benefit profiles with 35 measurements and 13 transitions, 203 dependency rows (203 typed `needs` edges), 3 latest-review closure open items (135 closure reviews), and a 4,000-row claims ledger. Evidence-based completion: 0 of 54 work packages proven, 10 verified scenario runs, 1 green receipt(s) at the snapshot sha.
 
 ### Evidence-based completion
 
@@ -52,9 +52,9 @@ The seed `seed/programme.json` carries 86 project rows; the 2026-12-27 live snap
 | Work packages proven | **0 of 54** — accepted work packages whose linked card spec verifies every scenario (approved DoD row or pinned succeeded run carrying its `@verify` id/key) | `msp.json`, `work.json` |
 | Accepted work packages with verified DoD rows | **0** — accepted WPs whose spec DoD rows are all `verified: true` | `work.cards[].spec.dod` |
 | Verified scenario runs | **10 succeeded runs** · 2 of 18 spec scenarios verified (distinct pinned runs, not run-scenario pairs) | `work.runs`, `work.cards[].spec` |
-| Green receipts at the snapshot sha | **2** project receipt(s) green at the snapshot `git_sha` | `docs/evidence/rework/*.json` |
-| Projects done | **0 of 84** evidence-complete projects (none); 3 carry any evidence | computed |
-| Accepted baseline snapshot | matches this snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8`; 2 green receipt(s) at this sha (BLOG-PROGRAMME, T20; baseline-pin receipts BLOG-PROGRAMME, T20) | `docs/evidence/conformance-baseline.json`, `docs/evidence/rework/*.json` |
+| Green receipts at the snapshot sha | **1** project receipt(s) green at the snapshot `git_sha` | `docs/evidence/rework/*.json` |
+| Projects done | **0 of 84** evidence-complete projects (none); 2 carry any evidence | computed |
+| Accepted baseline snapshot | matches this snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8`; 1 green receipt(s) at this sha (T20; baseline-pin receipts T20) | `docs/evidence/conformance-baseline.json`, `docs/evidence/rework/*.json` |
 
 Completion is counted from verified scenario runs (a succeeded run pinned to the card's current `work_package_spec_version` whose `scenario_keys` carries a spec scenario's `@verify` id or key; a run without the pin never verifies), accepted work packages whose DoD/scenarios are verified, and green acceptance receipts pinned to the snapshot `git_sha`. A project with work packages is done only with a green receipt at the snapshot sha, at least one accepted proven work package, every work package proven and every scenario verified. A project with no work package is done only with a green receipt at the snapshot sha, at least one accepted WBS node and every accepted node carrying a non-empty in-tree evidence path (empty/missing or external evidence never counts), no open WBS node and no open card or run — a receipt alone is never done. The older studio headline counted only card-linked work packages with an empty DoD evidence list, so it read 0/36 by construction.
 
@@ -65,7 +65,6 @@ Completion is counted from verified scenario runs (a succeeded run pinned to the
 | `ARCH-MODEL` | 0 of 7 | 0 | 0 of 0 | no | 0 | not-done |
 | `ARCH-PRELIM` | 0 of 6 | 0 | 0 of 0 | no | 0 | not-done |
 | `ARCH-PRINCIPLES` | 0 of 3 | 0 | 0 of 0 | no | 0 | not-done |
-| `BLOG-PROGRAMME` | 0 of 0 | 0 | 0 of 0 | yes | 1 | not-done |
 | `CODING-DRILL` | 0 of 1 | 10 | 2 of 2 | no | 2 | not-done |
 | `GEMBA-WALK` | 0 of 9 | 0 | 0 of 0 | no | 0 | not-done |
 | `M0` | 0 of 1 | 0 | 0 of 2 | no | 0 | not-done |

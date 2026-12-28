@@ -22,13 +22,13 @@
       "check": null,
       "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a20c80-b9b8-7214-abc6-f2c4f75a1fc1\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
       "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+      "exit": 1,
       "id": "T19-charter",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
+      "stderr": "FAILED: CONVEYOR_SSH_KEY is required for the real transport\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    d=json.loads(s[s.find(\"{\"):])\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py\", line 371, in loads\n    return _default_decoder.decode(s)\n           ~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)\n",
       "stdout": ""
     },
     {
@@ -227,10 +227,10 @@
     {
       "check": "scope_coverage",
       "description": "every T19 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "4 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 19a48592e5cc9694c649dc035a0ab4d2255c2cd3 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-14.1, svc-14.2, svc-14.3, svc-14.4",
+      "detail": "docs/evidence/rework/T19/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/programme-record.py",
       "id": "T19-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -288,7 +288,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T19-review' did not pass; the gate check 'T19-wsjf' did not pass; the gate check 'T19-artefact-standard' did not pass; the gate check 'T19-rework' did not pass",
+      "detail": "the gate check 'T19-charter' did not pass; the gate check 'T19-review' did not pass; the gate check 'T19-wsjf' did not pass; the gate check 'T19-artefact-standard' did not pass; the gate check 'T19-rework' did not pass; the gate check 'T19-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -296,14 +296,16 @@
     }
   ],
   "failures": [
+    "T19-charter (P0): exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
     "T19-review (P0): no Phase-G compliance review for the project's live contract",
     "T19-wsjf (P0): WBS nodes without WSJF inputs: 01a2b639-3fc0-75a6-bd58-e3a946bd9a2b: every value input is zero, 01a2b639-3fea-73c8-a6c9-a3bf412e866f: every value input is zero, 01a2b639-4008-75be-b17d-b9fae2a1ac5b: every value input is zero, 01a2b639-4027-7e36-a1d0-66789a58f396: every value input is zero, 01a2b639-4045-78a7-9fbc-68e0c406525f: every value input is zero, 01a2b639-4060-7ea1-a8a6-fda71d2a628d: every value input is zero, 01a2b639-407a-7730-8484-a351aaca7e2e: every value input is zero, 01a2b639-4092-7bf5-95f7-38158dada31a: every value input is zero, 01a2b639-40ab-7bbf-abe8-7f773d0ab464: every value input is zero",
     "T19-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T19, std-togaf-architecture-artifact-instance-01a2b155-e591-7739-afc0-5f45dcf01ce0:T19",
     "T19-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T19 (P1)",
-    "gate (P0): the gate check 'T19-review' did not pass; the gate check 'T19-wsjf' did not pass; the gate check 'T19-artefact-standard' did not pass; the gate check 'T19-rework' did not pass"
+    "T19-scope-coverage (P0): docs/evidence/rework/T19/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/programme-record.py",
+    "gate (P0): the gate check 'T19-charter' did not pass; the gate check 'T19-review' did not pass; the gate check 'T19-wsjf' did not pass; the gate check 'T19-artefact-standard' did not pass; the gate check 'T19-rework' did not pass; the gate check 'T19-scope-coverage' did not pass"
   ],
   "gate": "the meeting is a card plus a typed record: an agenda item that decides names one approval, each qualifying seat records one position, close_item derives the item's outcome by arithmetic over the positions and the linked approval's stricter policy (quorum, required departments, dual control, evidence, conflict exclusion), an observer never counts, a human who requested the gate is always excluded (P4), a quorum miss defers with reason inquorate, an item with no outcome cannot close, and no transcript or chat is a decision; the eight meetings suites and the web room spec pass",
-  "generated_at": "2026-12-28T09:40:40.722958+00:00",
+  "generated_at": "2026-12-28T18:18:45.394889+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T19.toml",
   "name": "Decision forums (meetings)",

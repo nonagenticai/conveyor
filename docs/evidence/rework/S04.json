@@ -22,13 +22,13 @@
       "check": null,
       "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d28-7eb6-a62a-f420e742595c\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
       "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+      "exit": 1,
       "id": "S04-charter",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
+      "stderr": "FAILED: CONVEYOR_SSH_KEY is required for the real transport\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    d=json.loads(s[s.find(\"{\"):])\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py\", line 371, in loads\n    return _default_decoder.decode(s)\n           ~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)\n",
       "stdout": ""
     },
     {
@@ -193,8 +193,8 @@
           "crates/actions/tests/external_actions.rs": "sha256:7307bc92600c49e02f5535711fdb682d5bf59eb271b892c7fc0da70d800cf040",
           "crates/actions/tests/idempotency.rs": "sha256:5fbac39c04f9b57cb6ad4ca65fb47d5b20e5d36cd8243097946b97504806c683",
           "crates/actions/tests/ingest_diff.rs": "sha256:6c00d626c9ba0860fbea508c670287d93f7b7fe16b03b95ef8fc5b9af6b64ebd",
-          "crates/actions/tests/parity_http_mcp.rs": "sha256:fbf7b1ad18ea00524a01494ca2af46aed4555eef2c2e48f2944ae40a54b915a2",
-          "crates/actions/tests/registry.rs": "sha256:4c7cc89410fa4f5f03eede24ef2c89f9b301fd0ca204dbe60ba16cea2b5f5c41",
+          "crates/actions/tests/parity_http_mcp.rs": "sha256:e03f321650554a334b2753b368de0948b1a9f6065c215c6d239e1361d0f0edbe",
+          "crates/actions/tests/registry.rs": "sha256:39e297cfccccb2af5c1bc2a1c23fedceed0642e7b51117b743871a44aab22326",
           "crates/actions/tests/schema_contract.rs": "sha256:e040e2252564b23d7d251241115e55754d972aa79cf744769c8531e45b576662"
         },
         "tests_passed": [
@@ -236,7 +236,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S04-wsjf' did not pass; the gate check 'S04-artefact-standard' did not pass; the gate check 'S04-rework' did not pass",
+      "detail": "the gate check 'S04-charter' did not pass; the gate check 'S04-wsjf' did not pass; the gate check 'S04-artefact-standard' did not pass; the gate check 'S04-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -244,14 +244,15 @@
     }
   ],
   "failures": [
+    "S04-charter (P0): exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
     "S04-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-c9ca-7689-b7bd-3aa506b19896: every value input is zero, 01a2b634-c9e4-7ff6-9460-d2ef331f4673: every value input is zero, 01a2b634-c9fe-7f02-b894-c9f24e042ca9: every value input is zero, 01a2b634-ca18-76be-a4d8-edbb1dff47fd: every value input is zero, 01a2b634-ca31-7849-9b6f-4935145eddbe: every value input is zero, 01a2b634-ca4a-7ec6-9c2a-621400e5359d: every value input is zero, 01a2b634-ca64-74b4-a5a9-dc1b9254d187: every value input is zero, 01a2b634-ca7d-7d80-816a-7e106e46cfec: every value input is zero, 01a2b634-ca96-7dff-ad73-eeae329aa4c3: every value input is zero",
     "S04-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S04",
     "S04-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S04 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'S04-wsjf' did not pass; the gate check 'S04-artefact-standard' did not pass; the gate check 'S04-rework' did not pass"
+    "gate (P0): the gate check 'S04-charter' did not pass; the gate check 'S04-wsjf' did not pass; the gate check 'S04-artefact-standard' did not pass; the gate check 'S04-rework' did not pass"
   ],
   "gate": "20 actions identical over HTTP and MCP \u2014 one value in three projections, duplicates fail closed, schema-invalid input returns RFC 9457 with populated `errors[]` and never a 500, an idempotent replay yields one `action_invocation`, and the lock catches drift while breaking ingest is refused",
-  "generated_at": "2026-12-28T06:50:45.641940+00:00",
+  "generated_at": "2026-12-28T18:18:22.409589+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S04.toml",
   "name": "Action registry \u2014 derive, manifest, OpenAPI, MCP, invocation, external ingest",
