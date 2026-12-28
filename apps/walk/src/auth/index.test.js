@@ -110,6 +110,7 @@ test("a signed-in boot ignores signin=1", async () => {
 });
 
 
+// @verify=walklogin.2 — the non-secret session marker re-authenticates silently on a full load.
 test("a session marker re-authenticates silently on a full load without storing a token", async () => {
   const stub = browser("https://walk.example.test/issues?filter=open");
   try {
