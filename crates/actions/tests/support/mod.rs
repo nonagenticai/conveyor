@@ -518,6 +518,25 @@ pub async fn seed(pg: &Pg, slug: &str, login: &str, name: &str) -> Seeded {
     }
 }
 
+/// Seed the `standard` `board_template` catalogue row for one tenant.
+///
+/// `projects.create` and `development_projects.charter` both build a new project's board and
+/// lanes from this row (`409 board-template-missing` without it). `seed::catalogue` seeds it
+/// only for the dev tenants; a test that hand-seeds another tenant calls this before charting
+/// or creating a project.
+pub async fn seed_board_template(pg: &Pg, tenant: TenantId) {
+    sqlx::query(
+        "INSERT INTO catalogue_entry (tenant_id, kind, code, label, meta, sort)
+         VALUES ($1, 'board_template', 'standard', 'Standard board',
+                 '{\"lists\": [\"intake\", \"active\", \"waiting\", \"done\", \"archive\"]}'::jsonb, 0)
+         ON CONFLICT (tenant_id, kind, code) DO NOTHING",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&pg.super_pool)
+    .await
+    .expect("seed the standard board template");
+}
+
 /// The id of the reviewer principal [`seed`] provisions. A fixture that opens a gate directly
 /// uses this as `requested_by` so the deciding user is not the requester (SPEC_V2 §5.4).
 pub async fn reviewer_id(pg: &Pg) -> Uuid {

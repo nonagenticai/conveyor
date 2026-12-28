@@ -271,6 +271,7 @@ async fn invoke_ok(pg: &Pg, seeded: &Seeded, actor: Uuid, action: &str, input: V
 /// Charter a unit with a pinned proof policy. The implementer is the seeded admin; the gates
 /// are decided by the distinct reviewer `seed` provisions.
 pub async fn charter_unit(pg: &Pg, seeded: &Seeded, issue_number: u64, required: bool) -> Unit {
+    super::seed_board_template(pg, seeded.tenant).await;
     let lane = format!("issue/837-{}", Uuid::now_v7().simple());
     let issue_ref = format!("nonagenticai/conveyor#{issue_number}");
     let project = invoke_ok(

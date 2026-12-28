@@ -1226,6 +1226,10 @@ async fn resolve_charter_hierarchy(
 }
 
 /// Charter a development project: one repo, one lane, before any branch (§6.4, §9.1 1).
+///
+/// The project row, the charter and the project's board (from the tenant's `board_template`,
+/// through the one helper `projects.create` uses) are written in the same transaction, so a
+/// chartered project has a board whose lanes accept cards and runs.
 #[crate::action(
     name = "development_projects.charter",
     version = 1,
@@ -1585,6 +1589,12 @@ async fn development_projects_charter(
         .await
         .map_err(|error| development_error(error, "development_projects.charter"))?;
     }
+
+    // A chartered project has a board like a created one: its lanes take cards and a card
+    // starts a run. The one helper `projects.create` uses, in this same transaction, so a
+    // chartered project without a board is impossible (S5-D5); a missing board template is
+    // the same `409 board-template-missing` the create action refuses.
+    crate::board::projects::insert_board_from_template(&mut *tx, &ctx, project.id, None).await?;
 
     Ok(HandlerOutput::created(policy_from_row(&row)))
 }

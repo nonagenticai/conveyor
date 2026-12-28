@@ -58,6 +58,12 @@ type StepRow = (i32, String, String, Value, Option<String>, Vec<String>);
 struct StubState {
     calls: Mutex<Vec<(String, Value)>>,
     implement_polls: Mutex<VecDeque<String>>,
+    test_polls: Mutex<VecDeque<String>>,
+    /// The `base_commit` the workspace create answers (the lane commit the workspace was made
+    /// from).
+    workspace_base_commit: Mutex<String>,
+    /// When set, `/api/workspaces` answers this error instead of a workspace.
+    workspace_error: Mutex<Option<(axum::http::StatusCode, Value)>>,
     github: Mutex<GithubState>,
 }
 
@@ -99,13 +105,34 @@ struct DeliveryStub {
 async fn workspaces(
     axum::extract::State(state): axum::extract::State<Arc<StubState>>,
     axum::Json(body): axum::Json<Value>,
-) -> axum::Json<Value> {
+) -> (axum::http::StatusCode, axum::Json<Value>) {
     state
         .calls
         .lock()
         .expect("calls")
         .push(("/api/workspaces".to_owned(), body.clone()));
-    axum::Json(json!({"id": "ws-1", "name": body["name"], "revision": 0}))
+    if let Some((status, error)) = state
+        .workspace_error
+        .lock()
+        .expect("workspace error")
+        .clone()
+    {
+        return (status, axum::Json(error));
+    }
+    let base_commit = state
+        .workspace_base_commit
+        .lock()
+        .expect("workspace base commit")
+        .clone();
+    (
+        axum::http::StatusCode::OK,
+        axum::Json(json!({
+            "id": "ws-1",
+            "name": body["name"],
+            "revision": 0,
+            "base_commit": base_commit,
+        })),
+    )
 }
 
 async fn jobs(
@@ -143,7 +170,12 @@ async fn job_status(
             .pop_front()
             .unwrap_or_else(|| "succeeded".to_owned())
     } else {
-        "succeeded".to_owned()
+        state
+            .test_polls
+            .lock()
+            .expect("polls")
+            .pop_front()
+            .unwrap_or_else(|| "succeeded".to_owned())
     };
     let kind = if id == "job-impl" { "check" } else { "test" };
     axum::Json(json!({"id": id, "kind": kind, "status": status}))
@@ -239,6 +271,9 @@ impl DeliveryStub {
         let state = Arc::new(StubState {
             calls: Mutex::new(Vec::new()),
             implement_polls: Mutex::new(VecDeque::new()),
+            test_polls: Mutex::new(VecDeque::new()),
+            workspace_base_commit: Mutex::new(HEAD_SHA.to_owned()),
+            workspace_error: Mutex::new(None),
             github: Mutex::new(GithubState {
                 opened: None,
                 head_sha: HEAD_SHA.to_owned(),
@@ -311,6 +346,28 @@ impl DeliveryStub {
             .lock()
             .expect("polls")
             .push_back(status.to_owned());
+    }
+
+    fn push_test_poll(&self, status: &str) {
+        self.state
+            .test_polls
+            .lock()
+            .expect("polls")
+            .push_back(status.to_owned());
+    }
+
+    /// Change the `base_commit` the workspace create answers.
+    fn set_workspace_base_commit(&self, sha: &str) {
+        *self
+            .state
+            .workspace_base_commit
+            .lock()
+            .expect("workspace base commit") = sha.to_owned();
+    }
+
+    /// Make `/api/workspaces` answer this error instead of a workspace.
+    fn set_workspace_error(&self, status: axum::http::StatusCode, body: Value) {
+        *self.state.workspace_error.lock().expect("workspace error") = Some((status, body));
     }
 }
 
@@ -679,6 +736,15 @@ impl Harness {
             .expect("the run row")
     }
 
+    async fn run_message(&self, run: Uuid) -> Option<String> {
+        sqlx::query_scalar("SELECT error_message FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(self.seeded.tenant_id)
+            .bind(run)
+            .fetch_one(&self.pg.super_pool)
+            .await
+            .expect("the run's error message")
+    }
+
     async fn steps(&self, run: Uuid) -> Vec<StepRow> {
         sqlx::query_as(
             "SELECT position, action, status, output, error, scenario_keys
@@ -844,12 +910,17 @@ async fn a_bound_delivery_run_drives_the_chain_through_the_human_gates() {
     assert!(steps[..4].iter().all(|row| row.5.is_empty()));
     assert!(steps[5..].iter().all(|row| row.5.is_empty()));
 
-    // the coding stub saw the project branch as the workspace source and the PR base.
+    // the coding stub saw the development project's lane as the workspace source (the change
+    // the check and test jobs run over) and the project branch as the PR base.
     let workspaces = h.stub.calls_to("/api/workspaces");
     assert_eq!(workspaces.len(), 1, "{workspaces:?}");
     assert_eq!(
         workspaces[0]["from"],
-        json!({"kind": "git", "repo": "nonagenticai/conveyor", "ref": format!("project/{}", h.project_key)}),
+        json!({
+            "kind": "git",
+            "repo": "nonagenticai/conveyor",
+            "ref": format!("wp/{}-1d8b9fcb-delivery", h.project_key),
+        }),
         "{workspaces:?}"
     );
     let jobs = h.stub.calls_to("/api/jobs");
@@ -1049,6 +1120,143 @@ async fn a_red_github_check_fails_the_run_although_the_coding_test_job_passed() 
     let steps = h.steps(run).await;
     assert_eq!(steps[4].1, "coding_jobs.get");
     assert_eq!(steps[4].2, "succeeded", "the coding test job passed");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_broken_change_fails_the_test_step_before_any_pull_request() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    // The test job runs over the lane's change, so a broken change ends the job failed.
+    h.stub.push_test_poll("failed");
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(
+        (status.as_str(), class.as_deref()),
+        ("failed", Some("delivery_test_failed"))
+    );
+    let steps = h.steps(run).await;
+    assert_eq!(steps.len(), 5, "the chain stops at the test poll");
+    assert_eq!(steps[4].0, 5, "STEP_TEST_POLL");
+    assert_eq!(steps[4].1, "coding_jobs.get");
+    assert_eq!(steps[4].2, "failed", "the test poll is the failing step");
+    assert!(
+        h.stub.calls_to("/api/github").is_empty(),
+        "no pull request is opened and nothing is merged"
+    );
+    assert!(
+        h.gate_approval(run, "development_projects.review")
+            .await
+            .is_none(),
+        "no gate opens after a failed test job"
+    );
+    assert!(
+        h.development_steps().await.is_empty(),
+        "no branch, pull request or CI record is written"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_lane_that_moved_after_the_workspace_was_made_fails_the_run() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    // The workspace was made from an older lane commit than the pull request's head.
+    h.stub.set_workspace_base_commit(OTHER_SHA);
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(
+        (status.as_str(), class.as_deref()),
+        ("failed", Some("delivery_head_moved"))
+    );
+    let steps = h.steps(run).await;
+    assert_eq!(steps.len(), 6, "the chain stops at the pull request");
+    assert_eq!(steps[5].0, 6, "STEP_PULL_REQUEST");
+    assert_eq!(steps[5].1, "github.pulls_create");
+    assert_eq!(
+        steps[5].2, "succeeded",
+        "the pull request was opened at the moved head"
+    );
+    assert_eq!(h.stub.github_ops("pulls_create"), 1);
+    assert_eq!(h.stub.github_ops("pulls_merge"), 0, "nothing is merged");
+    assert!(
+        h.gate_approval(run, "development_projects.review")
+            .await
+            .is_none(),
+        "no gate opens when the tested commit is not the PR head"
+    );
+    assert!(
+        h.development_steps().await.is_empty(),
+        "no branch, pull request or CI record is written"
+    );
+    let message = h.run_message(run).await.expect("the head-moved detail");
+    assert!(
+        message.contains(&format!("wp/{}-1d8b9fcb-delivery", h.project_key)),
+        "the detail names the lane: {message}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_missing_lane_branch_fails_the_run_before_any_job() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    // The coding service answers its `workspace_git_not_found` 404: the lane ref does not
+    // exist on GitHub yet.
+    h.stub.set_workspace_error(
+        axum::http::StatusCode::NOT_FOUND,
+        json!({
+            "error": {
+                "code": "workspace_git_not_found",
+                "message": "repository or ref not found: nonagenticai/conveyor@wp/lane \
+                            (GitHub answered 404 Not Found)",
+                "details": null,
+                "retryable": false,
+            }
+        }),
+    );
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(
+        (status.as_str(), class.as_deref()),
+        ("failed", Some("delivery_lane_missing"))
+    );
+    let steps = h.steps(run).await;
+    assert_eq!(steps.len(), 1, "the workspace step is the only row");
+    assert_eq!(steps[0].1, "coding_workspaces.create");
+    assert_eq!(steps[0].2, "failed");
+    assert!(
+        h.stub.calls_to("/api/jobs").is_empty(),
+        "no coding job was created"
+    );
+    assert!(
+        h.stub.calls_to("/api/github").is_empty(),
+        "no pull request was opened"
+    );
+    assert!(
+        h.gate_approval(run, "development_projects.review")
+            .await
+            .is_none(),
+        "no gate opens when the lane is missing"
+    );
+    let message = h.run_message(run).await.expect("the lane-missing detail");
+    assert!(
+        message.contains(&format!("wp/{}-1d8b9fcb-delivery", h.project_key)),
+        "the detail names the lane: {message}"
+    );
+    assert!(
+        message.contains("nonagenticai/conveyor"),
+        "the detail names the repo: {message}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
