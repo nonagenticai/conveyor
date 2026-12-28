@@ -427,15 +427,68 @@ async fn link_repository(f: &Fixture, project_id: Uuid) {
     tx.commit().await.expect("commit repository");
 }
 
+/// A card on the project's active lane: a `kind='work_package'` WBS node must name the card
+/// that executes it (`wbs_node_work_package_card_required`, SPEC_V2 §5.1).
+async fn create_card(running: &support::Running, project: Uuid) -> Uuid {
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            TOKEN,
+            json!({"id": project}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "projects.get: {view}");
+    let board = output(&view)["boards"][0]["id"]
+        .as_str()
+        .expect("the project board");
+    let (status, board_view) = running
+        .invoke("boards.get", TOKEN, json!({"id": board}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "boards.get: {board_view}");
+    let lane = output(&board_view)["lists"]
+        .as_array()
+        .expect("lists")
+        .iter()
+        .find(|row| row["list"]["kind"] == "active")
+        .unwrap_or_else(|| panic!("no active lane in {board_view}"));
+    let lane = lane["list"]["id"].as_str().expect("lane id");
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            TOKEN,
+            json!({
+                "board_id": board,
+                "list_id": lane,
+                "name": format!("WP card {}", Uuid::now_v7().simple()),
+                "card_type_code": "feature",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "cards.create: {card}");
+    Uuid::parse_str(output(&card)["id"].as_str().expect("card id")).expect("card uuid")
+}
+
 async fn insert_wbs(f: &Fixture, project_id: Uuid, kind: &str, title: &str) -> Uuid {
+    let card = if kind == "work_package" {
+        Some(create_card(&f.running, project_id).await)
+    } else {
+        None
+    };
     sqlx::query_scalar(
-        "INSERT INTO wbs_node (tenant_id, project_id, kind, title, meta)
-         VALUES ($1, $2, $3, $4, '{}'::jsonb) RETURNING id",
+        "INSERT INTO wbs_node (tenant_id, project_id, kind, title, meta, card_id)
+         VALUES ($1, $2, $3, $4, '{}'::jsonb, $5) RETURNING id",
     )
     .bind(f.seeded.tenant_id)
     .bind(project_id)
     .bind(kind)
     .bind(title)
+    .bind(card)
     .fetch_one(&f.pg.super_pool)
     .await
     .expect("insert the wbs node")
