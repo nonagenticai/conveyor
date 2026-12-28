@@ -36,7 +36,7 @@ fn load_tenants(
         async move {
             let value = client.get("/api/platform/tenants").await?;
             serde_json::from_value::<Vec<PlatformTenant>>(value)
-                .map_err(|error| ApiError::Network(format!("platform tenants: {error}")))
+                .map_err(|error| ApiError::schema("platform tenants", error.to_string()))
         }
     })
 }
@@ -57,7 +57,7 @@ fn load_detail(
             let value = client.get(&format!("/api/platform/tenants/{id}")).await?;
             serde_json::from_value::<PlatformTenantDetail>(value)
                 .map(Some)
-                .map_err(|error| ApiError::Network(format!("platform tenant: {error}")))
+                .map_err(|error| ApiError::schema("platform tenant", error.to_string()))
         }
     })
 }

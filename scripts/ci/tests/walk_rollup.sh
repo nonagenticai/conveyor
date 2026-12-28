@@ -373,9 +373,24 @@ assert "name: walk-coverage" in publish, "publish job must download the walk-cov
 assert re.search(r"^\s+needs: \[walk-gate\]\s*$", publish, re.M), \
     "publish job must depend on the walk-gate job"
 # The executed corpus runs on the in-cluster ARC runner (the tailnet transport is unreachable
-# from GitHub-hosted ubuntu-24.04); walk-gate stays hosted and downloads the evidence.
-assert re.search(r"^\s+runs-on: arc-medium\s*$", corpus_job, re.M), \
-    "the executed corpus must run on the in-cluster ARC runner"
+# from GitHub-hosted ubuntu-24.04) ONLY for trusted refs: push, workflow_dispatch, or a
+# same-repository pull_request. A fork PR (and merge_group, whose ref carries the PR workflow)
+# resolves to ubuntu-latest and the job skips before a runner is allocated, so PR-controlled
+# scripts and operator secrets never reach the self-hosted pool; walk-gate stays hosted and
+# downloads the evidence.
+runs_on = re.search(r"^\s+runs-on:\s*(.+?)\s*$", corpus_job, re.M)
+assert runs_on, "the executed corpus must declare runs-on"
+runs_expr = runs_on.group(1)
+assert "github.event.pull_request.head.repo.full_name == github.repository" in runs_expr, \
+    "the executed corpus runner must guard the self-hosted pool against fork PRs"
+assert re.search(r"'arc-medium'\s*\|\|\s*'ubuntu-latest'", runs_expr), \
+    "the executed corpus runner must fall back to ubuntu-latest for untrusted refs"
+assert "github.event_name == 'push'" in runs_expr \
+    and "github.event_name == 'workflow_dispatch'" in runs_expr, \
+    "the executed corpus runner must allow the trusted push and workflow_dispatch refs"
+if_line = re.search(r"^\s+if:\s*(.+?)\s*$", corpus_job, re.M)
+assert if_line and "github.event.pull_request.head.repo.full_name == github.repository" in if_line.group(1), \
+    "the corpus job must skip fork PRs before any runner is allocated"
 assert "name: walk-evidence" in corpus_job, "the corpus job must upload the walk-evidence record"
 assert "run-walk-gherkin.py" in corpus_job, "the corpus job must run the grounded corpus harness"
 assert "--login-file" in corpus_job, "the corpus execution must use the deployed Keycloak login"

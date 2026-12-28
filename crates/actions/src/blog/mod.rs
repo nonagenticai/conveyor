@@ -102,7 +102,7 @@ pub(crate) fn github_failure(
 ///
 /// A repository with a sealed credential uses it (a raw PAT or the JSON App credential) and
 /// validates `repository.installation_ref` against it. A repository without one keeps the
-/// deployment's `GITHUB_READ_TOKEN`. The token never appears in the error detail.
+/// deployment's `GITHUB_READ_TOKEN`, in either shape. The token never appears in the error detail.
 pub(crate) async fn repository_read_client(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -147,7 +147,7 @@ pub(crate) async fn repository_read_client(
                 "GITHUB_READ_TOKEN is not configured for this deployment",
             )
         })?;
-    GitHub::with_api(token, &ctx.sources.github_api_base)
+    GitHub::with_credential(token, &ctx.sources.github_api_base, None)
         .map_err(|error| github_failure(action, error))
 }
 

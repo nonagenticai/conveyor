@@ -29,6 +29,7 @@ fn area_value(event: &web_sys::Event) -> String {
     target.map(|area| area.value()).unwrap_or_default()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn follow_job(
     ctx: AppCtx,
     job_id: String,
@@ -36,16 +37,29 @@ fn follow_job(
     artifacts: RwSignal<Option<Vec<RunArtifact>>>,
     notice: RwSignal<Option<String>>,
     busy: RwSignal<bool>,
+    generation: StoredValue<u64>,
+    generation_now: u64,
 ) {
     leptos::task::spawn_local(async move {
         for _ in 0..30 {
-            match job_status(&ctx, &job_id).await {
+            if generation.get_value() != generation_now {
+                return;
+            }
+            let polled = job_status(&ctx, &job_id).await;
+            if generation.get_value() != generation_now {
+                return;
+            }
+            match polled {
                 Ok(Some(status)) => {
                     let (finished, succeeded) = (status.finished(), status.succeeded());
                     job.set(Some(status));
                     if finished {
                         if succeeded {
-                            match run_artifacts(&ctx, &job_id).await {
+                            let listed = run_artifacts(&ctx, &job_id).await;
+                            if generation.get_value() != generation_now {
+                                return;
+                            }
+                            match listed {
                                 Ok(list) => artifacts.set(Some(list)),
                                 Err(error) => notice.set(Some(format!(
                                     "The job succeeded but its artefacts did not list: {error}"
@@ -67,6 +81,9 @@ fn follow_job(
             }
             sleep_ms(2000).await;
         }
+        if generation.get_value() != generation_now {
+            return;
+        }
         notice.set(Some(
             "The job was still queued or running after ~60 s; the status above is the last read."
                 .to_owned(),
@@ -75,6 +92,7 @@ fn follow_job(
     });
 }
 
+#[allow(clippy::too_many_arguments)]
 fn send(
     ctx: AppCtx,
     action: &'static str,
@@ -84,9 +102,16 @@ fn send(
     artifacts: RwSignal<Option<Vec<RunArtifact>>>,
     notice: RwSignal<Option<String>>,
     busy: RwSignal<bool>,
+    generation: StoredValue<u64>,
 ) {
+    let generation_now = generation.get_value().wrapping_add(1);
+    generation.set_value(generation_now);
     leptos::task::spawn_local(async move {
-        match ctx.invoke(action, payload, InvokeOptions::default()).await {
+        let outcome = ctx.invoke(action, payload, InvokeOptions::default()).await;
+        if generation.get_value() != generation_now {
+            return;
+        }
+        match outcome {
             Ok(invocation) => match invocation.output.get("job_id").and_then(Value::as_str) {
                 Some(id) => {
                     let id = id.to_owned();
@@ -94,7 +119,16 @@ fn send(
                     artifacts.set(None);
                     job_id.set(Some(id.clone()));
                     notice.set(Some(format!("{action} queued job {id}.")));
-                    follow_job(ctx, id, job, artifacts, notice, busy);
+                    follow_job(
+                        ctx,
+                        id,
+                        job,
+                        artifacts,
+                        notice,
+                        busy,
+                        generation,
+                        generation_now,
+                    );
                 }
                 None => {
                     notice.set(Some(format!(
@@ -122,6 +156,11 @@ pub fn RecordPane() -> impl IntoView {
     let job = RwSignal::new(Option::<JobStatus>::None);
     let artifacts = RwSignal::new(Option::<Vec<RunArtifact>>::None);
     let busy = RwSignal::new(false);
+    // The follow loop's generation: unmounting bumps it so a poller never outlives the pane.
+    let generation = StoredValue::new(0_u64);
+    on_cleanup(move || {
+        generation.set_value(generation.get_value().wrapping_add(1));
+    });
 
     let submit_record = move |_event: web_sys::MouseEvent| {
         let target = url.get().trim().to_owned();
@@ -153,6 +192,7 @@ pub fn RecordPane() -> impl IntoView {
             artifacts,
             notice,
             busy,
+            generation,
         );
     };
 
@@ -185,6 +225,7 @@ pub fn RecordPane() -> impl IntoView {
             artifacts,
             notice,
             busy,
+            generation,
         );
     };
 

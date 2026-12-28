@@ -1969,8 +1969,8 @@ fn state_budget_keeps_4096_tokens_and_reports_truncation() {
     use conveyor_inference_router::laya::build_state;
 
     let config = test_config(&[]);
-    assert_eq!(config.laya_max_state_chars, 4096);
-    assert_eq!(config.laya_max_state_tokens, 1024);
+    assert_eq!(config.laya_max_state_chars, 6144);
+    assert_eq!(config.laya_max_state_tokens, 1536);
 
     let inside = chat_body(&"x".repeat(2_000), None);
     let inside_state = build_state(
@@ -1992,10 +1992,10 @@ fn state_budget_keeps_4096_tokens_and_reports_truncation() {
     .expect("over state");
     assert!(over_state.truncated);
     assert!(over_state.dropped_tokens > 0);
-    assert!(over_state.chars <= 4096);
+    assert!(over_state.chars <= 6144);
     assert_eq!(
-        over_state.chars, 3072,
-        "latest user message cap for tool-free long/short"
+        over_state.chars, 4608,
+        "largest user message cap (tool-free long) under the raised state budget"
     );
 }
 

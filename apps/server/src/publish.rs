@@ -23,6 +23,7 @@ use chrono::Utc;
 use conveyor_actions::integrations::github::{
     GitHub, GitHubError, PullSummary, RepoRef, TreeChange, TreeEntry, git_blob_sha,
 };
+use conveyor_actions::sources::IntegrationSources;
 use conveyor_store as store;
 use conveyor_store::TenantId;
 use serde_json::{Value, json};
@@ -166,7 +167,8 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
 
     let files = collect_pack(&temp.0)
         .map_err(|error| JobFailure::permanent(format!("collecting the pack: {error}")))?;
-    let github = GitHub::new(token).map_err(|error| {
+    let api = IntegrationSources::from_env().github_api_base;
+    let github = github_client(&token, &api, &repository).map_err(|error| {
         JobFailure::permanent(format!("the GitHub client is not configured: {error}"))
     })?;
     let outcome = publish(
@@ -230,6 +232,16 @@ struct Outcome {
     pr_number: Option<u64>,
     branch: String,
     files: usize,
+}
+
+/// The client for the target repository's sealed credential: a raw token, or the JSON App
+/// credential checked against the row's `installation_ref`.
+fn github_client(
+    credential: &str,
+    api: &str,
+    repository: &store::repository::RepositoryRecord,
+) -> Result<GitHub, GitHubError> {
+    GitHub::with_credential(credential, api, repository.installation_ref.as_deref())
 }
 
 /// The DCO trailer the public repository's `dco` job requires on every non-merge commit. The
@@ -809,6 +821,121 @@ mod tests {
             *seen.lock().expect("the request log"),
             ["GET /repos/o/r/pulls"]
         );
+    }
+
+    /// A sealed App credential mints an installation token for the publish; neither the JSON nor
+    /// the key reaches the wire, and another installation is refused.
+    #[tokio::test]
+    async fn an_app_credential_publishes_with_a_minted_token() {
+        use std::sync::{Arc, Mutex};
+
+        // An ephemeral key: no key material is committed.
+        let generated = std::process::Command::new("openssl")
+            .args(["genpkey", "-algorithm", "RSA", "-pkeyopt"])
+            .arg("rsa_keygen_bits:2048")
+            .stderr(std::process::Stdio::null())
+            .output()
+            .expect("openssl genpkey");
+        assert!(generated.status.success(), "openssl genpkey failed");
+        let key = String::from_utf8(generated.stdout).expect("PEM is UTF-8");
+        let key_line = key.lines().nth(1).expect("a key body line").to_owned();
+        let credential = serde_json::json!({
+            "app_id": 1,
+            "installation_id": 22,
+            "private_key_pem": key,
+        })
+        .to_string();
+
+        // `(method and path, authorization, every header value plus the body)`.
+        let seen = Arc::new(Mutex::new(Vec::<(String, String, String)>::new()));
+        let log = Arc::clone(&seen);
+        let app = axum::Router::new().fallback(move |request: axum::extract::Request| {
+            let log = Arc::clone(&log);
+            async move {
+                use axum::response::IntoResponse as _;
+                let line = format!("{} {}", request.method(), request.uri().path());
+                let text = |value: &axum::http::HeaderValue| {
+                    String::from_utf8_lossy(value.as_bytes()).into_owned()
+                };
+                let authorization = request
+                    .headers()
+                    .get("authorization")
+                    .map(text)
+                    .unwrap_or_default();
+                let mut wire: String = request.headers().values().map(text).collect();
+                let body = axum::body::to_bytes(request.into_body(), usize::MAX)
+                    .await
+                    .unwrap_or_default();
+                wire.push_str(&String::from_utf8_lossy(&body));
+                log.lock()
+                    .expect("log")
+                    .push((line.clone(), authorization, wire));
+                match line.as_str() {
+                    "POST /app/installations/22/access_tokens" => {
+                        axum::Json(serde_json::json!({"token": "ghs_minted"})).into_response()
+                    }
+                    "GET /repos/o/r/pulls" => axum::Json(serde_json::json!([{
+                        "number": 7,
+                        "html_url": "https://example.test/pull/7",
+                        "body": "- snapshot payload: `abc`",
+                        "head": {"ref": "publish/design-7"}
+                    }]))
+                    .into_response(),
+                    _ => (axum::http::StatusCode::INTERNAL_SERVER_ERROR, "unexpected")
+                        .into_response(),
+                }
+            }
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the stub");
+        let api = format!("http://{}", listener.local_addr().expect("stub address"));
+        tokio::spawn(async move {
+            axum::serve(listener, app).await.expect("serve the stub");
+        });
+
+        let mut repository = store::repository::RepositoryRecord {
+            id: Uuid::now_v7(),
+            provider: "github".to_owned(),
+            url: "https://github.com/o/r".to_owned(),
+            default_branch: "main".to_owned(),
+            installation_ref: Some("999".to_owned()),
+            credential_secret_id: None,
+            version: conveyor_domain::Version::INITIAL,
+            created_at: Utc::now(),
+            updated_at: Utc::now(),
+        };
+        let error = github_client(&credential, &api, &repository).expect_err("the mismatch");
+        assert!(matches!(error, GitHubError::Credential(_)));
+        assert!(!format!("{error} {error:?}").contains(&key_line));
+
+        repository.installation_ref = Some("22".to_owned());
+        let github = github_client(&credential, &api, &repository).expect("the App client");
+        let repo = RepoRef::parse(&repository.url).expect("the repo");
+        let outcome = publish(
+            &github,
+            &repo,
+            "main",
+            &BTreeMap::new(),
+            "2026-12-01T00:00:00Z",
+            "abc",
+            0,
+        )
+        .await
+        .expect("the adopt path");
+        assert_eq!(outcome.pr_number, Some(7));
+
+        let calls = seen.lock().expect("the request log").clone();
+        assert_eq!(calls.len(), 2, "one mint, one read");
+        assert_eq!(calls[0].0, "POST /app/installations/22/access_tokens");
+        assert_eq!(calls[1].0, "GET /repos/o/r/pulls");
+        assert_eq!(calls[1].1, "Bearer ghs_minted");
+        for (line, _, wire) in &calls {
+            assert!(
+                !wire.contains("private_key_pem") && !wire.contains(&key_line),
+                "{line} carried the App credential"
+            );
+        }
     }
 
     /// P3.2 (#1158): with no open pack PR the publish creates one — and only one.

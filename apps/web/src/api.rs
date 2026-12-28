@@ -8,6 +8,9 @@
 //! bearer token (ADR 0001). The API has no CORS layer: the app is same-origin behind the
 //! ingress in production and behind `dev-server.mjs` locally.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use serde::Deserialize;
 
 use crate::idempotency::{IdempotencyEntry, resolve_idempotency_key};
@@ -90,7 +93,31 @@ pub enum ApiError {
         detail: String,
         request_id: Option<String>,
     },
+    /// The server answered 2xx, but the body did not match the client's wire model (a field
+    /// was renamed or removed, or a value changed type). This is a contract/response mismatch,
+    /// never a transport failure: it is retried only after the contract or the server changes.
+    Schema {
+        what: String,
+        detail: String,
+        request_id: Option<String>,
+    },
     Network(String),
+}
+
+impl ApiError {
+    /// A response-shape mismatch: the body parsed as JSON but not into the expected model.
+    pub fn schema(what: impl Into<String>, detail: impl Into<String>) -> Self {
+        Self::Schema {
+            what: what.into(),
+            detail: detail.into(),
+            request_id: None,
+        }
+    }
+
+    /// Whether this failure is a contract/response mismatch rather than a transport failure.
+    pub fn is_schema(&self) -> bool {
+        matches!(self, Self::Schema { .. })
+    }
 }
 
 impl std::fmt::Display for ApiError {
@@ -102,9 +129,18 @@ impl std::fmt::Display for ApiError {
             Self::Conflict(detail) => write!(f, "conflict: {detail}"),
             Self::Precondition { detail, .. } => write!(f, "the object changed: {detail}"),
             Self::Invalid { detail, errors } => {
+                if errors.is_empty() {
+                    return write!(f, "{detail}");
+                }
                 write!(f, "{detail}")?;
                 for error in errors {
-                    write!(f, " · {}: {}", error.field, error.detail)?;
+                    write!(f, " · {}", error.field)?;
+                    if !error.detail.is_empty() {
+                        write!(f, ": {}", error.detail)?;
+                    }
+                    if !error.code.is_empty() {
+                        write!(f, " [{}]", error.code)?;
+                    }
                 }
                 Ok(())
             }
@@ -115,6 +151,19 @@ impl std::fmt::Display for ApiError {
             } => match request_id {
                 Some(id) => write!(f, "server {status}: {detail} (request {id})"),
                 None => write!(f, "server {status}: {detail}"),
+            },
+            Self::Schema {
+                what,
+                detail,
+                request_id,
+            } => match request_id {
+                Some(id) => {
+                    write!(
+                        f,
+                        "unexpected response from {what}: {detail} (request {id})"
+                    )
+                }
+                None => write!(f, "unexpected response from {what}: {detail}"),
             },
             Self::Network(detail) => write!(f, "network: {detail}"),
         }
@@ -251,6 +300,9 @@ impl Client {
     /// `post` classifies a 422 as [`ApiError::Invalid`] and drops the problem's machine `type`
     /// (the surface action codes `surface_mismatch`, `invalid_context`, `unknown_surface_action`
     /// live there); the canvas host needs the code beside the server's sentence (§10.5.3).
+    // The (ApiError, Problem) pair is the public wire error the canvas host reads the problem
+    // `type` from; boxing it would change every call site for no behaviour.
+    #[allow(clippy::result_large_err)]
     pub async fn post_problem(
         &self,
         path: &str,
@@ -285,7 +337,7 @@ impl Client {
             return Err(problem(raw.status, &raw.text));
         }
         serde_json::from_str(&raw.text)
-            .map_err(|error| ApiError::Network(format!("manifest: {error}")))
+            .map_err(|error| ApiError::schema("manifest", error.to_string()))
     }
 
     /// `actions.describe` — one action's full contract. Describe is itself an action, so it
@@ -311,7 +363,7 @@ impl Client {
             )
             .await?;
         serde_json::from_value(invocation.output)
-            .map_err(|error| ApiError::Network(format!("describe: {error}")))
+            .map_err(|error| ApiError::schema("actions.describe", error.to_string()))
     }
 
     /// `POST /api/actions/{name}/invocations`.
@@ -355,6 +407,7 @@ impl Client {
     /// `409 version_mismatch` with the `studio.conflict/1` body (base/head versions and the
     /// per-path diff) in `current` (M5V design §4.7). Every other refusal is the same
     /// [`ApiError`] the shared classifier returns, shown verbatim.
+    #[allow(clippy::result_large_err)]
     pub async fn invoke_problem(
         &self,
         name: &str,
@@ -391,6 +444,9 @@ impl Client {
         let (body, headers) = invocation_request(&input, &options);
         let path = format!("/api/actions/{name}/invocations");
         let raw = self.send("POST", &path, Some(body), &headers).await?;
+        if raw.status == 401 {
+            notify_unauthorized();
+        }
         if raw.text.trim().is_empty() {
             return Ok((raw.status, Value::Null));
         }
@@ -444,6 +500,9 @@ impl Client {
         let path = format!("/api/actions/{name}/invocations");
         let raw = self.send("POST", &path, Some(body), &headers).await?;
         if !(200..300).contains(&raw.status) {
+            if raw.status == 401 {
+                notify_unauthorized();
+            }
             let problem: Problem = serde_json::from_str(&raw.text).unwrap_or_default();
             let mut detail = problem
                 .detail
@@ -657,7 +716,10 @@ pub fn problem(status: u16, text: &str) -> ApiError {
         .or_else(|| problem.title.clone())
         .unwrap_or_else(|| format!("HTTP {status}"));
     match status {
-        401 => ApiError::Unauthenticated,
+        401 => {
+            notify_unauthorized();
+            ApiError::Unauthenticated
+        }
         403 => {
             // The problem's `type` is the machine code the contract names
             // (`tool_effect_forbidden`, …). The console shows it beside the server's sentence;
@@ -694,8 +756,26 @@ pub fn problem(status: u16, text: &str) -> ApiError {
     }
 }
 
+thread_local! {
+    /// The session's global 401 handler, installed by the shell after boot.
+    static UNAUTHORIZED_HANDLER: RefCell<Option<Rc<dyn Fn()>>> = RefCell::new(None);
+}
+
+/// Install the process-wide handler a 401 from any API call invokes (refresh or re-auth).
+/// Called once by the shell after a successful boot; the boot's own 401 renders `SignIn`.
+pub fn on_unauthorized(handler: impl Fn() + 'static) {
+    UNAUTHORIZED_HANDLER.with(|slot| *slot.borrow_mut() = Some(Rc::new(handler)));
+}
+
+fn notify_unauthorized() {
+    let handler = UNAUTHORIZED_HANDLER.with(|slot| slot.borrow().clone());
+    if let Some(handler) = handler {
+        handler();
+    }
+}
+
 fn parse_json(text: &str) -> Result<Value, ApiError> {
-    serde_json::from_str(text).map_err(|error| ApiError::Network(format!("response: {error}")))
+    serde_json::from_str(text).map_err(|error| ApiError::schema("response", error.to_string()))
 }
 
 fn js(value: JsValue) -> ApiError {

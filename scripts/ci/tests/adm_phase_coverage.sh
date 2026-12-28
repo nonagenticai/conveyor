@@ -339,7 +339,7 @@ if tag == "ADMC.1":
         ("Cargo.toml", "1.53.3"),
         ("Cargo.toml", "0.9.0"),
         ("Cargo.toml", "3.9.0"),
-        ("Cargo.toml", "0.9.0-rc1"),
+        ("Cargo.toml", "0.9.0-rc2"),
         ("Cargo.toml", "6.0.0"),
         ("Cargo.toml", "0.13.6"),
         ("compose.yaml", "0.8.7-pg19"),

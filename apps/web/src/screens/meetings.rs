@@ -19,7 +19,7 @@ use crate::sse::{Frame, StreamState, Subscription, subscribe_reported};
 use crate::state::AppCtx;
 
 fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
-    serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
+    serde_json::from_value(value).map_err(|error| ApiError::schema(what, error.to_string()))
 }
 
 fn event_target_value(event: &web_sys::Event) -> String {
@@ -1373,7 +1373,7 @@ fn ThreadsPanel(
                 .invoke("messages.list", input, InvokeOptions::default())
                 .await?;
             serde_json::from_value::<ThreadsPayload>(invocation.output)
-                .map_err(|error| ApiError::Network(format!("threads: {error}")))
+                .map_err(|error| ApiError::schema("threads", error.to_string()))
         }
     });
     let retry = Callback::new(move |_| threads.refetch());
@@ -1422,7 +1422,7 @@ fn ThreadsPanel(
                                 threads_cursor.set(page.next_cursor);
                             }
                         }
-                        Err(error) => ctx.report(&ApiError::Network(format!("threads: {error}"))),
+                        Err(error) => ctx.report(&ApiError::schema("threads", error.to_string())),
                     }
                 }
                 Err(error) => ctx.report(&error),
@@ -1448,7 +1448,7 @@ fn ThreadsPanel(
                 )
                 .await?;
             serde_json::from_value::<ThreadsPayload>(invocation.output)
-                .map_err(|error| ApiError::Network(format!("notes: {error}")))
+                .map_err(|error| ApiError::schema("notes", error.to_string()))
         }
     });
     let retry_notes = Callback::new(move |_| notes.refetch());
@@ -1494,7 +1494,7 @@ fn ThreadsPanel(
                                 notes_cursor.set(page.next_cursor);
                             }
                         }
-                        Err(error) => ctx.report(&ApiError::Network(format!("notes: {error}"))),
+                        Err(error) => ctx.report(&ApiError::schema("notes", error.to_string())),
                     }
                 }
                 Err(error) => ctx.report(&error),

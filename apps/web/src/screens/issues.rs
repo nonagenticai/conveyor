@@ -33,24 +33,20 @@ pub fn IssuesScreen() -> impl IntoView {
         let client = ctx.client();
         async move {
             let registry = client.get("/api/issues").await?;
-            let projects = client
-                .get("/api/projects?limit=200")
-                .await
-                .ok()
-                .and_then(|value| serde_json::from_value::<Page<ProjectOut>>(value).ok())
-                .map(|page| page.items)
-                .unwrap_or_default();
+            let projects: Vec<ProjectOut> = serde_json::from_value::<Page<ProjectOut>>(
+                client.get("/api/projects?limit=200").await?,
+            )
+            .map_err(|error| ApiError::schema("projects", error.to_string()))?
+            .items;
             let units = if ctx.has_action("development_projects.list") {
-                client
+                let invocation = client
                     .invoke(
                         "development_projects.list",
                         json!({"limit": 500}),
                         InvokeOptions::default(),
                     )
-                    .await
-                    .ok()
-                    .map(|invocation| rows(&invocation.output))
-                    .unwrap_or_default()
+                    .await?;
+                rows(&invocation.output)
             } else {
                 Vec::new()
             };
