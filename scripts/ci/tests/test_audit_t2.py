@@ -273,17 +273,23 @@ class T2Acceptance(unittest.TestCase):
         evidence = json.loads(
             (ROOT / "docs" / "evidence" / "rework" / "T2.json").read_text(encoding="utf-8")
         )
-        # After the 2026-12-26 programme record reset T2 is reopened (active, its manifest pin
-        # still reads closed) and tranche 2 is planned, so the receipt re-run at the post-reset
-        # snapshot is honestly red: T2-project names the reopened status drift and the
-        # artefact-standard/rework checks name project_in_unauthorised_tranche:T2.
-        self.assertEqual(evidence.get("verdict"), "red")
-        failures = " ".join(evidence.get("failures") or [])
-        self.assertIn("T2-project", failures)
-        self.assertIn("project_in_unauthorised_tranche:T2", failures)
+        # The T9 closure batch re-ran the T2 receipt at the accepted-baseline snapshot
+        # (3d38a377cf): it is green, records no failure, and its behavioural evidence is the
+        # three declared-rules command checks plus the scope-coverage check.
+        self.assertEqual(evidence.get("verdict"), "green")
+        self.assertEqual(evidence.get("failures"), [])
+        checks = {c.get("id"): c for c in evidence.get("checks") or []}
+        for cid in (
+            "T2-declared-rules-RULESP4.1",
+            "T2-declared-rules-RULESP4.2",
+            "T2-declared-rules-RULESP4.3",
+        ):
+            self.assertEqual(checks[cid].get("result"), "pass", cid)
+            self.assertEqual(checks[cid].get("exit"), 0, cid)
+        self.assertEqual(checks["T2-scope-coverage"].get("result"), "pass")
         self.assertEqual(
             evidence.get("snapshot", {}).get("git_sha"),
-            "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+            "3d38a377cf71c0afb8c06846e83e67f083e7143f",
         )
         readback = json.loads(
             (ROOT / "docs" / "evidence" / "rework" / "T2-status-readback.json").read_text(
