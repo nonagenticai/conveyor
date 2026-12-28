@@ -141,12 +141,13 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-28T06:56:09Z",
-  "source_sha": "8d6ac05e57933ac3c75829744cf1d7dda4ea75bb",
+  "recorded_at": "2026-12-28T08:07:56Z",
+  "source_sha": "cc039f5137548bd513b8a594baee6e1f41eb1071",
   "scenario_files": {
-    "acceptance/programme/T9.toml": "sha256:5a5562e2910e5275c488a7c57eea4e43dc14b24a2592022a76ffba18e0b13f36",
+    "acceptance/programme/T9.toml": "sha256:8d14fdd34740ec86087b73e71cc08e004b7ec9928921da7b7dae930f38a5797e",
     "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
     "scripts/check-t9-adm-gate.py": "sha256:80bc655e81ffe781a5df23d526472ed8d73bff9f5bb2dfab88ef0bb46f610191",
-    "scripts/ci/tests/t9_adm_proof.sh": "sha256:b3c8070a4de0edba019fb3b401669bbc86b64e369d35c69777d7df40a585623f"
+    "scripts/ci/tests/t9_adm_proof.sh": "sha256:b3c8070a4de0edba019fb3b401669bbc86b64e369d35c69777d7df40a585623f",
+    "scripts/verify-project.py": "sha256:aaadbe96b6acf1aa1a5768ba4fecffc840f08baa5a17e8355bc6c3297eca3e24"
   }
 }

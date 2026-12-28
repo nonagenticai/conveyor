@@ -258,9 +258,73 @@
       "stdout": "t2-decision-ladder-gate: evidence at 8282e807b233b69a4e7c557a56de08e4aacece24 covers all 22 named tests\n"
     },
     {
+      "check": null,
+      "ci_evidence_pin": {
+        "check_id": "T2-ci-evidence",
+        "commit": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+        "filters": [
+          "crates/actions/tests/decision_ladder.rs::a_decision_pins_the_option_set_version_it_read"
+        ],
+        "output_digest": "sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062",
+        "path": "docs/evidence/rework/T2/ci-evidence.json",
+        "project": "T2",
+        "ran_at": "2026-12-25T18:18:22Z",
+        "run_id": "51823387338",
+        "schema": "gate-evidence/v1",
+        "source_files": {
+          "crates/actions/src/ladder/laya.rs": "sha256:ef8e50b0b2e0348a0fe62c37782bb87e70afb5fcb50239d280088b8cc13e221a",
+          "crates/actions/src/ladder/mod.rs": "sha256:5f89f290df956544c27db2ab57ea7c6182eaa8c07d1d2290d32a3617fe89a2ec"
+        },
+        "test_files": {
+          "crates/actions/tests/decision_ladder.rs": "sha256:0bb1ff9ccb9eb99672bdbf84a87f5368fda4732cf749bc163e9f39f333f7ac30"
+        }
+      },
+      "ci_evidence_pins": [
+        {
+          "check_id": "T2-ci-evidence",
+          "commit": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+          "filters": [
+            "crates/actions/tests/decision_ladder.rs::a_decision_pins_the_option_set_version_it_read"
+          ],
+          "output_digest": "sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062",
+          "path": "docs/evidence/rework/T2/ci-evidence.json",
+          "project": "T2",
+          "ran_at": "2026-12-25T18:18:22Z",
+          "run_id": "51823387338",
+          "schema": "gate-evidence/v1",
+          "source_files": {
+            "crates/actions/src/ladder/laya.rs": "sha256:ef8e50b0b2e0348a0fe62c37782bb87e70afb5fcb50239d280088b8cc13e221a",
+            "crates/actions/src/ladder/mod.rs": "sha256:5f89f290df956544c27db2ab57ea7c6182eaa8c07d1d2290d32a3617fe89a2ec"
+          },
+          "test_files": {
+            "crates/actions/tests/decision_ladder.rs": "sha256:0bb1ff9ccb9eb99672bdbf84a87f5368fda4732cf749bc163e9f39f333f7ac30"
+          }
+        }
+      ],
+      "command": "set -e\nif [ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ]; then\n  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test integration a_decision_pins_the_option_set_version_it_read\nelse\n  python3 -I scripts/verify-project.py --ci-evidence-pin T2 --check-id T2-ci-evidence --filter 'crates/actions/tests/decision_ladder.rs::a_decision_pins_the_option_set_version_it_read' || {\n    rc=$?\n    if [ \"$rc\" -eq 3 ]; then echo \"T2-ci-evidence crates/actions/tests/decision_ladder.rs::a_decision_pins_the_option_set_version_it_read: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for T2\"; fi\n    exit 1\n  }\nfi\n",
+      "description": "the T2 behavioural proof ran green in CI at the snapshot commit: crates/actions/tests/decision_ladder.rs::a_decision_pins_the_option_set_version_it_read",
+      "detail": "exit 0 \u2014 pinned CI evidence docs/evidence/rework/T2/ci-evidence.json run 51823387338 head 3d38a377cf71c0afb8c06846e83e67f083e7143f output_digest sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062",
+      "exit": 0,
+      "id": "T2-ci-evidence",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "verify-project: CI evidence pin docs/evidence/rework/T2/ci-evidence.json valid \u2014 run 51823387338, head 3d38a377cf71c0afb8c06846e83e67f083e7143f, filters 1, test_files 1, source_files 2, output_digest sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062\nCI-EVIDENCE-PIN: {\"check_id\": \"T2-ci-evidence\", \"commit\": \"3d38a377cf71c0afb8c06846e83e67f083e7143f\", \"filters\": [\"crates/actions/tests/decision_ladder.rs::a_decision_pins_the_option_set_version_it_read\"], \"output_digest\": \"sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062\", \"path\": \"docs/evidence/rework/T2/ci-evidence.json\", \"project\": \"T2\", \"ran_at\": \"2026-12-25T18:18:22Z\", \"run_id\": \"51823387338\", \"schema\": \"gate-evidence/v1\", \"source_files\": {\"crates/actions/src/ladder/laya.rs\": \"sha256:ef8e50b0b2e0348a0fe62c37782bb87e70afb5fcb50239d280088b8cc13e221a\", \"crates/actions/src/ladder/mod.rs\": \"sha256:5f89f290df956544c27db2ab57ea7c6182eaa8c07d1d2290d32a3617fe89a2ec\"}, \"test_files\": {\"crates/actions/tests/decision_ladder.rs\": \"sha256:0bb1ff9ccb9eb99672bdbf84a87f5368fda4732cf749bc163e9f39f333f7ac30\"}}\n"
+    },
+    {
+      "check": "benefit_baseline",
+      "description": "the programme's benefit baselines are structured measured values",
+      "detail": "13 benefit baselines are measured",
+      "id": "T2-benefit-baseline",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P1"
+    },
+    {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source 8d6ac05e57933ac3c75829744cf1d7dda4ea75bb for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for CLOWN.T2.1, CLOWN.T2.2, RULESP4.1, RULESP4.2, RULESP4.3, T2.1, T2.2, T2.3",
+      "detail": "1 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source cc039f5137548bd513b8a594baee6e1f41eb1071 for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for CLOWN.T2.1, CLOWN.T2.2, RULESP4.1, RULESP4.2, RULESP4.3, T2.1, T2.2, T2.3",
       "id": "T2-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -308,7 +372,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T2-project, T2-baseline, T2-charter, T2-closure-outputs, T2-contract, T2-review, T2-closure-gate, T2-waivers, T2-pi-cadence, T2-pi-plan, T2-pi-objectives, T2-wsjf, T2-demo-credits, T2-lessons, T2-product, T2-artefact-standard, T2-rework, T2-scope-coverage, T2-declared-rules-RULESP4.1, T2-declared-rules-RULESP4.2, T2-declared-rules-RULESP4.3, T2-decision-ladder-gate",
+      "detail": "gate discharged by executable checks: T2-project, T2-baseline, T2-charter, T2-closure-outputs, T2-contract, T2-review, T2-closure-gate, T2-waivers, T2-pi-cadence, T2-pi-plan, T2-pi-objectives, T2-wsjf, T2-demo-credits, T2-lessons, T2-product, T2-artefact-standard, T2-rework, T2-scope-coverage, T2-declared-rules-RULESP4.1, T2-declared-rules-RULESP4.2, T2-declared-rules-RULESP4.3, T2-decision-ladder-gate, T2-ci-evidence, T2-benefit-baseline",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -317,7 +381,7 @@
   ],
   "failures": [],
   "gate": "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
-  "generated_at": "2026-12-28T06:54:28.964118+00:00",
+  "generated_at": "2026-12-28T08:09:27.880963+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T2.toml",
   "name": "Decision ladder",
