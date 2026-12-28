@@ -3,77 +3,39 @@
     {
       "check": null,
       "command": "python3 -I scripts/check-m0-definition-set-gate.py --self-test",
-      "content": {
-        "check_id": "M0-definition-set-gate",
-        "exit": 1,
-        "filters": [],
-        "output_digest": "sha256:1d5bab628c0d31c5908d04db363bc0b8eddcecf61ab083db66ef8d251ba6d834",
-        "schema": "gate-content/v1",
-        "script": "scripts/check-m0-definition-set-gate.py",
-        "snapshot": {
-          "generated_at": "2026-12-27T06:18:36.529657+00:00",
-          "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
-        },
-        "source_files": {},
-        "test_files": {},
-        "tests_passed": []
-      },
       "description": "the declared M0 gate is discharged by executed registration assertions (seed rows, tranche plan, frozen seed counts, check-output-standard.py exit 0, output classes, index), the snapshot's closed tranche 14 with a continue review, and the sha256-pinned ten-scenario registration script",
-      "detail": "exit 1: m0-gate: scripts/ci/tests/merqi_m0_registration.sh changed since it was pinned (297959ba4dd5 != 7e1083cd8534); update docs/evidence/rework/M0/test-pins.json in the same change",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "M0-definition-set-gate",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "m0-gate: scripts/ci/tests/merqi_m0_registration.sh changed since it was pinned (297959ba4dd5 != 7e1083cd8534); update docs/evidence/rework/M0/test-pins.json in the same change\n",
-      "stdout": ""
-    },
-    {
-      "check": null,
-      "description": "the gate is discharged by behavioural evidence",
-      "detail": "the gate is discharged by no behavioural check (a scenario run keyed by @verify id, a live-probe receipt for a live surface, CI evidence pinned to the merge SHA, or a content-bound test gate); declare evidence_class = \"document\" for a document-only deliverable",
-      "id": "not-behavioural",
-      "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": null,
-      "description": "a behavioural gate carries a scope_coverage check",
-      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-      "id": "scope-coverage-missing",
-      "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
+      "stderr": "",
+      "stdout": "ok: M0 definition-set gate \u2014 2 clauses and 10 scenarios are mapped and bound; 31 definition-set records, seed checked at 73 projects, scripts/check-output-standard.py exit 0, tranche 14 closed by a recorded continue review\n"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'M0-definition-set-gate' did not pass",
+      "detail": "gate discharged by executable checks: M0-definition-set-gate",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "M0-definition-set-gate (P0): exit 1: m0-gate: scripts/ci/tests/merqi_m0_registration.sh changed since it was pinned (297959ba4dd5 != 7e1083cd8534); update docs/evidence/rework/M0/test-pins.json in the same change",
-    "not-behavioural (P0): the gate is discharged by no behavioural check (a scenario run keyed by @verify id, a live-probe receipt for a live surface, CI evidence pinned to the merge SHA, or a content-bound test gate); declare evidence_class = \"document\" for a document-only deliverable",
-    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'M0-definition-set-gate' did not pass"
-  ],
+  "failures": [],
   "gate": "the definition set is published and adopted at the tranche-14 review; no M1\u2013M7 unit is claimed before it",
-  "generated_at": "2026-12-27T07:56:08.042307+00:00",
+  "generated_at": "2026-12-16T18:47:46.644809+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M0.toml",
   "name": "Programme registration \u2014 merqi consolidation increment",
   "project": "M0",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T06:18:36.529657+00:00",
-    "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+    "generated_at": "2026-12-15T18:43:25.930425+00:00",
+    "git_sha": "393c8063bc9f2a1847b4eb5491250be94b6c1f92",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

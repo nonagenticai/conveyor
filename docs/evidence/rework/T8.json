@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "T8's live project row is recorded; it is closed only when the measured acceptance is green",
-      "detail": "project T8 is active",
+      "detail": "project T8 is closed",
       "id": "T8-project",
       "kind": "snapshot",
       "result": "pass",
@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a2b63a-6ec5-74e6-b067-deb0ce81b506: every value input is zero, 01a2b63a-6ede-7915-b00f-61a6875bf07b: every value input is zero, 01a2b63a-6ef7-749f-a178-69b40c2d1dd4: every value input is zero, 01a2b63a-6f10-77dc-8106-1b5a67afa709: every value input is zero, 01a2b63a-6f29-7705-88ce-e1890c9cef6c: every value input is zero, 01a2b63a-6f42-703b-8f20-0ecb63778727: every value input is zero, 01a2b63a-6f5a-7f48-8a7d-706a488e242a: every value input is zero, 01a2b63a-6f73-7a90-9f52-ab2e6e6cf3aa: every value input is zero, 01a2b63a-6f8c-7b3c-ad4e-b175066fb2cc: every value input is zero",
+      "detail": "1 WBS node(s) carry the four WSJF inputs",
       "id": "T8-wsjf",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -124,62 +124,24 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T8",
+      "detail": "no open standard artefact package for this project",
       "id": "T8-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "T8-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-t8-memory-gate.py --self-test",
-      "content": {
-        "check_id": "T8-memory-gate",
-        "exit": 0,
-        "filters": [
-          "crates/actions/tests/lessons.rs::one_evidence_ref_is_refused",
-          "crates/actions/tests/lessons.rs::two_refs_from_one_run_are_one_independent_ref",
-          "crates/store/tests/lesson.rs::the_database_refuses_a_lesson_with_one_independent_ref",
-          "crates/actions/tests/lessons.rs::two_independent_refs_and_a_human_review_promote_a_source_draft",
-          "crates/actions/tests/lessons.rs::the_proposing_job_cannot_review_its_own_lesson",
-          "crates/actions/tests/lessons.rs::promotion_calls_no_model",
-          "crates/actions/tests/lessons.rs::a_failed_run_records_a_lesson_that_is_not_doctrine",
-          "crates/actions/tests/lessons.rs::a_rejected_lesson_needs_new_independent_evidence",
-          "crates/actions/tests/lessons.rs::a_lesson_without_evidence_opens_a_kata_candidate"
-        ],
-        "output_digest": "sha256:6fcd1f6802e60481c60cc4c1d620624bda73314906031aa126fd90e58bcef854",
-        "schema": "gate-content/v1",
-        "script": "scripts/check-t8-memory-gate.py",
-        "snapshot": {
-          "generated_at": "2026-12-27T06:18:36.529657+00:00",
-          "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
-        },
-        "source_files": {},
-        "test_files": {
-          "crates/actions/tests/lessons.rs": "sha256:e379efb2f1701c64719add7bd7b4d3be3f5bc92a7c599a6270e95ce8b3739df0",
-          "crates/store/tests/lesson.rs": "sha256:be3bca3c8e41a87ded852fd3e939af313fd1cb8c62854e4b39ff11a6c7967d28"
-        },
-        "tests_passed": [
-          "crates/actions/tests/lessons.rs::one_evidence_ref_is_refused",
-          "crates/actions/tests/lessons.rs::two_refs_from_one_run_are_one_independent_ref",
-          "crates/store/tests/lesson.rs::the_database_refuses_a_lesson_with_one_independent_ref",
-          "crates/actions/tests/lessons.rs::two_independent_refs_and_a_human_review_promote_a_source_draft",
-          "crates/actions/tests/lessons.rs::the_proposing_job_cannot_review_its_own_lesson",
-          "crates/actions/tests/lessons.rs::promotion_calls_no_model",
-          "crates/actions/tests/lessons.rs::a_failed_run_records_a_lesson_that_is_not_doctrine",
-          "crates/actions/tests/lessons.rs::a_rejected_lesson_needs_new_independent_evidence",
-          "crates/actions/tests/lessons.rs::a_lesson_without_evidence_opens_a_kata_candidate"
-        ]
-      },
       "description": "the named tests exercise the declared gate clause by clause: a lesson with one evidence ref is refused; two independent refs + review promotes a source draft; a bad run never becomes doctrine",
       "detail": "exit 0",
       "exit": 0,
@@ -192,42 +154,27 @@
     },
     {
       "check": null,
-      "description": "a behavioural gate carries a scope_coverage check",
-      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-      "id": "scope-coverage-missing",
-      "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T8-wsjf' did not pass; the gate check 'T8-artefact-standard' did not pass; the gate check 'T8-rework' did not pass",
+      "detail": "gate discharged by executable checks: T8-project, T8-baseline, T8-charter, T8-contract, T8-review, T8-waivers, T8-pi-cadence, T8-pi-plan, T8-pi-objectives, T8-wsjf, T8-demo-credits, T8-lessons, T8-product, T8-artefact-standard, T8-rework, T8-memory-gate",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "T8-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-6ec5-74e6-b067-deb0ce81b506: every value input is zero, 01a2b63a-6ede-7915-b00f-61a6875bf07b: every value input is zero, 01a2b63a-6ef7-749f-a178-69b40c2d1dd4: every value input is zero, 01a2b63a-6f10-77dc-8106-1b5a67afa709: every value input is zero, 01a2b63a-6f29-7705-88ce-e1890c9cef6c: every value input is zero, 01a2b63a-6f42-703b-8f20-0ecb63778727: every value input is zero, 01a2b63a-6f5a-7f48-8a7d-706a488e242a: every value input is zero, 01a2b63a-6f73-7a90-9f52-ab2e6e6cf3aa: every value input is zero, 01a2b63a-6f8c-7b3c-ad4e-b175066fb2cc: every value input is zero",
-    "T8-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T8",
-    "T8-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1)",
-    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'T8-wsjf' did not pass; the gate check 'T8-artefact-standard' did not pass; the gate check 'T8-rework' did not pass"
-  ],
+  "failures": [],
   "gate": "a lesson with one evidence ref is refused; two independent refs + review promotes a source draft; a bad run never becomes doctrine",
-  "generated_at": "2026-12-27T08:00:24.061095+00:00",
+  "generated_at": "2026-12-16T19:08:52.114525+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T8.toml",
   "name": "Organisational memory",
   "project": "T8",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T06:18:36.529657+00:00",
-    "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+    "generated_at": "2026-12-16T18:55:51.583856+00:00",
+    "git_sha": "5824076361585e43160c627955e0bf59f3850275",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

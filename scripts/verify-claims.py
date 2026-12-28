@@ -800,7 +800,7 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
             # Every non-PROVEN published output is a gap owned by the unit that closes it
             # (the same #2997 owner the existing output rows carry); a fresh output row
             # without one fails --check's owner rule.
-            if claim["kind"] == "output" and fresh["verdict"] != "PROVEN":
+            if fresh["verdict"] not in ("PROVEN", "HONEST-EMPTY"):
                 fresh["remediation_issue"] = PROJECT_REMEDIATION
             rows.append(fresh)
             continue
@@ -862,7 +862,7 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
         ):
             claim.pop("receipt", None)
             claim["execution"] = recorded_execution
-        if claim["kind"] == "output" and kept["verdict"] != "PROVEN" and not kept["remediation_issue"]:
+        if kept["verdict"] not in ("PROVEN", "HONEST-EMPTY") and not kept["remediation_issue"]:
             kept["remediation_issue"] = PROJECT_REMEDIATION
         rebuilt = {
             **claim,
