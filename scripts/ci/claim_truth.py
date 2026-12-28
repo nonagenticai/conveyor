@@ -1138,6 +1138,48 @@ def _manifest_check(manifest: object, check: dict) -> tuple[dict | None, str | N
     )
 
 
+def _merge_sha_from_command(command: str) -> str:
+    """The value a manifest check command passes to `--merge-sha`, or '' when it passes none."""
+    try:
+        tokens = shlex.split(str(command or ""), posix=True)
+    except ValueError:
+        tokens = str(command or "").split()
+    for index, token in enumerate(tokens):
+        if token == "--merge-sha" and index + 1 < len(tokens):
+            return tokens[index + 1].strip()
+        if token.startswith("--merge-sha="):
+            return token.split("=", 1)[1].strip()
+    return ""
+
+
+def _ci_check_expected_commit(
+    check: dict, entry: dict | None, root: pathlib.Path | None
+) -> tuple[str, str]:
+    """(commit, label) a CI evidence check must be bound to.
+
+    A check row or its manifest [[check]] declaration that names `merge_sha`, or a manifest
+    command that passes `--merge-sha <sha>`, binds the check to the implementation merge SHA;
+    otherwise the check keeps the design-pack snapshot `git_sha` comparison.
+    """
+    for source in (check, entry if isinstance(entry, dict) else {}):
+        if not isinstance(source, dict):
+            continue
+        for name in ("merge_sha", "merge-sha"):
+            value = source.get(name)
+            if isinstance(value, str) and value.strip():
+                return value.strip(), "merge SHA"
+    command = ""
+    if isinstance(entry, dict):
+        command = str(entry.get("command") or "")
+    if not command and isinstance(check, dict):
+        command = str(check.get("command") or "")
+    named = _merge_sha_from_command(command)
+    if named:
+        return named, "merge SHA"
+    snapshot = snapshot_git_sha(root) if isinstance(root, pathlib.Path) else None
+    return (snapshot or ""), "snapshot git_sha"
+
+
 def _live_probe_receipt_problem(root: pathlib.Path | None, check: dict) -> str | None:
     """Why a live-probe receipt check is not proof, or None when the hashed receipt proves it."""
     identifier = str(check.get("id") or "?")
@@ -1371,16 +1413,21 @@ def behavioural_check_problem(
         commit = str(_check_field(check, "head_sha") or _check_field(check, "commit") or "")
         if not HEX40.match(commit):
             return f"CI check {identifier} names no 40-hex merge SHA"
-        snapshot_commit = snapshot_git_sha(root) if isinstance(root, pathlib.Path) else None
-        if not snapshot_commit:
+        expected_commit, label = _ci_check_expected_commit(check, entry, root)
+        if not expected_commit:
             return (
                 f"CI check {identifier} cannot bind its commit: the design-pack snapshot "
                 "git_sha is absent"
             )
-        if commit != snapshot_commit:
+        if commit != expected_commit:
+            if label == "merge SHA":
+                return (
+                    f"CI check {identifier} commit {commit} is not the merge SHA "
+                    f"{expected_commit}; CI proves only at the merge commit"
+                )
             return (
                 f"CI check {identifier} commit {commit} is not the snapshot git_sha "
-                f"{snapshot_commit}; CI proves only at the snapshot/merge commit"
+                f"{expected_commit}; CI proves only at the snapshot/merge commit"
             )
         conclusion = str(
             _check_field(check, "conclusion") or _check_field(check, "verdict") or ""

@@ -2443,6 +2443,25 @@ def ci_evidence_pin_problems(
     return problems
 
 
+def merge_sha_from_command(command: str) -> str:
+    """The value a manifest check command passes to `--merge-sha`, or '' when it passes none.
+
+    A manifest that names the implementation merge SHA (`--merge-sha <sha>` or
+    `--merge-sha=<sha>`) is compared against that SHA, not against the design-pack snapshot's
+    `git_sha`; a manifest that names none keeps the snapshot comparison.
+    """
+    try:
+        tokens = shlex.split(str(command or ""), posix=True)
+    except ValueError:
+        tokens = str(command or "").split()
+    for index, token in enumerate(tokens):
+        if token == "--merge-sha" and index + 1 < len(tokens):
+            return tokens[index + 1].strip()
+        if token.startswith("--merge-sha="):
+            return token.split("=", 1)[1].strip()
+    return ""
+
+
 def ci_evidence_pin_cli(
     key: str,
     filters: list[str],
@@ -2484,6 +2503,8 @@ def ci_evidence_pin_cli(
         return 1
     resolved_merge = str(merge_sha or "").strip()
     if not resolved_merge:
+        resolved_merge = str(os.environ.get("VERIFY_MERGE_SHA") or "").strip()
+    if not resolved_merge:
         snapshot_env = os.environ.get("VERIFY_SNAPSHOT")
         if snapshot_env:
             snapshot_manifest = Path(snapshot_env) / "manifest.json"
@@ -2520,7 +2541,9 @@ def ci_evidence_pin_cli(
     return 0
 
 
-def run_command(command: str, key: str, snapshot: Path) -> tuple[bool, str, int, str, str]:
+def run_command(
+    command: str, key: str, snapshot: Path, merge_sha: str = ""
+) -> tuple[bool, str, int, str, str]:
     env = dict(os.environ)
     env.update(
         {
@@ -2529,6 +2552,8 @@ def run_command(command: str, key: str, snapshot: Path) -> tuple[bool, str, int,
             "VERIFY_ROOT": str(ROOT),
         }
     )
+    if str(merge_sha or "").strip():
+        env["VERIFY_MERGE_SHA"] = str(merge_sha).strip()
     try:
         completed = subprocess.run(
             command,
@@ -2814,6 +2839,7 @@ def run_project(
     kind_filter: str = "all",
     quiet: bool = False,
     exclude: set[str] | None = None,
+    merge_sha: str = "",
 ) -> dict[str, Any]:
     snapshot = Snapshot(snapshot_dir)
     row = snapshot.project(key)
@@ -2958,25 +2984,39 @@ def run_project(
             command = str(check.get("command") or "")
             if not command:
                 fail(f"{identifier}: a command check needs `command`")
-            ok, detail, exit_code, stdout, stderr = run_command(command, key, snapshot_dir)
+            ok, detail, exit_code, stdout, stderr = run_command(
+                command, key, snapshot_dir, merge_sha
+            )
             record.update(
                 {"command": command, "exit": exit_code, "stdout": stdout, "stderr": stderr}
             )
             pin_evidence = parse_ci_evidence_pin_outputs(stdout)
             snapshot_manifest = snapshot.manifest if isinstance(snapshot.manifest, dict) else {}
             snapshot_sha = str(snapshot_manifest.get("git_sha") or "").strip()
-            if pin_evidence and ok:
+            command_merge = merge_sha_from_command(command)
+            if pin_evidence and command_merge and not _SHA1_RE.fullmatch(command_merge):
+                ok = False
+                detail = (
+                    f"the manifest command names --merge-sha {command_merge!r}, which is not a "
+                    "40-hex merge SHA"
+                )
+            elif pin_evidence and ok:
+                # A manifest that names --merge-sha compares the pin against that merge SHA;
+                # a manifest that names none keeps the snapshot/merge comparison.
+                named_merge = command_merge or str(merge_sha or "").strip()
+                expected_head = named_merge or snapshot_sha
+                label = "merge SHA" if named_merge else "snapshot/merge SHA"
                 mismatched = [
                     pinned
                     for pinned in pin_evidence
-                    if snapshot_sha
-                    and str(pinned.get("commit") or "").strip() != snapshot_sha
+                    if expected_head
+                    and str(pinned.get("commit") or "").strip() != expected_head
                 ]
                 if mismatched:
                     ok = False
                     detail = (
                         f"the CI evidence pin head {mismatched[0].get('commit') or 'no sha'} "
-                        f"is not the snapshot/merge SHA {snapshot_sha}: CI evidence at another "
+                        f"is not the {label} {expected_head}: CI evidence at another "
                         "commit does not prove this snapshot"
                     )
                 else:
@@ -4660,7 +4700,13 @@ def main(argv: list[str] | None = None) -> int:
             continue
         excluded = {item.strip() for item in args.exclude.split(",") if item.strip()}
         evidence = run_project(
-            key, args.snapshot, manifest, args.evidence_dir, kind_filter=args.kind, exclude=excluded
+            key,
+            args.snapshot,
+            manifest,
+            args.evidence_dir,
+            kind_filter=args.kind,
+            exclude=excluded,
+            merge_sha=args.merge_sha,
         )
         print(
             f"{key}: {evidence['verdict']} — "
