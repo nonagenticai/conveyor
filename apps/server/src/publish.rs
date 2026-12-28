@@ -166,9 +166,9 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
 
     let files = collect_pack(&temp.0)
         .map_err(|error| JobFailure::permanent(format!("collecting the pack: {error}")))?;
-    let github = GitHub::new(token).map_err(|error| {
-        JobFailure::permanent(format!("the GitHub client is not configured: {error}"))
-    })?;
+    let github = GitHub::new_credential(&token, repository.installation_ref.as_deref()).map_err(
+        |error| JobFailure::permanent(format!("the GitHub client is not configured: {error}")),
+    )?;
     let outcome = publish(
         &github,
         &repo,

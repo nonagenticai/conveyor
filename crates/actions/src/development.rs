@@ -4065,7 +4065,8 @@ async fn development_projects_close(
         ActionError::new(
             503,
             "receipt_sources_unconfigured",
-            "the closure receipt cannot be resolved: the GitHub API base is not an http(s) URL",
+            "the closure receipt cannot be resolved: the GitHub API base is not an http(s) URL \
+             or GITHUB_READ_TOKEN is not a raw token",
         )
     })?;
     if ci_run_id.is_empty() || ci_run_id.contains('/') {

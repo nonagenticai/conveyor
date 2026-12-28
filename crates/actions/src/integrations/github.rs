@@ -433,6 +433,23 @@ impl GitHubError {
     }
 }
 
+/// Whether a value is a structured credential (JSON or PEM), not a bearer token. No GitHub token
+/// contains a brace, a quote or a PEM header, so the check is on content, not on a leading `{` that
+/// a byte-order mark or a wrapper would hide.
+fn is_structured_credential(value: &str) -> bool {
+    value.contains(['{', '[', '"']) || value.contains("-----BEGIN")
+}
+
+/// Remove a secret from text an upstream answered.
+pub(crate) fn redact(text: &str, secret: &str) -> String {
+    let secret = secret.trim();
+    if secret.is_empty() {
+        text.to_owned()
+    } else {
+        text.replace(secret, "<redacted>")
+    }
+}
+
 /// How the transport authenticates: a raw bearer token (PAT) or a GitHub App that mints
 /// installation tokens.
 #[derive(Clone)]
@@ -461,23 +478,35 @@ impl std::fmt::Debug for GitHub {
 }
 
 impl GitHub {
-    /// Build from `CONVEYOR_GITHUB_API_BASE` (tests) or the public API, with an explicit token.
-    pub fn new(token: impl Into<String>) -> Result<Self, GitHubError> {
+    /// Build against `CONVEYOR_GITHUB_API_BASE` (tests) or the public API from a sealed credential
+    /// in either shape (PAT or App JSON). `installation_ref` is checked as in
+    /// [`Self::with_credential`].
+    pub fn new_credential(
+        credential: impl AsRef<str>,
+        installation_ref: Option<&str>,
+    ) -> Result<Self, GitHubError> {
         let api = api_base_from_env();
-        Self::with_api(token, &api)
+        Self::with_credential(credential.as_ref(), &api, installation_ref)
     }
 
-    /// Build from the environment with a sealed credential in either shape (PAT or App JSON).
-    pub fn new_credential(credential: impl AsRef<str>) -> Result<Self, GitHubError> {
-        let api = api_base_from_env();
-        Self::with_credential(credential.as_ref(), &api, None)
-    }
-
-    /// Build against a named API base. The test stub uses this.
+    /// Build against a named API base from a **raw bearer token**. A sealed credential goes
+    /// through [`Self::with_credential`]: it may be the JSON App credential, whose private key must
+    /// never reach an `Authorization` header.
+    ///
+    /// # Errors
+    ///
+    /// [`GitHubError::Unavailable`] for a blank token or a non-http(s) API base, and
+    /// [`GitHubError::Credential`] for a value that is a JSON or PEM document, not a token. The
+    /// error never carries the value.
     pub fn with_api(token: impl Into<String>, api: &str) -> Result<Self, GitHubError> {
         let token = token.into();
         if token.trim().is_empty() {
             return Err(GitHubError::Unavailable);
+        }
+        if is_structured_credential(&token) {
+            return Err(GitHubError::Credential(
+                "a raw bearer token is required, not a JSON or PEM credential".to_owned(),
+            ));
         }
         let api = normalize_api(api)?;
         Self::build_client(api, TokenSource::Static(token))
@@ -500,7 +529,8 @@ impl GitHub {
         let parsed = parse_credential(credential, installation_ref)?;
         let api = normalize_api(api)?;
         let source = match parsed {
-            GitHubCredential::Token(token) => TokenSource::Static(token),
+            // `with_api` refuses a structured value the JSON detection did not recognise.
+            GitHubCredential::Token(token) => return Self::with_api(token, &api),
             GitHubCredential::App(credential) => {
                 TokenSource::App(GitHubApp::from_credential(&credential, &api)?)
             }
@@ -577,16 +607,16 @@ impl GitHub {
         match &self.source {
             TokenSource::Static(token) => {
                 let request = self.api_request(method, path, token, body);
-                self.send_request(request, what).await
+                self.send_request(request, token, what).await
             }
             TokenSource::App(app) => {
                 let bearer = app.installation_token().await?;
                 let request = self.api_request(method.clone(), path, &bearer, body);
-                match self.send_request(request, what).await {
+                match self.send_request(request, &bearer, what).await {
                     Err(GitHubError::Unauthorized) => {
                         let fresh = app.refresh_token(&bearer).await?;
                         let request = self.api_request(method, path, &fresh, body);
-                        let result = self.send_request(request, what).await;
+                        let result = self.send_request(request, &fresh, what).await;
                         if matches!(result, Err(GitHubError::Unauthorized)) {
                             app.invalidate_token(&fresh).await;
                         }
@@ -601,16 +631,24 @@ impl GitHub {
     async fn send_request(
         &self,
         request: reqwest::RequestBuilder,
+        bearer: &str,
         what: &'static str,
     ) -> Result<Value, GitHubError> {
         let response = request
             .send()
             .await
             .map_err(|error| GitHubError::Transport(error.to_string()))?;
-        self.check(response, what).await
+        self.check(response, Some(bearer), what).await
     }
 
-    async fn check(&self, response: Response, what: &'static str) -> Result<Value, GitHubError> {
+    /// Read a response. `bearer` is the token the request carried: it is removed from an error
+    /// body before that body can reach an error or a log.
+    async fn check(
+        &self,
+        response: Response,
+        bearer: Option<&str>,
+        what: &'static str,
+    ) -> Result<Value, GitHubError> {
         let status = response.status();
         if status == StatusCode::NO_CONTENT {
             return Ok(Value::Null);
@@ -622,6 +660,10 @@ impl GitHub {
                 .map_err(|error| GitHubError::Protocol(error.to_string()));
         }
         let body = response.text().await.unwrap_or_default();
+        let body = match bearer {
+            Some(bearer) => redact(&body, bearer),
+            None => body,
+        };
         let body = body.chars().take(500).collect::<String>();
         if status == StatusCode::UNAUTHORIZED {
             return Err(GitHubError::Unauthorized);
@@ -681,7 +723,7 @@ impl GitHub {
     async fn user_identity_from_app(&self, app: &GitHubApp) -> Result<(String, u64), GitHubError> {
         let jwt = app.jwt().map_err(GitHubError::Credential)?;
         let request = self.authed_request(Method::GET, "/app", &jwt);
-        let value = self.send_request(request, "app").await?;
+        let value = self.send_request(request, &jwt, "app").await?;
         let slug = value
             .get("slug")
             .and_then(Value::as_str)
@@ -699,7 +741,7 @@ impl GitHub {
             .send()
             .await
             .map_err(|error| GitHubError::Transport(error.to_string()))?;
-        let value = self.check(response, "user").await?;
+        let value = self.check(response, None, "user").await?;
         let id = value.get("id").and_then(Value::as_u64).ok_or_else(|| {
             GitHubError::Protocol("the App bot user has no numeric id".to_owned())
         })?;
@@ -1850,6 +1892,33 @@ mod tests {
             git_blob_sha(b"hello\n"),
             "ce013625030ba8dba906f756967f9e9ca394464a"
         );
+    }
+
+    #[test]
+    fn with_api_refuses_a_structured_credential_without_echoing_it() {
+        for value in [
+            r#"{"app_id":1,"installation_id":2,"private_key_pem":"KEY_MARKER"}"#,
+            "\n  {\"private_key_pem\":\"KEY_MARKER\"}",
+            "\u{feff}{\"private_key_pem\":\"KEY_MARKER\"}",
+            r#"["KEY_MARKER"]"#,
+            r#""KEY_MARKER""#,
+        ] {
+            let error = GitHub::with_api(value, DEFAULT_API).expect_err("a structured credential");
+            assert!(matches!(error, GitHubError::Credential(_)), "{error:?}");
+            assert!(!format!("{error} {error:?}").contains("KEY_MARKER"));
+        }
+        // A byte-order mark hides the JSON from the App detection; it must still be refused.
+        let hidden = "\u{feff}{\"private_key_pem\":\"KEY_MARKER\"}";
+        let error = GitHub::with_credential(hidden, DEFAULT_API, None).expect_err("hidden JSON");
+        assert!(matches!(error, GitHubError::Credential(_)), "{error:?}");
+        assert!(!format!("{error} {error:?}").contains("KEY_MARKER"));
+        assert!(GitHub::with_api("ghp_raw_token", DEFAULT_API).is_ok());
+    }
+
+    #[test]
+    fn an_echoed_bearer_is_redacted() {
+        assert_eq!(redact("bad ghs_x token", "ghs_x"), "bad <redacted> token");
+        assert_eq!(redact("nothing here", ""), "nothing here");
     }
 
     #[test]
