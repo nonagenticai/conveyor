@@ -27,6 +27,7 @@ resolve_betterleaks() {
   fi
 }
 
+# @verify=blv2.1
 run_blv21() {
   fail=0
   local bl blv out rc
@@ -81,6 +82,7 @@ run_blv21() {
   return "$fail"
 }
 
+# @verify=blv2.2
 run_blv22() {
   fail=0
   local wf=".github/workflows/ci-public.yml"
@@ -128,12 +130,11 @@ run_blv22() {
   return "$fail"
 }
 
+# @verify=blv2.3
 run_blv23() {
   fail=0
   local hits
-  # Tracked files only: docs/design/data also holds the gitignored design pack when a harness has
-  # materialised it, and that is a live-record snapshot, not a current doc.
-  hits="$(git grep -nFI 'betterleaks 1.10.1' -- docs .claude/skills \
+  hits="$(grep -rnFI 'betterleaks 1.10.1' docs .claude/skills 2>/dev/null \
     | grep -v '^docs/evidence/' \
     | grep -v '^docs/claims/logs/' \
     | grep -v '^docs/design/data/issues.json' \
