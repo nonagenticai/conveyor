@@ -114,12 +114,11 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-28T10:57:53Z",
-  "source_sha": "1ccea5448e0d5a7d1ed8a4466511d02ec3b17b67",
+  "recorded_at": "2026-12-28T11:23:37Z",
+  "source_sha": "9daa7f2309df421e4ab7d7b1cd0cfdfd492f5677",
   "scenario_files": {
-    "acceptance/programme/T0.toml": "sha256:43ddd7598cc14513e8b458feccd0440367d60af24ab91f4854a558cdfa422e83",
+    "acceptance/programme/T0.toml": "sha256:f6321cc27af6be0c3b438d877fed0cfc0089c940353a39bb7d46fef3af734416",
     "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
-    "scripts/verify-project.py": "sha256:d7c131fdafe21348ef8a351a1077228cdb87d5f5865ccb4d46d6c7eb81864842",
     "scripts/check-t0-ad-gate.py": "sha256:e9dde962fd15fa6d67589a9ffa924593a08c50046991946cfbc718687007bf10",
     "scripts/ci/tests/t0_model_contracts_proof.sh": "sha256:852ff31fe5fd4b2c93396731c68b137364eff56dbfcd43fca76f1023b4e078fd"
   }

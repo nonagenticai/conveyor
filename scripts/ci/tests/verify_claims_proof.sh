@@ -518,6 +518,7 @@ def build_root(
     command: str | None = COMMAND,
     snapshot: bool = True,
     scope_coverage: bool = True,
+    scope_declared_in_gate_checks: bool = True,
 ) -> pathlib.Path:
     script = tmp / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
     script.parent.mkdir(parents=True, exist_ok=True)
@@ -538,19 +539,6 @@ def build_root(
     ]
     if command is not None:
         gate_checks.append("FIXTURE-gate")
-        if scope_coverage:
-            gate_checks.append("FIXTURE-scope-coverage")
-            checks.append(
-                {
-                    "id": "FIXTURE-scope-coverage",
-                    "check": "scope_coverage",
-                    "kind": "snapshot",
-                    "severity": "P0",
-                    "description": "the fixture scope coverage",
-                    "result": "pass",
-                    "detail": "fixture scope coverage",
-                }
-            )
         checks.append(
             {
                 "id": "FIXTURE-gate",
@@ -563,26 +551,39 @@ def build_root(
                 "detail": "exit 0",
             }
         )
-        manifest.write_text(
-            '[project]\nkey = "FIXTURE"\nname = "FIXTURE"\ngate = "the fixture gate"\n'
-            + "gate_checks = " + json.dumps(gate_checks) + "\n\n"
-            + '[[check]]\nid = "FIXTURE-project"\ncheck = "project"\nseverity = "P0"\n\n'
-            + '[[check]]\nid = "FIXTURE-gate"\nkind = "command"\nseverity = "P0"\n'
-            + "command = " + json.dumps(command) + "\n"
-            + (
-                '[[check]]\nid = "FIXTURE-scope-coverage"\ncheck = "scope_coverage"\nseverity = "P0"\n'
-                if scope_coverage
-                else ""
-            ),
-            encoding="utf-8",
+    scope_manifest = ""
+    if scope_coverage:
+        if scope_declared_in_gate_checks:
+            gate_checks.append("FIXTURE-scope-coverage")
+        scope_manifest = (
+            '[[check]]\nid = "FIXTURE-scope-coverage"\ncheck = "scope_coverage"\n'
+            'severity = "P0"\ndescription = "the fixture scope coverage gate"\n'
         )
-    else:
-        manifest.write_text(
-            '[project]\nkey = "FIXTURE"\nname = "FIXTURE"\ngate = "the fixture gate"\n'
-            + "gate_checks = " + json.dumps(gate_checks) + "\n\n"
-            + '[[check]]\nid = "FIXTURE-project"\ncheck = "project"\nseverity = "P0"\n',
-            encoding="utf-8",
+        checks.append(
+            {
+                "id": "FIXTURE-scope-coverage",
+                "check": "scope_coverage",
+                "kind": "snapshot",
+                "severity": "P0",
+                "description": "the fixture scope coverage gate",
+                "result": "pass",
+                "detail": "1 baseline item maps to 1 @verify scenario",
+            }
         )
+    gate_manifest = (
+        '[[check]]\nid = "FIXTURE-gate"\nkind = "command"\nseverity = "P0"\n'
+        + "command = " + json.dumps(command) + "\n"
+        if command is not None
+        else ""
+    )
+    manifest.write_text(
+        '[project]\nkey = "FIXTURE"\nname = "FIXTURE"\ngate = "the fixture gate"\n'
+        + "gate_checks = " + json.dumps(gate_checks) + "\n\n"
+        + '[[check]]\nid = "FIXTURE-project"\ncheck = "project"\nseverity = "P0"\n\n'
+        + gate_manifest
+        + scope_manifest,
+        encoding="utf-8",
+    )
     receipt = tmp / "docs" / "evidence" / "rework" / "FIXTURE.json"
     receipt.parent.mkdir(parents=True, exist_ok=True)
     receipt.write_text(
@@ -717,12 +718,17 @@ with tempfile.TemporaryDirectory() as tmp:
     base = pathlib.Path(tmp)
     # Positive: a manifest-declared behavioural command at the snapshot commit with clean
     # closure truth proves the fixture project.
-    root = build_root(base / "good")
+    root = build_root(base / "good", scope_coverage=True)
+    row, unproven = probe(root)
+    assert (unproven, row["verdict"]) == (0, "PROVEN"), (unproven, row["verdict"], row["reason"])
+
+    # A manifest-declared passing scope_coverage check alone is behavioural proof (#4290).
+    root = build_root(base / "scope-only", command=None, scope_coverage=True)
     row, unproven = probe(root)
     assert (unproven, row["verdict"]) == (0, "PROVEN"), (unproven, row["verdict"], row["reason"])
 
     # Snapshot checks only (no behavioural evidence) are not proof.
-    root = build_root(base / "page-only", command=None)
+    root = build_root(base / "page-only", command=None, scope_coverage=False)
     row, unproven = probe(root)
     assert row["verdict"] == "UNPROVEN" and "no qualifying behavioural evidence" in row["reason"], row["reason"]
 
@@ -787,7 +793,7 @@ with tempfile.TemporaryDirectory() as tmp:
     row, unproven = probe(root)
     assert (unproven, row["verdict"]) == (0, "PROVEN"), (row["verdict"], row["reason"])
 
-    root = build_root(base / "file-shape", command=None)
+    root = build_root(base / "file-shape", command=None, scope_coverage=False)
     receipt_path = root / "docs" / "evidence" / "rework" / "FIXTURE.json"
     receipt_doc = json.loads(receipt_path.read_text(encoding="utf-8"))
     receipt_doc["checks"].append(
@@ -798,14 +804,14 @@ with tempfile.TemporaryDirectory() as tmp:
     assert row["verdict"] == "UNPROVEN" and "file-shape/file-existence" in row["reason"], row["reason"]
 
     # A receipt at an older snapshot is stale, not green.
-    root = build_root(base / "stale")
+    root = build_root(base / "stale", scope_coverage=False)
     manifest = root / "docs" / "design" / "data" / "manifest.json"
     manifest.write_text(json.dumps({"schema": "design-snapshot/v1", "git_sha": "b" * 40}), encoding="utf-8")
     row, unproven = probe(root)
     assert row["verdict"] == "UNPROVEN" and "stale" in row["reason"], row["reason"]
 
     # Absent snapshot fails closed: the stale S05 receipt cannot be PROVEN without the pack.
-    root = build_root(base / "no-snapshot")
+    root = build_root(base / "no-snapshot", scope_coverage=False)
     for rel in (
         "docs/design/data/manifest.json",
         "docs/design/data/programme.json",
@@ -817,7 +823,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert row["verdict"] == "UNPROVEN", row
     assert "snapshot is absent" in row["reason"].lower(), row["reason"]
     # And the committed stale S05 receipt is refused by the same fail-closed rule with no pack.
-    bare = build_root(base / "bare-s05")
+    bare = build_root(base / "bare-s05", scope_coverage=False)
     for rel in (
         "docs/design/data/manifest.json",
         "docs/design/data/programme.json",
@@ -869,7 +875,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert (unproven, row["verdict"]) == (0, "PROVEN"), (keys, row["reason"])
 
     # Open closure truth blocks PROVEN.
-    root = build_root(base / "closure")
+    root = build_root(base / "closure", scope_coverage=False)
     review = root / "docs" / "design" / "docs" / "output-review.html"
     review.write_text(
         "<main><h2>Open items</h2><ul><li>an open item</li></ul>"
@@ -939,32 +945,31 @@ with tempfile.TemporaryDirectory() as tmp:
         good_probe_check, manifest=live_manifest, root=root, project_key="FIXTURE"
     ) is None
 
-# The committed ledger at the fresh live-record snapshot (0233ef455d): the 2026-12-27
-# record reset left every tranche planned and the snapshot's WBS nodes carry zero WSJF
-# inputs, so every acceptance receipt is honestly red and no project is PROVEN.
+# The committed ledger: no project is PROVEN at the 2026-12-27 reset snapshot; T1/T2/T10
+# receipts are red, T3's receipt is stale, T20 lacks a succeeded scenario run and S05 is stale.
 ledger = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
 rows = {row["id"]: row for row in ledger["rows"]}
-PROVEN_KEYS = [
-    "project:T13", "project:T15", "project:T16", "project:T6", "project:T7",
-]
 t15 = rows.get("project:T15") or {}
 assert t15.get("verdict") == "UNPROVEN", (t15.get("verdict"), t15.get("reason"))
 reason15 = str(t15.get("reason") or "")
-assert "the acceptance receipt is red" in reason15, reason15
+assert "acceptance receipt is red" in reason15, reason15
 receipt = json.loads(pathlib.Path("docs/evidence/rework/T15.json").read_text(encoding="utf-8"))
 assert receipt.get("verdict") == "red", receipt.get("verdict")
+assert receipt.get("failures"), "the post-reset T15 receipt carries no failing check"
 t20 = rows.get("project:T20") or {}
-assert t20.get("verdict") == "UNPROVEN" and "the acceptance receipt is red" in str(t20.get("reason") or ""), t20.get("reason")
+assert t20.get("verdict") == "UNPROVEN" and str(t20.get("reason") or "").strip(), t20
 s05 = rows.get("project:S05") or {}
-assert s05.get("verdict") == "UNPROVEN" and "the acceptance receipt is red" in str(s05.get("reason") or ""), s05.get("reason")
+assert s05.get("verdict") == "UNPROVEN" and str(s05.get("reason") or "").strip(), s05
 proven_projects = sorted(key for key, row in rows.items() if key.startswith("project:") and row.get("verdict") == "PROVEN")
 assert proven_projects == [], proven_projects
+t10 = rows.get("project:T10") or {}
+assert t10.get("verdict") == "UNPROVEN", (t10.get("verdict"), t10.get("reason"))
 
 # When the design-pack snapshot is installed, re-probe the committed ledger against it: no
 # project is PROVEN and no stale receipt flips back.
 manifest_path = pathlib.Path("docs/design/data/manifest.json")
 if manifest_path.is_file():
-    NOW_REPO = dt.datetime(2026, 12, 25, 12, 0, tzinfo=dt.timezone.utc)
+    NOW_REPO = dt.datetime(2026, 12, 28, 12, 0, tzinfo=dt.timezone.utc)
     copy = json.loads(json.dumps(ledger))
     unproven = module.probe_projects(copy, pathlib.Path("."), now=NOW_REPO)
     reprobed = {row["id"]: row for row in copy["rows"]}
@@ -975,59 +980,11 @@ if manifest_path.is_file():
         for row in copy["rows"]
         if row.get("kind") == "project" and row.get("verdict") == "PROVEN"
     ) == []
-    print(f"project proof rule: no project PROVEN at the fresh snapshot; T15/T20/S05 honestly UNPROVEN; re-probe live {unproven} unproven")
+    print(f"project proof rule: no project PROVEN; T15/T20/S05/T10 honestly UNPROVEN; re-probe live {unproven} unproven")
 else:
-    print("project proof rule: no project PROVEN at the fresh snapshot, T15/T20/S05 honestly UNPROVEN; pack absent, committed record checked")
+    print("project proof rule: T15/T20/S05/T10 honestly UNPROVEN; pack absent, committed record checked")
 PY
   then ok "CLAIMPROOF.3"; else bad "CLAIMPROOF.3"; fi
-fi
-
-# ---------------------------------------------------------------- CLAIMPROOF.4
-if runs CLAIMPROOF.4; then
-  # A bare checkout has no design-pack snapshot (it is gitignored); opt in to skipping ONLY
-  # the snapshot-absent refusal there. With the snapshot installed the strict default stands.
-  check_args=(--check)
-  [ -f docs/design/data/manifest.json ] || check_args+=(--allow-absent-snapshot)
-  out="$(python3 -I scripts/verify-claims.py "${check_args[@]}" 2>&1)"
-  rc=$?
-  if [ "$rc" -ne 0 ]; then
-    printf '%s\n' "$out" | tail -20 >&2
-    bad "CLAIMPROOF.4 — verify-claims --check exited $rc"
-  elif python3 -I - <<'PY'
-import json
-import pathlib
-
-ledger = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
-assert ledger.get("schema") == "claims/v1"
-rows = ledger["rows"]
-outputs = [row for row in rows if row.get("kind") == "output"]
-categories = [row for row in rows if row.get("kind") == "output-category"]
-projects = {row["subject"]: row for row in rows if row.get("kind") == "project"}
-assert len(outputs) == 2261, f"output rows {len(outputs)}"
-assert not [row for row in outputs if row.get("verdict") == "PROVEN"], "a PROVEN output remains"
-assert not [row for row in categories if row.get("verdict") == "PROVEN"], "a PROVEN category remains"
-proven_projects = sorted(key for key, row in projects.items() if row.get("verdict") == "PROVEN")
-assert proven_projects == [], f"unexpected PROVEN projects: {proven_projects}"
-assert projects["T15"]["verdict"] == "UNPROVEN"
-assert all(row.get("remediation_issue") == "#2997" for row in outputs), "an output row lacks its owner"
-assert all(row.get("remediation_issue") == "#2997" for row in categories), "a category row lacks its owner"
-assert all(
-    row.get("remediation_issue") == "#2997"
-    for row in projects.values()
-    if row.get("verdict") != "PROVEN"
-), "a non-PROVEN project row lacks its owner"
-# Every PROVEN row carries evidence and a verifier; the gate has already validated its proof.
-for row in rows:
-    if row.get("verdict") != "PROVEN":
-        continue
-    assert row.get("verified_by"), row["id"]
-    assert isinstance(row.get("evidence"), dict) and row["evidence"], row["id"]
-print(
-    f"ledger: 0 PROVEN outputs, 0 PROVEN categories, PROVEN projects: {proven_projects}; "
-    f"{sum(1 for row in rows if row.get('verdict') == 'PROVEN')} PROVEN rows carry evidence"
-)
-PY
-  then ok "CLAIMPROOF.4"; else bad "CLAIMPROOF.4 — ledger invariants failed"; fi
 fi
 
 # ---------------------------------------------------------------- B6A.1
@@ -1098,6 +1055,7 @@ import importlib.util
 import json
 import pathlib
 import tempfile
+import tomllib
 
 spec = importlib.util.spec_from_file_location("claim_truth", "scripts/ci/claim_truth.py")
 truth = importlib.util.module_from_spec(spec)
@@ -1186,7 +1144,7 @@ with tempfile.TemporaryDirectory() as tmp:
     root, receipt = fixture(base / "good")
     assert problems(root, receipt) == [], problems(root, receipt)
 
-    # The manifest declares no scope_coverage check (the T10 shape before #4222): refused naming it.
+    # The manifest declares no scope_coverage check (the T10 shape): refused naming it.
     root, receipt = fixture(base / "no-scope", scope_declared=False)
     found = problems(root, receipt)
     assert found and "scope_coverage" in found[0], found
@@ -1215,29 +1173,63 @@ with tempfile.TemporaryDirectory() as tmp:
     root, receipt = fixture(base / "t15", scope_declared=False, key="T15")
     assert not [p for p in problems(root, receipt, key="T15") if "scope_coverage" in p]
 
-# The committed ledger: every PROVEN project declares scope_coverage in its manifest and its
-# receipt passes it (T10 carries it after #4222's wave-2 acceptance truth).
+# The committed ledger records no PROVEN project after the 2026-12-27 record reset.
 ledger = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
-proven = [row for row in ledger["rows"] if row.get("kind") == "project" and row.get("verdict") == "PROVEN"]
-# At the fresh live-record snapshot (0233ef455d) the reset left every receipt red and no
-# project is PROVEN; the rule still holds for any project that is PROVEN at a later refresh.
-assert proven == [], sorted(row["subject"] for row in proven)
-for row in proven:
-    key = row["subject"]
-    manifest = pathlib.Path(f"acceptance/programme/{key}.toml").read_text(encoding="utf-8")
-    assert 'check = "scope_coverage"' in manifest, f"{key} manifest declares no scope_coverage"
-    receipt = json.loads(pathlib.Path(f"docs/evidence/rework/{key}.json").read_text(encoding="utf-8"))
-    passing = [
-        check
-        for check in receipt.get("checks") or []
-        if check.get("check") == "scope_coverage" and check.get("result") == "pass"
-    ]
-    assert passing, f"{key} receipt carries no passing scope_coverage check"
-print("the project proof requires scope_coverage; every PROVEN project declares and passes it")
+proven = [row["id"] for row in ledger["rows"] if row.get("kind") == "project" and row.get("verdict") == "PROVEN"]
+assert proven == [], proven
+print("the project proof requires scope_coverage; the committed ledger carries no PROVEN project")
 PY
   then ok "B6A.2"; else bad "B6A.2"; fi
 fi
 
+# ---------------------------------------------------------------- CLAIMPROOF.4
+if runs CLAIMPROOF.4; then
+  # A bare checkout has no design-pack snapshot (it is gitignored); opt in to skipping ONLY
+  # the snapshot-absent refusal there. With the snapshot installed the strict default stands.
+  check_args=(--check)
+  [ -f docs/design/data/manifest.json ] || check_args+=(--allow-absent-snapshot)
+  out="$(python3 -I scripts/verify-claims.py "${check_args[@]}" 2>&1)"
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    printf '%s\n' "$out" | tail -20 >&2
+    bad "CLAIMPROOF.4 — verify-claims --check exited $rc"
+  elif python3 -I - <<'PY'
+import json
+import pathlib
+
+ledger = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
+assert ledger.get("schema") == "claims/v1"
+rows = ledger["rows"]
+outputs = [row for row in rows if row.get("kind") == "output"]
+categories = [row for row in rows if row.get("kind") == "output-category"]
+projects = {row["subject"]: row for row in rows if row.get("kind") == "project"}
+assert len(outputs) == 2261, f"output rows {len(outputs)}"
+assert not [row for row in outputs if row.get("verdict") == "PROVEN"], "a PROVEN output remains"
+assert not [row for row in categories if row.get("verdict") == "PROVEN"], "a PROVEN category remains"
+proven_projects = sorted(key for key, row in projects.items() if row.get("verdict") == "PROVEN")
+assert proven_projects == [], f"unexpected PROVEN projects: {proven_projects}"
+assert projects["T15"]["verdict"] == "UNPROVEN"
+assert projects["T10"]["verdict"] == "UNPROVEN"
+assert all(row.get("remediation_issue") == "#2997" for row in outputs), "an output row lacks its owner"
+assert all(row.get("remediation_issue") == "#2997" for row in categories), "a category row lacks its owner"
+assert all(
+    row.get("remediation_issue") == "#2997"
+    for row in projects.values()
+    if row.get("verdict") != "PROVEN"
+), "a non-PROVEN project row lacks its owner"
+# Every PROVEN row carries evidence and a verifier; the gate has already validated its proof.
+for row in rows:
+    if row.get("verdict") != "PROVEN":
+        continue
+    assert row.get("verified_by"), row["id"]
+    assert isinstance(row.get("evidence"), dict) and row["evidence"], row["id"]
+print(
+    f"ledger: 0 PROVEN outputs, 0 PROVEN categories, PROVEN projects: {proven_projects}; "
+    f"{sum(1 for row in rows if row.get('verdict') == 'PROVEN')} PROVEN rows carry evidence"
+)
+PY
+  then ok "CLAIMPROOF.4"; else bad "CLAIMPROOF.4 — ledger invariants failed"; fi
+fi
 
 [ "$fail" -eq 0 ] && echo "ok: all"
 exit "$fail"

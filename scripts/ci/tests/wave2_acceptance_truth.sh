@@ -784,17 +784,17 @@ POST_RESET_RECEIPT_FAILURES = {
     "T1": {"T1-wsjf", "T1-artefact-standard", "T1-rework", "gate"},
     "T2": {"T2-wsjf", "T2-artefact-standard", "T2-rework", "gate"},
     "T10": {"T10-wsjf", "T10-artefact-standard", "T10-rework", "gate"},
-    "T20": {"scope-coverage-missing"},
+    "T20": set(),
 }
 POST_RESET_RECEIPT_GAPS = {
     "T1": "project_in_unauthorised_tranche:T1",
     "T2": "project_in_unauthorised_tranche:T2",
     "T10": "project_in_unauthorised_tranche:T10",
-    "T20": "scope-coverage-missing",
+    "T20": "",
 }
-# At the live 2026-12-27 record snapshot no project receipt is green (T20's frozen scope
-# baseline is the separate #4158 unit).
-POST_RESET_RECEIPT_GREEN = set()
+# T20's approved frozen scope baseline (#4158) makes its receipt green at the post-reset
+# snapshot; T1/T2/T10 remain honestly red on the post-reset gaps.
+POST_RESET_RECEIPT_GREEN = {"T20"}
 
 
 def receipt_post_reset_problems(receipt: object, key: str) -> list[str]:
@@ -831,8 +831,13 @@ def receipt_post_reset_problems(receipt: object, key: str) -> list[str]:
             identifier = str(check.get("id") or check.get("check") or "?")
             if str(check.get("result") or "").lower() != "pass":
                 failed.add(identifier)
-            if check.get("kind") == "command" and check.get("exit") is not None and check.get("exit") != 0:
-                problems.append(f"{key} receipt command check {identifier} exited {check.get('exit')}")
+            if (
+                check.get("kind") == "command"
+                and check.get("exit") is not None
+                and check.get("exit") != 0
+                and str(check.get("result") or "").lower() == "pass"
+            ):
+                problems.append(f"{key} receipt command check {identifier} exited {check.get('exit')} but is recorded pass")
         expected = set() if green_expected else POST_RESET_RECEIPT_FAILURES.get(key, set())
         if failed != expected:
             problems.append(
@@ -859,7 +864,7 @@ def receipt_post_reset_problems(receipt: object, key: str) -> list[str]:
 BEHAVIOURAL_UNPROVEN_NEEDLES = {
     "T1": "the acceptance receipt is red",
     "T2": "the acceptance receipt is red",
-    "T20": "the acceptance receipt is red",
+    "T20": "no succeeded scenario run",
 }
 
 
@@ -1911,9 +1916,9 @@ def check_beh2() -> str:
     if not isinstance(t20, dict):
         raise CheckFailure("claims.json has no project:T20 row")
     reason20 = str(t20.get("reason") or "")
-    if t20.get("verdict") != "UNPROVEN" or "the acceptance receipt is red" not in reason20:
+    if t20.get("verdict") != "UNPROVEN" or "no succeeded scenario run" not in reason20:
         raise CheckFailure(
-            f"project:T20 is {t20.get('verdict')!r} on {reason20!r}, not UNPROVEN on the red receipt"
+            f"project:T20 is {t20.get('verdict')!r} on {reason20!r}, not UNPROVEN on the missing work-package scenario run"
         )
     installed = pack_installed()
     cmd = [sys.executable, "-I", "scripts/verify-claims.py", "--check"]

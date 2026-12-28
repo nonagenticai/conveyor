@@ -181,14 +181,8 @@ class T2Acceptance(unittest.TestCase):
                 ):
                     self.assertEqual(module.check(evidence, ROOT), 1)
 
-        # At the fresh snapshot 0233ef455d the receipt records T2-decision-ladder-gate red:
-        # three tested source files (crates/actions/src/board/projects.rs,
-        # crates/actions/src/control/approvals.rs and
-        # crates/actions/src/executor/internal_agent.rs) changed in the merged tree since the
-        # recorded gate run, so the content-bound --check refuses the stale T2-gate.json
-        # evidence. The receipt's content block still binds the current source and test-file
-        # digests; the recorded exit is 1 and no named test is recorded passing until the gate
-        # is re-run in CI.
+        # The refreshed T2-gate evidence binds the current tested source and test-file digests
+        # and all 22 named decision-ladder tests passed: the receipt's capability row passes.
         receipt_path = ROOT / "docs" / "evidence" / "rework" / "T2.json"
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
         self.assertEqual(
@@ -200,11 +194,7 @@ class T2Acceptance(unittest.TestCase):
             for check in receipt.get("checks", [])
             if check.get("id") == "T2-decision-ladder-gate"
         )
-        self.assertEqual(row.get("result"), "fail")
-        self.assertIn(
-            "a tested source file has changed since the recorded run",
-            str(row.get("detail") or ""),
-        )
+        self.assertEqual(row.get("result"), "pass")
         binding = module.gate_evidence.binding_from_script(ROOT, GATE_SCRIPT)
         self.assertEqual(
             module.gate_evidence.content_block_problems(
@@ -214,10 +204,7 @@ class T2Acceptance(unittest.TestCase):
                 source_files=binding["source_files"],
                 expected_snapshot_sha=(receipt.get("snapshot") or {}).get("git_sha"),
             ),
-            [
-                "the content block records exit 1, not 0",
-                "the content block did not pass every named test",
-            ],
+            [],
         )
 
     def test_t2_2_outputs_carry_recorded_provenance(self):

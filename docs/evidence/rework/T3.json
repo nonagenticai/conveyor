@@ -218,9 +218,18 @@
       "stdout": "ok T3.1 the declared gate is discharged by an executable capability check \u2014 scripts/ci/tests/test_audit_t3.py DeclaredGateTests passed\nok: T3.1\nok T3.2 every closure output names its real gate and commit \u2014 scripts/ci/tests/test_audit_t3.py OutputProvenanceTests passed\nok: T3.2\nok T3.3 the live status is corrected to the measured state \u2014 scripts/ci/tests/test_audit_t3.py StatusTruthTests passed\nok: T3.3\nok svc-08.1 a project row and a linked charter artefact \u2014 crates/actions/tests/project_types.rs::each_spec_project_type_creates_with_phases_and_gates is defined and un-ignored\nok: svc-08.1\nok svc-08.2 the PM gate refuses without its proof \u2014 crates/actions/tests/pm_gate_proof.rs::a_required_kind_is_refused_without_it_and_accepted_with_it is defined and un-ignored\nok: svc-08.2\nok svc-08.3 a unit proof needs its certificate; the baseline is unchanged \u2014 crates/actions/tests/pm_gate_unit_proof.rs::required_unit_needs_certificate is defined and un-ignored\nok: svc-08.3\nok svc-08.4 closure with an open item is refused 409 closure_open_items_present \u2014 crates/actions/tests/programme_close.rs::close_refuses_open_item is defined and un-ignored\nok: svc-08.4\nt3_pm_job_proof: all 7 scenarios ok\n"
     },
     {
+      "check": "benefit_baseline",
+      "description": "the programme's benefit baselines are structured measured values",
+      "detail": "13 benefit baselines are measured",
+      "id": "T3-benefit-baseline",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P1"
+    },
+    {
       "check": "scope_coverage",
       "description": "every T3 baseline requirement and deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "5 baseline item(s) map to 7 @verify scenario(s); 7 passing keyed scenario run(s) at source 19a48592e5cc9694c649dc035a0ab4d2255c2cd3 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T3.1, T3.2, T3.3, svc-08.1, svc-08.2, svc-08.3, svc-08.4",
+      "detail": "5 baseline item(s) map to 7 @verify scenario(s); 7 passing keyed scenario run(s) at source 9daa7f2309df421e4ab7d7b1cd0cfdfd492f5677 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T3.1, T3.2, T3.3, svc-08.1, svc-08.2, svc-08.3, svc-08.4",
       "id": "T3-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -243,7 +252,7 @@
     "gate (P0): the gate check 'T3-wsjf' did not pass; the gate check 'T3-artefact-standard' did not pass; the gate check 'T3-rework' did not pass"
   ],
   "gate": "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
-  "generated_at": "2026-12-28T09:42:23.584161+00:00",
+  "generated_at": "2026-12-28T11:24:48.883144+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T3.toml",
   "name": "PM job",

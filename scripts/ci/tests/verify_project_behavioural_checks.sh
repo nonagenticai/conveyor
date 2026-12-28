@@ -13,7 +13,7 @@
 # @verify=B6A.4 the G9 per-project benefit_measurement gate passes only on a measured post-transition benefit bound to the project (#4290)
 #
 # Offline: builds temporary snapshots, manifests and receipts; runs the real verifier functions.
-# Usage: bash scripts/ci/tests/verify_project_behavioural_checks.sh [VPB.1|...|VPB.8|B6A.4]
+# Usage: bash scripts/ci/tests/verify_project_behavioural_checks.sh [VPB.1|...|VPB.8]
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
@@ -1058,7 +1058,6 @@ def scenario_vpb8() -> None:
     )
 
 
-
 # ── B6A.4 — G9 per-project benefit measurement (#4290) ──────────────────────────────────
 
 
@@ -1152,7 +1151,6 @@ def scenario_b6a4() -> None:
         "B6A.4",
         "the G9 per-project benefit gate passes only on a measured post-transition benefit bound to the project",
     )
-
 
 
 SCENARIOS = {

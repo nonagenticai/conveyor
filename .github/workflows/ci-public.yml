@@ -1352,7 +1352,10 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/check-registers.py --self-test
-          python3 scripts/check-registers.py --check
+          # A P0/P1 finding the owner-accepted conformance baseline names (live, unexpired) is
+          # accepted, not a red gate: the same baseline check-evidence-ratchet and STD.2 honour.
+          python3 scripts/check-registers.py --check \
+            --accepted-baseline docs/evidence/conformance-baseline.json
 
       # #3002 REM.4: the strict conformance gate runs on every PR, merge_group and push the
       # policy job sees. On pull_request/push the design-pack step above already installed the

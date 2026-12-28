@@ -220,7 +220,7 @@ def check_recon5():
     for k in ("T12",):
         r = rows.get(f"project:{k}") or {}
         assert r.get("verdict") == "UNPROVEN" and r.get("reason"), f"project:{k} is not honestly red"
-    problems = behavioural_project_problems(rows, ("T13", "T14", "T15", "T6", "T7"))
+    problems = behavioural_unproven_projects_problems(rows, ("T13", "T14", "T15", "T6", "T7"))
     assert problems == [], f"project claims: {problems}"
     t20_claim = rows.get("project:T20") or {}
     assert t20_claim.get("verdict") == "UNPROVEN", "project:T20 is not honestly UNPROVEN"
@@ -309,7 +309,7 @@ def check_recon7():
     rows = {r["id"]: r for r in data["rows"]}
     assert len(data["rows"]) >= 3650, f"claims rows {len(data['rows'])}"
     assert missing_review_output_rows(rows) == [], f"new output rows: {missing_review_output_rows(rows)}"
-    problems = behavioural_project_problems(rows, ("T13", "T14", "T15", "T6", "T7"))
+    problems = behavioural_unproven_projects_problems(rows, ("T13", "T14", "T15", "T6", "T7"))
     assert problems == [], f"project claims: {problems}"
     t20 = rows["project:T20"]
     assert t20["verdict"] == "UNPROVEN", "project:T20 is not honestly UNPROVEN"
@@ -386,24 +386,25 @@ def project_row(rows, key):
 # these projects' green receipts rest on record reads/self-tests/static gates and so are
 # honestly UNPROVEN on the tightened rule.
 BEHAVIOURAL_EVIDENCE_NEEDLE = "no qualifying behavioural evidence"
+# A project whose receipt carries a qualifying behavioural check (a passing scope_coverage gate,
+# #4290) but is red on another check is still honestly UNPROVEN; its reason names the red
+# receipt's failing checks instead of the missing behavioural evidence.
+RED_RECEIPT_NEEDLE = "the acceptance receipt is red"
 
 
-# The fresh live-record snapshot (0233ef455d) leaves every tranche planned and its WBS nodes
-# carry zero WSJF inputs, so every acceptance receipt re-run at the snapshot is honestly red
-# and no project is PROVEN. The #4332 manifests' scenario runs still pass; the red receipt is
-# what holds each project UNPROVEN.
-def behavioural_project_problems(rows, keys):
-    """The measured project verdict: every listed project is honestly UNPROVEN with its red
-    acceptance receipt named."""
+def behavioural_unproven_projects_problems(rows, keys):
     problems = []
     for k in keys:
         row = project_row(rows, k)
         if row.get("verdict") != "UNPROVEN":
             problems.append(f"project:{k} is {row.get('verdict')!r}, not UNPROVEN")
-        elif "the acceptance receipt is red" not in str(row.get("reason") or ""):
-            problems.append(
-                f"project:{k} reason does not name the red receipt: {row.get('reason')!r}"
-            )
+        else:
+            reason = str(row.get("reason") or "")
+            if BEHAVIOURAL_EVIDENCE_NEEDLE not in reason and RED_RECEIPT_NEEDLE not in reason:
+                problems.append(
+                    f"project:{k} reason does not name the missing behavioural evidence: "
+                    f"{row.get('reason')!r}"
+                )
     return problems
 
 
@@ -424,7 +425,7 @@ def check_recon9():
     stale = body.replace("408 rows", "278 rows")
     assert "278 rows" in stale and stale != body, "stale-count mutation did not apply"
     rows = claims_rows()
-    problems = behavioural_project_problems(rows, ("T14",))
+    problems = behavioural_unproven_projects_problems(rows, ("T14",))
     assert problems == [], f"project:T14: {problems}"
     if T14_JEVERATION_REVIEW_DOC:
         assert T14_JEVERATION_REVIEW_DOC != T14_REVIEW_DOC, (
@@ -448,7 +449,7 @@ def check_recon10():
         "T16 explanation still precedes Open items"
     )
     rows = claims_rows()
-    problems = behavioural_project_problems(rows, ("T16",))
+    problems = behavioural_unproven_projects_problems(rows, ("T16",))
     assert problems == [], f"project:T16: {problems}"
     assert f"output:{T16_REVIEW_DOC}" in rows, (
         "the refreshed snapshot ledger does not carry the 2026-12-24 T16 output"
@@ -474,7 +475,7 @@ def check_recon11():
     )
     assert "## Residual risks" in body and "destructive/non-additive migration" in body, "T6 residual risk missing"
     rows = claims_rows()
-    problems = behavioural_project_problems(rows, ("T6",))
+    problems = behavioural_unproven_projects_problems(rows, ("T6",))
     assert problems == [], f"project:T6: {problems}"
     bad_decision = "Close. The destructive-migration boundary live exercise remains recorded as the one open item."
     assert re.search(r"(?i)\bthe one open item\b|\bopen item\b", bad_decision), "predicate missed the stale wording"
@@ -504,7 +505,7 @@ def check_recon12():
         "T13 review cites the volatile receipt snapshot sha (drifts on the next refresh)"
     )
     rows = claims_rows()
-    problems = behavioural_project_problems(rows, ("T13",))
+    problems = behavioural_unproven_projects_problems(rows, ("T13",))
     assert problems == [], f"project:T13: {problems}"
     stale = "The recorded receipt is green (17 checks) at snapshot 19aaf470b5dbe14bbde83f5e5e6b199114e37332."
     assert "19aaf470b5dbe14bbde83f5e5e6b199114e37332" in stale, "mutation did not insert the stale sha"
@@ -549,7 +550,7 @@ def check_recon13():
     )
     gate_selftest("scripts/check-t7-ops-gate.py")
     rows = claims_rows()
-    problems = behavioural_project_problems(rows, ("T7",))
+    problems = behavioural_unproven_projects_problems(rows, ("T7",))
     assert problems == [], f"project:T7: {problems}"
     mut = copy.deepcopy(manifest)
     mut["check"].append({"id": "T7-closure-gate", "check": "closure_gate", "severity": "P0"})
@@ -607,7 +608,7 @@ def check_recon14():
     assert (reg.get("metrics") or {}).get("documents") == len(outs), "shortcut register documents != claims outputs"
     for doc_id in live_review_docs():
         assert f"output:{doc_id}" in rows, f"2026-12-24 output {doc_id} is absent from the refreshed ledger"
-    problems = behavioural_project_problems(rows, ("T6", "T7", "T13", "T14", "T15", "T16"))
+    problems = behavioural_unproven_projects_problems(rows, ("T6", "T7", "T13", "T14", "T15", "T16"))
     assert problems == [], f"project claims on the refreshed snapshot: {problems}"
     for k in ("T12", "T20"):
         assert project_row(rows, k).get("verdict") == "UNPROVEN", f"project:{k} is not honestly UNPROVEN"
@@ -648,7 +649,7 @@ def refreshed_ledger_problems(rows, figures):
         elif row.get("verdict") != "UNPROVEN" or row.get("remediation_issue") != "#2997":
             problems.append(f"output:{doc_id} is {row.get('verdict')} owned by {row.get('remediation_issue')}")
     problems.extend(
-        behavioural_project_problems(rows, ("T6", "T7", "T13", "T14", "T15", "T16"))
+        behavioural_unproven_projects_problems(rows, ("T6", "T7", "T13", "T14", "T15", "T16"))
     )
     for k in ("T12", "T20"):
         if project_row(rows, k).get("verdict") != "UNPROVEN":
@@ -666,7 +667,7 @@ def check_recon15():
     figures = json.loads(text(f"{STUDY_DIR_2026_12_28}/figures.json"))["figures"]
     problems = refreshed_ledger_problems(rows, figures)
     assert problems == [], f"refreshed ledger: {problems}"
-    problems = behavioural_project_problems(
+    problems = behavioural_unproven_projects_problems(
         rows, ("T6", "T7", "T13", "T14", "T15", "T16")
     )
     assert problems == [], f"project claims: {problems}"
@@ -1057,7 +1058,7 @@ def check_recon19():
         f"DPTFIX-1.1 exit {r.returncode}: {(r.stderr or r.stdout)[-300:]}"
     )
     rows = claims_rows()
-    problems = behavioural_project_problems(rows, ("T14", "T15"))
+    problems = behavioural_unproven_projects_problems(rows, ("T14", "T15"))
     assert problems == [], f"T14/T15 project claims: {problems}"
     r = subprocess.run(
         [sys.executable, "-I", "scripts/verify-claims.py", "--check"],
@@ -1099,7 +1100,7 @@ def check_recon19():
     # Negative: a falsely PROVEN project verdict is refused by the same predicate.
     mutated = dict(rows)
     mutated["project:T14"] = dict(rows["project:T14"], verdict="PROVEN")
-    assert behavioural_project_problems(mutated, ("T14", "T15")) != [], (
+    assert behavioural_unproven_projects_problems(mutated, ("T14", "T15")) != [], (
         "a falsely PROVEN project:T14 verdict was not refused"
     )
 
@@ -1204,7 +1205,7 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
             "nor the refresh pack records the superseding T14 review"
         )
     problems.extend(study_record_problems(figures, reg, page, progress, claims27, prog_test))
-    problems.extend(behavioural_project_problems(rows, ("T16", "T14", "T15")))
+    problems.extend(behavioural_unproven_projects_problems(rows, ("T16", "T14", "T15")))
     for k in ("T12", "T20"):
         if project_row(rows, k).get("verdict") != "UNPROVEN":
             problems.append(

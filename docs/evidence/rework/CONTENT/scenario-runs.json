@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "CONTENT",
   "snapshot": {
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
   },
   "runs": [
     {
@@ -123,12 +123,12 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-28T09:11:20Z",
-  "source_sha": "612151523bb9bb60b037400aaf3b44d780856d80",
+  "recorded_at": "2026-12-28T11:27:00Z",
+  "source_sha": "9daa7f2309df421e4ab7d7b1cd0cfdfd492f5677",
   "scenario_files": {
     "acceptance/programme/CONTENT.toml": "sha256:5e699f26ee10609ad765400bbb25042b7fdf7912709a9c6588444c7f3ba66102",
-    "scripts/ci/check-content-plan.py": "sha256:1c8a25073d81e14acc1dbe7c2f6fa5e0ead879f33406d6590c481c55a56cdbbc",
-    "scripts/verify-project.py": "sha256:aaadbe96b6acf1aa1a5768ba4fecffc840f08baa5a17e8355bc6c3297eca3e24",
+    "scripts/ci/check-content-plan.py": "sha256:6535ff561c2c8df21e4d7a1894d4ae713933f9ba986690c845d420d3331186eb",
+    "scripts/verify-project.py": "sha256:d7c131fdafe21348ef8a351a1077228cdb87d5f5865ccb4d46d6c7eb81864842",
     "scripts/ci/tests/content_wp2.sh": "sha256:d7c45a67357e5cd03e8dc8637dabe9aaa4b0ba423366bab15369437aae096c78",
     "scripts/ci/tests/content_wp3.sh": "sha256:3f262e96b09657d620ff7af8c5983e8545f56b7161b8269ce9863e7ced37ef60",
     "scripts/ci/tests/content_wp4.sh": "sha256:9e74b5dab544b6ddc6a39b7eccd0f5237a0c1f2c87f42e8f9d99ea33c197e426",

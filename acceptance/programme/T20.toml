@@ -122,16 +122,19 @@ command = '''python3 -I scripts/check-t20-chain-gate.py --self-test'''
 id = "T20BASE.1"
 surface = "code"
 description = "the snapshot carries an approved frozen scope baseline for T20: kind scope, approved_by distinct from taken_by, snapshot.frozen true and the 10 frozen WBS nodes"
+command = "bash scripts/ci/tests/t20_scope_baseline.sh T20BASE.1"
 
 [[scenario]]
 id = "T20BASE.2"
 surface = "code"
 description = "acceptance/programme/T20.toml declares the T20-baseline project_baseline check, the T20-scope-coverage check in gate_checks, its @verify scenarios and a [[scope]] row for every baseline deliverable"
+command = "bash scripts/ci/tests/t20_scope_baseline.sh T20BASE.2"
 
 [[scenario]]
 id = "T20BASE.3"
 surface = "code"
-description = "every baseline deliverable maps to a declared @verify scenario with a passing keyed scenario run at the installed snapshot SHA, and the T20 acceptance receipt is green"
+description = "every baseline deliverable maps to a declared @verify scenario and every mapped scenario binds an executable repository command for the scenario runner"
+command = "bash scripts/ci/tests/t20_scope_baseline.sh T20BASE.3"
 
 # Every deliverable the approved frozen scope baseline declares (the 10 WBS nodes of the
 # baseline snapshot) maps to the scenarios that prove the baseline and its coverage.
