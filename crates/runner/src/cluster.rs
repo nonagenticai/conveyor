@@ -471,7 +471,7 @@ pub fn interpret_state(job: &Value) -> JobState {
 
 /// The pod list → memory-kill projection, split out so it is unit-tested without a cluster.
 ///
-/// `OOMKilled` is the kubelet's own verdict. A bare exit 137 is a SIGKILL nobody else claims: a
+/// `OOMKilled` is the kubelet's own verdict. A bare exit 137 is only probably one: a
 /// deadline (`job_reason`) or an eviction (the pod's own `status.reason`) also ends in 137 and is
 /// not reported as memory.
 pub fn interpret_memory_kill(pods: &Value, job_reason: &str) -> Option<String> {
@@ -485,12 +485,14 @@ pub fn interpret_memory_kill(pods: &Value, job_reason: &str) -> Option<String> {
             let exit = terminated["exitCode"].as_i64();
             if terminated["reason"] == "OOMKilled" {
                 return Some(match exit {
-                    Some(exit) => format!("OOMKilled, exit {exit}"),
-                    None => "OOMKilled".to_owned(),
+                    Some(exit) => format!("was killed for memory (OOMKilled, exit {exit})"),
+                    None => "was killed for memory (OOMKilled)".to_owned(),
                 });
             }
             if exit == Some(137) && job_reason != "DeadlineExceeded" && status["reason"].is_null() {
-                return Some("SIGKILL, exit 137".to_owned());
+                return Some(
+                    "was probably killed for memory (exit 137, not marked OOMKilled)".to_owned(),
+                );
             }
         }
     }
@@ -593,11 +595,11 @@ mod tests {
         let failed = "BackoffLimitExceeded";
         assert_eq!(
             interpret_memory_kill(&pods("OOMKilled", 137, Value::Null), failed).as_deref(),
-            Some("OOMKilled, exit 137")
+            Some("was killed for memory (OOMKilled, exit 137)")
         );
         assert_eq!(
             interpret_memory_kill(&pods("Error", 137, Value::Null), failed).as_deref(),
-            Some("SIGKILL, exit 137")
+            Some("was probably killed for memory (exit 137, not marked OOMKilled)")
         );
         for (pods, job_reason) in [
             (pods("Error", 1, Value::Null), failed),

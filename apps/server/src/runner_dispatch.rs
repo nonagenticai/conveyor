@@ -209,6 +209,9 @@ async fn dispatch(
 ) -> Result<(), JobFailure> {
     let now = Utc::now();
     let instruction = instruction_for(job, base_url, now)?;
+    if job.attempts > 1 {
+        refuse_spent_login(pool, tenant, job, &instruction, cluster).await?;
+    }
     let ttl = std::time::Duration::from_secs(
         (instruction.limits.wall_secs + TOKEN_GRACE_SECS).max(TOKEN_GRACE_SECS) as u64,
     );
@@ -337,7 +340,7 @@ async fn poll(
                 .map_err(db)?;
             let message = match memory_kill {
                 Some(how) => format!(
-                    "{MEMORY_KILLED}: attempt {} exceeded its {} MiB memory limit ({how})",
+                    "{MEMORY_KILLED}: attempt {} {how}; its limit is {} MiB",
                     run.attempt,
                     instruction.limits.memory_bytes / (1024 * 1024)
                 ),
@@ -345,6 +348,16 @@ async fn poll(
             };
             // A pod that died before reporting is exactly the infrastructure failure the ledger
             // retries once; `max_attempts` is what stops a second death from looping.
+            Err(retry_unless_spent(pool, tenant, &instruction, message).await)
+        }
+        // The Job is created before the first poll and a read by name is consistent, so a missing
+        // one was deleted; it is not merely not visible yet.
+        Err(conveyor_runner::RunnerError::NotFound { .. }) => {
+            abandon(cluster, &run.job_name).await;
+            store::runner::finish(pool, tenant, run_id, "lost")
+                .await
+                .map_err(db)?;
+            let message = format!("attempt {}: the Kubernetes Job is gone", run.attempt);
             Err(retry_unless_spent(pool, tenant, &instruction, message).await)
         }
         Err(error) => {
@@ -391,6 +404,68 @@ async fn one_time_input_served(
     Ok(served)
 }
 
+fn login_spent(cause: &str) -> JobFailure {
+    JobFailure::permanent(format!(
+        "{cause}; not retried, the one-time login was already used"
+    ))
+}
+
+/// Stop a second dispatch whose one-time input is gone, whatever counted the new attempt.
+///
+/// [`retry_unless_spent`] covers a failure the poll saw. A claim after an expired lease, or a
+/// database error, counts an attempt without it. If the earlier pod is still working (or has
+/// reported), the job goes back to that attempt; otherwise it ends with the recorded cause.
+async fn refuse_spent_login(
+    pool: &sqlx::PgPool,
+    tenant: conveyor_domain::TenantId,
+    job: &store::jobs::Job,
+    instruction: &Instruction,
+    cluster: &Cluster,
+) -> Result<(), JobFailure> {
+    // An unreadable answer must not spend the last attempt and overwrite the first cause.
+    let again = |error: sqlx::Error| {
+        JobFailure::deferred(
+            format!("database: {error}"),
+            std::time::Duration::from_secs(POLL_AFTER_SECS),
+        )
+    };
+    if !one_time_input_served(pool, tenant, instruction)
+        .await
+        .map_err(again)?
+    {
+        return Ok(());
+    }
+    let earlier = store::runner::latest(pool, tenant, job.id)
+        .await
+        .map_err(again)?;
+    if let Some(run) = earlier.filter(|run| !run.is_terminal()) {
+        let in_time = serde_json::from_value::<Instruction>(run.instruction.clone())
+            .ok()
+            .and_then(|instruction| instruction.deadline())
+            .is_some_and(|deadline| {
+                Utc::now() <= deadline + ChronoDuration::seconds(DEADLINE_SLACK_SECS)
+            });
+        if let Some(lease) = job.lease_token
+            && (in_time || run.status == "reported")
+        {
+            store::jobs::resume_attempt(pool, tenant, job.id, lease, run.attempt)
+                .await
+                .map_err(again)?;
+            return Err(JobFailure::deferred(
+                format!("attempt {} is still live; polling it", run.attempt),
+                std::time::Duration::from_secs(POLL_AFTER_SECS),
+            ));
+        }
+        abandon(cluster, &run.job_name).await;
+        store::runner::finish(pool, tenant, run.id, "lost")
+            .await
+            .map_err(again)?;
+    }
+    Err(login_spent(job.last_error.as_deref().unwrap_or(
+        "the earlier attempt ended without a recorded cause",
+    )))
+}
+
 /// Spend the ledger's retry, unless the attempt consumed a one-time input: a second attempt would
 /// only fail `input_unavailable` and overwrite the cause that matters. The secret stays
 /// serve-and-delete; the caller starts a new job with a new login instead.
@@ -402,9 +477,7 @@ async fn retry_unless_spent(
 ) -> JobFailure {
     match one_time_input_served(pool, tenant, instruction).await {
         Ok(false) => JobFailure::retryable(message),
-        Ok(true) => JobFailure::permanent(format!(
-            "{message}; not retried, the one-time login was already used"
-        )),
+        Ok(true) => login_spent(&message),
         Err(error) => {
             tracing::warn!(%error, "could not read whether the one-time input was served");
             JobFailure::retryable(message)

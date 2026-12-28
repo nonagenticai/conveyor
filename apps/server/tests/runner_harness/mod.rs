@@ -149,6 +149,12 @@ async fn job_state(
     State(stub): State<Stub>,
     Path((_ns, name)): Path<(String, String)>,
 ) -> impl IntoResponse {
+    if stub.deleted.lock().expect("deleted").contains(&name) {
+        return (
+            axum::http::StatusCode::NOT_FOUND,
+            Json(json!({ "reason": "NotFound" })),
+        );
+    }
     let status = stub
         .status
         .lock()
