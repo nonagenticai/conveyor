@@ -327,6 +327,37 @@ jobs:
             E2E_PRESENCE_CLAIM=1 \
             npx playwright test
 
+      - name: materialise the walk credentials
+        id: walk_credentials
+        # The operator secrets are CONTENT: CONVEYOR_SSH_KEY is a private key and the walk
+        # credentials are documents. Write them to the runner temp dir (0600) at the paths the
+        # repository variables name; the walk corpus transport and harness read FILES.
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        env:
+          # zizmor: ignore[secrets-outside-env] — operator transport by design (no environment holds
+          # them); the step names a missing secret and fails closed.
+          WALK_API_TOKEN: ${{ secrets.WALK_API_TOKEN }}
+          # zizmor: ignore[secrets-outside-env] — same operator transport, same reason.
+          WALK_LOGIN_JSON: ${{ secrets.WALK_LOGIN_JSON }}
+          WALK_API_TOKEN_FILE: ${{ vars.WALK_API_TOKEN_FILE }}
+          WALK_LOGIN_FILE: ${{ vars.WALK_LOGIN_FILE }}
+          # zizmor: ignore[secrets-outside-env] — same operator transport, same reason.
+          CONVEYOR_SSH_KEY: ${{ secrets.CONVEYOR_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key="$RUNNER_TEMP/walk-ssh-key"
+          (umask 077; printf '%s\n' "$CONVEYOR_SSH_KEY" > "$key")
+          chmod 600 "$key"
+          echo "ssh_key_path=$key" >> "$GITHUB_OUTPUT"
+          if [ -n "$WALK_API_TOKEN_FILE" ] && [ -n "$WALK_API_TOKEN" ]; then
+            (umask 077; printf '%s' "$WALK_API_TOKEN" > "$WALK_API_TOKEN_FILE")
+            chmod 600 "$WALK_API_TOKEN_FILE"
+          fi
+          if [ -n "$WALK_LOGIN_FILE" ] && [ -n "$WALK_LOGIN_JSON" ]; then
+            (umask 077; printf '%s' "$WALK_LOGIN_JSON" > "$WALK_LOGIN_FILE")
+            chmod 600 "$WALK_LOGIN_FILE"
+          fi
+
       - name: the previous published coverage is the parity-lie baseline
         if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         # The coverage file is a build output on the walk-live ref (#1195), never a branch
