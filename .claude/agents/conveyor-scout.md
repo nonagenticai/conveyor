@@ -22,11 +22,10 @@ git ls-remote --heads origin "wp/*-*"
 git log origin/main --grep "#N" --oneline -5
 ```
 
-A work-package anchor (`work-package` label + `wp:<uuid>`, owner direction 2026-12-27, ADR 0043)
-also answers to its branch `wp/<project-key>-<wp8>-<slug>` and an open PR naming its `wp:<uuid>` —
-any hit is RESUME naming that branch and PR. A `task` issue (`task` + `wp:<uuid>`) is never
-CLAIMABLE for its own branch or PR (a task never gets one); return BLOCKED pointing to its
-anchor. Legacy in-flight `issue/<N>-<slug>` lanes keep the four checks above.
+A work-package anchor (`work-package` label + `wp:<uuid>`) also answers to its project PR — one PR per project (owner direction 2026-12-28), so the anchor's work packages are commits in that PR — and to its branch `wp/<project-key>-<wp8>-<slug>`; any hit is RESUME naming that branch and PR.
+A `task` issue (`task` + `wp:<uuid>`) is never CLAIMABLE for its own branch or PR (a task never
+gets one); return BLOCKED pointing to its anchor. Legacy in-flight `issue/<N>-<slug>` lanes keep
+the four checks above.
 
 Before judging CLAIMABLE, read the state, the labels and the body's `## Claim` block:
 
