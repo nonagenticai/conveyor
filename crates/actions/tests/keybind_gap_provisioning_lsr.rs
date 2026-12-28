@@ -159,7 +159,9 @@ print(json.dumps(module.project_claims(pathlib.Path(sys.argv[2]))))
     );
     assert_eq!(row["receipt"]["state"], "NOT-RUN");
 
-    // The committed ledger carries the manifest probe for every seed project.
+    // The committed ledger carries the manifest probe for every seed project that has an
+    // acceptance manifest, and an HONEST-EMPTY row naming the absent manifest for every seed
+    // project that does not (the ARCH-* capability rows carry no acceptance manifest).
     let ledger_text = std::fs::read_to_string(repo_root().join("docs/evidence/claims.json"))
         .expect("the committed claim ledger");
     let ledger: Value = serde_json::from_str(&ledger_text).expect("claims.json is JSON");
@@ -180,18 +182,35 @@ print(json.dumps(module.project_claims(pathlib.Path(sys.argv[2]))))
             .get(key)
             .unwrap_or_else(|| panic!("the ledger carries project:{key}"));
         let manifest = format!("acceptance/programme/{key}.toml");
-        assert_eq!(row["manifest"], manifest.as_str(), "{key}");
-        assert!(
-            repo_root().join(&manifest).is_file(),
-            "{key} has its acceptance manifest"
-        );
-        let probe = row["probe"].as_str().expect("probe");
-        assert!(
-            probe.starts_with(&format!("{manifest} gate_checks: ")),
-            "{key} probe must name its manifest gate checks: {probe}"
-        );
+        if repo_root().join(&manifest).is_file() {
+            assert_eq!(row["manifest"], manifest.as_str(), "{key}");
+            let probe = row["probe"].as_str().expect("probe");
+            assert!(
+                probe.starts_with(&format!("{manifest} gate_checks: ")),
+                "{key} probe must name its manifest gate checks: {probe}"
+            );
+            assert_ne!(row["verdict"], "HONEST-EMPTY", "{key}");
+        } else {
+            assert!(
+                row.get("manifest").is_none(),
+                "{key} has no acceptance manifest and its ledger row names none"
+            );
+            let absent = format!("no acceptance manifest at {manifest}");
+            assert_eq!(
+                row["probe"].as_str(),
+                Some(absent.as_str()),
+                "{key} probe names the absent manifest"
+            );
+            let reason = row["reason"].as_str().expect("ledger reason");
+            assert!(
+                reason.contains(&format!("{manifest} is absent")),
+                "{key} honest-empty reason names the absent manifest: {reason}"
+            );
+            assert_eq!(row["verdict"], "HONEST-EMPTY", "{key}");
+            assert_eq!(row["remediation_issue"], "#2997", "{key}");
+            assert!(row["evidence"].is_null(), "{key} carries no evidence");
+        }
         assert_eq!(row["plan"], plan, "{key} keeps its plan path");
-        assert_ne!(row["verdict"], "HONEST-EMPTY", "{key}");
     }
 }
 
@@ -443,6 +462,21 @@ fn proj_3_manifest_command_executes_and_writes_receipt() {
     assert!(!project_rows.is_empty(), "the ledger has project rows");
     for row in project_rows {
         let key = row["subject"].as_str().expect("project subject");
+        if row["verdict"] == "HONEST-EMPTY" {
+            // A manifestless project has no acceptance manifest and so no receipt (PROJ.2);
+            // its ledger row is HONEST-EMPTY naming the absent manifest.
+            assert!(
+                row.get("manifest").is_none(),
+                "{key}: an HONEST-EMPTY project names no manifest"
+            );
+            assert!(
+                row["reason"].as_str().is_some_and(
+                    |reason| reason.contains(&format!("acceptance/programme/{key}.toml"))
+                ),
+                "{key}: the HONEST-EMPTY row names the absent manifest"
+            );
+            continue;
+        }
         let relative = format!("docs/evidence/rework/{key}.json");
         let text = std::fs::read_to_string(repo_root().join(&relative))
             .unwrap_or_else(|error| panic!("read receipt {relative}: {error}"));

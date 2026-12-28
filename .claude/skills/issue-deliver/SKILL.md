@@ -8,7 +8,9 @@ description: Deliver exactly one claimed GitHub issue as one PR — the branch, 
 The authority is `docs/plans/03-DELIVERY.md`. **Owner direction 2026-12-28 (supersedes ADR 0043's
 work-package PR rule): one project = exactly one PR** — the project's work packages are commits (or
 nested `task` issues) inside that one PR, never their own PR; anchor issue `work-package` +
-`wp:<uuid>`, PR body `Closes #<anchor>` plus `Closes #<task>` per task. Legacy in-flight pre-2026-12-27 lanes: one
+`wp:<uuid>`, branch `wp/<project-key>-<wp8>-<slug>` (a work package is one branch in ADR 0043's
+hierarchy, merged into `project/<KEY>` with no PR of its own), PR body
+`Closes #<anchor>` plus `Closes #<task>` per task. Legacy in-flight pre-2026-12-27 lanes: one
 issue = one branch `issue/<n>-<slug>` = exactly one PR (grandfathered; never re-branch or re-PR).
 Load `bdd-delivery` before the PR: the body carries the story and Gherkin, and the scenario
 evidence table has one row per `@verify` at the PR head.
@@ -39,20 +41,26 @@ a PR before `issue-verify` has signed the head off.
    refused `duplicate_work_package_pr`. The claim is gated by
    the WIP cap that `scripts/ci/wip.py` (`LANE_CAP`) and `block-over-cap-lane.py` enforce — read it
    from there, never from prose — checked by
-   `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>`. An over-cap claim
+   `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>` (unit) or
+   `python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <wp-branch>` (work
+   package). An over-cap claim
    proceeds only with an audited `--override-reason "<why>"` recorded in the claim comment.
    Never open a second PR for the same issue, and never a draft PR to probe CI.
 5. **Open exactly one non-draft PR** — one PR per project (owner direction 2026-12-28):
    ```bash
+   # project PR (owner direction 2026-12-28: one project = one PR)
    gh pr create --base tranche/<n>-<slug> --head project/<KEY> \
      --title "<project-key> <project title>" --body-file -
-   # legacy in-flight lane:
+   # work package (ADR 0043, new work; superseded as its own PR by the 2026-12-28 direction)
+   gh pr create --base main --head wp/<project-key>-<wp8>-<slug> \
+     --title "<project-key> wp:<wp8> <work package title>" --body-file -
+   # legacy in-flight lane
    gh pr create --base main --head issue/N-<slug> \
      --title "#N <issue title>" --body-file -
    ```
-   The local `block-unissued-pr.py` guard still requires `issue/<n>-<slug>` until the
-   gate-wiring lane accepts `wp/**`; until then an anchor lane opens its one PR from the
-   transitional `issue/<anchor>-<slug>` branch with `wp:<uuid>` on the anchor. Body:
+   `block-unissued-pr.py` accepts the `wp/<project-key>-<wp8>-<slug>` head when the body closes
+   its `work-package` anchor (`work-package` + `wp:<uuid>`) and refuses a task-owned PR; the
+   `wp/**` `preflight.yml` trigger lands with the CI-budget lane (#3832/#3837). Body:
    `Closes #<anchor>` (and one `Closes #<task>` per task issue), What, Why/source, the issue's
    story and Gherkin, the six INVEST rows, the
    per-scenario DoD with one evidence row per `@verify` id, acceptance evidence (command → result

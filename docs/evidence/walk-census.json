@@ -11,8 +11,8 @@
   },
   "counts": {
     "routes": 96,
-    "actions": 1537,
-    "attrs": 1421,
+    "actions": 1540,
+    "attrs": 1424,
     "manual": 116
   },
   "provenance": {
@@ -16198,6 +16198,21 @@
       "status": "absent"
     },
     {
+      "name": "programme_definition_jobs.set",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "programme_lessons.list",
       "source": "attr",
       "kind": "internal",
@@ -23265,6 +23280,36 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "wbs.dependencies_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "wbs.dependencies_set",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"

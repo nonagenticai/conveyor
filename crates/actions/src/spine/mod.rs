@@ -46,6 +46,7 @@ pub use store::spine::{
     RegisterMspFields, RegisterRecord, StakeholderPatch, StakeholderRecord, TranchePatch,
     TrancheRecord, TrancheReviewRecord, TransitionPatch, TransitionRecord, WbsPatch, WbsRecord,
 };
+pub use store::work_package_lineage::WbsDependencyRecord;
 
 /// The one event every spine mutation emits.
 pub const SPINE_CHANGED: &str = "spine.changed";
@@ -150,6 +151,26 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
             "to_project",
             "self_dependency",
             "a project cannot depend on itself",
+        ),
+        PlanStoreError::Illegal(PlanError::WbsSelfDependency) => invalid(
+            "edges",
+            "self_dependency",
+            "a WBS node cannot depend on itself",
+        ),
+        PlanStoreError::Illegal(PlanError::WbsDependencyCycle { from, to }) => ActionError::new(
+            409,
+            "dependency_cycle",
+            format!("WBS dependency {from} -> {to} would close a dependency cycle"),
+        ),
+        PlanStoreError::Illegal(PlanError::WbsDependencyUnresolved { node }) => invalid(
+            "edges",
+            "wbs_dependency_unresolved",
+            format!("WBS node {node} does not exist in this tenant"),
+        ),
+        PlanStoreError::Illegal(PlanError::WbsDependencyDuplicate { to, kind }) => invalid(
+            "edges",
+            "duplicate_dependency",
+            format!("the WBS dependency {to} ({kind}) is named more than once"),
         ),
         PlanStoreError::Illegal(PlanError::BenefitDependencyCycle { from, to }) => invalid(
             "benefit_id",
@@ -636,6 +657,58 @@ pub struct WbsDeleteIn {
 pub struct WbsListIn {
     /// The project whose tree is read.
     pub project_id: Uuid,
+}
+
+/// One typed WBS dependency edge in `wbs.dependencies_set`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct WbsDependencyEdgeIn {
+    /// The prerequisite WBS node.
+    pub to: Uuid,
+    /// `needs | blocks | supersedes | informs`; `needs` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+}
+
+/// `wbs.dependencies_set` — replace one WBS node's outgoing dependency edges.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct WbsDependenciesSetIn {
+    /// The dependent WBS node.
+    pub id: Uuid,
+    /// The typed outgoing edges; replaces the node's existing outgoing edges.
+    #[serde(default)]
+    pub edges: Vec<WbsDependencyEdgeIn>,
+    /// The approved change request that authorises this mutation under the project's approved
+    /// scope baseline (same guard as `wbs.update`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub change_id: Option<Uuid>,
+}
+
+/// One WBS dependency edge as `wbs.dependencies_*` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct WbsDependencyOut {
+    /// The row id.
+    pub id: String,
+    /// The dependent node.
+    pub from_node: String,
+    /// The prerequisite node.
+    pub to_node: String,
+    /// `blocks | needs | supersedes | informs`.
+    pub kind: String,
+    /// Free-form metadata.
+    pub meta: Value,
+    /// Creation time.
+    pub created_at: DateTime<Utc>,
+}
+
+fn wbs_dependency_out(record: &WbsDependencyRecord) -> WbsDependencyOut {
+    WbsDependencyOut {
+        id: record.id.to_string(),
+        from_node: record.from_node.to_string(),
+        to_node: record.to_node.to_string(),
+        kind: record.kind.clone(),
+        meta: record.meta.clone(),
+        created_at: record.created_at,
+    }
 }
 
 /// A baseline as `baselines.*` returns it.
@@ -1911,6 +1984,305 @@ async fn wbs_create(
     Ok(HandlerOutput::created(wbs_out(&record)?).with_etag(etag_of(record.version)))
 }
 
+/// The typed evidence record `work_package_acceptance/v1` the `wbs.update` accepted transition
+/// requires on a `work_package` node.
+struct WorkPackageAcceptance {
+    pr_number: i64,
+    merge_sha: String,
+    scenario_ids: Vec<String>,
+}
+
+/// A git merge/commit SHA as the acceptance record and the synced facts carry it.
+fn is_merge_sha(raw: &str) -> bool {
+    (7..=64).contains(&raw.len()) && raw.chars().all(|character| character.is_ascii_hexdigit())
+}
+
+/// Every `@verify=<id>` id named by a work-package PR body, in first-seen order.
+fn verify_scenario_ids(body: &str) -> Vec<String> {
+    const MARKER: &str = "@verify=";
+    let mut ids: Vec<String> = Vec::new();
+    let mut rest = body;
+    while let Some(index) = rest.find(MARKER) {
+        rest = &rest[index + MARKER.len()..];
+        let id: String = rest
+            .chars()
+            .take_while(|character| {
+                character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '-' | ':')
+            })
+            .collect();
+        if !id.is_empty() && !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    ids
+}
+
+/// Parse and shape-check a `work_package_acceptance/v1` record against the node it accepts.
+fn parse_work_package_acceptance(
+    node_id: Uuid,
+    evidence: Option<&Value>,
+) -> Result<WorkPackageAcceptance, ActionError> {
+    let refusal = |code: &str, detail: String| invalid("evidence", code, detail);
+    let Some(Value::Object(record)) = evidence else {
+        return Err(refusal(
+            "work_package_acceptance_required",
+            "accepting a work package requires a typed `work_package_acceptance/v1` evidence \
+             record {work_package_id, status, evidence: {pr_number, merge_sha, scenarios}}"
+                .to_owned(),
+        ));
+    };
+    if let Some(schema) = record.get("schema") {
+        let schema = schema.as_str().unwrap_or("");
+        if schema != "work_package_acceptance/v1" {
+            return Err(refusal(
+                "work_package_acceptance_required",
+                format!("the evidence schema is {schema:?}, not `work_package_acceptance/v1`"),
+            ));
+        }
+    }
+    if !record.contains_key("work_package_id")
+        || !record.contains_key("status")
+        || !record.contains_key("evidence")
+    {
+        return Err(refusal(
+            "work_package_acceptance_required",
+            "accepting a work package requires the typed `work_package_acceptance/v1` record \
+             {work_package_id, status, evidence: {pr_number, merge_sha, scenarios}}"
+                .to_owned(),
+        ));
+    }
+    let named_id = record
+        .get("work_package_id")
+        .and_then(Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok());
+    if named_id != Some(node_id) {
+        return Err(refusal(
+            "acceptance_wrong_work_package",
+            format!("the acceptance names work package {named_id:?}, not {node_id}"),
+        ));
+    }
+    let status = record.get("status").and_then(Value::as_str).unwrap_or("");
+    if !status.eq_ignore_ascii_case("accepted") {
+        return Err(refusal(
+            "acceptance_status_not_accepted",
+            format!("the acceptance status is {status:?}, not accepted"),
+        ));
+    }
+    let Some(Value::Object(inner)) = record.get("evidence") else {
+        return Err(refusal(
+            "acceptance_evidence_missing",
+            "acceptance requires typed evidence {pr_number, merge_sha, scenarios}".to_owned(),
+        ));
+    };
+    let pr_number = match inner.get("pr_number") {
+        Some(Value::Number(number)) => number.as_i64(),
+        Some(Value::String(text)) => text.trim().parse::<i64>().ok(),
+        _ => None,
+    }
+    .filter(|number| *number > 0);
+    let Some(pr_number) = pr_number else {
+        return Err(refusal(
+            "acceptance_pr_missing",
+            "acceptance evidence names no merged work-package PR number".to_owned(),
+        ));
+    };
+    let merge_sha = inner
+        .get("merge_sha")
+        .and_then(Value::as_str)
+        .map(|sha| sha.trim().to_ascii_lowercase())
+        .unwrap_or_default();
+    if !is_merge_sha(&merge_sha) {
+        return Err(refusal(
+            "acceptance_merge_sha_missing",
+            "acceptance evidence names no valid merge SHA".to_owned(),
+        ));
+    }
+    let Some(Value::Object(scenarios_raw)) = inner.get("scenarios") else {
+        return Err(refusal(
+            "acceptance_scenarios_missing",
+            "acceptance evidence carries no per-scenario receipts".to_owned(),
+        ));
+    };
+    if scenarios_raw.is_empty() {
+        return Err(refusal(
+            "acceptance_scenarios_missing",
+            "acceptance evidence carries no per-scenario receipts".to_owned(),
+        ));
+    }
+    let mut scenario_ids: Vec<String> = Vec::with_capacity(scenarios_raw.len());
+    for (verify_id, receipt) in scenarios_raw {
+        let verify_id = verify_id.trim();
+        if verify_id.is_empty() {
+            return Err(refusal(
+                "acceptance_scenarios_missing",
+                "a scenario receipt has an empty @verify id".to_owned(),
+            ));
+        }
+        let Value::Object(receipt) = receipt else {
+            return Err(refusal(
+                "scenario_receipt_missing",
+                format!("the receipt for scenario `{verify_id}` is not an object"),
+            ));
+        };
+        let result = receipt
+            .get("result")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+        if !matches!(result.as_str(), "pass" | "passed" | "success" | "ok") {
+            return Err(refusal(
+                "scenario_receipt_failed",
+                format!("the receipt for scenario `{verify_id}` records {result:?}, not pass"),
+            ));
+        }
+        let sha = receipt
+            .get("sha")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+        if sha != merge_sha {
+            return Err(refusal(
+                "scenario_receipt_sha_mismatch",
+                format!(
+                    "the receipt for scenario `{verify_id}` names sha {sha:?}, not {merge_sha}"
+                ),
+            ));
+        }
+        if !scenario_ids
+            .iter()
+            .any(|existing| existing.as_str() == verify_id)
+        {
+            scenario_ids.push(verify_id.to_owned());
+        }
+    }
+    Ok(WorkPackageAcceptance {
+        pr_number,
+        merge_sha,
+        scenario_ids,
+    })
+}
+
+/// Verify the acceptance against the tenant's synced GitHub PR facts: a merged PR at the merge
+/// SHA that carries this work package, with a receipt for every `@verify` scenario it names and
+/// no open sibling PR still delivering the work package.
+async fn check_work_package_acceptance_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    node_id: Uuid,
+    acceptance: &WorkPackageAcceptance,
+) -> Result<(), ActionError> {
+    let refusal = |code: &str, detail: String| invalid("evidence", code, detail);
+    let facts = store::work_package_lineage::pull_request_facts_by_number_tx(
+        &mut *tx,
+        ctx.tenant,
+        acceptance.pr_number,
+    )
+    .await
+    .map_err(|error| store_error(error, ctx.action))?;
+    if facts.is_empty() {
+        return Err(refusal(
+            "acceptance_pr_not_found",
+            format!(
+                "PR #{} is not among the tenant's synced GitHub pull requests",
+                acceptance.pr_number
+            ),
+        ));
+    }
+    let wp_key = node_id.to_string();
+    let wp8: String = wp_key.chars().take(8).collect();
+    let matches_wp = |fact: &store::work_package_lineage::PullRequestFact| {
+        fact.body.to_ascii_lowercase().contains(wp_key.as_str())
+            || fact
+                .head_ref
+                .to_ascii_lowercase()
+                .contains(format!("-{wp8}-").as_str())
+    };
+    let merged = facts.iter().find(|fact| {
+        fact.merged
+            && fact
+                .merge_commit_sha
+                .as_deref()
+                .is_some_and(|sha| sha.eq_ignore_ascii_case(&acceptance.merge_sha))
+    });
+    let Some(fact) = merged else {
+        if let Some(any_merged) = facts.iter().find(|fact| fact.merged) {
+            let actual_merge = any_merged
+                .merge_commit_sha
+                .as_deref()
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            if !actual_merge.is_empty() {
+                return Err(refusal(
+                    "acceptance_merge_sha_mismatch",
+                    format!(
+                        "acceptance names merge SHA {}, but PR #{} merged at {actual_merge}",
+                        acceptance.merge_sha, acceptance.pr_number
+                    ),
+                ));
+            }
+        }
+        return Err(refusal(
+            "acceptance_pr_not_merged",
+            format!(
+                "PR #{} is not merged with a merge commit SHA",
+                acceptance.pr_number
+            ),
+        ));
+    };
+    if !matches_wp(fact) {
+        return Err(refusal(
+            "acceptance_pr_wrong_wp",
+            format!(
+                "PR #{} carries no work package {node_id} identity in its body or branch",
+                acceptance.pr_number
+            ),
+        ));
+    }
+    let scenario_ids = verify_scenario_ids(&fact.body);
+    if scenario_ids.is_empty() {
+        return Err(refusal(
+            "acceptance_scenarios_absent",
+            format!(
+                "PR #{} carries no @verify scenarios to receipt",
+                acceptance.pr_number
+            ),
+        ));
+    }
+    for verify_id in &scenario_ids {
+        if !acceptance
+            .scenario_ids
+            .iter()
+            .any(|id| id.as_str() == verify_id.as_str())
+        {
+            return Err(refusal(
+                "scenario_receipt_missing",
+                format!("no acceptance receipt for scenario `{verify_id}`"),
+            ));
+        }
+    }
+    let open = store::work_package_lineage::open_pull_request_facts_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| store_error(error, ctx.action))?;
+    for other in open {
+        if other.number == acceptance.pr_number {
+            continue;
+        }
+        if matches_wp(&other) {
+            return Err(refusal(
+                "acceptance_open_work_package_pr",
+                format!(
+                    "open PR #{} still delivers work package {node_id}; close or land it before \
+                     acceptance",
+                    other.number
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Edit a WBS node; `If-Match` is required.
 #[crate::action(
     name = "wbs.update",
@@ -1991,7 +2363,21 @@ async fn wbs_update(
             "status must be open, accepted or cancelled",
         ));
     }
-    if input.status.as_deref() == Some("accepted")
+    if input.status.as_deref() == Some("accepted") && current.kind == WbsKind::WorkPackage.as_str()
+    {
+        if current.status == "accepted" {
+            return Err(ActionError::new(
+                409,
+                "work_package_already_accepted",
+                format!(
+                    "work package {} is already accepted; an accepted status may not be re-applied",
+                    current.id
+                ),
+            ));
+        }
+        let acceptance = parse_work_package_acceptance(current.id, input.evidence.as_ref())?;
+        check_work_package_acceptance_tx(&mut *tx, &ctx, current.id, &acceptance).await?;
+    } else if input.status.as_deref() == Some("accepted")
         && !input.evidence.as_ref().is_some_and(carries_evidence)
         && !carries_evidence(&current.evidence)
     {
@@ -2072,6 +2458,79 @@ async fn wbs_list(
     let items = records.iter().map(wbs_out).collect::<Result<Vec<_>, _>>()?;
     Ok(Page {
         items,
+        next_cursor: None,
+    })
+}
+
+/// Replace one WBS node's typed outgoing dependency edges; self, duplicate, unknown, unresolved
+/// and cyclic edges are refused atomically.
+#[crate::action(
+    name = "wbs.dependencies_set",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn wbs_dependencies_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: WbsDependenciesSetIn,
+) -> Result<HandlerOutput<Vec<WbsDependencyOut>>, ActionError> {
+    let current = store::spine::get_wbs_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such WBS node"))?;
+    wbs_change_guard(&mut *tx, &ctx, current.project_id, input.change_id).await?;
+    let mut edges: Vec<(Uuid, String)> = Vec::with_capacity(input.edges.len());
+    for edge in &input.edges {
+        let kind = edge.kind.as_deref().unwrap_or("needs").trim().to_owned();
+        if !matches!(kind.as_str(), "blocks" | "needs" | "supersedes" | "informs") {
+            return Err(invalid(
+                "edges",
+                "unknown_kind",
+                "edge kind must be blocks, needs, supersedes or informs",
+            ));
+        }
+        edges.push((edge.to, kind));
+    }
+    let records = store::work_package_lineage::set_wbs_dependencies_tx(
+        &mut *tx, ctx.tenant, input.id, &edges,
+    )
+    .await
+    .map_err(|error| spine_error(error, ctx.action))?;
+    emit_spine_event(&mut *tx, &ctx, "wbs_node", current.id, "dependencies_set").await?;
+    Ok(HandlerOutput::ok(
+        records.iter().map(wbs_dependency_out).collect(),
+    ))
+}
+
+/// List the dependency edges touching one WBS node.
+#[crate::action(
+    name = "wbs.dependencies_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn wbs_dependencies_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IdIn,
+) -> Result<Page<WbsDependencyOut>, ActionError> {
+    let records =
+        store::work_package_lineage::list_wbs_dependencies_tx(&mut *tx, ctx.tenant, input.id)
+            .await
+            .map_err(|error| spine_error(error, ctx.action))?;
+    Ok(Page {
+        items: records.iter().map(wbs_dependency_out).collect(),
         next_cursor: None,
     })
 }

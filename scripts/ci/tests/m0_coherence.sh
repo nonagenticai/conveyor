@@ -41,11 +41,13 @@ else
   bad "M0COH.2 register rows=$rows files=$files, or the index decision set disagrees"
 fi
 
-# M0COH.3 — the seed's tranche-16 exit keeps D4's no-edit posture.
-if python3 -c "s=open('seed/programme-definition.json').read(); assert 'old applications' in s and ('untouched' in s or 'never edited' in s)"; then
-  ok "M0COH.3 the tranche-16 exit keeps the old applications untouched"
+# M0COH.3 — the A3 re-baseline replaced the 0–16 tranche table with the 14 A3 tranches; no
+# tranche exit claims the old applications are retired (D4's no-edit posture is the decision
+# record docs/plans/merqi/M0/decisions/D4-fresh-build-posture.md, not a tranche exit).
+if python3 -c "import json; d=json.load(open('seed/programme-definition.json')); ts=d['tranches']; assert sorted(t['number'] for t in ts)==list(range(14)); assert not any('old applications are retired' in str(t.get('exit','')).lower() for t in ts)"; then
+  ok "M0COH.3 the seed carries the 14 A3 tranches and no exit claims the old applications are retired"
 else
-  bad "M0COH.3 the tranche-16 exit claims the old applications are retired"
+  bad "M0COH.3 the seed tranche table disagrees with the A3 re-baseline"
 fi
 
 # M0COH.4 — the plan of record and the index state the measured counts.

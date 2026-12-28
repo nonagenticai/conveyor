@@ -58,6 +58,9 @@ bash scripts/ci/tests/preflight_pin_currency.sh || fail=1
 # reads; wired through this roll-up because the design-pack DATA list is a design input.
 bash scripts/ci/tests/scenario_runs_producer.sh || fail=1
 bash scripts/ci/tests/walk_game_touch_grep.sh || fail=1
+# #3832: the work-package PR CI budget (wp/** preflight, per-PR supersession, body-edit dedupe,
+# web head-freshness) offline harness; it runs here so checks-fast executes it at every head.
+bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
 # #4305: the G1–G9 nine-gate evaluator fixture (close plan B8) — composed checkers over a fixture.
 bash scripts/ci/tests/nine_gate_evaluator.sh || fail=1
 grep -q 'python3 -I scripts/check-skills.py --check' .github/workflows/ci-public.yml \
@@ -93,6 +96,14 @@ grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_reba
 # map + the scope_coverage pass on a fixture snapshot); wired through this roll-up because the
 # design-pack DATA list is a design input.
 bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
+# conveyor#4317: the T0 project-completion harness (scenario-runs receipt at the snapshot pin,
+# the four T0 work packages mapped to the 12 scenarios, the lineage drift detector and PB.1-PB.14).
+bash scripts/ci/tests/t0_project_completion.sh || fail=1
+# conveyor (close plan P1.3 / B2): the five ARCH-* acceptance-manifest backfill — the manifests,
+# their offline proof harness and the scope_coverage pass on a fixture snapshot.
+bash scripts/ci/tests/arch_manifest_coverage.sh || fail=1
+# the five ARCH-* closure packages (declared outputs + closure review + scenario-run receipts).
+bash scripts/ci/tests/arch_projects_closure_package.sh || fail=1
 
 # conveyor#4328: the T9 closure batch — the T9/P0/T3/T1/T2 behavioural manifests, their
 # proof harnesses, the scenario-run receipts and the rebuilt claims ledger.

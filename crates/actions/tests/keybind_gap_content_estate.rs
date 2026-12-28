@@ -2048,10 +2048,10 @@ fn m5t_p4_1_the_seed_and_the_programme_carry_the_m5t_row() {
         meta["plan"],
         "docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md"
     );
-    assert_eq!(meta["tranche"], 15);
+    assert_eq!(meta["tranche"], 1);
     assert_eq!(meta["measured_status"], "proposed");
     assert_eq!(meta["issues"], json!([1725]));
-    assert_eq!(meta["depends_on"], json!(["M0"]));
+    assert_eq!(meta["depends_on"], json!([{"kind": "needs", "to": "M0"}]));
 
     let definition = read_repo_json("seed/programme-definition.json");
     assert_eq!(

@@ -249,7 +249,15 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "business_value": 5,
                 "time_criticality": 3,
                 "risk_reduction": 3,
-            }
+            },
+            {
+                "id": "wp-fixture",
+                "project_id": "project-1",
+                "kind": "work_package",
+                "title": "Nine-gate fixture work package",
+                "status": "open",
+                "card_id": "card-1",
+            },
         ]
         msp["demo_credits"] = [
             {
@@ -366,6 +374,33 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "decided_by_kind": "human",
                 "approver_id": "approver-human-1",
                 "created_at": "2026-12-27T00:00:00Z",
+            }
+        ]
+        # The work projection carries the work-package card spec and a succeeded scenario run so
+        # the audit's work_packages check (work_package_missing, work_package_dor_unmet,
+        # scenario_unverified) is clean on the green fixture.
+        work["cards"] = [
+            {
+                "id": "card-1",
+                "spec": {
+                    "story": {"persona": "owner", "action": "see the gate", "benefit": "trust"},
+                    "feature": "Feature: nine-gate fixture\n  Scenario: FIX.1\n    @verify=FIX.1 the fixture passes\n",
+                    "scenarios": [{"key": "FIX.1", "verify": "FIX.1"}],
+                    "dor": {
+                        name: {"met": True, "evidence": "fixture evidence"}
+                        for name in ("independent", "negotiable", "valuable",
+                                     "estimable", "small", "testable")
+                    },
+                    "dod": [{"scenario": "FIX.1", "verified": True}],
+                },
+            }
+        ]
+        work["runs"] = [
+            {
+                "id": "run-1",
+                "card_id": "card-1",
+                "status": "succeeded",
+                "scenario_keys": ["FIX.1"],
             }
         ]
     write_json(data / "work.json", work)

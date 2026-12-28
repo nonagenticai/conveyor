@@ -592,6 +592,8 @@ mod m7;
 mod machine_channel_refusal;
 #[path = "mcp_meta.rs"]
 mod mcp_meta;
+#[path = "mcp_output_schema.rs"]
+mod mcp_output_schema;
 #[path = "mcp_tasks_contract.rs"]
 mod mcp_tasks_contract;
 #[path = "mcp_tool_filter.rs"]
@@ -1096,6 +1098,8 @@ mod work_package_e2e;
 mod work_package_gate_chain;
 #[path = "work_package_lean.rs"]
 mod work_package_lean;
+#[path = "work_package_lineage_record.rs"]
+mod work_package_lineage_record;
 #[path = "work_package_read.rs"]
 mod work_package_read;
 #[path = "work_package_roles.rs"]

@@ -273,8 +273,24 @@ class T2Acceptance(unittest.TestCase):
         evidence = json.loads(
             (ROOT / "docs" / "evidence" / "rework" / "T2.json").read_text(encoding="utf-8")
         )
+        # The T9 closure batch re-ran the T2 receipt at the accepted-baseline snapshot
+        # (3d38a377cf): it is green, records no failure, and its behavioural evidence is the
+        # three declared-rules command checks plus the scope-coverage check.
         self.assertEqual(evidence.get("verdict"), "green")
         self.assertEqual(evidence.get("failures"), [])
+        checks = {c.get("id"): c for c in evidence.get("checks") or []}
+        for cid in (
+            "T2-declared-rules-RULESP4.1",
+            "T2-declared-rules-RULESP4.2",
+            "T2-declared-rules-RULESP4.3",
+        ):
+            self.assertEqual(checks[cid].get("result"), "pass", cid)
+            self.assertEqual(checks[cid].get("exit"), 0, cid)
+        self.assertEqual(checks["T2-scope-coverage"].get("result"), "pass")
+        self.assertEqual(
+            evidence.get("snapshot", {}).get("git_sha"),
+            "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+        )
         readback = json.loads(
             (ROOT / "docs" / "evidence" / "rework" / "T2-status-readback.json").read_text(
                 encoding="utf-8"

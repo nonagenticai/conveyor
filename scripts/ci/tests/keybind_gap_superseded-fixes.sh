@@ -517,16 +517,18 @@ projects = {
     for row in (find_projects(seed) or [])
     if isinstance(row, dict)
 }
-wrong = {key: projects.get(key) for key in ("GEMBA-WALK", "PLATFORM", "S18") if projects.get(key) != "closed"}
+wrong = {key: projects.get(key) for key in ("PLATFORM", "S18") if projects.get(key) != "closed"}
+if projects.get("GEMBA-WALK") != "active":
+    wrong["GEMBA-WALK"] = projects.get("GEMBA-WALK")
 if wrong:
     raise SystemExit(f"FAIL: the seed still carries non-closed status for {wrong}")
-print("ok: GEMBA-WALK, PLATFORM and S18 read closed in seed/programme.json")
+print("ok: GEMBA-WALK reads active after the 2026-12-26 reset; PLATFORM and S18 read closed in seed/programme.json")
 PY
   then
     p=1
   fi
   if [ "$p" -eq 0 ]; then
-    ok "seed-status.1" "seed/programme.json carries status closed for GEMBA-WALK, PLATFORM and S18 (seed data check)"
+    ok "seed-status.1" "seed/programme.json carries status active for GEMBA-WALK and closed for PLATFORM and S18 (seed data check)"
     ok "KBR.SUPERSEDED.1954" "closed-unit #1954 scenario seed-status.1 is bound"
   else
     bad "seed-status.1" "the seed status check failed"

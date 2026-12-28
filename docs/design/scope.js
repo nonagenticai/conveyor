@@ -27,13 +27,13 @@ window.ScopePack = (function () {
         name: "Strategy",
         purpose: "Mandate, portfolio, programme, benefits and tranches — the objectives and the money.",
         rows: "programme, portfolio, benefit_profile, programme_tranche",
-        projects: ["P0", "T1", "T10", "T11"],
+        projects: ["P0", "T1", "T10", "T11", "RESEARCH"],
       },
       {
         name: "Tactical programme and architecture management",
         purpose: "Blueprint, ADM phases and plateaus, contracts, compliance, change and the chain of command.",
         rows: "architecture_artifact, architecture_contract, governance_body",
-        projects: ["T9", "T16", "T20"],
+        projects: ["T9", "T16", "T20", "ARCH-PRELIM", "ARCH-PRINCIPLES", "ARCH-DATA", "ARCH-MODEL", "ARCH-BIZ"],
       },
       {
         name: "Operational project execution",
@@ -45,7 +45,7 @@ window.ScopePack = (function () {
         name: "Operational work-package completion",
         purpose: "Story, scenarios, DoR/DoD, card, run and proof — the work itself, measured.",
         rows: "card, run, action_invocation, event",
-        projects: ["T0", "T2", "T5", "T8", "T12", "T13", "T14", "T15"],
+        projects: ["T0", "T2", "T5", "T8", "T12", "T13", "T14", "T15", "REMED", "PROMPT-PARTS", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE", "PROCESS-FLOW-PROBE-2026-12-24", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING"],
       },
     ],
     surfaces: [
@@ -103,7 +103,7 @@ window.ScopePack = (function () {
     domains: [
       {
         name: "Organisational management",
-        projects: ["T0", "T1", "T2", "T3", "T4", "T7", "T8", "T9", "T10", "T11", "T12", "T19", "T19F", "T20"],
+        projects: ["T0", "T1", "T2", "T3", "T4", "T7", "T8", "T9", "T10", "T11", "T12", "T19", "T19F", "T20", "ARCH-PRELIM", "ARCH-PRINCIPLES", "ARCH-DATA", "ARCH-MODEL", "ARCH-BIZ"],
       },
       {
         name: "Software delivery",
@@ -112,6 +112,7 @@ window.ScopePack = (function () {
           "A1", "CODING-DRILL", "DESIGN-PUBLISH", "GEMBA-WALK", "PLATFORM", "SPEC-V2",
           "S00", "S01", "S02", "S03", "S04", "S05", "S06", "S06a", "S06b", "S06c", "S06d",
           "S07", "S08", "S09", "S10", "S11", "S12", "S13", "S14", "S15", "S16",
+          "REMED", "PROMPT-PARTS", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE", "PROCESS-FLOW-PROBE-2026-12-24",
         ],
       },
       {
@@ -120,11 +121,11 @@ window.ScopePack = (function () {
       },
       {
         name: "Content, web and media",
-        projects: ["M5A", "M5B", "M5C", "M5T", "M5V", "W1", "BLOG-PROGRAMME", "ASSET", "CONTENT", "WEBSITE-PROSPECTS"],
+        projects: ["M5A", "M5B", "M5C", "M5T", "M5V", "W1", "BLOG-PROGRAMME", "ASSET", "CONTENT", "WEBSITE-PROSPECTS", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING"],
       },
       {
         name: "Measurement and improvement",
-        projects: ["T11", "S17", "S18", "S19", "S20", "S21", "C1", "C2"],
+        projects: ["T11", "S17", "S18", "S19", "S20", "S21", "C1", "C2", "RESEARCH"],
       },
     ],
     loop: [

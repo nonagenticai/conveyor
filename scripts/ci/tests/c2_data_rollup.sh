@@ -55,8 +55,8 @@ if c2 is None:
     problems.append("seed/programme.json has no C2 project")
 else:
     meta = c2.get("meta", {})
-    if meta.get("tranche") != 15:
-        problems.append(f"C2 tranche is {meta.get('tranche')!r}, expected 15")
+    if meta.get("tranche") != 5:
+        problems.append(f"C2 tranche is {meta.get('tranche')!r}, expected 5")
     if meta.get("track") != "maturity":
         problems.append(f"C2 track is {meta.get('track')!r}, expected maturity")
     for rel in (
