@@ -9,7 +9,7 @@ against `origin/main` is non-empty and EVERY changed path is documentation-only 
 `docs/`, a `*.md` / `*.txt` file, or a `README` file, and not under a code path (`crates/`,
 `apps/`, `scripts/`, `.github/`, `.claude/`, `seed/`, `migrations/`, `Cargo.*`, `Dockerfile`).
 With `--head <branch>` the judged diff is `origin/main...<branch>` (resolved by git rev-parse),
-not the cwd worktree. A missing `origin/main` is unreadable and fails open; it is never
+not the cwd worktree. A shell-dynamic head (`$VAR`, `$(...)`) is judged on the cwd worktree. A missing `origin/main` is unreadable and fails open; it is never
 narrowed to `HEAD~1..HEAD`.
 
 EXEMPT:
@@ -391,6 +391,10 @@ def _denial(paths: list[str], branch: str | None, hint: str | None) -> str:
 def _docs_only_verdict(cwd: str, tokens: list[str] | None) -> tuple[bool, str]:
     """(allow, reason) for the docs-only check at this worktree."""
     explicit_head = _flag(tokens or [], "--head", "-H")
+    # A shell-dynamic head (`--head "$BRANCH"`, `--head "$(git branch --show-current)"`) is not a
+    # branch name this hook can read: judge the cwd worktree, never fail open on it.
+    if explicit_head is not None and ("$" in explicit_head or "`" in explicit_head):
+        explicit_head = None
     paths, why = _changed_paths(cwd, explicit_head)
     if paths is None:
         return True, why

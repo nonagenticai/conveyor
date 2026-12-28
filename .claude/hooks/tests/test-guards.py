@@ -1285,6 +1285,7 @@ def main() -> int:
     # @verify=docsonly.7 an unreadable repo fails open
     # @verify=docsonly.9 --head judges the named branch, not the cwd HEAD
     # @verify=docsonly.10 missing origin/main fails open instead of judging HEAD~1..HEAD
+    # @verify=docsonly.11 a shell-dynamic --head is judged on the cwd worktree
     docs_total = 0
 
     def docs_check(tag: str, ok: bool, detail: str = "") -> None:
@@ -1494,6 +1495,16 @@ def main() -> int:
             ok and "no-such-branch-xyz" in reason,
             f"allowed={ok} {reason.splitlines()[0] if reason else ''}",
         )
+
+        # docsonly.11 — a shell-dynamic --head cannot be resolved here: the cwd worktree (now the
+        # docs-only branch) is judged, so `--head "$BRANCH"` is not a way around the guard.
+        for tag, head in (("a-var", '"$BRANCH"'), ("b-subst", '"$(git branch --show-current)"')):
+            ok, reason = docs_only_guard.decide(f"gh pr create --head {head} --fill", repo)
+            docs_check(
+                f"docsonly.11{tag}-dynamic-head-deny",
+                not ok,
+                f"allowed={ok} {reason.splitlines()[0] if reason else ''}",
+            )
 
         # Bypass shapes: a wrapper or `bash -c` does not evade the check; a heredoc mention and
         # a `--head` naming a batch branch are not a docs-only PR create.
