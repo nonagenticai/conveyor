@@ -4,7 +4,7 @@
     "DELETE /api/admin/tenants/{tenant_id}/services/{service}": "e78d5c36a1d8bb0b45f8ef6f1f78d4fe9556b28eafa656264e044dc757b87ef9",
     "DELETE /api/platform/tenants/{id}/invites/{invite_id}": "097806d4f8a9151c7ca8b00517d4b0eae031c5000a6f287b92354938d50e5811",
     "DELETE /api/platform/tenants/{id}/members/{user_id}": "51f40b7f61e279f34855c0cdac9d8d8f4e6bc7c53520e825d6c463838e6eaafb",
-    "GET /api/actions": "3e4a682509a453c7c84fc7396f892e4a9515476ea98eb76c544ae33f990bc392",
+    "GET /api/actions": "858e39892445aae7de568d6ab3242a38b5a8e59694cb6563759cdc1fc6076a8a",
     "GET /api/admin/tenant-services/catalog": "a5f3d96a7fcb3141cc996ca8ecc7a4715f7d0043d623542204b946fc5a5072e3",
     "GET /api/admin/tenants/{tenant_id}/services": "bd95f2032ba014bf6a9834951cdf50ad484bd873ce4f5100813826f7aec1779b",
     "GET /api/admin/tenants/{tenant_id}/services/{service}": "5df67df4fb4e08c4d542a8df35dec3e84b79040952f25cb5b8a826cff12d6e79",
