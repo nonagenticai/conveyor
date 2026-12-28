@@ -936,7 +936,7 @@ assert t20.get("verdict") == "UNPROVEN" and "has no succeeded scenario run" in s
 s05 = rows.get("project:S05") or {}
 assert s05.get("verdict") == "UNPROVEN" and "stale" in str(s05.get("reason") or ""), s05.get("reason")
 proven_projects = sorted(key for key, row in rows.items() if key.startswith("project:") and row.get("verdict") == "PROVEN")
-assert proven_projects == ["project:T1", "project:T10", "project:T2"], proven_projects
+assert proven_projects == ["project:T1", "project:T10", "project:T2", "project:T3"], proven_projects
 
 # When the design-pack snapshot is installed, re-probe the committed ledger against it: no
 # project is PROVEN and no stale receipt flips back.
@@ -952,8 +952,8 @@ if manifest_path.is_file():
         row["id"]
         for row in copy["rows"]
         if row.get("kind") == "project" and row.get("verdict") == "PROVEN"
-    ) == ["project:T1", "project:T10", "project:T2"]
-    print(f"project proof rule: T1/T2/T10 PROVEN; T15/T20/S05 honestly UNPROVEN; re-probe live {unproven} unproven")
+    ) == ["project:T1", "project:T10", "project:T2", "project:T3"]
+    print(f"project proof rule: T1/T2/T3/T10 PROVEN; T15/T20/S05 honestly UNPROVEN; re-probe live {unproven} unproven")
 else:
     print("project proof rule: T15/T20/S05 honestly UNPROVEN, T1/T2/T10 PROVEN; pack absent, committed record checked")
 PY
@@ -985,7 +985,7 @@ assert len(outputs) == 2227, f"output rows {len(outputs)}"
 assert not [row for row in outputs if row.get("verdict") == "PROVEN"], "a PROVEN output remains"
 assert not [row for row in categories if row.get("verdict") == "PROVEN"], "a PROVEN category remains"
 proven_projects = sorted(key for key, row in projects.items() if row.get("verdict") == "PROVEN")
-assert proven_projects == ["T1", "T10", "T2"], f"unexpected PROVEN projects: {proven_projects}"
+assert proven_projects == ["T1", "T10", "T2", "T3"], f"unexpected PROVEN projects: {proven_projects}"
 assert projects["T15"]["verdict"] == "UNPROVEN"
 assert all(row.get("remediation_issue") == "#2997" for row in outputs), "an output row lacks its owner"
 assert all(row.get("remediation_issue") == "#2997" for row in categories), "a category row lacks its owner"
