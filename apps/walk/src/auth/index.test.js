@@ -49,6 +49,7 @@ function browser(url) {
   };
 }
 
+// @verify=WH.5
 test("the_signin_param_starts_the_auth_code_round_trip", async () => {
   const stub = browser("https://walk.example.test/portfolio?board=7&signin=1");
   try {
