@@ -44,9 +44,63 @@ pub struct McpDeps {
     pub app_key: String,
 }
 
+/// The schema of the document `tools/call` puts in `structuredContent`.
+///
+/// `call_tool` returns the same body as the HTTP invocation route: the success envelope
+/// `{output, request_id, duration_ms}` for a 2xx, or the RFC 9457 problem document for a
+/// refusal (`isError: true`). Advertising the bare payload schema here made every successful
+/// call fail client-side validation (`data must have required property 'items'`): an MCP
+/// client validates `structuredContent` against the declared `outputSchema`.
+///
+/// The root stays `"type": "object"` because peers before protocol version 2026-07-28
+/// require an object-rooted `outputSchema` (rmcp drops a `oneOf`/`anyOf` root). The payload
+/// schema's `$defs` are hoisted to this root so its `#/$defs/...` references still resolve,
+/// and its `$schema` is dropped because a subschema is not a schema resource.
+pub fn tool_output_schema(output: &Value) -> Value {
+    let mut payload = output.clone();
+    let defs = payload.as_object_mut().and_then(|object| {
+        object.remove("$schema");
+        object.remove("$defs")
+    });
+    let mut schema = json!({
+        "type": "object",
+        "anyOf": [
+            {
+                "type": "object",
+                "required": ["output"],
+                "properties": {
+                    "output": payload,
+                    "request_id": {"type": ["string", "null"]},
+                    "duration_ms": {"type": "integer", "minimum": 0}
+                }
+            },
+            {
+                "type": "object",
+                "required": ["type", "title", "status", "detail"],
+                "properties": {
+                    "type": {"type": "string"},
+                    "title": {"type": "string"},
+                    "status": {"type": "integer"},
+                    "detail": {"type": "string"},
+                    "instance": {"type": ["string", "null"]},
+                    "request_id": {"type": ["string", "null"]},
+                    "errors": {"type": "array", "items": {"type": "object"}}
+                }
+            }
+        ]
+    });
+    if let Some(defs) = defs
+        && let Some(object) = schema.as_object_mut()
+    {
+        object.insert("$defs".into(), defs);
+    }
+    schema
+}
+
 /// One MCP tool, projected from an [`ActionSpec`] (the same value the OpenAPI operation is
 /// built from).
 pub fn tool_json(spec: &ActionSpec) -> Value {
+    let output = spec.output_schema();
     json!({
         "name": spec.mcp_name(),
         "description": format!(
@@ -56,7 +110,7 @@ pub fn tool_json(spec: &ActionSpec) -> Value {
             spec.effect.as_str()
         ),
         "inputSchema": spec.input_schema(),
-        "outputSchema": spec.output_schema(),
+        "outputSchema": tool_output_schema(&output),
         "annotations": {
             "readOnlyHint": spec.effect.as_str() == "read",
             "destructiveHint": spec.effect.as_str() == "destructive",
@@ -367,7 +421,11 @@ impl ServerHandler for McpServer {
             return Ok(CallToolResponse::Task(tasks::start_result(&body)?));
         }
         let mut result = CallToolResult::success(vec![ContentBlock::text(text)]);
-        result.structured_content = Some(body);
+        // `structuredContent` is an object in every MCP protocol version; a 204 invocation has
+        // no body, so the text content is the whole result there.
+        if body.is_object() {
+            result.structured_content = Some(body);
+        }
         result.is_error = Some(!(200..300).contains(&status));
         Ok(result.into())
     }
