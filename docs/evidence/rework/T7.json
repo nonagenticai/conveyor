@@ -88,16 +88,16 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "6 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b63a-4ea8-7886-9f18-fe8062e69ecd: every value input is zero, 01a2b63a-4ec1-7689-8e34-4846327d30d1: every value input is zero, 01a2b63a-4edb-7df1-95a6-28bd6a653ce4: every value input is zero, 01a2b63a-4ef5-7637-ae15-f66d602f5d18: every value input is zero, 01a2b63a-4f0e-72a8-a801-1bafeb56f746: every value input is zero, 01a2b63a-4f2a-7dfb-b761-fe80f7baf07e: every value input is zero, 01a2b63a-4f51-76bf-b838-7a218c7175e7: every value input is zero, 01a2b63a-4f7b-765e-ae08-b71c6b7e43b9: every value input is zero, 01a2b63a-5080-78e0-8532-362e016b947e: every value input is zero",
       "id": "T7-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "6 accepted deliverable(s), each with a demo credit",
+      "detail": "3 accepted deliverable(s), each with a demo credit",
       "id": "T7-demo-credits",
       "kind": "snapshot",
       "result": "pass",
@@ -124,19 +124,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T7",
       "id": "T7-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T7 (P1)",
       "id": "T7-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -162,8 +162,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t7-ops-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-25T18:25:06.822182+00:00",
-          "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
@@ -199,27 +199,42 @@
     },
     {
       "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T7-project, T7-baseline, T7-charter, T7-contract, T7-review, T7-waivers, T7-pi-cadence, T7-pi-plan, T7-pi-objectives, T7-wsjf, T7-demo-credits, T7-lessons, T7-product, T7-artefact-standard, T7-rework, T7-ops-gate",
+      "detail": "the gate check 'T7-wsjf' did not pass; the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T7-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-4ea8-7886-9f18-fe8062e69ecd: every value input is zero, 01a2b63a-4ec1-7689-8e34-4846327d30d1: every value input is zero, 01a2b63a-4edb-7df1-95a6-28bd6a653ce4: every value input is zero, 01a2b63a-4ef5-7637-ae15-f66d602f5d18: every value input is zero, 01a2b63a-4f0e-72a8-a801-1bafeb56f746: every value input is zero, 01a2b63a-4f2a-7dfb-b761-fe80f7baf07e: every value input is zero, 01a2b63a-4f51-76bf-b838-7a218c7175e7: every value input is zero, 01a2b63a-4f7b-765e-ae08-b71c6b7e43b9: every value input is zero, 01a2b63a-5080-78e0-8532-362e016b947e: every value input is zero",
+    "T7-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T7",
+    "T7-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T7 (P1)",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'T7-wsjf' did not pass; the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass"
+  ],
   "gate": "An injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable.",
-  "generated_at": "2026-12-26T15:42:08.463314+00:00",
+  "generated_at": "2026-12-28T06:55:16.566351+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T7.toml",
   "name": "Operations",
   "project": "T7",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-25T18:25:06.822182+00:00",
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

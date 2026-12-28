@@ -3,7 +3,7 @@
 #
 # One scenario per RUP-RECORD id:
 #   RUP-RECORD.1 project acceptance receipts      -> every manifest has a receipt verdict or HONEST-EMPTY
-#   RUP-RECORD.2 re-derived rows and feeds        -> 61 active rows, receipts, coverage agree, no false proven
+#   RUP-RECORD.2 re-derived rows and feeds        -> 79 active rows (post-reset), receipts, coverage agree, no false proven
 #   RUP-RECORD.3 residual action claims           -> action-residuals check + self-test + fixture suite
 #   RUP-RECORD.4 governed re-authoring path       -> reauthor_outputs + decide/publish reauth suites
 #   RUP-RECORD.5 claims ledger + snapshot         -> test_verify_claims.py (existing suite; also the DoD command)
@@ -75,8 +75,10 @@ rows = snapshot.get("projects", [])
 active = [row for row in rows if row.get("status") == "active"]
 problems = []
 honest = []
-if len(active) != 61:
-    problems.append(f"expected 61 active project rows, found {len(active)}")
+# The 2026-12-26 record reset reopened ten closed projects; the post-reset snapshot carries
+# 79 active project rows (84 total: 75 seed rows plus 9 snapshot-only).
+if len(active) != 79:
+    problems.append(f"expected 79 active project rows, found {len(active)}")
 for row in active:
     key = row.get("key")
     receipt_path = root / "docs" / "evidence" / "rework" / f"{key}.json"

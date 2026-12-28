@@ -7,9 +7,9 @@ gate_checks = ["T19F-project", "T19F-baseline", "T19F-charter", "T19F-contract",
 [[check]]
 id = "T19F-project"
 check = "project"
-status = "closed"
+status = "active"
 severity = "P0"
-description = "T19F is closed; its closure review deferred closure to the tranche-6 review, now recorded"
+description = "T19F is active in the live record (reopened by the 2026-12-27 record reset; its closure review remains published)"
 
 [[check]]
 id = "T19F-baseline"

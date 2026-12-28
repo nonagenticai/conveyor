@@ -417,10 +417,17 @@ def check_p5_1(base=None):
     assert "2 open acceptance items recorded" in audit_test
     receipt = json.loads(text("docs/evidence/rework/T12.json", base))
     assert receipt.get("verdict") == "red", f"receipt verdict is {receipt.get('verdict')!r}"
-    assert len(receipt.get("failures", [])) == 1, receipt.get("failures")
+    # After the 2026-12-26 record reset the T12 receipt re-run at the post-reset snapshot is
+    # red on the open acceptance, the reset tranche (all tranches planned) and the missing
+    # keyed scenario runs — not on acceptance-open alone.
+    failure_ids = {str(item).split(" ", 1)[0] for item in receipt.get("failures", [])}
+    assert failure_ids == {
+        "acceptance-open", "T12-wsjf", "T12-product", "T12-artefact-standard",
+        "T12-rework", "scope-coverage-missing", "gate",
+    }, sorted(failure_ids)
     assert "acceptance-open" in receipt["failures"][0], receipt["failures"]
     by_id = {c.get("id"): c for c in receipt.get("checks", [])}
-    for identifier, result in (("T12-project", "pass"), ("T12-loop-gate", "pass"), ("gate", "pass")):
+    for identifier, result in (("T12-project", "pass"), ("T12-loop-gate", "pass"), ("gate", "fail")):
         assert by_id.get(identifier, {}).get("result") == result, (
             f"receipt check {identifier} is {by_id.get(identifier, {}).get('result')!r}"
         )
