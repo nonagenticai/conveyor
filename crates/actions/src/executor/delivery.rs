@@ -1,0 +1,1413 @@
+#![forbid(unsafe_code)]
+//! The `delivery` run executor (ADR 0043 / ADR 0044; grounded status overview 2026-12-27 §2.1 C1).
+//!
+//! One bound work-package run is driven through the external `coding` service's existing actions
+//! and the GitHub gateway, every call through the action registry:
+//!
+//! 1. `coding_workspaces.create` — a workspace seeded from the project branch `project/<KEY>`
+//!    (ADR 0044's roll-up ladder);
+//! 2. `coding_jobs.create` (`check`) and its `coding_jobs.get` poll — the implement leg;
+//! 3. `coding_jobs.create` (`test`) and its poll — the test run; this terminal document is the
+//!    step that carries the run's `scenario_keys` plan;
+//! 4. `github.pulls_create` — the pull request from the development project's lane to
+//!    `project/<KEY>`;
+//! 5. `development_projects.record_step` for `branch`, `pull_request` and `ci`;
+//! 6. the human review gate (`development_projects.review`): the run parks `waiting_approval`;
+//! 7. the human merge gate (`development_projects.merge_gate`): the run parks again;
+//! 8. `github.pulls_merge`, then `development_projects.record_step` for `merge`;
+//! 9. `delivery.receipt` — the run's receipt, then the run finishes `succeeded`.
+//!
+//! Every leg is one `run_step` row at its own position (attempt 1); a retried dispatch skips the
+//! rows already `succeeded` and replays from the first unfinished one. Every external call is
+//! idempotent by `run:<run_id>:step:<position>` (the poll reads carry no key, so each poll reaches
+//! the destination), and the release's canonical tool grants are checked before the first call.
+//!
+//! **The coding service has no implement job kind.** `coding/src/domain.rs:JobKind` has no
+//! `implement` variant; the implement leg is the `check` job (the pre-commit gate: format, clippy
+//! and the test suite in one Pod over the workspace) and the test leg is `test`. The `github_op`
+//! delivery job is not used: the pull request is opened through `github.pulls_create` so the
+//! conveyor owns the base branch (`project/<KEY>`) and the head sha it later merges.
+//!
+//! **Never self-approve.** The two gates are `approval` rows opened on the run itself
+//! (`kind = "development"`, `project_id` = the run's project, `meta.development_project_id` = the
+//! chartered project), so the existing decision writer's separation rule (implementer != decider,
+//! requester != decider) and the existing gate readers (`development_projects.record_step` merge,
+//! `development_projects.merge_gate`) see them. A person decides through `approvals.decide`; the
+//! decision settles the run `running` and re-enqueues `run.execute` (`control/approvals.rs`). An
+//! action-invoked gate is project-scoped (`run_id = NULL`) and would not resume the run, which is
+//! why the executor opens the gate itself.
+//!
+//! **Typed refusals before any external call** — `delivery_card_missing`,
+//! `work_package_spec_missing`, `delivery_project_missing`, `delivery_repo_missing`,
+//! `delivery_repo_mismatch`, `development_project_missing`, `delivery_grant_missing`,
+//! `delivery_gate_conflict` — finish the run `failed` with the class and write no step (a gate
+//! conflict is raised before its gate step is started).
+//!
+//! **Polling is bounded by the queue, never a sleep loop.** `coding_jobs.get` is read once per
+//! dispatch; a job still `queued`/`running`/`pending` returns a retryable failure, so the worker
+//! re-dispatches `run.execute` under its own backoff (`RETRY_AFTER` 30 s, at most five attempts).
+//! A job still moving after the queue's attempts fails the run `dispatch_reclaimed` in
+//! `execute_run`; a job that ended in a failure status fails it `delivery_implement_failed` or
+//! `delivery_test_failed`.
+//!
+//! **Not closed.** `development_projects.close` requires the deploy and live_verify steps and an
+//! approved deploy gate, which this chain does not run; the run ends `succeeded` with the
+//! `delivery.receipt` step carrying the pull request, the merge sha and the two approval ids.
+
+use std::collections::BTreeMap;
+use std::future::Future;
+use std::pin::Pin;
+
+use conveyor_auth::Role;
+use conveyor_domain::executor::ExecutorKind;
+use conveyor_domain::organisation::ReleaseAnatomy;
+use conveyor_domain::{ApprovalStatus, RunStatus, TenantId};
+use conveyor_store as store;
+use conveyor_store::workflow::run::{NewWorkflowStep, RunStepRow};
+use conveyor_workflow::trace::hash_value;
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use crate::development::{GATE_KIND, MERGE_GATE, REVIEW_GATE};
+use crate::integrations::github::RepoRef;
+use crate::invoke::{ActionError, Authority, InvokeRequest, invoke};
+use crate::registry::registry;
+use crate::spec::{Effect, admitted_by};
+
+use super::{ExecutorFailure, RunExecutor, RunRequest, finish_failed, finish_succeeded};
+
+/// The step positions of the chain. Every step is one `run_step` row at attempt 1.
+const STEP_WORKSPACE: i32 = 1;
+const STEP_IMPLEMENT_CREATE: i32 = 2;
+const STEP_IMPLEMENT_POLL: i32 = 3;
+const STEP_TEST_CREATE: i32 = 4;
+const STEP_TEST_POLL: i32 = 5;
+const STEP_PULL_REQUEST: i32 = 6;
+const STEP_BRANCH_RECORD: i32 = 7;
+const STEP_PULL_REQUEST_RECORD: i32 = 8;
+const STEP_CI_RECORD: i32 = 9;
+const STEP_REVIEW_GATE: i32 = 10;
+const STEP_MERGE_GATE: i32 = 11;
+const STEP_MERGE: i32 = 12;
+const STEP_MERGE_RECORD: i32 = 13;
+const STEP_RECEIPT: i32 = 14;
+
+/// One operation the chain needs from the run's release, with the effect the grant must admit.
+struct RequiredGrant {
+    /// The canonical tool name (`<toolkit>.<tool_key>`, the broker's `call.tool`).
+    op: &'static str,
+    /// The effect class of the action the op dispatches.
+    effect: Effect,
+}
+
+/// Every grant the chain needs. A release that declares none, or lacks one of these enabled and
+/// covering its effect, is refused `delivery_grant_missing` before any external call.
+const REQUIRED_GRANTS: [RequiredGrant; 5] = [
+    RequiredGrant {
+        op: "coding.workspace_create",
+        effect: Effect::Write,
+    },
+    RequiredGrant {
+        op: "coding.jobs_create",
+        effect: Effect::Write,
+    },
+    RequiredGrant {
+        op: "coding.jobs_get",
+        effect: Effect::Read,
+    },
+    RequiredGrant {
+        op: "github.pulls_create",
+        effect: Effect::Write,
+    },
+    RequiredGrant {
+        op: "github.pulls_merge",
+        effect: Effect::Write,
+    },
+];
+
+/// The coding job statuses that mean the job is still moving.
+const NONTERMINAL: [&str; 3] = ["queued", "running", "pending"];
+
+/// The built-in `delivery` executor.
+pub struct DeliveryExecutor;
+
+impl RunExecutor for DeliveryExecutor {
+    fn kind(&self) -> ExecutorKind {
+        ExecutorKind::delivery()
+    }
+
+    fn execute<'a>(
+        &'a self,
+        request: RunRequest<'a>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), ExecutorFailure>> + Send + 'a>> {
+        Box::pin(run(request))
+    }
+}
+
+/// Why the chain stopped before the run reached a terminal status.
+enum Stop {
+    /// A typed refusal finished the run `failed`; the dispatch is done.
+    Finished,
+    /// The queue may retry: the failure carries the retryable detail.
+    Retry(ExecutorFailure),
+}
+
+impl From<ExecutorFailure> for Stop {
+    fn from(failure: ExecutorFailure) -> Self {
+        Stop::Retry(failure)
+    }
+}
+
+/// What one human gate resolved to.
+enum Gate {
+    /// The gate is approved; its step is finished and the chain continues.
+    Approved(Uuid),
+    /// The gate is pending: the run is parked `waiting_approval` and the dispatch is done.
+    Parked,
+}
+
+/// The facts every step reads: the run, its card, its chartered development project and the
+/// branch pair the work package delivers on.
+struct Delivery<'a> {
+    pool: &'a PgPool,
+    tenant: TenantId,
+    app_key: &'a str,
+    run_id: Uuid,
+    project_id: Uuid,
+    project_key: String,
+    card_id: Uuid,
+    actor_id: Uuid,
+    development_project_id: Uuid,
+    implementer_id: Uuid,
+    gate_set: Value,
+    repo: String,
+    base: String,
+    lane: String,
+    title: String,
+    body: String,
+    scenario_keys: Vec<String>,
+    spec_version: i64,
+}
+
+fn db<E: std::fmt::Display>(error: E) -> ExecutorFailure {
+    ExecutorFailure::retryable(format!("database: {error}"))
+}
+
+async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
+    match dispatch(request).await {
+        Ok(()) => Ok(()),
+        Err(Stop::Finished) => Ok(()),
+        Err(Stop::Retry(failure)) => Err(failure),
+    }
+}
+
+async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
+    let RunRequest {
+        pool,
+        tenant,
+        app_key,
+        run,
+        binding: _,
+        anatomy,
+        actor_id,
+    } = request;
+    let run_id = run.id;
+    let Some(card_id) = run.card_id else {
+        return Err(refuse_run(
+            pool,
+            tenant,
+            app_key,
+            run_id,
+            None,
+            "delivery_card_missing",
+            "a delivery run executes a work-package card; this run names none",
+        )
+        .await);
+    };
+
+    // ── readiness, before any external call ─────────────────────────────────────────────────
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(db)?;
+    let Some(run_record) = store::run::get_run_record_tx(&mut tx, tenant, run_id)
+        .await
+        .map_err(db)?
+    else {
+        return Err(Stop::Retry(ExecutorFailure::permanent(format!(
+            "the run {run_id} no longer exists"
+        ))));
+    };
+    let is_work_package =
+        store::work_package_spec::is_work_package_card_tx(&mut tx, tenant, card_id)
+            .await
+            .map_err(db)?;
+    let spec = if is_work_package {
+        store::work_package_spec::get_tx(&mut tx, tenant, card_id)
+            .await
+            .map_err(db)?
+    } else {
+        None
+    };
+    let project = store::project::get_project_tx(&mut tx, tenant, run.project_id)
+        .await
+        .map_err(db)?;
+    let development = store::development::get_by_project_id_tx(&mut tx, tenant, run.project_id)
+        .await
+        .map_err(db)?;
+    let card_name = store::card::get_card_record_tx(&mut tx, tenant, card_id)
+        .await
+        .map_err(db)?
+        .map(|record| record.name)
+        .unwrap_or_default();
+    tx.commit().await.map_err(db)?;
+
+    let Some(spec) = spec else {
+        return Err(refuse_run(
+            pool,
+            tenant,
+            app_key,
+            run_id,
+            None,
+            "work_package_spec_missing",
+            &format!(
+                "card {card_id} is not a work package with a stored spec; a delivery run executes \
+                 a work package's INVEST-ready spec"
+            ),
+        )
+        .await);
+    };
+    let Some(spec_version) = run_record.work_package_spec_version else {
+        return Err(refuse_run(
+            pool,
+            tenant,
+            app_key,
+            run_id,
+            None,
+            "work_package_spec_missing",
+            "the run pins no work-package spec version; a delivery run starts from a runs.create \
+             on a work-package card",
+        )
+        .await);
+    };
+    let Some(project) = project else {
+        return Err(refuse_run(
+            pool,
+            tenant,
+            app_key,
+            run_id,
+            None,
+            "delivery_project_missing",
+            &format!("project {} does not exist", run.project_id),
+        )
+        .await);
+    };
+    let Some(repo) = project
+        .repo_url
+        .as_deref()
+        .and_then(|raw| RepoRef::parse(raw).or_else(|| RepoRef::parse_slug(raw)))
+    else {
+        return Err(refuse_run(
+            pool,
+            tenant,
+            app_key,
+            run_id,
+            None,
+            "delivery_repo_missing",
+            &format!(
+                "project {} names no usable repo_url ({:?}); the delivery chain needs owner/name \
+                 or a GitHub URL",
+                project.key, project.repo_url
+            ),
+        )
+        .await);
+    };
+    let Some(development) = development else {
+        return Err(refuse_run(
+            pool,
+            tenant,
+            app_key,
+            run_id,
+            None,
+            "development_project_missing",
+            &format!(
+                "project {} has no chartered development project; charter it \
+                 (development_projects.charter) before a delivery run records its steps",
+                project.key
+            ),
+        )
+        .await);
+    };
+    let dev_repo = RepoRef::parse(development.repo.trim())
+        .or_else(|| RepoRef::parse_slug(development.repo.trim()));
+    if let Some(dev_repo) = &dev_repo
+        && dev_repo.slug() != repo.slug()
+    {
+        return Err(refuse_run(
+            pool,
+            tenant,
+            app_key,
+            run_id,
+            None,
+            "delivery_repo_mismatch",
+            &format!(
+                "the development project delivers through {} but the project's repo_url is {}",
+                dev_repo.slug(),
+                repo.slug()
+            ),
+        )
+        .await);
+    }
+    if let Some(detail) = missing_grant(&anatomy) {
+        return Err(refuse_run(
+            pool,
+            tenant,
+            app_key,
+            run_id,
+            None,
+            "delivery_grant_missing",
+            &detail,
+        )
+        .await);
+    }
+    let Some(actor_id) = actor_id else {
+        return Err(refuse_run(
+            pool,
+            tenant,
+            app_key,
+            run_id,
+            None,
+            "capability_not_ready",
+            "the tenant has no active member for a delivery run to act as",
+        )
+        .await);
+    };
+
+    let base = format!("project/{}", project.key);
+    let lane = development.lane.trim().to_owned();
+    let title = if card_name.trim().is_empty() {
+        format!("work package {card_id}")
+    } else {
+        card_name.trim().to_owned()
+    };
+    let scenarios = if run_record.scenario_keys.is_empty() {
+        "none declared".to_owned()
+    } else {
+        run_record.scenario_keys.join(", ")
+    };
+    let body = format!(
+        "Delivery run {run_id} for work package {card_id}.\n\nAs a {}, I want {}, so that {}.\n\n\
+         Scenarios: {scenarios}.\n",
+        spec.story_persona.trim(),
+        spec.story_action.trim(),
+        spec.story_benefit.trim()
+    );
+    let ctx = Delivery {
+        pool,
+        tenant,
+        app_key,
+        run_id,
+        project_id: run.project_id,
+        project_key: project.key.clone(),
+        card_id,
+        actor_id,
+        development_project_id: development.id,
+        implementer_id: development.implementer_id,
+        gate_set: development.gate_set.clone(),
+        repo: repo.slug(),
+        base,
+        lane,
+        title,
+        body,
+        scenario_keys: run_record.scenario_keys.clone(),
+        spec_version,
+    };
+
+    let steps = load_steps(pool, tenant, run_id).await?;
+    if let Some(row) = steps.values().find(|row| row.status == "failed") {
+        let detail = row
+            .error
+            .clone()
+            .unwrap_or_else(|| "a delivery step failed in an earlier dispatch".to_owned());
+        return Err(refuse_run(
+            pool,
+            tenant,
+            app_key,
+            run_id,
+            Some(row.position),
+            "delivery_step_failed",
+            &detail,
+        )
+        .await);
+    }
+
+    // ── 1. a workspace on the project branch (ADR 0044) ─────────────────────────────────────
+    let workspace_id =
+        match recorded_id(&ctx, &steps, STEP_WORKSPACE, "coding_workspaces.create").await? {
+            Some(id) => id,
+            None => {
+                let input = json!({
+                    "name": format!("wp-{}", short_hex(ctx.run_id)),
+                    "from": {"kind": "git", "repo": ctx.repo, "ref": ctx.base},
+                });
+                start_step(
+                    &ctx,
+                    STEP_WORKSPACE,
+                    "coding_workspaces.create",
+                    &input,
+                    Vec::new(),
+                )
+                .await?;
+                let body = step_action(
+                    &ctx,
+                    STEP_WORKSPACE,
+                    "coding_workspaces.create",
+                    input,
+                    Some(step_key(&ctx, STEP_WORKSPACE)),
+                )
+                .await?;
+                let Some(id) = doc_id(&body) else {
+                    return Err(refuse_run(
+                        ctx.pool,
+                        ctx.tenant,
+                        ctx.app_key,
+                        ctx.run_id,
+                        Some(STEP_WORKSPACE),
+                        "delivery_response_unreadable",
+                        &format!("coding_workspaces.create answered without an id: {body}"),
+                    )
+                    .await);
+                };
+                finish_step(&ctx, STEP_WORKSPACE, "succeeded", &body).await?;
+                id
+            }
+        };
+
+    // ── 2–3. the implement job (the coding service's `check` job) ──────────────────────────
+    let implement_job_id = match recorded_id(
+        &ctx,
+        &steps,
+        STEP_IMPLEMENT_CREATE,
+        "coding_jobs.create (implement)",
+    )
+    .await?
+    {
+        Some(id) => id,
+        None => {
+            let input = json!({
+                "kind": "check",
+                "input": {"source": {"kind": "workspace", "id": workspace_id}},
+                "idempotency_key": format!("{}:implement", ctx.run_id),
+            });
+            start_step(
+                &ctx,
+                STEP_IMPLEMENT_CREATE,
+                "coding_jobs.create",
+                &input,
+                Vec::new(),
+            )
+            .await?;
+            let body = step_action(
+                &ctx,
+                STEP_IMPLEMENT_CREATE,
+                "coding_jobs.create",
+                input,
+                Some(step_key(&ctx, STEP_IMPLEMENT_CREATE)),
+            )
+            .await?;
+            let Some(id) = doc_id(&body) else {
+                return Err(refuse_run(
+                    ctx.pool,
+                    ctx.tenant,
+                    ctx.app_key,
+                    ctx.run_id,
+                    Some(STEP_IMPLEMENT_CREATE),
+                    "delivery_response_unreadable",
+                    &format!("coding_jobs.create (implement) answered without an id: {body}"),
+                )
+                .await);
+            };
+            finish_step(&ctx, STEP_IMPLEMENT_CREATE, "succeeded", &body).await?;
+            id
+        }
+    };
+    if succeeded_output(&steps, STEP_IMPLEMENT_POLL).is_none() {
+        let input = json!({"id": implement_job_id});
+        start_step(
+            &ctx,
+            STEP_IMPLEMENT_POLL,
+            "coding_jobs.get",
+            &input,
+            Vec::new(),
+        )
+        .await?;
+        let body = step_action(&ctx, STEP_IMPLEMENT_POLL, "coding_jobs.get", input, None).await?;
+        let Some(status) = job_status(&body) else {
+            return Err(refuse_run(
+                ctx.pool,
+                ctx.tenant,
+                ctx.app_key,
+                ctx.run_id,
+                Some(STEP_IMPLEMENT_POLL),
+                "delivery_response_unreadable",
+                &format!("coding_jobs.get (implement) answered without a status: {body}"),
+            )
+            .await);
+        };
+        if NONTERMINAL.contains(&status) {
+            // Still moving: the queue re-dispatches `run.execute` under its own backoff; the
+            // step stays `running` so the next attempt polls the same job.
+            return Err(Stop::Retry(ExecutorFailure::retryable(format!(
+                "coding job {implement_job_id} (implement) is still {status}"
+            ))));
+        }
+        if status != "succeeded" {
+            return Err(refuse_run(
+                ctx.pool,
+                ctx.tenant,
+                ctx.app_key,
+                ctx.run_id,
+                Some(STEP_IMPLEMENT_POLL),
+                "delivery_implement_failed",
+                &format!("the implement job {implement_job_id} ended {status}"),
+            )
+            .await);
+        }
+        finish_step(&ctx, STEP_IMPLEMENT_POLL, "succeeded", &body).await?;
+    }
+
+    // ── 4–5. the test run over the same workspace; its terminal document proves the plan ────
+    let test_job_id =
+        match recorded_id(&ctx, &steps, STEP_TEST_CREATE, "coding_jobs.create (test)").await? {
+            Some(id) => id,
+            None => {
+                let input = json!({
+                    "kind": "test",
+                    "input": {"source": {"kind": "workspace", "id": workspace_id}},
+                    "idempotency_key": format!("{}:test", ctx.run_id),
+                });
+                start_step(
+                    &ctx,
+                    STEP_TEST_CREATE,
+                    "coding_jobs.create",
+                    &input,
+                    Vec::new(),
+                )
+                .await?;
+                let body = step_action(
+                    &ctx,
+                    STEP_TEST_CREATE,
+                    "coding_jobs.create",
+                    input,
+                    Some(step_key(&ctx, STEP_TEST_CREATE)),
+                )
+                .await?;
+                let Some(id) = doc_id(&body) else {
+                    return Err(refuse_run(
+                        ctx.pool,
+                        ctx.tenant,
+                        ctx.app_key,
+                        ctx.run_id,
+                        Some(STEP_TEST_CREATE),
+                        "delivery_response_unreadable",
+                        &format!("coding_jobs.create (test) answered without an id: {body}"),
+                    )
+                    .await);
+                };
+                finish_step(&ctx, STEP_TEST_CREATE, "succeeded", &body).await?;
+                id
+            }
+        };
+    if succeeded_output(&steps, STEP_TEST_POLL).is_none() {
+        let input = json!({"id": test_job_id});
+        start_step(
+            &ctx,
+            STEP_TEST_POLL,
+            "coding_jobs.get",
+            &input,
+            ctx.scenario_keys.clone(),
+        )
+        .await?;
+        let body = step_action(&ctx, STEP_TEST_POLL, "coding_jobs.get", input, None).await?;
+        let Some(status) = job_status(&body) else {
+            return Err(refuse_run(
+                ctx.pool,
+                ctx.tenant,
+                ctx.app_key,
+                ctx.run_id,
+                Some(STEP_TEST_POLL),
+                "delivery_response_unreadable",
+                &format!("coding_jobs.get (test) answered without a status: {body}"),
+            )
+            .await);
+        };
+        if NONTERMINAL.contains(&status) {
+            return Err(Stop::Retry(ExecutorFailure::retryable(format!(
+                "coding job {test_job_id} (test) is still {status}"
+            ))));
+        }
+        if status != "succeeded" {
+            return Err(refuse_run(
+                ctx.pool,
+                ctx.tenant,
+                ctx.app_key,
+                ctx.run_id,
+                Some(STEP_TEST_POLL),
+                "delivery_test_failed",
+                &format!("the test job {test_job_id} ended {status}"),
+            )
+            .await);
+        }
+        finish_step(&ctx, STEP_TEST_POLL, "succeeded", &body).await?;
+    }
+
+    // ── 6. the pull request from the lane to the project branch ─────────────────────────────
+    let (pr_number, pr_url, head_sha) = match succeeded_output(&steps, STEP_PULL_REQUEST) {
+        Some(output) => {
+            match (
+                pull_number(output),
+                pull_url(output).map(str::to_owned),
+                pull_head_sha(output).map(str::to_owned),
+            ) {
+                (Some(number), Some(url), Some(sha)) => (number, url, sha),
+                _ => {
+                    return Err(refuse_run(
+                        ctx.pool,
+                        ctx.tenant,
+                        ctx.app_key,
+                        ctx.run_id,
+                        Some(STEP_PULL_REQUEST),
+                        "delivery_response_unreadable",
+                        &format!("github.pulls_create recorded no number/url/head sha: {output}"),
+                    )
+                    .await);
+                }
+            }
+        }
+        None => {
+            let input = json!({
+                "op": "pulls_create",
+                "repo": ctx.repo,
+                "title": ctx.title,
+                "head": ctx.lane,
+                "base": ctx.base,
+                "body": ctx.body,
+            });
+            start_step(
+                &ctx,
+                STEP_PULL_REQUEST,
+                "github.pulls_create",
+                &input,
+                Vec::new(),
+            )
+            .await?;
+            let body = step_action(
+                &ctx,
+                STEP_PULL_REQUEST,
+                "github.pulls_create",
+                input,
+                Some(step_key(&ctx, STEP_PULL_REQUEST)),
+            )
+            .await?;
+            let (Some(number), Some(url), Some(sha)) =
+                (pull_number(&body), pull_url(&body), pull_head_sha(&body))
+            else {
+                return Err(refuse_run(
+                    ctx.pool,
+                    ctx.tenant,
+                    ctx.app_key,
+                    ctx.run_id,
+                    Some(STEP_PULL_REQUEST),
+                    "delivery_response_unreadable",
+                    &format!(
+                        "github.pulls_create answered without number/html_url/head.sha: {body}"
+                    ),
+                )
+                .await);
+            };
+            finish_step(&ctx, STEP_PULL_REQUEST, "succeeded", &body).await?;
+            (number, url.to_owned(), sha.to_owned())
+        }
+    };
+
+    // ── 7. record the branch on the development project ─────────────────────────────────────
+    if succeeded_output(&steps, STEP_BRANCH_RECORD).is_none() {
+        record_step(
+            &ctx,
+            STEP_BRANCH_RECORD,
+            "branch",
+            json!({"name": ctx.lane, "base": ctx.base}),
+        )
+        .await?;
+    }
+
+    // ── 8. record the pull request ──────────────────────────────────────────────────────────
+    if succeeded_output(&steps, STEP_PULL_REQUEST_RECORD).is_none() {
+        record_step(
+            &ctx,
+            STEP_PULL_REQUEST_RECORD,
+            "pull_request",
+            json!({"number": pr_number, "url": pr_url, "head_sha": head_sha}),
+        )
+        .await?;
+    }
+
+    // ── 9. record the CI verdict at the PR head ─────────────────────────────────────────────
+    if succeeded_output(&steps, STEP_CI_RECORD).is_none() {
+        record_step(
+            &ctx,
+            STEP_CI_RECORD,
+            "ci",
+            json!({
+                "run_id": format!("coding:{test_job_id}"),
+                "sha": head_sha,
+                "verdict": "green",
+            }),
+        )
+        .await?;
+    }
+
+    // ── 10–11. the human review and merge gates (never self-approved) ──────────────────────
+    let review_approval_id =
+        match gate_step(&ctx, STEP_REVIEW_GATE, REVIEW_GATE, &head_sha, pr_number).await? {
+            Gate::Approved(id) => id,
+            Gate::Parked => return Ok(()),
+        };
+    let merge_approval_id =
+        match gate_step(&ctx, STEP_MERGE_GATE, MERGE_GATE, &head_sha, pr_number).await? {
+            Gate::Approved(id) => id,
+            Gate::Parked => return Ok(()),
+        };
+
+    // ── 12. merge the pull request through the gateway ──────────────────────────────────────
+    let merge_sha = match succeeded_output(&steps, STEP_MERGE) {
+        Some(output) => match merge_sha_of(output) {
+            Some(sha) => sha.to_owned(),
+            None => {
+                return Err(refuse_run(
+                    ctx.pool,
+                    ctx.tenant,
+                    ctx.app_key,
+                    ctx.run_id,
+                    Some(STEP_MERGE),
+                    "delivery_response_unreadable",
+                    &format!("github.pulls_merge recorded no merge sha: {output}"),
+                )
+                .await);
+            }
+        },
+        None => {
+            let input = json!({
+                "op": "pulls_merge",
+                "repo": ctx.repo,
+                "pull_number": pr_number,
+                "merge_method": "merge",
+            });
+            start_step(&ctx, STEP_MERGE, "github.pulls_merge", &input, Vec::new()).await?;
+            let body = step_action(
+                &ctx,
+                STEP_MERGE,
+                "github.pulls_merge",
+                input,
+                Some(step_key(&ctx, STEP_MERGE)),
+            )
+            .await?;
+            if body.get("merged").and_then(Value::as_bool) == Some(false) {
+                return Err(refuse_run(
+                    ctx.pool,
+                    ctx.tenant,
+                    ctx.app_key,
+                    ctx.run_id,
+                    Some(STEP_MERGE),
+                    "delivery_merge_refused",
+                    &format!("github.pulls_merge reported merged=false: {body}"),
+                )
+                .await);
+            }
+            let Some(sha) = merge_sha_of(&body).map(str::to_owned) else {
+                return Err(refuse_run(
+                    ctx.pool,
+                    ctx.tenant,
+                    ctx.app_key,
+                    ctx.run_id,
+                    Some(STEP_MERGE),
+                    "delivery_response_unreadable",
+                    &format!("github.pulls_merge answered without a merge sha: {body}"),
+                )
+                .await);
+            };
+            finish_step(&ctx, STEP_MERGE, "succeeded", &body).await?;
+            sha
+        }
+    };
+
+    // ── 13. record the merge on the development project ─────────────────────────────────────
+    if succeeded_output(&steps, STEP_MERGE_RECORD).is_none() {
+        record_step(
+            &ctx,
+            STEP_MERGE_RECORD,
+            "merge",
+            json!({"merge_sha": merge_sha}),
+        )
+        .await?;
+    }
+
+    // ── 14. the receipt, and the run finishes succeeded ─────────────────────────────────────
+    if succeeded_output(&steps, STEP_RECEIPT).is_none() {
+        let receipt = json!({
+            "kind": "delivery_receipt/v1",
+            "run_id": ctx.run_id.to_string(),
+            "card_id": ctx.card_id.to_string(),
+            "project_key": ctx.project_key,
+            "development_project_id": ctx.development_project_id.to_string(),
+            "repo": ctx.repo,
+            "base": ctx.base,
+            "lane": ctx.lane,
+            "workspace_id": workspace_id,
+            "implement_job_id": implement_job_id,
+            "test_job_id": test_job_id,
+            "pull_request": {"number": pr_number, "url": pr_url, "head_sha": head_sha},
+            "review_approval_id": review_approval_id.to_string(),
+            "merge_approval_id": merge_approval_id.to_string(),
+            "merge_sha": merge_sha,
+            "work_package_spec_version": ctx.spec_version,
+            "scenario_keys": ctx.scenario_keys,
+        });
+        let input = json!({"run_id": ctx.run_id.to_string()});
+        start_step(&ctx, STEP_RECEIPT, "delivery.receipt", &input, Vec::new()).await?;
+        finish_step(&ctx, STEP_RECEIPT, "succeeded", &receipt).await?;
+    }
+
+    let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
+        .await
+        .map_err(db)?;
+    finish_succeeded(&mut tx, ctx.tenant, ctx.app_key, ctx.run_id).await?;
+    tx.commit().await.map_err(db)?;
+    Ok(())
+}
+
+/// Why the release cannot carry the chain, when it cannot: no grants declared, or one of the
+/// required operations absent, disabled or with an effect ceiling below the action's effect.
+fn missing_grant(anatomy: &ReleaseAnatomy) -> Option<String> {
+    if !anatomy.grants_declared {
+        return Some(
+            "the run's release declares no grants; the delivery chain requires enabled grants for \
+             coding.workspace_create, coding.jobs_create, coding.jobs_get, github.pulls_create \
+             and github.pulls_merge"
+                .to_owned(),
+        );
+    }
+    let missing: Vec<String> = REQUIRED_GRANTS
+        .iter()
+        .filter(|required| match anatomy.enabled_grant(required.op) {
+            Some(grant) => !admitted_by(required.effect, grant.max_side_effect),
+            None => true,
+        })
+        .map(|required| format!("{} ({})", required.op, required.effect.as_str()))
+        .collect();
+    if missing.is_empty() {
+        None
+    } else {
+        Some(format!(
+            "the run's release grants no enabled operation admitting {}",
+            missing.join(", ")
+        ))
+    }
+}
+
+/// Finish the run `failed` with one typed class (and its open step, when one is named), in its
+/// own transaction.
+async fn refuse_run(
+    pool: &PgPool,
+    tenant: TenantId,
+    app_key: &str,
+    run_id: Uuid,
+    position: Option<i32>,
+    class: &str,
+    detail: &str,
+) -> Stop {
+    let work = async {
+        let mut tx = store::begin_scoped(pool, tenant).await.map_err(db)?;
+        if let Some(position) = position {
+            let output = json!({"error_class": class, "detail": detail});
+            store::workflow::run::finish_step_tx(
+                &mut tx,
+                tenant,
+                run_id,
+                position,
+                1,
+                "failed",
+                &output,
+                Some(&hash_value(&output)),
+                None,
+                Some(detail),
+            )
+            .await
+            .map_err(db)?;
+        }
+        finish_failed(&mut tx, tenant, app_key, run_id, class, detail).await?;
+        tx.commit().await.map_err(db)?;
+        Ok::<(), ExecutorFailure>(())
+    };
+    match work.await {
+        Ok(()) => Stop::Finished,
+        Err(failure) => Stop::Retry(failure),
+    }
+}
+
+/// Invoke one action as the run's service actor through the registry, returning the action's
+/// output document (the invocation envelope's `output`; the body itself when it is not wrapped).
+async fn call_action(
+    ctx: &Delivery<'_>,
+    action: &str,
+    input: Value,
+    idempotency_key: Option<String>,
+    request_id: &str,
+) -> Result<Value, ActionError> {
+    let outcome = invoke(
+        ctx.pool,
+        registry(),
+        ctx.tenant,
+        InvokeRequest {
+            action: action.to_owned(),
+            input,
+            precondition: None,
+            idempotency_key,
+            approval_id: None,
+            actor_id: ctx.actor_id,
+            actor_kind: "service".to_owned(),
+            role: Role::KataExecutor,
+            policy: Default::default(),
+            authority: Authority::Internal,
+            request_id: Some(request_id.to_owned()),
+            trace_id: Some(format!("run:{}", ctx.run_id)),
+            depth: 1,
+            app_key: ctx.app_key.to_owned(),
+            usage: None,
+            credential_alias: None,
+        },
+    )
+    .await?;
+    Ok(internal_output(&outcome.body).clone())
+}
+
+/// Invoke the action a step names. A 5xx is an outage (the step stays `running` and the queue
+/// retries); a typed refusal finishes the step and the run `failed`.
+async fn step_action(
+    ctx: &Delivery<'_>,
+    position: i32,
+    action: &str,
+    input: Value,
+    idempotency_key: Option<String>,
+) -> Result<Value, Stop> {
+    let request_id = format!("delivery:{}:{position}:{action}", ctx.run_id);
+    match call_action(ctx, action, input, idempotency_key, &request_id).await {
+        Ok(body) => Ok(body),
+        Err(error) if error.status >= 500 => Err(Stop::Retry(ExecutorFailure::retryable(format!(
+            "{action}: {}: {}",
+            error.code, error.detail
+        )))),
+        Err(error) => {
+            let detail = format!("{action}: {}: {}", error.code, error.detail);
+            Err(refuse_run(
+                ctx.pool,
+                ctx.tenant,
+                ctx.app_key,
+                ctx.run_id,
+                Some(position),
+                "delivery_action_refused",
+                &detail,
+            )
+            .await)
+        }
+    }
+}
+
+/// The idempotency key of one leg: one key per run and step, so a retried dispatch replays the
+/// stored outcome instead of repeating the write.
+fn step_key(ctx: &Delivery<'_>, position: i32) -> String {
+    format!("run:{}:step:{position}", ctx.run_id)
+}
+
+async fn load_steps(
+    pool: &PgPool,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<BTreeMap<i32, RunStepRow>, ExecutorFailure> {
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(db)?;
+    let rows = store::workflow::run::list_run_steps_tx(&mut tx, tenant, run_id)
+        .await
+        .map_err(db)?;
+    tx.commit().await.map_err(db)?;
+    Ok(rows
+        .into_iter()
+        .filter(|row| row.attempt == 1)
+        .map(|row| (row.position, row))
+        .collect())
+}
+
+fn succeeded_output(steps: &BTreeMap<i32, RunStepRow>, position: i32) -> Option<&Value> {
+    steps
+        .get(&position)
+        .filter(|row| row.status == "succeeded")
+        .map(|row| &row.output)
+}
+
+async fn start_step(
+    ctx: &Delivery<'_>,
+    position: i32,
+    action: &str,
+    input: &Value,
+    scenario_keys: Vec<String>,
+) -> Result<(), ExecutorFailure> {
+    let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
+        .await
+        .map_err(db)?;
+    store::workflow::run::start_step_tx(
+        &mut tx,
+        ctx.tenant,
+        ctx.run_id,
+        &NewWorkflowStep {
+            position,
+            attempt: 1,
+            node_id: None,
+            action: action.to_owned(),
+            input: input.clone(),
+            input_hash: Some(hash_value(input)),
+            scenario_keys,
+        },
+    )
+    .await
+    .map_err(db)?;
+    tx.commit().await.map_err(db)?;
+    Ok(())
+}
+
+async fn finish_step(
+    ctx: &Delivery<'_>,
+    position: i32,
+    status: &str,
+    output: &Value,
+) -> Result<(), ExecutorFailure> {
+    let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
+        .await
+        .map_err(db)?;
+    store::workflow::run::finish_step_tx(
+        &mut tx,
+        ctx.tenant,
+        ctx.run_id,
+        position,
+        1,
+        status,
+        output,
+        Some(&hash_value(output)),
+        None,
+        None,
+    )
+    .await
+    .map_err(db)?;
+    tx.commit().await.map_err(db)?;
+    Ok(())
+}
+
+/// Record one development-project step through its action (`development_projects.record_step`).
+async fn record_step(
+    ctx: &Delivery<'_>,
+    position: i32,
+    step: &str,
+    evidence: Value,
+) -> Result<(), Stop> {
+    let input = json!({
+        "development_project_id": ctx.development_project_id,
+        "step": step,
+        "evidence": evidence,
+    });
+    start_step(
+        ctx,
+        position,
+        "development_projects.record_step",
+        &input,
+        Vec::new(),
+    )
+    .await?;
+    let body = step_action(
+        ctx,
+        position,
+        "development_projects.record_step",
+        input,
+        Some(step_key(ctx, position)),
+    )
+    .await?;
+    finish_step(ctx, position, "succeeded", &body).await?;
+    Ok(())
+}
+
+/// Park the run on one human gate of the development project.
+///
+/// An existing run-linked approval for the gate decides: `Approved` finishes the step and
+/// continues; `Pending` re-parks the run; any other status finishes the run
+/// `approval_not_granted`. With no approval yet the gate is opened on the run (`kind =
+/// "development"`, `project_id` = the run's project, the tenant's quorum for the gate) and the
+/// run parks `waiting_approval`. A gate for the same project and name that this run did not open
+/// is refused `delivery_gate_conflict` rather than adopted.
+async fn gate_step(
+    ctx: &Delivery<'_>,
+    position: i32,
+    gate: &'static str,
+    head_sha: &str,
+    pr_number: u64,
+) -> Result<Gate, Stop> {
+    let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
+        .await
+        .map_err(db)?;
+    let rows = store::approval::list_approvals_tx(
+        &mut tx,
+        ctx.tenant,
+        None,
+        Some(ctx.run_id),
+        None,
+        None,
+        None,
+        None,
+        200,
+    )
+    .await
+    .map_err(db)?;
+    let existing = rows
+        .into_iter()
+        .find(|record| record.approval.gate == gate && record.approval.kind == GATE_KIND);
+    if let Some(record) = existing {
+        let approval = record.approval;
+        match approval.status {
+            ApprovalStatus::Approved => {
+                let output = json!({
+                    "approval_id": approval.id.to_string(),
+                    "gate": gate,
+                    "status": "approved",
+                    "head_sha": head_sha,
+                    "required_decisions": approval.required_decisions,
+                });
+                store::workflow::run::finish_step_tx(
+                    &mut tx,
+                    ctx.tenant,
+                    ctx.run_id,
+                    position,
+                    1,
+                    "succeeded",
+                    &output,
+                    Some(&hash_value(&output)),
+                    None,
+                    None,
+                )
+                .await
+                .map_err(db)?;
+                tx.commit().await.map_err(db)?;
+                Ok(Gate::Approved(approval.id))
+            }
+            ApprovalStatus::Pending => {
+                // A re-dispatch while the gate is still pending: re-park the run and stop.
+                let _ = store::run::transition_run_tx(
+                    &mut tx,
+                    ctx.tenant,
+                    ctx.run_id,
+                    RunStatus::WaitingApproval,
+                )
+                .await;
+                tx.commit().await.map_err(db)?;
+                Ok(Gate::Parked)
+            }
+            other => {
+                let detail = format!(
+                    "the {gate} gate {} resolved {}; the delivery run stops",
+                    approval.id,
+                    other.as_str()
+                );
+                let output = json!({
+                    "approval_id": approval.id.to_string(),
+                    "gate": gate,
+                    "status": other.as_str(),
+                });
+                store::workflow::run::finish_step_tx(
+                    &mut tx,
+                    ctx.tenant,
+                    ctx.run_id,
+                    position,
+                    1,
+                    "failed",
+                    &output,
+                    Some(&hash_value(&output)),
+                    None,
+                    Some(&detail),
+                )
+                .await
+                .map_err(db)?;
+                finish_failed(
+                    &mut tx,
+                    ctx.tenant,
+                    ctx.app_key,
+                    ctx.run_id,
+                    "approval_not_granted",
+                    &detail,
+                )
+                .await?;
+                tx.commit().await.map_err(db)?;
+                Err(Stop::Finished)
+            }
+        }
+    } else {
+        // A gate for this project and name that is not this run's is not adopted: its decision
+        // does not resume this run.
+        let other = crate::development::find_gate(&mut tx, ctx.tenant, ctx.project_id, gate)
+            .await
+            .map_err(|error| Stop::Retry(ExecutorFailure::retryable(error.detail)))?;
+        if let Some(other) = other {
+            let detail = format!(
+                "a {gate} gate ({}) is already {} for project {}; the delivery run does not adopt \
+                 a gate it did not open",
+                other.approval.id,
+                other.approval.status.as_str(),
+                ctx.project_key
+            );
+            drop(tx);
+            return Err(refuse_run(
+                ctx.pool,
+                ctx.tenant,
+                ctx.app_key,
+                ctx.run_id,
+                Some(position),
+                "delivery_gate_conflict",
+                &detail,
+            )
+            .await);
+        }
+        let required = match store::approval_policy::get(&mut tx, ctx.tenant, gate).await {
+            Ok(Some(policy)) => policy.required_decisions,
+            Ok(None) => 1,
+            Err(error) => return Err(Stop::Retry(db(error))),
+        };
+        let target = if gate == REVIEW_GATE {
+            format!("review:{}:{head_sha}", ctx.project_id)
+        } else {
+            format!("merge:{}:{head_sha}", ctx.project_id)
+        };
+        let meta = json!({
+            "development_project_id": ctx.development_project_id.to_string(),
+            "implementer_id": ctx.implementer_id.to_string(),
+            "target": target,
+            "gate_set": ctx.gate_set,
+            "head_sha": head_sha,
+            "pr_number": pr_number,
+            "run_id": ctx.run_id.to_string(),
+        });
+        let approval = store::approval::open_gate_with_meta_tx(
+            &mut tx,
+            ctx.tenant,
+            ctx.run_id,
+            gate,
+            GATE_KIND,
+            required,
+            None,
+            Some(ctx.actor_id),
+            meta,
+        )
+        .await
+        .map_err(|error| Stop::Retry(db(error)))?;
+        let input = json!({
+            "gate": gate,
+            "target": target,
+            "approval_id": approval.id.to_string(),
+        });
+        store::workflow::run::start_step_tx(
+            &mut tx,
+            ctx.tenant,
+            ctx.run_id,
+            &NewWorkflowStep {
+                position,
+                attempt: 1,
+                node_id: None,
+                action: gate.to_owned(),
+                input: input.clone(),
+                input_hash: Some(hash_value(&input)),
+                scenario_keys: Vec::new(),
+            },
+        )
+        .await
+        .map_err(db)?;
+        tx.commit().await.map_err(db)?;
+        Ok(Gate::Parked)
+    }
+}
+
+/// The `id` of a succeeded step's recorded output, or `None` when the step has not run yet.
+async fn recorded_id(
+    ctx: &Delivery<'_>,
+    steps: &BTreeMap<i32, RunStepRow>,
+    position: i32,
+    what: &str,
+) -> Result<Option<String>, Stop> {
+    let Some(output) = succeeded_output(steps, position) else {
+        return Ok(None);
+    };
+    match doc_id(output) {
+        Some(id) => Ok(Some(id)),
+        None => Err(refuse_run(
+            ctx.pool,
+            ctx.tenant,
+            ctx.app_key,
+            ctx.run_id,
+            Some(position),
+            "delivery_response_unreadable",
+            &format!("{what} recorded no id: {output}"),
+        )
+        .await),
+    }
+}
+
+/// The inner `output` document of an internal action's response envelope.
+fn internal_output(body: &Value) -> &Value {
+    body.get("output").unwrap_or(body)
+}
+
+fn doc_id(doc: &Value) -> Option<String> {
+    doc.get("id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+        .map(str::to_owned)
+}
+
+fn job_status(doc: &Value) -> Option<&str> {
+    doc.get("status")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|status| !status.is_empty())
+}
+
+fn pull_number(doc: &Value) -> Option<u64> {
+    doc.get("number").and_then(Value::as_u64)
+}
+
+fn pull_url(doc: &Value) -> Option<&str> {
+    ["html_url", "url"].iter().find_map(|key| {
+        doc.get(*key)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|url| !url.is_empty())
+    })
+}
+
+fn pull_head_sha(doc: &Value) -> Option<&str> {
+    doc.pointer("/head/sha")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|sha| !sha.is_empty())
+}
+
+fn merge_sha_of(doc: &Value) -> Option<&str> {
+    doc.get("sha")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|sha| !sha.is_empty())
+}
+
+fn short_hex(id: Uuid) -> String {
+    id.simple().to_string().chars().take(8).collect()
+}
