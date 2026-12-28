@@ -373,6 +373,15 @@
     },
     {
       "rule": "mandatory_artefacts",
+      "subject": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "mandatory_artefacts",
       "subject": "BLOG-PROGRAMME",
       "severity": "P1",
       "disposition": "rework",
@@ -509,6 +518,24 @@
     {
       "rule": "mandatory_artefacts",
       "subject": "M8",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "PROCESS-FLOW-PROBE-2026-12-24",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",

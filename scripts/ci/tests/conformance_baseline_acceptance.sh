@@ -94,8 +94,8 @@ entries = doc.get("entries")
 if not isinstance(entries, list):
     problems.append("entries is not a list")
 else:
-    if len(entries) != 149:
-        problems.append(f"entries carries {len(entries)} entries, expected 149")
+    if len(entries) != 152:
+        problems.append(f"entries carries {len(entries)} entries, expected 152")
     severe = [e for e in entries if e.get("severity") in {"P0", "P1"}]
     dispositions = {"rework", "fold", "waiver", "correct-the-claim", "unprovable"}
     today = datetime.now(timezone.utc).date()
@@ -121,8 +121,8 @@ else:
             problems.append(f"entry reason still carries the old proposal boilerplate: {name}")
     p0 = sum(1 for e in severe if e.get("severity") == "P0")
     p1 = sum(1 for e in severe if e.get("severity") == "P1")
-    if (p0, p1) != (31, 118):
-        problems.append(f"severe entries are {p0} P0/{p1} P1, expected 31 P0/118 P1")
+    if (p0, p1) != (31, 121):
+        problems.append(f"severe entries are {p0} P0/{p1} P1, expected 31 P0/121 P1")
 if blocker_path.exists():
     problems.append("docs/evidence/conformance-baseline-blocker.json still exists")
 if problems:
@@ -150,7 +150,7 @@ if runs BASELINE.ACCEPT.2; then
       --baseline docs/evidence/conformance-baseline.json \
       --blocker "$tmp/no-blocker.json" 2>&1) &&
       printf '%s' "$out" | grep -q 'ok: conformance gate: strict audit OK' &&
-      printf '%s' "$out" | grep -q '149 P0/P1 gap(s) accepted'; then
+      printf '%s' "$out" | grep -q '152 P0/P1 gap(s) accepted'; then
       ok "BASELINE.ACCEPT.2 the committed baseline passes the gate against the installed snapshot"
     else
       printf '%s\n' "$out" | tail -20 >&2
