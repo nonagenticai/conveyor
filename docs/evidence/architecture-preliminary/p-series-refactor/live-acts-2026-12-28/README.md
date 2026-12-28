@@ -53,6 +53,7 @@ P10→AP-09, P11→AP-10.
 ## Verify
 
 ```bash
+bash scripts/ci/tests/test_p_series_live_acts.sh
 bash scripts/ci/tests/p_series_refactor_reports.sh REF.1
 bash scripts/ci/tests/p_series_refactor_reports.sh REF.2
 bash scripts/ci/tests/p_series_refactor_reports.sh REF.3
