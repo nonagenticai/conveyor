@@ -345,7 +345,9 @@ file paths under the target asset root, an optional bounded index-entry patch, a
 Per D12 ruling 5 conveyor authors and the `websites` repository (private) renders; the homepage
 manifest contract is the fixture precedent; the adapter is contract-tested against a fixture at a
 pinned commit and a renderer change is a harness request. W1's landed `site.publish_page` HTTP
-seam is kept unchanged beside this repo-native path; both consume the same content spec. Build
+seam is kept for legacy `site.page_spec/1` page specs; a `/2` content spec is delivered through
+this repo-native path, and `site.publish_page` refuses a `/2` document with an actionable
+`content_spec_delivery_lane` error naming `content.page_render` and `content.page_open_pr`. Build
 outputs (e.g. committed `dist/`) are produced by `content.build_verify` using the repository's
 own profile and committed to the same branch by the delivery lane; the adapter never synthesises
 build output and never edits build scripts, hosting or cluster configuration.
@@ -446,7 +448,7 @@ channel-generalisation and governance decisions.
 
 | ID | Decision | Choice | Alternatives | Consequence | Source |
 |---|---|---|---|---|---|
-| D1 | W1 seam vs repo-native delivery | Keep W1's `site.publish_page` HTTP seam unchanged; add a repo-native adapter and git delivery path sharing the content spec | replace the W1 seam; render in conveyor | W1 tests stay green; two paths share one spec; a renderer change is a harness request | input plan D1; `docs/plans/web-presence.md`; W1 |
+| D1 | W1 seam vs repo-native delivery | Keep W1's `site.publish_page` HTTP seam for legacy `site.page_spec/1` page specs; add a repo-native adapter and git delivery path for `/2` content specs | replace the W1 seam; render in conveyor | W1 tests stay green; `/1` stays on the seam and `/2` on the repo-native lane; a `/2` document sent to the seam is refused naming `content.page_render`/`content.page_open_pr`; a renderer change is a harness request | input plan D1; `docs/plans/web-presence.md`; W1 |
 | D2 | Spec `/2` compatibility | Accept `/1` as legacy on read/update; write `/2` for new drafts; no dual-write shim | keep `/1` only; dual-write | forward-only; W1 documents remain valid; one hook | input plan D2; W1 `PAGE_SPEC_SCHEMA` |
 | D3 | Mermaid renderer | Pin `@mermaid-js/mermaid-cli` in the browser image; measure size/security; dedicated image only if needed | vendored/in-tree renderer; loose version | reproducible static SVG; no runtime JS | input plan D3 |
 | D4 | Vision legibility review | Verify `inference.chat` image support first; ship deterministic legibility checks now; optional visual review only when proven | gate on vision model now | deterministic checks block; no unverified provider dependency | input plan D4; `inference.chat` |
