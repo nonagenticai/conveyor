@@ -1802,7 +1802,7 @@
           ],
           "number": 1923,
           "state": "OPEN",
-          "title": "walk: WALK-GEMBA chunk \u2014 executed evidence, coverage and walk wave 8"
+          "title": "walk: WALK-GEMBA chunk — executed evidence, coverage and walk wave 8"
         },
         {
           "labels": [
@@ -1843,7 +1843,7 @@
           ],
           "number": 2453,
           "state": "OPEN",
-          "title": "M3 \u2014 first governed unit: M3 capability has a first governed unit in the queue with its scope, its two acceptance blocks and its evidence path."
+          "title": "M3 — first governed unit: M3 capability has a first governed unit in the queue with its scope, its two acceptance blocks and its evidence path."
         },
         {
           "labels": [
@@ -1913,7 +1913,7 @@
           ],
           "number": 2722,
           "state": "OPEN",
-          "title": "record: the SPEC_V2 D80\u2013D86 decisions carry spec-dNN register rows (adr_rows_complete:programme)"
+          "title": "record: the SPEC_V2 D80–D86 decisions carry spec-dNN register rows (adr_rows_complete:programme)"
         },
         {
           "labels": [
@@ -1977,7 +1977,7 @@
           ],
           "number": 2917,
           "state": "OPEN",
-          "title": "ci: validate a merge-queue group once \u2014 ruleset reconcile and superseded-generation sweep"
+          "title": "ci: validate a merge-queue group once — ruleset reconcile and superseded-generation sweep"
         },
         {
           "labels": [
@@ -1988,7 +1988,7 @@
           ],
           "number": 2959,
           "state": "OPEN",
-          "title": "media: muxed narration is not loudness-mastered \u2014 master media.mux_video narration to -14 LUFS"
+          "title": "media: muxed narration is not loudness-mastered — master media.mux_video narration to -14 LUFS"
         },
         {
           "labels": [
@@ -2027,7 +2027,7 @@
           ],
           "number": 3654,
           "state": "CLOSED",
-          "title": "T10: complete the SAFe record for tranches 15\u201317, supersede the T10 closure review and refresh the snapshot"
+          "title": "T10: complete the SAFe record for tranches 15–17, supersede the T10 closure review and refresh the snapshot"
         },
         {
           "labels": [
@@ -2037,7 +2037,7 @@
           ],
           "number": 3721,
           "state": "CLOSED",
-          "title": "programme: record the 2026-12-25 remediation decision \u2014 nine-gate done standard, record reset, tranche-0-first sequence"
+          "title": "programme: record the 2026-12-25 remediation decision — nine-gate done standard, record reset, tranche-0-first sequence"
         },
         {
           "labels": [
@@ -2133,7 +2133,7 @@
           ],
           "number": 3832,
           "state": "OPEN",
-          "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - IS1 - ci: work-package PR CI budget \u2014 per-PR supersession, wp/** preflight and duplicate-run guards - 9c5ba6b7"
+          "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - IS1 - ci: work-package PR CI budget — per-PR supersession, wp/** preflight and duplicate-run guards - 9c5ba6b7"
         },
         {
           "labels": [
@@ -2157,7 +2157,7 @@
           ],
           "number": 3835,
           "state": "OPEN",
-          "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - IS3 - programme: record-side work-package lineage actions \u2014 WBS needs edges, typed acceptance, programme-definition jobs - 9c5ba6b7"
+          "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - IS3 - programme: record-side work-package lineage actions — WBS needs edges, typed acceptance, programme-definition jobs - 9c5ba6b7"
         },
         {
           "labels": [
@@ -2224,7 +2224,7 @@
           ],
           "number": 4164,
           "state": "OPEN",
-          "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - IS11 - programme: readable work-package and task issue titles \u2014 tranche, project, WP, IS, uuid last - 9c5ba6b7"
+          "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - IS11 - programme: readable work-package and task issue titles — tranche, project, WP, IS, uuid last - 9c5ba6b7"
         },
         {
           "labels": [
@@ -2254,7 +2254,7 @@
           ],
           "number": 4170,
           "state": "OPEN",
-          "title": "studio: render the A3 programme plan \u2014 work packages with Ready/Blocked state, tranches, decisions and the board link"
+          "title": "studio: render the A3 programme plan — work packages with Ready/Blocked state, tranches, decisions and the board link"
         },
         {
           "labels": [
@@ -2265,7 +2265,7 @@
           ],
           "number": 4176,
           "state": "OPEN",
-          "title": "fix: A4 re-baseline recorder \u2014 gate freshness, typed depends_on, retire read-back, benefits.unlink gate and unrecorded WBS node"
+          "title": "fix: A4 re-baseline recorder — gate freshness, typed depends_on, retire read-back, benefits.unlink gate and unrecorded WBS node"
         },
         {
           "labels": [
@@ -2276,7 +2276,7 @@
           ],
           "number": 4184,
           "state": "OPEN",
-          "title": "ci: hierarchical branch/merge model \u2014 tranche and project long-living branches, work-package PRs into the project branch"
+          "title": "ci: hierarchical branch/merge model — tranche and project long-living branches, work-package PRs into the project branch"
         },
         {
           "labels": [
@@ -2335,7 +2335,7 @@
           ],
           "number": 4212,
           "state": "OPEN",
-          "title": "programme: map the open remediation PRs to the programme structure \u2014 REMED project proposal and board map"
+          "title": "programme: map the open remediation PRs to the programme structure — REMED project proposal and board map"
         },
         {
           "labels": [
@@ -2770,7 +2770,7 @@
           "migration_files": [],
           "number": 4225,
           "state": "OPEN",
-          "title": "#4212 programme: map the open remediation PRs to the programme structure \u2014 REMED project proposal and board map",
+          "title": "#4212 programme: map the open remediation PRs to the programme structure — REMED project proposal and board map",
           "updated_at": "2026-12-27T15:06:27Z",
           "url": "https://github.com/nonagenticai/conveyor/pull/4225"
         },
@@ -2908,7 +2908,7 @@
           "migration_files": [],
           "number": 4223,
           "state": "OPEN",
-          "title": "#2379 verify-key re-audit batch: 20 remaining units \u2014 literal @verify tags and executed receipts",
+          "title": "#2379 verify-key re-audit batch: 20 remaining units — literal @verify tags and executed receipts",
           "updated_at": "2026-12-27T12:55:50Z",
           "url": "https://github.com/nonagenticai/conveyor/pull/4223"
         },
@@ -3206,7 +3206,7 @@
           "migration_files": [],
           "number": 3837,
           "state": "OPEN",
-          "title": "#3832 ci: work-package PR CI budget \u2014 per-PR supersession, wp/** preflight and duplicate-run guards",
+          "title": "#3832 ci: work-package PR CI budget — per-PR supersession, wp/** preflight and duplicate-run guards",
           "updated_at": "2026-12-27T11:24:48Z",
           "url": "https://github.com/nonagenticai/conveyor/pull/3837"
         }
@@ -3217,7 +3217,7 @@
   "main_sha": "e33e2d909c569aaa3ba55a5752b775f37b7306cf",
   "notes": [
     "A PR is never closed, merged, force-pushed or branch-renamed by this rework.",
-    "A wp:<uuid> or WP <wp8> <PROJECT> title is never invented without an A3 work-package match.",
+    "A wp:<uuid> or readable work-package title is never invented without an A3 work-package match.",
     "1 of 310 A3 work packages are matched by the live open PRs."
   ],
   "open_prs": [
@@ -3285,12 +3285,12 @@
           "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
         ],
         "comment": true,
-        "title": "WP 9c5ba6b7 T0 \u2014 ci: work-package PR CI budget \u2014 per-PR supersession, wp/** preflight and duplicate-run guards"
+        "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - ci: work-package PR CI budget — per-PR supersession, wp/** preflight and duplicate-run guards - 9c5ba6b7"
       },
       "stale_flags": [],
       "state": "OPEN",
       "timing": "legacy_grandfathered",
-      "title_before": "#3832 ci: work-package PR CI budget \u2014 per-PR supersession, wp/** preflight and duplicate-run guards",
+      "title_before": "#3832 ci: work-package PR CI budget — per-PR supersession, wp/** preflight and duplicate-run guards",
       "title_convention_gap": null,
       "tranche": 0,
       "url": "https://github.com/nonagenticai/conveyor/pull/3837",
@@ -3371,7 +3371,7 @@
           "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
         ],
         "comment": true,
-        "title": "WP 9c5ba6b7 T0 \u2014 record-side work-package lineage actions: WBS needs edges, typed acceptance, definition jobs"
+        "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - record-side work-package lineage actions: WBS needs edges, typed acceptance, definition jobs - 9c5ba6b7"
       },
       "stale_flags": [],
       "state": "OPEN",
@@ -3450,7 +3450,7 @@
           "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
         ],
         "comment": true,
-        "title": "WP 9c5ba6b7 T0 \u2014 adopt ADR 0043 and enforce work-package PR lineage at the claim gate, PR contract and conformance audit"
+        "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - adopt ADR 0043 and enforce work-package PR lineage at the claim gate, PR contract and conformance audit - 9c5ba6b7"
       },
       "stale_flags": [],
       "state": "OPEN",
@@ -3520,7 +3520,7 @@
           "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
         ],
         "comment": true,
-        "title": "WP 9c5ba6b7 T0 \u2014 docs: record the Claude Code setup in the programme outline and its status"
+        "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - docs: record the Claude Code setup in the programme outline and its status - 9c5ba6b7"
       },
       "stale_flags": [],
       "state": "OPEN",
@@ -3590,7 +3590,7 @@
           "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
         ],
         "comment": true,
-        "title": "WP 9c5ba6b7 T0 \u2014 agents+skills: Ready-queue worker and QA-verifier for the programme board lists"
+        "title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - agents+skills: Ready-queue worker and QA-verifier for the programme board lists - 9c5ba6b7"
       },
       "stale_flags": [],
       "state": "OPEN",
@@ -3643,7 +3643,7 @@
         "PR#4228:file_overlap",
         "issue/4155-project-board-token:file_overlap"
       ],
-      "owner_confirmation_required": "PR is conflicting with main \u2014 refresh or close requires owner confirmation; overlaps another active branch on >=2 files or a migration collision",
+      "owner_confirmation_required": "PR is conflicting with main — refresh or close requires owner confirmation; overlaps another active branch on >=2 files or a migration collision",
       "project": "PLATFORM",
       "project_candidates": [
         "PLATFORM"
@@ -3667,7 +3667,7 @@
       "state": "OPEN",
       "timing": "enforced",
       "title_before": "#4209 fix: project board projects the native Status lane and resolves PR work-package linkage",
-      "title_convention_gap": "title is not 'WP <wp8> <PROJECT> \u2014 ...'",
+      "title_convention_gap": "title is not the readable work-package title convention",
       "tranche": 0,
       "url": "https://github.com/nonagenticai/conveyor/pull/4220",
       "work_package": null,
@@ -3770,7 +3770,7 @@
       "state": "OPEN",
       "timing": "enforced",
       "title_before": "#4149 batch: fetch-issues cap + wave-2 acceptance truth (T1/T2/T10/T20)",
-      "title_convention_gap": "title is not 'WP <wp8> <PROJECT> \u2014 ...'",
+      "title_convention_gap": "title is not the readable work-package title convention",
       "tranche": null,
       "url": "https://github.com/nonagenticai/conveyor/pull/4222",
       "work_package": null,
@@ -3891,8 +3891,8 @@
       "stale_flags": [],
       "state": "OPEN",
       "timing": "enforced",
-      "title_before": "#2379 verify-key re-audit batch: 20 remaining units \u2014 literal @verify tags and executed receipts",
-      "title_convention_gap": "title is not 'WP <wp8> <PROJECT> \u2014 ...'",
+      "title_before": "#2379 verify-key re-audit batch: 20 remaining units — literal @verify tags and executed receipts",
+      "title_convention_gap": "title is not the readable work-package title convention",
       "tranche": null,
       "url": "https://github.com/nonagenticai/conveyor/pull/4223",
       "work_package": null,
@@ -3977,7 +3977,7 @@
       "state": "OPEN",
       "timing": "enforced",
       "title_before": "#4218 programme: land the branch-model batch (ADR 0044) in one PR",
-      "title_convention_gap": "title is not 'WP <wp8> <PROJECT> \u2014 ...'",
+      "title_convention_gap": "title is not the readable work-package title convention",
       "tranche": null,
       "url": "https://github.com/nonagenticai/conveyor/pull/4224",
       "work_package": null,
@@ -4040,8 +4040,8 @@
       "stale_flags": [],
       "state": "OPEN",
       "timing": "enforced",
-      "title_before": "#4212 programme: map the open remediation PRs to the programme structure \u2014 REMED project proposal and board map",
-      "title_convention_gap": "title is not 'WP <wp8> <PROJECT> \u2014 ...'",
+      "title_before": "#4212 programme: map the open remediation PRs to the programme structure — REMED project proposal and board map",
+      "title_convention_gap": "title is not the readable work-package title convention",
       "tranche": 0,
       "url": "https://github.com/nonagenticai/conveyor/pull/4225",
       "work_package": null,
@@ -4166,7 +4166,7 @@
       "state": "OPEN",
       "timing": "enforced",
       "title_before": "#4213 programme: land the records batch (8 units) in one PR",
-      "title_convention_gap": "title is not 'WP <wp8> <PROJECT> \u2014 ...'",
+      "title_convention_gap": "title is not the readable work-package title convention",
       "tranche": null,
       "url": "https://github.com/nonagenticai/conveyor/pull/4228",
       "work_package": null,
@@ -4238,7 +4238,7 @@
       "state": "OPEN",
       "timing": "enforced",
       "title_before": "#4148 programme: re-baseline the frozen seed and definition to the A3 plan",
-      "title_convention_gap": "title is not 'WP <wp8> <PROJECT> \u2014 ...'",
+      "title_convention_gap": "title is not the readable work-package title convention",
       "tranche": 0,
       "url": "https://github.com/nonagenticai/conveyor/pull/4230",
       "work_package": null,
@@ -4305,7 +4305,7 @@
       "state": "OPEN",
       "timing": "enforced",
       "title_before": "#4229 programme: record the REMED project as owner decision OD-49 and apply it to the A3 plan",
-      "title_convention_gap": "title is not 'WP <wp8> <PROJECT> \u2014 ...'",
+      "title_convention_gap": "title is not the readable work-package title convention",
       "tranche": 0,
       "url": "https://github.com/nonagenticai/conveyor/pull/4232",
       "work_package": null,
@@ -4371,7 +4371,7 @@
       "state": "OPEN",
       "timing": "enforced",
       "title_before": "#1923 walk: executed GEMBA-WALK evidence, coverage and publication gate (absorbs #1924)",
-      "title_convention_gap": "title is not 'WP <wp8> <PROJECT> \u2014 ...'",
+      "title_convention_gap": "title is not the readable work-package title convention",
       "tranche": 0,
       "url": "https://github.com/nonagenticai/conveyor/pull/4233",
       "work_package": null,
@@ -7369,7 +7369,7 @@
   "plan": {
     "path": "docs/plans/architecture/a3-remediation-plan.json",
     "projects": 85,
-    "sha256": "147ed845efe1184a2b292c7872bec9ddc675902a9ec6a9daa748f17f82888a2b",
+    "sha256": "6ca4d317cfa0777a91429e9a7790b7890642c1bf061aeff302acf93bb6207d0f",
     "work_packages": 310
   },
   "repo": "nonagenticai/conveyor",
@@ -10683,7 +10683,7 @@
       },
       {
         "pr": 4220,
-        "reason": "PR is conflicting with main \u2014 refresh or close requires owner confirmation; overlaps another active branch on >=2 files or a migration collision"
+        "reason": "PR is conflicting with main — refresh or close requires owner confirmation; overlaps another active branch on >=2 files or a migration collision"
       },
       {
         "pr": 4222,
@@ -10716,29 +10716,29 @@
     ],
     "retitled": [
       {
-        "from": "#3832 ci: work-package PR CI budget \u2014 per-PR supersession, wp/** preflight and duplicate-run guards",
+        "from": "#3832 ci: work-package PR CI budget — per-PR supersession, wp/** preflight and duplicate-run guards",
         "pr": 3837,
-        "to": "WP 9c5ba6b7 T0 \u2014 ci: work-package PR CI budget \u2014 per-PR supersession, wp/** preflight and duplicate-run guards"
+        "to": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - ci: work-package PR CI budget — per-PR supersession, wp/** preflight and duplicate-run guards - 9c5ba6b7"
       },
       {
         "from": "#3835 record-side work-package lineage actions: WBS needs edges, typed acceptance, definition jobs",
         "pr": 3841,
-        "to": "WP 9c5ba6b7 T0 \u2014 record-side work-package lineage actions: WBS needs edges, typed acceptance, definition jobs"
+        "to": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - record-side work-package lineage actions: WBS needs edges, typed acceptance, definition jobs - 9c5ba6b7"
       },
       {
         "from": "#3834 adopt ADR 0043 and enforce work-package PR lineage at the claim gate, PR contract and conformance audit",
         "pr": 3847,
-        "to": "WP 9c5ba6b7 T0 \u2014 adopt ADR 0043 and enforce work-package PR lineage at the claim gate, PR contract and conformance audit"
+        "to": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - adopt ADR 0043 and enforce work-package PR lineage at the claim gate, PR contract and conformance audit - 9c5ba6b7"
       },
       {
         "from": "#4186 docs: record the Claude Code setup in the programme outline and its status",
         "pr": 4189,
-        "to": "WP 9c5ba6b7 T0 \u2014 docs: record the Claude Code setup in the programme outline and its status"
+        "to": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - docs: record the Claude Code setup in the programme outline and its status - 9c5ba6b7"
       },
       {
         "from": "#4210 agents+skills: Ready-queue worker and QA-verifier for the programme board lists",
         "pr": 4219,
-        "to": "WP 9c5ba6b7 T0 \u2014 agents+skills: Ready-queue worker and QA-verifier for the programme board lists"
+        "to": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - agents+skills: Ready-queue worker and QA-verifier for the programme board lists - 9c5ba6b7"
       }
     ],
     "single_wp_prs": [],

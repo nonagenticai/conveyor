@@ -18,7 +18,7 @@
 # @verify=PROGDOC.6 output titles, project keys and dependency edges link or state their bounds
 # @verify=PROGDOC.7 current operational docs say Postgres 19 and link the progress record
 # @verify=PROGDOC.8 the benefits and programme corpus names its true profiles and live record
-# @verify=PROGDOC.9 the programme study is re-measured on the 2026-12-26 live design-pack-data bundle
+# @verify=PROGDOC.9 the programme study is re-measured on the 2026-12-27 live design-pack-data bundle
 # @verify=PROGDOC.10 stale design-pack documentation is corrected
 # @verify=PROGDOC.11 the programme, merqi and architecture corpus states the measured truth
 # @verify=T0-REC.4 the dossier is derived from the current live snapshot, never pinned counts
@@ -127,7 +127,7 @@ case "$ID" in
 import json, pathlib, re, sys
 root = pathlib.Path(".")
 text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
-figures_doc = json.loads((root / "docs/evidence/study-snapshot-2026-12-26/figures.json").read_text(encoding="utf-8"))
+figures_doc = json.loads((root / "docs/evidence/study-snapshot-2026-12-27/figures.json").read_text(encoding="utf-8"))
 figures = figures_doc["figures"]
 seed = json.loads((root / "seed/programme.json").read_text(encoding="utf-8"))
 live = figures["projects"]["total"]
@@ -226,7 +226,7 @@ PY
     has "$V" "tranche_reconciliation" "the reconciliation rows are read"
     has "$V" "Review · tranche " "the existing tranche review heading stays"
     has "docs/design/scripts/check-v2-delivery.cjs" "Review · tranche 0" "the existing delivery check keeps its tranche assertion"
-    has "docs/design/scripts/check-v2-progress.cjs" "tranche 15 shows its authorised_at and its review_missing flag" "the progress check asserts tranche 15 truth"
+    has "docs/design/scripts/check-v2-progress.cjs" "tranche 15 shows its unset authorised_at and its review_missing flag" "the progress check asserts tranche 15 truth"
     browser_progress_check || true
     ;;
 
@@ -324,7 +324,7 @@ PY
     ;;
 
   PROGDOC.9)
-    E="docs/evidence/study-snapshot-2026-12-26"
+    E="docs/evidence/study-snapshot-2026-12-27"
     need "$E/figures.json" "the study figures exist"
     need "$E/README.md" "the study README exists"
     python3 -I - "$E/figures.json" <<'PY' && ok "the study figures satisfy their internal relations and name their manifest" || bad "the study figures disagree with their own relations"
@@ -460,7 +460,7 @@ PY
     has_re "$D" 'All [0-9]+ seed projects are registered' "the merqi dossier states every seed project is registered"
     has "$D" "**paused**" "the merqi dossier states M2 is paused"
     has "$D" "ADR 0037" "the merqi dossier names ADR 0037 for the M2 pause"
-    has "docs/plans/PROGRAMME-PROGRESS.md" "| \`T19F\` | Decision-forum governance (follow-on) | \`closed\` |" "the live record states T19F is closed"
+    has "docs/plans/PROGRAMME-PROGRESS.md" "| \`T19F\` | Decision-forum governance (follow-on) | \`active\` |" "the live record states T19F is active after the reset"
     A="docs/plans/architecture/current-state.md"
     P="docs/plans/PROGRAMME-PROGRESS.md"
     expected_census="$(python3 -I - <<'PY'
@@ -528,7 +528,7 @@ import json, pathlib, re, sys
 root = pathlib.Path(".")
 text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
 figures_doc = json.loads(
-    (root / "docs/evidence/study-snapshot-2026-12-26/figures.json").read_text(encoding="utf-8")
+    (root / "docs/evidence/study-snapshot-2026-12-27/figures.json").read_text(encoding="utf-8")
 )
 figures = figures_doc["figures"]
 seed = json.loads((root / "seed/programme.json").read_text(encoding="utf-8"))

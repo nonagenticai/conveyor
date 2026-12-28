@@ -283,7 +283,11 @@ def check_p1_3():
     else:
         assert row.get("verdict") == "UNPROVEN", f"M8: verdict {row.get('verdict')!r}"
         assert problems, "M8: UNPROVEN but claim truth reports no problem"
-        assert str(row.get("reason") or "") == problems[0], f"M8: reason {row.get('reason')!r} != {problems[0]!r}"
+        # verify-claims.py names every blocker in the reason (`"; ".join(project_proof_problems)`),
+        # not only the first, so a red receipt in front of the behavioural-proof rule shows both.
+        proof_problems = ct.project_proof_problems(root, key, receipt, now, window)
+        expected_reason = "; ".join(proof_problems) if proof_problems else problems[0]
+        assert str(row.get("reason") or "") == expected_reason, f"M8: reason {row.get('reason')!r} != {expected_reason!r}"
         if receipt.get("verdict") != "green" and receipt.get("failures"):
             first_id = str(receipt["failures"][0]).split(" ", 1)[0]
             assert first_id in str(row.get("reason") or ""), f"M8: reason does not name first failing check {first_id}"

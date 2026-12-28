@@ -440,17 +440,17 @@ import sys
 snap = json.load(open(sys.argv[1], encoding="utf-8"))
 one = dict(snap)
 one["work_package_anchors"] = [
-    {"number": 500, "title": "WP 11111111 T1 — alpha delivery topic", "state": "OPEN",
+    {"number": 500, "title": "T2 - Foundations - T1 - First project - WP0 - alpha delivery topic - 11111111", "state": "OPEN",
      "labels": ["work-package", "T1", "wp:11111111-1111-4111-8111-111111111111"], "milestone": "T2",
      "created_at": "2026-12-26T23:59:00Z", "updated_at": "2026-12-26T23:59:00Z"},
-    {"number": 501, "title": "WP 99999999 T1 — stale anchor", "state": "OPEN",
+    {"number": 501, "title": "T2 - Foundations - T1 - First project - WP0 - stale anchor - 99999999", "state": "OPEN",
      "labels": ["work-package", "T1", "wp:99999999-9999-4999-8999-999999999999"], "milestone": "T2",
      "created_at": "2026-12-26T23:59:00Z", "updated_at": "2026-12-26T23:59:00Z"},
 ]
 json.dump(one, open(sys.argv[2], "w", encoding="utf-8"), indent=1, sort_keys=True)
 bad = dict(snap)
 bad["work_package_anchors"] = [
-    {"number": 502, "title": "WP 22222222 T2 — gamma delivery topic", "state": "OPEN",
+    {"number": 502, "title": "T3 - Delivery - T2 - Second project - WP0 - gamma delivery topic - 22222222", "state": "OPEN",
      "labels": ["work-package", "wp:22222222-2222-4222-8222-222222222222"], "milestone": "T9",
      "created_at": "2026-12-26T23:59:00Z", "updated_at": "2026-12-26T23:59:00Z"},
 ]
@@ -531,7 +531,7 @@ plan = json.load(open(sys.argv[2], encoding="utf-8"))
 snap = json.load(open(sys.argv[3], encoding="utf-8"))
 wps = [n for n in plan.get("wbs_nodes") or [] if n.get("kind") == "work_package"]
 assert report["schema"] == "in-flight-lineage-map/v1"
-assert len(report["a3_work_packages"]) == len(wps) == 294
+assert len(report["a3_work_packages"]) == len(wps) == 310
 a3 = report["summary"]["a3"]
 anchors = snap.get("work_package_anchors") or []
 anchor_wps = {l[3:] for a in anchors for l in a.get("labels") or [] if l.startswith("wp:")}
@@ -545,15 +545,15 @@ for item in report["items"]:
     if item.get("work_package_status") == "matched" and item.get("work_package") in anchored_ids:
         assert "no_anchor_issue" not in item["gaps"], item["key"]
         assert item["anchor_issue"] in anchors and isinstance(item["anchor_issue"], int)
-assert a3["work_packages"] == 294
-assert a3["projects"] == 80 and a3["tranches"] == 14
+assert a3["work_packages"] == 310
+assert a3["projects"] == 85 and a3["tranches"] == 14
 assert report["summary"]["items_total"] == len(report["items"]) > 0
 assert set(report["summary"]["dispositions"]) == {"in_flight_wp_pr", "task_issue", "superseded", "non_programme", "needs_owner"}
 assert set(report["lists"]) == {"a_reterm_as_wp_pr", "b_need_anchor_or_rework", "c_duplicate_wp_or_lane", "d_stale_superseded_lanes", "e_unmatched_needs_owner"}
 print("ok")
 PY
   then
-    ok "IFM.8 the committed map carries 294 A3 work packages, 80 projects, 14 tranches and resolves every anchor issue"
+    ok "IFM.8 the committed map carries 310 A3 work packages, 85 projects, 14 tranches and resolves every anchor issue"
   else
     bad "IFM.8 committed map structure assertion failed"
   fi

@@ -9,10 +9,12 @@
 # @verify=PB.3 the projection never invents state, owner or acceptance
 # @verify=PB.4 the sync plan is idempotent and minimal
 # @verify=PB.5 the sync emits the Projects v2 GraphQL mutations for each field type
-# @verify=PB.6 a missing token or Projects permission fails closed with the exact grant
-# @verify=PB.7 the workflow runs on schedule and dispatch and fails clearly without a token
+# @verify=PB.6 a missing token or a create-required Projects permission fails closed with the exact grant
+# @verify=PB.7 the workflow mints the ci-bot App token, falls back to the secret, defaults to projects and fails closed without a token
 # @verify=PB.8 the committed A3 plan projects 85 projects, 14 tranches and 310 work packages honestly
-# @verify=PB.9 the board layout document names the layout, fields, states and token grants
+# @verify=PB.9 the board layout document names the layout, fields, states, token grants and the projects workflow default
+# @verify=PB.10 gh_runner retries a transient transport failure and raises a non-transient failure at once
+# @verify=PB.11 a draft item created before an interrupted sync is resumed by title, not duplicated
 set -uo pipefail
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "project_board.sh: not inside a git work tree" >&2
@@ -22,8 +24,8 @@ cd "$root" || exit 2
 
 only="${1:-}"
 case "$only" in
-  ""|PB.1|PB.2|PB.3|PB.4|PB.5|PB.6|PB.7|PB.8|PB.9) ;;
-  *) echo "project_board.sh: unknown scenario $only (want PB.1..PB.9)" >&2; exit 2 ;;
+  ""|PB.1|PB.2|PB.3|PB.4|PB.5|PB.6|PB.7|PB.8|PB.9|PB.10|PB.11) ;;
+  *) echo "project_board.sh: unknown scenario $only (want PB.1..PB.11)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 
@@ -404,7 +406,9 @@ if wants PB.6; then
   else
     bad "PB.6 missing token gate failed (rc=$RC): $(head -c 400 "$tmp/token.err")"; pb6=0
   fi
-  # viewerCanCreateProjects=false must raise the owner-permission refusal, not create anything.
+  # viewerCanCreateProjects=false: the owner read succeeds (an App installation token reports
+  # false), a plan that must CREATE a board raises the owner-permission refusal and creates
+  # nothing, while a plan that updates an existing board is allowed.
   if python3 - "$tmp" <<'PY'
 import json, sys
 sys.path.insert(0, "scripts/ci")
@@ -423,16 +427,20 @@ def runner(args, stdin=None):
     raise AssertionError("unexpected non-graphql call")
 
 client = PB.GitHubClient("nonagenticai/conveyor", "tok", runner=runner)
+owner = PB._resolve_owner(client, "nonagenticai", "org")
+assert owner["viewer_can_create_projects"] is False, owner
+assert calls, "no call made"
+# only the read-only owner query was issued; nothing creates a board
+assert all("mutation" not in str(c) for c in calls)
+# an existing board (project action update) is synced without the create check
+PB._require_project_create(owner, {"project": {"action": "update"}}, "nonagenticai")
 try:
-    PB._resolve_owner(client, "nonagenticai", "org")
+    PB._require_project_create(owner, {"project": {"action": "create"}}, "nonagenticai")
 except PermissionError as error:
     message = str(error)
     assert "nonagenticai" in message
     assert "Projects: Read and write" in message
     assert "viewerCanCreateProjects=false" in message
-    assert calls, "no call made"
-    # only the read-only owner query was issued; nothing creates a board
-    assert all("mutation" not in str(c) for c in calls)
 else:
     raise SystemExit("expected PermissionError")
 PY
@@ -441,7 +449,7 @@ PY
   else
     bad "PB.6 permission refusal gate failed"; pb6=0
   fi
-  [ "$pb6" -eq 1 ] && ok "PB.6 a missing token or viewercancreateprojects=false fails closed with the exact secret and Projects permission the owner must grant and creates or mutates no board"
+  [ "$pb6" -eq 1 ] && ok "PB.6 a missing token or a create-required viewercancreateprojects=false fails closed with the exact secret and Projects permission the owner must grant, while an existing board is updated without the create check and nothing creates or mutates a board"
 fi
 
 # ---------------------------------------------------------------- PB.7
@@ -455,7 +463,13 @@ if wants PB.7; then
       "PROJECT_BOARD_TOKEN" "secrets.PROJECT_BOARD_TOKEN" "--sync" "--dry-run" \
       "install-design-pack-data.sh" "persist-credentials: false" \
       "bash scripts/ci/tests/project_board.sh" "Project board fixtures" \
-      "github.event_name != 'pull_request'"; do
+      "github.event_name != 'pull_request'" \
+      "actions/create-github-app-token" "secrets.CI_BOT_APP_ID" \
+      "secrets.CI_BOT_APP_PRIVATE_KEY" "permission-organization-projects: write" \
+      "permission-contents: read" "permission-issues: read" \
+      "permission-pull-requests: read" "default: projects" \
+      "MODE:-projects" \
+      'steps.app-token.outputs.token || secrets.PROJECT_BOARD_TOKEN'; do
       if ! grep -Fq -- "$needle" "$wf"; then
         bad "PB.7 workflow lacks $needle"; pb7=0
       fi
@@ -463,10 +477,21 @@ if wants PB.7; then
     if ! grep -Fq "Require a Projects-capable token" "$wf"; then
       bad "PB.7 workflow lacks the token gate step"; pb7=0
     fi
+    app_line=$(grep -n "uses: actions/create-github-app-token" "$wf" | head -1 | cut -d: -f1)
     gate_line=$(grep -n "Require a Projects-capable token" "$wf" | head -1 | cut -d: -f1)
     sync_line=$(grep -n "name: Sync boards" "$wf" | head -1 | cut -d: -f1)
-    if [ -z "$gate_line" ] || [ -z "$sync_line" ] || [ "$gate_line" -ge "$sync_line" ]; then
-      bad "PB.7 token gate must precede the sync step"; pb7=0
+    if [ -z "$app_line" ] || [ -z "$gate_line" ] || [ -z "$sync_line" ] \
+      || [ "$app_line" -ge "$gate_line" ] || [ "$gate_line" -ge "$sync_line" ]; then
+      bad "PB.7 App token mint and token gate must precede the sync step"; pb7=0
+    fi
+    if grep -Eq 'default: *programme' "$wf"; then
+      bad "PB.7 workflow_dispatch default mode must be projects, not programme (ADR-0043-1)"; pb7=0
+    fi
+    if grep -Eq 'permission-projects:' "$wf"; then
+      bad "PB.7 workflow requests the invalid permission-projects input (use permission-organization-projects)"; pb7=0
+    fi
+    if grep -Fq 'MODE:-programme' "$wf"; then
+      bad "PB.7 schedule mode fallback must be projects, not programme (ADR-0043-1)"; pb7=0
     fi
     if grep -Eq "public: *true|updateProjectV2|visibility" "$wf"; then
       bad "PB.7 workflow must not publish or directly mutate a board"; pb7=0
@@ -481,7 +506,7 @@ if wants PB.7; then
       echo "SKIP: actionlint absent (PB.7)"
     fi
   fi
-  [ "$pb7" -eq 1 ] && ok "PB.7 the project-board workflow triggers on schedule and workflow_dispatch, gates on the Projects-capable secret before any write, and publishes nothing"
+  [ "$pb7" -eq 1 ] && ok "PB.7 the project-board workflow mints the ci-bot App token (organization_projects: write), prefers it over PROJECT_BOARD_TOKEN, gates on a Projects-capable token before the sync step, defaults schedule and dispatch to projects (ADR-0043-1), and publishes nothing"
 fi
 
 # ---------------------------------------------------------------- PB.8
@@ -510,6 +535,9 @@ if wants PB.8; then
     expect_field "$tmp/a3.json" \
       "any(b['project_key'] == 'A1' and len(b['items']) == 5 and b['tranche'] == 4 for b in p['boards'])" \
       "PB.8 the A1 project board carries its 5 work packages in tranche 4" || pb8=0
+    expect_field "$tmp/a3.json" \
+      "all(b['name'].startswith(b['project_key'] + ' — ') and not b['name'].startswith(b['project_key'] + ' — ' + b['project_key']) for b in p['boards'])" \
+      "PB.8 every board name starts with its project key and does not repeat the key" || pb8=0
   else
     bad "PB.8 A3 projection failed (rc=$RC): $(head -c 400 "$tmp/a3.json.err")"; pb8=0
   fi
@@ -536,7 +564,11 @@ if wants PB.9; then
       "PROJECT_BOARD_TOKEN" "Projects: Read and write" "GITHUB_TOKEN" "Fallback" \
       "viewerCanCreateProjects" "never invented" "PR link" "Owner" "Acceptance" \
       "Merge SHA" "Scenarios" "Tasks" "Draft" "private" "install-design-pack-data.sh" \
-      "gitignored" "fixtures"; do
+      "gitignored" "fixtures" \
+      "actions/create-github-app-token" "CI_BOT_APP_ID" "CI_BOT_APP_PRIVATE_KEY" \
+      "ci-bot App" "permission-organization-projects: write" "permission-contents: read" \
+      "permission-issues: read" "permission-pull-requests: read" \
+      'defaults to `projects`'; do
       if ! grep -Fq -- "$needle" "$doc"; then
         bad "PB.9 layout doc lacks $needle"; pb9=0
       fi
@@ -556,7 +588,142 @@ if wants PB.9; then
       bad "PB.9 missing-snapshot message failed (rc=$RC): $(head -c 300 "$tmp/nomsp.json.err")"; pb9=0
     fi
   fi
-  [ "$pb9" -eq 1 ] && ok "PB.9 docs/plans/project-board-layout.md documents the default one-board-per-project topology, the programme-board alternative, the fields, states, idempotent sync, private-board rule and exact token grants with the human-maintained fallback"
+  [ "$pb9" -eq 1 ] && ok "PB.9 docs/plans/project-board-layout.md documents the default one-board-per-project topology, the programme-board alternative, the fields, states, idempotent sync, private-board rule, the ci-bot App token route with the PROJECT_BOARD_TOKEN fallback, the projects workflow default and the human-maintained fallback"
+fi
+
+# ---------------------------------------------------------------- PB.10
+if wants PB.10; then
+  pb10=1
+  mkdir -p "$tmp/fakebin"
+  cat >"$tmp/fakebin/gh" <<'FAKE'
+#!/usr/bin/env bash
+# Fake gh for PB.10: fail the first N calls with the recorded HTTP/2 REFUSED_STREAM transport
+# error, then succeed; validation mode always exits 1 with a non-transient 422.
+count_file="${FAKE_GH_COUNT:?}"
+n=$(cat "$count_file" 2>/dev/null || echo 0)
+n=$((n + 1))
+printf '%s\n' "$n" >"$count_file"
+if [ "${FAKE_GH_MODE:-transient}" = "transient" ]; then
+  if [ "$n" -le "${FAKE_GH_FAILURES:-2}" ]; then
+    printf '%s\n' 'Post "https://api.github.com/graphql": http2: Transport: cannot retry err [stream error: stream ID 1; REFUSED_STREAM; received from peer] after Request.Body was written; define Request.GetBody to avoid this error' >&2
+    exit 1
+  fi
+  printf '%s\n' '{"data":{"ok":true}}'
+  exit 0
+fi
+printf '%s\n' 'HTTP 422: Validation Failed (https://api.github.com/graphql)' >&2
+exit 1
+FAKE
+  chmod +x "$tmp/fakebin/gh"
+  if PATH="$tmp/fakebin:$PATH" FAKE_GH_COUNT="$tmp/retry.count" FAKE_GH_MODE=transient FAKE_GH_FAILURES=2 python3 - <<'PY'
+import os, sys
+sys.path.insert(0, "scripts/ci")
+import project_board as PB
+PB.GH_RETRY_BASE_SECONDS = 0.01
+out = PB.gh_runner("tok")(["api", "graphql", "--input", "-"], stdin='{"query":"query { viewer { login } }"}')
+assert '"ok":true' in out.replace(" ", ""), out
+assert open(os.environ["FAKE_GH_COUNT"]).read().strip() == "3", open(os.environ["FAKE_GH_COUNT"]).read()
+PY
+  then
+    :
+  else
+    bad "PB.10 transient gh failure was not retried to success"; pb10=0
+  fi
+  if PATH="$tmp/fakebin:$PATH" FAKE_GH_COUNT="$tmp/notransient.count" FAKE_GH_MODE=validation python3 - <<'PY'
+import os, sys
+sys.path.insert(0, "scripts/ci")
+import project_board as PB
+PB.GH_RETRY_BASE_SECONDS = 0.01
+try:
+    PB.gh_runner("tok")(["api", "graphql", "--input", "-"], stdin='{"query":"query { viewer { login } }"}')
+except PB.GitHubError as error:
+    assert "Validation Failed" in str(error)
+else:
+    raise SystemExit("expected GitHubError")
+assert open(os.environ["FAKE_GH_COUNT"]).read().strip() == "1", open(os.environ["FAKE_GH_COUNT"]).read()
+PY
+  then
+    :
+  else
+    bad "PB.10 non-transient gh failure was retried or not raised"; pb10=0
+  fi
+  if python3 - <<'PY'
+import json, sys
+sys.path.insert(0, "scripts/ci")
+import project_board as PB
+PB.GH_RETRY_BASE_SECONDS = 0.01
+calls = []
+def runner(args, stdin=None):
+    calls.append(args)
+    if len(calls) == 1:
+        return json.dumps({"errors": [{"type": "RATE_LIMITED", "message": "API rate limit exceeded"}]})
+    return json.dumps({"data": {"ok": True}})
+client = PB.GitHubClient("o/r", "tok", runner=runner)
+assert client.graphql("query { x }") == {"ok": True}
+assert len(calls) == 2, len(calls)
+PY
+  then
+    :
+  else
+    bad "PB.10 GraphQL RATE_LIMITED error was not retried"; pb10=0
+  fi
+  [ "$pb10" -eq 1 ] && ok "PB.10 gh_runner retries a transient transport failure (HTTP/2 REFUSED_STREAM) and raises a non-transient failure at once"
+fi
+
+# ---------------------------------------------------------------- PB.11
+if wants PB.11; then
+  pb11=1
+  run_cli "$tmp/board11.json" --record "$FIX/record.json" --plan "$FIX/plan.json" \
+    --issues "$FIX/issues.json" --prs "$FIX/prs.json" --repo nonagenticai/conveyor \
+    --project T1 --json
+  if [ "$RC" -eq 0 ]; then
+    # Synthesise an interrupted sync: every item exists, but the draft items were created
+    # without any field value (the update phase never reached them).
+    python3 - "$tmp/board11.json" "$tmp/existing11.json" <<'PY'
+import json, sys
+sys.path.insert(0, "scripts/ci")
+import project_board as PB
+bundle = json.load(open(sys.argv[1]))
+desired = PB.desired_board(bundle=bundle)
+fields = {}
+for idx, spec in enumerate(PB.FIELD_SPECS):
+    options = {o["name"]: f"OPT_{spec['name']}_{o['name']}" for o in spec.get("options") or []}
+    fields[spec["name"]] = {"id": f"F{idx}", "data_type": spec["data_type"], "options": options}
+items = []
+for idx, item in enumerate(desired["items"]):
+    content = item.get("content")
+    if content:
+        ctype = content["kind"]
+        existing_content = {"content_type": ctype, "number": content["number"],
+                            "title": item["title"]}
+    else:
+        ctype = "draft"
+        existing_content = {"content_type": "draft", "number": None,
+                            "title": item["draft_title"]}
+    items.append({
+        "item_id": f"I{idx}",
+        "content": existing_content,
+        "fields": {} if ctype == "draft" else {k: v for k, v in item["fields"].items() if v is not None},
+    })
+json.dump({
+    "project": {"id": "PVT_x", "title": desired["name"], "number": 1, "public": False},
+    "fields": fields,
+    "items": items,
+}, open(sys.argv[2], "w"), indent=1)
+PY
+    run_cli "$tmp/plan_resume.json" --sync-plan --board-file "$tmp/board11.json" \
+      --existing "$tmp/existing11.json" --project-id PVT_x --json
+    if [ "$RC" -eq 0 ]; then
+      expect_field "$tmp/plan_resume.json" \
+        "p['changes']['create_drafts'] == [] and p['changes']['create_items'] == [] and p['changes']['extras'] == [] and len(p['matched_items']) == 7 and len(p['changes']['update_values']) == 34" \
+        "PB.11 interrupted draft items are resumed by title with no duplicate draft" || pb11=0
+    else
+      bad "PB.11 resume plan failed (rc=$RC)"; pb11=0
+    fi
+  else
+    bad "PB.11 board projection failed (rc=$RC)"; pb11=0
+  fi
+  [ "$pb11" -eq 1 ] && ok "PB.11 a draft item created before an interrupted sync is resumed by title, not duplicated"
 fi
 
 if [ "$fail" -eq 0 ]; then

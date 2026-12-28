@@ -891,6 +891,13 @@ DATA=(
   "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.CLOSURE.1"
   "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.TRUTH.1"
   "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.TRUTH.2"
+  # #4170: the studio A3 programme plan view — the generated programme-plan.js projection
+  # (Ready/Blocked from the needs graph, retired tranches 14-17, the 27 owner decisions, the
+  # Projects board link) and its render assertions in the studio browser harnesses.
+  "bash scripts/ci/tests/studio_programme_plan.sh STUDIOPLAN.1"
+  "bash scripts/ci/tests/studio_programme_plan.sh STUDIOPLAN.2"
+  "bash scripts/ci/tests/studio_programme_plan.sh STUDIOPLAN.3"
+  "bash scripts/ci/tests/studio_programme_plan.sh STUDIOPLAN.4"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.1"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.2"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.3"
@@ -937,10 +944,17 @@ DATA=(
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T2.2"
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T20.1"
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2CLOSE.T20.2"
-  # wave-2 acceptance truth unit #3831: T1/T2/T10 manifests + keyed scenario-runs receipts bind
-  # snapshot/source_sha/scenario_files and probe green; claims ledger records T1/T2/T10 PROVEN
-  # and T20 UNPROVEN on the U3.3 missing scenario run (main pre-U3.1 green receipt); derived records agree with the
-  # accepted 2026-12-25 bundle; verify-project evidence root and binding refusals pass.
+  # conveyor#4168: the entry points name the conveyor programme board and the Ready/Blocked
+  # meaning, the design README records the programme-truth.js provenance and refresh step, and
+  # the committed PROGRAMME-PROGRESS.md equals the owning generator's output for the installed
+  # snapshot (skipped, named, when the design pack is not installed).
+  "bash scripts/ci/tests/programme_surface_truth.sh all"
+  # wave-2 acceptance truth unit #3831 / #3840 post-reset re-baseline: T1/T2/T10 acceptance
+  # receipts are honestly red at the post-reset snapshot; the T2/T13/T16/T20 keyed
+  # scenario-runs receipts bind the post-reset snapshot/source_sha/scenario_files; the claims
+  # ledger records 0 PROVEN projects (T20 UNPROVEN on the U3.3 missing scenario run); derived
+  # records agree with the installed post-reset bundle; verify-project evidence root and
+  # binding refusals pass.
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.1"
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.2"
   "bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.3"

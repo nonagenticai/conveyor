@@ -168,11 +168,26 @@ for token in (
 ):
     if token not in section:
         problems.append(f"CI budget missing {token!r}")
-# The ALLGREEN/build-3 tuple is the recorded rollback of the HEADGREEN/build-1 target
-# (live ruleset 27178695 was still ALLGREEN/build 3 when the sweep was restored, 2026-12-22).
+# The ALLGREEN/build-3 tuple is the recorded rollback of the live HEADGREEN/build-1 ruleset
+# (moved 2026-12-27, owner decision ADR-0043-5; #2964 reverted it to ALLGREEN/build 3 on 2026-12-16).
 for token in ("ALLGREEN", "max_entries_to_build: 3", "rollback"):
     if token not in section:
         problems.append(f"CI budget missing the recorded rollback token {token!r}")
+# The live ruleset 27178695 was moved to HEADGREEN / max_entries_to_build 1 on 2026-12-27
+# (owner decision ADR-0043-5); the CI budget records the live tuple and the date, not a
+# deferred target.
+for token in ("**HEADGREEN**", "moved from ALLGREEN", "2026-12-27", "ADR-0043-5"):
+    if token not in section:
+        problems.append(f"CI budget missing the live-record token {token!r}")
+# The live change is applied: the old deferred-target wording must not come back.
+for stale in (
+    "change is deferred while the queue is non-empty",
+    "live tuple is still",
+    "the live change is deferred",
+    "was still ALLGREEN",
+):
+    if stale in section:
+        problems.append(f"CI budget still carries the deferred-live wording {stale!r}")
 # The restored sweep makes the #2964 "no live sweep / no merge_group cancel" prose stale.
 low = section.lower()
 for stale in ("no live sweep", "no workflow cancels a `merge_group` run"):

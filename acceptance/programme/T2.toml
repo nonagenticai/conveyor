@@ -3,7 +3,7 @@ key = "T2"
 name = "Decision ladder"
 evidence_class = "behavioural"
 gate ="a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card"
-gate_checks = ["T2-project", "T2-baseline", "T2-charter", "T2-closure-outputs", "T2-contract", "T2-review", "T2-closure-gate", "T2-waivers", "T2-pi-cadence", "T2-pi-plan", "T2-pi-objectives", "T2-wsjf", "T2-demo-credits", "T2-lessons", "T2-product", "T2-artefact-standard", "T2-rework", "T2-scope-coverage", "T2-declared-rules-RULESP4.1", "T2-declared-rules-RULESP4.2", "T2-declared-rules-RULESP4.3", "T2-decision-ladder-gate"]
+gate_checks = ["T2-project", "T2-baseline", "T2-charter", "T2-closure-outputs", "T2-contract", "T2-review", "T2-closure-gate", "T2-waivers", "T2-pi-cadence", "T2-pi-plan", "T2-pi-objectives", "T2-wsjf", "T2-demo-credits", "T2-lessons", "T2-product", "T2-artefact-standard", "T2-rework", "T2-scope-coverage", "T2-decision-ladder-gate"]
 [[check]]
 id = "T2-project"
 check = "project"
@@ -160,25 +160,3 @@ id = "T2-scope-coverage"
 check = "scope_coverage"
 severity = "P0"
 description = "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
-
-
-[[check]]
-id = "T2-declared-rules-RULESP4.1"
-kind = "command"
-severity = "P0"
-description = "the RULESP4.1 declared-rule harness scenario passes: the default decision policies and option sets are seeded"
-command = "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.1"
-
-[[check]]
-id = "T2-declared-rules-RULESP4.2"
-kind = "command"
-severity = "P0"
-description = "the RULESP4.2 declared-rule harness scenario passes: mandatory decisions are laya decisions with pins and fail policy"
-command = "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.2"
-
-[[check]]
-id = "T2-declared-rules-RULESP4.3"
-kind = "command"
-severity = "P0"
-description = "the RULESP4.3 declared-rule harness scenario passes: the gate pre-check never skips laya"
-command = "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP4.3"

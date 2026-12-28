@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "T16",
   "snapshot": {
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+    "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
   },
   "runs": [
     {
@@ -78,8 +78,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-26T18:12:32Z",
-  "source_sha": "248362324602edcf16a47b1460b1f6904f7cfbfb",
+  "recorded_at": "2026-12-27T06:23:07Z",
+  "source_sha": "852f669d256486ad0c623dd42c69130255e220ec",
   "limitations": "The T16 scenario commands are offline anchor checks only: they grep that the named Rust test targets and gate bindings exist in the tree (and the gate file). They do not execute the Rust proof tests and do not run scripts/check-t16-sop-gate.py --check; that content-bound gate receipt runs separately via the T16-sop-gate manifest check in acceptance/programme/T16.toml. The compile/test verdict belongs to ci-public/preflight.",
   "scenario_files": {
     "scripts/ci/tests/t16_t17_ingest_authoring.sh": "sha256:69c19ab8bcedd282bbba4c88ecbf9003267d3b29a81a8e76c80a55ef42a0b985",

@@ -6,8 +6,9 @@ WHY THIS FILE EXISTS
 Owner direction 2026-12-27 asks for every open GitHub issue to be reworked to the new lineage
 structure: work-package anchor issues (label `work-package` + `wp:<uuid>`, created in parallel by
 another agent), task issues nested under an anchor (native sub-issue link), project-key labels,
-and titles in the structure convention (`WP <wp8> <PROJECT> — <description>` for anchors;
-`Task #<anchor> <PROJECT> — <description>` for tasks). This tool computes that rework
+and titles in the readable structure convention
+(`T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <wp8>` for anchors;
+`... - IS<n> - <IssueName> - <wp8>` for tasks, owner direction 2026-12-27). This tool computes that rework
 deterministically from the A3 remediation plan (`docs/plans/architecture/a3-remediation-plan.json`),
 the committed issue registry (`docs/design/data/issues.json`) and live GitHub issues, reports both
 the matched and the ambiguous/unmatched remainder without guessing, and applies only the planned
@@ -39,9 +40,9 @@ Actions for an OPEN, non-protected, anchor-independent unit/task issue:
 - `add_project_label`: the resolved project key is not on the issue labels;
 - when the resolved work package has an OPEN anchor: `add_wp_label` (`wp:<uuid>`),
   `link_subissue` (native sub-issue of the anchor via the GitHub sub-issues endpoint) and
-  `retitle_task` (`Task #<anchor> <PROJECT> — <original title>`);
-- an OPEN anchor issue itself gets `retitle_anchor` (`WP <wp8> <PROJECT> — <description>`) and its
-  project label when missing.
+  `retitle_task` (`... - IS<n> - <IssueName> - <wp8>`);
+- an OPEN anchor issue itself gets `retitle_anchor` (`T<tranche> - <TrancheName> - <KEY> -
+  <ProjectName> - WP<n> - <WPName> - <wp8>`) and its project label when missing.
 Never: bodies are never written (no body code path); closed issues, decision/superseded/record/
 programme/rollup issues, non-unit issues, issues with conflicting `wp:` labels and issues whose
 parent is already a different issue are never modified. Dry-run is the default and performs zero
@@ -68,6 +69,9 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import wp_titles  # noqa: E402  (the one readable title model)
 
 SCHEMA = "issue-structure-rework/v1"
 DEFAULT_PLAN = "docs/plans/architecture/a3-remediation-plan.json"
@@ -98,11 +102,18 @@ ACTION_KINDS = (
     "retitle_anchor",
 )
 CONVENTION = {
-    "anchor_title": "WP <wp8> <PROJECT> — <description>",
-    "task_title": "Task #<anchor> <PROJECT> — <description>",
+    "anchor_title": (
+        "T<tranche> - <TrancheName> - <PROJECT-KEY> - <ProjectName> - WP<index> - <WPName> - <wp8>"
+    ),
+    "task_title": (
+        "T<tranche> - <TrancheName> - <PROJECT-KEY> - <ProjectName> - WP<index> - <WPName> - "
+        "IS<index> - <IssueName> - <wp8>"
+    ),
     "task_labels": ["<PROJECT>", "wp:<uuid>"],
     "subissue_link": "POST repos/<repo>/issues/<anchor>/sub_issues {sub_issue_id: <child database id>}",
     "wp8": "first 8 hex characters of the WBS work_package UUID",
+    "wp_index": "per project, ordered by (parent phase position, work-package position, uuid)",
+    "is_index": "per work package, ordered by issue number",
 }
 
 UUID_RE = re.compile(
@@ -110,7 +121,7 @@ UUID_RE = re.compile(
 )
 OUTPUT_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_-])([A-Za-z][A-Za-z0-9-]{0,24}):([a-z][a-z0-9-]{1,40})")
 TASK_PREFIX_RE = re.compile(r"^Task #\d+\s+\S+\s+—\s+")
-ANCHOR_TITLE_RE = re.compile(r"^WP ([0-9a-f]{8}) (\S+) — ")
+ANCHOR_TITLE_RE = re.compile(r"^T\d+ - .+ - WP\d+ - .+ - [0-9a-f]{8}$")
 
 
 def sha256_file(path: str | Path) -> str:
@@ -185,6 +196,7 @@ class PlanIndex:
     wps_by_id: dict[str, WorkPackage]
     wps_by_project: dict[str, list[WorkPackage]]
     tranche_keys: frozenset[str]
+    titles: Any
 
 
 def build_plan_index(plan: dict[str, Any]) -> PlanIndex:
@@ -264,6 +276,7 @@ def build_plan_index(plan: dict[str, Any]) -> PlanIndex:
         wps_by_id=wps_by_id,
         wps_by_project=wps_by_project,
         tranche_keys=tranche_keys,
+        titles=wp_titles.build_title_model(plan),
     )
 
 
@@ -515,19 +528,14 @@ def build_anchors(anchor_issues: Iterable[dict[str, Any]], index: PlanIndex) -> 
 # --------------------------------------------------------------------------- titles
 
 
-def anchor_title(project: str, wp: WorkPackage) -> str:
-    desc = wp.title.strip()
-    for sep in ("—", "-", ":"):
-        prefix = f"{project} {sep} "
-        if desc.startswith(prefix):
-            desc = desc[len(prefix):].strip()
-            break
-    return f"WP {wp.wp8} {project} — {desc}"
+def anchor_title(titles: Any, wp: WorkPackage) -> str:
+    return titles.anchor_title(wp.id)
 
 
-def task_title(anchor: int, project: str, original: str) -> str:
-    base = TASK_PREFIX_RE.sub("", original.strip(), count=1).strip()
-    return f"Task #{anchor} {project} — {base}"
+def task_title(titles: Any, wp: WorkPackage, is_index: int, original: str) -> str:
+    identity = titles.identity(wp.id)
+    name = wp_titles.extract_task_name(original, identity, wp.wp8)
+    return titles.task_title(wp.id, is_index, name)
 
 
 def has_project_label(labels: Iterable[str], project: str) -> bool:
@@ -619,7 +627,7 @@ def _plan_anchor(issue: dict[str, Any], index: PlanIndex, anchors: dict[str, Any
         )
     if not has_project_label(labels, project):
         actions.append({"kind": "add_project_label", "issue": number, "label": project})
-    target = anchor_title(project, wp)
+    target = anchor_title(index.titles, wp)
     if str(issue.get("title") or "") != target:
         actions.append({"kind": "retitle_anchor", "issue": number, "title": target})
     outcome = "changed" if actions else "unchanged"
@@ -639,21 +647,11 @@ def _plan_anchor(issue: dict[str, Any], index: PlanIndex, anchors: dict[str, Any
     )
 
 
-def plan_issue(
+def _resolve_issue(
     issue: dict[str, Any],
     index: PlanIndex,
-    anchors: dict[str, Any],
-) -> dict[str, Any]:
-    number = int(issue["number"])
-    labels = labels_of(issue)
-    if ANCHOR_LABEL in labels:
-        return _plan_anchor(issue, index, anchors)
-    protected = protection_reason(issue)
-    if protected:
-        return _record(issue, "protected", reason=protected)
-    if not (UNIT_LABELS & set(labels)):
-        return _record(issue, "not_unit", reason="no_unit_label")
-
+) -> tuple[dict[str, Any], dict[str, Any], str | None]:
+    """Resolve the project and work package of one unit issue (the one rule for both passes)."""
     project_res = resolve_project(issue, index)
     project = project_res.get("project")
     wp_res = resolve_work_package(issue, project, index)
@@ -668,6 +666,44 @@ def plan_issue(
         }
         project = node.project_key
         wp_res = resolve_work_package(issue, project, index)
+    return project_res, wp_res, project
+
+
+def _task_wp_by_issue(
+    index: PlanIndex, issues: list[dict[str, Any]]
+) -> dict[int, str | None]:
+    """issue number -> matched work-package uuid (None when unmatched) for task IS indexing."""
+    mapping: dict[int, str | None] = {}
+    for issue in issues:
+        labels = labels_of(issue)
+        if ANCHOR_LABEL in labels or not (UNIT_LABELS & set(labels)):
+            continue
+        if protection_reason(issue):
+            continue
+        _, wp_res, _ = _resolve_issue(issue, index)
+        mapping[int(issue["number"])] = (
+            wp_res.get("work_package") if wp_res.get("status") == "matched" else None
+        )
+    return mapping
+
+
+def plan_issue(
+    issue: dict[str, Any],
+    index: PlanIndex,
+    anchors: dict[str, Any],
+    is_index: int | None = None,
+) -> dict[str, Any]:
+    number = int(issue["number"])
+    labels = labels_of(issue)
+    if ANCHOR_LABEL in labels:
+        return _plan_anchor(issue, index, anchors)
+    protected = protection_reason(issue)
+    if protected:
+        return _record(issue, "protected", reason=protected)
+    if not (UNIT_LABELS & set(labels)):
+        return _record(issue, "not_unit", reason="no_unit_label")
+
+    project_res, wp_res, project = _resolve_issue(issue, index)
 
     record = _record(
         issue,
@@ -748,7 +784,7 @@ def plan_issue(
                 )
             else:
                 notes.append({"kind": "missing_issue_database_id"})
-        target = task_title(anchor_number, project, str(issue.get("title") or ""))
+        target = task_title(index.titles, wp, is_index or 0, str(issue.get("title") or ""))
         if str(issue.get("title") or "") != target:
             actions.append({"kind": "retitle_task", "issue": number, "title": target, "anchor": anchor_number})
         record["actions"] = actions
@@ -794,7 +830,7 @@ def plan_all(
     repo: str,
 ) -> dict[str, Any]:
     anchors = build_anchors(anchor_issues, index)
-    records: list[dict[str, Any]] = []
+    normalized: list[dict[str, Any]] = []
     seen: set[int] = set()
     skipped_closed = 0
     for issue in sorted(open_issues, key=lambda it: int(it["number"])):
@@ -805,7 +841,12 @@ def plan_all(
         if state_of(issue) != "OPEN":
             skipped_closed += 1
             continue
-        records.append(plan_issue(normalize_issue(issue), index, anchors))
+        normalized.append(normalize_issue(issue))
+    is_indices = wp_titles.task_indices(_task_wp_by_issue(index, normalized))
+    records = [
+        plan_issue(issue, index, anchors, is_indices.get(int(issue["number"])))
+        for issue in normalized
+    ]
 
     outcomes = {name: 0 for name in OUTCOMES}
     planned = {kind: 0 for kind in ACTION_KINDS}
