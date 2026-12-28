@@ -30,8 +30,17 @@
 //! Bounded: at most [`MAX_CALLS`] REST calls per registry refresh, a page-1 ETag that turns an
 //! unchanged registry into one conditional request, and one paginated pull list — never one
 //! call per issue. The queue is one GraphQL call per [`TTL`].
+//!
+//! Concurrency: one refresh per scope at a time. A reader that finds a stale or absent snapshot
+//! claims that scope's refresh slot; every other reader returns immediately — the previous
+//! snapshot marked `stale: true`, or the committed-file fallback when there is none — instead
+//! of waiting on GitHub. The cache lock is held only for the map read/write, never across a
+//! refresh, and the whole GitHub sweep is bounded by [`REFRESH_TIMEOUT`]: a sweep that exceeds
+//! it is a failed refresh (the previous snapshot stays served marked stale and the [`TTL`]
+//! back-off applies).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::future::Future;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant, SystemTime};
@@ -62,6 +71,12 @@ pub const TTL: Duration = Duration::from_secs(30);
 /// again in `/pulls`, so growth costs ~1.5 calls per 100 objects. A refresh that still cannot
 /// finish is an error, never a silently short map.
 pub const MAX_CALLS: usize = 160;
+
+/// The hard ceiling on one GitHub registry sweep (issue pages plus pull pages). A sweep that
+/// outlives it is a failed refresh: the previous snapshot stays served marked stale and the
+/// [`TTL`] back-off applies. Without it a slow or failing GitHub would occupy the scope's single
+/// refresh slot indefinitely.
+pub const REFRESH_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// One page of GitHub's list endpoints.
 const PER_PAGE: usize = 100;
@@ -99,6 +114,10 @@ struct Scope {
 #[derive(Default)]
 pub struct IssuesCache {
     inner: Mutex<HashMap<ScopeKey, Cached>>,
+    /// Scopes with a refresh in flight — the single-flight gate. A `std::sync::Mutex` (never
+    /// held across an await) so the RAII [`RefreshSlot`] guard can release the claim on every
+    /// exit path, including a cancelled request future.
+    refreshing: std::sync::Mutex<HashSet<ScopeKey>>,
     /// The signed-in open-PR queue per repository; fetched on demand, never by the public route.
     queue: Mutex<HashMap<ScopeKey, QueueCached>>,
     client: Option<reqwest::Client>,
@@ -110,6 +129,7 @@ impl IssuesCache {
     pub fn new() -> Self {
         Self {
             inner: Mutex::new(HashMap::new()),
+            refreshing: std::sync::Mutex::new(HashSet::new()),
             queue: Mutex::new(HashMap::new()),
             client: reqwest::Client::builder()
                 .timeout(Duration::from_secs(10))
@@ -396,43 +416,170 @@ pub async fn registry(state: &AppState) -> (Value, bool, u64) {
 
 /// One repository's registry, its `stale` flag and its age in seconds.
 ///
-/// One lock, one refresh: a caller that finds a fresh snapshot returns it; a stale one refreshes
-/// under the same lock, so concurrent readers never fan out to GitHub.
+/// The snapshot is resolved through [`snapshot_for_scope`], whose single-flight gate refreshes
+/// at most once per scope while concurrent readers answer immediately from the previous snapshot
+/// or the committed-file fallback. The registry cache lock is never held across the GitHub
+/// sweep.
 async fn registry_for_scope(state: &AppState, scope: &Scope) -> Result<(Value, bool, u64), String> {
-    // The registry lock is released before the queue is read: the queue has its own cache and
+    let cached = snapshot_for_scope(&state.issues, &scope.key, |previous| async move {
+        refresh(state, scope, previous).await
+    })
+    .await?;
+    // The queue is read after the registry lock is released: the queue has its own cache and
     // its own GitHub call, and holding the registry lock across it would serialise both (#1110).
-    let (mut body, stale, age) = {
-        let mut guard = state.issues.inner.lock().await;
-        let fresh = guard
-            .get(&scope.key)
-            .filter(|cached| cached.last_attempt.elapsed() < TTL)
-            .cloned();
-        if let Some(cached) = fresh {
-            (cached.body(), cached.stale, cached.age_seconds())
-        } else {
-            let previous = guard.get(&scope.key).cloned();
-            let refreshed = refresh(state, scope, previous.as_ref()).await?;
-            guard.insert(scope.key.clone(), refreshed.clone());
-            (refreshed.body(), refreshed.stale, refreshed.age_seconds())
-        }
-    };
+    let mut body = cached.body();
+    let stale = cached.stale;
+    let age = cached.age_seconds();
     body["queue"] = queue_for_scope(state, scope).await;
     Ok((body, stale, age))
+}
+
+/// The single-flight refresh claim for one scope, released on drop.
+struct RefreshSlot<'a> {
+    gate: &'a std::sync::Mutex<HashSet<ScopeKey>>,
+    key: ScopeKey,
+}
+
+impl Drop for RefreshSlot<'_> {
+    fn drop(&mut self) {
+        self.gate
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .remove(&self.key);
+    }
+}
+
+/// Claim `key`'s refresh slot, or `None` when another caller already holds it.
+fn try_claim_refresh<'a>(
+    gate: &'a std::sync::Mutex<HashSet<ScopeKey>>,
+    key: &ScopeKey,
+) -> Option<RefreshSlot<'a>> {
+    let mut refreshing = gate.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if !refreshing.insert(key.clone()) {
+        return None;
+    }
+    Some(RefreshSlot {
+        gate,
+        key: key.clone(),
+    })
+}
+
+/// One scope's snapshot, refreshed at most once at a time.
+///
+/// A snapshot whose `last_attempt` is within [`TTL`] is returned directly. Otherwise exactly one
+/// caller claims the scope's refresh slot and runs `refresh` with the cache lock released;
+/// every other caller returns immediately: the previous snapshot marked `stale: true`, or the
+/// error when no snapshot exists yet (the public route then falls back to the committed file).
+/// The refresh slot is released on completion, failure, timeout and cancellation, so a slow
+/// GitHub sweep cannot wedge the scope.
+async fn snapshot_for_scope<F, Fut>(
+    cache: &IssuesCache,
+    key: &ScopeKey,
+    refresh: F,
+) -> Result<Cached, String>
+where
+    F: FnOnce(Option<Cached>) -> Fut,
+    Fut: Future<Output = Result<Cached, String>>,
+{
+    let fresh = {
+        let guard = cache.inner.lock().await;
+        guard
+            .get(key)
+            .filter(|cached| cached.last_attempt.elapsed() < TTL)
+            .cloned()
+    };
+    if let Some(cached) = fresh {
+        return Ok(cached);
+    }
+
+    let Some(slot) = try_claim_refresh(&cache.refreshing, key) else {
+        // Another caller is refreshing this scope: never wait on GitHub and never fan out.
+        let previous = cache.inner.lock().await.get(key).cloned();
+        return match previous {
+            Some(mut previous) => {
+                previous.stale = true;
+                Ok(previous)
+            }
+            None => Err("the issue registry refresh is already in progress".to_owned()),
+        };
+    };
+
+    // Re-check after claiming the slot: a refresh may have completed between the first check
+    // and the claim. Read the previous snapshot and release the cache lock before GitHub.
+    let previous = {
+        let guard = cache.inner.lock().await;
+        match guard
+            .get(key)
+            .filter(|cached| cached.last_attempt.elapsed() < TTL)
+        {
+            Some(cached) => return Ok(cached.clone()),
+            None => guard.get(key).cloned(),
+        }
+    };
+
+    let result = refresh(previous).await;
+    match result {
+        Ok(refreshed) => {
+            cache
+                .inner
+                .lock()
+                .await
+                .insert(key.clone(), refreshed.clone());
+            drop(slot);
+            Ok(refreshed)
+        }
+        Err(error) => {
+            // `refresh` turns a failed refresh with a previous snapshot into Ok(stale); an
+            // error here is the no-snapshot case and is the route's explicit refusal.
+            drop(slot);
+            Err(error)
+        }
+    }
+}
+
+/// Run one GitHub fetch inside the hard overall timeout; a timeout is a failed refresh error.
+async fn fetch_with_timeout<F, Fut>(timeout: Duration, fetch: F) -> Result<Cached, String>
+where
+    F: FnOnce() -> Fut,
+    Fut: Future<Output = Result<Cached, String>>,
+{
+    match tokio::time::timeout(timeout, fetch()).await {
+        Ok(result) => result,
+        Err(_) => {
+            let seconds = timeout.as_secs();
+            Err(format!("github sweep timed out after {seconds}s"))
+        }
+    }
 }
 
 async fn refresh(
     state: &AppState,
     scope: &Scope,
-    previous: Option<&Cached>,
+    previous: Option<Cached>,
 ) -> Result<Cached, String> {
-    match fetch_github(state, scope, previous).await {
+    let fetched = fetch_with_timeout(REFRESH_TIMEOUT, || {
+        fetch_github(state, scope, previous.as_ref())
+    })
+    .await;
+    settle_refresh(&scope.slug, previous.as_ref(), fetched)
+}
+
+/// Apply one fetch outcome: a successful snapshot is fresh; a failed refresh keeps the previous
+/// snapshot marked stale with `last_attempt` reset (the [`TTL`] back-off) or returns the error
+/// when there is no previous snapshot. Pure over its inputs so the timeout path is testable.
+fn settle_refresh(
+    repo: &str,
+    previous: Option<&Cached>,
+    fetched: Result<Cached, String>,
+) -> Result<Cached, String> {
+    match fetched {
         Ok(mut cached) => {
             cached.built = Instant::now();
             cached.stale = false;
             Ok(cached)
         }
         Err(error) => {
-            tracing::warn!(repo = %scope.slug, %error, "the live issue registry could not be refreshed");
+            tracing::warn!(repo = %repo, %error, "the live issue registry could not be refreshed");
             match previous {
                 Some(previous) => {
                     let mut stale = previous.clone();
@@ -1194,35 +1341,4 @@ pub async fn issues(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{Cached, TTL};
-    use chrono::{Duration as ChronoDuration, Utc};
-    use std::sync::Arc;
-    use std::time::{Duration, Instant};
-
-    #[test]
-    fn a_failed_retry_backs_off_without_resetting_the_snapshot_age() {
-        let built = Instant::now() - Duration::from_secs(120);
-        let cached = Cached {
-            rows: Arc::new(Vec::new()),
-            etag: None,
-            generated_at: Utc::now() - ChronoDuration::seconds(120),
-            source: "github",
-            stale: true,
-            tenant: "tenant".to_owned(),
-            repo: "owner/name".to_owned(),
-            warning: None,
-            last_attempt: Instant::now(),
-            built,
-            file_mtime: None,
-        };
-        assert!(
-            cached.age_seconds() >= 120,
-            "the snapshot's age keeps growing while the retry is backed off"
-        );
-        assert!(
-            cached.last_attempt.elapsed() < TTL,
-            "the failed attempt gates the next refresh for one TTL"
-        );
-    }
-}
+mod tests;

@@ -16,8 +16,8 @@ here and a step there differ, this card wins for commits and pushes.
   commit on the same branch, never a separate PR.
 - **Subject:** `#N <verb>: <claim>` — the issue number (the anchor, task or legacy unit issue),
   a verb (`add`, `fix`, `test`, `docs`, `reword`), then one clause that states what the commit
-  claims. On a work-package branch `wp/<project-key>-<wp8>-<slug>` (owner direction 2026-12-27,
-  ADR 0043) tasks are commits on that one branch; a legacy in-flight lane keeps `#N` of its unit
+  claims. On a project PR branch (owner direction 2026-12-28: one project = one PR) work packages
+  and tasks are commits on that one branch; a legacy in-flight lane keeps `#N` of its unit
   issue.
 - **`Signed-off-by:` is mandatory.** Write every commit through the wrapper:
   `~/.claude/scripts/commit-with-retry.sh "<subject>"`. Never `--no-verify`; never `SKIP=` — both
@@ -76,7 +76,7 @@ Rules that hold across all three:
   it is the free GitHub-hosted compile/lint loop (no required status; fmt + clippy only, no
   test step, skipping docs/scripts-only diffs; the merge queue never waits on it), so the
   compile verdict arrives from the push you make anyway. `wp/**` is the target trigger for
-  work-package branches (owner direction 2026-12-27, ADR 0043) and lands with the gate-wiring
+  work-package branches and lands with the gate-wiring
   lane (#3832); until then push the transitional `issue/<anchor>-<slug>` branch or dispatch
   `preflight.yml` with `--ref`.
 - **never force-push**: a rejected push is a fetch, not a rewrite. Never push a scratch branch.
