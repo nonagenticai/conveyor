@@ -5,6 +5,8 @@
 # @verify=CLAIMPROOF.2 each behavioural proof kind proves a claim only when bound to a hashed receipt and real evidence; fabricated proofs are refused
 # @verify=CLAIMPROOF.3 a project claim is PROVEN only on the authoritative snapshot with real behavioural evidence, scenarios run and closure true
 # @verify=CLAIMPROOF.4 the regenerated ledger carries no page-existence PROVEN claim and passes the gate
+# @verify=B6A.1 scope_coverage is behavioural evidence in claim_truth as in verify-project (#4290)
+# @verify=B6A.2 a project claim is PROVEN only when its manifest and receipt discharge scope_coverage (#4290)
 #
 # Offline only: no network, no gh, no live transport. Each scenario runs over pure rules and
 # fixtures or reads the committed ledger and evidence. When the design-pack snapshot is
@@ -14,9 +16,9 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 
 only="${1:-}"
 case "$only" in
-  "" | CLAIMPROOF.1 | CLAIMPROOF.2 | CLAIMPROOF.3 | CLAIMPROOF.4) ;;
+  "" | CLAIMPROOF.1 | CLAIMPROOF.2 | CLAIMPROOF.3 | CLAIMPROOF.4 | B6A.1 | B6A.2) ;;
   *)
-    echo "FAIL: unknown scenario $only (expected CLAIMPROOF.1|CLAIMPROOF.2|CLAIMPROOF.3|CLAIMPROOF.4)" >&2
+    echo "FAIL: unknown scenario $only (expected CLAIMPROOF.1|CLAIMPROOF.2|CLAIMPROOF.3|CLAIMPROOF.4|B6A.1|B6A.2)" >&2
     exit 2
     ;;
 esac
@@ -1027,6 +1029,215 @@ print(
 PY
   then ok "CLAIMPROOF.4"; else bad "CLAIMPROOF.4 — ledger invariants failed"; fi
 fi
+
+# ---------------------------------------------------------------- B6A.1
+if runs B6A.1; then
+  if python3 -I - <<'PY'
+import importlib.util
+
+spec = importlib.util.spec_from_file_location("claim_truth", "scripts/ci/claim_truth.py")
+truth = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(truth)
+
+assert "scope_coverage" in truth.BEHAVIOURAL_CHECK_KINDS, truth.BEHAVIOURAL_CHECK_KINDS
+scope_check = {
+    "id": "FIXTURE-scope-coverage",
+    "check": "scope_coverage",
+    "kind": "snapshot",
+    "result": "pass",
+    "detail": "1 baseline item maps to 1 @verify scenario",
+}
+manifest = {
+    "project": {"gate_checks": ["FIXTURE-scope-coverage"]},
+    "check": [{"id": "FIXTURE-scope-coverage", "check": "scope_coverage"}],
+}
+# A manifest-declared, passing scope_coverage snapshot check is behavioural evidence.
+assert truth._check_kind(scope_check) == "scope_coverage", truth._check_kind(scope_check)
+assert truth.behavioural_check_problem(scope_check, manifest=manifest) is None
+
+# Not declared in the manifest gate_checks is refused naming the declaration.
+undeclared = {"project": {"gate_checks": []}, "check": manifest["check"]}
+problem = truth.behavioural_check_problem(scope_check, manifest=undeclared)
+assert problem and "gate_checks" in problem, problem
+
+# A failing result is refused naming the result.
+failing = dict(scope_check, result="fail")
+problem = truth.behavioural_check_problem(failing, manifest=manifest)
+assert problem and "did not pass" in problem, problem
+
+# A manifest [[check]] that declares another check is refused naming the declaration.
+wrong = {
+    "project": {"gate_checks": ["FIXTURE-scope-coverage"]},
+    "check": [{"id": "FIXTURE-scope-coverage", "check": "project"}],
+}
+problem = truth.behavioural_check_problem(scope_check, manifest=wrong)
+assert problem and "not scope_coverage" in problem, problem
+
+# receipt_behaviour_problems accepts a receipt whose only behavioural check is scope_coverage.
+receipt = {
+    "schema": "project-acceptance/v1",
+    "project": "FIXTURE",
+    "generated_at": "2026-12-08T10:00:00+00:00",
+    "snapshot": {"git_sha": "a" * 40},
+    "checks": [scope_check],
+}
+problems = truth.receipt_behaviour_problems(
+    receipt, "a" * 40, manifest=manifest, project_key="FIXTURE", require_snapshot=False
+)
+assert problems == [], problems
+print("scope_coverage is behavioural in claim_truth as in verify-project")
+PY
+  then ok "B6A.1"; else bad "B6A.1"; fi
+fi
+
+# ---------------------------------------------------------------- B6A.2
+if runs B6A.2; then
+  if python3 -I - <<'PY'
+import datetime as dt
+import importlib.util
+import json
+import pathlib
+import tempfile
+
+spec = importlib.util.spec_from_file_location("claim_truth", "scripts/ci/claim_truth.py")
+truth = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(truth)
+NOW = dt.datetime(2026, 12, 11, 12, 0, tzinfo=dt.timezone.utc)
+COMMAND = "bash scripts/ci/tests/verify_claims_proof.sh B6A.1"
+
+
+def fixture(
+    tmp: pathlib.Path,
+    *,
+    scope_declared: bool = True,
+    scope_in_gate_checks: bool = True,
+    scope_result: str = "pass",
+    evidence_class: str | None = None,
+    key: str = "FIXTURE",
+) -> tuple[pathlib.Path, dict]:
+    script = tmp / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+    manifest = tmp / "acceptance" / "programme" / f"{key}.toml"
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    gate_checks = [f"{key}-gate"]
+    if scope_declared and scope_in_gate_checks:
+        gate_checks.append(f"{key}-scope-coverage")
+    project = f'[project]\nkey = "{key}"\nname = "{key}"\ngate = "the fixture gate"\n'
+    if evidence_class:
+        project += f'evidence_class = "{evidence_class}"\n'
+    text = (
+        project
+        + "gate_checks = " + json.dumps(gate_checks) + "\n\n"
+        + f'[[check]]\nid = "{key}-gate"\nkind = "command"\nseverity = "P0"\n'
+        + "command = " + json.dumps(COMMAND) + "\n\n"
+    )
+    if scope_declared:
+        text += (
+            f'[[check]]\nid = "{key}-scope-coverage"\ncheck = "scope_coverage"\n'
+            'severity = "P0"\n'
+        )
+    manifest.write_text(text, encoding="utf-8")
+    checks = [
+        {
+            "id": f"{key}-gate",
+            "kind": "command",
+            "severity": "P0",
+            "command": COMMAND,
+            "exit": 0,
+            "result": "pass",
+            "detail": "exit 0",
+        }
+    ]
+    if scope_declared:
+        checks.append(
+            {
+                "id": f"{key}-scope-coverage",
+                "check": "scope_coverage",
+                "kind": "snapshot",
+                "severity": "P0",
+                "result": scope_result,
+                "detail": "1 baseline item maps to 1 @verify scenario",
+            }
+        )
+    receipt = {
+        "schema": "project-acceptance/v1",
+        "project": key,
+        "generated_at": "2026-12-08T10:00:00+00:00",
+        "snapshot": {"git_sha": "a" * 40},
+        "checks": checks,
+        "failures": [],
+        "warnings": [],
+        "verdict": "green",
+    }
+    return tmp, receipt
+
+
+def problems(root: pathlib.Path, receipt: dict, key: str = "FIXTURE") -> list[str]:
+    return truth.project_proof_problems(
+        root, key, receipt, NOW, 30, require_snapshot=False
+    )
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    base = pathlib.Path(tmp)
+    # Positive: a behavioural manifest declaring scope_coverage with a passing receipt check
+    # is PROVEN.
+    root, receipt = fixture(base / "good")
+    assert problems(root, receipt) == [], problems(root, receipt)
+
+    # The manifest declares no scope_coverage check (the T10 shape before #4222): refused naming it.
+    root, receipt = fixture(base / "no-scope", scope_declared=False)
+    found = problems(root, receipt)
+    assert found and "scope_coverage" in found[0], found
+    assert "scope-coverage-missing" in found[0], found
+
+    # Declared but not listed in gate_checks: refused naming gate_checks.
+    root, receipt = fixture(base / "not-gated", scope_in_gate_checks=False)
+    found = problems(root, receipt)
+    assert found and "gate_checks" in found[0] and "scope_coverage" in found[0], found
+
+    # The receipt carries no passing scope_coverage check: refused naming the receipt.
+    root, receipt = fixture(base / "receipt-fail", scope_result="fail")
+    found = problems(root, receipt)
+    assert found and "scope-coverage" in " ".join(found) and "receipt" in found[0], found
+
+    # evidence_class = "document" is the explicit non-behavioural allowance (verify-project):
+    # no scope_coverage requirement.
+    root, receipt = fixture(
+        base / "document", scope_declared=False, evidence_class="document"
+    )
+    assert not [p for p in problems(root, receipt) if "scope_coverage" in p], problems(
+        root, receipt
+    )
+
+    # T15 is the one recorded scope_coverage exception.
+    root, receipt = fixture(base / "t15", scope_declared=False, key="T15")
+    assert not [p for p in problems(root, receipt, key="T15") if "scope_coverage" in p]
+
+# The committed ledger: every PROVEN project declares scope_coverage in its manifest and its
+# receipt passes it (T10 carries it after #4222's wave-2 acceptance truth).
+ledger = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
+proven = [row for row in ledger["rows"] if row.get("kind") == "project" and row.get("verdict") == "PROVEN"]
+# At the fresh live-record snapshot (0233ef455d) the reset left every receipt red and no
+# project is PROVEN; the rule still holds for any project that is PROVEN at a later refresh.
+assert proven == [], sorted(row["subject"] for row in proven)
+for row in proven:
+    key = row["subject"]
+    manifest = pathlib.Path(f"acceptance/programme/{key}.toml").read_text(encoding="utf-8")
+    assert 'check = "scope_coverage"' in manifest, f"{key} manifest declares no scope_coverage"
+    receipt = json.loads(pathlib.Path(f"docs/evidence/rework/{key}.json").read_text(encoding="utf-8"))
+    passing = [
+        check
+        for check in receipt.get("checks") or []
+        if check.get("check") == "scope_coverage" and check.get("result") == "pass"
+    ]
+    assert passing, f"{key} receipt carries no passing scope_coverage check"
+print("the project proof requires scope_coverage; every PROVEN project declares and passes it")
+PY
+  then ok "B6A.2"; else bad "B6A.2"; fi
+fi
+
 
 [ "$fail" -eq 0 ] && echo "ok: all"
 exit "$fail"
