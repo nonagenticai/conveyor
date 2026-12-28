@@ -693,7 +693,9 @@ fn image_job_installs_pinned_pandoc_release_instead_of_distro_apt() {
     );
     let build = job_block(&workflow, "design-pack-build");
     assert!(
-        !build.contains("install-tool.sh pandoc"),
+        !build
+            .iter()
+            .any(|line| line.contains("install-tool.sh pandoc")),
         "design-pack-build installs no pandoc after the studio removal"
     );
     assert!(
