@@ -39,8 +39,9 @@ permissions:
 jobs:
 
   # The executed walk corpus needs the tailnet transport (CONVEYOR_HOST) that GitHub-hosted
-  # ubuntu-24.04 runners cannot reach (measured 2026-12-28 on a6ac2616d1: ssh to
-  # 100.81.177.99:22 timed out). It runs on the in-cluster ARC runner (python3, ssh, curl, git);
+  # ubuntu-24.04 runners cannot reach (measured 2026-12-28 on a6ac2616d1: the ssh to the
+  # CONVEYOR_HOST tailnet address timed out). It runs on the in-cluster ARC runner (python3,
+  # ssh, curl, git);
   # the Playwright suite stays on ubuntu-24.04 because arc-medium has no node/npx.
   walk-corpus:
     if: ${{ !github.event.repository.private }}
