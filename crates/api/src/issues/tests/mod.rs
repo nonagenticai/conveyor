@@ -199,11 +199,13 @@ async fn a_cancelled_reader_leaves_the_background_refresh_to_finish_and_release_
             Err::<Cached, String>("a second refresh must not start".to_owned())
         })
         .await;
+    let refused = match refused {
+        Ok(_) => panic!("the in-flight refresh still owns the slot"),
+        Err(error) => error,
+    };
     assert!(
-        refused
-            .as_ref()
-            .is_err_and(|error| error.contains("already in progress")),
-        "the in-flight refresh still owns the slot: {refused:?}"
+        refused.contains("already in progress"),
+        "the in-flight refresh still owns the slot: {refused}"
     );
 
     let _ = release_tx.send(());
@@ -330,8 +332,11 @@ async fn a_cold_reader_with_no_data_fails_quickly_while_the_refresh_keeps_runnin
         ),
     )
     .await
-    .expect("the cold wait is bounded")
-    .expect_err("no data yields a clear error, not a long hang");
+    .expect("the cold wait is bounded");
+    let refused = match refused {
+        Ok(_) => panic!("no data yields a clear error, not a long hang"),
+        Err(error) => error,
+    };
     assert!(
         refused.contains("still running"),
         "the error explains the refresh is still running: {refused}"
