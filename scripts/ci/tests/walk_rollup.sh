@@ -354,10 +354,14 @@ import pathlib
 import re
 
 workflow = pathlib.Path(".github/workflows/walk.yml").read_text()
+corpus_start = workflow.index("\n  walk-corpus:\n")
+gate_start = workflow.index("\n  walk-gate:\n")
 publish_start = workflow.index("\n  publish:\n")
-walk_start = workflow.index("\n  walk-gate:\n")
+assert corpus_start < gate_start < publish_start, \
+    "walk.yml must order walk-corpus, walk-gate, publish"
 publish = workflow[publish_start:]
-walk_job = workflow[walk_start:publish_start]
+corpus_job = workflow[corpus_start:gate_start]
+walk_job = workflow[gate_start:publish_start]
 guard = publish.index("require-walk-verified.py docs/evidence/walk-coverage.json")
 ref = publish.index("build-walk-ref.sh")
 assert guard < ref, "the publish guard must run before build-walk-ref.sh"
@@ -368,10 +372,21 @@ assert "name: walk-evidence" in publish, "publish job must download the walk-evi
 assert "name: walk-coverage" in publish, "publish job must download the walk-coverage artifact"
 assert re.search(r"^\s+needs: \[walk-gate\]\s*$", publish, re.M), \
     "publish job must depend on the walk-gate job"
-assert "name: walk-evidence" in walk_job, "the walk job must upload the walk-evidence record"
-assert "run-walk-gherkin.py" in walk_job, "the walk job must run the grounded corpus harness"
-assert "--login-file" in walk_job, "the corpus execution must use the deployed Keycloak login"
-assert "--mode job" in walk_job, "the corpus execution must be job-backed"
+# The executed corpus runs on the in-cluster ARC runner (the tailnet transport is unreachable
+# from GitHub-hosted ubuntu-24.04); walk-gate stays hosted and downloads the evidence.
+assert re.search(r"^\s+runs-on: arc-medium\s*$", corpus_job, re.M), \
+    "the executed corpus must run on the in-cluster ARC runner"
+assert "name: walk-evidence" in corpus_job, "the corpus job must upload the walk-evidence record"
+assert "run-walk-gherkin.py" in corpus_job, "the corpus job must run the grounded corpus harness"
+assert "--login-file" in corpus_job, "the corpus execution must use the deployed Keycloak login"
+assert "--mode job" in corpus_job, "the corpus execution must be job-backed"
+assert re.search(r"^\s+needs: \[walk-corpus\]\s*$", walk_job, re.M), \
+    "walk-gate must depend on the walk-corpus job"
+assert "run-walk-gherkin.py" not in walk_job, \
+    "the GitHub-hosted walk-gate must not run the corpus itself"
+assert "name: walk-evidence" in walk_job, "walk-gate must download/upload the walk-evidence record"
+assert "download-artifact" in walk_job and "path: docs/evidence/walk-evidence/" in walk_job, \
+    "walk-gate must download the corpus evidence into docs/evidence/walk-evidence/"
 assert walk_job.count("--evidence ../../docs/evidence/walk-evidence/walk-evidence.json") >= 2, \
     "the walk instrument and write steps must consume the executed-evidence record"
 print("workflow: publish guard requires executed evidence and matching baseline before build-walk-ref")

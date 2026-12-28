@@ -11,6 +11,7 @@
 #   CLASSIFY_RESULT  needs.classify.result      success | failure | cancelled | skipped
 #   CLASSIFY_WALK    needs.classify.outputs.walk true | false
 #   CENSUS_RESULT    needs.census.result        success | failure | cancelled | skipped
+#   CORPUS_RESULT    needs.walk-corpus.result   success | failure | cancelled | skipped
 #   WALK_RESULT      needs.walk.result          success | failure | cancelled | skipped
 #   PROVEN           true only on a proven push to main (same-SHA merge-group proof; #2852)
 set -euo pipefail
@@ -33,6 +34,13 @@ fi
 # no business passing this gate, and the verdict must say so in the census's own name.
 if [ "${CENSUS_RESULT:-}" != "success" ]; then
   echo "the grounding census did not pass (${CENSUS_RESULT:-missing}); the walk suite's verdict cannot stand"
+  exit 1
+fi
+# The executed corpus runs on the in-cluster ARC runner (the tailnet transport is unreachable
+# from ubuntu-24.04). A skipped corpus is only acceptable when the change cannot touch the
+# walk (handled above); for a walk change it is a missing proof, not a pass.
+if [ "${CORPUS_RESULT:-}" != "success" ]; then
+  echo "the executed walk corpus did not pass (${CORPUS_RESULT:-missing}); the walk suite's verdict cannot stand"
   exit 1
 fi
 if [ "${WALK_RESULT:-}" = "success" ]; then
