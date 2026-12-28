@@ -6,6 +6,14 @@
 #   bash scripts/ci/tests/ci_theatre_phase4.sh all
 #
 # Offline, read-only: inspects the committed workflow, script and source files.
+# Delivery-contract @verify binding (pr_contract reads these literal ids):
+# @verify=cicut4.1
+# @verify=cicut4.2
+# @verify=cicut4.3
+# @verify=cicut4.4
+# @verify=cicut4.5
+# @verify=cicut4.6
+# @verify=cicut4.7
 set -uo pipefail
 
 cd "$(git rev-parse --show-toplevel)" || exit 2

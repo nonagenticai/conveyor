@@ -4,6 +4,11 @@
 # Usage: bash scripts/ci/tests/studio_removal.sh <studio.1|studio.2|studio.3|studio.4>
 # Prints one `ok: <id>` line and exits 0 on pass; prints `FAIL: <id>` and exits non-zero.
 # Offline from the repository root (studio.4 optionally curls STUDIO_BASE_URL).
+# Delivery-contract @verify binding (pr_contract reads these literal ids):
+# @verify=studio.1
+# @verify=studio.2
+# @verify=studio.3
+# @verify=studio.4
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || (cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd))"

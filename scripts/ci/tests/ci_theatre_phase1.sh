@@ -18,6 +18,10 @@
 #          by check_ci_manifest.py --check while the repository tree is accepted.
 #
 # Offline, no network; exit 0 on pass, 1 on failure, 2 on usage error.
+# Delivery-contract @verify binding (pr_contract reads these literal ids):
+# @verify=cicut.1
+# @verify=cicut.2
+# @verify=cicut.3
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
