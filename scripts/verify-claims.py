@@ -721,7 +721,7 @@ def refresh_claims(ledger: dict, root: pathlib.Path, kinds: tuple[str, ...]) -> 
             continue
         claim = declarations.get(row.get("id"))
         if claim:
-            for key in ("claim", "probe", "title", "source", "subject"):
+            for key in ("claim", "probe", "title", "source", "subject", "manifest"):
                 if key in claim:
                     row[key] = claim[key]
         row["claimed_status"] = statuses.get(

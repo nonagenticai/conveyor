@@ -1060,11 +1060,14 @@ class Audit:
         return active
 
     def _sequencing_unprovable(self, rule: str, table: dict[str, Any] | None) -> bool:
-        """Report the rule unprovable when no unique authorised active tranche exists (#4290).
+        """Stop the rule when the sequencing gate is not in force or its state is unprovable.
 
-        Returns True when the sequencing state cannot be proved and the caller must stop: a
-        missing or unreadable active tranche is reported as a P2 gap with disposition
-        `unprovable`, never read as a clean pass.
+        Returns True when the caller must stop. The documented post-reset freeze (no tranche is
+        accepted at all: every tranche planned/retired awaiting the A4 re-baseline,
+        docs/plans/procedures/programme-record-reset.md) leaves the sequencing gate not in
+        force, so the rule is skipped cleanly. Any other missing, unreadable or non-unique
+        active tranche is reported as a P2 gap with disposition `unprovable`, never read as a
+        clean pass (#4290).
         """
         if table is None:
             self.unprovable(
@@ -1076,6 +1079,8 @@ class Audit:
             return True
         active, reason = issue_contract_rules.active_tranche(table)
         if active is None:
+            if issue_contract_rules.post_reset_freeze(table):
+                return True
             self.unprovable(
                 rule,
                 "sequencing.tranches",
@@ -2665,14 +2670,24 @@ class Audit:
                         key,
                         "coverage says built, the register says draft",
                     )
-            phase, _ = self.data.phase(key)
-            if phase and not project.get("meta", {}).get("adm_phase"):
+            # The A3 rebaseline (#4148) declares a derived adm_phase in the seed definition
+            # (the same named source generate-standards falls back to when the live snapshot
+            # does not project meta.adm_phase). A seed-declared phase is therefore a recorded
+            # fact, not a drift: only a project the seed defines with no adm_phase in either
+            # the live meta or the seed definition is missing one.
+            entry = self.data.definition.get("projects", {}).get(key)
+            if (
+                isinstance(entry, dict)
+                and not project.get("meta", {}).get("adm_phase")
+                and not entry.get("adm_phase")
+            ):
                 missing_meta.append(key)
         if missing_meta:
             self.unprovable(
                 "seed_live_drift",
                 "live project meta",
-                "adm_phase is absent from the live meta for " + ", ".join(sorted(missing_meta)),
+                "adm_phase is absent from the live meta and the seed definition for "
+                + ", ".join(sorted(missing_meta)),
             )
 
     def derivation(self) -> None:
@@ -4782,6 +4797,14 @@ def self_test() -> None:
             }
         )
 
+    def post_reset_freeze(data: Dataset) -> None:
+        # The documented post-reset freeze: every tranche planned/retired, no accepted tranche
+        # at all (docs/plans/procedures/programme-record-reset.md). The sequencing gate is not
+        # in force, so the four drift rules stay silent rather than reporting unprovable.
+        for row in data.msp["tranches"]:
+            row["state"] = "planned"
+            row["authorisation_review_id"] = None
+
     for rule in (
         "tranche_closed_with_open_projects",
         "task_before_prerequisite_done",
@@ -4790,6 +4813,7 @@ def self_test() -> None:
     ):
         expect_unprovable(no_active_tranche, rule)
         expect_unprovable(two_active_tranches, rule)
+        expect_absent(post_reset_freeze, rule)
 
     # SPEC_V2 §8.1/§8.3: the typed MSP set, the ADR register, and each project's class outputs
     # and decision record are measured (issue #1442).

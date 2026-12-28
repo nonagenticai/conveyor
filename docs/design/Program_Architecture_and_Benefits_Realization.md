@@ -257,7 +257,7 @@ reviews, benefit profiles, measurements, registers, streams, iterations, depende
 bindings unchanged, committed in `docs/evidence/study-snapshot-2026-12-26/figures.json`.
 **On 2026-12-27 the bundle ecc8e60520** re-measured the live record after the U2 record reset
 (migration 331 `tranche reopen`): documents 2,227→**2,261** (all published); governed assets
-317→**318**; contracts 321→**406** (153→**155** live, 167→**170** superseded;
+317→**319** (318 from the bundle plus the carried ADR 0044 row); contracts 321→**406** (153→**155** live, 167→**170** superseded;
 statement-of-architecture-work 106→**129**, statement-of-intent 41→**101**, delivery contracts
 168→**170**); compliance reviews 174 unchanged, live contracts without one 101→**104**; projects
 83→**84** (active 68→**79**, closed 10→**0**; ADM phase G 55→**58**, unset 6→**4**; programme stage
@@ -275,7 +275,7 @@ registers, iterations, dependencies and plan bindings unchanged, committed in
   repair removed the last legacy `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
   `closure-review` closure outputs. **2,261 of 2,261 documents are published**, and the record
-  carries **318 governed assets**.
+  carries **319 governed assets** (318 from the bundle plus the carried ADR 0044 row).
 - **The 18 live tranches (numbers 0–17) are 14 planned / 4 retired.** The 2026-12-27 record reset
   (migration 331 `tranche reopen`) retired tranches 14–17 and reopened every tranche as planned;
   no tranche is authorised in this record.
@@ -463,7 +463,7 @@ a benefits discipline is supposed to make visible.
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
 - `docs/evidence/study-snapshot-2026-12-28/` — the measured figures behind §5 on the 2026-12-27
-  record, bundle ecc8e60520 (2,261 documents, 318 governed assets, 14 planned / 4 retired
+  record, bundle ecc8e60520 (2,261 documents, 319 governed assets, 14 planned / 4 retired
   tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 84 live projects),
   the command, the transport and the sha256 of the source projections.
 - `docs/evidence/study-snapshot-2026-12-26/` — the prior record on the 2026-12-25

@@ -21,9 +21,16 @@ primary by `docs/design/scripts/publish-data.sh --data-only` on `main@0233ef455d
 equal the served live record's (0 gaps). No database URL, host name or secret is recorded here,
 and there were no supplementary live reads (`supplementary_live_reads: null`).
 
+Re-measured 2026-12-28 on the same bundle after the build's ADR carry (see
+`docs/design/scripts/publish-standards.sh`): the branch adds
+`docs/decisions/0044-hierarchical-branch-merge-ci.md` and adopts ADR 0043, so the installed
+`artefacts.json` / `snapshot.js` carry the ADR 0044 governed-asset row and the refreshed
+ADR 0043 row (318 → 319 governed assets; the `artefacts.json` source hash is the post-carry
+projection).
+
 The record now carries:
 
-- **2,261 documents** (all published: 2,261 of 2,261); **318 governed assets**.
+- **2,261 documents** (all published: 2,261 of 2,261); **319 governed assets** (318 from the bundle plus the carried ADR 0044 row).
 - **18 live tranches (numbers 0–17): 14 planned, 4 retired** (tranches 14–17 retired by the
   2026-12-27 record reset; no tranche is authorised), with **18 reviews (15 continue, 1 pause, 1 stop, 1 close)**.
 - **84 projects** (0 closed / 79 active / 2 paused / 2 draft / 1 archived), against **75 projects in the committed seed**.
@@ -44,7 +51,7 @@ Compared with the prior measure (`docs/evidence/study-snapshot-2026-12-26` on bu
 the 2026-12-25 record):
 - `artefacts.documents`: 2227 → 2261
 - `artefacts.documents_published`: 2227 → 2261
-- `artefacts.governed_assets`: 317 → 318
+- `artefacts.governed_assets`: 317 → 319 (318 from the bundle plus the carried ADR 0044 row)
 - `benefits.links`: 19 → 12
 - `contracts.kinds.delivery_contract`: 168 → 170
 - `contracts.kinds.statement_of_architecture_work`: 106 → 129
