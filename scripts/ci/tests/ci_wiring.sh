@@ -57,6 +57,10 @@ bash scripts/ci/tests/preflight_pin_currency.sh || fail=1
 # the runner executes a manifest's @verify scenarios at HEAD and writes the receipt the verifier
 # reads; wired through this roll-up because the design-pack DATA list is a design input.
 bash scripts/ci/tests/scenario_runs_producer.sh || fail=1
+# conveyor#4295 (B6b): the development-project deliveries checker (scripts/check-development-project-deliveries.py)
+# --check runs in checks-fast through this roll-up — the checker is wired nowhere else, and the
+# design-pack DATA list is a design input (the roll-up is the documented route, #2636).
+bash scripts/ci/tests/project_deliveries_gate.sh || fail=1
 bash scripts/ci/tests/walk_game_touch_grep.sh || fail=1
 # #3832: the work-package PR CI budget (wp/** preflight, per-PR supersession, body-edit dedupe,
 # web head-freshness) offline harness; it runs here so checks-fast executes it at every head.

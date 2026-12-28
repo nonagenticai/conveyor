@@ -1251,6 +1251,33 @@ pub async fn live_project_run_tx(
     row.map(Run::try_from).transpose()
 }
 
+/// The live runs of one project: every run of the project in a non-terminal status (`queued`,
+/// `running` or `waiting_approval`), card-scoped or project-scoped, root or child.
+///
+/// The close gate's open-work rule (G6 closure truth, conveyor#4295): a project may not close
+/// while a run of the project is live. `live_project_run_tx` above is the card-less root-run
+/// read `projects.execute` uses; this one is the whole project, because a live card-scoped run
+/// (or a live child run) is still open work. The definition matches
+/// `scripts/build-programme-progress.py` (`open_runs`).
+pub async fn live_runs_for_project_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Vec<(Uuid, String)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT id, status
+           FROM run
+          WHERE tenant_id = $1
+            AND project_id = $2
+            AND status IN ('queued', 'running', 'waiting_approval')
+          ORDER BY created_at, id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *conn)
+    .await
+}
+
 /// Create-or-return the project's live execution run (`card_id IS NULL`).
 ///
 /// Returns `(run, created)`. The partial unique index `uq_run_project_live` (migration 0023)
