@@ -43,7 +43,7 @@ from an older baseline.
 
 The seed `seed/programme.json` carries 86 project rows; the 2026-12-25 live snapshot publishes all 83 shared rows plus 0 snapshot-only row(s) (83 rows in all), and the live work record records 721 register items, 141 project baselines, 177 WBS nodes, 67 cadences and 78 lessons.
 
-**In short:** 83 live snapshot projects (86 seed rows plus 0 snapshot-only), 18 tranches, 2,227 published outputs, 2,865 standards artefacts (2,437 evidenced / 181 partial / 247 absent), 13 benefit profiles with 35 measurements and 13 transitions, 203 dependency rows (175 typed `needs` edges), 3 latest-review closure open items (135 closure reviews), and a 3,958-row claims ledger. Evidence-based completion: 0 of 54 work packages proven, 10 verified scenario runs, 5 green receipt(s) at the snapshot sha.
+**In short:** 83 live snapshot projects (86 seed rows plus 0 snapshot-only), 18 tranches, 2,227 published outputs, 2,865 standards artefacts (2,437 evidenced / 181 partial / 247 absent), 13 benefit profiles with 35 measurements and 13 transitions, 203 dependency rows (175 typed `needs` edges), 3 latest-review closure open items (135 closure reviews), and a 3,958-row claims ledger. Evidence-based completion: 0 of 54 work packages proven, 10 verified scenario runs, 13 green receipt(s) at the snapshot sha.
 
 ### Evidence-based completion
 
@@ -52,9 +52,9 @@ The seed `seed/programme.json` carries 86 project rows; the 2026-12-25 live snap
 | Work packages proven | **0 of 54** — accepted work packages whose linked card spec verifies every scenario (approved DoD row or pinned succeeded run carrying its `@verify` id/key) | `msp.json`, `work.json` |
 | Accepted work packages with verified DoD rows | **0** — accepted WPs whose spec DoD rows are all `verified: true` | `work.cards[].spec.dod` |
 | Verified scenario runs | **10 succeeded runs** · 2 of 18 spec scenarios verified (distinct pinned runs, not run-scenario pairs) | `work.runs`, `work.cards[].spec` |
-| Green receipts at the snapshot sha | **5** project receipt(s) green at the snapshot `git_sha` | `docs/evidence/rework/*.json` |
-| Projects done | **3 of 83** evidence-complete projects (T1, T2, T3); 6 carry any evidence | computed |
-| Accepted baseline snapshot | matches this snapshot `3d38a377cf71c0afb8c06846e83e67f083e7143f`; 5 green receipt(s) at this sha (P0, T1, T2, T3, T9; baseline-pin receipts P0, T1, T2, T3, T9) | `docs/evidence/conformance-baseline.json`, `docs/evidence/rework/*.json` |
+| Green receipts at the snapshot sha | **13** project receipt(s) green at the snapshot `git_sha` | `docs/evidence/rework/*.json` |
+| Projects done | **5 of 83** evidence-complete projects (T1, T10, T15, T2, T3); 14 carry any evidence | computed |
+| Accepted baseline snapshot | matches this snapshot `3d38a377cf71c0afb8c06846e83e67f083e7143f`; 13 green receipt(s) at this sha (P0, T1, T10, T13, T14, T15, T16, T2, T20, T3, T6, T7, T9; baseline-pin receipts P0, T1, T10, T13, T14, T15, T16, T2, T20, T3, T6, T7, T9) | `docs/evidence/conformance-baseline.json`, `docs/evidence/rework/*.json` |
 
 Completion is counted from verified scenario runs (a succeeded run pinned to the card's current `work_package_spec_version` whose `scenario_keys` carries a spec scenario's `@verify` id or key; a run without the pin never verifies), accepted work packages whose DoD/scenarios are verified, and green acceptance receipts pinned to the snapshot `git_sha`. A project with work packages is done only with a green receipt at the snapshot sha, at least one accepted proven work package, every work package proven and every scenario verified. A project with no work package is done only with a green receipt at the snapshot sha, at least one accepted WBS node and every accepted node carrying a non-empty in-tree evidence path (empty/missing or external evidence never counts), no open WBS node and no open card or run — a receipt alone is never done. The older studio headline counted only card-linked work packages with an empty DoD evidence list, so it read 0/36 by construction.
 
@@ -72,9 +72,16 @@ Completion is counted from verified scenario runs (a succeeded run pinned to the
 | `PLATFORM` | 0 of 4 | 0 | 0 of 10 | no | 0 | not-done |
 | `S04` | 0 of 9 | 0 | 0 of 0 | no | 0 | not-done |
 | `T1` | 0 of 0 | 0 | 0 of 0 | yes | 1 | done |
+| `T10` | 0 of 0 | 0 | 0 of 0 | yes | 1 | done |
+| `T13` | 0 of 0 | 0 | 0 of 0 | yes | 1 | not-done |
+| `T14` | 0 of 0 | 0 | 0 of 0 | yes | 1 | not-done |
+| `T15` | 0 of 0 | 0 | 0 of 0 | yes | 1 | done |
+| `T16` | 0 of 0 | 0 | 0 of 0 | yes | 1 | not-done |
 | `T2` | 0 of 0 | 0 | 0 of 0 | yes | 1 | done |
-| `T20` | 0 of 1 | 0 | 0 of 2 | no | 0 | not-done |
+| `T20` | 0 of 1 | 0 | 0 of 2 | yes | 1 | not-done |
 | `T3` | 0 of 0 | 0 | 0 of 0 | yes | 1 | done |
+| `T6` | 0 of 0 | 0 | 0 of 0 | yes | 1 | not-done |
+| `T7` | 0 of 0 | 0 | 0 of 0 | yes | 1 | not-done |
 | `T9` | 0 of 0 | 0 | 0 of 0 | yes | 1 | not-done |
 | `WEBSITE-PROSPECTS` | 0 of 1 | 0 | 0 of 2 | no | 0 | not-done |
 

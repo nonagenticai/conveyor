@@ -92,3 +92,11 @@ retrospective rework and the 2026-12-16 repair/epic acts: `review-repair.md`,
 - The T10 act pack cited in the published body,
   `docs/evidence/rework/T10/2026-12-25-closure-review/`, is carried by PR #3697 (open, awaiting
   code-owner review), which must merge before this PR.
+
+## 2026-12-26 U3.1/U3.3 re-probe note
+
+The receipt `docs/evidence/rework/T1.json` was re-probed at the same installed snapshot
+(`git_sha 3d38a377cf71c0afb8c06846e83e67f083e7143f`) after `acceptance/programme/T1.toml`
+gained the behavioural declared-rules harness checks, `[[scenario]]`/`[[scope]]` coverage and
+fresh keyed `docs/evidence/rework/T1/scenario-runs.json` receipts. It is green with 24 checks
+and 0 failures; the published closure-review body remains immutable.

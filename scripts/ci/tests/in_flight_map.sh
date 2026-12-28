@@ -440,17 +440,17 @@ import sys
 snap = json.load(open(sys.argv[1], encoding="utf-8"))
 one = dict(snap)
 one["work_package_anchors"] = [
-    {"number": 500, "title": "T2 - Foundations - T1 - First project - WP0 - alpha delivery topic - 11111111", "state": "OPEN",
+    {"number": 500, "title": "WP 11111111 T1 — alpha delivery topic", "state": "OPEN",
      "labels": ["work-package", "T1", "wp:11111111-1111-4111-8111-111111111111"], "milestone": "T2",
      "created_at": "2026-12-26T23:59:00Z", "updated_at": "2026-12-26T23:59:00Z"},
-    {"number": 501, "title": "T2 - Foundations - T1 - First project - WP0 - stale anchor - 99999999", "state": "OPEN",
+    {"number": 501, "title": "WP 99999999 T1 — stale anchor", "state": "OPEN",
      "labels": ["work-package", "T1", "wp:99999999-9999-4999-8999-999999999999"], "milestone": "T2",
      "created_at": "2026-12-26T23:59:00Z", "updated_at": "2026-12-26T23:59:00Z"},
 ]
 json.dump(one, open(sys.argv[2], "w", encoding="utf-8"), indent=1, sort_keys=True)
 bad = dict(snap)
 bad["work_package_anchors"] = [
-    {"number": 502, "title": "T3 - Delivery - T2 - Second project - WP0 - gamma delivery topic - 22222222", "state": "OPEN",
+    {"number": 502, "title": "WP 22222222 T2 — gamma delivery topic", "state": "OPEN",
      "labels": ["work-package", "wp:22222222-2222-4222-8222-222222222222"], "milestone": "T9",
      "created_at": "2026-12-26T23:59:00Z", "updated_at": "2026-12-26T23:59:00Z"},
 ]

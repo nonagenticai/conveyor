@@ -2483,41 +2483,6 @@ def clear_not_ready(repo: str, number: int) -> None:
             pass
 
 
-def wp_branch_claim(ref: str, sequencing: dict | None) -> int:
-    """`--branch-claim wp/<project-key>-<wp8>-<slug>`: resolve the branch to its WBS work package.
-
-    The branch slug is a work-package identity alongside the anchor issue's `wp:<uuid>` label
-    (ADR 0043). A wp branch is admitted only when its wp8 + project key resolve to a single WBS
-    `work_package` node and that node passes the sequencing gate (active tranche + accepted
-    scope baseline + accepted `needs` prerequisites; not in force when the gate is off).
-    """
-    table = (sequencing or {}).get("sequencing_table")
-    resolved = sequencing_rules.branch_work_package(ref, table)
-    if resolved is None:
-        print(f"{ref}: not a work-package branch; nothing to check")
-        return 0
-    if resolved.get("error"):
-        print(f"{ref}: not ready — {resolved['error']}")
-        return 1
-    if not resolved.get("wp_id"):
-        candidates = ", ".join(resolved.get("candidates") or []) or "none"
-        print(
-            f"{ref}: not ready — names no unique WBS work_package node for project "
-            f"{resolved['project_key']} wp8 {resolved['wp8']} (candidates: {candidates})"
-        )
-        return 1
-    wp_id = resolved["wp_id"]
-    gaps = contract.wp_baseline_gaps([f"wp:{wp_id}"], table)
-    if gaps:
-        print(f"{ref}: not ready — {', '.join(gaps)}")
-        return 1
-    print(
-        f"{ref}: work package {wp_id} is in the authorised active tranche's accepted scope "
-        "baseline; ready."
-    )
-    return 0
-
-
 def branch_claim(
     repo: str, ref: str, tranche: dict | None = None, sequencing: dict | None = None
 ) -> int:
@@ -2529,7 +2494,7 @@ def branch_claim(
     A `wp/<project-key>-<wp8>-<slug>` branch is resolved through its work-package node.
     """
     if (ref or "").strip().startswith("wp/"):
-        return wp_branch_claim(ref.strip(), sequencing)
+        return wp_branch_claim(repo, ref.strip(), sequencing)
     match = LANE_REF_RE.match(ref)
     if match is None:
         print(f"{ref}: not a unit lane; nothing to check")
@@ -2575,6 +2540,68 @@ def branch_claim(
         return 1
     print(f"{ref}: {message}")
     return code
+
+
+def wp_branch_claim(repo: str, ref: str, sequencing: dict | None = None) -> int:
+    """`--branch-claim wp/<project-key>-<wp8>-<slug>`: the work-package claim verdict (ADR 0043).
+
+    The server-side half of the create-event check for a work-package branch. The local hook
+    (`block-unready-claim.py`) runs the same instrument, `scripts/ci/work_package_claim.py`, so
+    the two cannot disagree: the branch must resolve to an open work-package anchor issue
+    (`work-package` + `wp:<uuid>` whose UUID starts with wp8, project-key label matching) and,
+    when the sequencing gate is in force, belong to the authorised active tranche's accepted
+    scope baseline with every `needs` prerequisite accepted. Exit 1 names the gaps; exit 2 is an
+    unreadable anchor lookup (the workflow maps it to a failed run, as for a unit branch).
+    """
+    import work_package_claim as wp_claim  # the one work-package claim instrument
+
+    parsed = wp_claim.parse_ref(ref)
+    if parsed is None:
+        print(f"{ref}: not a work-package branch; nothing to check")
+        return 0
+    try:
+        anchors = wp_claim.load_anchors(repo, parsed["wp8"])
+    except (OSError, RuntimeError, ValueError, json.JSONDecodeError) as error:
+        # Offline or unreadable anchor lookup: fall back to the WBS record table resolution
+        # (`sequencing_rules.branch_work_package`, ADR 0043) so a fixture or record-only
+        # caller still gets the branch's work-package verdict.
+        table = (sequencing or {}).get("sequencing_table")
+        resolved = sequencing_rules.branch_work_package(ref, table)
+        if resolved is None:
+            print(f"board: {error}", file=sys.stderr)
+            return 2
+        if resolved.get("error"):
+            print(f"{ref}: not ready — {resolved['error']}")
+            return 1
+        if not resolved.get("wp_id"):
+            candidates = ", ".join(resolved.get("candidates") or []) or "none"
+            print(
+                f"{ref}: not ready — names no unique WBS work_package node for project "
+                f"{resolved['project_key']} wp8 {resolved['wp8']} (candidates: {candidates})"
+            )
+            return 1
+        wp_id = resolved["wp_id"]
+        gaps = contract.wp_baseline_gaps([f"wp:{wp_id}"], table)
+        if gaps:
+            print(f"{ref}: not ready — {', '.join(gaps)}")
+            return 1
+        print(
+            f"{ref}: work package {wp_id} is in the authorised active tranche's accepted scope "
+            "baseline; ready."
+        )
+        return 0
+    seq = sequencing or {}
+    record = wp_claim.verdict(
+        ref,
+        anchors,
+        seq.get("sequencing_table"),
+        sequencing_error=seq.get("sequencing_error"),
+    )
+    if record["ready"]:
+        print(f"{ref}: work package {record['wp_id']} anchor #{record['anchor']} is ready")
+        return 0
+    print(f"{ref}: not ready — {'; '.join(record['gaps'])}")
+    return 1
 
 
 def check_contract(

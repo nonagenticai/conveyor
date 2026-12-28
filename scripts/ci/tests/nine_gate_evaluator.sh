@@ -196,14 +196,19 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "state": "planned" if mode == "unknown" else "authorised",
             }
         ],
+        # The sequencing conformance rules (#3736, in force on this one-authorised-tranche
+        # fixture) require a non-archived project to plan at least one work_package node
+        # (work_package_missing), whose card spec and scenario runs are complete
+        # (work_package_dor_unmet, scenario_unverified). The green fixture carries a compliant
+        # work package so the audit stays clean.
         "wbs_nodes": [
             {
-                "id": "wp-fixture",
+                "id": "wp-fix",
                 "project_id": "project-1",
                 "kind": "work_package",
-                "title": "Nine-gate fixture work package",
                 "status": "open",
-                "card_id": "card-1",
+                "card_id": "card-fix",
+                "title": "Nine-gate fixture work package",
             }
         ],
         "wbs_dependencies": [],
@@ -215,36 +220,46 @@ def build(base: pathlib.Path, mode: str) -> dict:
         msp["project_baselines"] = []
     write_json(data / "msp.json", msp)
     write_json(data / "architecture.json", {"contracts": [], "compliance_reviews": [], "waivers": []})
-    # The work projection carries the work-package card spec and a succeeded scenario run so
-    # the audit's work_packages check (work_package_missing, work_package_dor_unmet,
-    # scenario_unverified) is clean on the green fixture.
+    work_spec = {
+        "story": {
+            "persona": "the nine-gate evaluator",
+            "action": "run the audit over the fixture",
+            "benefit": "a clean fixture audit",
+        },
+        "feature": (
+            "Feature: nine-gate fixture\n\n  @verify=FIX.1\n"
+            "  Scenario: the fixture work package is verified\n"
+            "    Given a fixture\n    When it runs\n    Then it passes\n"
+        ),
+        "scenarios": [
+            {
+                "key": "fix-scenario",
+                "verify": "FIX.1",
+                "name": "the fixture work package is verified",
+                "given": ["a fixture"],
+                "when": ["it runs"],
+                "then": ["it passes"],
+            }
+        ],
+        "dor": {
+            criterion: {"met": True, "evidence": "fixture evidence"}
+            for criterion in ("independent", "negotiable", "valuable", "estimable", "small", "testable")
+        },
+        "dod": [{"scenario": "fix-scenario", "verified": True, "evidence": ["fixture run"]}],
+        "version": 1,
+    }
     write_json(
         data / "work.json",
         {
             "approvals": [],
             "approval_decisions": [],
-            "cards": [
-                {
-                    "id": "card-1",
-                    "spec": {
-                        "story": {"persona": "owner", "action": "see the gate", "benefit": "trust"},
-                        "feature": "Feature: nine-gate fixture\n  Scenario: FIX.1\n    @verify=FIX.1 the fixture passes\n",
-                        "scenarios": [{"key": "FIX.1", "verify": "FIX.1"}],
-                        "dor": {
-                            name: {"met": True, "evidence": "fixture evidence"}
-                            for name in ("independent", "negotiable", "valuable",
-                                         "estimable", "small", "testable")
-                        },
-                        "dod": [{"scenario": "FIX.1", "verified": True}],
-                    },
-                }
-            ],
+            "cards": [{"id": "card-fix", "spec": work_spec}],
             "runs": [
                 {
-                    "id": "run-1",
-                    "card_id": "card-1",
+                    "id": "run-fix",
+                    "card_id": "card-fix",
                     "status": "succeeded",
-                    "scenario_keys": ["FIX.1"],
+                    "scenario_keys": ["fix-scenario"],
                 }
             ],
             "run_steps": [],

@@ -1600,10 +1600,13 @@ new_rules = {"duplicate_work_package_pr", "task_pr_forbidden", "work_package_pr_
 assert all(row[0] in new_rules for row in found), (
     f"current snapshot emitted an unknown lineage gap: {found}"
 )
-# The committed registry carries the 321 work-package anchor issues: an anchor with no
-# delivery PR yet is a P2 work_package_pr_missing row (308 on the 2026-12-28 registry), and
-# the open member PRs folded into the #4316 all-PR batch are P1 duplicate_work_package_pr
-# rows. A task never owns a PR, so that rule must stay at zero on the committed snapshot.
+# P0/P1 lineage drift (a duplicate PR per work package, a task issue owning a PR) is the
+# gate-failing defect and must be zero on the committed snapshot. P2 work_package_pr_missing is
+# the honest worklist: every work-package anchor whose delivery PR does not exist yet reports
+# one row, and there are hundreds of anchors on the A3 skeleton.
+blocking = [row for row in found if row[0] in new_rules and row[1] in ("P0", "P1")]
+assert not blocking, f"current snapshot emitted P0/P1 lineage gaps: {blocking}"
+# A task never owns a PR, so that rule must stay at zero on the committed snapshot.
 assert not any(row[0] == "task_pr_forbidden" for row in found), (
     f"current snapshot emitted task_pr_forbidden: {[r for r in found if r[0] == 'task_pr_forbidden']}"
 )
@@ -1611,7 +1614,7 @@ PY
   then
     wpl8=0; bad "WPL.8 the committed snapshot emitted a new work-package lineage gap"
   fi
-  [ "$wpl8" -eq 1 ] && ok "WPL.8 the three work-package lineage drift detectors are registered, fire red/green in the audit self-test and emit zero gaps on the committed snapshot"
+  [ "$wpl8" -eq 1 ] && ok "WPL.8 the three work-package lineage drift detectors are registered, fire red/green in the audit self-test and emit zero P0/P1 gaps on the committed snapshot (the P2 work_package_pr_missing rows are the worklist)"
 fi
 
 # ---------------------------------------------------------------- WPL.9
