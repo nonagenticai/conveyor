@@ -1895,8 +1895,15 @@ async fn projects_pause(
     transition_project(tx, &ctx, input.id, &["active"], "paused", "projects.pause").await
 }
 
-/// Archive a closed project. Archiving is terminal for the row; the archive *decision* is a
+/// Archive a project. Archiving is terminal for the row; the archive *decision* is a
 /// governance record (the rework's retirement record), not a second approval here.
+///
+/// A `closed` project archives on the status guard alone (unchanged). A `draft`, `active` or
+/// `paused` non-programme project archives only after the close gate passes
+/// (`assert_project_can_close`: declared closure outputs published, closure reviews carry no
+/// open items, any closure gate approved by a distinct human approver) — the A4 gap
+/// `surface-archive-active-row`, an active untranched row with no closure gate. A programme
+/// project keeps the close path (`projects.close`) and archives from `closed`.
 #[crate::action(
     name = "projects.archive",
     version = 1,
@@ -1913,15 +1920,50 @@ async fn projects_archive(
     ctx: HandlerCtx,
     input: IdIn,
 ) -> Result<ProjectView, ActionError> {
-    transition_project(
-        tx,
-        &ctx,
-        input.id,
-        &["closed"],
-        "archived",
-        "projects.archive",
-    )
-    .await
+    let current = load_project(tx, ctx.tenant, input.id).await?;
+    match current.status.as_str() {
+        "closed" => {
+            transition_project(
+                tx,
+                &ctx,
+                input.id,
+                &["closed"],
+                "archived",
+                "projects.archive",
+            )
+            .await
+        }
+        "draft" | "active" | "paused" => {
+            if current.programme_id.is_some() {
+                return Err(ActionError::new(
+                    409,
+                    "programme_project_archive_requires_close",
+                    format!(
+                        "project {} belongs to a programme; it closes through the closure gate and archives from closed",
+                        current.id
+                    ),
+                ));
+            }
+            crate::programme::assert_project_can_close(&mut *tx, ctx.tenant, current.id).await?;
+            transition_project(
+                tx,
+                &ctx,
+                input.id,
+                &["draft", "active", "paused"],
+                "archived",
+                "projects.archive",
+            )
+            .await
+        }
+        status => Err(ActionError::new(
+            409,
+            "conflict",
+            format!(
+                "project {} is {status}; only a draft, active, paused or closed project moves to archived",
+                current.id
+            ),
+        )),
+    }
 }
 
 /// Edit a project's own fields. Version-guarded: a stale `If-Match` writes nothing.
