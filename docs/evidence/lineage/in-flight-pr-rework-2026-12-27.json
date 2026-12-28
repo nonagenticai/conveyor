@@ -3218,7 +3218,7 @@
   "notes": [
     "A PR is never closed, merged, force-pushed or branch-renamed by this rework.",
     "A wp:<uuid> or WP <wp8> <PROJECT> title is never invented without an A3 work-package match.",
-    "1 of 310 A3 work packages are matched by the live open PRs."
+    "1 of 321 A3 work packages are matched by the live open PRs."
   ],
   "open_prs": [
     {
@@ -7368,15 +7368,15 @@
   ],
   "plan": {
     "path": "docs/plans/architecture/a3-remediation-plan.json",
-    "projects": 85,
-    "sha256": "147ed845efe1184a2b292c7872bec9ddc675902a9ec6a9daa748f17f82888a2b",
-    "work_packages": 310
+    "projects": 86,
+    "sha256": "1c523600843a026bd0c88ab6dbda2318de0066c62a7e5e49c0ebb1436bfd3060",
+    "work_packages": 321
   },
   "repo": "nonagenticai/conveyor",
   "schema": "in-flight-pr-rework/v1",
   "summary": {
     "a3_work_packages_matched_by_open_prs": 1,
-    "a3_work_packages_total": 310,
+    "a3_work_packages_total": 321,
     "ambiguous_project": [
       4222,
       4223,
