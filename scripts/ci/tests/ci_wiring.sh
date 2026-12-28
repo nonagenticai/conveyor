@@ -53,10 +53,16 @@ bash scripts/ci/tests/design_pack_publish_guard.sh || fail=1
 bash scripts/ci/tests/preflight_affected_tests.sh || fail=1
 # #3261: the static currency check for the preflight reusable-workflow SHA pin.
 bash scripts/ci/tests/preflight_pin_currency.sh || fail=1
+# conveyor#4289: the scenario-runs/v1 receipt producer fixture (scripts/ci/scenario_runs.py) —
+# the runner executes a manifest's @verify scenarios at HEAD and writes the receipt the verifier
+# reads; wired through this roll-up because the design-pack DATA list is a design input.
+bash scripts/ci/tests/scenario_runs_producer.sh || fail=1
 bash scripts/ci/tests/walk_game_touch_grep.sh || fail=1
 # #3832: the work-package PR CI budget (wp/** preflight, per-PR supersession, body-edit dedupe,
 # web head-freshness) offline harness; it runs here so checks-fast executes it at every head.
 bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
+# #4305: the G1–G9 nine-gate evaluator fixture (close plan B8) — composed checkers over a fixture.
+bash scripts/ci/tests/nine_gate_evaluator.sh || fail=1
 grep -q 'python3 -I scripts/check-skills.py --check' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run check-skills in a CI step"; fail=1; }
 grep -q 'python3 -I .claude/hooks/tests/test-guards.py' .github/workflows/ci-public.yml \
@@ -86,6 +92,10 @@ grep -q 'bash scripts/ci/tests/programme_rebaseline_record.sh all' .github/workf
   || { echo "FAIL: ci-public.yml does not run programme_rebaseline_record.sh in a CI step"; fail=1; }
 grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_rebaseline_record.sh' scripts/ci/early-gate.sh \
   || { echo "FAIL: early-gate.sh does not run the programme_rebaseline_record fixture"; fail=1; }
+# conveyor#4299: the T0 acceptance-manifest fixture (12 behavioural @verify scenarios + scope
+# map + the scope_coverage pass on a fixture snapshot); wired through this roll-up because the
+# design-pack DATA list is a design input.
+bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 
