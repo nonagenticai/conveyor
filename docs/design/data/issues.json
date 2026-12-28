@@ -3,9 +3,23 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-28T08:21:43Z"
+    "generated_at": "2026-12-28T09:58:33Z"
   },
   "issues": [
+    {
+      "number": 4342,
+      "title": "Dependency Dashboard",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/4342",
+      "createdAt": "2026-12-28T09:57:33Z",
+      "updatedAt": "2026-12-28T09:57:33Z",
+      "labels": [],
+      "merged": false,
+      "mergedAt": null,
+      "prs": []
+    },
     {
       "number": 4339,
       "title": "T0: deliver the BLOG-PROGRAMME and CONTENT work packages in one PR (#3879 #3880 #3881 #3882 #3896 #3897 #3898)",
@@ -14,11 +28,19 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4339",
       "createdAt": "2026-12-28T08:20:45Z",
-      "updatedAt": "2026-12-28T08:20:45Z",
+      "updatedAt": "2026-12-28T09:44:46Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
         },
         {
           "name": "BLOG-PROGRAMME",
@@ -43,7 +65,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4341,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4341",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T09:41:30Z",
+          "updatedAt": "2026-12-28T09:41:31Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As a programme owner, I want the T0 work packages of the BLOG-PROGRAMME and CONTENT projects delivered with their acceptance manifests, behavioural scenario proofs, receipts and closure packages validated at HEAD, so that both projects' foundation scope is delivered and measurable on the record.",
@@ -724,7 +756,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4335",
       "createdAt": "2026-12-28T07:33:25Z",
-      "updatedAt": "2026-12-28T07:44:56Z",
+      "updatedAt": "2026-12-28T09:38:53Z",
       "labels": [
         {
           "name": "unit",
@@ -757,7 +789,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:44:55Z",
-          "updatedAt": "2026-12-28T07:44:56Z"
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -1440,7 +1472,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4334",
       "createdAt": "2026-12-28T07:28:09Z",
-      "updatedAt": "2026-12-28T07:45:01Z",
+      "updatedAt": "2026-12-28T09:39:09Z",
       "labels": [
         {
           "name": "unit",
@@ -1473,11 +1505,20 @@
         {
           "number": 4337,
           "url": "https://github.com/nonagenticai/conveyor/pull/4337",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:38:34Z",
-          "updatedAt": "2026-12-28T08:19:35Z"
+          "updatedAt": "2026-12-28T09:00:09Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -1614,7 +1655,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4332",
       "createdAt": "2026-12-28T07:18:20Z",
-      "updatedAt": "2026-12-28T07:23:46Z",
+      "updatedAt": "2026-12-28T09:15:34Z",
       "labels": [
         {
           "name": "unit",
@@ -1631,7 +1672,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As the programme owner closing the remaining svc-scenario projects, I want every one of them to declare its behavioural `@verify` scenarios with an executable repository command and its scope map, with keyed scenario-run receipts executed at HEAD and the receipts and claims ledger regenerated, so that the nine-gate evaluator reads G1 and G2 PASS for them and the record states honestly what is proven and what remains open.",
@@ -1813,7 +1864,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4330",
       "createdAt": "2026-12-28T07:04:49Z",
-      "updatedAt": "2026-12-28T08:01:36Z",
+      "updatedAt": "2026-12-28T09:39:42Z",
       "labels": [
         {
           "name": "unit",
@@ -1830,7 +1881,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As the programme owner closing T0 (project 19), I want T0's four work packages and their open task commits delivered in one pull request with the scenario-runs receipt that proves the 12 behavioural scenarios at the snapshot pin, so that the project's work is delivered once, the duplicate work-package PRs are resolved, and T0's acceptance coverage is measurable instead of absent.",
@@ -1990,7 +2060,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4328",
       "createdAt": "2026-12-28T06:42:41Z",
-      "updatedAt": "2026-12-28T07:38:28Z",
+      "updatedAt": "2026-12-28T09:39:31Z",
       "labels": [
         {
           "name": "unit",
@@ -2015,11 +2085,20 @@
         {
           "number": 4336,
           "url": "https://github.com/nonagenticai/conveyor/pull/4336",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:37:54Z",
-          "updatedAt": "2026-12-28T08:19:03Z"
+          "updatedAt": "2026-12-28T09:00:06Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -2208,7 +2287,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4325",
       "createdAt": "2026-12-28T06:26:21Z",
-      "updatedAt": "2026-12-28T08:09:57Z",
+      "updatedAt": "2026-12-28T09:39:17Z",
       "labels": [
         {
           "name": "unit",
@@ -2221,7 +2300,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As a conveyor release operator, I want the design-pack snapshot bundle and its derived records regenerated at the live 2026-12-27T08:55Z record, so that the daily study-freshness check and the dispatched acceptance run compare current figures instead of a stale snapshot.",
@@ -2491,7 +2589,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4323",
       "createdAt": "2026-12-28T06:23:31Z",
-      "updatedAt": "2026-12-28T07:17:53Z",
+      "updatedAt": "2026-12-28T09:00:08Z",
       "labels": [
         {
           "name": "unit",
@@ -2508,7 +2606,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As a B-023 review-loop operator, I want the review target/fix round to give every failing beat a non-empty dossier slice, to report progress per requested beat, to target every beat carrying a duplicated editor quote, and to forbid the fixer from citing an unsupported general claim, so that the bounded three-round review converges on a real repair instead of terminating with `review_terminal_fail`.",
@@ -2732,7 +2840,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4322",
       "createdAt": "2026-12-28T05:54:34Z",
-      "updatedAt": "2026-12-28T07:03:53Z",
+      "updatedAt": "2026-12-28T09:39:50Z",
       "labels": [
         {
           "name": "unit",
@@ -3410,11 +3518,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -3552,7 +3669,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4313",
       "createdAt": "2026-12-27T23:02:25Z",
-      "updatedAt": "2026-12-28T08:00:34Z",
+      "updatedAt": "2026-12-28T09:00:09Z",
       "labels": [
         {
           "name": "unit",
@@ -3573,7 +3690,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As the programme owner archiving an active, unstarted non-programme project, I want `projects.archive` to accept it under the same governed close rules `projects.close` enforces (declared closure outputs published, closure reviews closed, any closure gate approved by a distinct human approver) while keeping the closed path unchanged and programme projects on the close path, so that the three active untranched rows R5 ordered archived can be archived through a governed action instead of staying active forever.",
@@ -3793,7 +3920,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4312",
       "createdAt": "2026-12-27T22:41:39Z",
-      "updatedAt": "2026-12-28T08:00:33Z",
+      "updatedAt": "2026-12-28T09:00:09Z",
       "labels": [
         {
           "name": "unit",
@@ -3818,7 +3945,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As a conveyor delivery worker that owns a WBS work package, I want two internal actions that open the work package's one pull request on its `wp/<project-key>-<wp8>-<slug>` branch and enqueue its merge behind an approved gate, so that a work package can be delivered end to end through the engine instead of having no caller of the GitHub write path.",
@@ -4063,11 +4200,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -4463,11 +4609,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -4940,11 +5095,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -5174,11 +5338,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -5593,11 +5766,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -5784,7 +5966,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4282",
       "createdAt": "2026-12-27T19:15:32Z",
-      "updatedAt": "2026-12-28T00:24:13Z",
+      "updatedAt": "2026-12-28T09:39:27Z",
       "labels": [
         {
           "name": "unit",
@@ -5976,7 +6158,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4276",
       "createdAt": "2026-12-27T17:04:18Z",
-      "updatedAt": "2026-12-27T18:49:49Z",
+      "updatedAt": "2026-12-28T09:00:10Z",
       "labels": [
         {
           "name": "documentation",
@@ -6019,6 +6201,15 @@
           "mergedAt": "2026-12-27T18:59:11Z",
           "createdAt": "2026-12-27T18:48:15Z",
           "updatedAt": "2026-12-27T18:59:14Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -6513,11 +6704,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -6693,11 +6893,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -7626,11 +7835,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -7776,11 +7994,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -7943,11 +8170,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -8124,11 +8360,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -8500,11 +8745,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -8684,11 +8938,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -8946,11 +9209,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -9510,11 +9782,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -9694,11 +9975,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -10037,11 +10327,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -10237,11 +10536,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -10434,11 +10742,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -10618,11 +10935,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -10890,11 +11216,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -11275,11 +11610,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -11656,11 +12000,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -12035,11 +12388,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -12447,7 +12809,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4139",
       "createdAt": "2026-12-26T23:59:33Z",
-      "updatedAt": "2026-12-27T07:40:17Z",
+      "updatedAt": "2026-12-28T09:34:42Z",
       "labels": [
         {
           "name": "T9",
@@ -12464,7 +12826,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4336,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4336",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:37:54Z",
+          "updatedAt": "2026-12-28T09:00:06Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ]
     },
     {
       "number": 4138,
@@ -12474,7 +12855,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4138",
       "createdAt": "2026-12-26T23:59:31Z",
-      "updatedAt": "2026-12-27T07:40:15Z",
+      "updatedAt": "2026-12-28T09:34:42Z",
       "labels": [
         {
           "name": "T9",
@@ -12491,7 +12872,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4336,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4336",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:37:54Z",
+          "updatedAt": "2026-12-28T09:00:06Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ]
     },
     {
       "number": 4137,
@@ -12501,7 +12901,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4137",
       "createdAt": "2026-12-26T23:59:29Z",
-      "updatedAt": "2026-12-27T07:40:14Z",
+      "updatedAt": "2026-12-28T09:34:42Z",
       "labels": [
         {
           "name": "T9",
@@ -12518,7 +12918,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4336,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4336",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:37:54Z",
+          "updatedAt": "2026-12-28T09:00:06Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ]
     },
     {
       "number": 4136,
@@ -12528,7 +12947,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4136",
       "createdAt": "2026-12-26T23:59:27Z",
-      "updatedAt": "2026-12-27T07:40:13Z",
+      "updatedAt": "2026-12-28T09:34:41Z",
       "labels": [
         {
           "name": "T9",
@@ -12545,7 +12964,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4336,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4336",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:37:54Z",
+          "updatedAt": "2026-12-28T09:00:06Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ]
     },
     {
       "number": 4135,
@@ -12555,7 +12993,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4135",
       "createdAt": "2026-12-26T23:59:25Z",
-      "updatedAt": "2026-12-27T07:40:12Z",
+      "updatedAt": "2026-12-28T09:34:41Z",
       "labels": [
         {
           "name": "T9",
@@ -12572,7 +13010,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4336,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4336",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:37:54Z",
+          "updatedAt": "2026-12-28T09:00:06Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ]
     },
     {
       "number": 4134,
@@ -12582,7 +13039,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4134",
       "createdAt": "2026-12-26T23:59:23Z",
-      "updatedAt": "2026-12-27T07:40:11Z",
+      "updatedAt": "2026-12-28T09:34:40Z",
       "labels": [
         {
           "name": "T9",
@@ -12599,7 +13056,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4336,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4336",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:37:54Z",
+          "updatedAt": "2026-12-28T09:00:06Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ]
     },
     {
       "number": 4133,
@@ -12609,7 +13085,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4133",
       "createdAt": "2026-12-26T23:59:21Z",
-      "updatedAt": "2026-12-27T07:40:09Z",
+      "updatedAt": "2026-12-28T09:34:40Z",
       "labels": [
         {
           "name": "T9",
@@ -12626,7 +13102,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4336,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4336",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:37:54Z",
+          "updatedAt": "2026-12-28T09:00:06Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ]
     },
     {
       "number": 4132,
@@ -12636,7 +13131,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4132",
       "createdAt": "2026-12-26T23:59:19Z",
-      "updatedAt": "2026-12-27T07:40:08Z",
+      "updatedAt": "2026-12-28T09:34:40Z",
       "labels": [
         {
           "name": "T9",
@@ -12653,7 +13148,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4336,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4336",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:37:54Z",
+          "updatedAt": "2026-12-28T09:00:06Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ]
     },
     {
       "number": 4131,
@@ -12663,7 +13177,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4131",
       "createdAt": "2026-12-26T23:59:17Z",
-      "updatedAt": "2026-12-27T07:40:07Z",
+      "updatedAt": "2026-12-28T09:34:39Z",
       "labels": [
         {
           "name": "T9",
@@ -12680,7 +13194,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4336,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4336",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:37:54Z",
+          "updatedAt": "2026-12-28T09:00:06Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ]
     },
     {
       "number": 4130,
@@ -12690,7 +13223,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4130",
       "createdAt": "2026-12-26T23:59:15Z",
-      "updatedAt": "2026-12-27T07:40:05Z",
+      "updatedAt": "2026-12-28T09:34:39Z",
       "labels": [
         {
           "name": "T9",
@@ -12707,7 +13240,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4336,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4336",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:37:54Z",
+          "updatedAt": "2026-12-28T09:00:06Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ]
     },
     {
       "number": 4129,
@@ -14931,7 +15483,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4047",
       "createdAt": "2026-12-26T23:56:18Z",
-      "updatedAt": "2026-12-27T07:38:30Z",
+      "updatedAt": "2026-12-28T09:19:49Z",
       "labels": [
         {
           "name": "T0",
@@ -14948,7 +15500,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ]
     },
     {
       "number": 4046,
@@ -14958,7 +15529,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4046",
       "createdAt": "2026-12-26T23:56:16Z",
-      "updatedAt": "2026-12-27T07:38:28Z",
+      "updatedAt": "2026-12-28T09:19:49Z",
       "labels": [
         {
           "name": "T0",
@@ -14975,7 +15546,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ]
     },
     {
       "number": 4045,
@@ -14985,7 +15575,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4045",
       "createdAt": "2026-12-26T23:56:13Z",
-      "updatedAt": "2026-12-27T07:38:27Z",
+      "updatedAt": "2026-12-28T09:19:48Z",
       "labels": [
         {
           "name": "T0",
@@ -15002,7 +15592,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ]
     },
     {
       "number": 4044,
@@ -15012,7 +15621,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4044",
       "createdAt": "2026-12-26T23:56:11Z",
-      "updatedAt": "2026-12-27T07:38:26Z",
+      "updatedAt": "2026-12-28T09:19:48Z",
       "labels": [
         {
           "name": "T0",
@@ -15029,7 +15638,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
+        }
+      ]
     },
     {
       "number": 4043,
@@ -15060,11 +15688,20 @@
         {
           "number": 4327,
           "url": "https://github.com/nonagenticai/conveyor/pull/4327",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T06:41:35Z",
-          "updatedAt": "2026-12-28T08:02:39Z"
+          "updatedAt": "2026-12-28T09:05:37Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -15097,11 +15734,20 @@
         {
           "number": 4327,
           "url": "https://github.com/nonagenticai/conveyor/pull/4327",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T06:41:35Z",
-          "updatedAt": "2026-12-28T08:02:39Z"
+          "updatedAt": "2026-12-28T09:05:37Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -15134,11 +15780,20 @@
         {
           "number": 4327,
           "url": "https://github.com/nonagenticai/conveyor/pull/4327",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T06:41:35Z",
-          "updatedAt": "2026-12-28T08:02:39Z"
+          "updatedAt": "2026-12-28T09:05:37Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -17871,11 +18526,20 @@
         {
           "number": 4327,
           "url": "https://github.com/nonagenticai/conveyor/pull/4327",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T06:41:35Z",
-          "updatedAt": "2026-12-28T08:02:39Z"
+          "updatedAt": "2026-12-28T09:05:37Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -17908,11 +18572,20 @@
         {
           "number": 4327,
           "url": "https://github.com/nonagenticai/conveyor/pull/4327",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T06:41:35Z",
-          "updatedAt": "2026-12-28T08:02:39Z"
+          "updatedAt": "2026-12-28T09:05:37Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -17924,7 +18597,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3938",
       "createdAt": "2026-12-26T23:52:31Z",
-      "updatedAt": "2026-12-28T06:41:37Z",
+      "updatedAt": "2026-12-28T09:39:24Z",
       "labels": [
         {
           "name": "P0",
@@ -17945,11 +18618,20 @@
         {
           "number": 4327,
           "url": "https://github.com/nonagenticai/conveyor/pull/4327",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T06:41:35Z",
-          "updatedAt": "2026-12-28T08:02:39Z"
+          "updatedAt": "2026-12-28T09:05:37Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -18985,11 +19667,20 @@
         {
           "number": 4327,
           "url": "https://github.com/nonagenticai/conveyor/pull/4327",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T06:41:35Z",
-          "updatedAt": "2026-12-28T08:02:39Z"
+          "updatedAt": "2026-12-28T09:05:37Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -19022,11 +19713,20 @@
         {
           "number": 4327,
           "url": "https://github.com/nonagenticai/conveyor/pull/4327",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T06:41:35Z",
-          "updatedAt": "2026-12-28T08:02:39Z"
+          "updatedAt": "2026-12-28T09:05:37Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -19038,7 +19738,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3898",
       "createdAt": "2026-12-26T23:51:06Z",
-      "updatedAt": "2026-12-27T07:35:30Z",
+      "updatedAt": "2026-12-28T09:41:36Z",
       "labels": [
         {
           "name": "CONTENT",
@@ -19055,7 +19755,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4341,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4341",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T09:41:30Z",
+          "updatedAt": "2026-12-28T09:41:31Z"
+        }
+      ]
     },
     {
       "number": 3897,
@@ -19065,7 +19775,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3897",
       "createdAt": "2026-12-26T23:51:04Z",
-      "updatedAt": "2026-12-27T12:36:53Z",
+      "updatedAt": "2026-12-28T09:41:35Z",
       "labels": [
         {
           "name": "status:claimed",
@@ -19086,7 +19796,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4341,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4341",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T09:41:30Z",
+          "updatedAt": "2026-12-28T09:41:31Z"
+        }
+      ]
     },
     {
       "number": 3896,
@@ -19096,7 +19816,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3896",
       "createdAt": "2026-12-26T23:51:02Z",
-      "updatedAt": "2026-12-27T12:36:52Z",
+      "updatedAt": "2026-12-28T09:41:35Z",
       "labels": [
         {
           "name": "status:claimed",
@@ -19117,7 +19837,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4341,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4341",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T09:41:30Z",
+          "updatedAt": "2026-12-28T09:41:31Z"
+        }
+      ]
     },
     {
       "number": 3895,
@@ -19478,7 +20208,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3882",
       "createdAt": "2026-12-26T23:50:31Z",
-      "updatedAt": "2026-12-27T07:35:12Z",
+      "updatedAt": "2026-12-28T09:41:35Z",
       "labels": [
         {
           "name": "BLOG-PROGRAMME",
@@ -19495,7 +20225,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4341,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4341",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T09:41:30Z",
+          "updatedAt": "2026-12-28T09:41:31Z"
+        }
+      ]
     },
     {
       "number": 3881,
@@ -19505,7 +20245,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3881",
       "createdAt": "2026-12-26T23:50:29Z",
-      "updatedAt": "2026-12-27T07:35:11Z",
+      "updatedAt": "2026-12-28T09:41:34Z",
       "labels": [
         {
           "name": "BLOG-PROGRAMME",
@@ -19522,7 +20262,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4341,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4341",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T09:41:30Z",
+          "updatedAt": "2026-12-28T09:41:31Z"
+        }
+      ]
     },
     {
       "number": 3880,
@@ -19532,7 +20282,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3880",
       "createdAt": "2026-12-26T23:50:27Z",
-      "updatedAt": "2026-12-27T07:35:09Z",
+      "updatedAt": "2026-12-28T09:41:34Z",
       "labels": [
         {
           "name": "BLOG-PROGRAMME",
@@ -19549,7 +20299,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4341,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4341",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T09:41:30Z",
+          "updatedAt": "2026-12-28T09:41:31Z"
+        }
+      ]
     },
     {
       "number": 3879,
@@ -19559,7 +20319,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3879",
       "createdAt": "2026-12-26T23:50:25Z",
-      "updatedAt": "2026-12-27T07:35:08Z",
+      "updatedAt": "2026-12-28T09:41:34Z",
       "labels": [
         {
           "name": "BLOG-PROGRAMME",
@@ -19576,7 +20336,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4341,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4341",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T09:41:30Z",
+          "updatedAt": "2026-12-28T09:41:31Z"
+        }
+      ]
     },
     {
       "number": 3878,
@@ -19692,7 +20462,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:44:55Z",
-          "updatedAt": "2026-12-28T07:44:56Z"
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -19729,7 +20499,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:44:55Z",
-          "updatedAt": "2026-12-28T07:44:56Z"
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -19766,7 +20536,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:44:55Z",
-          "updatedAt": "2026-12-28T07:44:56Z"
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -19803,7 +20573,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:44:55Z",
-          "updatedAt": "2026-12-28T07:44:56Z"
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -19840,7 +20610,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:44:55Z",
-          "updatedAt": "2026-12-28T07:44:56Z"
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -19877,7 +20647,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:44:55Z",
-          "updatedAt": "2026-12-28T07:44:56Z"
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -19914,7 +20684,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:44:55Z",
-          "updatedAt": "2026-12-28T07:44:56Z"
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -19951,7 +20721,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:44:55Z",
-          "updatedAt": "2026-12-28T07:44:56Z"
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -19988,7 +20758,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:44:55Z",
-          "updatedAt": "2026-12-28T07:44:56Z"
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -20025,7 +20795,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:44:55Z",
-          "updatedAt": "2026-12-28T07:44:56Z"
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -20062,7 +20832,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:44:55Z",
-          "updatedAt": "2026-12-28T07:44:56Z"
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -20099,7 +20869,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:44:55Z",
-          "updatedAt": "2026-12-28T07:44:56Z"
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -20136,7 +20906,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:44:55Z",
-          "updatedAt": "2026-12-28T07:44:56Z"
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -20173,7 +20943,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:44:55Z",
-          "updatedAt": "2026-12-28T07:44:56Z"
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -20210,7 +20980,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:44:55Z",
-          "updatedAt": "2026-12-28T07:44:56Z"
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ]
     },
@@ -22228,11 +22998,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -22462,11 +23241,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -22721,11 +23509,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -23364,11 +24161,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -24608,11 +25414,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -31087,7 +31902,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3766",
       "createdAt": "2026-12-26T06:10:29Z",
-      "updatedAt": "2026-12-27T06:23:58Z",
+      "updatedAt": "2026-12-28T09:39:14Z",
       "labels": [
         {
           "name": "unit",
@@ -33052,11 +33867,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -33260,11 +34084,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -33991,11 +34824,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -34289,11 +35131,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -34557,11 +35408,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -35581,11 +36441,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -39132,11 +40001,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -66839,11 +67717,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -67045,11 +67932,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -67199,11 +68095,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -108888,7 +109793,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/2997",
       "createdAt": "2026-12-17T14:31:11Z",
-      "updatedAt": "2026-12-27T06:20:33Z",
+      "updatedAt": "2026-12-28T09:39:11Z",
       "labels": [
         {
           "name": "unit",
@@ -117528,11 +118433,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -231851,11 +232765,20 @@
         {
           "number": 4333,
           "url": "https://github.com/nonagenticai/conveyor/pull/4333",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T07:20:23Z",
-          "updatedAt": "2026-12-28T08:01:37Z"
+          "updatedAt": "2026-12-28T09:00:07Z"
+        },
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T09:45:13Z"
         }
       ],
       "readiness": {
@@ -310059,7 +310982,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1163",
       "createdAt": "2026-12-01T15:11:53Z",
-      "updatedAt": "2026-12-28T06:15:22Z",
+      "updatedAt": "2026-12-28T09:39:23Z",
       "labels": [
         {
           "name": "unit",
