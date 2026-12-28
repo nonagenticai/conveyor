@@ -98,7 +98,8 @@ pub struct SentenceMapping {
     /// The candidate rows an unresolved (or failed) sentence carries to the verifier.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub candidates: Vec<Candidate>,
-    /// Why the sentence is failed (`answered_from_open_question`), when it is.
+    /// Why the sentence is failed (`answered_from_open_question`), when it is; on an unresolved
+    /// sentence, what the deterministic check wants the verifier to look at.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
 }
@@ -242,14 +243,15 @@ pub fn claim_map_dossier_with_sections(
             .next()
         {
             let mapped = artefact_mapping(&sentence, &visible, artefact);
-            if mapped.state == ClaimState::Resolved {
+            if mapped.state != ClaimState::Failed {
                 slice_ids.insert(artefact.id.clone());
-                if markers.iter().all(|id| *id == artefact.id)
-                    && reproduces_attributed_claim(&visible, artefact)
-                    && !verbatim.contains(&sentence)
-                {
-                    verbatim.push(sentence.clone());
-                }
+            }
+            if mapped.state == ClaimState::Resolved
+                && markers.iter().all(|id| *id == artefact.id)
+                && reproduces_attributed_claim(&visible, artefact)
+                && !verbatim.contains(&sentence)
+            {
+                verbatim.push(sentence.clone());
             }
             sentences.push(mapped);
             continue;
@@ -260,7 +262,7 @@ pub fn claim_map_dossier_with_sections(
             .find(|row| claim_supports(&norm, &row.claim_norm))
         {
             let mapped = artefact_mapping(&sentence, &visible, artefact);
-            if mapped.state == ClaimState::Resolved {
+            if mapped.state != ClaimState::Failed {
                 slice_ids.insert(artefact.id.clone());
             }
             sentences.push(mapped);
@@ -339,7 +341,7 @@ pub fn claim_map_dossier_with_sections(
             claim_id: None,
             artefact: None,
             candidates,
-            reason: None,
+            reason: planning_clause_note(&visible),
         });
     }
 
@@ -1032,14 +1034,19 @@ fn rank_candidates(sentence_norm: &str, artefacts: &[ArtefactRow<'_>]) -> Vec<Ca
     scored
         .into_iter()
         .take(MAX_CANDIDATES)
-        .map(|(_, row)| Candidate {
-            kind: "artefact".to_string(),
-            id: Some(row.id.clone()),
-            text: row.claim_text.clone(),
-            date: Some(row.artefact.date.clone()),
-            note: row.artefact.note.clone(),
-        })
+        .map(|(_, row)| artefact_candidate(row))
         .collect()
+}
+
+/// One dossier artefact row as a verifier candidate.
+fn artefact_candidate(row: &ArtefactRow<'_>) -> Candidate {
+    Candidate {
+        kind: "artefact".to_string(),
+        id: Some(row.id.clone()),
+        text: row.claim_text.clone(),
+        date: Some(row.artefact.date.clone()),
+        note: row.artefact.note.clone(),
+    }
 }
 
 /// The sentence mapping for a sentence supported by a dossier artefact, refusing an unbuilt
@@ -1068,6 +1075,20 @@ fn artefact_mapping(sentence: &str, visible: &str, artefact: &ArtefactRow<'_>) -
             artefact: None,
             candidates: Vec::new(),
             reason: Some(unbuilt_as_built_reason(&metadata, built_phrase)),
+        };
+    }
+    // A built-state phrase in a planning clause is never resolved here: the verifier decides.
+    if metadata.status_is_unbuilt()
+        && !implementation_attributed(visible)
+        && let Some(note) = planning_clause_note(visible)
+    {
+        return SentenceMapping {
+            text: sentence.to_owned(),
+            state: ClaimState::Unresolved,
+            claim_id: None,
+            artefact: None,
+            candidates: vec![artefact_candidate(artefact)],
+            reason: Some(note),
         };
     }
     SentenceMapping {
@@ -1285,11 +1306,8 @@ fn unbuilt_as_built_reason(metadata: &CaptureMetadata, phrase: Option<&str>) -> 
     }
 }
 
-/// The first phrase in a sentence that asserts built/working behaviour as present fact.
-///
-/// A match inside a subordinate clause opened by before/once/after/when/until/if states a
-/// condition or a time, not a built state, so it is skipped; every other match still counts.
-fn built_as_fact(text: &str) -> Option<&str> {
+/// Every phrase in a sentence that asserts built/working behaviour as present fact.
+fn built_phrases(text: &str) -> impl Iterator<Item = regex::Match<'_>> {
     use std::sync::OnceLock;
     static RE: OnceLock<regex::Regex> = OnceLock::new();
     RE.get_or_init(|| {
@@ -1299,185 +1317,88 @@ fn built_as_fact(text: &str) -> Option<&str> {
         .expect("built-as-fact regex")
     })
     .find_iter(text)
-    .find(|matched| !in_subordinate_clause(text, matched.start(), matched.end()))
-    .map(|matched| matched.as_str())
 }
 
-/// Lower-cased words with surrounding punctuation removed.
-fn clause_words(text: &str) -> Vec<String> {
-    text.split_whitespace()
-        .map(|word| {
-            word.trim_matches(|ch: char| !ch.is_alphanumeric())
-                .to_lowercase()
-        })
-        .filter(|word| !word.is_empty())
-        .collect()
+/// The first built-state phrase that fails a sentence: any one outside a recognised planning
+/// clause (see [`in_planning_clause`]).
+fn built_as_fact(text: &str) -> Option<&str> {
+    built_phrases(text)
+        .find(|matched| !in_planning_clause(text, matched.start(), matched.end()))
+        .map(|matched| matched.as_str())
 }
 
-/// Whether words before a subordinator already carry a main-clause predicate: a finite auxiliary,
-/// a design verb, or a leading imperative.
-fn has_predicate(words: &[String]) -> bool {
-    const FINITE: &[&str] = &[
-        "is",
-        "are",
-        "was",
-        "were",
-        "be",
-        "been",
-        "will",
-        "must",
-        "should",
-        "can",
-        "could",
-        "may",
-        "might",
-        "shall",
-        "would",
-        "has",
-        "have",
-        "had",
-        "does",
-        "do",
-        "did",
-        "specifies",
-        "requires",
-        "proposes",
-        "describes",
-        "states",
-    ];
-    const IMPERATIVE: &[&str] = &[
-        "define",
-        "measure",
-        "identify",
-        "record",
-        "set",
-        "establish",
-        "agree",
-        "run",
-        "collect",
-        "capture",
-        "decide",
-        "test",
-        "write",
-        "plan",
-        "compare",
-        "commit",
-    ];
-    words.iter().any(|word| FINITE.contains(&word.as_str()))
-        || words
-            .first()
-            .is_some_and(|word| IMPERATIVE.contains(&word.as_str()))
+/// The note a sentence carries to the fact verifier when its built-state phrases all sit in
+/// planning clauses. The deterministic step neither passes nor fails such a sentence.
+fn planning_clause_note(text: &str) -> Option<String> {
+    if built_as_fact(text).is_some() {
+        return None;
+    }
+    let phrases: Vec<String> = built_phrases(text)
+        .map(|matched| format!("\"{}\"", matched.as_str()))
+        .collect();
+    (!phrases.is_empty()).then(|| {
+        format!(
+            "built_phrase_in_plan: matched phrase {} in what looks like a time condition of a \
+             recommendation; fail with reason unbuilt_as_built if the sentence states or implies \
+             that design material is already built",
+            phrases.join(", ")
+        )
+    })
 }
 
-/// Whether the built-state phrase at `start..end` is the predicate of a subordinate clause opened
-/// by before/once/after/when/until/if.
+/// Whether the built-state phrase at `start..end` is the time condition of an instruction, as in
+/// `define a measurement plan before the design is deployed`.
 ///
-/// This is a deterministic check with no parser, so it fails closed: the subordinator must sit in
-/// the same punctuation-delimited clause, everything between it and the phrase must read as one
-/// subject noun phrase, and a main clause must exist elsewhere in the sentence. `After review the
-/// stream is live` and `The layer after the queue is live` are main-clause assertions and are not
-/// exempt.
-fn in_subordinate_clause(text: &str, start: usize, end: usize) -> bool {
-    const SUBORDINATORS: &[&str] = &["before", "once", "after", "when", "until", "if"];
-    const DETERMINERS: &[&str] = &[
-        "the", "a", "an", "this", "that", "these", "those", "its", "their", "our", "your", "each",
-        "every", "any",
+/// This recognises one form and nothing else. The sentence opens as a recommendation or
+/// instruction, and the phrase's own clause is, in full: an instruction with its complete object
+/// (or `… how … will be measured`), a subordinator, a determiner, a lower-case subject ending in a
+/// known mechanism noun, and `is <state>`. Relative clauses, past tense, coordination, fronted
+/// clauses and proper names all fall outside it and keep failing.
+fn in_planning_clause(text: &str, start: usize, end: usize) -> bool {
+    use std::sync::OnceLock;
+    static SENTENCE: OnceLock<regex::Regex> = OnceLock::new();
+    static CLAUSE: OnceLock<regex::Regex> = OnceLock::new();
+    static STATE: OnceLock<regex::Regex> = OnceLock::new();
+    const NOT_IN_A_SIMPLE_CLAUSE: &[&str] = &[
+        "is", "are", "was", "were", "be", "been", "has", "have", "had", "does", "do", "did",
+        "that", "which", "who", "whom", "whose", "what", "where", "why", "and", "or", "but", "so",
+        "yet", "then", "because", "since", "while", "though", "although", "as", "before", "after",
+        "once", "until", "when", "if", "now", "already",
     ];
-    const PRONOUNS: &[&str] = &["it", "they", "he", "she", "we", "you"];
-    const PREPOSITIONS: &[&str] = &["of", "in", "for", "to", "by", "with", "on", "from"];
-    const COORDINATORS: &[&str] = &["and", "or", "but", "so", "yet", "then"];
-    const FOCUS: &[&str] = &["even", "only"];
-    const NOT_A_MAIN_CLAUSE: &[&str] = &[
-        "and", "or", "but", "so", "yet", "then", "which", "who", "as", "with", "without",
-        "because", "since", "while", "though", "although", "before", "once", "after", "when",
-        "until", "if",
-    ];
-    let boundary = |source: &str, index: usize, ch: char| match ch {
-        ',' | ';' | ':' | '—' | '–' | '(' | ')' => true,
-        '.' | '!' | '?' => source[index + ch.len_utf8()..]
-            .chars()
-            .next()
-            .is_none_or(char::is_whitespace),
-        _ => false,
-    };
+    let sentence = SENTENCE.get_or_init(|| {
+        regex::Regex::new(
+            r"^\s*(?:The (?:recommended|next|first) (?:action|step) is to (?:define|measure|record|agree|identify|collect|establish|write|compare|capture)\b|(?:Define|Measure|Record|Agree|Identify|Collect|Establish|Write|Compare|Capture) (?:the|a|an|this|these|each|how|what)\b|(?:Teams|(?:The|A|Each|Every) [a-z-]+) (?:should|must) )",
+        )
+        .expect("planning-sentence regex")
+    });
+    let clause = CLAUSE.get_or_init(|| {
+        regex::Regex::new(
+            r"^\s*(?:and )?(?:(?:[Tt]he (?:recommended|next|first) (?:action|step) is to )?(?:[Dd]efine|[Mm]easure|[Rr]ecord|[Aa]gree|[Ii]dentify|[Cc]ollect|[Ee]stablish|[Ww]rite|[Cc]ompare|[Cc]apture) (?:(?:the|a|an|this|these|each) (?P<object>[a-z-]+(?: [a-z-]+){0,3})|how (?P<how>[\w'’-]+(?: [\w'’-]+){0,11}) will be (?:measured|recorded|compared|collected))|(?:Teams|(?:The|A|Each|Every) [a-z-]+) (?:should|must) (?:be (?:taken|measured|recorded|agreed|defined|collected)|(?:define|measure|record|agree|collect|compare|capture) (?:the|a|an|this|these|each) (?P<modal_object>[a-z-]+(?: [a-z-]+){0,3}))) (?:before|after|once|until|when) (?:the|a|an|this|each|its|their|our) (?P<modifiers>(?:[a-z-]+ ){0,2})(?:design|mechanism|stream|board|system|feature|layer|service|model|queue) $",
+        )
+        .expect("planning-clause regex")
+    });
+    let state = STATE.get_or_init(|| {
+        regex::Regex::new(r"^is (?:built|implemented|live|deployed|running|wired|complete)$")
+            .expect("planning-state regex")
+    });
 
-    let before = &text[..start];
-    let opening = before
-        .char_indices()
-        .filter(|(index, ch)| boundary(before, *index, *ch))
-        .next_back();
-    let (clause_start, soft_opening) = match opening {
-        Some((index, ch)) => (
-            index + ch.len_utf8(),
-            matches!(ch, ',' | '—' | '–' | '(' | ')'),
-        ),
-        None => (0, false),
-    };
-    let words = clause_words(&before[clause_start..]);
-    let Some(position) = words
-        .iter()
-        .rposition(|word| SUBORDINATORS.contains(&word.as_str()))
-    else {
-        return false;
-    };
-    let lead = &words[..position];
-    let subject = &words[position + 1..];
-    if lead.last().is_some_and(|word| word == "at") {
-        // `at once` is an adverb, not a subordinator.
+    let after = text[end..].trim_start();
+    let clause_ends =
+        after.is_empty() || after.starts_with([',', ':', ';']) || after.trim_end() == ".";
+    if !clause_ends || !state.is_match(&text[start..end]) || !sentence.is_match(text) {
         return false;
     }
-
-    // The subject between the subordinator and the phrase must be exactly one noun phrase. Some
-    // phrases carry their own subject (`the mechanism works`).
-    let phrase_has_subject = clause_words(&text[start..end])
-        .first()
-        .is_some_and(|word| word == "the");
-    let one_subject = match subject {
-        [] => phrase_has_subject,
-        _ if phrase_has_subject => false,
-        [_] => true,
-        [first, rest @ ..] => {
-            DETERMINERS.contains(&first.as_str())
-                && rest.iter().enumerate().all(|(index, word)| {
-                    let word = word.as_str();
-                    // `subject[index]` is the word before `rest[index]`.
-                    let after_preposition = PREPOSITIONS.contains(&subject[index].as_str());
-                    !COORDINATORS.contains(&word)
-                        && !["which", "who"].contains(&word)
-                        && (after_preposition
-                            || !(DETERMINERS.contains(&word) || PRONOUNS.contains(&word)))
-                })
-        }
-    };
-    if !one_subject {
-        return false;
-    }
-
-    let coordinated = lead
-        .iter()
-        .any(|word| COORDINATORS.contains(&word.as_str()));
-    let opens_clause = lead
-        .iter()
-        .all(|word| COORDINATORS.contains(&word.as_str()) || FOCUS.contains(&word.as_str()));
-    if !opens_clause {
-        // The main clause precedes in the same clause span. before/after/until are also
-        // prepositions, so a lead with no predicate is one long subject.
-        let prepositional = ["before", "after", "until"].contains(&words[position].as_str());
-        return !prepositional || has_predicate(lead);
-    }
-    if soft_opening && !coordinated && has_predicate(&clause_words(&before[..clause_start])) {
-        return true;
-    }
-    // A fronted subordinate clause needs its main clause after a comma or dash; without one the
-    // matched phrase is itself the main predicate.
-    let rest = &text[end..];
-    rest.char_indices()
-        .find(|(index, ch)| boundary(rest, *index, *ch))
-        .is_some_and(|(index, ch)| {
-            let main = clause_words(&rest[index + ch.len_utf8()..]);
-            matches!(ch, ',' | '—' | '–')
-                && main.len() >= 2
-                && !NOT_A_MAIN_CLAUSE.contains(&main[0].as_str())
+    let clause_start = text[..start]
+        .rfind([',', ':', ';'])
+        .map_or(0, |index| index + 1);
+    clause
+        .captures(&text[clause_start..start])
+        .is_some_and(|captures| {
+            ["object", "how", "modal_object", "modifiers"]
+                .iter()
+                .filter_map(|name| captures.name(name))
+                .flat_map(|words| words.as_str().split_whitespace())
+                .all(|word| !NOT_IN_A_SIMPLE_CLAUSE.contains(&word))
         })
 }
 

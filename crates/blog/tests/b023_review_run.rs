@@ -45,39 +45,66 @@ fn reason(sentence: &SentenceMapping) -> &str {
     sentence.reason.as_deref().unwrap_or_default()
 }
 
-/// `@verify=B023RUN3.1` — a plan for before the design is deployed and after the mechanism is live
-/// is not a built claim: all recorded versions reach the verifier instead of failing.
-#[test]
-fn recorded_measurement_plan_sentences_are_not_built_claims() {
-    let run = run();
-    for version in ["original", "round_1", "round_2", "round_3"] {
-        let body = text(&run["measurement_plan_versions"][version]);
-        let sentence = only("action", &body);
-        assert_eq!(
-            sentence.state,
-            ClaimState::Unresolved,
-            "{version}: {sentence:?}"
-        );
-        assert_eq!(sentence.reason, None, "{version}: {sentence:?}");
-    }
-    let answer = map_beat("action", &text(&run["measurement_plan_question_answer"]));
-    assert_eq!(
-        answer.sentences[0].state,
-        ClaimState::Unresolved,
-        "{answer:?}"
-    );
+const MARKER: &str = "{{claim:c7b72b7c1724e}}";
+
+/// The sentence as written, and as a marked claim under a design attribution.
+fn with_marked_variants(body: &str) -> [String; 3] {
+    let bare = body.trim_end_matches('.');
+    let mut chars = bare.chars();
+    let lowered = chars.next().expect("a sentence").to_lowercase().to_string() + chars.as_str();
+    [
+        body.to_owned(),
+        format!("{bare} {MARKER}."),
+        format!("The design record specifies that {lowered} {MARKER}."),
+    ]
 }
 
-/// `@verify=B023RUN3.2` — every listed subordinator is honoured, fronted or trailing.
+/// `@verify=B023RUN3.1` — the recorded plan (before the design is deployed, after the mechanism is
+/// live) no longer fails deterministically, and never resolves either: marked or not, it goes to
+/// the verifier with the matched phrases.
 #[test]
-fn built_words_inside_a_subordinate_clause_are_ignored() {
+fn recorded_measurement_plan_sentences_go_to_the_verifier() {
+    let run = run();
+    let mut bodies: Vec<String> = ["original", "round_1", "round_2", "round_3"]
+        .iter()
+        .map(|version| text(&run["measurement_plan_versions"][version]))
+        .collect();
+    let answer = text(&run["measurement_plan_question_answer"]);
+    bodies.push(format!(
+        "{}.",
+        answer.split(". ").next().expect("a sentence")
+    ));
+    for body in bodies {
+        let marked = format!(
+            "{} {MARKER}.",
+            body.trim_end_matches('.')
+                .replace("a measurement plan", "a planned measurement plan")
+        );
+        for body in [body, marked] {
+            let mapped = map_beat("action", &body);
+            let sentence = &mapped.sentences[0];
+            assert_eq!(sentence.state, ClaimState::Unresolved, "{sentence:?}");
+            assert_eq!(sentence.claim_id, None, "{sentence:?}");
+            assert!(!sentence.candidates.is_empty(), "{sentence:?}");
+            assert!(
+                reason(sentence).starts_with("built_phrase_in_plan")
+                    && (reason(sentence).contains("\"is live\"")
+                        || reason(sentence).contains("\"is implemented\"")),
+                "{sentence:?}"
+            );
+            assert_eq!(mapped.verbatim_claims, "none");
+        }
+    }
+}
+
+/// `@verify=B023RUN3.2` — only an instruction followed by its own time condition is recognised.
+#[test]
+fn instructions_with_a_time_condition_go_to_the_verifier() {
     for body in [
-        "Once the presence stream is implemented, teams should measure rework.",
-        "If the mechanism works as designed, rework should fall.",
-        "Teams should wait until the presence stream is deployed.",
-        "The outcome can be measured only when the presence stream is live.",
+        "Define a measurement plan before the design is deployed.",
         "The baseline must be taken before the presence stream is live.",
-        "The comparison will run after the rollout of the presence stream is complete.",
+        "Teams should measure the rework rate once the presence stream is implemented.",
+        "The next step is to record the baseline until the computed-presence mechanism is live.",
     ] {
         let sentence = only("mechanism", body);
         assert_eq!(
@@ -85,6 +112,63 @@ fn built_words_inside_a_subordinate_clause_are_ignored() {
             ClaimState::Unresolved,
             "{body}: {sentence:?}"
         );
+        assert!(
+            reason(&sentence).starts_with("built_phrase_in_plan"),
+            "{body}"
+        );
+    }
+}
+
+/// `@verify=B023RUN3.16` — a built claim beside a subordinator fails, also when it carries a claim
+/// marker and a design attribution. The first nine are the validator's.
+#[test]
+fn built_claims_near_a_subordinator_never_pass() {
+    for body in [
+        "The queue once hidden is live.",
+        "The signal teams once lacked is now live.",
+        "What was once planned is live.",
+        "Everything that was promised before launch is live.",
+        "The status board that was manual until June is live.",
+        "After the pilot Conveyor is live, giving every team a view of status.",
+        "Before the end of the year Conveyor is live, for every team.",
+        "After the rollout presence is live, rework fell.",
+        "The design was approved in May, after the pilot Conveyor is live.",
+        // The same traps in other shapes.
+        "The board teams asked for before the merger is deployed.",
+        "The mechanism nobody trusted until the pilot is running.",
+        "Once a proposal, the presence stream is live.",
+        "The layer drafted when the team was small is complete.",
+        "If anyone asks, the board is live.",
+        "Until recently a sketch, the stream is implemented.",
+        "The view that teams wanted once the audit closed is built.",
+        "When the shift starts the board is live.",
+        "Rework fell after the presence stream is live.",
+        "The teams record rework, and after the pilot the board is live.",
+        // Instructions whose built phrase is not their own time condition.
+        "Define a measurement plan, the presence stream is live.",
+        "Define a measurement plan before the review and the presence stream is live.",
+        "Define a measurement plan after the pilot Conveyor is live.",
+        "Define a measurement plan before the end of the year the stream is live.",
+        "Measure the queue that was manual until the board is live.",
+        "Define a measurement plan before the design is deployed: the presence stream is live.",
+        "Measure the rework rate now that the presence stream is live.",
+        "Define a measurement plan once the presence stream is now live.",
+        "Teams should celebrate, before the end of June the board is live.",
+        // Readable as conditions, but outside the recognised form, so they stay flagged.
+        "Once the presence stream is implemented, teams should measure rework.",
+        "The outcome can be measured only when the presence stream is live.",
+        "The comparison will run after the rollout of the presence stream is complete.",
+    ] {
+        for body in with_marked_variants(body) {
+            let mapped = map_beat("mechanism", &body);
+            for sentence in &mapped.sentences {
+                assert_eq!(sentence.state, ClaimState::Failed, "{body}: {sentence:?}");
+                assert!(
+                    reason(sentence).starts_with("unbuilt_as_built"),
+                    "{body}: {sentence:?}"
+                );
+            }
+        }
     }
 }
 
@@ -104,7 +188,7 @@ fn main_clause_built_claims_still_fail_and_name_the_phrase() {
         ),
         (
             "Before the design is deployed, the presence stream is live.",
-            "is live",
+            "is deployed",
         ),
         (
             "The presence stream is deployed, and rework is measured after the board is live.",

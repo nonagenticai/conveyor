@@ -3,10 +3,11 @@
 
 use std::path::PathBuf;
 
+use conveyor_blog::{ClaimState, SentenceMapping};
 use conveyor_workflow::blog::{SYNTHESISER_SYSTEM, WRITER_SYSTEM, divergent_authoring_definition};
 use conveyor_workflow::blog_review::{
-    EDITOR_SYSTEM, EDITOR_USER, FIXER_SYSTEM, FIXER_USER, VERIFIER_SYSTEM, VERIFIER_USER,
-    review_definition,
+    EDITOR_SYSTEM, EDITOR_USER, FIXER_SYSTEM, FIXER_USER, ReviewPlanIn, ReviewPlanResult,
+    VERIFIER_SYSTEM, VERIFIER_USER, review_definition, review_plan,
 };
 use conveyor_workflow::definition::Definition;
 
@@ -253,17 +254,17 @@ fn fixer_prompt_forbids_citing_unsupported_general_claim() {
     }
 }
 
-/// `@verify=B023RUN3.8` — the editor passes a marked, attributed dossier reproduction and receives
-/// the list its own round's claim map confirmed; unmarked, unattributed and altered sentences are
-/// excluded from the rule.
+/// `@verify=B023RUN3.8` — the editor passes only sentences word for word in the list its own
+/// round's claim map confirmed.
 #[test]
 fn editor_prompt_passes_attributed_dossier_claims() {
     for marker in [
         "Dossier claim rule:",
-        "marker PASSES status_fidelity",
+        "only when it is identical, word for word, to a sentence in that list",
         "including every clause after a semicolon",
         "never fail status_fidelity on a listed sentence",
-        "This rule does not cover a sentence with no marker, a sentence with no attribution, or a sentence whose wording adds to or changes the dossier claim",
+        "A sentence with a missing, added or changed word is not in the list and does not qualify, whatever marker or attribution it carries",
+        "when the list is 'none', no sentence qualifies",
         "there is no presence table",
     ] {
         assert!(
@@ -308,4 +309,29 @@ fn fixer_prompt_allows_deletion_and_drops_classical_softening() {
             assert!(!prompt.contains(dropped), "{label} still says {dropped:?}");
         }
     }
+}
+
+/// `@verify=B023RUN3.17` — the verifier sees the phrase the deterministic check matched.
+#[test]
+fn the_verifier_receives_the_matched_phrase() {
+    let mapping = SentenceMapping {
+        text: "Define a measurement plan before the design is deployed.".to_owned(),
+        state: ClaimState::Unresolved,
+        claim_id: None,
+        artefact: None,
+        candidates: Vec::new(),
+        reason: Some("built_phrase_in_plan: matched phrase \"is deployed\"".to_owned()),
+    };
+    let ReviewPlanResult::Plan { items, .. } = review_plan(&ReviewPlanIn {
+        sentences: vec![mapping],
+        cleared: Vec::new(),
+    }) else {
+        panic!("one sentence is planned");
+    };
+    assert!(
+        items[0]
+            .candidates_text
+            .contains("matched phrase \"is deployed\"")
+    );
+    assert!(VERIFIER_USER.contains("{{loops.sentences.item.candidates_text}}"));
 }
