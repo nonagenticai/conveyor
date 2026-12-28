@@ -7,7 +7,7 @@
   "plateau": "hld",
   "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
   "title": "CONVEYOR-STRATEGY — DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
-  "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (24 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 24-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the draft model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Not published. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+  "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (24 active capabilities C-01..C-24, VS-01..VS-03, ST-01..ST-14; C-11 opened with M3 on 2026-12-27, C-23 Research, C-24 HR staffing; ST-14 served by C-11, not realized by an active process) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21) and the 24-capability extension 2026-12-28: the catalogues, capability x stage matrix and 24-capability RACI (new roles BR-39..BR-43) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the draft model carries 173 elements (including br-39..br-43), 336 relationships and 5 views. Not published. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
   "elements": [
     {
       "key": "c-01",
@@ -1032,8 +1032,8 @@
     {
       "key": "st-14",
       "kind": "value_stream",
-      "name": "ST-14 Sales (deferred)",
-      "documentation": "L80; deferred, ruling 26; seed M3 active",
+      "name": "ST-14 Sales",
+      "documentation": "L80; Sales stage; served by C-11 (M3 opened 2026-12-27, DEC-M3-DEFERRAL); composed by VS-03 and follows ST-13 by flow, not realized by an active process",
       "meta": {
         "key": "st-14",
         "id": "ST-14",

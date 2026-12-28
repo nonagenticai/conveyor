@@ -433,7 +433,7 @@ flowchart LR
   st11["ST-11 Content plan & production"]
   st12["ST-12 Placement & demand"]
   st13["ST-13 Lead qualification & handover"]
-  st14["ST-14 Sales (deferred)"]
+  st14["ST-14 Sales"]
   end
   subgraph Businessprocesses["Business processes"]
   bp01["BP-01 Strategy, portfolio and tranche definition"]

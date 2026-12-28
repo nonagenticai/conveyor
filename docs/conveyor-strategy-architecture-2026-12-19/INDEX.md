@@ -5,7 +5,7 @@
 
 ## Purpose
 
-This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Strategy and business architecture evolution: the evolved principle catalogue PF-1 v5 (`AP-01…AP-20`), the capability catalogue (`C-01…C-22`, 22 defined / 21 active, in 7 L1 domains), the value streams (`VS-01…VS-03`, stages `ST-01…ST-14`) and courses of action (`COA-01…COA-07`), and the data-architecture evolution (migrations `0226`–`0228`, no new tables). It is the TOGAF Phase-A vision plus the 17 owner decisions awaiting sign-off and the 14 canonical delivery units, with the review trail and source material kept for challenge only.
+This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Strategy and business architecture evolution: the evolved principle catalogue PF-1 v5 (`AP-01…AP-20`), the capability catalogue (`C-01…C-22` in the 2026-12-19 decision record; 24 active `C-01…C-24` after the 2026-12-27 owner decisions, in 7 L1 domains), the value streams (`VS-01…VS-03`, stages `ST-01…ST-14`) and courses of action (`COA-01…COA-07`), and the data-architecture evolution (migrations `0226`–`0228`, no new tables). It is the TOGAF Phase-A vision plus the 17 owner decisions awaiting sign-off and the 14 canonical delivery units, with the review trail and source material kept for challenge only.
 
 ## Reading paths
 
@@ -61,7 +61,7 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
 | `ARCHITECTURE-VISION.md` | 51474 | `890eb346aaff9d5b…` |
-| `BUSINESS-ARCHITECTURE.md` | 100287 | `5e481d12320a11b1…` |
+| `BUSINESS-ARCHITECTURE.md` | 100308 | `35635cf087a6884b…` |
 | `DECISION-REGISTER.md` | 21927 | `7433b96112bb58ab…` |
 | `UNITS.md` | 12546 | `3edc7f1ec5f6bdf5…` |
 | `TRACEABILITY.md` | 55313 | `b1176a343b263325…` |
@@ -84,8 +84,8 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | `03-sources/04-gemini-model-ideas.md` | 9976 | `3b614cb7bb1f373e…` |
 | `03-sources/05-repo-evidence.md` | 24906 | `b88fa42179ec8e83…` |
 | `03-sources/06-framework-application.md` | 13300 | `77f2c2a58a840e88…` |
-| `05-model/ADM-PHASES.md` | 214046 | `8a7688c3e3431c3d…` |
-| `05-model/BUSINESS-VIEWPOINTS.md` | 30774 | `7e5f46a3f495bb5c…` |
+| `05-model/ADM-PHASES.md` | 214046 | `29c79b1c5ef15a6e…` |
+| `05-model/BUSINESS-VIEWPOINTS.md` | 30763 | `f7eeec194b6a2495…` |
 | `05-model/KPI-HEATMAP-VIEW.md` | 31727 | `fca602a1cc7002ca…` |
 | `05-model/OUT-CATALOGUE.md` | 6196 | `9db50d39aa7d12e8…` |
 | `05-model/README.md` | 41797 | `7681c698bad8254e…` |

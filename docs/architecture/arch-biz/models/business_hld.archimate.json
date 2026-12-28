@@ -1032,8 +1032,8 @@
     {
       "key": "st-14",
       "kind": "value_stream",
-      "name": "ST-14 Sales (deferred)",
-      "documentation": "L80; deferred, ruling 26; seed M3 active",
+      "name": "ST-14 Sales",
+      "documentation": "L80; Sales stage; served by C-11 (M3 opened 2026-12-27, DEC-M3-DEFERRAL); composed by VS-03 and follows ST-13 by flow, not realized by an active process",
       "meta": {
         "key": "st-14",
         "id": "ST-14",
