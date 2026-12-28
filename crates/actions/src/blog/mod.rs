@@ -109,9 +109,20 @@ pub(crate) async fn repository_read_client(
     repository: &conveyor_store::repository::RepositoryRecord,
     action: &'static str,
 ) -> Result<crate::integrations::github::GitHub, ActionError> {
+    repository_client(tx, ctx.tenant, &ctx.sources, repository, action).await
+}
+
+/// [`repository_read_client`] for a caller that is not an action handler (a run executor).
+pub(crate) async fn repository_client(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    sources: &crate::sources::IntegrationSources,
+    repository: &conveyor_store::repository::RepositoryRecord,
+    action: &'static str,
+) -> Result<crate::integrations::github::GitHub, ActionError> {
     use crate::integrations::github::GitHub;
     if let Some(secret_id) = repository.credential_secret_id {
-        let bytes = conveyor_store::secret::open_tx(&mut *tx, ctx.tenant, secret_id)
+        let bytes = conveyor_store::secret::open_tx(&mut *tx, tenant, secret_id)
             .await
             .map_err(|error| {
                 tracing::error!(%error, action, "open the repository credential");
@@ -130,13 +141,12 @@ pub(crate) async fn repository_read_client(
         })?;
         return GitHub::with_credential(
             credential.trim(),
-            &ctx.sources.github_api_base,
+            &sources.github_api_base,
             repository.installation_ref.as_deref(),
         )
         .map_err(|error| github_failure(action, error));
     }
-    let token = ctx
-        .sources
+    let token = sources
         .github_read_token
         .as_deref()
         .filter(|token| !token.trim().is_empty())
@@ -147,7 +157,7 @@ pub(crate) async fn repository_read_client(
                 "GITHUB_READ_TOKEN is not configured for this deployment",
             )
         })?;
-    GitHub::with_credential(token, &ctx.sources.github_api_base, None)
+    GitHub::with_credential(token, &sources.github_api_base, None)
         .map_err(|error| github_failure(action, error))
 }
 
