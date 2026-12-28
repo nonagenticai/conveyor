@@ -58,6 +58,9 @@ bash scripts/ci/tests/preflight_pin_currency.sh || fail=1
 # reads; wired through this roll-up because the design-pack DATA list is a design input.
 bash scripts/ci/tests/scenario_runs_producer.sh || fail=1
 bash scripts/ci/tests/walk_game_touch_grep.sh || fail=1
+# #3832: the work-package PR CI budget (wp/** preflight, per-PR supersession, body-edit dedupe,
+# web head-freshness) offline harness; it runs here so checks-fast executes it at every head.
+bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
 # #4305: the G1–G9 nine-gate evaluator fixture (close plan B8) — composed checkers over a fixture.
 bash scripts/ci/tests/nine_gate_evaluator.sh || fail=1
 grep -q 'python3 -I scripts/check-skills.py --check' .github/workflows/ci-public.yml \

@@ -202,6 +202,15 @@
     },
     {
       "rule": "mandatory_artefacts",
+      "subject": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "mandatory_artefacts",
       "subject": "C1",
       "severity": "P1",
       "disposition": "rework",
@@ -320,6 +329,24 @@
     {
       "rule": "mandatory_artefacts",
       "subject": "M8",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "PROCESS-FLOW-PROBE-2026-12-24",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",
@@ -471,11 +498,11 @@
       "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
     }
   ],
-  "accepted_at": "2026-12-26T06:41:30.250455+00:00",
-  "accepted_by": "the owner's proxy session (Claude Code, conveyor#3721 2026-12-25 remediation)",
+  "accepted_at": "2026-12-27T20:26:51.122297+00:00",
+  "accepted_by": "the owner's proxy session (Claude Code, ci-manager conveyor-batching, 2026-12-27)",
   "approver": "the programme owner",
-  "acceptance_ref": "#3721 / #3726 \u2014 docs/plans/programme-remediation-2026-12-25.md (2026-12-25 remediation decision R2/R8); owner direction 2026-12-25 (session record) executing the pending owner acts",
-  "delegation_ref": "owner direction 2026-12-25 (session record), docs/plans/programme-remediation-2026-12-25.md \u00a7 Pending operator acts",
+  "acceptance_ref": "owner decision 2026-12-27 (AskUserQuestion: accept the new conformance baseline for #4274) \u2014 batch PR #4274",
+  "delegation_ref": "owner decision 2026-12-27 (session record), ci-manager-conveyor-batching",
   "snapshot": {
     "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
     "generated_at": "2026-12-25T18:25:06.822182+00:00",

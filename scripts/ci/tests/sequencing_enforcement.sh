@@ -20,6 +20,9 @@
 # @verify=SEQ.8 the gate activates only when an active tranche is set
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
+# Hermetic fixture: the PR checker reads the Actions event payload (GITHUB_EVENT_PATH) in CI for
+# the live PR metadata and the open-PR list; a fixture run must not inherit the runner's event.
+unset GITHUB_EVENT_PATH
 
 only="${1:-}"
 tmp=$(mktemp -d)

@@ -109,6 +109,7 @@ BOARD_FIELDS = (
     "Delivery PR",
     "PR link",
     "State",
+    "Status",
     "Owner",
     "Acceptance",
     "Merge SHA",
@@ -124,6 +125,20 @@ STATE_OPTIONS = (
     ("Cancelled", "PURPLE", "The WBS work-package row is cancelled"),
 )
 
+# The native Projects v2 `Status` lane, projected from the lineage `State` and the merged
+# fact by `work_package_lineage._board_status` (one derivation, no second source):
+# Ready -> Ready, In delivery -> In Progress, merged-awaiting-acceptance (State=Blocked) -> QA,
+# Accepted -> Done, blocked-by-prerequisite or cancelled -> Todo.
+# The five options (names, colours, descriptions) are the owner's 2026-12-27 addendum; the sync
+# ensures every board carries exactly them (creating the field, or updating it when incomplete).
+STATUS_OPTIONS = (
+    ("Todo", "GREEN", "This item hasn't been started"),
+    ("Ready", "GRAY", "These items have fully met their DoR"),
+    ("In Progress", "YELLOW", "This is actively being worked on"),
+    ("QA", "GRAY", "These items are ready for QA"),
+    ("Done", "PURPLE", "This has been completed"),
+)
+
 FIELD_SPECS: tuple[dict[str, Any], ...] = (
     {"name": "Project", "data_type": "TEXT"},
     {"name": "Tranche", "data_type": "NUMBER"},
@@ -136,6 +151,14 @@ FIELD_SPECS: tuple[dict[str, Any], ...] = (
         "options": [
             {"name": name, "color": color, "description": description}
             for name, color, description in STATE_OPTIONS
+        ],
+    },
+    {
+        "name": "Status",
+        "data_type": "SINGLE_SELECT",
+        "options": [
+            {"name": name, "color": color, "description": description}
+            for name, color, description in STATUS_OPTIONS
         ],
     },
     {"name": "Owner", "data_type": "TEXT"},
@@ -414,6 +437,7 @@ def _enrich_board(
         "counts": {
             **(board.get("counts") if isinstance(board.get("counts"), dict) else {}),
             "states": _state_counts(items),
+            "statuses": _status_counts(items),
         },
     }
 
@@ -488,6 +512,7 @@ def project_board_bundle(
                 "tranches": len({b["tranche"] for b in boards if b["tranche"] is not None}),
                 "work_packages": len(items),
                 "states": _state_counts(items),
+                "statuses": _status_counts(items),
             },
         }
     return {
@@ -504,6 +529,9 @@ def project_board_bundle(
             "states": _state_counts(
                 [item for board in boards for item in board.get("items") or []]
             ),
+            "statuses": _status_counts(
+                [item for board in boards for item in board.get("items") or []]
+            ),
         },
     }
 
@@ -513,6 +541,14 @@ def _state_counts(items: Any) -> dict[str, int]:
     for item in items or []:
         state = _text((item.get("fields") or {}).get("State")) or "unknown"
         counts[state] = counts.get(state, 0) + 1
+    return dict(sorted(counts.items()))
+
+
+def _status_counts(items: Any) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for item in items or []:
+        status = _text((item.get("fields") or {}).get("Status")) or "unknown"
+        counts[status] = counts.get(status, 0) + 1
     return dict(sorted(counts.items()))
 
 
@@ -624,6 +660,44 @@ def _normalise_existing(existing: dict[str, Any] | None) -> dict[str, Any]:
     return existing_state(None)
 
 
+def _desired_options(spec: dict[str, Any]) -> list[dict[str, str]]:
+    """The spec's single-select options in the GraphQL input shape (name/color/description)."""
+    return [
+        {
+            "name": str(option.get("name") or ""),
+            "color": str(option.get("color") or "GRAY").upper(),
+            "description": str(option.get("description") or ""),
+        }
+        for option in spec.get("options") or []
+        if isinstance(option, dict)
+    ]
+
+
+def _option_signature(option: dict[str, Any]) -> tuple[str, str, str]:
+    return (
+        str(option.get("name") or ""),
+        str(option.get("color") or "GRAY").upper(),
+        str(option.get("description") or ""),
+    )
+
+
+def _options_match(field_meta: dict[str, Any], spec: dict[str, Any]) -> bool:
+    """Whether an existing single-select field carries exactly the spec's options.
+
+    Compares name, colour and description. When the existing state has no option metadata
+    (older offline fixtures), falls back to comparing the option name set.
+    """
+    desired = [_option_signature(option) for option in _desired_options(spec)]
+    details = field_meta.get("option_specs")
+    if isinstance(details, list) and details:
+        have = [_option_signature(option) for option in details if isinstance(option, dict)]
+        return set(have) == set(desired) and len(have) == len(desired)
+    have_names = set((field_meta.get("options") or {}).keys())
+    return have_names == {name for name, _color, _description in desired} and len(
+        have_names
+    ) == len(desired)
+
+
 def build_sync_plan(
     desired: dict[str, Any],
     existing: dict[str, Any] | None = None,
@@ -634,7 +708,11 @@ def build_sync_plan(
 
     A second run over the state the first run produced returns an empty change set. Extra items
     are listed under `extras` and never deleted; a field with a different data type or a
-    single-select missing a required option is an unresolved error the sync refuses.
+    single-select missing a required option is an unresolved error the sync refuses. The
+    `Status` single-select is reconciled instead: an existing field whose options are incomplete
+    or differ in name/colour/description plans an `updateProjectV2Field` mutation, and because
+    that mutation clears the field's item values on GitHub the plan re-applies every desired
+    item's Status (and restores an extra item's existing Status) after the option update.
     """
     existing = _normalise_existing(existing)
     ex_project = existing.get("project") or {}
@@ -645,6 +723,7 @@ def build_sync_plan(
         errors.append(PUBLIC_BOARD_REFUSAL.format(title=title))
     ex_fields = existing.get("fields") or {}
     create_fields: list[dict[str, Any]] = []
+    update_fields: list[dict[str, Any]] = []
     type_mismatches: list[dict[str, Any]] = []
     missing_options: list[dict[str, Any]] = []
     for spec in desired.get("fields") or FIELD_SPECS:
@@ -659,11 +738,32 @@ def build_sync_plan(
                 {"field": name, "existing": current_type, "expected": spec["data_type"]}
             )
             continue
-        if spec["data_type"] == "SINGLE_SELECT":
-            have = set((current.get("options") or {}).keys())
-            missing = [opt["name"] for opt in spec.get("options") or [] if opt["name"] not in have]
-            if missing:
-                missing_options.append({"field": name, "missing": missing})
+        if spec["data_type"] == "SINGLE_SELECT" and not _options_match(current, spec):
+            if name == "Status":
+                update_fields.append(
+                    {
+                        "field": name,
+                        "field_id": current.get("id"),
+                        "data_type": "SINGLE_SELECT",
+                        "options": _desired_options(spec),
+                        "from": [
+                            {
+                                "name": option.get("name"),
+                                "color": option.get("color"),
+                                "description": option.get("description"),
+                            }
+                            for option in current.get("option_specs") or []
+                            if isinstance(option, dict)
+                        ],
+                    }
+                )
+            else:
+                have = set((current.get("options") or {}).keys())
+                missing = [
+                    opt["name"] for opt in spec.get("options") or [] if opt["name"] not in have
+                ]
+                if missing:
+                    missing_options.append({"field": name, "missing": missing})
     if type_mismatches:
         errors.extend(
             f"field {item['field']!r} has data type {item['existing']}, expected {item['expected']}"
@@ -705,6 +805,9 @@ def build_sync_plan(
     update_values: list[dict[str, Any]] = []
     clear_values: list[dict[str, Any]] = []
     unchanged_items = 0
+    # An option update on a single-select wipes that field's item values on GitHub (measured
+    # 2026-12-27 on board #82); every item's intended value is written back after the update.
+    rewrite_fields = {entry["field"] for entry in update_fields}
     for item in desired.get("items") or []:
         key = item["key"]
         content = item.get("content")
@@ -740,7 +843,9 @@ def build_sync_plan(
         for field in BOARD_FIELDS:
             target = item["fields"].get(field)
             current = ex_fields_map.get(field)
-            if _same_value(current, target):
+            if _same_value(current, target) and not (
+                field in rewrite_fields and target is not None
+            ):
                 continue
             changed_any = True
             if target is None:
@@ -769,6 +874,25 @@ def build_sync_plan(
         for ex in ex_items
         if id(ex) not in matched_ids
     ]
+    if "Status" in rewrite_fields:
+        # Preserve an extra (unmanaged) item's Status across the option update too: the wipe
+        # clears it, and restoring it is not a modification of the extra's managed fields.
+        for ex in ex_items:
+            if id(ex) in matched_ids:
+                continue
+            ex_fields_map = ex.get("fields") if isinstance(ex.get("fields"), dict) else {}
+            current = ex_fields_map.get("Status")
+            if current is None:
+                continue
+            update_values.append(
+                {
+                    "item_key": f"extra:{ex.get('item_id')}",
+                    "item_id": ex.get("item_id"),
+                    "field": "Status",
+                    "from": current,
+                    "to": current,
+                }
+            )
     action = "reuse" if resolved_id else "create"
     pid = resolved_id or "$projectId"
     mutations: list[dict[str, Any]] = []
@@ -803,6 +927,18 @@ def build_sync_plan(
                     },
                 }
             )
+    for spec in update_fields:
+        mutations.append(
+            {
+                "op": "updateProjectV2Field",
+                "variables": {
+                    "fieldId": spec.get("field_id"),
+                    "name": spec["field"],
+                    "dataType": "SINGLE_SELECT",
+                    "singleSelectOptions": spec.get("options") or [],
+                },
+            }
+        )
     for item in create_items:
         mutations.append(
             {
@@ -854,6 +990,7 @@ def build_sync_plan(
     changed = bool(
         action == "create"
         or create_fields
+        or update_fields
         or create_items
         or create_drafts
         or update_values
@@ -871,6 +1008,7 @@ def build_sync_plan(
         "errors": errors,
         "changes": {
             "create_fields": create_fields,
+            "update_fields": update_fields,
             "type_mismatches": type_mismatches,
             "missing_options": missing_options,
             "create_items": create_items,
@@ -1030,7 +1168,12 @@ query($projectId: ID!, $cursor: String) {
       fields(first: 50) {
         nodes {
           ... on ProjectV2FieldCommon { id name dataType }
-          ... on ProjectV2SingleSelectField { id name dataType options { id name } }
+          ... on ProjectV2SingleSelectField {
+            id
+            name
+            dataType
+            options { id name color description }
+          }
         }
       }
       items(first: 100, after: $cursor) {
@@ -1097,6 +1240,29 @@ mutation(
   }) {
     projectV2Field {
       ... on ProjectV2SingleSelectField { id name dataType options { id name } }
+    }
+  }
+}
+"""
+
+MUTATION_UPDATE_SINGLE_SELECT = """
+mutation(
+  $fieldId: ID!,
+  $name: String!,
+  $options: [ProjectV2SingleSelectFieldOptionInput!]!
+) {
+  updateProjectV2Field(input: {
+    fieldId: $fieldId,
+    name: $name,
+    singleSelectOptions: $options
+  }) {
+    projectV2Field {
+      ... on ProjectV2SingleSelectField {
+        id
+        name
+        dataType
+        options { id name color description }
+      }
     }
   }
 }
@@ -1198,16 +1364,27 @@ def existing_state_from_graphql(node: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(field, dict) or not field.get("name"):
             continue
         name = field["name"]
-        options = {
-            option["name"]: option.get("id")
-            for option in field.get("options") or []
-            if isinstance(option, dict) and option.get("name")
-        }
+        options: dict[str, Any] = {}
+        option_specs: list[dict[str, Any]] = []
+        for option in field.get("options") or []:
+            if not isinstance(option, dict) or not option.get("name"):
+                continue
+            options[option["name"]] = option.get("id")
+            option_specs.append(
+                {
+                    "id": option.get("id"),
+                    "name": option["name"],
+                    "color": option.get("color"),
+                    "description": option.get("description"),
+                }
+            )
         fields[name] = {
             "id": field.get("id"),
             "data_type": field.get("dataType"),
             "options": options,
         }
+        if option_specs:
+            fields[name]["option_specs"] = option_specs
     items: list[dict[str, Any]] = []
     raw_items = ((node.get("items") or {}).get("nodes")) or []
     for item in raw_items:
@@ -1331,6 +1508,56 @@ def _field_value_payload(spec_type: str, value: Any, field_meta: dict[str, Any])
     return {"text": str(value)}
 
 
+def _update_single_select_field(
+    client: GitHubClient,
+    fields_meta: dict[str, dict[str, Any]],
+    field_id: str,
+    name: str,
+    options: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Call updateProjectV2Field with the full option list and refresh the field metadata.
+
+    GitHub clears every item value of a single-select field when its options are updated, so
+    the caller must write the intended item values back afterwards.
+    """
+    data = client.graphql(
+        MUTATION_UPDATE_SINGLE_SELECT,
+        {
+            "fieldId": field_id,
+            "name": name,
+            "options": [
+                {
+                    "name": option["name"],
+                    "color": option.get("color", "GRAY"),
+                    "description": option.get("description") or "",
+                }
+                for option in options or []
+            ],
+        },
+    )
+    field = ((data.get("updateProjectV2Field") or {}).get("projectV2Field")) or {}
+    option_list = [
+        option
+        for option in field.get("options") or []
+        if isinstance(option, dict) and option.get("name")
+    ]
+    fields_meta[name] = {
+        "id": field.get("id") or field_id,
+        "data_type": "SINGLE_SELECT",
+        "options": {option["name"]: option.get("id") for option in option_list},
+        "option_specs": [
+            {
+                "id": option.get("id"),
+                "name": option["name"],
+                "color": option.get("color"),
+                "description": option.get("description"),
+            }
+            for option in option_list
+        ],
+    }
+    return field
+
+
 def execute_sync(
     client: GitHubClient,
     plan: dict[str, Any],
@@ -1357,6 +1584,13 @@ def execute_sync(
         if not project_id:
             raise GitHubError("createProjectV2 returned no project id")
         executed.append({"op": "createProjectV2", "project_id": project_id})
+        # createProjectV2 creates GitHub's default fields (including Status with only
+        # Todo/In Progress/Done). Read them so a planned createProjectV2Field for an existing
+        # name reconciles its options with updateProjectV2Field instead of colliding.
+        node = _fetch_project_node(client, project_id)
+        created_fields = existing_state_from_graphql(node).get("fields") or {}
+        for field_name, meta in created_fields.items():
+            fields_meta.setdefault(field_name, meta)
     assert project_id is not None
     for mutation in plan.get("mutations") or []:
         op = mutation["op"]
@@ -1364,6 +1598,33 @@ def execute_sync(
         if op == "createProjectV2":
             continue
         if op == "createProjectV2Field":
+            existing_field = fields_meta.get(variables["name"])
+            if existing_field is not None:
+                existing_type = str(existing_field.get("data_type") or "").upper()
+                if (
+                    variables["dataType"] != "SINGLE_SELECT"
+                    or existing_type != "SINGLE_SELECT"
+                ):
+                    raise GitHubError(
+                        f"field {variables['name']!r} already exists with data type "
+                        f"{existing_type or 'unknown'}"
+                    )
+                desired_options = variables.get("singleSelectOptions") or []
+                if not _options_match(existing_field, {"options": desired_options}):
+                    field_id = existing_field.get("id")
+                    if not field_id:
+                        raise GitHubError(
+                            f"updateProjectV2Field: no field id for {variables['name']!r}"
+                        )
+                    _update_single_select_field(
+                        client,
+                        fields_meta,
+                        str(field_id),
+                        variables["name"],
+                        desired_options,
+                    )
+                    executed.append({"op": "updateProjectV2Field", "field": variables["name"]})
+                continue
             if variables["dataType"] == "SINGLE_SELECT":
                 data = client.graphql(
                     MUTATION_CREATE_SINGLE_SELECT,
@@ -1404,6 +1665,19 @@ def execute_sync(
                     "data_type": variables["dataType"],
                     "options": {},
                 }
+            executed.append({"op": op, "field": variables["name"]})
+            continue
+        if op == "updateProjectV2Field":
+            field_id = variables.get("fieldId")
+            if not field_id:
+                raise GitHubError(f"{op}: no field id for {variables.get('name')!r}")
+            _update_single_select_field(
+                client,
+                fields_meta,
+                str(field_id),
+                variables["name"],
+                variables.get("singleSelectOptions") or [],
+            )
             executed.append({"op": op, "field": variables["name"]})
             continue
         if op == "addProjectV2ItemById":
@@ -1577,8 +1851,11 @@ def _self_test() -> int:
     bundle = project_board_bundle(record, [], [], mode="projects", repo="o/r")
     board = bundle["boards"][0]
     item = board["items"][0]
-    if item["fields"]["State"] != "Ready" or item["fields"]["Owner"] is not None:
-        print("FAIL: self-test expected Ready with no owner", file=sys.stderr)
+    if item["fields"]["State"] != "Ready" or item["fields"]["Status"] != "Ready":
+        print("FAIL: self-test expected State/Status Ready", file=sys.stderr)
+        return 1
+    if item["fields"]["Owner"] is not None:
+        print("FAIL: self-test expected no owner", file=sys.stderr)
         return 1
     if item["fields"]["Acceptance"] != "smoke passes; 0/1 scenarios":
         print(f"FAIL: self-test acceptance {item['fields']['Acceptance']!r}", file=sys.stderr)

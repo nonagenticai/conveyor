@@ -1,0 +1,125 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "T0",
+  "snapshot": {
+    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+  },
+  "runs": [
+    {
+      "id": "svc-10.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http",
+      "scenario_keys": [
+        "svc-10.1"
+      ]
+    },
+    {
+      "id": "svc-10.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/board_satellites.rs::cards_move_obeys_the_matrix_emits_one_event_and_races_on_one_if_match",
+      "scenario_keys": [
+        "svc-10.2"
+      ]
+    },
+    {
+      "id": "svc-10.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/pr-arch-07.rs::spec_and_readiness",
+      "scenario_keys": [
+        "svc-10.3"
+      ]
+    },
+    {
+      "id": "svc-10.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/card_done_gate.rs::done_without_evidence_is_refused_with_409_and_the_card_is_not_done",
+      "scenario_keys": [
+        "svc-10.4"
+      ]
+    },
+    {
+      "id": "svc-11.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/runs.rs::the_run_carries_its_executor_and_binding_pin",
+      "scenario_keys": [
+        "svc-11.1"
+      ]
+    },
+    {
+      "id": "svc-11.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/runs_nudge.rs::a_nudge_to_a_finished_run_is_refused_with_its_state_named",
+      "scenario_keys": [
+        "svc-11.2"
+      ]
+    },
+    {
+      "id": "svc-11.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/runs_job_link.rs::the_driving_job_travels_with_the_run",
+      "scenario_keys": [
+        "svc-11.3"
+      ]
+    },
+    {
+      "id": "svc-11.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/runs.rs::checkpoint_edit_is_versioned_and_refuses_stale",
+      "scenario_keys": [
+        "svc-11.4"
+      ]
+    },
+    {
+      "id": "svc-12.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/approval_standalone.rs::a_standalone_gate_authorises_the_call_it_names",
+      "scenario_keys": [
+        "svc-12.1"
+      ]
+    },
+    {
+      "id": "svc-12.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/approval_standalone.rs::a_second_principal_decides_a_gate_the_first_requested",
+      "scenario_keys": [
+        "svc-12.2"
+      ]
+    },
+    {
+      "id": "svc-12.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/approval_evidence.rs::a_destructive_gate_refuses_an_evidence_less_request",
+      "scenario_keys": [
+        "svc-12.3"
+      ]
+    },
+    {
+      "id": "svc-12.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/approval_policies.rs::the_default_policy_is_required",
+      "scenario_keys": [
+        "svc-12.4"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-28T06:26:53Z",
+  "source_sha": "f85472825bf701906e622c7c3c2a86f17e781af8",
+  "scenario_files": {
+    "acceptance/programme/T0.toml": "sha256:fdf983502e61b87fd96ed3fe6681373f56b5577edc5b14d3644b204bbe5e47ab",
+    "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
+    "scripts/check-t0-ad-gate.py": "sha256:e9dde962fd15fa6d67589a9ffa924593a08c50046991946cfbc718687007bf10",
+    "scripts/ci/tests/t0_model_contracts_proof.sh": "sha256:852ff31fe5fd4b2c93396731c68b137364eff56dbfcd43fca76f1023b4e078fd"
+  }
+}

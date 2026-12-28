@@ -1842,6 +1842,7 @@ def claim_check(
         tranche=tranche,
         open_issues=guard_issues,
         sequencing=sequencing,
+        claim=True,
     )
     if ready_code != 0:
         print(message, file=sys.stderr if ready_code == 2 else sys.stdout)
@@ -2015,23 +2016,64 @@ def readiness_verdict(
     tranche: dict | None = None,
     open_issues: list[dict] | None = None,
     sequencing: dict | None = None,
+    claim: bool = False,
+    branch_ref: str | None = None,
 ) -> tuple[int, list[str], str]:
     """The forward-only readiness verdict over one issue payload: (code, gaps, message).
 
     `--dor`, `--contract` and `--claim-check` all read this one derivation, so a unit can never
     be ready for one of them and not the others. `tranche` is a resolved `tranche_context`;
-    absent, the parser keeps its field-only Programme check.
+    absent, the parser keeps its field-only Programme check. `claim=True` is the claim moment
+    (a task issue may not own a branch/PR); `branch_ref` feeds a `wp/<key>-<wp8>-<slug>`
+    branch's work-package identity into the same checks as the anchor issue's `wp:` labels.
     """
     number = raw["number"]
-    labels = {label["name"] for label in raw["labels"]}
+    label_names = contract.normalize_labels(raw.get("labels"))
+    labels = set(label_names)
+    created = parse_ts(raw["createdAt"]).date()
+    body = raw.get("body") or ""
+    seq_kwargs = sequencing or {}
+    if contract.TASK_LABEL in labels or contract.WORK_PACKAGE_LABEL in labels:
+        # ADR 0043: a work-package anchor is the claimable WP unit and a task is a nested commit
+        # on the work-package PR; neither is a `unit` delivery issue, and both are the new
+        # structure whatever their creation date (the 289 anchors were created 2026-12-26,
+        # before LINEAGE_SINCE, and are not legacy units). The anchor is exempt from the
+        # unit-issue content contract; its four delivery artefacts live on the work-package PR.
+        structure_gaps = contract_gaps(
+            body,
+            labels=label_names,
+            sequencing_table=seq_kwargs.get("sequencing_table"),
+            sequencing_source=seq_kwargs.get("sequencing_source"),
+            sequencing_error=seq_kwargs.get("sequencing_error"),
+            current=number,
+            claim=claim,
+        )
+        if structure_gaps:
+            return 1, structure_gaps, f"#{number}: not ready — {', '.join(structure_gaps)}"
+        if contract.TASK_LABEL in labels:
+            return 0, [], (
+                f"#{number}: task issue nested under its work package; no delivery-unit contract."
+            )
+        return 0, [], (
+            f"#{number}: work-package anchor; ready to claim — the four delivery artefacts "
+            "live on the work-package PR."
+        )
     if UNIT not in labels:
         return 0, [], f"#{number}: not a `{UNIT}` issue; no Programme requirement."
-    created = parse_ts(raw["createdAt"]).date()
     if created < PROGRAMME_SINCE:
         return 0, [], (
             f"#{number}: created {created}, before {PROGRAMME_SINCE}; exempt (forward-only)."
         )
-    body = raw.get("body") or ""
+    lineage_on = created >= contract.LINEAGE_SINCE
+    effective_labels = list(label_names)
+    if branch_ref:
+        known = set(contract.wp_label_ids(effective_labels))
+        for wp_id in sequencing_rules.wp_ids_from_branch(
+            branch_ref, seq_kwargs.get("sequencing_table")
+        ):
+            if wp_id not in known:
+                effective_labels.append(f"wp:{wp_id}")
+                known.add(wp_id)
     require_produced_gates = created >= contract.PRODUCED_GATE_SINCE
     cached_states = None
 
@@ -2042,7 +2084,6 @@ def readiness_verdict(
         return cached_states(blocker)
 
     tranche_kwargs = tranche or {}
-    seq_kwargs = sequencing or {}
     gaps = contract_gaps(
         body,
         require_invest=created >= INVEST_SINCE,
@@ -2057,10 +2098,12 @@ def readiness_verdict(
         tranche_table=tranche_kwargs.get("tranche_table"),
         tranche_source=tranche_kwargs.get("tranche_source"),
         tranche_error=tranche_kwargs.get("tranche_error"),
-        labels=contract.normalize_labels(raw.get("labels")),
+        labels=effective_labels,
         sequencing_table=seq_kwargs.get("sequencing_table"),
         sequencing_source=seq_kwargs.get("sequencing_source"),
         sequencing_error=seq_kwargs.get("sequencing_error"),
+        require_lineage=lineage_on,
+        claim=claim,
     )
     if gaps:
         return 1, gaps, f"#{number}: not ready — {', '.join(gaps)}"
@@ -2337,6 +2380,41 @@ def clear_not_ready(repo: str, number: int) -> None:
             pass
 
 
+def wp_branch_claim(ref: str, sequencing: dict | None) -> int:
+    """`--branch-claim wp/<project-key>-<wp8>-<slug>`: resolve the branch to its WBS work package.
+
+    The branch slug is a work-package identity alongside the anchor issue's `wp:<uuid>` label
+    (ADR 0043). A wp branch is admitted only when its wp8 + project key resolve to a single WBS
+    `work_package` node and that node passes the sequencing gate (active tranche + accepted
+    scope baseline + accepted `needs` prerequisites; not in force when the gate is off).
+    """
+    table = (sequencing or {}).get("sequencing_table")
+    resolved = sequencing_rules.branch_work_package(ref, table)
+    if resolved is None:
+        print(f"{ref}: not a work-package branch; nothing to check")
+        return 0
+    if resolved.get("error"):
+        print(f"{ref}: not ready — {resolved['error']}")
+        return 1
+    if not resolved.get("wp_id"):
+        candidates = ", ".join(resolved.get("candidates") or []) or "none"
+        print(
+            f"{ref}: not ready — names no unique WBS work_package node for project "
+            f"{resolved['project_key']} wp8 {resolved['wp8']} (candidates: {candidates})"
+        )
+        return 1
+    wp_id = resolved["wp_id"]
+    gaps = contract.wp_baseline_gaps([f"wp:{wp_id}"], table)
+    if gaps:
+        print(f"{ref}: not ready — {', '.join(gaps)}")
+        return 1
+    print(
+        f"{ref}: work package {wp_id} is in the authorised active tranche's accepted scope "
+        "baseline; ready."
+    )
+    return 0
+
+
 def branch_claim(
     repo: str, ref: str, tranche: dict | None = None, sequencing: dict | None = None
 ) -> int:
@@ -2345,7 +2423,10 @@ def branch_claim(
     The local hook refuses the claim in a session that has one; this runs server-side on the
     `create` event, so the comment and the label appear even for a client that never loaded the
     hook. It writes nothing when the unit is ready; a branch ref that names no unit is ignored.
+    A `wp/<project-key>-<wp8>-<slug>` branch is resolved through its work-package node.
     """
+    if (ref or "").strip().startswith("wp/"):
+        return wp_branch_claim(ref.strip(), sequencing)
     match = LANE_REF_RE.match(ref)
     if match is None:
         print(f"{ref}: not a unit lane; nothing to check")
@@ -2378,6 +2459,7 @@ def branch_claim(
         tranche=tranche,
         open_issues=guard_issues,
         sequencing=sequencing,
+        claim=True,
     )
     if code == 1:
         try:
@@ -5123,6 +5205,14 @@ def main() -> int:
         ),
     )
     parser.add_argument(
+        "--issue-created",
+        metavar="YYYY-MM-DD",
+        help=(
+            "with --contract-body: the issue's creation date; an issue created on/after "
+            "2026-12-27 is checked against the work-package PR lineage contract (ADR 0043)"
+        ),
+    )
+    parser.add_argument(
         "--tranche-table",
         metavar="PATH",
         help=(
@@ -5287,6 +5377,17 @@ def main() -> int:
                         )
                     labels = contract.normalize_labels(parsed_labels)
                 seq_kwargs = {}
+                require_lineage = False
+                if args.issue_created:
+                    try:
+                        require_lineage = (
+                            dt.date.fromisoformat(args.issue_created)
+                            >= contract.LINEAGE_SINCE
+                        )
+                    except ValueError as date_error:
+                        raise ValueError(
+                            f"--issue-created: {date_error}"
+                        ) from date_error
                 sequencing_on = bool(args.labels or args.sequencing_table)
                 if sequencing_on:
                     if explicit_sequencing is not None:
@@ -5315,10 +5416,11 @@ def main() -> int:
                     tranche_table=tranche_kwargs.get("tranche_table"),
                     tranche_source=tranche_kwargs.get("tranche_source"),
                     tranche_error=tranche_kwargs.get("tranche_error"),
-                    labels=labels if sequencing_on else None,
+                    labels=labels if (sequencing_on or require_lineage) else None,
                     sequencing_table=seq_kwargs.get("sequencing_table"),
                     sequencing_source=seq_kwargs.get("sequencing_source"),
                     sequencing_error=seq_kwargs.get("sequencing_error"),
+                    require_lineage=require_lineage,
                 )
         except (OSError, json.JSONDecodeError, ValueError) as error:
             print(f"board: {error}", file=sys.stderr)

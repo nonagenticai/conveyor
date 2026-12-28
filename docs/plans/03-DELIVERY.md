@@ -833,7 +833,7 @@ gh pr create --base main --head issue/N-<slug> \
   `lean-model` runs on `lean_needed`. `image` and `service-image` skip at job level on `merge_group`
   by design, accepted by the `merge_proven.py` proof since #2844/#2846 (#2844 closed); the #2803
   service-image PR path gate is live (landed, U3). No local Rust compilation: `preflight.yml`
-  (automatic on a push to `issue/**`, `lane/**`, `slice/**`, or `gh workflow run preflight.yml
+  (automatic on a push to `issue/**`, `lane/**`, `slice/**`, `wp/**`, or `gh workflow run preflight.yml
   --ref <branch>`) is the compile/lint verdict only (fmt + clippy, no test step, no service
   images), writes no required status, and docs/scripts-only diffs skip. The diff-scoped tests
   run locally through `scripts/ci/gate-affected.sh`; the PR test verdict is ci-public.
@@ -886,6 +886,20 @@ gh pr create --base main --head issue/N-<slug> \
   is docs-only; it then waives the shards and `checks-doc` while the required contexts still
   report. Shard weights use measured nextest runtimes (run 50806429469); the full four-shard
   assignment weights are 3237/3237/3294/3236 (max/min 1.02).
+- **Work-package PR CI budget (ADR 0043): 1 `ci-public` `pull_request` run + 1 `merge_group`
+  validation per work-package PR, plus at most one fix run after a red.** The work-package branch
+  convention is `wp/<project-key>-<wp8>-<slug>`; task commits are pushed to the work-package
+  branch before the PR opens and run only the free `preflight.yml` compile/lint loop (`wp/**`
+  alongside `issue/**`, `lane/**`, `slice/**`), never `ci-public`. A newer push to the same PR/
+  branch supersedes the in-progress `pull_request` run through the workflow concurrency group
+  (per PR ref, `cancel-in-progress: true`); `push` to `main` and `merge_group` runs keep per-run
+  groups with `cancel-in-progress: false` and are never cancelled. A `pull_request` `edited`
+  body-edit run keeps its own per-run group (never cancels the code suite) and skips its
+  `pr-contract` steps when an in-flight non-edited code run for the same PR head has not started
+  its `pr-contract` job, because that run reads the live PR body. A superseded `web` pull_request
+  run skips the Playwright suite through the head-freshness guard. Preflight dispatches are the
+  compile loop and are not counted. Every run is a verdict, never a probe. The merge-queue
+  ruleset (live ALLGREEN/build 3; target HEADGREEN/build 1) is unchanged by this budget text.
 - **One validation per merged tree (#2684).** On a push to `main`, `classify` runs
   `scripts/ci/merge_proven.py` for that exact SHA (fail-closed: only a successful `merge_group`
   `ci` run at the SHA with `checks`/`checks-merge`/shards, `policy`, `secret-scan`,

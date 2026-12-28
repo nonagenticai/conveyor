@@ -42,6 +42,9 @@ project (key, tranche, state from the record)
   their count and numbers on the item (`Tasks`, `tasks[].parent`), not as extra rows.
 - `State` is exactly the `scripts/ci/work_package_lineage.py:project_board` derivation — the
   single status rule of ADR 0043 — so the board cannot disagree with the lineage contract.
+- `Status` is the native Projects v2 single-select lane (`Todo`, `Ready`, `In Progress`, `QA`,
+  `Done`), derived from the same `State` and merged fact by
+  `work_package_lineage._board_status` — one derivation, no second source.
 
 ## 3. Fields
 
@@ -58,6 +61,7 @@ GitHub issue/PR facts; when no source exists the field is **null**, never invent
 | `Delivery PR` | number | the work package's delivery PR number (lineage `delivery.pr_number`) |
 | `PR link` | text | the delivery PR URL (`html_url`, else `https://github.com/<repo>/pull/<n>` when `--repo` is given); null when there is no PR |
 | `State` | single select | lineage `project_board`: `Ready`, `In delivery`, `Blocked`, `Accepted`, `Cancelled` — see §4 |
+| `Status` | single select | native Projects v2 lane derived from `State` and the merged fact by `work_package_lineage._board_status`: `Todo` (GREEN, "This item hasn't been started"), `Ready` (GRAY, "These items have fully met their DoR"), `In Progress` (YELLOW, "This is actively being worked on"), `QA` (GRAY, "These items are ready for QA"), `Done` (PURPLE, "This has been completed") — see §4; the sync ensures every board carries exactly these five options |
 | `Owner` | text | first non-empty of: WBS node `owner`/`owner_login`/`owner_handle`, node `meta.owner`, project `owner`/`owner_login`/`owner_handle`, project `meta.owner`, delivery PR author (`user.login`); null otherwise. `owner_source` records which source produced it |
 | `Acceptance` | text | WBS node `acceptance` statement (joined) and/or `<evidenced>/<total> scenarios` from the WBS `scenarios` list (A3 plan) and the PR Definition-of-done evidence, followed by the scenario ids when there is no statement; null when neither source exists. Detail in the item's `acceptance` object |
 | `Merge SHA` | text | `merge_commit_sha` of the merged delivery PR; null otherwise |
@@ -82,6 +86,23 @@ projection yields 56 `Ready` and 238 `Blocked` (the `needs` prerequisites are op
 shows exactly that and no `In delivery`, `Accepted` or `Cancelled` state until GitHub/record facts
 say so.
 
+`Status` is a pure function of `State` and whether the delivery PR is merged — the `State`
+vocabulary is unchanged, so existing consumers do not change:
+
+| `State` / PR fact | `Status` |
+|---|---|
+| `Ready` (no delivery PR, no unaccepted `needs` prerequisite) | `Ready` |
+| `In delivery` (an open, unmerged delivery PR linked to the work package) | `In Progress` |
+| `Blocked` with a merged delivery PR (WBS node not yet `accepted`) | `QA` |
+| `Accepted` | `Done` |
+| `Blocked` by an unaccepted `needs` prerequisite (no merged PR), or `Cancelled` | `Todo` |
+
+A delivery PR links to its work package by a `wp:<uuid>` label, the Programme `Work package`
+row, a `wp/<project-key>-<wp8>-<slug>` branch prefix (matched on `wp8` against the project's
+work-package ids), or a closing anchor issue (`Closes #<n>`) carrying `wp:<uuid>`. The lineage
+contract's own identity rule (a work-package PR carries its `wp:` label or Programme row) is
+unchanged; the board never invents a label on GitHub.
+
 ## 5. Idempotent sync
 
 `python3 scripts/ci/project_board.py --sync --repo nonagenticai/conveyor [--mode projects|
@@ -95,19 +116,30 @@ programme] [--project KEY] [--dry-run]`:
    `build_sync_plan`;
 4. applies only the difference, in this order, through GraphQL:
    - `createProjectV2` (owner scope) when the titled board does not exist;
-   - `createProjectV2Field` for each missing field (`State` with its five single-select options);
+   - `createProjectV2Field` for each missing field (`State` with its five lineage options and
+     `Status` with `Todo`/`Ready`/`In Progress`/`QA`/`Done`);
+   - `updateProjectV2Field` when an existing `Status` single-select is missing an option or
+     carries a different option name/colour/description: the mutation writes the complete five
+     options (this applies to both `--mode projects` and `--mode programme` boards, including a
+     board whose default Status is only Todo/In Progress/Done). Updating a single-select's
+     options wipes that field's existing item values on GitHub (measured 2026-12-27 on board
+     #82), so the plan records the intended Status per item first and re-applies every desired
+     item's `Status` (and restores an extra item's existing `Status`) with
+     `updateProjectV2ItemFieldValue` after the option update;
    - `addProjectV2ItemById` for a work package with an anchor issue (`contentId` from REST
      `repos/<repo>/issues/<n>`) or delivery PR (`repos/<repo>/pulls/<n>`);
    - `addProjectV2DraftIssue` for a work package with no GitHub object;
    - `updateProjectV2ItemFieldValue` for each changed value (`text`, `number`, or
-     `singleSelectOptionId`);
+     `singleSelectOptionId`), including `Status` beside `State` and every Status value re-applied
+     after an option update;
    - `clearProjectV2ItemFieldValue` when a value became null.
 
 Idempotency: a second run over the state the first run produced returns `changed: false` and an
 empty mutation list. Stale extra items on a board are listed under `changes.extras` and **never
-deleted**. A field with the wrong data type or a single-select field missing a required option
-is an unresolved error: the plan reports `errors` and exit code 1 and the sync applies nothing for
-that board. `--dry-run` prints the same plan without writing (the human-maintained-board fallback
+deleted**. A field with the wrong data type or a non-Status single-select field missing a required option
+(for example `State` without `Cancelled`) is an unresolved error: the plan reports `errors` and
+exit code 1 and the sync applies nothing for that board. An incomplete `Status` single-select is
+reconciled with `updateProjectV2Field` instead, and its item values are re-applied afterwards. `--dry-run` prints the same plan without writing (the human-maintained-board fallback
 of ADR 0043 open decision 4).
 
 Offline plan helper: `project_board.py --sync-plan --board-file board.json [--existing state.json]
@@ -185,7 +217,7 @@ python3 scripts/ci/project_board.py --plan docs/plans/architecture/a3-remediatio
 # sync plan only (no network); live sync requires PROJECT_BOARD_TOKEN
 python3 scripts/ci/project_board.py --sync --repo nonagenticai/conveyor --dry-run
 
-# the offline harness (PB.1–PB.11)
+# the offline harness (PB.1–PB.14: PB.10–PB.11 sync retry/resume, PB.12–PB.14 Status mapping, PR linkage and Status options)
 bash scripts/ci/tests/project_board.sh
 ```
 

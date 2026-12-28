@@ -66,7 +66,7 @@ before the PR opens and pay only the free `preflight.yml` loop. A `preflight` di
 compile loop and is **not counted**. Never push to probe.
 
 **No local Rust compilation.** The compile/lint verdict is `preflight.yml`: it runs
-automatically on a push to `issue/**`, `lane/**`, `slice/**` (the free GitHub-hosted compile
+automatically on a push to `issue/**`, `lane/**`, `slice/**`, `wp/**` (the free GitHub-hosted compile
 loop; it writes no required status and runs fmt + clippy only, no tests and no service images
 — docs/scripts-only diffs exit 0 without compiling; #3332), or `gh workflow run preflight.yml
 --ref <branch>`. `wp/**` is the target trigger for work-package branches (owner direction
@@ -77,6 +77,21 @@ interactive-only on m4 and never a gate route. `scripts/ci/gate-affected.sh` sta
 diff-scoped pre-PR gate. Install the checked-in hooks once per clone with
 `bash scripts/install-hooks.sh` (`.githooks/pre-commit` -> `scripts/ci/early-gate.sh`, offline
 static checks that take several seconds; the wall time varies with machine load).
+
+**Work-package PR budget (ADR 0043): 1 `ci-public` `pull_request` run + 1 `merge_group`
+validation per work-package PR, plus at most one fix run after a red.** The work-package branch
+convention is `wp/<project-key>-<wp8>-<slug>`; task commits go to that branch before the PR opens
+and run only the free `preflight.yml` compile/lint loop (`wp/**`, alongside `issue/**`, `lane/**`,
+`slice/**`), never `ci-public`. A newer push to the same PR/branch supersedes the in-progress
+`pull_request` run via the per-PR-ref concurrency group (`cancel-in-progress: true`); `push` to
+`main` and `merge_group` keep per-run groups with `cancel-in-progress: false` and are never
+cancelled. A `pull_request` `edited` body-edit run keeps its own per-run group (never cancels the
+code suite) and skips its `pr-contract` steps when an in-flight code run for the same head has
+not started `pr-contract` (that run reads the live body). A superseded `web` pull_request run
+skips the Playwright suite via the head-freshness guard. A `preflight` dispatch is the compile
+loop and is **not counted**. Never push to probe. The `wp/**` preflight trigger is live with
+this lane (#3832). The merge-queue ruleset change (HEADGREEN/build 1) remains an owner/ops
+decision.
 
 ## Proven-push skip (#2684)
 
