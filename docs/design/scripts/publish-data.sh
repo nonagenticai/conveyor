@@ -430,12 +430,9 @@ test -f "$tmp/docs/standards/index.html" || {
 #       registry refresh reads — so the tree the publish leaves is self-consistent (without
 #       this, a publish whose registry moved left `build-coverage --check` red until the next
 #       refresh; measured on #545, repaired by hand there). The programme seed is FROZEN: it is
-#       the bootstrap of record and this publish never rewrites it;
-#     - the Markdown pages are rendered from the installed tree, because `build-docs.py` hashes
-#       the SOURCE documents: rendering before the install left the committed index one publish
-#       behind (`conformance.md changed since the index was generated`, measured on #545);
-#     - `build-docs.py` replaces `docs/design/docs` wholesale, so the publish-time pages (the
-#       platform outputs and the standards pack) are restored from `$tmp` afterwards.
+#       the bootstrap of record and this publish never rewrites it.
+#     The studio's rendered document pages were removed with the mock UI; the data path keeps
+#     the standards pages and the platform output pages produced into `$tmp/docs`.
 #     The strict gate above has already passed; every step here is deterministic and re-runnable,
 #     and a failure stops the publish before anything is mirrored to the homepage.
 # 3f. The snapshot wrote its manifest before generate-standards wrote `standards.json` into
@@ -482,18 +479,14 @@ target.write_text(
 )
 PY
 # The asset-authoring register (#1451) is a build output of the pack installed above, never a
-# branch artefact: seed the tracked template's prose, then generate the table. Generated before
-# build-docs so the page is rendered from — and the index hashed against — the installed record,
-# exactly as the Markdown pages above are.
+# branch artefact: seed the tracked template's prose, then generate the table.
 mkdir -p "$root/docs/plans"
 cp "$root/scripts/templates/asset-authoring-register.md" "$root/docs/plans/asset-authoring.md"
 python3 -I "$root/scripts/model-artefacts.py" --coverage --report --format md \
   --out "$root/docs/plans/asset-authoring.md" >/dev/null
-python3 "$pack/scripts/build-docs.py"
 rsync -a --delete "$tmp/docs/standards/" "$pack/docs/standards/"
 # The platform output pages are the snapshot's projection of the record: a page this record no
-# longer produces is stale and must go. `build-docs.py` deliberately never deletes OUT (the
-# directory also holds these pages), so installing them additively let 582 pages from a
+# longer produces is stale and must go. Installing them additively let 582 pages from a
 # staging-derived record survive a live publish and `check-outputs` refused the pack (measured on
 # #852, 2026-11-28). Mirror the output pages, then install this publish's.
 for page in "$pack/docs"/output-*.html; do

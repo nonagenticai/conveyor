@@ -675,9 +675,8 @@ else
   bad "T2 expected exit 1 naming cjs-binding.1, got exit $rc: $out"
 fi
 
-# T3 — a tag inside a proof's fixture STRING is data, not a declaration: check-console.cjs carries
-# `@verify=SPEC.1` in its own fixtures, and counting it would make SPEC.1 ambiguous with
-# crates/store/tests/snapshot_scope.rs.
+# T3 — a tag inside a proof's fixture STRING is data, not a declaration: a checker carrying
+# `@verify=SPEC.1` in its own fixtures would make SPEC.1 ambiguous with its real test file.
 fixture_tree="$tmp/fixture-tree"
 mkdir -p "$fixture_tree/docs/design/scripts"
 printf '%s\n' 'const spec = "@verify=cjs-binding.1";' >"$fixture_tree/docs/design/scripts/check-bar.cjs"

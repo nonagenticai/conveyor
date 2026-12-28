@@ -951,10 +951,10 @@ check_walk_coverage() {
 # (conveyor#3463) instead of a moving ref. Fail-safe: an absent classifier or an unreadable diff
 # yields no "false" verdict, so the data list runs rather than silently skipping.
 # Whether check 1b built the design pack for THIS checkout (#3584): check 5's check-docs reads
-# the generated docs index (docs/design/docs/documents.json), which is a design-pack build output
+# the generated design-pack data, which is a build output
 # and is gitignored. When 1b skips (no design input) nothing has regenerated that index for this
 # commit, so on a reused checkout (the m1 gate host) it can only belong to another branch's build
-# (measured 2026-12-24: check-docs failed on README.md, STUDIO-SPEC.md and t14/live-gate.md that
+# (measured 2026-12-24: check-docs failed on README.md and t14/live-gate.md that
 # another branch had regenerated). CI never runs check-docs on a non-design diff either: the
 # design-data jobs are skipped for the same path predicate. The flag is set only by a successful
 # build, so check-docs still runs (and can fail) whenever the pack was built for this commit.
@@ -1330,7 +1330,7 @@ elif [ -f scripts/check-evidence-ratchet.py ]; then
 fi
 # The claim ledger: a delivered status exists only on a PROVEN row. The check is diff-scoped so
 # an unrelated diff pays nothing; a diff that moves a claim source or the ledger runs it.
-if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|docs/design/v2\.js|scripts/claims/action-residuals\.(py|json)|scripts/claims/write-bindings\.json|scripts/claims/generate-write-bindings\.py|scripts/ci/tests/test_action_residuals\.py|scripts/claims/remediation-map\.json|scripts/ci/check-claims-feed\.py|scripts/ci/tests/test_claims_feed\.py|docs/design/data/coverage\.json|docs/design/data/coverage\.js)$'; then
+if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|scripts/claims/action-residuals\.(py|json)|scripts/claims/write-bindings\.json|scripts/claims/generate-write-bindings\.py|scripts/ci/tests/test_action_residuals\.py|scripts/claims/remediation-map\.json|scripts/ci/check-claims-feed\.py|scripts/ci/tests/test_claims_feed\.py|docs/design/data/coverage\.json|docs/design/data/coverage\.js)$'; then
   run_named "check 5: claims ledger" python3 -I scripts/verify-claims.py --check
   run_named "check 5: claims ledger tests" python3 -I scripts/ci/tests/test_verify_claims.py
   # #2495: the published coverage document's claim feed is held to the ledger and the registry.

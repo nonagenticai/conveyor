@@ -46,14 +46,14 @@ case "$file" in
   docs/design/scripts/check-*.cjs)
     base="$(basename "$file")"
     if ! grep -qF "\"node docs/design/scripts/${base}\"" scripts/ci/design-pack.sh; then
-      echo "FAIL: $id $file is not registered in scripts/ci/design-pack.sh SURFACES"
+      echo "FAIL: $id $file is not registered in scripts/ci/design-pack.sh DATA"
       exit 1
     fi
     if ! node --check "$file"; then
       echo "FAIL: $id $file does not parse at this head"
       exit 1
     fi
-    echo "ok: $id $file is a registered design-pack surface checker and parses at this head"
+    echo "ok: $id $file is a registered design-pack checker and parses at this head"
     ;;
   scripts/ci/tests/test_verify_claims.py)
     if ! grep -qF '"python3 -I scripts/ci/tests/test_verify_claims.py"' scripts/ci/design-pack.sh; then

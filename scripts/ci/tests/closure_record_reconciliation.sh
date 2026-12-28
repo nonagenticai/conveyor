@@ -593,8 +593,8 @@ def check_recon14():
         assert needle in residual, f"snapshot-refresh residual lacks {needle}"
     assert bool(re.search(r"(?i)resolved", residual)), "snapshot-refresh residual does not record the resolution"
     assert refresh_bundle_commit() in residual, "snapshot-refresh residual does not name the resolved bundle"
-    assert STUDY_DIR_2026_12_26 in text("scripts/ci/tests/programme_progress_docs.sh"), (
-        "programme_progress_docs.sh no longer names the installed study snapshot"
+    assert STUDY_DIR_2026_12_26 in text("scripts/ci/tests/study_snapshot_2026_12_26.sh"), (
+        "study_snapshot_2026_12_26.sh no longer names the installed study snapshot"
     )
     # Negative: an output row count that disagrees with the study figures is refused.
     bad_figures = copy.deepcopy(figures)
@@ -685,7 +685,7 @@ def study_record_problems(figures, reg, page, progress, claims27, prog_test):
     if str(documents) not in claims27:
         problems.append(f"claims27.sh does not pin the refreshed output count {documents}")
     if STUDY_DIR_2026_12_26 not in prog_test:
-        problems.append("programme_progress_docs.sh does not pin the 2026-12-26 study snapshot")
+        problems.append("study_snapshot_2026_12_26.sh does not pin the 2026-12-26 study snapshot")
     return problems
 
 
@@ -708,7 +708,7 @@ def check_recon16():
     documents = figures["artefacts"]["documents"]
     assert len(outs) == documents, f"claims outputs {len(outs)} != study documents {documents}"
     claims27 = text("scripts/ci/tests/claims27.sh")
-    prog_test = text("scripts/ci/tests/programme_progress_docs.sh")
+    prog_test = text("scripts/ci/tests/study_snapshot_2026_12_26.sh")
     problems = study_record_problems(figures, reg, page, progress, claims27, prog_test)
     assert problems == [], f"refreshed study record: {problems}"
     # Negative: a mutated documents figure (and stale register/pin) is refused by the same predicate.
@@ -1006,14 +1006,6 @@ def check_recon19():
             assert r.returncode == 0, (
                 f"{script} --check exit {r.returncode}: {(r.stderr or r.stdout)[-300:]}"
             )
-    r = subprocess.run(
-        [sys.executable, "-I", "scripts/ci/tests/test_design_pack_toolkit_fixture.py",
-         "DPTFIX-1.1"],
-        cwd=ROOT, capture_output=True, text=True,
-    )
-    assert r.returncode == 0, (
-        f"DPTFIX-1.1 exit {r.returncode}: {(r.stderr or r.stdout)[-300:]}"
-    )
     rows = claims_rows()
     problems = behavioural_unproven_projects_problems(rows, ("T14", "T15"))
     assert problems == [], f"T14/T15 project claims: {problems}"
@@ -1178,7 +1170,7 @@ def check_recon20():
     page = text("docs/design/Program_Architecture_and_Benefits_Realization.md")
     progress = text("docs/plans/PROGRAMME-PROGRESS.md")
     claims27 = text("scripts/ci/tests/claims27.sh")
-    prog_test = text("scripts/ci/tests/programme_progress_docs.sh")
+    prog_test = text("scripts/ci/tests/study_snapshot_2026_12_26.sh")
     manifest_path = ROOT / "docs/design/data/manifest.json"
     installed_manifest = (
         json.loads(manifest_path.read_text(encoding="utf-8"))

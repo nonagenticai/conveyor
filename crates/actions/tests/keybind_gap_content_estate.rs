@@ -1967,14 +1967,13 @@ fn m5t_p3_1_the_wbs_baseline_registers_and_change_control_are_published() {
     let stdout = assert_command_ok("python3", &["scripts/generate-standards.py", "--self-test"]);
     assert!(stdout.contains("self-test OK"), "{stdout}");
 
-    // The design-pack gate: build-docs regenerates before its --check in a clean checkout.
-    let build_docs = read_repo("docs/design/scripts/build-docs.py");
-    assert!(build_docs.contains("\"--check\""));
-    assert!(build_docs.contains("documents.json"));
+    // The design-pack gate: publish-standards --check gates the committed standards record.
+    let publish_standards = read_repo("docs/design/scripts/publish-standards.sh");
+    assert!(publish_standards.contains("--check"));
     let registration = read_repo("scripts/ci/tests/merqi_m0_registration.sh");
     assert!(
-        registration.contains("build-docs.py --check >/dev/null 2>&1 || python3 docs/design/scripts/build-docs.py) && python3 docs/design/scripts/build-docs.py --check"),
-        "the registration harness builds the pack before the --check gate"
+        registration.contains("publish-standards.sh --check"),
+        "the registration harness checks the standards record before the gate"
     );
 }
 
@@ -2086,7 +2085,6 @@ fn m5t_p4_1_the_seed_and_the_programme_carry_the_m5t_row() {
 #[test]
 fn m5t_p4_2_the_design_pack_covers_the_registered_project() {
     let build = read_repo("scripts/ci/build-design-pack.sh");
-    assert!(build.contains("build-docs.py"));
     assert!(build.contains("publish-standards.sh"));
     let checker = read_repo("docs/design/scripts/check-coverage.cjs");
     assert!(!checker.is_empty());

@@ -2,7 +2,6 @@
 # design-pack.sh — the ONE design-pack command list. CI and the local gates execute this file.
 #
 #   bash scripts/ci/design-pack.sh --data        # the CI "pack's data and claims" step
-#   bash scripts/ci/design-pack.sh --surfaces    # the CI "pack's surfaces" step (needs playwright)
 #   bash scripts/ci/design-pack.sh --precheck    # the fast admission-control subset (no rebuild)
 #   bash scripts/ci/design-pack.sh --list --data # print the commands; run nothing
 #   bash scripts/ci/design-pack.sh --self-test   # every listed script exists; no workflow literals
@@ -12,19 +11,12 @@
 # `scripts/ci/gate-affected.sh` all call this file. A check added here runs everywhere; a check
 # typed into a workflow instead is drift — and drift is what produced 2026-11-30's red wave: PRs
 # #1056, #1057 and #1058 each passed the declared local gate and each failed `design-pack` in CI
-# (`build-coverage.py --check`, the documents index, `check-v2`).
+# (`build-coverage.py --check`, the documents index).
 #
-# The pack is a build output (#1215): before the checks run, --data/--surfaces materialise the
-# published ref (scripts/ci/fetch-design-pack.sh) and regenerate the source-derived half
+# The pack is a build output (#1215): before the checks run, --data materialises the
+# published ref (scripts/ci/fetch-design-pack.sh) and regenerates the source-derived half
 # (scripts/ci/build-design-pack.sh). Set DESIGN_PACK_PREBUILT=1 to skip that when a caller in the
 # same job has just built it (the CI job's second step), never to skip it across jobs.
-#
-# --surfaces needs the pinned playwright installed IN THIS CHECKOUT, exactly as CI does it:
-#   npm install --prefix "$PWD" --no-save --no-package-lock playwright@1.62.1
-#   npx playwright install chromium
-# An ancestor install (~/node_modules) resolves `playwright` but pairs a different browser build
-# and produced a false "failed assets" red on 2026-11-30 — hence the local-directory test below.
-# When the module is absent the surfaces are SKIPPED with a named line; CI still runs them.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -276,12 +268,9 @@ DATA=(
   # #1929: the freshness check's transfer fixtures (slow, retry, exhausted exit 3) and the
   # agreement divergence case, offline against a local stub.
   "bash scripts/ci/tests/record_transfer.sh"
-  # #1522: the Documents group indexes the standards record and the rails' counts are anchors.
-  "bash scripts/ci/tests/documents_library.sh"
   "bash scripts/ci/tests/publish_audit.sh"
   "bash scripts/ci/tests/design_pack_guard.sh"
   "bash scripts/ci/tests/record_ref.sh"
-  "bash scripts/ci/tests/build_docs_preserve.sh"
   "bash scripts/ci/tests/walk_coverage.sh"
   # conveyor#2506: the S15 record reports step 5 as proven, and stays that way.
   "python3 -I scripts/ci/tests/s15_step5_record.py"
@@ -328,10 +317,6 @@ DATA=(
   "bash scripts/ci/tests/check_study_freshness.sh"
   # #1755: the study re-measure acceptance — the three sections against the newest evidence and the page.
   "bash scripts/ci/tests/study_remeasure.sh"
-  # #2841: the public programme progress record — the dossier, the V2 Progress tab and the
-  # corrected benefits/programme/architecture corpus (PROGDOC.1–11; browser check when the full
-  # pack and playwright are present).
-  "bash scripts/ci/tests/programme_progress_docs.sh all"
   # #1773: serde_json stays at or above the RUSTSEC-2026-0649/-0650 patched floor, never ignored.
   "bash scripts/ci/tests/serde_json_audit.sh"
   # #1871: the acceptance live probes retry a transient roll-window failure.
@@ -355,9 +340,6 @@ DATA=(
   # worker-group reaper cannot reach; the test proves a setsid survivor escapes the group kill,
   # dies in the sweep, and that the workflow's last step is wired to run it.
   "bash scripts/ci/tests/design_pack_teardown.sh"
-  # #2343 (this unit): a failing surface check cannot leave a child alive past the launcher;
-  # the two checkers that skipped cleanup on failure now close the browser/server there.
-  "bash scripts/ci/tests/design_pack_surfaces.sh"
   # #1579: the delivery record carries the unit corpus, one contract baseline and one rule.
   "bash scripts/ci/tests/delivery_record.sh"
   # #1318/#1364: the gap ledger's test — a fresh tree builds and passes, a tracked ledger is
@@ -366,10 +348,6 @@ DATA=(
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
-  # #3438: the v2.js toolkit fixture, ribbon and STUDIO-SPEC Tool estate counts follow
-  # seed/toolkits without a stale hard-coded count pair; the same check runs here so CI refuses
-  # fixture drift when a toolkit manifest is added or published.
-  "bash scripts/ci/tests/design_pack_readiness_truth.sh DPT3.1"
   # conveyor#2783: the end-to-end lineage read model — the data.lineage_query scenarios and
   # the committed gap register, the served operation mirrors and the read-model source bindings.
   "bash scripts/ci/tests/data_lineage.sh"
@@ -400,28 +378,6 @@ DATA=(
   # #3026: the studio Proofs destination renders the published certificates and named gaps.
   "node docs/design/scripts/check-proofs.cjs"
   "node docs/design/scripts/check-game.cjs"
-  # #1763: the two public design pages carry canonical, OG/Twitter cards and JSON-LD, and the
-  # mutation test proves each check fails by naming its page.
-  "node docs/design/scripts/check-seo.cjs"
-  "bash scripts/ci/tests/design_page_seo.sh"
-  # #2165: the studio screens' offline half — the probe records exercised controls and their
-  # API outcomes, the verifier proves only from one or a declared snapshot, the static
-  # destinations are labelled, meetings reads the tenant, and the toast-only controls are gone.
-  "bash scripts/ci/tests/screen_truth.sh"
-  # #2498: the screen-control inventory is derived from the manifest (read/write/client per
-  # control), an unmapped control is refused, and the recording rule holds on fixtures — a bare
-  # load is UNPROVEN with a remediation, an exercised read control or a declared snapshot is
-  # PROVEN, and a failing control is FALSE naming the control and its status. The live re-probe
-  # (`claim_screens_inventory.py --controls` on the deployed build's evidence) is deployment-gated.
-  "python3 -I scripts/ci/tests/claim_screens_inventory.py --inventory"
-  "python3 -I scripts/ci/tests/claim_screens_inventory.py --unmapped"
-  "python3 -I scripts/ci/tests/claim_screens_inventory.py --self-test"
-  # #2498: the recorded per-control evidence is well-shaped — every exercised control names its
-  # control, manifest action and API status; every failure names its control and status. A shape
-  # check, not coverage: an UNPROVEN screen is the measured truth, never a problem here.
-  "python3 -I scripts/ci/tests/claim_screens_inventory.py --controls"
-  # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
-  "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
   "bash scripts/ci/tests/image_cache_auth.sh"
   # #1754: the CI timing step's parse — a raw timestamp yields the true wait, a quoted, null
@@ -516,12 +472,13 @@ DATA=(
   "bash scripts/ci/tests/spec_covers_register.sh"
   "bash scripts/ci/tests/spec_covers_register.sh --fixtures scripts/ci/tests/fixtures/spec"
   "node docs/design/scripts/check-docs.cjs"
-  # #1915: the P3.2 refusal wait is a shared helper; its unit test pins the order, the bound
-  # and the non-throwing timeout, none of which the browser half can fail on for the right reason.
-  "node --test docs/design/scripts/p32-refusal.test.js"
+  # conveyor#4366: the studio-removal acceptance harness (studio.1–studio.4).
+  "bash scripts/ci/tests/studio_removal.sh studio.1"
+  "bash scripts/ci/tests/studio_removal.sh studio.2"
+  "bash scripts/ci/tests/studio_removal.sh studio.3"
+  "bash scripts/ci/tests/studio_removal.sh studio.4"
   "node docs/design/scripts/check-vocabulary.cjs --self-test"
   "node docs/design/scripts/check-vocabulary.cjs"
-  "python3 docs/design/scripts/build-docs.py --check"
   # #1238: the egress property is enforced here, not only green in a log — the whole-workspace
   # scan and its self-test run in the one list CI and both local gates execute.
   "python3 -I scripts/check-egress.py --self-test"
@@ -539,12 +496,6 @@ DATA=(
   # conveyor#3654: T10 SAFe record completion for tranches 15-17 — cadences, PI outputs,
   # superseding closure review, receipt/claims and study snapshot pins, negative fixtures.
   "bash scripts/ci/tests/safet_tranches_15_17.sh"
-  # #1778: the L1 rows group by the portfolio membership the snapshot carries.
-  "bash scripts/ci/tests/portfolio_membership.sh"
-  # #1848: the programme view rolls its live member projects' cards up from their existing boards.
-  "bash scripts/ci/tests/programme_board.sh"
-  # #1861: the portfolio view rolls its in-flight programmes' and solo projects' cards up.
-  "bash scripts/ci/tests/portfolio_board.sh"
   # conveyor#2505: the slice prose caps stay met and the registers name the delivered CCR.
   "python3 -I scripts/ci/tests/slice_prose_caps.py"
   # conveyor#2796 (C2-D5): the Data governance destination — four views, the four states, the
@@ -867,30 +818,14 @@ DATA=(
   "bash scripts/ci/tests/arch_procedure_acceptance.sh PRARCH.3"
   # WP-6 (2026-12-23): wire the passing offline scenarios of the previously unreferenced harnesses
   # — studio roadmap static scenarios (REM.2, ROADMAP-DOC, M8-PLAN, ROADMAP-ROWS; the live and
-  # public-studio ones need a token/network), the offline studio claim-record checks (P1.1, P1.2,
-  # P4.1, P5.1, P5.2; the v2/browser ones run in SURFACES via check-v2.cjs), derived-data currency
-  # (STUD.1–3), DB-truth remainder DBT.4 and DBT.2 (now wired: its migration-counter
+  # public-studio ones need a token/network), derived-data currency (STUD.1–3), DB-truth
+  # remainder DBT.4 and DBT.2 (now wired: its migration-counter
   # expectation matches the current ledger) and tranche-17 activation (T17ACT.1–3). All
   # static/offline.
   "bash scripts/ci/tests/studio_roadmap.sh REM.2"
   "bash scripts/ci/tests/studio_roadmap.sh ROADMAP-DOC"
   "bash scripts/ci/tests/studio_roadmap.sh M8-PLAN"
   "bash scripts/ci/tests/studio_roadmap.sh ROADMAP-ROWS"
-  "bash scripts/ci/tests/studio_claims.sh P1.1"
-  "bash scripts/ci/tests/studio_claims.sh P1.2"
-  "bash scripts/ci/tests/studio_claims.sh P4.1"
-  "bash scripts/ci/tests/studio_claims.sh P5.1"
-  "bash scripts/ci/tests/studio_claims.sh P5.2"
-  # #3735 U3.4: studio / build-programme-progress evidence-based completion, provenance.commit,
-  # declared tranche timeline, latest-closure-review truth and the programme truth summary /
-  # per-project what-is-still-todo view (positive and negative fixtures).
-  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.COMPLETE.1"
-  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.COMPLETE.2"
-  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.PROVENANCE.1"
-  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.TIMELINE.1"
-  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.CLOSURE.1"
-  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.TRUTH.1"
-  "bash scripts/ci/tests/studio_progress_truth.sh STUDIO.TRUTH.2"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.1"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.2"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.3"
@@ -921,7 +856,6 @@ DATA=(
   # standards/claims harness green on the pinned 121-row snapshot (ADR-0042 row present).
   "bash scripts/ci/tests/standards_artefact_claims.sh"
   # session 25 (2026-12-23): M0 merqi programme-registration acceptance (10 scenarios); its
-  # build-docs scenario regenerates only when `build-docs.py --check` is not already green.
   "bash scripts/ci/tests/merqi_m0_registration.sh"
   # session 25 (2026-12-23): tracked-input standards-coverage checks (map parity, spec/standard,
   # manifest clauses, live actions); snapshot-dependent checks are skipped and named by
@@ -973,8 +907,7 @@ data_part_lines() {
 # files those writers replace. Local `--data` runs the three parts concurrently in one checkout
 # (CI gives each matrix job its own checkout), so these commands are lifted out of the parallel
 # workers and run serially in their original DATA order: asset_authoring_register temporarily
-# rewrites and restores docs/plans/asset-authoring.md (read by model-artefacts, check-docs and
-# build-docs); design_pack_ref rewrites docs/design/data/assessment.json and manifest.json (read
+# rewrites and restores docs/plans/asset-authoring.md (read by model-artefacts and check-docs); design_pack_ref rewrites docs/design/data/assessment.json and manifest.json (read
 # by check-data). The 3 workers each get their own RUNNER_TEMP, so $RUNNER_TEMP/conformance is
 # never shared. Every writer precedes its readers in DATA, so the barrier preserves the serial
 # contract.
@@ -985,7 +918,6 @@ DATA_SHARED_WRITERS=(
 DATA_SHARED_READERS=(
   "node docs/design/scripts/check-data.cjs"
   "node docs/design/scripts/check-docs.cjs"
-  "python3 docs/design/scripts/build-docs.py --check"
 )
 data_command_is_shared_io() {
   local cmd="$1" entry
@@ -1018,26 +950,6 @@ PRECHECK=(
   "node docs/design/scripts/check-vocabulary.cjs"
 )
 
-SURFACES=(
-  "node docs/design/scripts/check-game-surfaces.cjs"
-  "node docs/design/scripts/check-console.cjs"
-  "node docs/design/scripts/check-v2.cjs"
-  # #2557: the V2 delivery/portfolio and revision surfaces were split from check-v2.cjs so every
-  # browser checker fits the 300 s per-check deadline while the surfaces runner runs them in
-  # parallel.
-  "node docs/design/scripts/check-v2-delivery.cjs"
-  "node docs/design/scripts/check-v2-portfolio.cjs"
-  "node docs/design/scripts/check-v2-revisions.cjs"
-  # #2841: the programme Progress tab, P0 definition set, benefits/realisation and tranches.
-  "node docs/design/scripts/check-v2-progress.cjs"
-  "node docs/design/scripts/check-studio.cjs"
-  "node docs/design/scripts/check-learning.cjs"
-  "node docs/design/scripts/check-workbench.cjs"
-  "node docs/design/scripts/check-architecture.cjs"
-  # #1045's P2/P4 DoD rows name this checker as their verify; it is a gate, not a claim.
-  "node docs/design/scripts/check-portfolio.cjs"
-)
-
 MODE=""
 DATA_PART=""
 LIST=0
@@ -1046,7 +958,7 @@ while [ "$#" -gt 0 ]; do
   arg="$1"
   shift
   case "$arg" in
-    --data|--surfaces|--precheck) MODE="$arg" ;;
+    --data|--precheck) MODE="$arg" ;;
     --data-part)
       MODE="--data-part"
       if [ "$#" -eq 0 ]; then
@@ -1072,7 +984,6 @@ list_for() {
   case "$1" in
     --data) printf '%s\n' "${DATA[@]}" ;;
     --data-part) data_part_lines "$DATA_PART" ;;
-    --surfaces) printf '%s\n' "${SURFACES[@]}" ;;
     --precheck) printf '%s\n' "${PRECHECK[@]}" ;;
   esac
 }
@@ -1128,12 +1039,12 @@ run_list() {
   echo "==> [$((SECONDS - start))s] $label list complete ($# command(s))"
 }
 
-# dp_reap_worker_groups — kill any process still alive in a worker's process group. A surface
+# dp_reap_worker_groups — kill any process still alive in a worker's process group. A
 # checker that exits without reaping what it started (an HTTP server, a browser driver, a
 # browser helper) leaves that process alive in the worker's group; because a non-interactive
 # shell keeps background jobs in its own group, the survivor outlives the step and the runner
 # then sits in "Complete job" until the job timeout, hiding the real step failure. Measured
-# 2026-12-12 (run 48911390407): the surfaces step failed in 1m53s, "Complete job" then hung for
+# 2026-12-12 (run 48911390407): a check step failed in 1m53s, "Complete job" then hung for
 # 26m34s and the run was cancelled at the 30-minute cap. Every worker therefore runs in its own
 # process group (job control is enabled only around the launch) and its group is TERM/KILLed
 # after the worker exits and on EXIT/INT/TERM. List, so an interrupted run reaps every group.
@@ -1152,16 +1063,14 @@ dp_reap_worker_groups() {
   DP_WORKER_GROUPS=()
 }
 
-# run_parallel_list — bounded concurrent scheduler for INDEPENDENT checks (the surfaces list,
-# #1895). The eight surface checkers are read-only against the prebuilt pack, so they may run
-# together. The DATA list has its own scheduler, run_data_parallel below: the three CI data parts
-# run concurrently, each with an isolated RUNNER_TEMP, and the commands that write or read shared
-# working-tree build outputs run in a serial barrier preserving DATA order.
+# run_parallel_list — bounded concurrent scheduler for INDEPENDENT checks (#1895). The DATA list
+# has its own scheduler, run_data_parallel below: the three CI data parts run concurrently, each
+# with an isolated RUNNER_TEMP, and the commands that write or read shared working-tree build
+# outputs run in a serial barrier preserving DATA order.
 #
-# Measured from the 10m35s design-pack job: 310 s of the 501 s of command time is the serial
-# surfaces phase, critical path check-v2 at 123 s. Requirements this keeps:
+# Requirements this keeps:
 #   * DESIGN_PACK_JOBS bounds the pool (default 4). A value below 1 is a named error, never a
-#     silent fallback — a typo must not quietly turn the surfaces back into a 310 s serial phase.
+#     silent fallback — a typo must not quietly turn parallel checks back into a serial phase.
 #   * drain-and-report: every command runs even when one fails; each command's output and exit
 #     status are captured and printed in list order, the failures are printed together at the
 #     end, and the function returns 1 if any failed (it never stops at the first failure).
@@ -1170,10 +1079,8 @@ dp_reap_worker_groups() {
 #   * a per-checker deadline (DESIGN_PACK_CHECK_TIMEOUT, default 300 s) bounds every command.
 #     A checker that never exits (an open handle, a server, a fetch with no timeout) would
 #     otherwise keep the step silent until the job timeout — measured 2026-12-12 (run
-#     48936495079): "the pack's surfaces" ran 28m35s with `completed_at: null`, then the job
-#     was cancelled. 300 s is 2.4x the slowest measured surface checker (check-v2, 123 s) in a
-#     healthy 1.9-4.3 min step. `timeout --foreground` is deliberate: it must NOT create a new
-#     process group, because the worker-group reaper above owns every descendant.
+#     48936495079). `timeout --foreground` is deliberate: it must NOT create a new process group,
+#     because the worker-group reaper above owns every descendant.
 #   * a per-command summary (status + elapsed) closes the audit.
 run_parallel_list() {
   local label="$1"; shift
@@ -1500,7 +1407,7 @@ materialise_snapshot() {
 
 build_pack() {
   # DESIGN_PACK_PREBUILT=1 is a workflow-step signal for this file's own modes: the CI data /
-  # surfaces jobs unpack the artifact built once by design-pack-build. A harness that sources
+  # jobs unpack the artifact built once by design-pack-build. A harness that sources
   # this file with DESIGN_PACK_LIB_ONLY=1 calls build_pack explicitly to observe its calls, so
   # a job-wide PREBUILT env must never turn that call into a silent no-op (#3332 design-data
   # group 2: SNAPDATA.3, DPPIN.3 and the gate_remote_full offline-calls check all failed only in
@@ -1544,16 +1451,6 @@ case "$MODE" in
     run_data_parallel
     echo "design-pack: data OK"
     ;;
-  --surfaces)
-    [ "$LIST" = 1 ] && { list_for --surfaces; exit 0; }
-    build_pack
-    if ! playwright_local; then
-      echo "design-pack: NOTE — surfaces NOT run locally: npm install --prefix \"\$PWD\" --no-save --no-package-lock playwright@1.62.1 && npx playwright install chromium; CI runs them."
-      exit 0
-    fi
-    run_parallel_list surfaces "${SURFACES[@]}"
-    echo "design-pack: surfaces OK"
-    ;;
   --data-part)
     case "$DATA_PART" in 1|2|3) ;; *) echo "design-pack: data part must be 1, 2 or 3 (got '$DATA_PART')" >&2; exit 2 ;; esac
     [ "$LIST" = 1 ] && { list_for --data-part; exit 0; }
@@ -1582,7 +1479,6 @@ case "$MODE" in
     pass=0; failed=0
     check() { if [ "$2" = "$3" ]; then pass=$((pass+1)); else failed=$((failed+1)); echo "FAIL [$1] want='$3' got='$2'"; fi; }
     check "data list is non-empty" "$([ "${#DATA[@]}" -gt 0 ] && echo yes)" "yes"
-    check "surface list is non-empty" "$([ "${#SURFACES[@]}" -gt 0 ] && echo yes)" "yes"
     check "precheck list is non-empty" "$([ "${#PRECHECK[@]}" -gt 0 ] && echo yes)" "yes"
     # Every precheck command must also be in DATA: the precheck is a subset of the one list,
     # never a second command list that can drift from it.
@@ -1629,7 +1525,7 @@ case "$MODE" in
     fi
     check "the three data parts partition DATA exactly and are balanced" "$partition_bad" "no"
     missing=no
-    for cmd in "${DATA[@]}" "${PRECHECK[@]}" "${SURFACES[@]}"; do
+    for cmd in "${DATA[@]}" "${PRECHECK[@]}"; do
       # The script the command runs: the first token that names a path.
       script=""
       for tok in $cmd; do
@@ -1647,7 +1543,7 @@ case "$MODE" in
     if ! grep -qF "scripts/ci/design-pack.sh --data-part" .github/workflows/ci-public.yml; then drift=yes; fi
     if ! grep -qF "scripts/ci/design-pack.sh --precheck" .github/workflows/ci-public.yml; then drift=yes; fi
     check "ci-public calls this list, not a copy" "$drift" "no"
-    check "no newline in a command" "$(printf '%s\n' "${DATA[@]}" "${PRECHECK[@]}" "${SURFACES[@]}" | grep -c '^$' || true)" "0"
+    check "no newline in a command" "$(printf '%s\n' "${DATA[@]}" "${PRECHECK[@]}" | grep -c '^$' || true)" "0"
     # #1415: a completed command reports its elapsed seconds; a killed job can then name the
     # slow check instead of reporting UNKNOWN STEP.
     probe="$(run_list probe "true" 2>&1 || true)"
@@ -1657,7 +1553,7 @@ case "$MODE" in
     [ "$failed" -eq 0 ]
     ;;
   *)
-    echo "design-pack: choose --data, --data-part N, --surfaces, --precheck or --self-test (--list prints without running)" >&2
+    echo "design-pack: choose --data, --data-part N, --precheck or --self-test (--list prints without running)" >&2
     exit 2
     ;;
 esac

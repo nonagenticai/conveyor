@@ -456,7 +456,7 @@ measurement in §5.3 is `to measure`.
    `docs/evidence/architecture-preliminary/maturity-reassessment-2026-12-22.md`; no re-assessment
    row is recorded live, and the measured/adopted score after the buildout remains Board-pending
    (`architecture.maturity_assess` recording is live-pending).
-10. V2 route coverage in `apps/web` — measured from `docs/design/v2.js` by
+10. V2 route coverage in `apps/web` — measured from the kept screen catalogue and claim ledger by
     `scripts/build-coverage.py` (`screens()`; build output `docs/design/data/coverage.json`
     `summary.screens`: 34 design-pack screens — design evidence, not app routes — `live` 22,
     `legacy` 7, `proposed` 5, `unproven` 0); `docs/evidence/v2-coverage.json` additionally

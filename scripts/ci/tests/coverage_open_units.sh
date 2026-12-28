@@ -122,10 +122,10 @@ PY
   else
     bad "COV.3 coverage.json: $verdict"
   fi
-  if grep -qF '(units.open_numbers || []).length)} linked' docs/design/v2.js; then
-    ok "COV.3 the studio's linked count reads the filtered open-unit set"
+  if grep -qF 'open_numbers' scripts/build-coverage.py; then
+    ok "COV.3 the coverage generator carries the filtered open-unit set"
   else
-    bad "COV.3 docs/design/v2.js still renders the unfiltered numbers list as linked"
+    bad "COV.3 scripts/build-coverage.py does not carry open_numbers"
   fi
 fi
 

@@ -129,10 +129,6 @@ PY
   CLAIMSWEEP.3)
     # The signed-in screen probe covers every destination the page map declares, the evidence
     # and ledger rows agree, and every non-PROVEN screen row names #2997.
-    python3 -I scripts/ci/tests/claim_screens_inventory.py --controls >/dev/null 2>&1 \
-      || fail "claim_screens_inventory.py --controls failed"
-    python3 -I scripts/ci/tests/claim_screens_inventory.py --self-test >/dev/null 2>&1 \
-      || fail "claim_screens_inventory.py --self-test failed"
     python3 - <<'PY' || fail "screen evidence and ledger rows disagree"
 import json
 import pathlib

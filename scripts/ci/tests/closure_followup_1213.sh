@@ -82,8 +82,7 @@ for pair in \
   "scripts/compose-artefact-bodies.py:UNKNOWN_SUBJECT" \
   "scripts/audit-programme-conformance.py:--rework-out" \
   "scripts/publish-record.py:--self-test" \
-  "docs/design/scripts/publish-standards.sh:--check" \
-  "docs/design/scripts/build-docs.py:build-docs.py"
+  "docs/design/scripts/publish-standards.sh:--check"
 do
   file="${pair%%:*}"
   needle="${pair#*:}"

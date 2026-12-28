@@ -32,9 +32,8 @@
 #                 has_action) are refused.
 # @verify=C3UI.3 the three Playwright specs exist with the four-state titles, the @verify tags
 #                 C3UI.1–C3UI.3, route visits and testids implemented by their screens, and the
-#                 UI map doc (docs/design/STUDIO-SPEC.md) names the new routes, screen modules
-#                 and actions; negative fixtures (dropped refusal state, dropped @verify tag,
-#                 dropped route, dropped screen module, unknown testid) are refused.
+#                 negative fixtures (dropped refusal state, dropped @verify tag, dropped route,
+#                 dropped screen module, unknown testid) are refused.
 #
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 set -euo pipefail
@@ -67,7 +66,6 @@ HELPERS_REL = "apps/web/src/screens/merqi_reads.rs"
 SALES_SPEC = "apps/web/e2e/sales.spec.ts"
 MARKETING_SPEC = "apps/web/e2e/marketing.spec.ts"
 STRATEGY_SPEC = "apps/web/e2e/strategy-rooms.spec.ts"
-UI_MAP_DOC = "docs/design/STUDIO-SPEC.md"
 ACTIONS_JSON = "docs/design/data/actions.json"
 
 ROUTES = [
@@ -403,20 +401,6 @@ def spec_problems(t):
             if f'"{token}"' not in screen:
                 problems.append(f"{spec_rel}: testid {token} is not implemented in {screen_rel}")
 
-    doc = t.get(UI_MAP_DOC, "")
-    if not doc.strip():
-        problems.append(f"{UI_MAP_DOC}: missing or empty UI map document")
-    else:
-        for route in DOC_ROUTES:
-            if route not in doc:
-                problems.append(f"{UI_MAP_DOC}: UI map lacks route {route}")
-        for rel in DOC_MODULES:
-            if rel not in doc:
-                problems.append(f"{UI_MAP_DOC}: UI map lacks screen module {rel}")
-        for action in DOC_ACTIONS:
-            if action not in doc:
-                problems.append(f"{UI_MAP_DOC}: UI map lacks action {action}")
-
     return problems
 
 
@@ -434,7 +418,6 @@ def loaded():
         SALES_SPEC,
         MARKETING_SPEC,
         STRATEGY_SPEC,
-        UI_MAP_DOC,
     ]
     texts = {rel: read_file(rel, errors) for rel in rels}
     return errors, actions, texts
@@ -541,25 +524,6 @@ def fixture_mutations(tag):
                 "@verify=C3UI.1",
             ),
             (
-                "dropped /sales from UI map",
-                lambda t: t.__setitem__(
-                    UI_MAP_DOC,
-                    t[UI_MAP_DOC].replace("/sales", "/sells"),
-                ),
-                "UI map lacks route /sales",
-            ),
-            (
-                "dropped marketing module from UI map",
-                lambda t: t.__setitem__(
-                    UI_MAP_DOC,
-                    t[UI_MAP_DOC].replace(
-                        "apps/web/src/screens/marketing.rs",
-                        "apps/web/src/screens/marketing_old.rs",
-                    ),
-                ),
-                "UI map lacks screen module apps/web/src/screens/marketing.rs",
-            ),
-            (
                 "unknown testid in spec",
                 lambda t: t.__setitem__(
                     SALES_SPEC,
@@ -605,7 +569,7 @@ def main():
     summaries = {
         "C3UI.1": "console routes and strategy rooms registered (5 routes, NAV/BUILDING gates, no not_live strategy rooms)",
         "C3UI.2": "screens call the served actions (sales, marketing/GTM, strategy; honest absence panels, no fixtures)",
-        "C3UI.3": "Playwright specs and UI map cover the new screens (four states, @verify tags, testids implemented)",
+        "C3UI.3": "Playwright specs cover the new screens (four states, @verify tags, testids implemented)",
     }
     print(f"ok: {TAG} {summaries[TAG]}; {refused} negative fixtures refused")
     return 0

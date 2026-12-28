@@ -346,7 +346,7 @@ TEST_FILE_RE = re.compile(
 # The design-pack's browser and console proofs are `check-*.cjs` scripts under
 # docs/design/scripts, executed by scripts/ci/design-pack.sh and the console workflow. They are
 # test scripts, not prose, so a tag in one is a binding (#1916 could not satisfy the contract
-# without this: its only proof is check-game-surfaces.cjs, and a `Recorded run:` needs an
+# without this: its only proof was the removed mock surface checker, and a `Recorded run:` needs an
 # overall-success run that cannot exist before `pr-contract` passes).
 DESIGN_PROOF_RE = re.compile(r"^docs/design/scripts/check-[^/]+\.cjs$", re.I)
 TEST_DIRS = frozenset({"tests", "test", "__tests__", "e2e"})
@@ -421,7 +421,7 @@ def test_files(tree: Path) -> dict[str, str]:
 
 def _design_proof_tags(text: str) -> list[str]:
     """The ids a design proof *declares*: a tag on a comment line, never one inside a fixture
-    string. `check-console.cjs` carries `@verify=SPEC.1` in its own fixture data; counting that
+    string. Fixture data embedded in a checker can carry a `@verify` tag; counting that
     as a tag would make SPEC.1 ambiguous with `crates/store/tests/snapshot_scope.rs` (#1930).
     """
     tags: list[str] = []

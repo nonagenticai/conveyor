@@ -42,7 +42,6 @@ make_fixture() {
   cp "$ROOT/docs/design/architecture/data-entities.json" "$dest/docs/design/architecture/"
   cp "$ROOT/docs/design/architecture/data-architecture.md" "$dest/docs/design/architecture/"
   cp -R "$ROOT/docs/design/architecture/diagrams" "$dest/docs/design/architecture/"
-  cp "$ROOT/docs/design/architecture.js" "$dest/docs/design/"
   cp "$ROOT/.github/workflows/ci-public.yml" "$dest/.github/workflows/"
 }
 

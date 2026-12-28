@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """control_snapshot.py — measure the build's live queue, WIP, claims, holds and check states.
 
-The mock's Build Control page (`docs/design/control.js`) reads `docs/design/docs/control.json`,
-served beside the pack. The design-pack publish writes that file on every main push, so the page
-shows the queue as it was measured at publish time and never a hand-typed number.
+The app's Validation screen reads `docs/design/docs/control.json`, served beside the pack. The
+design-pack publish writes that file on every main push, so the page shows the queue as it was
+measured at publish time and never a hand-typed number.
 
 What is measured:
 

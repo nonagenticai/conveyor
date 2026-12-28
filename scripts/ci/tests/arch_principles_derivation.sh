@@ -145,7 +145,6 @@ SNAPSHOT_PATHS = [
     "docs/design/architecture/master-data.json",
     "docs/design/architecture/data-lineage-gaps.json",
     "docs/design/architecture/diagrams/er-canonical.mmd",
-    "docs/design/architecture.js",
     "scripts/check-data-architecture.py",
     GEN_COVERAGE,
     GEN_CONFORMANCE,

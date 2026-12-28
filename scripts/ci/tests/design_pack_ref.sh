@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # #1215 P2.2 and P2.1's transport, proved without the committed pack:
 #
-#   1. a seeded regression in SOURCE (an action v2.js invokes that no registry carries) still
+#   1. a seeded regression in SOURCE (an action the app shell invokes that no registry carries) still
 #      fails the source-derived coverage check, by name, when the pack is a build output — the
 #      gate regenerates coverage from the seeded tree before checking it;
 #   2. build-design-pack-ref.sh carries the pack and never the source scripts, so a fetch of the
@@ -45,10 +45,10 @@ for f in \
   [ -f "$root/docs/evidence/$f" ] && cp "$root/docs/evidence/$f" "$wt/docs/evidence/$f"
 done
 
-# 1. Seed the regression in source. The coverage check derives actions_invoked from v2.js and
-#    refuses any name the registry (actions.json) does not carry.
-printf '\n// seeded regression: an action no registry carries\nC.action("seeded.bogus_action");\n' \
-  >> "$wt/docs/design/v2.js"
+# 1. Seed the regression in source. The coverage check derives actions_invoked from the app
+#    shell and refuses any name the registry (actions.json) does not carry.
+printf '\n// seeded regression: an action no registry carries\nlet _seeded = ctx.has_action("seeded.bogus_action");\n' \
+  >> "$wt/apps/web/src/app.rs"
 (
   cd "$wt"
   python3 scripts/build-coverage.py >/dev/null
@@ -68,12 +68,12 @@ echo "design_pack_ref: a seeded unknown action is refused by name (no committed 
 # 2. The ref carries the build output and nothing of the source scripts.
 commit="$(bash scripts/ci/build-design-pack-ref.sh "test: design-pack-live ref")"
 git cat-file -e "$commit:docs/design/data/coverage.json"
-git cat-file -e "$commit:docs/design/docs/documents.json"
-if git ls-tree -r --name-only "$commit" | grep -qx 'docs/design/scripts/build-docs.py'; then
+git cat-file -e "$commit:docs/design/docs/standards/index.html"
+if git ls-tree -r --name-only "$commit" | grep -qx 'docs/design/scripts/publish-standards.sh'; then
   echo "FAIL: the ref carries a source script; a fetch would overwrite the branch's copy" >&2
   exit 1
 fi
-if git ls-tree -r --name-only "$commit" | grep -qx 'docs/design/v2.js'; then
+if git ls-tree -r --name-only "$commit" | grep -qx 'docs/design/scope.js'; then
   echo "FAIL: the ref carries authored source; a fetch would overwrite the branch's copy" >&2
   exit 1
 fi

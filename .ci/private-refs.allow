@@ -14,7 +14,6 @@
 # The three rules below are NOT a scrub exemption — they cover the redaction machinery itself,
 # which necessarily spells the patterns out (same reason this guard excludes its own script):
 # a page generator has to name `*.internal` to redact it, and its checker has to assert it.
-docs/design/scripts/build-docs.py:re\.compile          # the redaction rules, not a reference
 docs/design/scripts/check-docs.cjs:\.internal hostname # the assertion label, not a reference
 */studio.css:agent-avatar\.internal                    # CSS class name (design pack + its generated app copy), not a hostname
 apps/research/src/fetch.rs:\.internal                   # the SSRF guard's own blocklist suffix, not a hostname

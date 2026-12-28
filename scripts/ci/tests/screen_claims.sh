@@ -48,9 +48,6 @@ case "$id" in
     # the claims ledger is internally consistent. The live signed-in probe is deployment-gated
     # and named as deferred in the issue DoD evidence.
     for script in \
-      "scripts/ci/tests/claim_screens_inventory.py --inventory" \
-      "scripts/ci/tests/claim_screens_inventory.py --self-test" \
-      "scripts/ci/tests/claim_screens_inventory.py --unmapped" \
       "scripts/verify-claims.py --check"; do
       # shellcheck disable=SC2086
       python3 -I $script >/dev/null 2>&1 || {
@@ -58,10 +55,6 @@ case "$id" in
         exit 1
       }
     done
-    node --check docs/design/v2.js >/dev/null 2>&1 || {
-      echo "FAIL: SCR.GAP.2 — v2.js syntax"
-      exit 1
-    }
     node --check docs/design/scripts/claim-screens.cjs >/dev/null 2>&1 || {
       echo "FAIL: SCR.GAP.2 — claim-screens.cjs syntax"
       exit 1
