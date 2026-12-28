@@ -1138,9 +1138,10 @@ async fn review_fix_accepts_compliant_replacement_and_prompt_keeps_word_band() {
                 content.contains("WORD BAND RULE")
                     && content.contains("words.range")
                     && content.contains("review_fix_word_shrink")
-                    && (content.contains("preserve or expand")
-                        || content.contains("never delete sentences")),
-                "{id} message {message} carries the word-band preserve/expand rule: {content}"
+                    && (content.contains("never delete more words")
+                        || content.contains("never delete sentences"))
+                    && content.contains("stays at or above"),
+                "{id} message {message} carries the word-band rule: {content}"
             );
         }
     }

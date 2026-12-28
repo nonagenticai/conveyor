@@ -167,7 +167,12 @@ instead of rendering the identical article and retrying the same target for thre
 with at least one changed beat proceeds, so an unchanged beat never blocks the repaired beats.
 `blog-fixer` receives only the failing beat, its failure list and `blog.dossier_slice` of the
 claims that beat depends on; it may change that beat only and must repair every listed failing
-sentence or check finding. After each fix, the seeded
+sentence or check finding. It may delete a sentence the slice cannot support (in `classical` it
+deletes or cites) while the article stays within its series minimum. A slice derived because the
+hand-off carried none also holds the claims the beat's own `{{claim:…}}` markers name.
+`blog.claim_map` returns `verbatim_claims`, the marked, design-attributed sentences that reproduce
+a dossier claim word for word; the editor prompt lists them so `status_fidelity` does not reject
+the dossier's own wording. The list never changes a verdict. After each fix, the seeded
 `blog.review` graph renders the corrected sections (`blog.render`), runs the deterministic
 `blog.check` on that rendered HTML with the vocabulary, and records the attempt through
 `blog.review_recheck` with the typed check result: a clean check derives `Passed`; otherwise the

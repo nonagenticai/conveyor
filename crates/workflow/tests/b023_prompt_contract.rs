@@ -5,7 +5,8 @@ use std::path::PathBuf;
 
 use conveyor_workflow::blog::{SYNTHESISER_SYSTEM, WRITER_SYSTEM, divergent_authoring_definition};
 use conveyor_workflow::blog_review::{
-    EDITOR_SYSTEM, FIXER_SYSTEM, FIXER_USER, VERIFIER_SYSTEM, VERIFIER_USER, review_definition,
+    EDITOR_SYSTEM, EDITOR_USER, FIXER_SYSTEM, FIXER_USER, VERIFIER_SYSTEM, VERIFIER_USER,
+    review_definition,
 };
 use conveyor_workflow::definition::Definition;
 
@@ -248,6 +249,63 @@ fn fixer_prompt_forbids_citing_unsupported_general_claim() {
                         .contains("only cite a claim where the sentence is actually supported"),
                 "seeded {id} message {message} carries the grounding rule: {content}"
             );
+        }
+    }
+}
+
+/// `@verify=B023RUN3.8` — the editor passes a marked, attributed dossier reproduction and receives
+/// the list its own round's claim map confirmed; unmarked, unattributed and altered sentences are
+/// excluded from the rule.
+#[test]
+fn editor_prompt_passes_attributed_dossier_claims() {
+    for marker in [
+        "Dossier claim rule:",
+        "marker PASSES status_fidelity",
+        "including every clause after a semicolon",
+        "never fail status_fidelity on a listed sentence",
+        "This rule does not cover a sentence with no marker, a sentence with no attribution, or a sentence whose wording adds to or changes the dossier claim",
+        "there is no presence table",
+    ] {
+        assert!(
+            EDITOR_SYSTEM.contains(marker),
+            "EDITOR_SYSTEM misses {marker:?}"
+        );
+    }
+    assert!(EDITOR_USER.contains("Sentences confirmed as attributed dossier claims"));
+    let seeded = seeded_definition("blog.review");
+    assert_eq!(seeded, review_definition(), "the seed mirrors the builder");
+    for (editor, claim_map) in [
+        ("editor", "claim_map"),
+        ("editor1", "claim_map1"),
+        ("editor2", "claim_map2"),
+        ("editor3", "claim_map3"),
+    ] {
+        let user = prompt(&seeded, editor, 1);
+        assert!(
+            user.contains(&format!("{{{{nodes.{claim_map}.output.verbatim_claims}}}}"))
+                && !user.contains("__VERBATIM__"),
+            "{editor} reads {claim_map}: {user}"
+        );
+    }
+}
+
+/// `@verify=B023RUN3.9` — in the classical beat the fixer deletes or cites; it is no longer offered
+/// a rewrite the citation gate refuses, nor told that a beat may not get shorter. The article
+/// minimum stays.
+#[test]
+fn fixer_prompt_allows_deletion_and_drops_classical_softening() {
+    for (label, prompt) in [("FIXER_SYSTEM", FIXER_SYSTEM), ("FIXER_USER", FIXER_USER)] {
+        for marker in [
+            "Outside the classical beat, when a sentence is",
+            "In the classical beat neither rewrite clears the failure",
+            "delete the unsupported sentence, or replace it with a faithful paraphrase",
+            "or delete it when the slice cannot support it",
+            "review_fix_word_shrink",
+        ] {
+            assert!(prompt.contains(marker), "{label} misses {marker:?}");
+        }
+        for dropped in ["keep the beat at least as long", "remove/soften"] {
+            assert!(!prompt.contains(dropped), "{label} still says {dropped:?}");
         }
     }
 }
