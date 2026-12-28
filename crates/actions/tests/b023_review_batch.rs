@@ -1138,9 +1138,10 @@ async fn review_fix_accepts_compliant_replacement_and_prompt_keeps_word_band() {
                 content.contains("WORD BAND RULE")
                     && content.contains("words.range")
                     && content.contains("review_fix_word_shrink")
-                    && (content.contains("preserve or expand")
-                        || content.contains("never delete sentences")),
-                "{id} message {message} carries the word-band preserve/expand rule: {content}"
+                    && (content.contains("never delete more words")
+                        || content.contains("never delete sentences"))
+                    && content.contains("stays at or above"),
+                "{id} message {message} carries the word-band rule: {content}"
             );
         }
     }
@@ -1387,4 +1388,112 @@ async fn review_target_maps_duplicate_sentence_to_every_containing_beat() {
         assert_eq!(item["source"], json!("convergence"));
         assert_eq!(item["evidence"], json!(DUPLICATE));
     }
+}
+
+/// `@verify=B023RUN3.15` — `blog.review_target` hands each of two targeted beats a share of the
+/// article budget; `blog.review_fix` accepts both shares spent and refuses one word more.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_target_word_shares_match_the_review_fix_guard() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023-word-budget", "alice", "Alice").await;
+    let mut sections = band_sections();
+    for beat in ["transfer", "mechanism"] {
+        let prose = sections.beats.get_mut(beat).expect("a beat");
+        prose.push_str(&format!(" The {beat} sentence fails."));
+        prose.push_str(&" filler".repeat(400));
+    }
+    let mut beat_slices = BTreeMap::new();
+    for beat in ["transfer", "mechanism"] {
+        beat_slices.insert(beat.to_owned(), store_slice(&pg, &seeded, beat).await);
+    }
+    let failing = |beat: &str| json!({"sentence": format!("The {beat} sentence fails."), "reason": "unsupported"});
+    let measure = |min: u64| {
+        let mut vocabulary = band_vocabulary();
+        vocabulary["taxonomy"]["series"]["research"][0] = json!(min);
+        vocabulary
+    };
+    let target_with = |vocabulary: Value| {
+        json!({
+            "verdict": {"row": "transfer", "verdict": "pass", "quote": "q", "reason": "pass"},
+            "convergence": {
+                "ok": false,
+                "failing": [failing("transfer"), failing("mechanism")],
+                "resolved": 0
+            },
+            "sections": sections,
+            "beat_slices": beat_slices,
+            "contract": band_contract(),
+            "vocabulary": vocabulary,
+            "questions": band_questions()
+        })
+    };
+    // A zero minimum makes everything removable, which reads the article length off the shares.
+    let all = ok(&pg, &seeded, "blog.review_target", target_with(measure(0))).await;
+    let shares = |output: &Value| -> Vec<u64> {
+        output["targets"]
+            .as_array()
+            .expect("targets")
+            .iter()
+            .map(|target| target["removable_words"].as_u64().expect("a share"))
+            .collect()
+    };
+    let words: u64 = shares(&all).iter().sum();
+    let vocabulary = measure(words - 7);
+    let target = ok(
+        &pg,
+        &seeded,
+        "blog.review_target",
+        target_with(vocabulary.clone()),
+    )
+    .await;
+    let shares = shares(&target);
+    assert_eq!(shares, [4, 3], "{target}");
+    for (item, share) in target["targets"]
+        .as_array()
+        .expect("targets")
+        .iter()
+        .zip(&shares)
+    {
+        assert!(
+            item["word_budget_text"]
+                .as_str()
+                .is_some_and(|text| text.contains(&format!("at most {share} words shorter"))),
+            "{item}"
+        );
+    }
+    let fix = |extra: u64| {
+        let requests: Vec<Value> = target["targets"]
+            .as_array()
+            .expect("targets")
+            .iter()
+            .zip(&shares)
+            .map(|(item, share)| {
+                let mut prose = item["beat_text"].as_str().expect("beat text").to_owned();
+                for _ in 0..share + extra {
+                    prose = prose
+                        .strip_suffix(" filler")
+                        .expect("enough filler")
+                        .to_owned();
+                }
+                json!({
+                    "failing_beat": item["beat"],
+                    "replacement": prose,
+                    "slice_claim_ids": []
+                })
+            })
+            .collect();
+        json!({
+            "sections": sections,
+            "requests": requests,
+            "contract": band_contract(),
+            "vocabulary": vocabulary,
+            "questions": band_questions()
+        })
+    };
+    let fixed = ok(&pg, &seeded, "blog.review_fix", fix(0)).await;
+    assert_eq!(fixed["progressed"], json!(true));
+    let refused = call(&pg, &seeded, "blog.review_fix", fix(1))
+        .await
+        .expect_err("more than the shown budget is refused");
+    assert_eq!(refused.code, "review_fix_word_shrink", "{refused:?}");
 }
