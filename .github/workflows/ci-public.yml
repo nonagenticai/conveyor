@@ -2384,7 +2384,7 @@ jobs:
             --shard "$SHARD" --filterset-out "$RUNNER_TEMP/shard-filter.expr"
           filter_expr="$(cat "$RUNNER_TEMP/shard-filter.expr")"
           rc=0
-          "$RUNNER_TEMP/cargo-nextest" nextest run --profile ci --no-tests=fail --color never \
+          "$RUNNER_TEMP/cargo-nextest" nextest run --profile ci --no-fail-fast --no-tests=fail --color never \
             -E "$filter_expr" \
             --archive-file "$RUNNER_TEMP/nextest-archive.tar.zst" \
             --workspace-remap "$GITHUB_WORKSPACE" \
