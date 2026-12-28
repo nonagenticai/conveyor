@@ -1,0 +1,236 @@
+//! Unit tests for the issue-registry cache and its single-flight refresh gate.
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use chrono::{Duration as ChronoDuration, Utc};
+use conveyor_domain::TenantId;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+use super::{
+    Cached, IssuesCache, REFRESH_TIMEOUT, ScopeKey, TTL, fetch_with_timeout, settle_refresh,
+    snapshot_for_scope,
+};
+
+fn scope_key() -> ScopeKey {
+    ScopeKey {
+        tenant: TenantId::new(),
+        repository_id: Uuid::new_v4(),
+        slug: "owner/name".to_owned(),
+    }
+}
+
+fn sample_cached(rows: Vec<Value>, last_attempt: Instant, stale: bool) -> Cached {
+    Cached {
+        rows: Arc::new(rows),
+        etag: None,
+        generated_at: Utc::now(),
+        source: "github",
+        stale,
+        tenant: "tenant".to_owned(),
+        repo: "owner/name".to_owned(),
+        warning: None,
+        last_attempt,
+        built: last_attempt,
+        file_mtime: None,
+    }
+}
+
+#[test]
+fn a_failed_retry_backs_off_without_resetting_the_snapshot_age() {
+    let built = Instant::now() - Duration::from_secs(120);
+    let cached = Cached {
+        rows: Arc::new(Vec::new()),
+        etag: None,
+        generated_at: Utc::now() - ChronoDuration::seconds(120),
+        source: "github",
+        stale: true,
+        tenant: "tenant".to_owned(),
+        repo: "owner/name".to_owned(),
+        warning: None,
+        last_attempt: Instant::now(),
+        built,
+        file_mtime: None,
+    };
+    assert!(
+        cached.age_seconds() >= 120,
+        "the snapshot's age keeps growing while the retry is backed off"
+    );
+    assert!(
+        cached.last_attempt.elapsed() < TTL,
+        "the failed attempt gates the next refresh for one TTL"
+    );
+}
+
+#[tokio::test]
+async fn a_fresh_snapshot_is_returned_without_refreshing() {
+    let cache = IssuesCache::default();
+    let key = scope_key();
+    cache.inner.lock().await.insert(
+        key.clone(),
+        sample_cached(vec![json!({"number": 1})], Instant::now(), false),
+    );
+    let result = snapshot_for_scope(&cache, &key, |_previous| async {
+        Err::<Cached, String>("a fresh snapshot must not refresh".to_owned())
+    })
+    .await
+    .expect("the fresh snapshot is returned");
+    assert!(!result.stale);
+    assert_eq!(result.rows.len(), 1);
+    assert_eq!(result.rows[0]["number"], 1);
+}
+
+/// A slow refresh holds the scope's single slot without blocking a concurrent reader: the
+/// reader returns the previous snapshot marked stale instead of waiting on GitHub.
+#[tokio::test]
+async fn a_slow_refresh_does_not_block_a_concurrent_reader() {
+    let cache = Arc::new(IssuesCache::default());
+    let key = scope_key();
+    let stale_at = Instant::now() - Duration::from_secs(120);
+    cache.inner.lock().await.insert(
+        key.clone(),
+        sample_cached(vec![json!({"number": 1})], stale_at, false),
+    );
+
+    let (started_tx, started_rx) = tokio::sync::oneshot::channel();
+    let (release_tx, release_rx) = tokio::sync::oneshot::channel::<()>();
+    let owner = {
+        let cache = Arc::clone(&cache);
+        let key = key.clone();
+        tokio::spawn(async move {
+            snapshot_for_scope(&cache, &key, |_previous| async move {
+                let _ = started_tx.send(());
+                let _ = release_rx.await;
+                Ok(sample_cached(
+                    vec![json!({"number": 2})],
+                    Instant::now(),
+                    false,
+                ))
+            })
+            .await
+        })
+    };
+    started_rx.await.expect("the refresh started");
+
+    let reader = tokio::time::timeout(
+        Duration::from_secs(1),
+        snapshot_for_scope(&cache, &key, |_previous| async {
+            Err::<Cached, String>("a concurrent reader must not start a second refresh".to_owned())
+        }),
+    )
+    .await
+    .expect("the concurrent reader returns without waiting for the slow refresh")
+    .expect("the previous snapshot is served");
+    assert!(
+        reader.stale,
+        "the concurrent reader sees the previous snapshot marked stale"
+    );
+    assert_eq!(reader.rows.len(), 1);
+    assert_eq!(reader.rows[0]["number"], 1);
+
+    let _ = release_tx.send(());
+    let refreshed = owner
+        .await
+        .expect("the owner task finishes")
+        .expect("the refresh succeeds");
+    assert!(!refreshed.stale);
+    assert_eq!(refreshed.rows.len(), 1);
+    assert_eq!(refreshed.rows[0]["number"], 2);
+    let stored = cache
+        .inner
+        .lock()
+        .await
+        .get(&key)
+        .expect("the refreshed snapshot is stored")
+        .clone();
+    assert_eq!(stored.rows[0]["number"], 2);
+}
+
+/// A refresh future dropped mid-flight (a cancelled request) releases the slot so the next
+/// caller can refresh instead of waiting forever.
+#[tokio::test]
+async fn a_cancelled_refresh_releases_the_refresh_slot() {
+    let cache = Arc::new(IssuesCache::default());
+    let key = scope_key();
+    let (started_tx, started_rx) = tokio::sync::oneshot::channel();
+    let task = {
+        let cache = Arc::clone(&cache);
+        let key = key.clone();
+        tokio::spawn(async move {
+            snapshot_for_scope(&cache, &key, |_previous| async move {
+                let _ = started_tx.send(());
+                std::future::pending::<Result<Cached, String>>().await
+            })
+            .await
+        })
+    };
+    started_rx.await.expect("the refresh started");
+    task.abort();
+    let _ = task.await;
+
+    let refreshed = tokio::time::timeout(
+        Duration::from_secs(1),
+        snapshot_for_scope(&cache, &key, |_previous| async {
+            Ok(sample_cached(
+                vec![json!({"number": 3})],
+                Instant::now(),
+                false,
+            ))
+        }),
+    )
+    .await
+    .expect("the cancelled refresh released its slot")
+    .expect("the next refresh succeeds");
+    assert_eq!(refreshed.rows[0]["number"], 3);
+}
+
+/// A sweep that outlives the hard overall timeout is a failed refresh: the previous snapshot
+/// stays served marked stale with `last_attempt` reset so the TTL back-off applies; with no
+/// previous snapshot the timeout error propagates.
+// @verify=REGLOCK.3 — a timed-out refresh keeps the previous snapshot stale and backs off.
+#[tokio::test]
+async fn a_timed_out_refresh_keeps_the_previous_snapshot_stale_and_backs_off() {
+    let previous = sample_cached(
+        vec![json!({"number": 1})],
+        Instant::now() - Duration::from_secs(120),
+        false,
+    );
+    let timed_out = fetch_with_timeout(Duration::from_millis(10), || async {
+        std::future::pending::<Result<Cached, String>>().await
+    })
+    .await;
+    let error = match timed_out {
+        Ok(_) => panic!("a sweep that outlives the overall timeout fails"),
+        Err(error) => error,
+    };
+    assert!(
+        error.contains("timed out"),
+        "the timeout error names the timeout: {error}"
+    );
+
+    let settled = settle_refresh("owner/name", Some(&previous), Err(error))
+        .expect("the previous snapshot is served stale");
+    assert!(settled.stale, "the previous snapshot is marked stale");
+    assert_eq!(settled.rows.len(), 1);
+    assert_eq!(settled.rows[0]["number"], 1);
+    assert!(
+        settled.last_attempt.elapsed() < TTL,
+        "the failed attempt backs off for one TTL"
+    );
+    assert!(
+        settled.age_seconds() >= 120,
+        "the snapshot age is not reset by the failed attempt"
+    );
+
+    let seconds = REFRESH_TIMEOUT.as_secs();
+    let refused = settle_refresh(
+        "owner/name",
+        None,
+        Err(format!("github sweep timed out after {seconds}s")),
+    );
+    assert!(
+        refused.is_err(),
+        "with no previous snapshot the timeout error propagates"
+    );
+}
