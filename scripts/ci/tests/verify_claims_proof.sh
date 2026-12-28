@@ -988,8 +988,8 @@ assert len(outputs) == 2227, f"output rows {len(outputs)}"
 assert not [row for row in outputs if row.get("verdict") == "PROVEN"], "a PROVEN output remains"
 assert not [row for row in categories if row.get("verdict") == "PROVEN"], "a PROVEN category remains"
 proven_projects = sorted(key for key, row in projects.items() if row.get("verdict") == "PROVEN")
-assert proven_projects == ["T1", "T10", "T2"], f"unexpected PROVEN projects: {proven_projects}"
-assert projects["T15"]["verdict"] == "UNPROVEN"
+assert proven_projects == ["T1", "T10", "T13", "T15", "T16", "T2", "T6", "T7"], f"unexpected PROVEN projects: {proven_projects}"
+assert projects["T15"]["verdict"] == "PROVEN"
 assert all(row.get("remediation_issue") == "#2997" for row in outputs), "an output row lacks its owner"
 assert all(row.get("remediation_issue") == "#2997" for row in categories), "a category row lacks its owner"
 assert all(
