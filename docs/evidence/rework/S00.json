@@ -172,16 +172,16 @@
     {
       "check": "scope_coverage",
       "description": "every S00 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "scenario-run receipt for S00 docs/evidence/rework/S00/scenario-runs.json does not exist",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source c0de98bd702b22119024485ae7b5e93b438e0cc9 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for S00.1, S00.2, S00.3",
       "id": "S00-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S00-wsjf' did not pass; the gate check 'S00-artefact-standard' did not pass; the gate check 'S00-rework' did not pass; the gate check 'S00-scope-coverage' did not pass; the gate check 'S00-parity-gate' did not pass",
+      "detail": "the gate check 'S00-wsjf' did not pass; the gate check 'S00-artefact-standard' did not pass; the gate check 'S00-rework' did not pass; the gate check 'S00-parity-gate' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -193,11 +193,10 @@
     "S00-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S00, std-safe-epic-s00:S00",
     "S00-rework (P0): 2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S00 (P1), std-safe-epic-s00:S00 (P1)",
     "S00-parity-gate (P0): exit 1: check-s00-parity-gate: S00 is 'active', not closed through its one gate",
-    "S00-scope-coverage (P0): scenario-run receipt for S00 docs/evidence/rework/S00/scenario-runs.json does not exist",
-    "gate (P0): the gate check 'S00-wsjf' did not pass; the gate check 'S00-artefact-standard' did not pass; the gate check 'S00-rework' did not pass; the gate check 'S00-scope-coverage' did not pass; the gate check 'S00-parity-gate' did not pass"
+    "gate (P0): the gate check 'S00-wsjf' did not pass; the gate check 'S00-artefact-standard' did not pass; the gate check 'S00-rework' did not pass; the gate check 'S00-parity-gate' did not pass"
   ],
   "gate": "The A\u2013D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate.",
-  "generated_at": "2026-12-28T18:05:07.136882+00:00",
+  "generated_at": "2026-12-28T18:20:52.848763+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S00.toml",
   "name": "Usage inventory \u2192 parity/parity.yaml",

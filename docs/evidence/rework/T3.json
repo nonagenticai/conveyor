@@ -220,16 +220,16 @@
     {
       "check": "scope_coverage",
       "description": "every T3 baseline requirement and deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "5 baseline item(s) map to 7 @verify scenario(s); 7 passing keyed scenario run(s) at source e67178b79955a65c68923781729936ecf61696aa for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T3.1, T3.2, T3.3, svc-08.1, svc-08.2, svc-08.3, svc-08.4",
+      "detail": "scenario run failed or did not pass for @verify id(s): T3.1, T3.3; no passing scenario_keys run for @verify id(s): T3.1, T3.3",
       "id": "T3-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T3-wsjf' did not pass; the gate check 'T3-artefact-standard' did not pass; the gate check 'T3-rework' did not pass; the gate check 'T3-scenario-proof' did not pass",
+      "detail": "the gate check 'T3-wsjf' did not pass; the gate check 'T3-artefact-standard' did not pass; the gate check 'T3-rework' did not pass; the gate check 'T3-scenario-proof' did not pass; the gate check 'T3-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -241,10 +241,11 @@
     "T3-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T3",
     "T3-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T3 (P1)",
     "T3-scenario-proof (P0): exit 1: t3_pm_job_proof: FAILED",
-    "gate (P0): the gate check 'T3-wsjf' did not pass; the gate check 'T3-artefact-standard' did not pass; the gate check 'T3-rework' did not pass; the gate check 'T3-scenario-proof' did not pass"
+    "T3-scope-coverage (P0): scenario run failed or did not pass for @verify id(s): T3.1, T3.3; no passing scenario_keys run for @verify id(s): T3.1, T3.3",
+    "gate (P0): the gate check 'T3-wsjf' did not pass; the gate check 'T3-artefact-standard' did not pass; the gate check 'T3-rework' did not pass; the gate check 'T3-scenario-proof' did not pass; the gate check 'T3-scope-coverage' did not pass"
   ],
   "gate": "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
-  "generated_at": "2026-12-28T18:08:16.157327+00:00",
+  "generated_at": "2026-12-28T18:25:08.497237+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T3.toml",
   "name": "PM job",

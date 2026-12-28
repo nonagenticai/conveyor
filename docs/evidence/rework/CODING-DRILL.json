@@ -3,7 +3,7 @@
     {
       "check": "scope_coverage",
       "description": "every CODING-DRILL baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "no approved, frozen scope baseline exists for project CODING-DRILL (an approved baseline is required to measure scope coverage); scenario-run receipt for CODING-DRILL docs/evidence/rework/CODING-DRILL/scenario-runs.json does not exist",
+      "detail": "no approved, frozen scope baseline exists for project CODING-DRILL (an approved baseline is required to measure scope coverage)",
       "id": "CODING-DRILL-scope-coverage",
       "kind": "snapshot",
       "result": "fail",
@@ -57,12 +57,12 @@
     }
   ],
   "failures": [
-    "CODING-DRILL-scope-coverage (P0): no approved, frozen scope baseline exists for project CODING-DRILL (an approved baseline is required to measure scope coverage); scenario-run receipt for CODING-DRILL docs/evidence/rework/CODING-DRILL/scenario-runs.json does not exist",
+    "CODING-DRILL-scope-coverage (P0): no approved, frozen scope baseline exists for project CODING-DRILL (an approved baseline is required to measure scope coverage)",
     "CODING-DRILL-capability-gate (P0): exit 1: coding-drill-gate: CODING-DRILL tranche is 0, not 14",
     "gate (P0): the gate check 'CODING-DRILL-capability-gate' did not pass; the gate check 'CODING-DRILL-scope-coverage' did not pass"
   ],
   "gate": "An agent provisions a repository through the coding tool: the coding job and workspace actions dispatch to the coding service with the caller's tenant; the project row stays active in tranche 14 for the live ladder probe; its decision record is accepted",
-  "generated_at": "2026-12-28T18:04:12.407847+00:00",
+  "generated_at": "2026-12-28T18:22:26.188182+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/CODING-DRILL.toml",
   "name": "coding-drill \u2014 the live ladder proof",

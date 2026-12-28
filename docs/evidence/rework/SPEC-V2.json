@@ -202,16 +202,16 @@
     {
       "check": "scope_coverage",
       "description": "every SPEC-V2 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "scenario-run receipt for SPEC-V2 docs/evidence/rework/SPEC-V2/scenario-runs.json does not exist",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source c0de98bd702b22119024485ae7b5e93b438e0cc9 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for SPEC-V2.1, SPEC-V2.2, SPEC-V2.3",
       "id": "SPEC-V2-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'SPEC-V2-wsjf' did not pass; the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass; the gate check 'SPEC-V2-scope-coverage' did not pass",
+      "detail": "the gate check 'SPEC-V2-wsjf' did not pass; the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -223,11 +223,10 @@
     "SPEC-V2-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-acb5-70a6-be75-42a857f387dd: every value input is zero, 01a2b637-acd3-7516-a15d-43bdfea5e3a6: every value input is zero, 01a2b637-acf0-7169-89ee-f2a6be636574: every value input is zero, 01a2b637-ad0a-725e-b2f8-be46a69e4f4e: every value input is zero, 01a2b637-ad23-765e-b7b9-5dc44a80d083: every value input is zero, 01a2b637-ad3c-767e-85c4-c8e212bd3f80: every value input is zero, 01a2b637-ad57-71d0-8942-b4b80653e8c3: every value input is zero, 01a2b637-ad70-780f-978f-346dc1bb3191: every value input is zero, 01a2b637-ad8a-7287-983c-47a80142428a: every value input is zero",
     "SPEC-V2-artefact-standard (P1): 5 mandatory artefact package(s) open: project_in_unauthorised_tranche:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b156-57d7-7266-8f53-237a60758422:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b156-b6e2-751f-b143-653787829d6c:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b161-860b-7103-91a4-bcf88a4a1dca:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b161-db2a-7f5f-9246-0c2c12feb39d:SPEC-V2",
     "SPEC-V2-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:SPEC-V2 (P1)",
-    "SPEC-V2-scope-coverage (P0): scenario-run receipt for SPEC-V2 docs/evidence/rework/SPEC-V2/scenario-runs.json does not exist",
-    "gate (P0): the gate check 'SPEC-V2-wsjf' did not pass; the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass; the gate check 'SPEC-V2-scope-coverage' did not pass"
+    "gate (P0): the gate check 'SPEC-V2-wsjf' did not pass; the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-28T18:06:02.689720+00:00",
+  "generated_at": "2026-12-28T18:21:21.800873+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/SPEC-V2.toml",
   "name": "SPEC V2 \u2014 the organisational operating model",

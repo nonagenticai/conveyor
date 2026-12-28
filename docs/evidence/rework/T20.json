@@ -223,7 +223,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to a declared @verify scenario and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "docs/evidence/rework/T20/scenario-runs.json: stale \u2014 recorded at snapshot 4b68fda4a15a798e24dd338f5e65003be9a9d7b0, not the snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8",
+      "detail": "scenario run failed or did not pass for @verify id(s): T20BASE.3; no passing scenario_keys run for @verify id(s): T20BASE.3",
       "id": "T20-scope-coverage",
       "kind": "snapshot",
       "result": "fail",
@@ -240,11 +240,11 @@
     }
   ],
   "failures": [
-    "T20-scope-coverage (P0): docs/evidence/rework/T20/scenario-runs.json: stale \u2014 recorded at snapshot 4b68fda4a15a798e24dd338f5e65003be9a9d7b0, not the snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "T20-scope-coverage (P0): scenario run failed or did not pass for @verify id(s): T20BASE.3; no passing scenario_keys run for @verify id(s): T20BASE.3",
     "gate (P0): the gate check 'T20-scope-coverage' did not pass"
   ],
   "gate": "a programme and a project each render their chart from the one position graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is `409 accountable_exists`; one seat as both `R` and `A` is `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card",
-  "generated_at": "2026-12-28T18:08:13.122862+00:00",
+  "generated_at": "2026-12-28T18:26:49.425634+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T20.toml",
   "name": "Org charts, the chain of command and RACI",

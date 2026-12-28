@@ -35,8 +35,8 @@
       "detail": "FAIL: P0.3 \u2014 scripts/ci/tests/test_audit_p0.py StatusTruthTests exited non-zero: FAILED (failures=1)"
     }
   ],
-  "recorded_at": "2026-12-28T08:30:24Z",
-  "source_sha": "e67178b79955a65c68923781729936ecf61696aa",
+  "recorded_at": "2026-12-28T18:15:58Z",
+  "source_sha": "c0de98bd702b22119024485ae7b5e93b438e0cc9",
   "scenario_files": {
     "acceptance/programme/P0.toml": "sha256:f58b6a8a20adc17701075701f416f70821645b81681fa09b97fb5d7722e83345",
     "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",

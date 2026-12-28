@@ -142,10 +142,10 @@
     {
       "check": "scope_coverage",
       "description": "every DESIGN-PUBLISH baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "scenario-run receipt for DESIGN-PUBLISH docs/evidence/rework/DESIGN-PUBLISH/scenario-runs.json does not exist",
+      "detail": "1 baseline item(s) map to 6 @verify scenario(s); 6 passing keyed scenario run(s) at source c0de98bd702b22119024485ae7b5e93b438e0cc9 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for DESIGNPUBLISH.1, DESIGNPUBLISH.2, DESIGNPUBLISH.3, DESIGNPUBLISH.4, DESIGNPUBLISH.5, DESIGNPUBLISH.6",
       "id": "DESIGN-PUBLISH-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -199,7 +199,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'DESIGN-PUBLISH-wsjf' did not pass; the gate check 'DESIGN-PUBLISH-artefact-standard' did not pass; the gate check 'DESIGN-PUBLISH-rework' did not pass; the gate check 'DESIGN-PUBLISH-scope-coverage' did not pass",
+      "detail": "the gate check 'DESIGN-PUBLISH-wsjf' did not pass; the gate check 'DESIGN-PUBLISH-artefact-standard' did not pass; the gate check 'DESIGN-PUBLISH-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -211,11 +211,10 @@
     "DESIGN-PUBLISH-wsjf (P0): WBS nodes without WSJF inputs: 01a2b632-32f2-743c-8ae7-c6ea95ef6240: every value input is zero, 01a2b632-3310-7ad5-8861-38b22cb39b98: every value input is zero, 01a2b632-332e-7b47-81d3-e7c143533ab0: every value input is zero, 01a2b632-334c-7f7a-bdb1-97e2a4f76cb5: every value input is zero, 01a2b632-3366-702c-b462-c6142472382c: every value input is zero, 01a2b632-337f-74a0-a367-b03332f70184: every value input is zero, 01a2b632-3398-7b59-bccf-fecb787bd709: every value input is zero, 01a2b632-33b2-7383-8905-379b295082cd: every value input is zero, 01a2b632-33cb-7ab6-bd68-40cd56d3ef57: every value input is zero",
     "DESIGN-PUBLISH-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:DESIGN-PUBLISH",
     "DESIGN-PUBLISH-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:DESIGN-PUBLISH (P1)",
-    "DESIGN-PUBLISH-scope-coverage (P0): scenario-run receipt for DESIGN-PUBLISH docs/evidence/rework/DESIGN-PUBLISH/scenario-runs.json does not exist",
-    "gate (P0): the gate check 'DESIGN-PUBLISH-wsjf' did not pass; the gate check 'DESIGN-PUBLISH-artefact-standard' did not pass; the gate check 'DESIGN-PUBLISH-rework' did not pass; the gate check 'DESIGN-PUBLISH-scope-coverage' did not pass"
+    "gate (P0): the gate check 'DESIGN-PUBLISH-wsjf' did not pass; the gate check 'DESIGN-PUBLISH-artefact-standard' did not pass; the gate check 'DESIGN-PUBLISH-rework' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-28T18:04:29.709914+00:00",
+  "generated_at": "2026-12-28T18:22:25.008763+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
   "name": "Publish the SPEC_V2 studio design pack, live",
