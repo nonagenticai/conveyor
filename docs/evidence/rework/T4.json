@@ -151,7 +151,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T4 (P1), std-safe-epic-t4:T4 (P1), seed_live_drift:T4 (P1)",
+      "detail": "2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T4 (P1), std-safe-epic-t4:T4 (P1)",
       "id": "T4-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -245,12 +245,12 @@
   "failures": [
     "T4-wsjf (P0): WBS nodes without WSJF inputs: 01a2b639-e644-7847-81c9-e3dfa9531b18: every value input is zero, 01a2b639-e65f-77db-9f7d-a3283057e842: every value input is zero, 01a2b639-e67c-78da-a8b4-3fa66cae38ed: every value input is zero, 01a2b639-e696-7b53-bec9-da160accfdcd: every value input is zero, 01a2b639-e6b0-719f-b651-205db2a905ed: every value input is zero, 01a2b639-e6c9-75b5-a544-43b3b547d356: every value input is zero, 01a2b639-e6e2-776e-b88a-468c0d5b58dc: every value input is zero, 01a2b639-e6fc-72d4-8b3f-aac59dd0d872: every value input is zero, 01a2b639-e715-731a-a90c-8f9fa3e179ff: every value input is zero",
     "T4-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T4, std-safe-epic-t4:T4",
-    "T4-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T4 (P1), std-safe-epic-t4:T4 (P1), seed_live_drift:T4 (P1)",
+    "T4-rework (P0): 2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T4 (P1), std-safe-epic-t4:T4 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'T4-wsjf' did not pass; the gate check 'T4-artefact-standard' did not pass; the gate check 'T4-rework' did not pass"
   ],
   "gate": "an injected failure yields exactly one coach card and one remedy; a repeat signature escalates; no coach card about a coach card; a systemic class opens a kata",
-  "generated_at": "2026-12-28T06:55:08.426216+00:00",
+  "generated_at": "2026-12-28T18:08:18.561214+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T4.toml",
   "name": "Kanban coach",

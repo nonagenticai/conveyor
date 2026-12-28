@@ -54,7 +54,7 @@
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run"
   ],
   "gate": "the blog production seam publishes a commissioned article end to end",
-  "generated_at": "2026-12-28T06:48:01.355665+00:00",
+  "generated_at": "2026-12-28T18:04:10.771925+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/BLOG-PROGRAMME.toml",
   "name": "BLOG-PROGRAMME \u2014 the conveyor-native blog programme",

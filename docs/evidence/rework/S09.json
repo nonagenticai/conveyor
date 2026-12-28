@@ -172,7 +172,7 @@
           "apps/server/tests/documents_purge.rs": "sha256:1afc69ef919a025c75062455c2dadf0227bd2ba2e5fed459ed12a459e7ac44fa",
           "apps/web/e2e/admin.spec.ts": "sha256:13f800f1ff1972994d94b8054d386f83bebc734e67fa57c3939da101486326b9",
           "crates/actions/tests/external_actions.rs": "sha256:7307bc92600c49e02f5535711fdb682d5bf59eb271b892c7fc0da70d800cf040",
-          "crates/actions/tests/registry.rs": "sha256:4c7cc89410fa4f5f03eede24ef2c89f9b301fd0ca204dbe60ba16cea2b5f5c41",
+          "crates/actions/tests/registry.rs": "sha256:c23df4482b15b9d72cd8e2c988dac6d760f6d5dc650522624dd89a1cb6659ce8",
           "crates/actions/tests/tool_destinations.rs": "sha256:bc812438644a8e43016b92b4e2c07f24cecddf488ed4eb7fb327edd1eef917d6",
           "crates/api/tests/documents_limits.rs": "sha256:555af3c4f57ae6bc3a127fec4957567e80d692d0a915d48529a64a95d224ad61",
           "crates/api/tests/documents_roundtrip.rs": "sha256:8c8410c30ac13366dd806d3892fcacc4672bb563f0b8b2ec2824c5ee9be0022b",
@@ -233,7 +233,7 @@
     "gate (P0): the gate check 'S09-wsjf' did not pass; the gate check 'S09-artefact-standard' did not pass; the gate check 'S09-rework' did not pass"
   ],
   "gate": "the feature-list items are green \u2014 a 1 MiB round-trip whose sha256 equals `content_hash` with the object key gone after delete, a 10 MiB upload refused `413`, secrets never returning plaintext, the workers page rendering live rows, every report number equal to its SQL count, `timeout_ms` on every external, and billing with no write action and no metering event",
-  "generated_at": "2026-12-28T06:51:19.741035+00:00",
+  "generated_at": "2026-12-28T18:05:34.735963+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S09.toml",
   "name": "Documents, repositories, secrets, workers UI, reports/metrics, billing display",

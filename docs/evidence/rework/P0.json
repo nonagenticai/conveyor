@@ -22,13 +22,13 @@
       "check": null,
       "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1dcb8-d24b-76de-b901-56fd56e001bc\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
       "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "P0-charter",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "FAILED: CONVEYOR_SSH_KEY is required for the real transport\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    d=json.loads(s[s.find(\"{\"):])\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py\", line 371, in loads\n    return _default_decoder.decode(s)\n           ~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)\n",
+      "stderr": "",
       "stdout": ""
     },
     {
@@ -214,19 +214,19 @@
       "check": null,
       "command": "bash scripts/ci/tests/p0_programme_definition_proof.sh",
       "description": "the P0 behavioural scenarios execute at HEAD through the offline proof harness (P0.1-P0.3)",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: p0_programme_definition_proof: FAILED",
+      "exit": 1,
       "id": "P0-scenario-proof",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "ok P0.1 the declared gate is discharged by an executable capability check \u2014 scripts/ci/tests/test_audit_p0.py DeclaredGateTests passed\nok: P0.1\nok P0.2 every closure output names its real gate and commit \u2014 scripts/ci/tests/test_audit_p0.py OutputProvenanceTests passed\nok: P0.2\nok P0.3 the live status is corrected to the measured state \u2014 scripts/ci/tests/test_audit_p0.py StatusTruthTests passed\nok: P0.3\np0_programme_definition_proof: all 3 scenarios ok\n"
+      "stderr": "p0_programme_definition_proof: FAILED\n",
+      "stdout": "FAIL: P0.1 \u2014 scripts/ci/tests/test_audit_p0.py DeclaredGateTests exited non-zero: FAILED (failures=1)\nok P0.2 every closure output names its real gate and commit \u2014 scripts/ci/tests/test_audit_p0.py OutputProvenanceTests passed\nok: P0.2\nFAIL: P0.3 \u2014 scripts/ci/tests/test_audit_p0.py StatusTruthTests exited non-zero: FAILED (failures=1)\n"
     },
     {
       "check": "scope_coverage",
       "description": "every P0 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "scenario run failed or did not pass for @verify id(s): P0.1; no passing scenario_keys run for @verify id(s): P0.1",
+      "detail": "scenario run failed or did not pass for @verify id(s): P0.1, P0.3; no passing scenario_keys run for @verify id(s): P0.1, P0.3",
       "id": "P0-scope-coverage",
       "kind": "snapshot",
       "result": "fail",
@@ -235,7 +235,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'P0-charter' did not pass; the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass; the gate check 'P0-scope-coverage' did not pass",
+      "detail": "the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass; the gate check 'P0-scenario-proof' did not pass; the gate check 'P0-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -243,16 +243,16 @@
     }
   ],
   "failures": [
-    "P0-charter (P0): exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
     "P0-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-1293-7987-a586-eca21a9ac925: every value input is zero, 01a2b634-12ad-7ad6-b8d7-f4ee0ae44436: every value input is zero, 01a2b634-12c7-799d-b6ca-c7d194c195a9: every value input is zero, 01a2b634-12e1-7058-9966-37c1944168bb: every value input is zero, 01a2b634-12fc-7a81-be4a-5c884609854e: every value input is zero, 01a2b634-1317-7606-b013-b3e99810e06b: every value input is zero, 01a2b634-1339-7b66-869d-8611e920cc1d: every value input is zero, 01a2b634-1356-79bf-96ba-2c8a8fb787f6: every value input is zero, 01a2b634-1370-750b-bc9a-8a611fad780f: every value input is zero",
     "P0-demo-credits (P0): no accepted deliverable to demo",
     "P0-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:P0",
     "P0-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:P0 (P1)",
-    "P0-scope-coverage (P0): scenario run failed or did not pass for @verify id(s): P0.1; no passing scenario_keys run for @verify id(s): P0.1",
-    "gate (P0): the gate check 'P0-charter' did not pass; the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass; the gate check 'P0-scope-coverage' did not pass"
+    "P0-scenario-proof (P0): exit 1: p0_programme_definition_proof: FAILED",
+    "P0-scope-coverage (P0): scenario run failed or did not pass for @verify id(s): P0.1, P0.3; no passing scenario_keys run for @verify id(s): P0.1, P0.3",
+    "gate (P0): the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass; the gate check 'P0-scenario-proof' did not pass; the gate check 'P0-scope-coverage' did not pass"
   ],
   "gate": "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded.",
-  "generated_at": "2026-12-28T08:29:16.455276+00:00",
+  "generated_at": "2026-12-28T18:04:59.492809+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/P0.toml",
   "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",

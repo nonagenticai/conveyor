@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1), seed_live_drift:T8 (P1)",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1)",
       "id": "T8-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -212,12 +212,12 @@
   "failures": [
     "T8-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-6ec5-74e6-b067-deb0ce81b506: every value input is zero, 01a2b63a-6ede-7915-b00f-61a6875bf07b: every value input is zero, 01a2b63a-6ef7-749f-a178-69b40c2d1dd4: every value input is zero, 01a2b63a-6f10-77dc-8106-1b5a67afa709: every value input is zero, 01a2b63a-6f29-7705-88ce-e1890c9cef6c: every value input is zero, 01a2b63a-6f42-703b-8f20-0ecb63778727: every value input is zero, 01a2b63a-6f5a-7f48-8a7d-706a488e242a: every value input is zero, 01a2b63a-6f73-7a90-9f52-ab2e6e6cf3aa: every value input is zero, 01a2b63a-6f8c-7b3c-ad4e-b175066fb2cc: every value input is zero",
     "T8-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T8",
-    "T8-rework (P0): 2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1), seed_live_drift:T8 (P1)",
+    "T8-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'T8-wsjf' did not pass; the gate check 'T8-artefact-standard' did not pass; the gate check 'T8-rework' did not pass"
   ],
   "gate": "a lesson with one evidence ref is refused; two independent refs + review promotes a source draft; a bad run never becomes doctrine",
-  "generated_at": "2026-12-28T06:55:18.900302+00:00",
+  "generated_at": "2026-12-28T18:08:26.884717+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T8.toml",
   "name": "Organisational memory",

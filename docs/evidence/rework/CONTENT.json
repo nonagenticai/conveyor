@@ -169,14 +169,14 @@
       "check": null,
       "command": "python3 -I scripts/ci/check-content-plan.py --continuity",
       "description": "the CONTENT row is registered without duplicating a row or unit: python3 -I scripts/ci/check-content-plan.py --continuity",
-      "detail": "exit 1: FAIL: content production design \u2014 1 gap(s)\n  [continuity] the tranche-15 exit does not name CONTENT",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "CONTENT.12",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "FAIL: content production design \u2014 1 gap(s)\n  [continuity] the tranche-15 exit does not name CONTENT\n",
-      "stdout": ""
+      "stderr": "",
+      "stdout": "ok: content production design pack satisfies its contract\n"
     },
     {
       "check": null,
@@ -308,6 +308,15 @@
       "severity": "P0"
     },
     {
+      "check": "scope_coverage",
+      "description": "every CONTENT baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "no approved, frozen scope baseline exists for project CONTENT (an approved baseline is required to measure scope coverage); scenario-run receipt for CONTENT docs/evidence/rework/CONTENT/scenario-runs.json does not exist",
+      "id": "CONTENT-scope-coverage",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
       "check": null,
       "description": "no file-shape or file-existence check discharges a behavioural gate",
       "detail": "gate check(s) CONTENT-plan, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.13 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
@@ -318,17 +327,8 @@
     },
     {
       "check": null,
-      "description": "a behavioural gate carries a scope_coverage check",
-      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-      "id": "scope-coverage-missing",
-      "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'CONTENT-plan' did not pass; the gate check 'CONTENT.1' did not pass; the gate check 'CONTENT.2' did not pass; the gate check 'CONTENT.3' did not pass; the gate check 'CONTENT.4' did not pass; the gate check 'CONTENT.5' did not pass; the gate check 'CONTENT.6' did not pass; the gate check 'CONTENT.7' did not pass; the gate check 'CONTENT.8' did not pass; the gate check 'CONTENT.9' did not pass; the gate check 'CONTENT.10' did not pass; the gate check 'CONTENT.11' did not pass; the gate check 'CONTENT.12' did not pass; the gate check 'CONTENT.13' did not pass; the gate check 'CONTENT-baseline' did not pass; the gate check 'CONTENT-contract' did not pass; the gate check 'CONTENT-review' did not pass; the gate check 'CONTENT-wsjf' did not pass; the gate check 'CONTENT-demo-credits' did not pass; the gate check 'CONTENT-product' did not pass; the gate check 'CONTENT-artefact-standard' did not pass; the gate check 'CONTENT-rework' did not pass",
+      "detail": "the gate check 'CONTENT-plan' did not pass; the gate check 'CONTENT.1' did not pass; the gate check 'CONTENT.2' did not pass; the gate check 'CONTENT.3' did not pass; the gate check 'CONTENT.4' did not pass; the gate check 'CONTENT.5' did not pass; the gate check 'CONTENT.6' did not pass; the gate check 'CONTENT.7' did not pass; the gate check 'CONTENT.8' did not pass; the gate check 'CONTENT.9' did not pass; the gate check 'CONTENT.10' did not pass; the gate check 'CONTENT.11' did not pass; the gate check 'CONTENT.13' did not pass; the gate check 'CONTENT-baseline' did not pass; the gate check 'CONTENT-contract' did not pass; the gate check 'CONTENT-review' did not pass; the gate check 'CONTENT-wsjf' did not pass; the gate check 'CONTENT-demo-credits' did not pass; the gate check 'CONTENT-product' did not pass; the gate check 'CONTENT-artefact-standard' did not pass; the gate check 'CONTENT-rework' did not pass; the gate check 'CONTENT-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -339,7 +339,6 @@
     "CONTENT.1 (P0): exit 1: CONTENT.1 crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT",
     "CONTENT.2 (P0): exit 1: CONTENT.2 crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT",
     "CONTENT.3 (P0): exit 1: CONTENT.3 crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT",
-    "CONTENT.12 (P0): exit 1: FAIL: content production design \u2014 1 gap(s)\n  [continuity] the tranche-15 exit does not name CONTENT",
     "CONTENT-baseline (P0): no project baseline",
     "CONTENT-contract (P0): no live board-approved delivery contract",
     "CONTENT-review (P0): no Phase-G compliance review for the project's live contract",
@@ -348,6 +347,7 @@
     "CONTENT-product (P0): 2 open P0 package(s): std-pmp-change-control-content:CONTENT, std-pmp-project-baseline-content:CONTENT",
     "CONTENT-artefact-standard (P1): 16 mandatory artefact package(s) open: std-pmp-change-control-content:CONTENT, std-pmp-project-baseline-content:CONTENT, project_in_unauthorised_tranche:CONTENT, unpublished_declared_output:CONTENT, std-pmp-closure-review-content:CONTENT, std-pmp-project-registers-content:CONTENT, std-safe-epic-content:CONTENT, mandatory_artefacts:CONTENT, +8 more",
     "CONTENT-rework (P0): 9 unresolved P0/P1 package(s): std-pmp-change-control-content:CONTENT (P0), std-pmp-project-baseline-content:CONTENT (P0), project_in_unauthorised_tranche:CONTENT (P1), unpublished_declared_output:CONTENT (P1), std-pmp-closure-review-content:CONTENT (P1), std-pmp-project-registers-content:CONTENT (P1), std-safe-epic-content:CONTENT (P1), mandatory_artefacts:CONTENT (P1), +1 more",
+    "CONTENT-scope-coverage (P0): no approved, frozen scope baseline exists for project CONTENT (an approved baseline is required to measure scope coverage); scenario-run receipt for CONTENT docs/evidence/rework/CONTENT/scenario-runs.json does not exist",
     "paperwork (P0): gate check(s) CONTENT-plan, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.13 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
     "CONTENT-plan (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "CONTENT.4 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
@@ -359,11 +359,10 @@
     "CONTENT.10 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "CONTENT.11 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "CONTENT.13 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
-    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'CONTENT-plan' did not pass; the gate check 'CONTENT.1' did not pass; the gate check 'CONTENT.2' did not pass; the gate check 'CONTENT.3' did not pass; the gate check 'CONTENT.4' did not pass; the gate check 'CONTENT.5' did not pass; the gate check 'CONTENT.6' did not pass; the gate check 'CONTENT.7' did not pass; the gate check 'CONTENT.8' did not pass; the gate check 'CONTENT.9' did not pass; the gate check 'CONTENT.10' did not pass; the gate check 'CONTENT.11' did not pass; the gate check 'CONTENT.12' did not pass; the gate check 'CONTENT.13' did not pass; the gate check 'CONTENT-baseline' did not pass; the gate check 'CONTENT-contract' did not pass; the gate check 'CONTENT-review' did not pass; the gate check 'CONTENT-wsjf' did not pass; the gate check 'CONTENT-demo-credits' did not pass; the gate check 'CONTENT-product' did not pass; the gate check 'CONTENT-artefact-standard' did not pass; the gate check 'CONTENT-rework' did not pass"
+    "gate (P0): the gate check 'CONTENT-plan' did not pass; the gate check 'CONTENT.1' did not pass; the gate check 'CONTENT.2' did not pass; the gate check 'CONTENT.3' did not pass; the gate check 'CONTENT.4' did not pass; the gate check 'CONTENT.5' did not pass; the gate check 'CONTENT.6' did not pass; the gate check 'CONTENT.7' did not pass; the gate check 'CONTENT.8' did not pass; the gate check 'CONTENT.9' did not pass; the gate check 'CONTENT.10' did not pass; the gate check 'CONTENT.11' did not pass; the gate check 'CONTENT.13' did not pass; the gate check 'CONTENT-baseline' did not pass; the gate check 'CONTENT-contract' did not pass; the gate check 'CONTENT-review' did not pass; the gate check 'CONTENT-wsjf' did not pass; the gate check 'CONTENT-demo-credits' did not pass; the gate check 'CONTENT-product' did not pass; the gate check 'CONTENT-artefact-standard' did not pass; the gate check 'CONTENT-rework' did not pass; the gate check 'CONTENT-scope-coverage' did not pass"
   ],
   "gate": "a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter",
-  "generated_at": "2026-12-28T06:48:41.354250+00:00",
+  "generated_at": "2026-12-28T18:04:22.790583+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/CONTENT.toml",
   "name": "Content production",

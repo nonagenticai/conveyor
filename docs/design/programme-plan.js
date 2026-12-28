@@ -2,7 +2,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
   "schema": "programme-plan/v1",
   "source": {
     "path": "docs/plans/architecture/a3-remediation-plan.json",
-    "sha256": "6ca4d317cfa0777a91429e9a7790b7890642c1bf061aeff302acf93bb6207d0f",
+    "sha256": "22e993a36034018a8247ad585b75b7404a1ddd47788400ec65057881cb494388",
     "plan_schema": "conveyor-remediation-plan/v1",
     "measured_at": "2026-12-27"
   },
@@ -12,16 +12,16 @@ window.CONVEYOR_PROGRAMME_PLAN = {
     "url": "https://github.com/orgs/nonagenticai/projects/2"
   },
   "summary": {
-    "projects": 85,
+    "projects": 86,
     "tranches": 14,
     "retired_tranches": 4,
-    "work_packages": 310,
-    "ready": 72,
-    "blocked": 238,
+    "work_packages": 321,
+    "ready": 85,
+    "blocked": 228,
     "needs_edges": 3155,
-    "wbs_nodes": 565,
-    "phases": 170,
-    "deliverables": 85,
+    "wbs_nodes": 579,
+    "phases": 172,
+    "deliverables": 86,
     "owner_decisions": 27,
     "owner_decisions_decided": 27,
     "owner_decisions_pending": 0,
@@ -52,14 +52,15 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "M0",
         "P0",
         "PLATFORM",
+        "REMED",
         "S00",
         "S01",
         "SPEC-V2",
         "T0",
         "WEBSITE-PROSPECTS"
       ],
-      "work_packages": 58,
-      "ready": 58,
+      "work_packages": 69,
+      "ready": 61,
       "blocked": 0
     },
     {
@@ -80,8 +81,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "T11"
       ],
       "work_packages": 29,
-      "ready": 0,
-      "blocked": 29
+      "ready": 10,
+      "blocked": 19
     },
     {
       "number": 2,
@@ -538,7 +539,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "disposition": "re-baselined",
       "status": "closed",
       "work_packages": 2,
-      "ready": 2,
+      "ready": 0,
       "blocked": 0
     },
     {
@@ -577,7 +578,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "disposition": "re-baselined",
       "status": "closed",
       "work_packages": 3,
-      "ready": 3,
+      "ready": 0,
       "blocked": 0
     },
     {
@@ -591,6 +592,19 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "status": "closed",
       "work_packages": 3,
       "ready": 3,
+      "blocked": 0
+    },
+    {
+      "key": "REMED",
+      "name": "Programme remediation",
+      "display_name": "Programme remediation",
+      "tranche": 0,
+      "capability": "C-04",
+      "capability_name": "Work-package completion",
+      "disposition": "re-baselined",
+      "status": "active",
+      "work_packages": 11,
+      "ready": 11,
       "blocked": 0
     },
     {
@@ -629,7 +643,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "disposition": "re-baselined",
       "status": "closed",
       "work_packages": 3,
-      "ready": 3,
+      "ready": 0,
       "blocked": 0
     },
     {
@@ -746,8 +760,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "disposition": "re-baselined",
       "status": "closed",
       "work_packages": 10,
-      "ready": 0,
-      "blocked": 10
+      "ready": 10,
+      "blocked": 0
     },
     {
       "key": "C1",
@@ -2814,8 +2828,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - DESIGN-PUBLISH - Publish the SPEC_V2 studio design pack, live - WP0 - architecture contract and scope baseline - dbe8b400",
       "anchor_label": "wp:dbe8b400-3893-5e04-a21b-a28ad65028ce",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Adbe8b400-3893-5e04-a21b-a28ad65028ce%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -2832,8 +2846,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - DESIGN-PUBLISH - Publish the SPEC_V2 studio design pack, live - WP1 - Typed ADM artefacts and phase gates (D63) (RQ-02) - 337326c8",
       "anchor_label": "wp:337326c8-b0c4-58ca-a4e7-acfe3d6cbb92",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A337326c8-b0c4-58ca-a4e7-acfe3d6cbb92%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -3900,8 +3914,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - P0 - Programme definition — vision, blueprint, plan and project briefs - WP0 - architecture contract and scope baseline - a9a8f52f",
       "anchor_label": "wp:a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Aa9a8f52f-1c20-5a26-bbd9-ef1c81adf542%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -3918,8 +3932,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - P0 - Programme definition — vision, blueprint, plan and project briefs - WP1 - SAFe Large Solution excluded (CON-06) - a6073943",
       "anchor_label": "wp:a6073943-4277-5e84-b339-f63f6db9f28b",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Aa6073943-4277-5e84-b339-f63f6db9f28b%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -3936,8 +3950,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - P0 - Programme definition — vision, blueprint, plan and project briefs - WP2 - Campaign is a regular MSP programme with SAFe projects (RQ-13) - 12725b2a",
       "anchor_label": "wp:12725b2a-d560-5044-adff-8bff7bacd54e",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A12725b2a-d560-5044-adff-8bff7bacd54e%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -4134,6 +4148,204 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T9 - Kata and evaluation - PROMPT-PARTS - Prompt parts preparation and improvement loop - WP3 - Three interaction surfaces only (RQ-11) - 7386d18a",
       "anchor_label": "wp:7386d18a-88db-52b3-848f-fc9b2f94b4d5",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A7386d18a-88db-52b3-848f-fc9b2f94b4d5%22",
+      "state": "Ready",
+      "status": "open",
+      "needs": [],
+      "needs_count": 0,
+      "blocked_by": []
+    },
+    {
+      "id": "2cce8537-4a0d-5c0a-9510-be17b88edbeb",
+      "wp8": "2cce8537",
+      "project": "REMED",
+      "project_name": "Programme remediation",
+      "tranche": 0,
+      "tranche_name": "Foundations and work-package completion",
+      "index": 0,
+      "title": "Branch and merge hierarchy (ADR 0044)",
+      "anchor_title": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP0 - Branch and merge hierarchy (ADR 0044) - 2cce8537",
+      "anchor_label": "wp:2cce8537-4a0d-5c0a-9510-be17b88edbeb",
+      "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A2cce8537-4a0d-5c0a-9510-be17b88edbeb%22",
+      "state": "Ready",
+      "status": "open",
+      "needs": [],
+      "needs_count": 0,
+      "blocked_by": []
+    },
+    {
+      "id": "0f0df3f4-8283-598f-b18f-edad3e0e2b50",
+      "wp8": "0f0df3f4",
+      "project": "REMED",
+      "project_name": "Programme remediation",
+      "tranche": 0,
+      "tranche_name": "Foundations and work-package completion",
+      "index": 1,
+      "title": "Work-package PR lineage (ADR 0043)",
+      "anchor_title": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP1 - Work-package PR lineage (ADR 0043) - 0f0df3f4",
+      "anchor_label": "wp:0f0df3f4-8283-598f-b18f-edad3e0e2b50",
+      "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A0f0df3f4-8283-598f-b18f-edad3e0e2b50%22",
+      "state": "Ready",
+      "status": "open",
+      "needs": [],
+      "needs_count": 0,
+      "blocked_by": []
+    },
+    {
+      "id": "43873513-5cd2-5bf1-8c80-bf9f6b0dceca",
+      "wp8": "43873513",
+      "project": "REMED",
+      "project_name": "Programme remediation",
+      "tranche": 0,
+      "tranche_name": "Foundations and work-package completion",
+      "index": 2,
+      "title": "Programme board and truth surface",
+      "anchor_title": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP2 - Programme board and truth surface - 43873513",
+      "anchor_label": "wp:43873513-5cd2-5bf1-8c80-bf9f6b0dceca",
+      "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A43873513-5cd2-5bf1-8c80-bf9f6b0dceca%22",
+      "state": "Ready",
+      "status": "open",
+      "needs": [],
+      "needs_count": 0,
+      "blocked_by": []
+    },
+    {
+      "id": "1327bfd7-b9fb-59c3-bd07-19cd7a4df203",
+      "wp8": "1327bfd7",
+      "project": "REMED",
+      "project_name": "Programme remediation",
+      "tranche": 0,
+      "tranche_name": "Foundations and work-package completion",
+      "index": 3,
+      "title": "Readable work-package and task titles",
+      "anchor_title": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP3 - Readable work-package and task titles - 1327bfd7",
+      "anchor_label": "wp:1327bfd7-b9fb-59c3-bd07-19cd7a4df203",
+      "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A1327bfd7-b9fb-59c3-bd07-19cd7a4df203%22",
+      "state": "Ready",
+      "status": "open",
+      "needs": [],
+      "needs_count": 0,
+      "blocked_by": []
+    },
+    {
+      "id": "57785091-e93e-5ecf-83f0-44f5239f76f3",
+      "wp8": "57785091",
+      "project": "REMED",
+      "project_name": "Programme remediation",
+      "tranche": 0,
+      "tranche_name": "Foundations and work-package completion",
+      "index": 4,
+      "title": "Merge-queue ruleset HEADGREEN",
+      "anchor_title": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP4 - Merge-queue ruleset HEADGREEN - 57785091",
+      "anchor_label": "wp:57785091-e93e-5ecf-83f0-44f5239f76f3",
+      "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A57785091-e93e-5ecf-83f0-44f5239f76f3%22",
+      "state": "Ready",
+      "status": "open",
+      "needs": [],
+      "needs_count": 0,
+      "blocked_by": []
+    },
+    {
+      "id": "a1fbd666-fe7b-51cc-9408-9f396d47267a",
+      "wp8": "a1fbd666",
+      "project": "REMED",
+      "project_name": "Programme remediation",
+      "tranche": 0,
+      "tranche_name": "Foundations and work-package completion",
+      "index": 5,
+      "title": "Studio programme plan",
+      "anchor_title": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP5 - Studio programme plan - a1fbd666",
+      "anchor_label": "wp:a1fbd666-fe7b-51cc-9408-9f396d47267a",
+      "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Aa1fbd666-fe7b-51cc-9408-9f396d47267a%22",
+      "state": "Ready",
+      "status": "open",
+      "needs": [],
+      "needs_count": 0,
+      "blocked_by": []
+    },
+    {
+      "id": "f4bf0a0d-02e2-5a84-8e11-522344c874ce",
+      "wp8": "f4bf0a0d",
+      "project": "REMED",
+      "project_name": "Programme remediation",
+      "tranche": 0,
+      "tranche_name": "Foundations and work-package completion",
+      "index": 6,
+      "title": "Owner decisions and A4 re-baseline record",
+      "anchor_title": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP6 - Owner decisions and A4 re-baseline record - f4bf0a0d",
+      "anchor_label": "wp:f4bf0a0d-02e2-5a84-8e11-522344c874ce",
+      "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Af4bf0a0d-02e2-5a84-8e11-522344c874ce%22",
+      "state": "Ready",
+      "status": "open",
+      "needs": [],
+      "needs_count": 0,
+      "blocked_by": []
+    },
+    {
+      "id": "84139457-47ab-5ce6-9025-16c1afe6ad05",
+      "wp8": "84139457",
+      "project": "REMED",
+      "project_name": "Programme remediation",
+      "tranche": 0,
+      "tranche_name": "Foundations and work-package completion",
+      "index": 7,
+      "title": "Claude Code setup",
+      "anchor_title": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP7 - Claude Code setup - 84139457",
+      "anchor_label": "wp:84139457-47ab-5ce6-9025-16c1afe6ad05",
+      "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A84139457-47ab-5ce6-9025-16c1afe6ad05%22",
+      "state": "Ready",
+      "status": "open",
+      "needs": [],
+      "needs_count": 0,
+      "blocked_by": []
+    },
+    {
+      "id": "f7daa35f-156b-5c1a-ae5b-9893143f19d0",
+      "wp8": "f7daa35f",
+      "project": "REMED",
+      "project_name": "Programme remediation",
+      "tranche": 0,
+      "tranche_name": "Foundations and work-package completion",
+      "index": 8,
+      "title": "Seed, ledger and issue registry",
+      "anchor_title": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP8 - Seed, ledger and issue registry - f7daa35f",
+      "anchor_label": "wp:f7daa35f-156b-5c1a-ae5b-9893143f19d0",
+      "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Af7daa35f-156b-5c1a-ae5b-9893143f19d0%22",
+      "state": "Ready",
+      "status": "open",
+      "needs": [],
+      "needs_count": 0,
+      "blocked_by": []
+    },
+    {
+      "id": "c6b5e8f5-05e9-5ebf-a9dc-868ab2668c2e",
+      "wp8": "c6b5e8f5",
+      "project": "REMED",
+      "project_name": "Programme remediation",
+      "tranche": 0,
+      "tranche_name": "Foundations and work-package completion",
+      "index": 9,
+      "title": "Wave-2 acceptance truth",
+      "anchor_title": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP9 - Wave-2 acceptance truth - c6b5e8f5",
+      "anchor_label": "wp:c6b5e8f5-05e9-5ebf-a9dc-868ab2668c2e",
+      "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Ac6b5e8f5-05e9-5ebf-a9dc-868ab2668c2e%22",
+      "state": "Ready",
+      "status": "open",
+      "needs": [],
+      "needs_count": 0,
+      "blocked_by": []
+    },
+    {
+      "id": "73b28e9b-9740-5246-971e-34b84a695a86",
+      "wp8": "73b28e9b",
+      "project": "REMED",
+      "project_name": "Programme remediation",
+      "tranche": 0,
+      "tranche_name": "Foundations and work-package completion",
+      "index": 10,
+      "title": "Re-audit of claimed and closed units",
+      "anchor_title": "T0 - Foundations and work-package completion - REMED - Programme remediation - WP10 - Re-audit of claimed and closed units - 73b28e9b",
+      "anchor_label": "wp:73b28e9b-9740-5246-971e-34b84a695a86",
+      "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A73b28e9b-9740-5246-971e-34b84a695a86%22",
       "state": "Ready",
       "status": "open",
       "needs": [],
@@ -9130,8 +9342,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - SPEC-V2 - SPEC V2 — the organisational operating model - WP0 - architecture contract and scope baseline - 7e08059b",
       "anchor_label": "wp:7e08059b-2dfa-5760-99b1-3458416b4b49",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A7e08059b-2dfa-5760-99b1-3458416b4b49%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -9148,8 +9360,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - SPEC-V2 - SPEC V2 — the organisational operating model - WP1 - SAFe Large Solution excluded (CON-06) - dd2ac9fc",
       "anchor_label": "wp:dd2ac9fc-2db7-5d9d-b6b1-504f2f626f69",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Add2ac9fc-2db7-5d9d-b6b1-504f2f626f69%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -9166,8 +9378,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - SPEC-V2 - SPEC V2 — the organisational operating model - WP2 - Campaign is a regular MSP programme with SAFe projects (RQ-13) - 2c0fe87a",
       "anchor_label": "wp:2c0fe87a-00fb-5478-8690-3afaa9b45fad",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A2c0fe87a-00fb-5478-8690-3afaa9b45fad%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -9269,9 +9481,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -9303,9 +9512,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -9337,9 +9543,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -9371,9 +9574,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -9405,9 +9605,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -9439,9 +9636,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -9478,9 +9672,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -9522,9 +9713,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -9566,9 +9754,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -9610,9 +9795,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -9654,9 +9836,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -9698,9 +9877,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -9724,7 +9900,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T1 - Portfolio, measurement and capability planning - T11 - Metrics, metering and maturity - WP0 - architecture contract and scope baseline - 6e213ea8",
       "anchor_label": "wp:6e213ea8-bcdc-565e-a441-400cbc5a42ce",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A6e213ea8-bcdc-565e-a441-400cbc5a42ce%22",
-      "state": "Blocked",
+      "state": "Ready",
       "status": "open",
       "needs": [
         "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
@@ -9732,11 +9908,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "12725b2a-d560-5044-adff-8bff7bacd54e"
       ],
       "needs_count": 3,
-      "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e"
-      ]
+      "blocked_by": []
     },
     {
       "id": "d39917c8-7e44-5770-850f-aa6a8d93bf08",
@@ -9750,7 +9922,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T1 - Portfolio, measurement and capability planning - T11 - Metrics, metering and maturity - WP1 - Tenant provisioning outside conveyor (CON-05) - d39917c8",
       "anchor_label": "wp:d39917c8-7e44-5770-850f-aa6a8d93bf08",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Ad39917c8-7e44-5770-850f-aa6a8d93bf08%22",
-      "state": "Blocked",
+      "state": "Ready",
       "status": "open",
       "needs": [
         "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
@@ -9758,11 +9930,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "12725b2a-d560-5044-adff-8bff7bacd54e"
       ],
       "needs_count": 3,
-      "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e"
-      ]
+      "blocked_by": []
     },
     {
       "id": "74f2d3f2-3104-50e2-b8cd-d6b2351b595e",
@@ -9776,7 +9944,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T1 - Portfolio, measurement and capability planning - T11 - Metrics, metering and maturity - WP2 - SAFe Large Solution excluded (CON-06) - 74f2d3f2",
       "anchor_label": "wp:74f2d3f2-3104-50e2-b8cd-d6b2351b595e",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A74f2d3f2-3104-50e2-b8cd-d6b2351b595e%22",
-      "state": "Blocked",
+      "state": "Ready",
       "status": "open",
       "needs": [
         "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
@@ -9784,11 +9952,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "12725b2a-d560-5044-adff-8bff7bacd54e"
       ],
       "needs_count": 3,
-      "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e"
-      ]
+      "blocked_by": []
     },
     {
       "id": "faa33b87-f151-5235-aff4-8ccf226961ae",
@@ -9802,7 +9966,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T1 - Portfolio, measurement and capability planning - T11 - Metrics, metering and maturity - WP3 - One service = one database = one database user (CON-07) - faa33b87",
       "anchor_label": "wp:faa33b87-f151-5235-aff4-8ccf226961ae",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Afaa33b87-f151-5235-aff4-8ccf226961ae%22",
-      "state": "Blocked",
+      "state": "Ready",
       "status": "open",
       "needs": [
         "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
@@ -9810,11 +9974,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "12725b2a-d560-5044-adff-8bff7bacd54e"
       ],
       "needs_count": 3,
-      "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e"
-      ]
+      "blocked_by": []
     },
     {
       "id": "7834e964-76d1-5466-a307-3dc6f0f6bcf3",
@@ -9828,7 +9988,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T1 - Portfolio, measurement and capability planning - T11 - Metrics, metering and maturity - WP4 - Benefit profile six field groups (RQ-03) - 7834e964",
       "anchor_label": "wp:7834e964-76d1-5466-a307-3dc6f0f6bcf3",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A7834e964-76d1-5466-a307-3dc6f0f6bcf3%22",
-      "state": "Blocked",
+      "state": "Ready",
       "status": "open",
       "needs": [
         "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
@@ -9836,11 +9996,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "12725b2a-d560-5044-adff-8bff7bacd54e"
       ],
       "needs_count": 3,
-      "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e"
-      ]
+      "blocked_by": []
     },
     {
       "id": "fe8bf82a-9c6c-5f1b-80ec-66406844dcd5",
@@ -9854,7 +10010,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T1 - Portfolio, measurement and capability planning - T11 - Metrics, metering and maturity - WP5 - Every model call ledgered and budgeted (RQ-08) - fe8bf82a",
       "anchor_label": "wp:fe8bf82a-9c6c-5f1b-80ec-66406844dcd5",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Afe8bf82a-9c6c-5f1b-80ec-66406844dcd5%22",
-      "state": "Blocked",
+      "state": "Ready",
       "status": "open",
       "needs": [
         "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
@@ -9862,11 +10018,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "12725b2a-d560-5044-adff-8bff7bacd54e"
       ],
       "needs_count": 3,
-      "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e"
-      ]
+      "blocked_by": []
     },
     {
       "id": "7daeb977-19be-5c09-ab8f-1025402a9fd8",
@@ -9880,7 +10032,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T1 - Portfolio, measurement and capability planning - T11 - Metrics, metering and maturity - WP6 - Measured configuration change (RQ-09) - 7daeb977",
       "anchor_label": "wp:7daeb977-19be-5c09-ab8f-1025402a9fd8",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A7daeb977-19be-5c09-ab8f-1025402a9fd8%22",
-      "state": "Blocked",
+      "state": "Ready",
       "status": "open",
       "needs": [
         "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
@@ -9888,11 +10040,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "12725b2a-d560-5044-adff-8bff7bacd54e"
       ],
       "needs_count": 3,
-      "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e"
-      ]
+      "blocked_by": []
     },
     {
       "id": "4b209b08-3b59-5a59-9816-dc372b448183",
@@ -9906,7 +10054,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T1 - Portfolio, measurement and capability planning - T11 - Metrics, metering and maturity - WP7 - Tenant policy rows over code (RQ-10) - 4b209b08",
       "anchor_label": "wp:4b209b08-3b59-5a59-9816-dc372b448183",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A4b209b08-3b59-5a59-9816-dc372b448183%22",
-      "state": "Blocked",
+      "state": "Ready",
       "status": "open",
       "needs": [
         "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
@@ -9914,11 +10062,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "12725b2a-d560-5044-adff-8bff7bacd54e"
       ],
       "needs_count": 3,
-      "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e"
-      ]
+      "blocked_by": []
     },
     {
       "id": "a90275f4-b8b2-51b4-8f4f-efeff63217c3",
@@ -9932,7 +10076,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T1 - Portfolio, measurement and capability planning - T11 - Metrics, metering and maturity - WP8 - Campaign is a regular MSP programme with SAFe projects (RQ-13) - a90275f4",
       "anchor_label": "wp:a90275f4-b8b2-51b4-8f4f-efeff63217c3",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Aa90275f4-b8b2-51b4-8f4f-efeff63217c3%22",
-      "state": "Blocked",
+      "state": "Ready",
       "status": "open",
       "needs": [
         "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
@@ -9940,11 +10084,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "12725b2a-d560-5044-adff-8bff7bacd54e"
       ],
       "needs_count": 3,
-      "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e"
-      ]
+      "blocked_by": []
     },
     {
       "id": "8a8c5df2-fe8d-52b2-850f-22b8bf6a50af",
@@ -9958,7 +10098,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T1 - Portfolio, measurement and capability planning - T11 - Metrics, metering and maturity - WP9 - Tenant isolation structural (RQ-14) - 8a8c5df2",
       "anchor_label": "wp:8a8c5df2-fe8d-52b2-850f-22b8bf6a50af",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A8a8c5df2-fe8d-52b2-850f-22b8bf6a50af%22",
-      "state": "Blocked",
+      "state": "Ready",
       "status": "open",
       "needs": [
         "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
@@ -9966,11 +10106,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "12725b2a-d560-5044-adff-8bff7bacd54e"
       ],
       "needs_count": 3,
-      "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e"
-      ]
+      "blocked_by": []
     },
     {
       "id": "7e751f67-a194-5f29-9c0e-de3ee0b17686",
@@ -10071,9 +10207,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 81,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -10253,9 +10386,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 81,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -10435,9 +10565,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 81,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -10543,9 +10670,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "9d873f84-0c15-5494-82c4-7d40d684291f",
         "c4673425-d9ec-53fc-b1f8-b4f2c227bb94",
         "4280c919-aa09-5259-bea4-183a7b311489",
@@ -10577,9 +10701,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "9d873f84-0c15-5494-82c4-7d40d684291f",
         "c4673425-d9ec-53fc-b1f8-b4f2c227bb94",
         "4280c919-aa09-5259-bea4-183a7b311489",
@@ -10611,9 +10732,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "9d873f84-0c15-5494-82c4-7d40d684291f",
         "c4673425-d9ec-53fc-b1f8-b4f2c227bb94",
         "4280c919-aa09-5259-bea4-183a7b311489",
@@ -10645,9 +10763,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "9d873f84-0c15-5494-82c4-7d40d684291f",
         "c4673425-d9ec-53fc-b1f8-b4f2c227bb94",
         "4280c919-aa09-5259-bea4-183a7b311489",
@@ -10679,9 +10794,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -10713,9 +10825,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -10747,9 +10856,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -10786,9 +10892,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -10830,9 +10933,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -10874,9 +10974,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -10917,9 +11014,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 11,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -10959,9 +11053,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 11,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -11001,9 +11092,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 11,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -11043,9 +11131,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 11,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -11084,9 +11169,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 10,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "e4464d8e-b60d-5338-a81b-ccfd0db7b27f",
         "ff398663-0b75-5b7a-bf41-e599aa283901",
         "e42b30f4-3a84-5bc8-a448-593120f0cd20",
@@ -11124,9 +11206,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 10,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "e4464d8e-b60d-5338-a81b-ccfd0db7b27f",
         "ff398663-0b75-5b7a-bf41-e599aa283901",
         "e42b30f4-3a84-5bc8-a448-593120f0cd20",
@@ -11164,9 +11243,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 10,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "e4464d8e-b60d-5338-a81b-ccfd0db7b27f",
         "ff398663-0b75-5b7a-bf41-e599aa283901",
         "e42b30f4-3a84-5bc8-a448-593120f0cd20",
@@ -11214,9 +11290,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 20,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -11274,9 +11347,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 20,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -11334,9 +11404,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 20,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -11394,9 +11461,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 20,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -11450,9 +11514,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 16,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -11502,9 +11563,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 16,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -11562,9 +11620,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 24,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "ef4fd371-caba-5a53-a0d3-a4d442a87100",
         "4c2a7818-9cd2-5fc4-95f8-19d08b97774e",
         "1db06dbc-495e-5d49-8386-fb9ed7856c06",
@@ -11630,9 +11685,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 24,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "ef4fd371-caba-5a53-a0d3-a4d442a87100",
         "4c2a7818-9cd2-5fc4-95f8-19d08b97774e",
         "1db06dbc-495e-5d49-8386-fb9ed7856c06",
@@ -11698,9 +11750,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 24,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "ef4fd371-caba-5a53-a0d3-a4d442a87100",
         "4c2a7818-9cd2-5fc4-95f8-19d08b97774e",
         "1db06dbc-495e-5d49-8386-fb9ed7856c06",
@@ -11766,9 +11815,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 24,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "ef4fd371-caba-5a53-a0d3-a4d442a87100",
         "4c2a7818-9cd2-5fc4-95f8-19d08b97774e",
         "1db06dbc-495e-5d49-8386-fb9ed7856c06",
@@ -11819,9 +11865,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 9,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -11857,9 +11900,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 9,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -11895,9 +11935,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 9,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -11933,9 +11970,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 9,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -11997,9 +12031,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 35,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -12087,9 +12118,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 35,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -12177,9 +12205,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 35,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -12267,9 +12292,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 35,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -12357,9 +12379,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 35,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
         "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
         "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -12419,9 +12438,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "9d873f84-0c15-5494-82c4-7d40d684291f",
         "c4673425-d9ec-53fc-b1f8-b4f2c227bb94",
         "4280c919-aa09-5259-bea4-183a7b311489",
@@ -12453,9 +12469,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "9d873f84-0c15-5494-82c4-7d40d684291f",
         "c4673425-d9ec-53fc-b1f8-b4f2c227bb94",
         "4280c919-aa09-5259-bea4-183a7b311489",
@@ -12487,9 +12500,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "9d873f84-0c15-5494-82c4-7d40d684291f",
         "c4673425-d9ec-53fc-b1f8-b4f2c227bb94",
         "4280c919-aa09-5259-bea4-183a7b311489",
@@ -12520,9 +12530,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 6,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "388d0a91-e55f-5244-8485-007acfa5f50b",
         "aa637b4a-1779-5a74-8d2d-56605938577f",
         "7f0d18c3-23aa-55d7-bb2c-ba634f0b248f"
@@ -12552,9 +12559,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 6,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "388d0a91-e55f-5244-8485-007acfa5f50b",
         "aa637b4a-1779-5a74-8d2d-56605938577f",
         "7f0d18c3-23aa-55d7-bb2c-ba634f0b248f"
@@ -12584,9 +12588,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 6,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "388d0a91-e55f-5244-8485-007acfa5f50b",
         "aa637b4a-1779-5a74-8d2d-56605938577f",
         "7f0d18c3-23aa-55d7-bb2c-ba634f0b248f"
@@ -12616,9 +12617,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 6,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "388d0a91-e55f-5244-8485-007acfa5f50b",
         "aa637b4a-1779-5a74-8d2d-56605938577f",
         "7f0d18c3-23aa-55d7-bb2c-ba634f0b248f"
@@ -12669,9 +12667,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 27,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "6305d404-3a70-56ba-8e84-1d6761ee62ba",
         "9ad92de0-d2db-5dc9-94bd-b964b8ab6893",
         "59f30bd6-2e21-5ed0-9d05-ed5b770e4024",
@@ -12743,9 +12738,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 27,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "6305d404-3a70-56ba-8e84-1d6761ee62ba",
         "9ad92de0-d2db-5dc9-94bd-b964b8ab6893",
         "59f30bd6-2e21-5ed0-9d05-ed5b770e4024",
@@ -12817,9 +12809,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 27,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "6305d404-3a70-56ba-8e84-1d6761ee62ba",
         "9ad92de0-d2db-5dc9-94bd-b964b8ab6893",
         "59f30bd6-2e21-5ed0-9d05-ed5b770e4024",
@@ -12891,9 +12880,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 27,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "6305d404-3a70-56ba-8e84-1d6761ee62ba",
         "9ad92de0-d2db-5dc9-94bd-b964b8ab6893",
         "59f30bd6-2e21-5ed0-9d05-ed5b770e4024",
@@ -12949,9 +12935,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 11,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -12991,9 +12974,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 11,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -13033,9 +13013,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 11,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -13075,9 +13052,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 11,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -13117,9 +13091,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 11,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -13163,9 +13134,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 15,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -13213,9 +13181,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 15,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -13263,9 +13228,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 15,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
         "e80aabe7-a1ad-5fde-ba09-3851b0327306",
         "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
@@ -13305,9 +13267,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "da2e5fc8-b865-5e98-8513-10c5f2064dee",
         "42482e6b-3263-5edd-a763-87e581b4c9e4",
         "d5a7ddb4-d560-5d77-968b-9803d55cade5",
@@ -13339,9 +13298,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 7,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "da2e5fc8-b865-5e98-8513-10c5f2064dee",
         "42482e6b-3263-5edd-a763-87e581b4c9e4",
         "d5a7ddb4-d560-5d77-968b-9803d55cade5",
@@ -13378,9 +13334,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -13422,9 +13375,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -13466,9 +13416,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -13510,9 +13457,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -13554,9 +13498,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -13598,9 +13539,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -13642,9 +13580,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -13686,9 +13621,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -13730,9 +13662,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -13774,9 +13703,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 12,
       "blocked_by": [
-        "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
-        "a6073943-4277-5e84-b339-f63f6db9f28b",
-        "12725b2a-d560-5044-adff-8bff7bacd54e",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",

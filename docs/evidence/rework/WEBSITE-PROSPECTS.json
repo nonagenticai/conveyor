@@ -61,7 +61,7 @@
     "gate (P0): the gate check 'WEBSITE-PROSPECTS-capability-gate' did not pass"
   ],
   "gate": "The website-prospects CRM project holds its intake cards on its board; it publishes its prospect-pipeline epic; it carries its tranche-14 accepted decision record",
-  "generated_at": "2026-12-28T06:55:35.277987+00:00",
+  "generated_at": "2026-12-28T18:08:38.617380+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/WEBSITE-PROSPECTS.toml",
   "name": "Website prospects",
