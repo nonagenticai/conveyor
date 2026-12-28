@@ -152,6 +152,8 @@ this repository does not reach the cluster (conveyor#803).
 | Architecture Board operation (charter, sittings, decisions, compliance, waivers) | `architecture-board-operation` |
 | TOGAF artefact taxonomy and mandatory metadata standard | `artifact-taxonomy` |
 | Architecture principles authoring (AP-01…AP-33) and citation lint | `principles-author` |
+| The programme board's Status=Ready list: order, verify, claim and start a ready work package | `conveyor-ready-queue` |
+| The programme board's Status=QA list: fresh verification, acceptance evidence and the DoD gate | `conveyor-qa-queue` |
 
 A delivery is one issue, one lane and one unit row: `delivery-unit` owns the row,
 `issue-deliver` owns the git/PR mechanics inside it, and `programme-sync` repairs the row from
@@ -175,6 +177,8 @@ and it returns `NEEDS-SPLIT` plus its card's own verdicts — never a fix it was
 | What did one declared gate return at this SHA, and what is the exit code? | `conveyor-gate` |
 | What did one bounded wait return for this PR, and what is the first real error? | `conveyor-ship` |
 | A commit or push failed and the cause is not in the table — what is the one safe next command? | `conveyor-git-doctor` |
+| Pick the next ready work package on the programme board, verify it, claim it and start delivery | `conveyor-ready-worker` |
+| Is this delivered work package accepted at its merge SHA — the fresh verifier's PASS or FAIL? | `conveyor-qa-verifier` |
 
 Every dispatch names a type the session already lists; a call with a missing or unknown type never runs (48 measured in the corpus — a wasted turn). A type created during a session resolves at the next session's start, so use `general-purpose` with the same card until then.
 
