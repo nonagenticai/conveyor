@@ -339,6 +339,8 @@ mod definition_meeting;
 
 #[path = "delivery_executor.rs"]
 mod delivery_executor;
+#[path = "delivery_tool_grants.rs"]
+mod delivery_tool_grants;
 #[path = "demo_credit.rs"]
 mod demo_credit;
 #[path = "demo_film.rs"]
