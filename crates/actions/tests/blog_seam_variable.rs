@@ -572,6 +572,7 @@ async fn drive_review(pg: &support::Pg, seeded: &support::Seeded) -> ReviewRun {
         "slug": "variable-review",
         "sentences": sentences,
         "slice_claim_ids": slice_claim_ids,
+        "verbatim_claims": "none",
     });
     let check_output = json!({
         "evidence": {"first_40_words": "The bounded queue sets the pace of the whole line."},
