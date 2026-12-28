@@ -919,16 +919,19 @@ with tempfile.TemporaryDirectory() as tmp:
     ) is None
 
 # The committed ledger: T1, T2 and T10 are PROVEN on qualifying behavioural evidence (their
-# manifest-declared harnesses plus scope coverage and keyed scenario runs); the reconciled
-# receipts rest on record reads/self-tests/static gates and are honestly UNPROVEN; T20 lacks
-# a succeeded scenario run (its committed main pre-U3.1 receipt is green), S05 is stale.
+# manifest-declared harnesses plus scope coverage and keyed scenario runs); the svc closure
+# batch (#4332) added T6, T7, T13, T15 and T16 with their behavioural manifests, keyed
+# scenario runs and per-scenario command checks, so they are PROVEN too; T20 lacks a
+# succeeded scenario run (its committed main pre-U3.1 receipt is green), S05 is stale.
 ledger = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
 rows = {row["id"]: row for row in ledger["rows"]}
+PROVEN_KEYS = [
+    "project:T1", "project:T10", "project:T13", "project:T15",
+    "project:T16", "project:T2", "project:T6", "project:T7",
+]
 t15 = rows.get("project:T15") or {}
-assert t15.get("verdict") == "UNPROVEN", (t15.get("verdict"), t15.get("reason"))
-reason15 = str(t15.get("reason") or "")
-assert "no qualifying behavioural evidence" in reason15, reason15
-assert "record read" in reason15 or "self-test" in reason15, reason15
+assert t15.get("verdict") == "PROVEN", (t15.get("verdict"), t15.get("reason"))
+assert "acceptance receipt green" in str(t15.get("reason") or ""), t15.get("reason")
 receipt = json.loads(pathlib.Path("docs/evidence/rework/T15.json").read_text(encoding="utf-8"))
 assert receipt.get("verdict") == "green", receipt.get("verdict")
 t20 = rows.get("project:T20") or {}
@@ -936,26 +939,26 @@ assert t20.get("verdict") == "UNPROVEN" and "has no succeeded scenario run" in s
 s05 = rows.get("project:S05") or {}
 assert s05.get("verdict") == "UNPROVEN" and "stale" in str(s05.get("reason") or ""), s05.get("reason")
 proven_projects = sorted(key for key, row in rows.items() if key.startswith("project:") and row.get("verdict") == "PROVEN")
-assert proven_projects == ["project:T1", "project:T10", "project:T2"], proven_projects
+assert proven_projects == PROVEN_KEYS, proven_projects
 
-# When the design-pack snapshot is installed, re-probe the committed ledger against it: no
-# project is PROVEN and no stale receipt flips back.
+# When the design-pack snapshot is installed, re-probe the committed ledger against it: the
+# same eight projects are PROVEN and no stale receipt flips back.
 manifest_path = pathlib.Path("docs/design/data/manifest.json")
 if manifest_path.is_file():
     NOW_REPO = dt.datetime(2026, 12, 25, 12, 0, tzinfo=dt.timezone.utc)
     copy = json.loads(json.dumps(ledger))
     unproven = module.probe_projects(copy, pathlib.Path("."), now=NOW_REPO)
     reprobed = {row["id"]: row for row in copy["rows"]}
-    assert reprobed["project:T15"]["verdict"] == "UNPROVEN", reprobed["project:T15"]["reason"]
+    assert reprobed["project:T15"]["verdict"] == "PROVEN", reprobed["project:T15"]["reason"]
     assert reprobed["project:S05"]["verdict"] == "UNPROVEN", reprobed["project:S05"]["reason"]
     assert sorted(
         row["id"]
         for row in copy["rows"]
         if row.get("kind") == "project" and row.get("verdict") == "PROVEN"
-    ) == ["project:T1", "project:T10", "project:T2"]
-    print(f"project proof rule: T1/T2/T10 PROVEN; T15/T20/S05 honestly UNPROVEN; re-probe live {unproven} unproven")
+    ) == PROVEN_KEYS
+    print(f"project proof rule: T1/T2/T10/T6/T7/T13/T15/T16 PROVEN; T20/S05 honestly UNPROVEN; re-probe live {unproven} unproven")
 else:
-    print("project proof rule: T15/T20/S05 honestly UNPROVEN, T1/T2/T10 PROVEN; pack absent, committed record checked")
+    print("project proof rule: T1/T2/T10/T6/T7/T13/T15/T16 PROVEN, T20/S05 honestly UNPROVEN; pack absent, committed record checked")
 PY
   then ok "CLAIMPROOF.3"; else bad "CLAIMPROOF.3"; fi
 fi
