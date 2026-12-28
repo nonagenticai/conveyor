@@ -39,15 +39,15 @@ fn read_request(stream: &mut TcpStream) -> Vec<u8> {
             Ok(0) => break,
             Ok(read) => {
                 request.extend_from_slice(&chunk[..read]);
-                if header_end.is_none() {
-                    if let Some(position) = request.windows(4).position(|w| w == b"\r\n\r\n") {
-                        let end = position + 4;
-                        header_end = Some(end);
-                        let head = String::from_utf8_lossy(&request[..end]).to_ascii_lowercase();
-                        for line in head.lines() {
-                            if let Some(value) = line.strip_prefix("content-length:") {
-                                content_length = value.trim().parse().unwrap_or(0);
-                            }
+                if header_end.is_none()
+                    && let Some(position) = request.windows(4).position(|w| w == b"\r\n\r\n")
+                {
+                    let end = position + 4;
+                    header_end = Some(end);
+                    let head = String::from_utf8_lossy(&request[..end]).to_ascii_lowercase();
+                    for line in head.lines() {
+                        if let Some(value) = line.strip_prefix("content-length:") {
+                            content_length = value.trim().parse().unwrap_or(0);
                         }
                     }
                 }
