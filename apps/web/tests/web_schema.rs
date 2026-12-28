@@ -10,13 +10,13 @@ use std::collections::HashMap;
 
 use conveyor_web::action_index::{action_index, has_action};
 use conveyor_web::record_schema::{
-    FieldKind, SelectorField, SelectorMode, SelectorPlan, get_payload, list_payload,
-    needs_selector_message, open_by_id_field, page_is_nested, row_identity, selector_input,
-    selector_plan, selector_values_from_row, unwrap_record,
+    SelectorField, SelectorMode, SelectorPlan, get_payload, list_payload, needs_selector_message,
+    open_by_id_field, page_is_nested, row_identity, selector_input, selector_plan,
+    selector_values_from_row, unwrap_record,
 };
 use conveyor_web::schema::{
-    ActionSpec, branch_accepts, enum_options, field_kind, form_payload, is_null_only, merge_all_of,
-    normalized_field, property_map, required_alternatives, required_keys,
+    ActionSpec, FieldKind, branch_accepts, enum_options, field_kind, form_payload, is_null_only,
+    merge_all_of, normalized_field, property_map, required_alternatives, required_keys,
 };
 use serde_json::{Map, Value, json};
 
