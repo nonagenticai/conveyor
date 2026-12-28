@@ -7369,7 +7369,7 @@
   "plan": {
     "path": "docs/plans/architecture/a3-remediation-plan.json",
     "projects": 85,
-    "sha256": "147ed845efe1184a2b292c7872bec9ddc675902a9ec6a9daa748f17f82888a2b",
+    "sha256": "8be6fa654814579f1ef2f4e843619e5d8260a204d9b67c64e20bf9dc7ad70d97",
     "work_packages": 310
   },
   "repo": "nonagenticai/conveyor",
