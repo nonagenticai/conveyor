@@ -35196,8 +35196,22 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-BIZ \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "ARCH-BIZ \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output ARCH-BIZ:architecture-design is delivered in docs/plans/ARCH-BIZ/ and the project's behavioural scenarios ARCHBIZ.1, ARCHBIZ.2, ARCHBIZ.3, ARCHBIZ.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "scenarios": [
+     "ARCHBIZ.1",
+     "ARCHBIZ.2",
+     "ARCHBIZ.3",
+     "ARCHBIZ.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "e2e77d57-d61a-5f8a-be49-a5b4089644d4",
@@ -35245,8 +35259,22 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-BIZ \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)"
+   "status": "accepted",
+   "title": "ARCH-BIZ \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "acceptance": [
+    "the declared output ARCH-BIZ:project-brief is delivered in docs/plans/ARCH-BIZ/ and the project's behavioural scenarios ARCHBIZ.1, ARCHBIZ.2, ARCHBIZ.3, ARCHBIZ.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "scenarios": [
+     "ARCHBIZ.1",
+     "ARCHBIZ.2",
+     "ARCHBIZ.3",
+     "ARCHBIZ.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": false,
@@ -35382,8 +35410,23 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-DATA \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "ARCH-DATA \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output ARCH-DATA:architecture-design is delivered in docs/plans/ARCH-DATA/ and the project's behavioural scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "scenarios": [
+     "ARCHDATA.1",
+     "ARCHDATA.2",
+     "ARCHDATA.3",
+     "ARCHDATA.4",
+     "ARCHDATA.5"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "02dad2e7-fabe-58f9-91e9-58fa3b59842b",
@@ -35431,8 +35474,23 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-DATA \u2014 Tenant provisioning outside conveyor (CON-05)"
+   "status": "accepted",
+   "title": "ARCH-DATA \u2014 Tenant provisioning outside conveyor (CON-05)",
+   "acceptance": [
+    "the declared output ARCH-DATA:project-brief is delivered in docs/plans/ARCH-DATA/ and the project's behavioural scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "scenarios": [
+     "ARCHDATA.1",
+     "ARCHDATA.2",
+     "ARCHDATA.3",
+     "ARCHDATA.4",
+     "ARCHDATA.5"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "e82596a8-89aa-5e6e-badd-ffc4e30465b7",
@@ -35480,8 +35538,23 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-DATA \u2014 One service = one database = one database user (CON-07)"
+   "status": "accepted",
+   "title": "ARCH-DATA \u2014 One service = one database = one database user (CON-07)",
+   "acceptance": [
+    "the declared output ARCH-DATA:inception-analysis is delivered in docs/plans/ARCH-DATA/ and the project's behavioural scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "scenarios": [
+     "ARCHDATA.1",
+     "ARCHDATA.2",
+     "ARCHDATA.3",
+     "ARCHDATA.4",
+     "ARCHDATA.5"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "195a158a-bec8-5a58-bb4b-8bb57b78bbd6",
@@ -35529,8 +35602,23 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-DATA \u2014 Tenant policy rows over code (RQ-10)"
+   "status": "accepted",
+   "title": "ARCH-DATA \u2014 Tenant policy rows over code (RQ-10)",
+   "acceptance": [
+    "the declared output ARCH-DATA:architecture-analysis is delivered in docs/plans/ARCH-DATA/ and the project's behavioural scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "scenarios": [
+     "ARCHDATA.1",
+     "ARCHDATA.2",
+     "ARCHDATA.3",
+     "ARCHDATA.4",
+     "ARCHDATA.5"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "004a6bf0-9401-5193-81e5-c2bd4757830c",
@@ -35578,8 +35666,23 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-DATA \u2014 Tenant isolation structural (RQ-14)"
+   "status": "accepted",
+   "title": "ARCH-DATA \u2014 Tenant isolation structural (RQ-14)",
+   "acceptance": [
+    "the declared output ARCH-DATA:architecture-design is delivered in docs/plans/ARCH-DATA/ and the project's behavioural scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "scenarios": [
+     "ARCHDATA.1",
+     "ARCHDATA.2",
+     "ARCHDATA.3",
+     "ARCHDATA.4",
+     "ARCHDATA.5"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": false,
@@ -35718,8 +35821,24 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-MODEL \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "ARCH-MODEL \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output ARCH-MODEL:architecture-design is delivered in docs/plans/ARCH-MODEL/ and the project's behavioural scenarios ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5, ARCHMODEL.6 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "scenarios": [
+     "ARCHMODEL.1",
+     "ARCHMODEL.2",
+     "ARCHMODEL.3",
+     "ARCHMODEL.4",
+     "ARCHMODEL.5",
+     "ARCHMODEL.6"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "37224e68-b927-58c9-aa46-c726de7e23c8",
@@ -35767,8 +35886,24 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-MODEL \u2014 Requirements Catalog types and trace links (RQ-04)"
+   "status": "accepted",
+   "title": "ARCH-MODEL \u2014 Requirements Catalog types and trace links (RQ-04)",
+   "acceptance": [
+    "the declared output ARCH-MODEL:project-brief is delivered in docs/plans/ARCH-MODEL/ and the project's behavioural scenarios ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5, ARCHMODEL.6 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "scenarios": [
+     "ARCHMODEL.1",
+     "ARCHMODEL.2",
+     "ARCHMODEL.3",
+     "ARCHMODEL.4",
+     "ARCHMODEL.5",
+     "ARCHMODEL.6"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "14c49271-ff54-580b-bff4-5e7418191ee1",
@@ -35816,8 +35951,24 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-MODEL \u2014 Strategy claim evidence and person approval (M8) (RQ-12)"
+   "status": "accepted",
+   "title": "ARCH-MODEL \u2014 Strategy claim evidence and person approval (M8) (RQ-12)",
+   "acceptance": [
+    "the declared output ARCH-MODEL:inception-analysis is delivered in docs/plans/ARCH-MODEL/ and the project's behavioural scenarios ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5, ARCHMODEL.6 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "scenarios": [
+     "ARCHMODEL.1",
+     "ARCHMODEL.2",
+     "ARCHMODEL.3",
+     "ARCHMODEL.4",
+     "ARCHMODEL.5",
+     "ARCHMODEL.6"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": false,
@@ -35954,8 +36105,22 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-PRELIM \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "ARCH-PRELIM \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output ARCH-PRELIM:architecture-design is delivered in docs/plans/ARCH-PRELIM/ and the project's behavioural scenarios ARCHPRELIM.1, ARCHPRELIM.2, ARCHPRELIM.3, ARCHPRELIM.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "scenarios": [
+     "ARCHPRELIM.1",
+     "ARCHPRELIM.2",
+     "ARCHPRELIM.3",
+     "ARCHPRELIM.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "cfdd6ef2-6ddf-57d0-8a4f-beb5d610b7ff",
@@ -36003,8 +36168,22 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-PRELIM \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)"
+   "status": "accepted",
+   "title": "ARCH-PRELIM \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+   "acceptance": [
+    "the declared output ARCH-PRELIM:project-brief is delivered in docs/plans/ARCH-PRELIM/ and the project's behavioural scenarios ARCHPRELIM.1, ARCHPRELIM.2, ARCHPRELIM.3, ARCHPRELIM.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "scenarios": [
+     "ARCHPRELIM.1",
+     "ARCHPRELIM.2",
+     "ARCHPRELIM.3",
+     "ARCHPRELIM.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": false,
@@ -36140,8 +36319,22 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output ARCH-PRINCIPLES:architecture-design is delivered in docs/plans/ARCH-PRINCIPLES/ and the project's behavioural scenarios ARCHPRINCIPLES.1, ARCHPRINCIPLES.2, ARCHPRINCIPLES.3, ARCHPRINCIPLES.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "scenarios": [
+     "ARCHPRINCIPLES.1",
+     "ARCHPRINCIPLES.2",
+     "ARCHPRINCIPLES.3",
+     "ARCHPRINCIPLES.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "3c1bb130-52d0-52fc-949e-c2232956ec78",
@@ -36189,8 +36382,22 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)"
+   "status": "accepted",
+   "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
+   "acceptance": [
+    "the declared output ARCH-PRINCIPLES:project-brief is delivered in docs/plans/ARCH-PRINCIPLES/ and the project's behavioural scenarios ARCHPRINCIPLES.1, ARCHPRINCIPLES.2, ARCHPRINCIPLES.3, ARCHPRINCIPLES.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "scenarios": [
+     "ARCHPRINCIPLES.1",
+     "ARCHPRINCIPLES.2",
+     "ARCHPRINCIPLES.3",
+     "ARCHPRINCIPLES.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "1676f572-7613-55ae-8a13-6ee9cf522c5a",
@@ -36238,8 +36445,22 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)"
+   "status": "accepted",
+   "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
+   "acceptance": [
+    "the declared output ARCH-PRINCIPLES:inception-analysis is delivered in docs/plans/ARCH-PRINCIPLES/ and the project's behavioural scenarios ARCHPRINCIPLES.1, ARCHPRINCIPLES.2, ARCHPRINCIPLES.3, ARCHPRINCIPLES.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh",
+    "scenarios": [
+     "ARCHPRINCIPLES.1",
+     "ARCHPRINCIPLES.2",
+     "ARCHPRINCIPLES.3",
+     "ARCHPRINCIPLES.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": false,
