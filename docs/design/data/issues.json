@@ -3,9 +3,213 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-28T06:31:31Z"
+    "generated_at": "2026-12-28T07:00:44Z"
   },
   "issues": [
+    {
+      "number": 4328,
+      "title": "T9 closure batch: behavioural acceptance manifests, proof harnesses and scenario-run receipts for T9 and its prerequisites (P0, T0, T1, T2, T3)",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/4328",
+      "createdAt": "2026-12-28T06:42:41Z",
+      "updatedAt": "2026-12-28T06:49:00Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a delivery lead closing T9 and its prerequisite projects, I want every project's acceptance manifest to declare its behavioural `@verify` scenarios with executable repository commands and its scope map, with keyed scenario-run receipts executed at HEAD and a regenerated claims ledger, so that the behavioural acceptance gate (G2) reads PASS for T9, P0 and T3 and the record states honestly what is proven and what remains open.",
+        "scenarios": [
+          {
+            "key": "T9CL.1",
+            "name": "the five manifests declare their behavioural scenarios, commands and scope maps",
+            "part": "P1",
+            "given": [
+              "the T9, P0, T3, T1 and T2 acceptance manifests at HEAD"
+            ],
+            "when": [
+              "the manifest shape is read"
+            ],
+            "then": [
+              "each manifest declares evidence_class behavioural and its scope_coverage check in gate_checks and check",
+              "T9 declares its 15 scenario rows, P0 its 3, T3 its 7, T1 its 26 and T2 its 8, each with an executable repository command",
+              "every scope row names declared @verify scenarios and the baseline outputs map to scenarios",
+              "T9 and P0 gate on no closure check while their project row is active"
+            ]
+          },
+          {
+            "key": "T9CL.2",
+            "name": "each manifest scenario command runs at HEAD and prints its scenario id",
+            "part": "P2",
+            "given": [
+              "the manifests and proof harnesses at HEAD"
+            ],
+            "when": [
+              "every declared scenario command runs"
+            ],
+            "then": [
+              "every command exits 0 and prints ok: <scenario-id>",
+              "the proof harness refuses an unknown filter and a named test that is missing or ignored"
+            ]
+          },
+          {
+            "key": "T9CL.3",
+            "name": "check_scope_coverage passes for the six projects on a fixture and refuses an uncovered item",
+            "part": "P3",
+            "given": [
+              "a fixture snapshot whose approved frozen scope baseline carries the project's output"
+            ],
+            "when": [
+              "verify-project.py:check_scope_coverage runs over the fixture"
+            ],
+            "then": [
+              "it passes naming every baseline item mapped to its declared scenarios and passing keyed runs",
+              "it fails naming the uncovered item when a scope row is removed and the missing run when a run is removed"
+            ]
+          },
+          {
+            "key": "T9CL.4",
+            "name": "the scenario-run receipts pass check_scenario_runs for the six projects",
+            "part": "P3",
+            "given": [
+              "the committed scenario-run receipts and the pinned snapshot"
+            ],
+            "when": [
+              "verify-project.py:check_scenario_runs evaluates each receipt"
+            ],
+            "then": [
+              "each receipt's snapshot git_sha equals the pinned snapshot, its scenario_files digests match HEAD and every declared scenario has a passing keyed run"
+            ]
+          },
+          {
+            "key": "T9CL.5",
+            "name": "the regenerated receipts and the rebuilt claims ledger record the measured state",
+            "part": "P3",
+            "given": [
+              "the re-probed receipts and the rebuilt docs/evidence/claims.json"
+            ],
+            "when": [
+              "the project claim rows are read"
+            ],
+            "then": [
+              "project:T1, project:T2 and project:T3 are PROVEN",
+              "project:T9, project:P0 and project:T0 are UNPROVEN naming the snapshot's open closure-review item or artefact package"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; the unit edits five manifests, adds five proof harnesses and one fixture harness, and adds one call line to `scripts/ci/tests/ci_wiring.sh`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (behavioural manifests, executed scenario runs, honest claims ledger); harness structure and scenario bindings are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "turns G2 PASS for T9, P0 and T3 at the pinned snapshot and `project:T3` PROVEN, closing the behavioural-evidence gap named by the nine-gate evaluator.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@0233ef455d`; the verifier, the scenario runner and the scenario inventory are named; every file is listed in References.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR (owner exception 2026-12-28): five manifest edits, six proof/fixture harnesses, the receipts and the rebuilt ledger.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries a unique `@verify=<id>` (T9CL.1\u2013T9CL.5) and a `Verify:` command that runs `scripts/ci/tests/t9_closure_batch.sh`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "T9CL.1",
+            "evidence": "`bash scripts/ci/tests/t9_closure_batch.sh T9CL.1` \u2192 `ok: T9CL.1 ...` exit 0 at the PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/t9_closure_batch.sh T9CL.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "T9CL.2",
+            "evidence": "`bash scripts/ci/tests/t9_closure_batch.sh T9CL.2` \u2192 `ok: T9CL.2 ...` exit 0 at the PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/t9_closure_batch.sh T9CL.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "T9CL.3",
+            "evidence": "`bash scripts/ci/tests/t9_closure_batch.sh T9CL.3` \u2192 `ok: T9CL.3 ...` exit 0 at the PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/t9_closure_batch.sh T9CL.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "T9CL.4",
+            "evidence": "`bash scripts/ci/tests/t9_closure_batch.sh T9CL.4` \u2192 `ok: T9CL.4 ...` exit 0 at the PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/t9_closure_batch.sh T9CL.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "T9CL.5",
+            "evidence": "`bash scripts/ci/tests/t9_closure_batch.sh T9CL.5` \u2192 `ok: T9CL.5 ...` exit 0 at the PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/t9_closure_batch.sh T9CL.5",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "T9CL.1",
+            "route": "harness"
+          },
+          {
+            "id": "T9CL.2",
+            "route": "harness"
+          },
+          {
+            "id": "T9CL.3",
+            "route": "harness"
+          },
+          {
+            "id": "T9CL.4",
+            "route": "harness"
+          },
+          {
+            "id": "T9CL.5",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
     {
       "number": 4325,
       "title": "study: re-measure \u00a75 and refresh the derived records at the 2026-12-27T08:55Z served record (2,261 documents, 406 contracts)",
@@ -14,15 +218,15 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4325",
       "createdAt": "2026-12-28T06:26:21Z",
-      "updatedAt": "2026-12-28T06:27:18Z",
+      "updatedAt": "2026-12-28T06:32:55Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         }
       ],
       "merged": false,
@@ -186,15 +390,15 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4324",
       "createdAt": "2026-12-28T06:24:18Z",
-      "updatedAt": "2026-12-28T06:25:00Z",
+      "updatedAt": "2026-12-28T06:40:57Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "status:not-ready",
@@ -203,7 +407,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4326,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4326",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T06:40:55Z",
+          "updatedAt": "2026-12-28T06:40:55Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As the owner of the conveyor delivery protocol, I want CLAUDE.md, the Claude skills and the Claude agents to state \"one PR per project\" instead of \"one PR per work package\", so that every session works a project as a single PR with its work packages as commits inside it.",
@@ -287,19 +501,15 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4323",
       "createdAt": "2026-12-28T06:23:31Z",
-      "updatedAt": "2026-12-28T06:25:02Z",
+      "updatedAt": "2026-12-28T06:54:54Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
-        },
-        {
-          "name": "status:not-ready",
-          "color": "B60205"
+          "name": "status:claimed",
+          "color": "FBCA04"
         }
       ],
       "merged": false,
@@ -371,8 +581,21 @@
               "blog.review_target derives targets from an editor quote or convergence failure naming that sentence"
             ],
             "then": [
-              "targets names both evidence and frontier with the failure",
-              "a terminal review_recheck for a failing editor verdict includes the quoted sentence in the finding"
+              "targets names both evidence and frontier with the failure"
+            ]
+          },
+          {
+            "key": "B023RL.6",
+            "name": "the terminal recheck finding names the editor quote",
+            "part": "P3",
+            "given": [
+              "a failing editor verdict quoting a design-only sentence and a clean check and convergence"
+            ],
+            "when": [
+              "blog.review_recheck records three failing attempts"
+            ],
+            "then": [
+              "the Terminal decision names the editor quote and reason and last_verdict fail"
             ]
           },
           {
@@ -459,6 +682,13 @@
             "evidenced": false,
             "verify": "crates/workflow/tests/b023_prompt_contract.rs::fixer_prompt_forbids_citing_unsupported_general_claim",
             "verify_column": true
+          },
+          {
+            "scenario": "B023RL.6",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/blog_review.rs::recheck_terminal_finding_names_editor_quote",
+            "verify_column": true
           }
         ],
         "routes": [
@@ -479,6 +709,10 @@
             "route": "test:rust"
           },
           {
+            "id": "B023RL.6",
+            "route": "test:rust"
+          },
+          {
             "id": "B023RL.5",
             "route": "test:rust"
           }
@@ -491,7 +725,8 @@
           "the DoD row for `B023RL.2` has no evidence",
           "the DoD row for `B023RL.3` has no evidence",
           "the DoD row for `B023RL.4` has no evidence",
-          "the DoD row for `B023RL.5` has no evidence"
+          "the DoD row for `B023RL.5` has no evidence",
+          "the DoD row for `B023RL.6` has no evidence"
         ]
       }
     },
@@ -503,7 +738,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4322",
       "createdAt": "2026-12-28T05:54:34Z",
-      "updatedAt": "2026-12-28T05:57:34Z",
+      "updatedAt": "2026-12-28T06:58:50Z",
       "labels": [
         {
           "name": "unit",
@@ -524,7 +759,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4329,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4329",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T06:56:44Z",
+          "updatedAt": "2026-12-28T06:56:45Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As a conveyor maintainer, I want the programme strategy model, the Rust capability-key projections and the Phase B Business layer to carry the same 24 active capabilities as the catalogue, so that the model, the code and the Business layer cannot disagree about which capabilities are active.",
@@ -747,92 +992,92 @@
         "dod": [
           {
             "scenario": "CU9.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/arch_programme_model_core.sh CU9.1` -> exit 0, `ok: CU9.1` (159 elements, capability=24; 233 relationships) \u2014 verified at head `128c0a963f`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/arch_programme_model_core.sh CU9.1",
             "verify_column": true
           },
           {
             "scenario": "CU9.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/arch_programme_model_core.sh CU9.3` -> exit 0, `ok: CU9.3` \u2014 verified at head `128c0a963f`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/arch_programme_model_core.sh CU9.3",
             "verify_column": true
           },
           {
             "scenario": "CU1.8",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8` -> exit 0, `ok: CU1.8` (CATALOGUE [CatalogueDefinition; 24]); the Rust capability_catalogue test (CU1.8) runs in ci-public on PR #4329 \u2014 verified at head `128c0a963f`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8",
             "verify_column": true
           },
           {
             "scenario": "CU6.4",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.4` -> exit 0, `ok: CU6.4` \u2014 verified at head `128c0a963f`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.4",
             "verify_column": true
           },
           {
             "scenario": "CU6.6",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.6` -> exit 0, `ok: CU6.6` \u2014 verified at head `128c0a963f`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.6",
             "verify_column": true
           },
           {
             "scenario": "CU6.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1` -> exit 0, `ok: CU6.1` (model_sha256 e7eedc14\u2026, model_state ahead-of-published) \u2014 verified at head `128c0a963f`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1",
             "verify_column": true
           },
           {
             "scenario": "CU6.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.2` -> exit 0, `ok: CU6.2` \u2014 verified at head `128c0a963f`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.2",
             "verify_column": true
           },
           {
             "scenario": "CU6.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "Rust test arch_model_bindings::cu6_every_binding_is_counted (24 active/bound) \u2014 compiled by preflight run 52242338277 (success at `128c0a963f`); runs in ci-public on PR #4329",
+            "evidenced": true,
             "verify": "cargo nextest run -p conveyor-actions --test arch_model_bindings cu6_every_binding_is_counted",
             "verify_column": true
           },
           {
             "scenario": "R04.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/r04_catalogue_adoption.sh R04.1` -> exit 0, `ok: R04.1` \u2014 verified at head `128c0a963f`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/r04_catalogue_adoption.sh R04.1",
             "verify_column": true
           },
           {
             "scenario": "R04.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/r04_catalogue_adoption.sh R04.2` -> exit 0, `ok: R04.2` \u2014 verified at head `128c0a963f`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/r04_catalogue_adoption.sh R04.2",
             "verify_column": true
           },
           {
             "scenario": "BA1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/business_layer_extension.sh BA1.1` -> exit 0, `ok: BA1.1` (173 elements / 336 relationships, 24 capability + 24 business_service) \u2014 verified at head `128c0a963f`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/business_layer_extension.sh BA1.1",
             "verify_column": true
           },
           {
             "scenario": "BA1.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/business_layer_extension.sh BA1.2` -> exit 0, `ok: BA1.2` (24 RACI rows, new roles BR-39\u2026BR-43) \u2014 verified at head `128c0a963f`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/business_layer_extension.sh BA1.2",
             "verify_column": true
           },
           {
             "scenario": "ADMC.6",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`bash scripts/ci/tests/adm_phase_coverage.sh ADMC.6` -> exit 0, `ok: ADMC.6` (24 capability entries C-01..C-24) \u2014 verified at head `128c0a963f`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/adm_phase_coverage.sh ADMC.6",
             "verify_column": true
           }
@@ -894,22 +1139,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `CU9.1` has no evidence",
-          "the DoD row for `CU9.3` has no evidence",
-          "the DoD row for `CU1.8` has no evidence",
-          "the DoD row for `CU6.4` has no evidence",
-          "the DoD row for `CU6.6` has no evidence",
-          "the DoD row for `CU6.1` has no evidence",
-          "the DoD row for `CU6.2` has no evidence",
-          "the DoD row for `CU6.3` has no evidence",
-          "the DoD row for `R04.1` has no evidence",
-          "the DoD row for `R04.2` has no evidence",
-          "the DoD row for `BA1.1` has no evidence",
-          "the DoD row for `BA1.2` has no evidence",
-          "the DoD row for `ADMC.6` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -4362,11 +4593,11 @@
       "number": 4256,
       "title": "add: X-Conveyor-Mcp-Tools per-request tool-surface filter on the conveyor /mcp server",
       "state": "OPEN",
-      "state_reason": null,
-      "stateReason": null,
+      "state_reason": "reopened",
+      "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/4256",
       "createdAt": "2026-12-27T16:27:22Z",
-      "updatedAt": "2026-12-27T19:31:58Z",
+      "updatedAt": "2026-12-28T06:31:12Z",
       "labels": [
         {
           "name": "unit",
@@ -15373,7 +15604,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3940",
       "createdAt": "2026-12-26T23:52:35Z",
-      "updatedAt": "2026-12-27T07:36:20Z",
+      "updatedAt": "2026-12-28T06:41:38Z",
       "labels": [
         {
           "name": "P0",
@@ -15390,7 +15621,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4327,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4327",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T06:41:35Z",
+          "updatedAt": "2026-12-28T06:41:36Z"
+        }
+      ]
     },
     {
       "number": 3939,
@@ -15400,7 +15641,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3939",
       "createdAt": "2026-12-26T23:52:33Z",
-      "updatedAt": "2026-12-27T07:36:19Z",
+      "updatedAt": "2026-12-28T06:41:37Z",
       "labels": [
         {
           "name": "P0",
@@ -15417,7 +15658,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4327,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4327",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T06:41:35Z",
+          "updatedAt": "2026-12-28T06:41:36Z"
+        }
+      ]
     },
     {
       "number": 3938,
@@ -15427,7 +15678,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3938",
       "createdAt": "2026-12-26T23:52:31Z",
-      "updatedAt": "2026-12-27T07:36:18Z",
+      "updatedAt": "2026-12-28T06:41:37Z",
       "labels": [
         {
           "name": "P0",
@@ -15444,7 +15695,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4327,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4327",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T06:41:35Z",
+          "updatedAt": "2026-12-28T06:41:36Z"
+        }
+      ]
     },
     {
       "number": 3937,

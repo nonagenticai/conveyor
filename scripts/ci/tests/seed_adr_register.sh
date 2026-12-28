@@ -15,7 +15,7 @@
 #                              records, conveyor#2487; D87 (C2, #2787) adds the 63rd spec row;
 #                              ADR 0040 records D88–D94, keeping 63 spec rows; D95–D97 (session 5
 #                              coordinator decisions) add 3 spec rows; D98–D99 (session 6
-#                              coordinator decisions) add 2 spec rows — 40 sources, 108 rows (40 adr + 68 spec); D100 (PF-1 v5, #3146) adds 1 spec row — 40 sources, 109 rows (40 adr + 69 spec); ADR 0042 (C1-D1, #3342, 2026-12-22) adds 1 adr row — 42 sources, 111 rows (42 adr + 69 spec, approved 106); ADR 0043 (work-package PR lineage, #3800, 2026-12-26; accepted by #3834) is the 43rd source — 43 sources, 112 rows (43 adr + 69 spec, approved 107 draft 4); ADR 0044 (hierarchical branch/merge CI, #4184, 2026-12-27, Proposed) adds the 44th source — 44 sources, 113 rows (44 adr + 69 spec, approved 107 draft 5));
+#                              coordinator decisions) add 2 spec rows — 40 sources, 108 rows (40 adr + 68 spec); D100 (PF-1 v5, #3146) adds 1 spec row — 40 sources, 109 rows (40 adr + 69 spec); ADR 0042 (C1-D1, #3342, 2026-12-22) adds 1 adr row — 42 sources, 111 rows (42 adr + 69 spec, approved 106); ADR 0043 (work-package PR lineage, #3800, 2026-12-26, Proposed) adds the 43rd source — 43 sources, 112 rows (43 adr + 69 spec, approved 106 draft 5); ADR 0044 (hierarchical branch/merge CI, #4184, 2026-12-27, Proposed) adds the 44th source — 44 sources, 113 rows (44 adr + 69 spec, approved 106 draft 6));
 #                              the ledger's due filter is proved by its own --self-test under
 #                              gate-affected
 #   @verify=AGPRM.5.1          the per-role prompt decision (ADR 0028) is in the seed, the check

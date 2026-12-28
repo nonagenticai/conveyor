@@ -1,153 +1,153 @@
 {
+  "schema": "scenario-runs/v1",
   "project": "T10",
-  "recorded_at": "2026-12-27T12:31:06Z",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
   "runs": [
     {
-      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P1.1",
-      "exit": 0,
       "id": "T10P1.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P1.1",
       "scenario_keys": [
         "T10P1.1"
-      ],
-      "status": "passed"
+      ]
     },
     {
-      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P1.2",
-      "exit": 0,
       "id": "T10P1.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P1.2",
       "scenario_keys": [
         "T10P1.2"
-      ],
-      "status": "passed"
+      ]
     },
     {
-      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P1.3",
-      "exit": 0,
       "id": "T10P1.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P1.3",
       "scenario_keys": [
         "T10P1.3"
-      ],
-      "status": "passed"
+      ]
     },
     {
-      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P1.4",
-      "exit": 0,
       "id": "T10P1.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P1.4",
       "scenario_keys": [
         "T10P1.4"
-      ],
-      "status": "passed"
+      ]
     },
     {
-      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P1.5",
-      "exit": 0,
       "id": "T10P1.5",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P1.5",
       "scenario_keys": [
         "T10P1.5"
-      ],
-      "status": "passed"
+      ]
     },
     {
-      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P2.1",
-      "exit": 0,
       "id": "T10P2.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P2.1",
       "scenario_keys": [
         "T10P2.1"
-      ],
-      "status": "passed"
+      ]
     },
     {
-      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P2.2",
-      "exit": 0,
       "id": "T10P2.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P2.2",
       "scenario_keys": [
         "T10P2.2"
-      ],
-      "status": "passed"
+      ]
     },
     {
-      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P2.3",
-      "exit": 0,
       "id": "T10P2.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P2.3",
       "scenario_keys": [
         "T10P2.3"
-      ],
-      "status": "passed"
+      ]
     },
     {
-      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P2.4",
-      "exit": 0,
       "id": "T10P2.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P2.4",
       "scenario_keys": [
         "T10P2.4"
-      ],
-      "status": "passed"
+      ]
     },
     {
-      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P2.5",
-      "exit": 0,
       "id": "T10P2.5",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t10_live_governance.sh T10P2.5",
       "scenario_keys": [
         "T10P2.5"
-      ],
-      "status": "passed"
+      ]
     },
     {
-      "command": "bash scripts/ci/tests/safet_tranches_15_17.sh T10SAFE.1",
-      "exit": 0,
       "id": "T10SAFE.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/safet_tranches_15_17.sh T10SAFE.1",
       "scenario_keys": [
         "T10SAFE.1"
-      ],
-      "status": "passed"
+      ]
     },
     {
-      "command": "bash scripts/ci/tests/safet_tranches_15_17.sh T10SAFE.2",
-      "exit": 0,
       "id": "T10SAFE.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/safet_tranches_15_17.sh T10SAFE.2",
       "scenario_keys": [
         "T10SAFE.2"
-      ],
-      "status": "passed"
+      ]
     },
     {
-      "command": "bash scripts/ci/tests/safet_tranches_15_17.sh T10SAFE.3",
-      "exit": 0,
       "id": "T10SAFE.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/safet_tranches_15_17.sh T10SAFE.3",
       "scenario_keys": [
         "T10SAFE.3"
-      ],
-      "status": "passed"
+      ]
     },
     {
-      "command": "bash scripts/ci/tests/safet_tranches_15_17.sh T10SAFE.4",
-      "exit": 0,
       "id": "T10SAFE.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/safet_tranches_15_17.sh T10SAFE.4",
       "scenario_keys": [
         "T10SAFE.4"
-      ],
-      "status": "passed"
+      ]
     },
     {
-      "command": "bash scripts/ci/tests/safet_tranches_15_17.sh T10SAFE.5",
-      "exit": 0,
       "id": "T10SAFE.5",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/safet_tranches_15_17.sh T10SAFE.5",
       "scenario_keys": [
         "T10SAFE.5"
-      ],
-      "status": "passed"
+      ]
     }
   ],
+  "recorded_at": "2026-12-28T07:38:22Z",
+  "source_sha": "2697d3105f3be4aa5f1611316d39e8678799f082",
   "scenario_files": {
     "acceptance/programme/T10.toml": "sha256:57b31fae2d6590c9fc8183c684b2f5fad69ed3c5fb6f23bcde8d7d2338d3edaf",
+    "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
     "scripts/check-t10-cadence-gate.py": "sha256:dbfc20780d91c9467d7a49bf621937db57ca4ac6dd23899557c67fce71c4f164",
-    "scripts/ci/tests/safet_tranches_15_17.sh": "sha256:834f8430f52bf871286ad9ae67a36d4f2056d3973169328415253f41f1c05a7b",
     "scripts/ci/tests/t10_live_governance.sh": "sha256:603d63dfad41f961945ce7067b05ef94042081fb683c7f4075a1376566c90c39",
-    "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e"
-  },
-  "schema": "scenario-runs/v1",
-  "snapshot": {
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
-  },
-  "source_sha": "d7772af6d491960515d40462d144006cbc1c9e29"
+    "scripts/ci/tests/safet_tranches_15_17.sh": "sha256:631cdd01856119ec9fd130e161c6b75b992642330acfef16976992dc80b19ba9"
+  }
 }

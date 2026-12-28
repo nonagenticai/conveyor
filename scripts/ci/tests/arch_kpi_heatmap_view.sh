@@ -205,9 +205,9 @@ elif tag == "KPI.3":
     for needle in (
         "Goal/Objective/Service view",
         "GO-01", "GO-12",
-        "BS-01", "BS-22",
+        "BS-01", "BS-22", "BS-24",
         "BS-11",
-        "37 goal↔service links",
+        "41 goal↔service links",
         "service metric per goal",
         "not yet authored",
         "none is invented",
@@ -247,8 +247,8 @@ elif tag == "KPI.2":
 else:
     print(
         "ok: KPI.3 the Goal/Objective/Service view is authored linking 12 goals GO-01..GO-12 "
-        "to the 21 active business services through service->capability->goal (37 derived "
-        "links, BS-11 deferred, service metric per goal GAP); no invented edge"
+        "to the 24 active business services through service->capability->goal (41 derived "
+        "links, C-11 active, service metric per goal GAP); no invented edge"
     )
 PY
   then

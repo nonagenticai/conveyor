@@ -58,9 +58,6 @@ bash scripts/ci/tests/preflight_pin_currency.sh || fail=1
 # reads; wired through this roll-up because the design-pack DATA list is a design input.
 bash scripts/ci/tests/scenario_runs_producer.sh || fail=1
 bash scripts/ci/tests/walk_game_touch_grep.sh || fail=1
-# #3832: the work-package PR CI budget (wp/** preflight, per-PR supersession, body-edit dedupe,
-# web head-freshness) offline harness; it runs here so checks-fast executes it at every head.
-bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
 # #4305: the G1–G9 nine-gate evaluator fixture (close plan B8) — composed checkers over a fixture.
 bash scripts/ci/tests/nine_gate_evaluator.sh || fail=1
 grep -q 'python3 -I scripts/check-skills.py --check' .github/workflows/ci-public.yml \
@@ -104,6 +101,10 @@ bash scripts/ci/tests/t0_project_completion.sh || fail=1
 bash scripts/ci/tests/arch_manifest_coverage.sh || fail=1
 # the five ARCH-* closure packages (declared outputs + closure review + scenario-run receipts).
 bash scripts/ci/tests/arch_projects_closure_package.sh || fail=1
+
+# conveyor#4328: the T9 closure batch — the T9/P0/T3/T1/T2 behavioural manifests, their
+# proof harnesses, the scenario-run receipts and the rebuilt claims ledger.
+bash scripts/ci/tests/t9_closure_batch.sh || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 

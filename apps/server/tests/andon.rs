@@ -21,7 +21,10 @@ struct WorkerChild {
 }
 
 impl WorkerChild {
-    fn spawn(db: &common::TestDb) -> Self {
+    /// Spawn the worker and wait until it has ticked once (`common::wait_worker_ready`), so the
+    /// caller's functional timeout starts from a live, polling worker rather than at spawn.
+    async fn spawn(db: &common::TestDb) -> Self {
+        let mark = common::worker_heartbeat_mark(&db.super_pool).await;
         let child = Command::new(env!("CARGO_BIN_EXE_conveyor"))
             .arg("worker")
             .env("APP_ENV", "test")
@@ -35,6 +38,7 @@ impl WorkerChild {
             .stderr(Stdio::null())
             .spawn()
             .expect("spawn the conveyor worker binary");
+        common::wait_worker_ready(&db.super_pool, mark).await;
         Self { child }
     }
 }
@@ -314,6 +318,8 @@ fn gauge_value(text: &str, metric: &str, tenant_id: &str) -> Option<f64> {
 /// debuggable.
 const SCENARIO_TIMEOUT: Duration = Duration::from_secs(120);
 
+/// @verify=WREADY.3 — the scenario waits on the worker heartbeat before its probe wait, and its
+/// functional budgets are 30 s; every assertion is unchanged.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_cord_refuses_new_runs_pauses_the_worker_drains_on_release_and_moves_the_gauge() {
     tokio::time::timeout(SCENARIO_TIMEOUT, andon_scenario())
@@ -382,10 +388,10 @@ async fn andon_scenario() {
     .await
     .expect("seed the allowed-kind probe job");
 
-    let _worker = WorkerChild::spawn(&db);
+    let _worker = WorkerChild::spawn(&db).await;
     wait_for(
         "the worker to claim the allowed probe job while the cord is pulled",
-        Duration::from_secs(10),
+        Duration::from_secs(30),
         || async { probe_status(&db).await.as_deref() != Some("pending") },
     )
     .await;
@@ -437,7 +443,7 @@ async fn andon_scenario() {
 
     wait_for(
         "the queued run.execute to drain after the release",
-        Duration::from_secs(10),
+        Duration::from_secs(30),
         || async { job_status(&db, &run_id).await.as_deref() == Some("succeeded") },
     )
     .await;
@@ -538,6 +544,8 @@ async fn a_stale_entitlement_does_not_block_the_cord() {
 
 /// `licence.sync` starts no work, and it is the only writer of the entitlement snapshot the
 /// release path depends on — so a pulled cord must NOT withhold it.
+/// @verify=WREADY.4 — the licence-sync scenario waits on the worker heartbeat before its claim
+/// wait, and its functional budget is 30 s; every assertion is unchanged.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_pulled_cord_still_runs_the_licence_sync() {
     let db = common::TestDb::fresh().await;
@@ -564,10 +572,10 @@ async fn the_pulled_cord_still_runs_the_licence_sync() {
     .await
     .expect("seed the sync and a work-starting sibling");
 
-    let _worker = WorkerChild::spawn(&db);
+    let _worker = WorkerChild::spawn(&db).await;
     wait_for(
         "the worker to claim licence.sync while the cord is pulled",
-        Duration::from_secs(10),
+        Duration::from_secs(30),
         || async { attempts_of(&db, "licence.sync", "sync-probe").await >= 1 },
     )
     .await;

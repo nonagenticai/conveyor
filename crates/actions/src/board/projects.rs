@@ -193,7 +193,7 @@ pub(crate) enum StartProjectMode {
 }
 
 /// What one call of the project-start seam did.
-pub(crate) enum StartOutcome {
+pub enum StartOutcome {
     /// A new start-process run was created and started.
     Started { run: RunOut, etag: Option<String> },
     /// A live start-process run already existed and was returned.
@@ -1005,33 +1005,34 @@ pub(crate) async fn start_project_for_handoff_tx(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
     project_id: Uuid,
-) -> Result<(), ActionError> {
-    start_project_tx(tx, ctx, project_id, StartProjectMode::Handoff)
-        .await
-        .map(|_| ())
+) -> Result<StartOutcome, ActionError> {
+    start_project_tx(tx, ctx, project_id, StartProjectMode::Handoff).await
 }
 
-/// Handoff entry point for a server-side caller that owns only the pool (the cadence tick).
+/// Handoff entry point for a server-side caller that owns only the pool (the cadence tick,
+/// the tranche driver).
 ///
 /// Opens its own scoped transaction and runs the same seam `wip.pull` and `projects.execute`
-/// call. A pending prerequisite is recorded on the project and is not an error.
+/// call. A pending prerequisite is recorded on the project and is not an error; the outcome
+/// says which of the four seam results the call produced so the caller can report it without
+/// re-reading the project row.
 pub async fn handoff_project_start(
     pool: &PgPool,
     app_key: &str,
     tenant: conveyor_store::TenantId,
     project_id: Uuid,
-) -> Result<(), ActionError> {
+) -> Result<StartOutcome, ActionError> {
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
         tracing::error!(%error, "projects.start: open the handoff transaction");
         ActionError::internal()
     })?;
     let ctx = crate::executor::service_ctx(tenant, None, app_key, "projects.start");
-    start_project_for_handoff_tx(&mut tx, ctx, project_id).await?;
+    let outcome = start_project_for_handoff_tx(&mut tx, ctx, project_id).await?;
     tx.commit().await.map_err(|error| {
         tracing::error!(%error, "projects.start: commit the handoff");
         ActionError::internal()
     })?;
-    Ok(())
+    Ok(outcome)
 }
 
 /// Retry every active project in `tenant` whose start is still pending (#2654 P9, UF9.1).
@@ -1895,8 +1896,15 @@ async fn projects_pause(
     transition_project(tx, &ctx, input.id, &["active"], "paused", "projects.pause").await
 }
 
-/// Archive a closed project. Archiving is terminal for the row; the archive *decision* is a
-/// governance record (the rework's retirement record), not a second approval here.
+/// Archive a project. Archiving is terminal for the row; the archive *decision* is a governance
+/// record (the rework's retirement record), not a second approval here.
+///
+/// A `closed` project archives on the status guard alone (unchanged). An `active`, non-programme
+/// project that has never started — no start recorded, no run, no card beyond its start card, no
+/// WBS node (`store::project::project_is_unstarted_tx`) — archives too: an untranched row has no
+/// closure gate to earn, so the archive is its terminal disposition. A started active project, a
+/// programme project (which closes through its closure gate), and any other status are refused
+/// `409`; an absent project is `404`.
 #[crate::action(
     name = "projects.archive",
     version = 1,
@@ -1913,15 +1921,66 @@ async fn projects_archive(
     ctx: HandlerCtx,
     input: IdIn,
 ) -> Result<ProjectView, ActionError> {
-    transition_project(
-        tx,
-        &ctx,
-        input.id,
-        &["closed"],
-        "archived",
-        "projects.archive",
-    )
-    .await
+    let action = "projects.archive";
+    let current = load_project(tx, ctx.tenant, input.id).await?;
+    if current.status == "active" {
+        if current.programme_id.is_some() {
+            return Err(ActionError::new(
+                409,
+                "programme_project_archive_requires_close",
+                format!(
+                    "project {} belongs to a programme; it closes through its closure gate and \
+                     archives from closed",
+                    current.id
+                ),
+            ));
+        }
+        let unstarted = store::project::project_is_unstarted_tx(&mut *tx, ctx.tenant, current.id)
+            .await
+            .map_err(|error| store_error(error, action))?;
+        if !unstarted {
+            return Err(ActionError::new(
+                409,
+                "project_started",
+                format!(
+                    "project {} is active and has started; only a closed project, or an active \
+                     non-programme project that has never started, moves to archived",
+                    current.id
+                ),
+            ));
+        }
+    } else if current.status != "closed" {
+        return Err(ActionError::new(
+            409,
+            "conflict",
+            format!(
+                "project {} is {}; only a closed project, or an active non-programme project \
+                 that has never started, moves to archived",
+                current.id, current.status
+            ),
+        ));
+    }
+    let Some(project) = store::project::archive_project_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| store_error(error, action))?
+    else {
+        // A start recorded between the read above and the update, or a concurrent archive:
+        // the same conflict the status guard answers.
+        let current = load_project(tx, ctx.tenant, input.id).await?;
+        return Err(ActionError::new(
+            409,
+            "conflict",
+            format!(
+                "project {} is {}; only a closed project, or an active non-programme project \
+                 that has never started, moves to archived",
+                current.id, current.status
+            ),
+        ));
+    };
+    let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, project.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    Ok(project_view(&project, &boards))
 }
 
 /// Edit a project's own fields. Version-guarded: a stale `If-Match` writes nothing.

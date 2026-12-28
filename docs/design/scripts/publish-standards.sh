@@ -286,11 +286,11 @@ fi
 mkdir -p "$pack/data" "$pack/docs/standards" "$(dirname "$findings_ledger")"
 cp "$tmp/data/standards.json" "$tmp/data/standards.js" "$tmp/data/rework.js" "$pack/data/"
 cp "$tmp/standards-findings.json" "$findings_ledger"
-# The audit's gap register is a build output beside the record: design-data's
-# generate-standards --check (and check-v2-gap-ledger) read docs/evidence/conformance-gap-register.json,
-# and a stale copy carried forward from the published ref makes the freshly built record look
-# stale (the record's covered_key links follow the gaps). Publish the derived register with the
-# record it was derived beside.
+# The conformance gap register the record's coverage was derived from (conveyor#3840): step 1
+# derives it from the installed snapshot, and the standalone `generate-standards.py --check` and
+# `check-v2-gap-ledger.py` read docs/evidence/conformance-gap-register.json. The fetched live ref
+# can carry a previous publish's copy (measured 2026-12-27: a 2026-12-10 register with 63 gaps
+# against the re-baseline snapshot's 392), so install the derived one beside the findings ledger.
 cp "$tmp/audit/conformance-gap-register.json" "$root/docs/evidence/conformance-gap-register.json"
 cp "$tmp/audit/conformance-gap-register.md" "$root/docs/evidence/conformance-gap-register.md"
 rsync -a --delete "$tmp/standards/" "$pack/docs/standards/"

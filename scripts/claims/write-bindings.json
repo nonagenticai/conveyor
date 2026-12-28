@@ -753,6 +753,14 @@
       "class": "write",
       "target": "crates/actions/tests/development_closure_receipt.rs::an_unreproducible_live_check_is_refused"
     },
+    "development_projects.pr_merge": {
+      "class": "write",
+      "target": "crates/actions/tests/development_pr_actions.rs::pr_merge_requires_the_ci_verdict_the_review_gate_and_the_merge_gate"
+    },
+    "development_projects.pr_open": {
+      "class": "write",
+      "target": "crates/actions/tests/development_pr_actions.rs::pr_open_calls_the_gateway_and_records_the_pull_request_step"
+    },
     "development_projects.record_step": {
       "class": "write",
       "target": "crates/actions/tests/development_project.rs::a_development_project_records_every_step_from_lane_to_live_verify"

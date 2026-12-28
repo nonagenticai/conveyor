@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-26",
-    "git_sha": "f0809b4c652125d9e692813479255507ebda599f",
+    "date": "2026-12-28",
+    "git_sha": "9bfa443e3ae4d1fb43427ea14518ce173b5d85a7",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 96,
-    "actions": 1540,
-    "attrs": 1424,
+    "actions": 1543,
+    "attrs": 1427,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "43859db42cbe2676507d52fffa89fe597ab1c9dc38d77147bd7fa8b8e7115223",
-    "actions_sha256": "06a7bd89c19e3bc8772f7759d4da3c79fec228d6a7415e4b7ae8d15bb40024c1",
-    "actions_json_sha256": "9aee0110a03ebbdad15b5c5124f8c6afec95501c56491b20c45790c9175cbf2f",
+    "actions_sha256": "f19b9bd8a65fdd28f1458101f0efdd9b5628a40cbce0b1c65352644791a5ec74",
+    "actions_json_sha256": "b90f464d170c3d815027bfc611fedd381178f06d273109abf03267f177eccc6b",
     "scope_map_entries": 87
   },
   "routes": [
@@ -8140,6 +8140,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "approvals:write",
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "development_projects.pr_merge",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "development_projects.pr_open",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
         "projects:write"
       ],
       "metadata_complete": true,
@@ -23253,6 +23283,22 @@
       "timeout_ms": 30000,
       "scopes": [
         "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "wbs.cards_backfill",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 120000,
+      "scopes": [
+        "cards:write",
+        "portfolio:write"
       ],
       "metadata_complete": true,
       "status": "absent"

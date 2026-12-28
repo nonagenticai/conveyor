@@ -1,0 +1,2204 @@
+{
+ "schema": "s32-independent-verification/v1",
+ "verified_at": "2026-12-26T08:20:59.284755+00:00",
+ "verifier": "fresh read-only verifier agent (separation of duties; did not perform writes)",
+ "read_helper": "~/.claude/skills/conveyor-api/scripts/conveyor-ctl",
+ "doctor": "OK \u2014 programme 'conveyor buildout' is active",
+ "overall": "PASS",
+ "summary": {
+  "arch_role_agents": {
+   "checked": 5,
+   "passed": 5
+  },
+  "content_prompts": {
+   "checked": 8,
+   "passed": 8
+  },
+  "contracts": {
+   "checked": 2,
+   "passed": 2
+  },
+  "procedures": {
+   "checked": 14,
+   "passed": 14
+  },
+  "documents_publish": {
+   "checked": 31,
+   "passed": 31
+  },
+  "p_series_artifacts": {
+   "checked": 17,
+   "passed": 17
+  },
+  "p_series_contracts": {
+   "checked": 6,
+   "passed": 6
+  },
+  "p_series_documents": {
+   "checked": 7,
+   "passed": 7
+  },
+  "discrepancies": 0,
+  "extra_checks_pass": true
+ },
+ "sections": {
+  "arch_role_agents": {
+   "claim": "5 architecture capability agents created and active: strategic_architect, enterprise_architect, programme_architect, domain_architect, system_architect",
+   "read_actions": [
+    "capability_agents.list (3 pages, 149 agents total)",
+    "capability_agents.get x5"
+   ],
+   "items": [
+    {
+     "key": "strategic_architect",
+     "id": "01a2b151-9873-7bef-862a-c1cd8c23940d",
+     "claimed": {
+      "id": "01a2b151-9873-7bef-862a-c1cd8c23940d",
+      "key": "strategic_architect",
+      "status": "active",
+      "version": 1,
+      "prompt_ref": "agent@1",
+      "model_ref": "tier-high",
+      "max_iterations": 16,
+      "timeout_secs": 300,
+      "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+      "created_at": "2026-12-26T07:47:24.174351Z"
+     },
+     "live": {
+      "id": "01a2b151-9873-7bef-862a-c1cd8c23940d",
+      "key": "strategic_architect",
+      "status": "active",
+      "version": 1,
+      "prompt_ref": "agent@1",
+      "model_ref": "tier-high",
+      "max_iterations": 16,
+      "timeout_secs": 300,
+      "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+      "created_at": "2026-12-26T07:47:24.174351Z"
+     },
+     "field_diffs": [],
+     "pass": true
+    },
+    {
+     "key": "enterprise_architect",
+     "id": "01a2b151-9fd7-77fe-813f-6fc7a6f1bdc5",
+     "claimed": {
+      "id": "01a2b151-9fd7-77fe-813f-6fc7a6f1bdc5",
+      "key": "enterprise_architect",
+      "status": "active",
+      "version": 1,
+      "prompt_ref": "agent@1",
+      "model_ref": "tier-high",
+      "max_iterations": 16,
+      "timeout_secs": 300,
+      "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+      "created_at": "2026-12-26T07:47:26.058595Z"
+     },
+     "live": {
+      "id": "01a2b151-9fd7-77fe-813f-6fc7a6f1bdc5",
+      "key": "enterprise_architect",
+      "status": "active",
+      "version": 1,
+      "prompt_ref": "agent@1",
+      "model_ref": "tier-high",
+      "max_iterations": 16,
+      "timeout_secs": 300,
+      "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+      "created_at": "2026-12-26T07:47:26.058595Z"
+     },
+     "field_diffs": [],
+     "pass": true
+    },
+    {
+     "key": "programme_architect",
+     "id": "01a2b151-a725-7bd9-8cfd-52454ed106e3",
+     "claimed": {
+      "id": "01a2b151-a725-7bd9-8cfd-52454ed106e3",
+      "key": "programme_architect",
+      "status": "active",
+      "version": 1,
+      "prompt_ref": "agent@1",
+      "model_ref": "tier-high",
+      "max_iterations": 16,
+      "timeout_secs": 300,
+      "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+      "created_at": "2026-12-26T07:47:27.933269Z"
+     },
+     "live": {
+      "id": "01a2b151-a725-7bd9-8cfd-52454ed106e3",
+      "key": "programme_architect",
+      "status": "active",
+      "version": 1,
+      "prompt_ref": "agent@1",
+      "model_ref": "tier-high",
+      "max_iterations": 16,
+      "timeout_secs": 300,
+      "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+      "created_at": "2026-12-26T07:47:27.933269Z"
+     },
+     "field_diffs": [],
+     "pass": true
+    },
+    {
+     "key": "domain_architect",
+     "id": "01a2b151-ae9b-71b8-acd8-1b836900381d",
+     "claimed": {
+      "id": "01a2b151-ae9b-71b8-acd8-1b836900381d",
+      "key": "domain_architect",
+      "status": "active",
+      "version": 1,
+      "prompt_ref": "agent@1",
+      "model_ref": "tier-high",
+      "max_iterations": 16,
+      "timeout_secs": 300,
+      "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+      "created_at": "2026-12-26T07:47:29.845086Z"
+     },
+     "live": {
+      "id": "01a2b151-ae9b-71b8-acd8-1b836900381d",
+      "key": "domain_architect",
+      "status": "active",
+      "version": 1,
+      "prompt_ref": "agent@1",
+      "model_ref": "tier-high",
+      "max_iterations": 16,
+      "timeout_secs": 300,
+      "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+      "created_at": "2026-12-26T07:47:29.845086Z"
+     },
+     "field_diffs": [],
+     "pass": true
+    },
+    {
+     "key": "system_architect",
+     "id": "01a2b151-b5df-788b-9cf6-7c0a51943fc4",
+     "claimed": {
+      "id": "01a2b151-b5df-788b-9cf6-7c0a51943fc4",
+      "key": "system_architect",
+      "status": "active",
+      "version": 1,
+      "prompt_ref": "agent@1",
+      "model_ref": "tier-high",
+      "max_iterations": 16,
+      "timeout_secs": 300,
+      "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+      "created_at": "2026-12-26T07:47:31.703924Z"
+     },
+     "live": {
+      "id": "01a2b151-b5df-788b-9cf6-7c0a51943fc4",
+      "key": "system_architect",
+      "status": "active",
+      "version": 1,
+      "prompt_ref": "agent@1",
+      "model_ref": "tier-high",
+      "max_iterations": 16,
+      "timeout_secs": 300,
+      "capability_id": "01a1d039-0cfb-7325-8a65-4585704a3c82",
+      "created_at": "2026-12-26T07:47:31.703924Z"
+     },
+     "field_diffs": [],
+     "pass": true
+    }
+   ],
+   "pass": true
+  },
+  "content_prompts": {
+   "claim": "8 content prompt recipes active at version 1: content_researcher, grounding_auditor, copy_editor, visual_designer, benchmark_records, writer, visual_qa, verifier",
+   "read_actions": [
+    "prompt_recipes.list (12 recipes returned)",
+    "prompt_recipes.get(key,version=1) x8"
+   ],
+   "live_list": [
+    {
+     "key": "agent",
+     "version": 2,
+     "status": "draft"
+    },
+    {
+     "key": "agent",
+     "version": 1,
+     "status": "active"
+    },
+    {
+     "key": "benchmark_records",
+     "version": 1,
+     "status": "active"
+    },
+    {
+     "key": "content_researcher",
+     "version": 1,
+     "status": "active"
+    },
+    {
+     "key": "copilot_system",
+     "version": 1,
+     "status": "active"
+    },
+    {
+     "key": "copy_editor",
+     "version": 1,
+     "status": "active"
+    },
+    {
+     "key": "grounding_auditor",
+     "version": 1,
+     "status": "active"
+    },
+    {
+     "key": "prompt_audit",
+     "version": 1,
+     "status": "active"
+    },
+    {
+     "key": "verifier",
+     "version": 1,
+     "status": "active"
+    },
+    {
+     "key": "visual_designer",
+     "version": 1,
+     "status": "active"
+    },
+    {
+     "key": "visual_qa",
+     "version": 1,
+     "status": "active"
+    },
+    {
+     "key": "writer",
+     "version": 1,
+     "status": "active"
+    }
+   ],
+   "items": [
+    {
+     "key": "content_researcher",
+     "version": 1,
+     "status": "active",
+     "title": "Content researcher",
+     "content_matches_claim": true,
+     "field_diffs": [],
+     "pass": true
+    },
+    {
+     "key": "grounding_auditor",
+     "version": 1,
+     "status": "active",
+     "title": "Grounding auditor",
+     "content_matches_claim": true,
+     "field_diffs": [],
+     "pass": true
+    },
+    {
+     "key": "copy_editor",
+     "version": 1,
+     "status": "active",
+     "title": "Copy editor",
+     "content_matches_claim": true,
+     "field_diffs": [],
+     "pass": true
+    },
+    {
+     "key": "visual_designer",
+     "version": 1,
+     "status": "active",
+     "title": "Visual designer",
+     "content_matches_claim": true,
+     "field_diffs": [],
+     "pass": true
+    },
+    {
+     "key": "benchmark_records",
+     "version": 1,
+     "status": "active",
+     "title": "Benchmark records",
+     "content_matches_claim": true,
+     "field_diffs": [],
+     "pass": true
+    },
+    {
+     "key": "writer",
+     "version": 1,
+     "status": "active",
+     "title": "Writer",
+     "content_matches_claim": true,
+     "field_diffs": [],
+     "pass": true
+    },
+    {
+     "key": "visual_qa",
+     "version": 1,
+     "status": "active",
+     "title": "Visual QA",
+     "content_matches_claim": true,
+     "field_diffs": [],
+     "pass": true
+    },
+    {
+     "key": "verifier",
+     "version": 1,
+     "status": "active",
+     "title": "Verifier",
+     "content_matches_claim": true,
+     "field_diffs": [],
+     "pass": true
+    }
+   ],
+   "pass": true
+  },
+  "contracts": {
+   "claim": "F-04 delivery contract 01a2b151-c138-75b7-8c96-fa0fee57ac8e and G-05 SoI 01a2b151-f44d-7651-89b1-40d4f87680e6 live v2, approved_by 01a1e8a7-8b23-76a9-9114-aafb95f7a545 on ARCH-PRELIM",
+   "read_actions": [
+    "architecture.contracts_get x2",
+    "architecture.contracts_list (330 rows)",
+    "architecture.board_list (2 boards)",
+    "architecture.board_get x2",
+    "approvals.list (24 pages, 4719 rows)"
+   ],
+   "boards": [
+    {
+     "id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+     "key": "conveyor-architecture-board",
+     "name": "Conveyor Architecture Board",
+     "status": "active",
+     "version": 2
+    },
+    {
+     "id": "01a210c8-579b-7808-bc32-aef8899b0b7a",
+     "key": "t19f-live-gate-board",
+     "name": "T19F live-gate board",
+     "status": "active",
+     "version": 2
+    }
+   ],
+   "items": [
+    {
+     "id": "01a2b151-c138-75b7-8c96-fa0fee57ac8e",
+     "kind": "delivery_contract",
+     "phase_code": "f",
+     "title": "Delivery Contract \u2014 conveyor architecture capability buildout (Phase F)",
+     "status": "live",
+     "version": 2,
+     "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approved_at": "2026-12-26T07:47:42.396715Z",
+     "approval_id": "01a2b151-ce88-7987-b7f9-120a99927ae0",
+     "supersedes_id": null,
+     "superseded_by_id": null,
+     "project": {
+      "id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "key": "ARCH-PRELIM"
+     },
+     "requester_approver_distinct": true,
+     "board_approval": {
+      "approval_id": "01a2b151-ce88-7987-b7f9-120a99927ae0",
+      "status": "approved",
+      "gate": "architecture_board",
+      "decided_by_kind": [
+       "rule"
+      ],
+      "approver_id": [
+       "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "delegation_ref": [
+       "01a2757e-5905-778d-bf46-25155d50a106"
+      ],
+      "board_approval_row_pass": true
+     },
+     "pass": true
+    },
+    {
+     "id": "01a2b151-f44d-7651-89b1-40d4f87680e6",
+     "kind": "statement_of_intent",
+     "phase_code": "g",
+     "title": "Statement of Intent \u2014 conveyor architecture capability buildout (Phase G)",
+     "status": "live",
+     "version": 2,
+     "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approved_at": "2026-12-26T07:47:55.597440Z",
+     "approval_id": "01a2b152-01f1-70e6-8c53-2c4032023e14",
+     "supersedes_id": null,
+     "superseded_by_id": null,
+     "project": {
+      "id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "key": "ARCH-PRELIM"
+     },
+     "requester_approver_distinct": true,
+     "board_approval": {
+      "approval_id": "01a2b152-01f1-70e6-8c53-2c4032023e14",
+      "status": "approved",
+      "gate": "architecture_board",
+      "decided_by_kind": [
+       "rule"
+      ],
+      "approver_id": [
+       "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "delegation_ref": [
+       "01a2757e-5905-778d-bf46-25155d50a106"
+      ],
+      "board_approval_row_pass": true
+     },
+     "pass": true
+    }
+   ],
+   "pass": true
+  },
+  "procedures": {
+   "claim": "14 pr-arch-01..14 procedures published v1",
+   "read_actions": [
+    "procedures.list (13 pages, 650 rows total)",
+    "procedures.get x14"
+   ],
+   "live_pr_arch_count": 14,
+   "all_versions_published_v1": true,
+   "items": [
+    {
+     "key": "pr-arch-01",
+     "procedure_id": "01a2b151-980b-7e1f-9d4e-9b7cf1fd5f15",
+     "title": "Capability modelling",
+     "status": "published",
+     "version": 1,
+     "content_matches_claim": true,
+     "pass": true
+    },
+    {
+     "key": "pr-arch-02",
+     "procedure_id": "01a2b151-df79-75d7-a27c-ba4c9749160b",
+     "title": "Resource-gap analysis",
+     "status": "published",
+     "version": 1,
+     "content_matches_claim": true,
+     "pass": true
+    },
+    {
+     "key": "pr-arch-03",
+     "procedure_id": "01a2b151-f476-7824-8ea6-937a8657400e",
+     "title": "Current-state architecture",
+     "status": "published",
+     "version": 1,
+     "content_matches_claim": true,
+     "pass": true
+    },
+    {
+     "key": "pr-arch-04",
+     "procedure_id": "01a2b152-08be-717c-8c62-44090380b449",
+     "title": "Future-state and gap closure",
+     "status": "published",
+     "version": 1,
+     "content_matches_claim": true,
+     "pass": true
+    },
+    {
+     "key": "pr-arch-05",
+     "procedure_id": "01a2b152-1cd4-79e9-8a4b-902bfd8923a8",
+     "title": "State per tranche/project",
+     "status": "published",
+     "version": 1,
+     "content_matches_claim": true,
+     "pass": true
+    },
+    {
+     "key": "pr-arch-06",
+     "procedure_id": "01a2b152-3169-7b02-87fc-6b398404cce7",
+     "title": "Plateau planning",
+     "status": "published",
+     "version": 1,
+     "content_matches_claim": true,
+     "pass": true
+    },
+    {
+     "key": "pr-arch-07",
+     "procedure_id": "01a2b152-4ce7-703a-b7b1-9b07ece523d3",
+     "title": "Service catalogue and service BDD",
+     "status": "published",
+     "version": 1,
+     "content_matches_claim": true,
+     "pass": true
+    },
+    {
+     "key": "pr-arch-08",
+     "procedure_id": "01a2b152-7059-729a-bbe5-ebbb102031d7",
+     "title": "Studio publication and verification",
+     "status": "published",
+     "version": 1,
+     "content_matches_claim": true,
+     "pass": true
+    },
+    {
+     "key": "pr-arch-09",
+     "procedure_id": "01a2b152-84a1-7759-917e-26ec5586cc5a",
+     "title": "RCDA decision cycle",
+     "status": "published",
+     "version": 1,
+     "content_matches_claim": true,
+     "pass": true
+    },
+    {
+     "key": "pr-arch-10",
+     "procedure_id": "01a2b152-9999-719e-8a9a-492a60d45341",
+     "title": "Architecture runway",
+     "status": "published",
+     "version": 1,
+     "content_matches_claim": true,
+     "pass": true
+    },
+    {
+     "key": "pr-arch-11",
+     "procedure_id": "01a2b152-adcf-7900-b821-e2dde0eebdb2",
+     "title": "Compliance review",
+     "status": "published",
+     "version": 1,
+     "content_matches_claim": true,
+     "pass": true
+    },
+    {
+     "key": "pr-arch-12",
+     "procedure_id": "01a2b152-c2a0-7566-892d-aa4fb630e690",
+     "title": "Waiver and PDCA review calendar",
+     "status": "published",
+     "version": 1,
+     "content_matches_claim": true,
+     "pass": true
+    },
+    {
+     "key": "pr-arch-13",
+     "procedure_id": "01a2b152-d687-7a9e-b332-edcddda0795c",
+     "title": "Phase advance",
+     "status": "published",
+     "version": 1,
+     "content_matches_claim": true,
+     "pass": true
+    },
+    {
+     "key": "pr-arch-14",
+     "procedure_id": "01a2b152-eab0-7ba8-843e-ba4e7f17a2ca",
+     "title": "Board lifecycle",
+     "status": "published",
+     "version": 1,
+     "content_matches_claim": true,
+     "pass": true
+    }
+   ],
+   "pass": true
+  },
+  "documents_publish": {
+   "claim": "31 session-30 approved artefact documents published; published_at/publishable/version and meta.gate verified; approvals gate approved",
+   "read_actions": [
+    "documents.get x31",
+    "approvals.list cross-check x31"
+   ],
+   "claimed_summary": {
+    "total": 31,
+    "published": 31,
+    "already_published": 0,
+    "refused": 0,
+    "by_project": {
+     "ARCH-PRELIM": {
+      "total": 20,
+      "published": 20,
+      "already_published": 0,
+      "refused": 0
+     },
+     "ARCH-DATA": {
+      "total": 4,
+      "published": 4,
+      "already_published": 0,
+      "refused": 0
+     },
+     "ARCH-BIZ": {
+      "total": 5,
+      "published": 5,
+      "already_published": 0,
+      "refused": 0
+     },
+     "ARCH-PRINCIPLES": {
+      "total": 2,
+      "published": 2,
+      "already_published": 0,
+      "refused": 0
+     }
+    }
+   },
+   "live_counts": {
+    "total": 31,
+    "by_group": {
+     "ARCH-PRELIM": 20,
+     "ARCH-DATA": 4,
+     "ARCH-BIZ": 5,
+     "ARCH-PRINCIPLES": 2
+    }
+   },
+   "items": [
+    {
+     "key": "ADM-A-GAP-06:driver_goal_objective",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab48-e7c1-77de-aba3-3da3721f74e8",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T07:59:35.330871Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15c-96b5-73b9-be6d-143fe3b11a50",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15c-96b5-73b9-be6d-143fe3b11a50",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab48-e7c1-77de-aba3-3da3721f74e8",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-A-GAP-06:requirements_catalog",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab49-4ace-74f5-86f7-70d338aa66d2",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:00:20.543704Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15d-5bf1-76f5-9477-18273b2bc46d",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15d-5bf1-76f5-9477-18273b2bc46d",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab49-4ace-74f5-86f7-70d338aa66d2",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-A-GAP-06:solution_concept",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab49-c37d-705f-8781-626dee1146dc",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:00:31.394420Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15d-8769-70a9-b2b5-a9ce7bac5bce",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15d-8769-70a9-b2b5-a9ce7bac5bce",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab49-c37d-705f-8781-626dee1146dc",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-A-GAP-06:stakeholder_map",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab48-5598-7566-ad1a-577c1adc8059",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:00:41.723617Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15d-b11c-7bd9-bcdb-b648e4021d98",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15d-b11c-7bd9-bcdb-b648e4021d98",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab48-5598-7566-ad1a-577c1adc8059",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-C-GAP-05:conceptual_data",
+     "group": "ARCH-DATA",
+     "document_id": "01a2ab4a-340c-7783-b2ba-ff4b7314a328",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:00:52.140923Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15d-d8f3-72ca-81ce-b64e55528e14",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15d-d8f3-72ca-81ce-b64e55528e14",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4a-340c-7783-b2ba-ff4b7314a328",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-C-GAP-05:data_dissemination",
+     "group": "ARCH-DATA",
+     "document_id": "01a2ab4a-a363-7792-958b-3510d352e47d",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:01:03.615812Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15e-0274-76d1-8398-d09f9d1b78a1",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15e-0274-76d1-8398-d09f9d1b78a1",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4a-a363-7792-958b-3510d352e47d",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-C-GAP-05:logical_data",
+     "group": "ARCH-DATA",
+     "document_id": "01a2ab4b-0cca-74ec-99d7-da36931c558f",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:01:15.107878Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15e-30a9-7f0a-9c2a-1777ed1881f7",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15e-30a9-7f0a-9c2a-1777ed1881f7",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4b-0cca-74ec-99d7-da36931c558f",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-C-GAP-07:data_entity_catalog",
+     "group": "ARCH-DATA",
+     "document_id": "01a2ab4b-7187-77c2-a444-8e461dcd7461",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:01:25.900810Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15e-5ccb-76ab-96ef-7b60f0cf4273",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15e-5ccb-76ab-96ef-7b60f0cf4273",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4b-7187-77c2-a444-8e461dcd7461",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-D-GAP-04:technology_standards",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab4c-8bf7-76ea-a875-bf21f99fd563",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:01:36.626163Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15e-86bb-70f3-8253-0a352046cc22",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15e-86bb-70f3-8253-0a352046cc22",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4c-8bf7-76ea-a875-bf21f99fd563",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-E-GAP-09:benefits_diagram",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab4c-d949-7592-aed8-a41ffdd29fbd",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:01:47.705460Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15e-b1d3-71eb-8887-a9c83eba1655",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15e-b1d3-71eb-8887-a9c83eba1655",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4c-d949-7592-aed8-a41ffdd29fbd",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-E-GAP-09:candidate_solutions",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab4d-294d-75fb-a342-6ed4f04960e7",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:01:59.755991Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15e-ded6-7998-beb4-85009283b804",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15e-ded6-7998-beb4-85009283b804",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4d-294d-75fb-a342-6ed4f04960e7",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-E-GAP-09:gap_analysis",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab4d-7ca0-7302-8d13-f365bc3aed2c",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:02:10.587732Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15f-0a85-79c9-b5ff-52ce574c04c5",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15f-0a85-79c9-b5ff-52ce574c04c5",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4d-7ca0-7302-8d13-f365bc3aed2c",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-E-GAP-09:project_context_diagram",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab4d-c690-7605-a23a-69c4be89dbb5",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:02:21.551874Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15f-3521-7b08-8a17-86ea6fdd9bd3",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15f-3521-7b08-8a17-86ea6fdd9bd3",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4d-c690-7605-a23a-69c4be89dbb5",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-F-GAP-04:implementation_migration_plan",
+     "group": "ARCH-BIZ",
+     "document_id": "01a2ab4e-18eb-76cf-bbf0-e6274cdce779",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:02:32.177317Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15f-5f80-790e-b4ff-a103cf8e52b4",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15f-5f80-790e-b4ff-a103cf8e52b4",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4e-18eb-76cf-bbf0-e6274cdce779",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-G-GAP-06:compliance_review",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab4e-6579-75f7-aafa-95b1e410d821",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:02:42.976310Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15f-895b-7b4e-ad00-d21fa1515621",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15f-895b-7b4e-ad00-d21fa1515621",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4e-6579-75f7-aafa-95b1e410d821",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-H-GAP-04:architecture_change_request",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab4e-b132-70cc-a16e-b16e8fca1054",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:02:53.268775Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15f-b381-7dba-9f7e-1d43d2b73502",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15f-b381-7dba-9f7e-1d43d2b73502",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4e-b132-70cc-a16e-b16e8fca1054",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-H-GAP-04:architecture_requirement",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab4f-0204-7350-9245-1b9f048f2095",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:03:03.812007Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b15f-db07-7417-be76-b441e23904dc",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b15f-db07-7417-be76-b441e23904dc",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4f-0204-7350-9245-1b9f048f2095",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-P-GAP-07:principle_derivation",
+     "group": "ARCH-PRINCIPLES",
+     "document_id": "01a2ab50-2a98-7636-a8f9-bd530949c1f2",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:03:14.874593Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b160-05c8-7eaf-a178-90e50bf338ab",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b160-05c8-7eaf-a178-90e50bf338ab",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab50-2a98-7636-a8f9-bd530949c1f2",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-P-GAP-07:principle_realization",
+     "group": "ARCH-PRINCIPLES",
+     "document_id": "01a2ab50-7b27-72cc-a981-ebaa054d61b4",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:03:24.847723Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b160-300b-7125-97c4-37f55ade5f04",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b160-300b-7125-97c4-37f55ade5f04",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab50-7b27-72cc-a981-ebaa054d61b4",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-D-GAP-04:application_technology_matrix",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab4b-c107-716d-b099-5617aac9d2a6",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:03:35.437549Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b160-5779-7a82-8965-a54d933a00f2",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b160-5779-7a82-8965-a54d933a00f2",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4b-c107-716d-b099-5617aac9d2a6",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-D-GAP-04:system_technology_matrix",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab4c-022d-75bd-b636-e9d5ca4bfb91",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:03:46.257972Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b160-8176-7fac-aadf-f83eae507b9a",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b160-8176-7fac-aadf-f83eae507b9a",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4c-022d-75bd-b636-e9d5ca4bfb91",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-D-GAP-04:technology_portfolio",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab4c-4764-76a4-b72b-6a17a22eacbb",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:03:57.198282Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b160-ab3a-771e-9f98-3b6f45e488c2",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b160-ab3a-771e-9f98-3b6f45e488c2",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4c-4764-76a4-b72b-6a17a22eacbb",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-P-GAP-04:terminology_register",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab4f-5a65-70ab-83f3-c6f7c8e7b6bc",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:04:07.963874Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b160-d76b-7d8e-ba30-59925b45e4d1",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b160-d76b-7d8e-ba30-59925b45e4d1",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4f-5a65-70ab-83f3-c6f7c8e7b6bc",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-P-GAP-05:project_plan",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ab4f-bf2f-7333-8ca3-c01eaedd2438",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:04:18.682871Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b160-ff16-7c11-8910-81777dac9323",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b160-ff16-7c11-8910-81777dac9323",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ab4f-bf2f-7333-8ca3-c01eaedd2438",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-B-GAP-04:business_capability_map",
+     "group": "ARCH-BIZ",
+     "document_id": "01a2ac6a-e5a9-7107-b2e8-b129fd09abca",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:04:29.040413Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b161-2958-7520-8d59-858d4e2741a5",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b161-2958-7520-8d59-858d4e2741a5",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ac6a-e5a9-7107-b2e8-b129fd09abca",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-B-GAP-04:business_footprint",
+     "group": "ARCH-BIZ",
+     "document_id": "01a2ac6b-2af1-70cb-9972-53a96005f4f2",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:04:39.677496Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b161-5143-7710-ac02-485387edb2ab",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b161-5143-7710-ac02-485387edb2ab",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ac6b-2af1-70cb-9972-53a96005f4f2",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-B-GAP-04:functional_decomposition",
+     "group": "ARCH-BIZ",
+     "document_id": "01a2ac6b-70de-7594-b37b-68e91d979be1",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:04:50.801646Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b161-7b44-723b-a11d-155d95423d4b",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b161-7b44-723b-a11d-155d95423d4b",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ac6b-70de-7594-b37b-68e91d979be1",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-B-GAP-04:value_stream_stages",
+     "group": "ARCH-BIZ",
+     "document_id": "01a2ac6b-b482-7099-a338-dcd720dbaef7",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:05:01.965057Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b161-a7a9-76b6-8bf4-c303c5779dd4",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b161-a7a9-76b6-8bf4-c303c5779dd4",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ac6b-b482-7099-a338-dcd720dbaef7",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-D-GAP-04:environments_locations",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ac6b-fcd9-743c-8de4-ee325a958c3f",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:05:13.294055Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b161-d34d-75f7-9463-61945445c09e",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b161-d34d-75f7-9463-61945445c09e",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ac6b-fcd9-743c-8de4-ee325a958c3f",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-D-GAP-04:platform_decomposition",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ac6c-40b7-76cb-8979-198bbd058442",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:05:24.522963Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b162-0012-7a5d-b61b-8f55bb416e72",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b162-0012-7a5d-b61b-8f55bb416e72",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ac6c-40b7-76cb-8979-198bbd058442",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    },
+    {
+     "key": "ADM-D-GAP-04:processing",
+     "group": "ARCH-PRELIM",
+     "document_id": "01a2ac6c-8185-7077-aed3-acac46fc8261",
+     "live": {
+      "status": "active",
+      "published_at": "2026-12-26T08:06:03.802184Z",
+      "publishable": true,
+      "version": 1,
+      "meta_gate": "01a2b162-7e43-79d5-8cba-cb2dda56a959",
+      "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "claimed_match": true,
+     "approval": {
+      "id": "01a2b162-7e43-79d5-8cba-cb2dda56a959",
+      "status": "approved",
+      "gate": "documents.publish",
+      "target": "document/01a2ac6c-8185-7077-aed3-acac46fc8261",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_id": [
+       "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+      ],
+      "decision": [
+       "approve"
+      ],
+      "distinct": true
+     },
+     "pass": true
+    }
+   ],
+   "pass": true
+  },
+  "p_series": {
+   "claim": "Final states per p-series-completion.json: SPEC-V2 completed; T0/T19/T12 live-pending (draft successors remain draft, approval refused); contracts, artifact versions and document versions as claimed.",
+   "note": "p-series.json is the earlier run (status 'refused' for all four); p-series-completion.json is the final claimed state. Live reads match the final completion claims.",
+   "read_actions": [
+    "architecture.artifacts_get x17",
+    "architecture.contracts_get x6",
+    "documents.get x7",
+    "approvals.list"
+   ],
+   "spec_v2": {
+    "claim": {
+     "status": "completed",
+     "contract_successor": "01a2b156-1ff0-777c-8246-76de6109fe29",
+     "artifacts": "4 superseded old + 4 approved new",
+     "documents": "7 documents at version 2"
+    },
+    "pass": true
+   },
+   "t0": {
+    "claim": {
+     "status": "live-pending",
+     "contract_successor": "01a2b156-f3a0-7006-8613-cb590e8b17db",
+     "artifacts": "1 draft successor (v2, av5) + 3 approved",
+     "documents": "none updated"
+    },
+    "pass": true
+   },
+   "t19": {
+    "claim": {
+     "status": "live-pending",
+     "contract_successor": "01a2b155-ac91-7fe8-9fa3-d12ce15fa26f",
+     "artifacts": "1 draft successor (v2, av3) + 2 approved",
+     "documents": "none updated"
+    },
+    "pass": true
+   },
+   "t12": {
+    "claim": {
+     "status": "live-pending",
+     "artifacts": "1 draft successor (v2, av2) + 1 approved (v3)",
+     "documents": "none updated"
+    },
+    "pass": true
+   },
+   "artifacts": [
+    {
+     "artifact_id": "01a227a3-2eda-7ae0-9d24-4a09c829c02a",
+     "project": "SPEC-V2",
+     "claim": {
+      "status": "superseded",
+      "version": 5,
+      "artifact_version": null,
+      "superseded_by": "01a2b156-57d7-7266-8f53-237a60758422",
+      "supersedes": null,
+      "reviewer": null
+     },
+     "live": {
+      "status": "superseded",
+      "version": 5,
+      "artifact_version": 4,
+      "superseded_by_id": "01a2b156-57d7-7266-8f53-237a60758422",
+      "supersedes_id": "01a20211-3837-7213-8708-fa520f67e134",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d"
+     },
+     "pass": true
+    },
+    {
+     "artifact_id": "01a2b156-57d7-7266-8f53-237a60758422",
+     "project": "SPEC-V2",
+     "claim": {
+      "status": "approved",
+      "version": 3,
+      "artifact_version": 5,
+      "superseded_by": null,
+      "supersedes": "01a227a3-2eda-7ae0-9d24-4a09c829c02a",
+      "reviewer": "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+     },
+     "live": {
+      "status": "approved",
+      "version": 3,
+      "artifact_version": 5,
+      "superseded_by_id": null,
+      "supersedes_id": "01a227a3-2eda-7ae0-9d24-4a09c829c02a",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "pass": true
+    },
+    {
+     "artifact_id": "01a227a4-b357-765b-8a74-d47086c3b2e9",
+     "project": "SPEC-V2",
+     "claim": {
+      "status": "superseded",
+      "version": 4,
+      "artifact_version": null,
+      "superseded_by": "01a2b156-b6e2-751f-b143-653787829d6c",
+      "supersedes": null,
+      "reviewer": null
+     },
+     "live": {
+      "status": "superseded",
+      "version": 4,
+      "artifact_version": 1,
+      "superseded_by_id": "01a2b156-b6e2-751f-b143-653787829d6c",
+      "supersedes_id": null,
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d"
+     },
+     "pass": true
+    },
+    {
+     "artifact_id": "01a2b156-b6e2-751f-b143-653787829d6c",
+     "project": "SPEC-V2",
+     "claim": {
+      "status": "approved",
+      "version": 4,
+      "artifact_version": 2,
+      "superseded_by": null,
+      "supersedes": "01a227a4-b357-765b-8a74-d47086c3b2e9",
+      "reviewer": "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+     },
+     "live": {
+      "status": "approved",
+      "version": 4,
+      "artifact_version": 2,
+      "superseded_by_id": null,
+      "supersedes_id": "01a227a4-b357-765b-8a74-d47086c3b2e9",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "pass": true
+    },
+    {
+     "artifact_id": "01a227a3-0797-7046-a459-73cb7eafd2e8",
+     "project": "SPEC-V2",
+     "claim": {
+      "status": "superseded",
+      "version": 5,
+      "artifact_version": null,
+      "superseded_by": "01a2b161-860b-7103-91a4-bcf88a4a1dca",
+      "supersedes": null,
+      "reviewer": null
+     },
+     "live": {
+      "status": "superseded",
+      "version": 5,
+      "artifact_version": 4,
+      "superseded_by_id": "01a2b161-860b-7103-91a4-bcf88a4a1dca",
+      "supersedes_id": "01a2020a-d420-7324-8275-20598acd2584",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d"
+     },
+     "pass": true
+    },
+    {
+     "artifact_id": "01a2b161-860b-7103-91a4-bcf88a4a1dca",
+     "project": "SPEC-V2",
+     "claim": {
+      "status": "approved",
+      "version": 3,
+      "artifact_version": 5,
+      "superseded_by": null,
+      "supersedes": "01a227a3-0797-7046-a459-73cb7eafd2e8",
+      "reviewer": "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+     },
+     "live": {
+      "status": "approved",
+      "version": 3,
+      "artifact_version": 5,
+      "superseded_by_id": null,
+      "supersedes_id": "01a227a3-0797-7046-a459-73cb7eafd2e8",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "pass": true
+    },
+    {
+     "artifact_id": "01a227a2-e275-7b7c-9f93-5fc5f9cd61ea",
+     "project": "SPEC-V2",
+     "claim": {
+      "status": "superseded",
+      "version": 5,
+      "artifact_version": null,
+      "superseded_by": "01a2b161-db2a-7f5f-9246-0c2c12feb39d",
+      "supersedes": null,
+      "reviewer": null
+     },
+     "live": {
+      "status": "superseded",
+      "version": 5,
+      "artifact_version": 4,
+      "superseded_by_id": "01a2b161-db2a-7f5f-9246-0c2c12feb39d",
+      "supersedes_id": "01a20235-511f-7c70-b32b-782dd506a5d5",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d"
+     },
+     "pass": true
+    },
+    {
+     "artifact_id": "01a2b161-db2a-7f5f-9246-0c2c12feb39d",
+     "project": "SPEC-V2",
+     "claim": {
+      "status": "approved",
+      "version": 3,
+      "artifact_version": 5,
+      "superseded_by": null,
+      "supersedes": "01a227a2-e275-7b7c-9f93-5fc5f9cd61ea",
+      "reviewer": "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+     },
+     "live": {
+      "status": "approved",
+      "version": 3,
+      "artifact_version": 5,
+      "superseded_by_id": null,
+      "supersedes_id": "01a227a2-e275-7b7c-9f93-5fc5f9cd61ea",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "pass": true
+    },
+    {
+     "artifact_id": "01a22787-9c5c-7955-81b8-7a4f5f7e3200",
+     "project": "T0",
+     "claim": {
+      "status": "approved",
+      "version": 4,
+      "artifact_version": null,
+      "superseded_by": null,
+      "supersedes": null,
+      "reviewer": null
+     },
+     "live": {
+      "status": "approved",
+      "version": 4,
+      "artifact_version": 4,
+      "superseded_by_id": null,
+      "supersedes_id": "01a20211-c0b6-7ec0-8104-90a52f26d58d",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d"
+     },
+     "pass": true
+    },
+    {
+     "artifact_id": "01a2b157-2b7f-7a0c-9854-8e48bff3e94d",
+     "project": "T0",
+     "claim": {
+      "status": "draft",
+      "version": 2,
+      "artifact_version": 5,
+      "superseded_by": null,
+      "supersedes": "01a22787-9c5c-7955-81b8-7a4f5f7e3200",
+      "reviewer": null
+     },
+     "live": {
+      "status": "draft",
+      "version": 2,
+      "artifact_version": 5,
+      "superseded_by_id": null,
+      "supersedes_id": "01a22787-9c5c-7955-81b8-7a4f5f7e3200",
+      "reviewer_id": null,
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "pass": true
+    },
+    {
+     "artifact_id": "01a22788-3693-75f5-b604-cdf61f404af0",
+     "project": "T0",
+     "claim": {
+      "status": "approved",
+      "version": 4,
+      "artifact_version": null,
+      "superseded_by": null,
+      "supersedes": null,
+      "reviewer": null
+     },
+     "live": {
+      "status": "approved",
+      "version": 4,
+      "artifact_version": 4,
+      "superseded_by_id": null,
+      "supersedes_id": "01a20247-822f-74be-b5a6-0e0e160eb317",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d"
+     },
+     "pass": true
+    },
+    {
+     "artifact_id": "01a22787-772b-748f-a3dd-398587c23912",
+     "project": "T0",
+     "claim": {
+      "status": "approved",
+      "version": 4,
+      "artifact_version": null,
+      "superseded_by": null,
+      "supersedes": null,
+      "reviewer": null
+     },
+     "live": {
+      "status": "approved",
+      "version": 4,
+      "artifact_version": 4,
+      "superseded_by_id": null,
+      "supersedes_id": "01a2020c-f6bc-7f62-917e-9d43f1873309",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d"
+     },
+     "pass": true
+    },
+    {
+     "artifact_id": "01a22408-17a2-7a4e-855b-211237d4f836",
+     "project": "T19",
+     "claim": {
+      "status": "approved",
+      "version": 4,
+      "artifact_version": null,
+      "superseded_by": null,
+      "supersedes": null,
+      "reviewer": null
+     },
+     "live": {
+      "status": "approved",
+      "version": 4,
+      "artifact_version": 2,
+      "superseded_by_id": null,
+      "supersedes_id": "01a20cde-d6bd-7cfe-88ad-42a1e6db30a7",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d"
+     },
+     "pass": true
+    },
+    {
+     "artifact_id": "01a2b155-e591-7739-afc0-5f45dcf01ce0",
+     "project": "T19",
+     "claim": {
+      "status": "draft",
+      "version": 2,
+      "artifact_version": 3,
+      "superseded_by": null,
+      "supersedes": "01a22408-17a2-7a4e-855b-211237d4f836",
+      "reviewer": null
+     },
+     "live": {
+      "status": "draft",
+      "version": 2,
+      "artifact_version": 3,
+      "superseded_by_id": null,
+      "supersedes_id": "01a22408-17a2-7a4e-855b-211237d4f836",
+      "reviewer_id": null,
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "pass": true
+    },
+    {
+     "artifact_id": "01a22407-a652-72df-b425-6e28be1061d6",
+     "project": "T19",
+     "claim": {
+      "status": "approved",
+      "version": 4,
+      "artifact_version": null,
+      "superseded_by": null,
+      "supersedes": null,
+      "reviewer": null
+     },
+     "live": {
+      "status": "approved",
+      "version": 4,
+      "artifact_version": 2,
+      "superseded_by_id": null,
+      "supersedes_id": "01a20cde-371c-7d85-ae2d-780453958bef",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d"
+     },
+     "pass": true
+    },
+    {
+     "artifact_id": "01a22d27-9005-71f4-9797-9f71d10e4a81",
+     "project": "T12",
+     "claim": {
+      "status": "approved",
+      "version": 3,
+      "artifact_version": null,
+      "superseded_by": null,
+      "supersedes": null,
+      "reviewer": null
+     },
+     "live": {
+      "status": "approved",
+      "version": 3,
+      "artifact_version": 1,
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d"
+     },
+     "pass": true
+    },
+    {
+     "artifact_id": "01a2b154-9a5d-7358-8d88-273994db6f64",
+     "project": "T12",
+     "claim": {
+      "status": "draft",
+      "version": 2,
+      "artifact_version": 2,
+      "superseded_by": null,
+      "supersedes": "01a22d27-9005-71f4-9797-9f71d10e4a81",
+      "reviewer": null
+     },
+     "live": {
+      "status": "draft",
+      "version": 2,
+      "artifact_version": 2,
+      "superseded_by_id": null,
+      "supersedes_id": "01a22d27-9005-71f4-9797-9f71d10e4a81",
+      "reviewer_id": null,
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"
+     },
+     "pass": true
+    }
+   ],
+   "contracts": [
+    {
+     "name": "SPEC-V2_new",
+     "id": "01a2b156-1ff0-777c-8246-76de6109fe29",
+     "kind": "statement_of_intent",
+     "phase_code": "a",
+     "status": "live",
+     "version": 2,
+     "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approval_id": "01a2b156-27ba-7e15-8bb4-079e01d9f2fb",
+     "supersedes_id": "01a23f95-1228-777f-a3c7-34a29fe1aae6",
+     "superseded_by_id": null,
+     "requester_approver_distinct": true,
+     "pass": true
+    },
+    {
+     "name": "SPEC-V2_old",
+     "id": "01a23f95-1228-777f-a3c7-34a29fe1aae6",
+     "kind": "statement_of_intent",
+     "phase_code": "a",
+     "status": "superseded",
+     "version": 3,
+     "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approval_id": null,
+     "supersedes_id": null,
+     "superseded_by_id": "01a2b156-1ff0-777c-8246-76de6109fe29",
+     "requester_approver_distinct": true,
+     "pass": true
+    },
+    {
+     "name": "T19_new",
+     "id": "01a2b155-ac91-7fe8-9fa3-d12ce15fa26f",
+     "kind": "delivery_contract",
+     "phase_code": "f",
+     "status": "live",
+     "version": 2,
+     "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approval_id": "01a2b155-b455-7521-a20d-74c784641072",
+     "supersedes_id": "01a27fee-20e7-7e0c-b567-7051c1256e7f",
+     "superseded_by_id": null,
+     "requester_approver_distinct": true,
+     "pass": true
+    },
+    {
+     "name": "T19_old",
+     "id": "01a27fee-20e7-7e0c-b567-7051c1256e7f",
+     "kind": "delivery_contract",
+     "phase_code": "f",
+     "status": "superseded",
+     "version": 3,
+     "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approval_id": "01a27fee-8eab-7009-8e96-6e8d5cecdf43",
+     "supersedes_id": "01a23d07-6903-7d51-846e-7b573ae776e4",
+     "superseded_by_id": "01a2b155-ac91-7fe8-9fa3-d12ce15fa26f",
+     "requester_approver_distinct": true,
+     "pass": true
+    },
+    {
+     "name": "T0_new",
+     "id": "01a2b156-f3a0-7006-8613-cb590e8b17db",
+     "kind": "statement_of_architecture_work",
+     "phase_code": "a",
+     "status": "live",
+     "version": 2,
+     "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approval_id": "01a2b156-fb34-7a94-a012-1c29b2db2088",
+     "supersedes_id": "01a23d06-7e49-7ee0-9b10-e2283af0f106",
+     "superseded_by_id": null,
+     "requester_approver_distinct": true,
+     "pass": true
+    },
+    {
+     "name": "T0_old",
+     "id": "01a23d06-7e49-7ee0-9b10-e2283af0f106",
+     "kind": "statement_of_architecture_work",
+     "phase_code": "a",
+     "status": "superseded",
+     "version": 3,
+     "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+     "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+     "approval_id": "01a23d06-875e-7b51-a60f-4ec60c72a487",
+     "supersedes_id": null,
+     "superseded_by_id": "01a2b156-f3a0-7006-8613-cb590e8b17db",
+     "requester_approver_distinct": true,
+     "pass": true
+    }
+   ],
+   "documents": [
+    {
+     "document_id": "01a275b4-3091-7467-b213-ef7c98ee40b2",
+     "live_version": 2,
+     "status": "active",
+     "published_at": "2026-12-14T18:02:19.939507Z",
+     "publishable": true,
+     "title": "Statement Of Intent \u2014 SPEC V2 \u2014 the organisational operating model",
+     "body_len": 11018,
+     "pass": true
+    },
+    {
+     "document_id": "01a27589-e8fc-705d-aef4-ece9be73f090",
+     "live_version": 2,
+     "status": "active",
+     "published_at": "2026-12-14T17:33:26.526433Z",
+     "publishable": true,
+     "title": "User stories \u2014 SPEC V2 \u2014 the organisational operating model",
+     "body_len": 4731,
+     "pass": true
+    },
+    {
+     "document_id": "01a27589-e8ed-756c-8cb8-76e6ec724d5b",
+     "live_version": 2,
+     "status": "active",
+     "published_at": "2026-12-14T17:33:26.038858Z",
+     "publishable": true,
+     "title": "Acceptance criteria \u2014 SPEC V2 \u2014 the organisational operating model",
+     "body_len": 2776,
+     "pass": true
+    },
+    {
+     "document_id": "01a27589-ee40-709e-8c57-9d3461993eed",
+     "live_version": 2,
+     "status": "active",
+     "published_at": "2026-12-14T17:33:27.245045Z",
+     "publishable": true,
+     "title": "Definition of ready \u2014 SPEC V2 \u2014 the organisational operating model",
+     "body_len": 2369,
+     "pass": true
+    },
+    {
+     "document_id": "01a27594-338f-70ea-a265-a238c7cfa51b",
+     "live_version": 2,
+     "status": "active",
+     "published_at": "2026-12-14T17:43:49.737591Z",
+     "publishable": true,
+     "title": "Requirements catalog \u2014 SPEC-V2 (retrospective, 2026-11-21)",
+     "body_len": 1457,
+     "pass": true
+    },
+    {
+     "document_id": "01a27594-6735-732f-911d-263304086939",
+     "live_version": 2,
+     "status": "active",
+     "published_at": "2026-12-14T17:44:14.534375Z",
+     "publishable": true,
+     "title": "Architecture Requirement Catalogue \u2014 SPEC-V2 (retrospective, 2026-11-26)",
+     "body_len": 1442,
+     "pass": true
+    },
+    {
+     "document_id": "01a27594-2cbb-734a-9029-f0266bc0acde",
+     "live_version": 2,
+     "status": "active",
+     "published_at": "2026-12-14T17:43:41.911817Z",
+     "publishable": true,
+     "title": "Stakeholder map \u2014 SPEC-V2 (retrospective, 2026-11-21)",
+     "body_len": 1889,
+     "pass": true
+    }
+   ],
+   "refused_artifact_approvals": {
+    "claim": "T0/T19/T12 artifact approvals were refused (409) and remain draft; no approval exists for them",
+    "draft_statuses": {
+     "01a2b157-2b7f-7a0c-9854-8e48bff3e94d": {
+      "status": "draft",
+      "reviewer_id": null,
+      "version": 2
+     },
+     "01a2b155-e591-7739-afc0-5f45dcf01ce0": {
+      "status": "draft",
+      "reviewer_id": null,
+      "version": 2
+     },
+     "01a2b154-9a5d-7358-8d88-273994db6f64": {
+      "status": "draft",
+      "reviewer_id": null,
+      "version": 2
+     }
+    },
+    "approvals_mentioning_draft": {
+     "01a2b157-2b7f-7a0c-9854-8e48bff3e94d": 0,
+     "01a2b155-e591-7739-afc0-5f45dcf01ce0": 0,
+     "01a2b154-9a5d-7358-8d88-273994db6f64": 0
+    },
+    "pass": true
+   },
+   "pass": true
+  }
+ },
+ "discrepancies": [],
+ "observations": [
+  {
+   "id": "board_rule_approver_equals_requester",
+   "severity": "info",
+   "detail": "architecture_board gate approval rows created by architecture.board_decide record decisions[].decided_by_kind='rule' with approver_id == requested_by (01a1cf1e-09dd-7580-99cc-de395f3e86cc, the service actor) under delegation_ref 01a2757e-5905-778d-bf46-25155d50a106. This applies to both session-32 contract board approvals and the three p-series board approvals. It matches crates/actions/src/architecture.rs delegated_decider_kind() (service principal => 'rule').",
+   "distinctness_holds_elsewhere": "The contract's approved_by is the distinct human approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545; all 31 documents.publish approvals have approver_id 01a1e8a7... distinct from requested_by 01a1cf1e...; approved architecture artifacts have author_id != reviewer_id."
+  },
+  {
+   "id": "p_series_earlier_status",
+   "severity": "info",
+   "detail": "p-series.json recorded interim status 'refused' for all four projects and a 409 on some artifact approvals; p-series-completion.json records the final state (SPEC-V2 completed; T0/T19/T12 live-pending). Live reads match the completion file. T0/T19/T12 draft successors remain draft (reviewer_id null) and no approval row references them; SPEC-V2's 4 old artifacts are superseded and the 4 new ones approved."
+  },
+  {
+   "id": "skipped_t19_documents",
+   "severity": "info",
+   "detail": "T19 skipped_document_updates (9 document ids) remain at version 1 (unchanged, not updated)."
+  }
+ ],
+ "extra_checks": {
+  "spec_v2_new_artifact_entries_counts": {
+   "01a2b156-57d7-7266-8f53-237a60758422": 16,
+   "01a2b156-b6e2-751f-b143-653787829d6c": 7,
+   "01a2b161-860b-7103-91a4-bcf88a4a1dca": 7,
+   "01a2b161-db2a-7f5f-9246-0c2c12feb39d": 8,
+   "note": "matches completion entries_count 7,7,8 for the three where claimed; first (16) had no entries_count claim"
+  },
+  "p_series_draft_metadata": {
+   "T0_draft_01a2b157-2b7f-7a0c-9854-8e48bff3e94d": {
+    "change_initiative": "",
+    "stakeholders": [],
+    "purpose_len": 96,
+    "scope_len": 55
+   },
+   "T19_draft_01a2b155-e591-7739-afc0-5f45dcf01ce0": {
+    "change_initiative": "",
+    "stakeholders": [],
+    "purpose_len": 69,
+    "scope_len": 35
+   },
+   "T12_draft_01a2b154-9a5d-7358-8d88-273994db6f64": {
+    "change_initiative": "",
+    "stakeholders": [],
+    "purpose_len": 0,
+    "scope_len": 0
+   },
+   "note": "matches each project's stated refusal reason (missing metadata fields); all reviewer_id null"
+  }
+ }
+}

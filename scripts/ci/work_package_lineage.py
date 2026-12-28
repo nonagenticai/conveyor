@@ -1536,6 +1536,24 @@ def _board_state(
     return "In delivery"
 
 
+def _project_board_name(key: str, name: Any) -> str:
+    """The board title `<project key> — <project name>` without repeating the key.
+
+    Some project names already carry the key prefix (for example `ARCH-BIZ — Phase B …`); the
+    convention names the board `<key> — <name>`, so a name that already starts with the key
+    (case-insensitively, followed by a separator) keeps the key once.
+    """
+    clean = _string(name).strip()
+    if not clean:
+        return key
+    for separator in (" — ", " - ", ": "):
+        prefix = f"{key}{separator}"
+        if clean[: len(prefix)].lower() == prefix.lower():
+            clean = clean[len(prefix) :].strip()
+            break
+    return f"{key} — {clean}".strip() if clean else key
+
+
 def _board_status(state: str, merged: bool) -> str:
     """The native GitHub Projects `Status` lane derived from the lineage `State`.
 
@@ -1613,12 +1631,16 @@ def project_board(
     for pr in pull_requests or []:
         if not isinstance(pr, dict):
             continue
-        wp_id = _wp_id_of_pr(pr, wp_ids, issue_index=issue_wp_index)
-        if wp_id is None or wp_id not in wp_ids:
-            continue
-        current = best_pr.get(wp_id)
-        if current is None or rank(pr) > rank(current):
-            best_pr[wp_id] = pr
+        # A PR names its work package(s) through its `wp:` labels, its Programme `Work package`
+        # row and its branch wp8. One PR may name more than one work package (the owner's one-PR
+        # direction for a whole project): every work package it names takes it as its delivery
+        # PR, so the board never shows a delivered work package as having no PR.
+        for wp_id in sorted(wp_ids):
+            if not _pr_matches_wp(pr, wp_id, issue_index=issue_wp_index):
+                continue
+            current = best_pr.get(wp_id)
+            if current is None or rank(pr) > rank(current):
+                best_pr[wp_id] = pr
 
     items: list[dict[str, Any]] = []
     for node in node_list:
@@ -1714,7 +1736,7 @@ def project_board(
         )
     return {
         "schema": BOARD_SCHEMA,
-        "name": f"{key} — {_string(project.get('name'))}".strip(),
+        "name": _project_board_name(key, project.get("name")),
         "project_key": key,
         "project_id": project.get("id"),
         "tranche": tranche,

@@ -1059,6 +1059,33 @@ class Audit:
         active, _reason = issue_contract_rules.active_tranche(table)
         return active
 
+    def _sequencing_unprovable(self, rule: str, table: dict[str, Any] | None) -> bool:
+        """Report the rule unprovable when no unique authorised active tranche exists (#4290).
+
+        Returns True when the sequencing state cannot be proved and the caller must stop: a
+        missing or unreadable active tranche is reported as a P2 gap with disposition
+        `unprovable`, never read as a clean pass.
+        """
+        if table is None:
+            self.unprovable(
+                rule,
+                "sequencing.tranches",
+                "the sequencing record is unreadable; the authorised active tranche is "
+                "unprovable",
+            )
+            return True
+        active, reason = issue_contract_rules.active_tranche(table)
+        if active is None:
+            self.unprovable(
+                rule,
+                "sequencing.tranches",
+                "the authorised active tranche is unprovable ("
+                + (reason or "no unique active tranche")
+                + "); the sequencing rule fails closed",
+            )
+            return True
+        return False
+
     def _project_tranche(self, project: dict[str, Any], tranche_by_id: dict[str, int]) -> int | None:
         meta = project.get("meta") if isinstance(project.get("meta"), dict) else {}
         number = issue_contract_rules._int_value(meta.get("tranche"))
@@ -1080,9 +1107,7 @@ class Audit:
     def tranche_closed_with_open_projects(self) -> None:
         """A closed tranche carrying projects that are not closed is a sequencing drift."""
         table = self.sequencing_table()
-        if table is None:
-            return
-        if self._sequencing_active(table) is None:
+        if self._sequencing_unprovable("tranche_closed_with_open_projects", table):
             return
         tranche_by_id = {
             str(row.get("id")): number
@@ -1128,9 +1153,7 @@ class Audit:
         accepted.
         """
         table = self.sequencing_table()
-        if table is None:
-            return
-        if self._sequencing_active(table) is None:
+        if self._sequencing_unprovable("task_before_prerequisite_done", table):
             return
         project_keys = {
             str(project.get("id")): project.get("key") or project.get("id")
@@ -1321,9 +1344,7 @@ class Audit:
         work packages.
         """
         table = self.sequencing_table()
-        if table is None:
-            return
-        if self._sequencing_active(table) is None:
+        if self._sequencing_unprovable("wbs_accepted_without_verified_dod", table):
             return
         project_keys = {
             str(project.get("id")): project.get("key") or project.get("id")
@@ -1351,11 +1372,9 @@ class Audit:
     def unsequenced_pr(self) -> None:
         """An open PR whose linked issue is outside the active tranche's accepted baseline."""
         table = self.sequencing_table()
-        if table is None:
+        if self._sequencing_unprovable("unsequenced_pr", table):
             return
         active = self._sequencing_active(table)
-        if active is None:
-            return
         issues = self.data.issues.get("issues", self.data.issues)
         if not isinstance(issues, list):
             return
@@ -1569,6 +1588,7 @@ class Audit:
                     f"scenario {label!r} (verify {verify or 'missing'}) has no succeeded run "
                     "whose scenario_keys carry its key or @verify id",
                 )
+
 
     # ── Work-package PR lineage drift (ADR 0043, owner direction 2026-12-26) ───────────
 
@@ -4723,6 +4743,53 @@ def self_test() -> None:
         )
 
     expect_absent(wp_with_pr, "work_package_pr_missing")
+
+    # Fail-closed sequencing (B6A.3 / #4290): with no unique authorised active tranche the four
+    # sequencing drift rules report a P2 gap with disposition `unprovable` naming the state
+    # instead of reading the missing tranche as a clean pass.
+    def expect_unprovable(mutate, rule: str) -> None:
+        data = base()
+        mutate(data)
+        matches = [
+            gap
+            for gap in audit(data)
+            if gap["rule"] == rule
+            and gap["severity"] == "P2"
+            and gap["disposition"] == "unprovable"
+            and "unprovable" in str(gap.get("detail") or "")
+        ]
+        if not matches:
+            fail(
+                f"{rule} did not report P2/unprovable on an unprovable sequencing state: "
+                f"{[gap for gap in audit(data) if gap['rule'] == rule]}"
+            )
+
+    def no_active_tranche(data: Dataset) -> None:
+        tranche_one = next(row for row in data.msp["tranches"] if row.get("number") == 1)
+        tranche_one["state"] = "planned"
+        tranche_one["authorisation_review_id"] = None
+
+    def two_active_tranches(data: Dataset) -> None:
+        data.msp["tranches"].append(
+            {
+                "id": "tr2",
+                "number": 2,
+                "state": "authorised",
+                "authorised_at": "2026-11-20T00:00:00+00:00",
+                "authorisation_review_id": "rev0",
+                "entry_criteria": "x",
+                "exit_criteria": "y",
+            }
+        )
+
+    for rule in (
+        "tranche_closed_with_open_projects",
+        "task_before_prerequisite_done",
+        "wbs_accepted_without_verified_dod",
+        "unsequenced_pr",
+    ):
+        expect_unprovable(no_active_tranche, rule)
+        expect_unprovable(two_active_tranches, rule)
 
     # SPEC_V2 §8.1/§8.3: the typed MSP set, the ADR register, and each project's class outputs
     # and decision record are measured (issue #1442).

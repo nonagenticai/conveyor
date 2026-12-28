@@ -797,7 +797,7 @@ scenarios = ["FIX.1"]
     t15_failures = " ".join(str(item) for item in t15_receipt.get("failures") or [])
     if "project_in_unauthorised_tranche:T15" not in t15_failures:
         fail("VPB.5 T15 receipt does not name the post-reset tranche gap")
-    if t15_receipt.get("snapshot", {}).get("git_sha") != "4b68fda4a15a798e24dd338f5e65003be9a9d7b0":
+    if t15_receipt.get("snapshot", {}).get("git_sha") != "0233ef455da561b144e34d4ec137709d4d5d0cf8":
         fail("VPB.5 T15 receipt does not carry the post-reset snapshot sha")
     tool_gate = next(c for c in t15_receipt["checks"] if c.get("id") == "T15-tool-gate")
     content = tool_gate.get("content") or {}

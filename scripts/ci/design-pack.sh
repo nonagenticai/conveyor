@@ -574,6 +574,16 @@ DATA=(
   "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.6"
   "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.7"
   "bash scripts/ci/tests/verify_project_behavioural_checks.sh VPB.8"
+  # conveyor#4288: B3 live-probe and B4 CI-evidence pin producers, and the merge-SHA CI pin
+  # comparison in verify-project and claim_truth (close plan P1.2).
+  "bash scripts/ci/tests/evidence_producers.sh B3.1"
+  "bash scripts/ci/tests/evidence_producers.sh B3.2"
+  "bash scripts/ci/tests/evidence_producers.sh B4.1"
+  "bash scripts/ci/tests/evidence_producers.sh B4.2"
+  "bash scripts/ci/tests/evidence_producers.sh B4.3"
+  # #4290 B6a: the G9 per-project benefit_measurement gate and the scope_coverage claim-proof
+  # repairs (B6A.1/B6A.2) wired into the gate source.
+  "bash scripts/ci/tests/verify_project_behavioural_checks.sh B6A.4"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.1"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.3"
@@ -598,6 +608,8 @@ DATA=(
   "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2"
   "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.3"
   "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.4"
+  "bash scripts/ci/tests/verify_claims_proof.sh B6A.1"
+  "bash scripts/ci/tests/verify_claims_proof.sh B6A.2"
   "bash scripts/ci/tests/d100_live_register.sh D100REG.1"
   "bash scripts/ci/tests/d100_live_register.sh D100REG.2"
   "bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.1"

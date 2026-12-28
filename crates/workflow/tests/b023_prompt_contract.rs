@@ -207,3 +207,47 @@ fn fixer_prompt_copies_exact_slice_source_and_seed_mirrors() {
         }
     }
 }
+
+/// `@verify=B023RL.5` — the fixer prompts forbid attaching a citation to an unsupported general
+/// claim (`claim_not_grounded`) and require rewriting it as design-attributed/recommendation or
+/// removing the unsupported external assertion; the seeded blog.review mirrors the Rust builder.
+#[test]
+fn fixer_prompt_forbids_citing_unsupported_general_claim() {
+    for (label, prompt) in [("FIXER_SYSTEM", FIXER_SYSTEM), ("FIXER_USER", FIXER_USER)] {
+        for marker in [
+            "GROUNDING RULE",
+            "claim_not_grounded",
+            "only cite a claim where the sentence is actually supported by the capture/claim text",
+            "general principle",
+            "design-attributed statement or a recommendation",
+            "remove the unsupported external assertion",
+        ] {
+            assert!(
+                prompt.contains(marker),
+                "{label} misses {marker:?}: {prompt}"
+            );
+        }
+        assert!(
+            prompt.contains("never attach a citation")
+                || prompt.contains("Never attach a citation"),
+            "{label} forbids attaching a citation to an unsupported claim: {prompt}"
+        );
+    }
+    let seeded = seeded_definition("blog.review");
+    assert_eq!(
+        seeded,
+        review_definition(),
+        "the seeded blog.review mirrors the Rust builder after the fixer prompt change"
+    );
+    for id in ["fix1", "fix2", "fix3"] {
+        for message in [0usize, 1] {
+            let content = prompt(&seeded, id, message);
+            assert!(
+                content.contains("claim_not_grounded")
+                    && content
+                        .contains("only cite a claim where the sentence is actually supported"),
+                "seeded {id} message {message} carries the grounding rule: {content}"
+            );
+        }
+    }
+}

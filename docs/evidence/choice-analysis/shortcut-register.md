@@ -11,7 +11,7 @@ Every measured shortcut has exactly one disposition: an issue (with an executabl
 - compliance_reviews: 174
 - non_conformant: 3
 - waivers: 0
-- documents: 2260
+- documents: 2261
 
 ## Findings
 

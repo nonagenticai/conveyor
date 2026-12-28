@@ -1575,8 +1575,11 @@ class WriteProofs(unittest.TestCase):
             # development_projects.deploy, development_projects.live_verify, pm.baseline):
             # 672 writes, one publish, 47 destructive, 32 spend, two send.
             # Re-measured at the batch merge with #3758 (content.build_verify, content.qa_record,
-            # erp.invoice_from_acceptance, media.qa_page): 678 writes, one publish, 47
+            # erp.invoice_from_acceptance, media.qa_page): 676 writes, one publish, 47
             # destructive, 32 spend, two send.
+            # Re-measured 2026-12-28 with the C5 work-package PR callers
+            # (development_projects.pr_open, development_projects.pr_merge): 678 writes, one
+            # publish, 47 destructive, 32 spend, two send.
             # @verify=WRITEPROOF.1 — the write-run proofs promote the measured write set.
             {"write": 678, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
@@ -1718,7 +1721,10 @@ class WriteProofs(unittest.TestCase):
         # writes as residuals:
         # 653 bindings and 223 residuals reproduce.
         # Re-measured 2026-12-26 after merging batch-3 (#3780) with the research-capability lane:
-        # 659 bindings and 224 residuals reproduce.
+        # 657 bindings and 224 residuals reproduce.
+        # Re-measured 2026-12-28 with the C5 work-package PR callers
+        # (development_projects.pr_open, development_projects.pr_merge): 659 bindings and 224
+        # residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
@@ -2646,12 +2652,14 @@ class ProjectProbe(unittest.TestCase):
             self.assertEqual(after[row_id]["verdict"], row["verdict"], row_id)
             self.assertEqual(after[row_id].get("reason"), row.get("reason"), row_id)
             self.assertEqual(after[row_id].get("evidence"), row.get("evidence"), row_id)
-        # Under U3.3 (behavioural proof rule) T1/T2 and the six reconciled receipts rest on
-        # record reads/self-tests/static gates and are honestly UNPROVEN; T12 is red and T20
-        # lacks a succeeded scenario run. The claimed-status-only refresh preserves every
-        # project verdict and reason unchanged.
+        # Under U3.3 (behavioural proof rule) and the 2026-12-27 record reset every project
+        # receipt re-run at the live snapshot is honestly red and no project is PROVEN; the
+        # reconciled receipts also rest on record reads/self-tests/static gates and name the
+        # missing behavioural evidence; T12 is red and T20 lacks a succeeded scenario run. The
+        # claimed-status-only refresh preserves every project verdict and reason unchanged.
         for key in ("T1", "T2", "T6", "T7", "T13", "T14", "T15", "T16"):
             self.assertEqual(after[f"project:{key}"]["verdict"], "UNPROVEN", key)
+        for key in ("T6", "T7", "T13", "T14", "T15", "T16"):
             self.assertIn(
                 "no qualifying behavioural evidence",
                 str(after[f"project:{key}"].get("reason") or ""),

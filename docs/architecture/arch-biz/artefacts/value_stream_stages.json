@@ -7,7 +7,7 @@
   "view": "view-value-stream-process",
   "title": "Conveyor — Value Stream Stages (Phase B, HLD)",
   "purpose": "Phase B value stream stages view binding: the DRAFT CONVEYOR-STRATEGY view view-value-stream-process, bound to the seeded value_stream_stages artifact_type_key by artefacts/value_stream_stages.json; prepared package content, not a live architecture_artifact.",
-  "scope": "Phase B (Business Architecture), plateau HLD; seeded optional type value_stream_stages (diagram/b/hld); one view binding citing docs/architecture/conveyor-strategy/ and BUSINESS-VIEWPOINTS.md; ST-14 Sales stays deferred; no live row or publish claimed",
+  "scope": "Phase B (Business Architecture), plateau HLD; seeded optional type value_stream_stages (diagram/b/hld); one view binding citing docs/architecture/conveyor-strategy/ and BUSINESS-VIEWPOINTS.md; ST-14 Sales is served by C-11 (active since 2026-12-27) and not realized by an active process; no live row or publish claimed",
   "stakeholders": [
     "Owner / sponsoring group",
     "Architecture Board",
