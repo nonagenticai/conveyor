@@ -26,7 +26,8 @@ struct WorkerChild {
 }
 
 impl WorkerChild {
-    fn spawn(db: &common::TestDb) -> Self {
+    async fn spawn(db: &common::TestDb) -> Self {
+        let mark = common::worker_heartbeat_mark(&db.super_pool).await;
         let child = Command::new(env!("CARGO_BIN_EXE_conveyor"))
             .arg("worker")
             .env("APP_ENV", "test")
@@ -41,6 +42,7 @@ impl WorkerChild {
             .stderr(Stdio::null())
             .spawn()
             .expect("spawn the conveyor worker binary");
+        common::wait_worker_ready(&db.super_pool, mark).await;
         Self { child }
     }
 }
@@ -426,7 +428,7 @@ async fn a_traceable_revision_outranks_a_vague_one_and_rescoring_appends_the_sam
     );
 
     // ── the worker runs the rubric ───────────────────────────────────────────────────────
-    let _worker = WorkerChild::spawn(&db);
+    let _worker = WorkerChild::spawn(&db).await;
     wait_for(
         "the first quality_evaluation row",
         Duration::from_secs(30),

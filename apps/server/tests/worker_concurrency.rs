@@ -31,7 +31,8 @@ struct WorkerChild {
 }
 
 impl WorkerChild {
-    fn spawn(db: &common::TestDb, base: &str) -> Self {
+    async fn spawn(db: &common::TestDb, base: &str) -> Self {
+        let mark = common::worker_heartbeat_mark(&db.super_pool).await;
         let child = Command::new(env!("CARGO_BIN_EXE_conveyor"))
             .arg("worker")
             .env("APP_ENV", "test")
@@ -46,6 +47,7 @@ impl WorkerChild {
             .stderr(Stdio::null())
             .spawn()
             .expect("spawn the conveyor worker binary");
+        common::wait_worker_ready(&db.super_pool, mark).await;
         Self { child }
     }
 }
@@ -147,12 +149,12 @@ async fn a_hung_handler_does_not_starve_the_next_job() {
     let first = enqueue(&db, tenant, "conc-first").await;
     let second = enqueue(&db, tenant, "conc-second").await;
 
-    let _worker = WorkerChild::spawn(&db, &base);
+    let _worker = WorkerChild::spawn(&db, &base).await;
 
     // One job reaches the stub first and hangs; the other must finish while it is still in flight.
     wait_for(
         "one job to succeed while the other is still running",
-        Duration::from_secs(20),
+        Duration::from_secs(30),
         || async {
             let a = status_of(&db, first).await;
             let b = status_of(&db, second).await;
