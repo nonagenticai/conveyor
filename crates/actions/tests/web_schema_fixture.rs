@@ -18,6 +18,7 @@ fn fixture_path() -> PathBuf {
         .join("../../apps/web/tests/fixtures/action_inputs.json")
 }
 
+/// @verify=WEBSCHEMA.4
 #[test]
 fn web_schema_fixture_matches_compiled_registry() {
     let path = fixture_path();

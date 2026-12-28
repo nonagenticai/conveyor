@@ -501,7 +501,7 @@ fn records_selector_every_kind() {
         let get_takes_id = get_plan
             .alternatives
             .iter()
-            .any(|alternative| alternative == &vec!["id".to_owned()]);
+            .any(|alternative| alternative.len() == 1 && alternative[0] == "id");
         if !get_takes_id {
             get_without_id.push(kind.clone());
         }

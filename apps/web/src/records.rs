@@ -340,6 +340,10 @@ pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
     let list_values = RwSignal::new(HashMap::<String, String>::new());
     let get_values = RwSignal::new(HashMap::<String, String>::new());
     let open_id = RwSignal::new(String::new());
+    // A click on "Open by id" can land before the kind's describe contracts resolve; the
+    // request is queued with a sequence number and applied when the specs arrive.
+    let open_request = RwSignal::new(None::<(u64, String)>);
+    let open_seq = RwSignal::new(0_u64);
 
     let specs = LocalResource::new(move || {
         let kind = kind.get();
@@ -366,6 +370,23 @@ pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
             let specs = specs?;
             load_kind_rows(&client, &kind, &specs, &values).await
         }
+    });
+
+    Effect::new(move |_| {
+        let Some((_, value)) = open_request.get() else {
+            return;
+        };
+        let Some(Ok(specs_now)) = specs.get() else {
+            return;
+        };
+        let plan = selector_plan(SelectorMode::Get, &specs_now.get.input);
+        if let Some(field) = open_by_id_field(&kind.get(), &plan) {
+            // A fresh map: the previous record's other selector values are not this record's.
+            let mut values = HashMap::new();
+            values.insert(field, value.trim().to_owned());
+            get_values.set(values);
+        }
+        open_request.set(None);
     });
 
     let detail = LocalResource::new(move || {
@@ -397,6 +418,7 @@ pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
                             list_values.set(HashMap::new());
                             get_values.set(HashMap::new());
                             open_id.set(String::new());
+                            open_request.set(None);
                         }
                     >
                         {kinds.iter().cloned().map(|value| view! {
@@ -421,17 +443,8 @@ pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
                         if value.is_empty() {
                             return;
                         }
-                        let Some(Ok(specs_now)) = specs.get() else {
-                            return;
-                        };
-                        let plan = selector_plan(SelectorMode::Get, &specs_now.get.input);
-                        if let Some(field) = open_by_id_field(&kind.get(), &plan) {
-                            // A fresh map: the previous record's other selector values are not
-                            // this record's.
-                            let mut values = HashMap::new();
-                            values.insert(field, value);
-                            get_values.set(values);
-                        }
+                        open_seq.update(|seq| *seq += 1);
+                        open_request.set(Some((open_seq.get_untracked(), value)));
                     }
                 >
                     "Open"
@@ -502,7 +515,6 @@ pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
                                 <tbody>
                                     {rows.into_iter().map(|row| {
                                         let id = row_identity(&current_kind, &get_plan, &row);
-                                        let open = id.clone();
                                         let title = record_title(&row);
                                         let status = row
                                             .get("status")
