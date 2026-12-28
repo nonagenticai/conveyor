@@ -45,6 +45,16 @@ export class Auth {
       sessionStorage.setItem(TENANT_KEY, this.tenant);
       await this.refreshMe();
     }
+    // A CI-driven sign-in (`?signin=1`, used by scripts/ci/run-walk-gherkin.py --login-file):
+    // start the same auth-code + PKCE round trip as the button, so the executor's login document
+    // lands on the Keycloak form. The one-time param is dropped from the path the callback
+    // returns to, so a completed sign-in never loops.
+    if (!this.me && url.searchParams.get("signin") === "1") {
+      const clean = new URL(url.href);
+      clean.searchParams.delete("signin");
+      await this.signIn(clean.pathname + clean.search);
+      return null;
+    }
     return this.me;
   }
 
