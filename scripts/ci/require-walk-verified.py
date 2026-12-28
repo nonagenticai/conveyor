@@ -148,6 +148,10 @@ def check_rows(
             status = row.get("status")
             if status == "excluded":
                 continue
+            if kind == "route" and status == "absent":
+                # A destination owned by a not-yet-started sibling is absent from the walk
+                # registry; the summary counts only registered routes (total minus absent).
+                continue
             if status != "verified":
                 problems.append(
                     f"{kind} {name}: status {status!r} is not verified or excluded"
@@ -556,6 +560,23 @@ def self_test() -> int:
         ]
         ok(check_record(excluded) == [],
            "valid: an approved exclusion counts as covered without a run id")
+
+        absent = record_data()
+        absent["summary"] = {
+            **absent["summary"],
+            "routes_total": 2,
+            "routes_absent": 1,
+            "routes_verified": 1,
+            "routes_excluded": 0,
+            "routes_verified_or_excluded": 1,
+        }
+        absent["routes"] = [
+            absent["routes"][0],
+            {"pattern": "/y", "walk": "/y", "status": "absent",
+             "run_id": None, "result": None},
+        ]
+        ok(check_record(absent) == [],
+           "valid: an absent census route is not a publication gap")
 
     for label in failures:
         print(f"FAIL: {label}")
