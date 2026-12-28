@@ -693,6 +693,11 @@ fn executor_error(error: BindingError) -> ActionError {
             "missing_capability_agent",
             "an internal_agent binding must name a capability agent",
         ),
+        BindingError::MissingDeliveryAgent => invalid(
+            "capability_agent_id",
+            "missing_capability_agent",
+            "a delivery binding must name a capability agent",
+        ),
         BindingError::DuplicateKind(kind) => {
             tracing::error!(kind, "the executor registry refused a duplicate kind");
             ActionError::internal()
