@@ -35,7 +35,7 @@ from an older baseline.
 | Benefits | **13 registered benefit profiles** — `B1`, `B2`, `B3`, `B4`, `B5`, `B6`, `B7`, `B8`, `B9`, `B10`, `B11`, `B12`, `B-LOOP` (4 active · 4 draft · 5 realized) · **35 measurements** (23 baseline · 3 interim · 9 post) · **13 transitions** · **13 realisation rows** (5 baselined · 8 realised) | `msp.json`, `programme_health` |
 | Typed dependencies | **203** project dependency rows · **175 typed dependencies** (`needs` edges) · **28** untyped edges · 0 cycles | `msp.json` |
 | Closure debt | **3 open items from carried latest closure reviews** (52 latest reviews; 97 superseded reviews / 154 historical items not counted) | `outputs.js`, `docs/evidence/closure-open-items.json` |
-| Claims ledger | **3,958 rows**: 992 PROVEN · 2,952 UNPROVEN · 13 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
+| Claims ledger | **3,958 rows**: 995 PROVEN · 2,949 UNPROVEN · 13 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
 | Project status (snapshot) | active 68 · closed 10 · paused 2 · draft 2 · archived 1 | `programme.json` |
 | Work record | 626 runs · 1,810 approvals · 1,056 approval decisions · 695 cards · 781 comments | `work.json` |
 | Governed assets | 318 (123 ADR-kind rows) | `artefacts.json` |
@@ -438,8 +438,8 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 
 | Verdict | Rows | Share |
 |---|---|---|
-| PROVEN | 992 | 25.06% |
-| UNPROVEN | 2,952 | 74.58% |
+| PROVEN | 995 | 25.14% |
+| UNPROVEN | 2,949 | 74.51% |
 | HONEST-EMPTY | 13 | 0.33% |
 | MISSING | 1 | 0.03% |
 | FALSE | 0 | 0.00% |
@@ -451,7 +451,7 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 | instrument | 3 | 3 | 0 | 0 | 0 | 0 |
 | output | 2,227 | 0 | 2,227 | 0 | 0 | 0 |
 | output-category | 72 | 0 | 72 | 0 | 0 | 0 |
-| project | 86 | 1 | 74 | 11 | 0 | 0 |
+| project | 86 | 4 | 71 | 11 | 0 | 0 |
 | screen | 34 | 34 | 0 | 0 | 0 | 0 |
 
 **Closure debt (latest review wins).** `docs/evidence/closure-open-items.json` carries 135 closure reviews / 157 historical ledger items. Selecting the latest published closure review per project (2026-12-25) leaves **52 latest reviews and 3 open items** in carried rows; 97 superseded reviews (154 items) are history and are not counted.
