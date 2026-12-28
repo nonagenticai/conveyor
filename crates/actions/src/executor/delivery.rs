@@ -4,13 +4,18 @@
 //! One bound work-package run is driven through the external `coding` service's existing actions
 //! and the GitHub gateway, every call through the action registry:
 //!
-//! 1. `coding_workspaces.create` — a workspace seeded from the project branch `project/<KEY>`
-//!    (ADR 0044's roll-up ladder);
+//! 1. `coding_workspaces.create` — a workspace seeded from the development project's lane
+//!    (the branch the pull request will merge), so the check and test jobs run over the change
+//!    under test, never the base branch; the response's `base_commit` (the lane commit the
+//!    workspace was made from) is recorded in the step's output. A lane ref the coding service
+//!    cannot resolve (its `workspace_git_not_found` 404) fails the run `delivery_lane_missing`;
 //! 2. `coding_jobs.create` (`check`) and its `coding_jobs.get` poll — the implement leg;
-//! 3. `coding_jobs.create` (`test`) and its poll — the test run; this terminal document is the
-//!    step that carries the run's `scenario_keys` plan;
+//! 3. `coding_jobs.create` (`test`) and its poll — the test run over that same workspace; this
+//!    terminal document is the step that carries the run's `scenario_keys` plan;
 //! 4. `github.pulls_create` — the pull request from the development project's lane to
-//!    `project/<KEY>`;
+//!    `project/<KEY>`. Its head sha must equal the workspace's `base_commit` (tested code =
+//!    merged code); a head that is another commit fails the run `delivery_head_moved` before
+//!    any record, gate or merge;
 //! 5. `development_projects.record_step` for `branch`, `pull_request` and `ci`, the last one from
 //!    GitHub's own check runs at the pull request's head sha and nothing else;
 //! 6. the human review gate (`development_projects.review`): the run parks `waiting_approval`;
@@ -26,9 +31,12 @@
 //!
 //! **The coding service has no implement job kind.** `coding/src/domain.rs:JobKind` has no
 //! `implement` variant; the implement leg is the `check` job (the pre-commit gate: format, clippy
-//! and the test suite in one Pod over the workspace) and the test leg is `test`. The `github_op`
-//! delivery job is not used: the pull request is opened through `github.pulls_create` so the
-//! conveyor owns the base branch (`project/<KEY>`) and the head sha it later merges.
+//! and the test suite in one Pod over the workspace) and the test leg is `test`. Both jobs run
+//! over the workspace seeded from the development project's lane (`ctx.lane`), the content the
+//! pull request will merge — a broken change fails the test job `delivery_test_failed` before
+//! any pull request opens. The `github_op` delivery job is not used: the pull request is opened
+//! through `github.pulls_create` so the conveyor owns the base branch (`project/<KEY>`) and the
+//! head sha it later merges.
 //!
 //! **CI is GitHub's verdict, never the coding service's.** The `check` and `test` jobs are recorded
 //! as the coding jobs they are (steps 2–5) and prove nothing about CI. Before the `pull_request`,
@@ -57,7 +65,10 @@
 //! `delivery_repo_mismatch`, `development_project_missing`, `delivery_grant_missing`,
 //! `delivery_repository_unregistered`, `delivery_repository_credential_missing`,
 //! `delivery_required_checks_missing`, `delivery_gate_conflict` — finish the run `failed` with the class and write no step (a gate
-//! conflict is raised before its gate step is started).
+//! conflict is raised before its gate step is started). Two refusals are observed after their
+//! step starts and fail the run before any gate or merge: `delivery_lane_missing` (the coding
+//! service answered 404 for the lane ref at step 1) and `delivery_head_moved` (the pull request
+//! head is not the workspace's `base_commit` at step 6).
 //!
 //! **Polling is bounded by the queue, never a sleep loop.** `coding_jobs.get` is read once per
 //! dispatch; a job still `queued`/`running`/`pending` returns a retryable failure, so the worker
@@ -519,14 +530,34 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
         .await);
     }
 
-    // ── 1. a workspace on the project branch (ADR 0044) ─────────────────────────────────────
-    let workspace_id =
+    // ── 1. a workspace on the lane, the change the PR will merge (ADR 0044) ─────────────────
+    // The workspace's `base_commit` (the lane commit it was made from) is kept for the
+    // pull-request step, which refuses a PR head that is not that commit (`delivery_head_moved`).
+    let (workspace_id, workspace_commit) =
         match recorded_id(&ctx, &steps, STEP_WORKSPACE, "coding_workspaces.create").await? {
-            Some(id) => id,
+            Some(id) => {
+                let Some(base_commit) = steps
+                    .get(&STEP_WORKSPACE)
+                    .and_then(|row| workspace_base_commit(&row.output))
+                    .map(str::to_owned)
+                else {
+                    return Err(refuse_run(
+                        ctx.pool,
+                        ctx.tenant,
+                        ctx.app_key,
+                        ctx.run_id,
+                        None,
+                        "delivery_response_unreadable",
+                        "the recorded coding_workspaces.create step carries no base_commit",
+                    )
+                    .await);
+                };
+                (id, base_commit)
+            }
             None => {
                 let input = json!({
                     "name": format!("wp-{}", short_hex(ctx.run_id)),
-                    "from": {"kind": "git", "repo": ctx.repo, "ref": ctx.base},
+                    "from": {"kind": "git", "repo": ctx.repo, "ref": ctx.lane},
                 });
                 start_step(
                     &ctx,
@@ -536,14 +567,61 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                     Vec::new(),
                 )
                 .await?;
-                let body = step_action(
+                let request_id = format!(
+                    "delivery:{}:{}:coding_workspaces.create",
+                    ctx.run_id, STEP_WORKSPACE
+                );
+                let body = match call_action(
                     &ctx,
-                    STEP_WORKSPACE,
                     "coding_workspaces.create",
                     input,
                     Some(step_key(&ctx, STEP_WORKSPACE)),
+                    &request_id,
                 )
-                .await?;
+                .await
+                {
+                    Ok(body) => body,
+                    Err(error) if error.status >= 500 => {
+                        return Err(Stop::Retry(ExecutorFailure::retryable(format!(
+                            "coding_workspaces.create: {}: {}",
+                            error.code, error.detail
+                        ))));
+                    }
+                    Err(error) if coding_workspace_not_found(&error) => {
+                        // The coding service answered its `workspace_git_not_found` 404: the
+                        // lane ref does not exist on GitHub yet. Refuse typed, naming the lane
+                        // and repo, instead of a generic action refusal.
+                        return Err(refuse_run(
+                            ctx.pool,
+                            ctx.tenant,
+                            ctx.app_key,
+                            ctx.run_id,
+                            Some(STEP_WORKSPACE),
+                            "delivery_lane_missing",
+                            &format!(
+                                "the lane branch {} cannot be resolved in {} (coding refused the \
+                                 workspace create with 404); push the lane branch before the \
+                                 delivery run",
+                                ctx.lane, ctx.repo
+                            ),
+                        )
+                        .await);
+                    }
+                    Err(error) => {
+                        let detail =
+                            format!("coding_workspaces.create: {}: {}", error.code, error.detail);
+                        return Err(refuse_run(
+                            ctx.pool,
+                            ctx.tenant,
+                            ctx.app_key,
+                            ctx.run_id,
+                            Some(STEP_WORKSPACE),
+                            "delivery_action_refused",
+                            &detail,
+                        )
+                        .await);
+                    }
+                };
                 let Some(id) = doc_id(&body) else {
                     return Err(refuse_run(
                         ctx.pool,
@@ -556,8 +634,20 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                     )
                     .await);
                 };
+                let Some(base_commit) = workspace_base_commit(&body).map(str::to_owned) else {
+                    return Err(refuse_run(
+                        ctx.pool,
+                        ctx.tenant,
+                        ctx.app_key,
+                        ctx.run_id,
+                        Some(STEP_WORKSPACE),
+                        "delivery_response_unreadable",
+                        &format!("coding_workspaces.create answered without a base_commit: {body}"),
+                    )
+                    .await);
+                };
                 finish_step(&ctx, STEP_WORKSPACE, "succeeded", &body).await?;
-                id
+                (id, base_commit)
             }
         };
 
@@ -807,6 +897,27 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
             (number, url.to_owned(), sha.to_owned())
         }
     };
+
+    // Tested code = merged code: the check and test jobs ran over the workspace made from the
+    // lane commit the coding service recorded as `base_commit`. A pull request whose head is a
+    // different commit means the lane moved after the workspace was made, so the job results
+    // prove nothing about this head; refuse before any record, gate or merge.
+    if !workspace_commit.eq_ignore_ascii_case(&head_sha) {
+        return Err(refuse_run(
+            ctx.pool,
+            ctx.tenant,
+            ctx.app_key,
+            ctx.run_id,
+            None,
+            "delivery_head_moved",
+            &format!(
+                "the workspace was made from {}@{workspace_commit} but the pull request head is \
+                 {head_sha}; the lane moved after the check and test jobs ran",
+                ctx.lane
+            ),
+        )
+        .await);
+    }
 
     // ── 7. record the branch on the development project ─────────────────────────────────────
     if succeeded_output(&steps, STEP_BRANCH_RECORD).is_none() {
@@ -1701,6 +1812,23 @@ fn job_status(doc: &Value) -> Option<&str> {
         .and_then(Value::as_str)
         .map(str::trim)
         .filter(|status| !status.is_empty())
+}
+
+/// The lane commit the coding service recorded the workspace was created from
+/// (`WorkspaceMeta.base_commit`).
+fn workspace_base_commit(doc: &Value) -> Option<&str> {
+    doc.get("base_commit")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|sha| !sha.is_empty())
+}
+
+/// Whether a `coding_workspaces.create` refusal is the coding service's `workspace_git_not_found`
+/// answer (404): the external action layer maps an upstream 4xx to `422 action-external-refused`
+/// naming the upstream status in its detail, and 404 is the only answer this call gives when the
+/// lane ref (or the repository) cannot be resolved.
+fn coding_workspace_not_found(error: &ActionError) -> bool {
+    error.code == "action-external-refused" && error.detail.contains("with 404 (")
 }
 
 fn pull_number(doc: &Value) -> Option<u64> {
