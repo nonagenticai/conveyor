@@ -5,7 +5,7 @@
 //! The scenarios are [`beat_slices_partition_one_slice_per_beat`],
 //! [`beat_slices_refuses_a_missing_core_beat`], [`beat_slices_refuses_an_unknown_claim`],
 //! [`beat_slices_refuses_a_whole_dossier_slice`], [`beat_slices_refuses_an_unknown_beat`],
-//! [`beat_slices_skips_an_empty_optional_beat`],
+//! [`beat_slices_derives_an_empty_optional_beat`],
 //! [`beat_slices_accepts_the_agent_json_string`] and [`beat_slices_refuses_an_unreadable_outline`].
 
 use crate::blog_support;
@@ -752,7 +752,7 @@ async fn beat_slices_refuses_an_unknown_beat() {
     );
 }
 
-/// `@verify=B023RL.1` — an optional beat present with an empty id list is derived from the
+/// `@verify=P4.2` — an optional beat present with an empty id list is derived from the
 /// dossier, so every DRAFT_BEATS beat gets a stored slice and the optional beat is never empty.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn beat_slices_derives_an_empty_optional_beat() {
@@ -4470,14 +4470,14 @@ text = "The stream adds one tenant-wide topic presence:<tenant> published on eve
 stable_id = "caa78f39a3308"
 
 [[artefact]]
-claim = "cf9cf4efe8a9c"
+claim = "Presence is a computed read projected from live run and lease state, never a stored heartbeat; there is no presence table and no heartbeat of its own."
 kind = "repo_path"
 ref = "docs/design/GEMBA-WALK-PRESENCE.md"
 date = "2026-12-24"
 note = "capture_status=design; capture_date=2026-12-02"
 
 [[artefact]]
-claim = "caa78f39a3308"
+claim = "The stream adds one tenant-wide topic presence:<tenant> published on every run transition in the same transaction that appends the run's own event, replacing the walk's explicit presence gate."
 kind = "repo_path"
 ref = "docs/design/GEMBA-WALK-PRESENCE.md"
 date = "2026-12-24"
@@ -4498,12 +4498,18 @@ async fn beat_slices_derives_optional_evidence_and_action_slices() {
         "the fixture carries two external source claims and two conveyor artefact claims"
     );
 
+    // Merge recomputes content ids; document order is the two source claims (external) then the
+    // two conveyor claims (artefact).
+    let external_lexicon = merged.claim_ids[0].clone();
+    let external_placement = merged.claim_ids[1].clone();
+    let conveyor_presence = merged.claim_ids[2].clone();
+    let conveyor_stream = merged.claim_ids[3].clone();
     let mut beat_claims = BTreeMap::new();
-    beat_claims.insert("claim".to_owned(), vec!["cf9cf4efe8a9c".to_owned()]);
-    beat_claims.insert("classical".to_owned(), vec!["ca99e61315442".to_owned()]);
-    beat_claims.insert("transfer".to_owned(), vec!["caa78f39a3308".to_owned()]);
-    beat_claims.insert("mechanism".to_owned(), vec!["cf9cf4efe8a9c".to_owned()]);
-    beat_claims.insert("frontier".to_owned(), vec!["c280435d2d990".to_owned()]);
+    beat_claims.insert("claim".to_owned(), vec![conveyor_presence.clone()]);
+    beat_claims.insert("classical".to_owned(), vec![external_lexicon.clone()]);
+    beat_claims.insert("transfer".to_owned(), vec![conveyor_stream.clone()]);
+    beat_claims.insert("mechanism".to_owned(), vec![conveyor_presence.clone()]);
+    beat_claims.insert("frontier".to_owned(), vec![external_placement.clone()]);
     let outcome = beat_slices(
         &pg,
         &seeded,
@@ -4535,12 +4541,12 @@ async fn beat_slices_derives_optional_evidence_and_action_slices() {
         .collect();
     assert_eq!(
         carried["action"],
-        vec!["ca99e61315442".to_owned(), "c280435d2d990".to_owned()],
+        vec![external_lexicon, external_placement],
         "the action slice carries the external source claims the beat cites: {outcome}"
     );
     assert_eq!(
         carried["evidence"],
-        vec!["cf9cf4efe8a9c".to_owned(), "caa78f39a3308".to_owned()],
+        vec![conveyor_presence, conveyor_stream],
         "the evidence slice carries the conveyor artefact claims: {outcome}"
     );
     for beat in ["action", "evidence"] {

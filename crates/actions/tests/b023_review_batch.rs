@@ -260,6 +260,7 @@ async fn review_target_returns_all_failing_beats_and_review_fix_applies_batch() 
 }
 
 /// @verify=B023ORCH.3
+/// @verify=B023RL.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn review_fix_no_progress_refuses_and_partial_batch_reports_unchanged_beat() {
     let pg = support::Pg::fresh().await;
@@ -1145,8 +1146,8 @@ async fn review_fix_accepts_compliant_replacement_and_prompt_keeps_word_band() {
     }
 }
 
-/// `@verify=B023RL.3` — a beat the previous fixer round left unchanged is re-targeted with a
-/// no-progress instruction in its failure list so the next fixer prompt is stronger.
+/// A beat the previous fixer round left unchanged is re-targeted with a no-progress instruction
+/// in its failure list so the next fixer prompt is stronger (supports B023RL.3).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn review_target_reports_previous_unchanged_beat_in_failures() {
     let pg = support::Pg::fresh().await;

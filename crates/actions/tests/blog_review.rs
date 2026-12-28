@@ -2138,7 +2138,7 @@ async fn review_fix_refuses_frozen_claim_beat() {
     );
 }
 
-/// `@verify=B023RL.4` — the final round's editor findings fail fast cleanly: the terminal recheck
+/// `@verify=B023RL.6` — the final round's editor findings fail fast cleanly: the terminal recheck
 /// finding names the editor's quoted sentence as well as the reason.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn recheck_terminal_finding_names_editor_quote() {

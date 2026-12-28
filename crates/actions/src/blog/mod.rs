@@ -5301,7 +5301,8 @@ pub struct ReviewTargetIn {
 /// deterministic check finding).
 #[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
 pub struct ReviewTargetFailure {
-    /// How the failure was derived (`convergence`, `editor_row` or `check_finding`).
+    /// How the failure was derived (`convergence`, `editor_row`, `check_finding` or
+    /// `no_progress`).
     pub source: String,
     /// The failing sentence, quote or finding.
     pub evidence: String,
@@ -5323,8 +5324,8 @@ pub struct ReviewBeatTarget {
     pub dossier_slice: String,
     /// The stored slice document id; empty when an optional beat's slice was absent.
     pub slice_document_id: String,
-    /// How the first failure for this beat was derived (`convergence`, `editor_row` or
-    /// `check_finding`).
+    /// How the first failure for this beat was derived (`convergence`, `editor_row`,
+    /// `check_finding` or `no_progress`).
     pub source: String,
     /// The first failing evidence for this beat (every failure is also in `failures` and
     /// `failures_text`).
@@ -6036,7 +6037,7 @@ fn derive_review_targets(
         });
     }
     for target in &mut targets {
-        if previous_unchanged.iter().any(|beat| beat == &target.beat) {
+        if previous_unchanged.contains(&target.beat) {
             target.failures.push(DerivedFailure {
                 source: "no_progress",
                 evidence: format!(

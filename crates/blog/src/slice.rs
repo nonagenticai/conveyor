@@ -176,7 +176,9 @@ pub fn derived_claim_ids(dossier: &Dossier, beat: &str, used: &[String]) -> Vec<
         if !is_external_source_claim(claim)
             && let Some(id) = claim.stable_id.as_deref()
             && all.iter().any(|candidate| candidate.as_str() == id)
-            && !artefact_ids.iter().any(|candidate| candidate == id)
+            && !artefact_ids
+                .iter()
+                .any(|candidate| candidate.as_str() == id)
         {
             artefact_ids.push(id.to_owned());
         }

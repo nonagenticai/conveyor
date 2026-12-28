@@ -560,6 +560,12 @@ fn multi_beat_findings_fix_each_beat_and_converge_after_unchanged_beat() {
                 || prompt.contains("All failures recorded for this beat")),
         "the fixer prompt receives the per-beat failure list"
     );
+    for (_, beat, prompt) in run.fix_calls.iter().filter(|(node, _, _)| node == "fix1") {
+        assert!(
+            prompt.contains(&format!("Dossier slice: slice body for {beat}.")),
+            "the fixer prompt for {beat} carries a non-empty Dossier slice: {prompt}"
+        );
+    }
     // The apply action reports the five changed beats and the one unchanged beat.
     let apply1 = &run.apply_outputs[0];
     assert_eq!(
