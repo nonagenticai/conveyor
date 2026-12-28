@@ -3,9 +3,186 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-28T07:00:44Z"
+    "generated_at": "2026-12-28T07:18:12Z"
   },
   "issues": [
+    {
+      "number": 4330,
+      "title": "T0: complete project 19 \u2014 the four T0 work packages, the scenario-runs receipt and one consolidated PR",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/4330",
+      "createdAt": "2026-12-28T07:04:49Z",
+      "updatedAt": "2026-12-28T07:06:53Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the programme owner closing T0 (project 19), I want T0's four work packages and their open task commits delivered in one pull request with the scenario-runs receipt that proves the 12 behavioural scenarios at the snapshot pin, so that the project's work is delivered once, the duplicate work-package PRs are resolved, and T0's acceptance coverage is measurable instead of absent.",
+        "scenarios": [
+          {
+            "key": "T0C.1",
+            "name": "the T0 scenario-runs receipt records the 12 behavioural scenarios passing at the snapshot pin",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD with docs/evidence/rework/T0/scenario-runs.json"
+            ],
+            "when": [
+              "the receipt is parsed against the conformance baseline's snapshot pin"
+            ],
+            "then": [
+              "the schema is scenario-runs/v1 and the project is T0",
+              "the snapshot git_sha equals the pin and the source_sha is a 40-hex commit",
+              "the 12 runs are all passed with exit 0 and their scenario_keys are svc-10.1..svc-12.4"
+            ]
+          },
+          {
+            "key": "T0C.2",
+            "name": "all four T0 work packages map to the 12 declared scenarios and every one has a passing run",
+            "part": "P2",
+            "given": [
+              "the A3 plan's T0 work packages WP0-WP3 and the T0 acceptance manifest"
+            ],
+            "when": [
+              "the manifest's declared scenario ids are compared with each work package's scenario list and the receipt's passing runs"
+            ],
+            "then": [
+              "the four work packages exist and the manifest declares 12 scenarios",
+              "every declared scenario is in each work package's scenario list and has a passing run"
+            ]
+          },
+          {
+            "key": "T0C.3",
+            "name": "the lineage drift detector emits no P0/P1 gap on the committed issue registry and the audit self-test passes",
+            "part": "P3",
+            "given": [
+              "the committed issue registry docs/design/data/issues.json after the five duplicate PRs were closed"
+            ],
+            "when": [
+              "work_package_lineage_gaps runs and the conformance audit self-test runs"
+            ],
+            "then": [
+              "no duplicate_work_package_pr or task_pr_forbidden P0/P1 gap is emitted",
+              "the audit self-test passes"
+            ]
+          },
+          {
+            "key": "T0C.4",
+            "name": "the board projection harness PB.1-PB.14 passes on the consolidated tree",
+            "part": "P4",
+            "given": [
+              "the consolidated branch with the board Status projection and the PR linkage"
+            ],
+            "when": [
+              "bash scripts/ci/tests/project_board.sh runs"
+            ],
+            "then": [
+              "it exits 0 with PB.1-PB.14 passing"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; the branch merges the five closed PR branches (#4224, #4228, #4272, #4274, #4304) and adds `docs/evidence/rework/T0/scenario-runs.json`, `scripts/ci/tests/t0_project_completion.sh` and one call line in `scripts/ci/tests/ci_wiring.sh`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (one PR for project 19, the receipt, the duplicate claims resolved); the merge-conflict resolutions are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the measured duplicate-PR defect (`duplicate_work_package_pr` P1 on `9c5ba6b7` and `01a1fdd8`) and produces T0's missing scenario-runs receipt so `T0-scope-coverage` passes.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@0233ef455d`; the five branches are named; the receipt producer is `scripts/ci/scenario_runs.py`; the conflict hunks are the union of both sides (early-gate fixture numbering, board Status + PR linkage, branch hierarchy).",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; the only new files are the receipt, the harness and one wiring line.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries a unique `@verify=<id>` (T0C.1\u2013T0C.4) and a `Verify:` command that runs the harness.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "T0C.1",
+            "evidence": "`bash scripts/ci/tests/t0_project_completion.sh T0C.1` \u2192 `ok: T0C.1 ...`, exit 0 at the PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/t0_project_completion.sh T0C.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "T0C.2",
+            "evidence": "`bash scripts/ci/tests/t0_project_completion.sh T0C.2` \u2192 `ok: T0C.2 ...`, exit 0 at the PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/t0_project_completion.sh T0C.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "T0C.3",
+            "evidence": "`bash scripts/ci/tests/t0_project_completion.sh T0C.3` \u2192 `ok: T0C.3 ...`, exit 0 at the PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/t0_project_completion.sh T0C.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "T0C.4",
+            "evidence": "`bash scripts/ci/tests/t0_project_completion.sh T0C.4` \u2192 `ok: T0C.4 ...`, exit 0 at the PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/t0_project_completion.sh T0C.4",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "T0C.1",
+            "route": "harness"
+          },
+          {
+            "id": "T0C.2",
+            "route": "harness"
+          },
+          {
+            "id": "T0C.3",
+            "route": "harness"
+          },
+          {
+            "id": "T0C.4",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
     {
       "number": 4328,
       "title": "T9 closure batch: behavioural acceptance manifests, proof harnesses and scenario-run receipts for T9 and its prerequisites (P0, T0, T1, T2, T3)",
@@ -501,7 +678,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4323",
       "createdAt": "2026-12-28T06:23:31Z",
-      "updatedAt": "2026-12-28T06:54:54Z",
+      "updatedAt": "2026-12-28T07:17:09Z",
       "labels": [
         {
           "name": "unit",
@@ -738,7 +915,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4322",
       "createdAt": "2026-12-28T05:54:34Z",
-      "updatedAt": "2026-12-28T06:58:50Z",
+      "updatedAt": "2026-12-28T07:03:53Z",
       "labels": [
         {
           "name": "unit",
@@ -767,7 +944,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T06:56:44Z",
-          "updatedAt": "2026-12-28T06:56:45Z"
+          "updatedAt": "2026-12-28T07:03:52Z"
         }
       ],
       "readiness": {
@@ -1384,12 +1561,12 @@
     {
       "number": 4316,
       "title": "fix: live issue registry holds the cache lock across GitHub \u2014 public /design/data/issues.json hangs",
-      "state": "OPEN",
-      "state_reason": null,
-      "stateReason": null,
+      "state": "CLOSED",
+      "state_reason": "completed",
+      "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/4316",
       "createdAt": "2026-12-28T01:46:46Z",
-      "updatedAt": "2026-12-28T02:23:48Z",
+      "updatedAt": "2026-12-28T07:02:35Z",
       "labels": [
         {
           "name": "unit",
@@ -1404,17 +1581,17 @@
           "color": "6E7781"
         }
       ],
-      "merged": false,
-      "mergedAt": null,
+      "merged": true,
+      "mergedAt": "2026-12-28T07:02:34Z",
       "prs": [
         {
           "number": 4318,
           "url": "https://github.com/nonagenticai/conveyor/pull/4318",
-          "state": "OPEN",
-          "merged": false,
-          "mergedAt": null,
+          "state": "MERGED",
+          "merged": true,
+          "mergedAt": "2026-12-28T07:02:34Z",
           "createdAt": "2026-12-28T02:07:26Z",
-          "updatedAt": "2026-12-28T05:20:52Z"
+          "updatedAt": "2026-12-28T07:02:36Z"
         }
       ],
       "readiness": {
@@ -2029,7 +2206,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4310",
       "createdAt": "2026-12-27T22:25:26Z",
-      "updatedAt": "2026-12-28T05:25:36Z",
+      "updatedAt": "2026-12-28T07:17:04Z",
       "labels": [
         {
           "name": "unit",
@@ -2054,11 +2231,11 @@
         {
           "number": 4315,
           "url": "https://github.com/nonagenticai/conveyor/pull/4315",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T01:28:16Z",
-          "updatedAt": "2026-12-28T06:10:22Z"
+          "updatedAt": "2026-12-28T07:17:04Z"
         }
       ],
       "readiness": {
@@ -2888,7 +3065,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4295",
       "createdAt": "2026-12-27T20:28:05Z",
-      "updatedAt": "2026-12-28T05:38:09Z",
+      "updatedAt": "2026-12-28T07:17:00Z",
       "labels": [
         {
           "name": "unit",
@@ -2913,11 +3090,11 @@
         {
           "number": 4309,
           "url": "https://github.com/nonagenticai/conveyor/pull/4309",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T22:24:07Z",
-          "updatedAt": "2026-12-28T05:27:20Z"
+          "updatedAt": "2026-12-28T07:16:59Z"
         }
       ],
       "readiness": {
@@ -3113,7 +3290,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4290",
       "createdAt": "2026-12-27T19:58:36Z",
-      "updatedAt": "2026-12-28T02:06:24Z",
+      "updatedAt": "2026-12-28T07:17:02Z",
       "labels": [
         {
           "name": "unit",
@@ -3138,11 +3315,11 @@
         {
           "number": 4311,
           "url": "https://github.com/nonagenticai/conveyor/pull/4311",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T22:34:32Z",
-          "updatedAt": "2026-12-28T04:45:16Z"
+          "updatedAt": "2026-12-28T07:17:02Z"
         }
       ],
       "readiness": {
@@ -3523,7 +3700,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4288",
       "createdAt": "2026-12-27T19:57:04Z",
-      "updatedAt": "2026-12-28T01:32:01Z",
+      "updatedAt": "2026-12-28T07:16:58Z",
       "labels": [
         {
           "name": "unit",
@@ -3548,11 +3725,11 @@
         {
           "number": 4308,
           "url": "https://github.com/nonagenticai/conveyor/pull/4308",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T22:06:17Z",
-          "updatedAt": "2026-12-28T06:20:09Z"
+          "updatedAt": "2026-12-28T07:16:58Z"
         }
       ],
       "readiness": {
@@ -22147,11 +22324,11 @@
         {
           "number": 4321,
           "url": "https://github.com/nonagenticai/conveyor/pull/4321",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T05:58:45Z"
+          "updatedAt": "2026-12-28T07:17:08Z"
         }
       ],
       "readiness": {
@@ -30582,11 +30759,11 @@
         {
           "number": 4321,
           "url": "https://github.com/nonagenticai/conveyor/pull/4321",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T05:58:45Z"
+          "updatedAt": "2026-12-28T07:17:08Z"
         }
       ],
       "readiness": {
@@ -31503,11 +31680,11 @@
         {
           "number": 4321,
           "url": "https://github.com/nonagenticai/conveyor/pull/4321",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T05:58:45Z"
+          "updatedAt": "2026-12-28T07:17:08Z"
         }
       ],
       "readiness": {
@@ -31792,11 +31969,11 @@
         {
           "number": 4321,
           "url": "https://github.com/nonagenticai/conveyor/pull/4321",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T05:58:45Z"
+          "updatedAt": "2026-12-28T07:17:08Z"
         }
       ],
       "readiness": {
@@ -32051,11 +32228,11 @@
         {
           "number": 4321,
           "url": "https://github.com/nonagenticai/conveyor/pull/4321",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T05:58:45Z"
+          "updatedAt": "2026-12-28T07:17:08Z"
         }
       ],
       "readiness": {
@@ -33066,11 +33243,11 @@
         {
           "number": 4321,
           "url": "https://github.com/nonagenticai/conveyor/pull/4321",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T05:58:45Z"
+          "updatedAt": "2026-12-28T07:17:08Z"
         }
       ],
       "readiness": {
@@ -36608,11 +36785,11 @@
         {
           "number": 4321,
           "url": "https://github.com/nonagenticai/conveyor/pull/4321",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T05:58:45Z"
+          "updatedAt": "2026-12-28T07:17:08Z"
         }
       ],
       "readiness": {
@@ -64276,7 +64453,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3340",
       "createdAt": "2026-12-22T06:10:09Z",
-      "updatedAt": "2026-12-28T05:36:25Z",
+      "updatedAt": "2026-12-28T07:17:10Z",
       "labels": [
         {
           "name": "unit",
@@ -64306,11 +64483,11 @@
         {
           "number": 4321,
           "url": "https://github.com/nonagenticai/conveyor/pull/4321",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T05:58:45Z"
+          "updatedAt": "2026-12-28T07:17:08Z"
         }
       ],
       "readiness": {
@@ -64473,7 +64650,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3339",
       "createdAt": "2026-12-22T06:10:06Z",
-      "updatedAt": "2026-12-28T05:36:28Z",
+      "updatedAt": "2026-12-28T07:17:10Z",
       "labels": [
         {
           "name": "unit",
@@ -64503,11 +64680,11 @@
         {
           "number": 4321,
           "url": "https://github.com/nonagenticai/conveyor/pull/4321",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T05:58:45Z"
+          "updatedAt": "2026-12-28T07:17:08Z"
         }
       ],
       "readiness": {
@@ -64618,7 +64795,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3338",
       "createdAt": "2026-12-22T06:10:03Z",
-      "updatedAt": "2026-12-28T05:36:31Z",
+      "updatedAt": "2026-12-28T07:17:09Z",
       "labels": [
         {
           "name": "unit",
@@ -64648,11 +64825,11 @@
         {
           "number": 4321,
           "url": "https://github.com/nonagenticai/conveyor/pull/4321",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T05:58:45Z"
+          "updatedAt": "2026-12-28T07:17:08Z"
         }
       ],
       "readiness": {
@@ -80711,11 +80888,11 @@
         {
           "number": 4321,
           "url": "https://github.com/nonagenticai/conveyor/pull/4321",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T05:58:45Z"
+          "updatedAt": "2026-12-28T07:17:08Z"
         }
       ],
       "readiness": {
@@ -229261,7 +229438,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/1923",
       "createdAt": "2026-12-08T19:15:07Z",
-      "updatedAt": "2026-12-27T15:34:19Z",
+      "updatedAt": "2026-12-28T07:16:56Z",
       "labels": [
         {
           "name": "unit",
@@ -229282,11 +229459,11 @@
         {
           "number": 4233,
           "url": "https://github.com/nonagenticai/conveyor/pull/4233",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T15:22:05Z",
-          "updatedAt": "2026-12-28T05:58:16Z"
+          "updatedAt": "2026-12-28T07:16:55Z"
         }
       ],
       "readiness": {
