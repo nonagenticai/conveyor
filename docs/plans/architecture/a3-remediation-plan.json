@@ -39276,8 +39276,21 @@
     "P0.2",
     "P0.3"
    ],
-   "status": "open",
-   "title": "P0 \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "P0 \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output P0:architecture-design is published with gate, commit and owner provenance and scenarios P0.1, P0.2, P0.3 pass (scripts/ci/tests/test_audit_p0.py); accepted on merge of the one P0 work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/test_audit_p0.py",
+    "command": "python3 scripts/ci/tests/test_audit_p0.py",
+    "scenarios": [
+     "P0.1",
+     "P0.2",
+     "P0.3"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "a6073943-4277-5e84-b339-f63f6db9f28b",
@@ -39297,8 +39310,21 @@
     "P0.2",
     "P0.3"
    ],
-   "status": "open",
-   "title": "P0 \u2014 SAFe Large Solution excluded (CON-06)"
+   "status": "accepted",
+   "title": "P0 \u2014 SAFe Large Solution excluded (CON-06)",
+   "acceptance": [
+    "the declared output P0:vision is published with gate, commit and owner provenance and scenarios P0.1, P0.2, P0.3 pass (scripts/ci/tests/test_audit_p0.py); accepted on merge of the one P0 work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/test_audit_p0.py",
+    "command": "python3 scripts/ci/tests/test_audit_p0.py",
+    "scenarios": [
+     "P0.1",
+     "P0.2",
+     "P0.3"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "12725b2a-d560-5044-adff-8bff7bacd54e",
@@ -39318,8 +39344,21 @@
     "P0.2",
     "P0.3"
    ],
-   "status": "open",
-   "title": "P0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)"
+   "status": "accepted",
+   "title": "P0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "acceptance": [
+    "the declared output P0:blueprint is published with gate, commit and owner provenance and scenarios P0.1, P0.2, P0.3 pass (scripts/ci/tests/test_audit_p0.py); accepted on merge of the one P0 work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/test_audit_p0.py",
+    "command": "python3 scripts/ci/tests/test_audit_p0.py",
+    "scenarios": [
+     "P0.1",
+     "P0.2",
+     "P0.3"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": true,

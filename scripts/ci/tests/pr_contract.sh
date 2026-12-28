@@ -1255,6 +1255,88 @@ else
   bad "PRC.4.2 the wrapper self-test failed: exit $rc: $out"
 fi
 
+# ── ADR 0043 PRC.5.1 — a work-package anchor issue is not a unit issue ───────────────────────
+# @verify=PRC.5.1
+A="$tmp/anchor"
+mkdir -p "$A"
+cat >>"$T/scripts/ci/tests/fixture_ids.sh" <<'EOF'
+# @verify=ANCH.1
+EOF
+cat >"$A/seq.json" <<'EOF'
+{"tranches": [{"number": 0, "name": "Tranche 0", "state": "planned"}], "projects": []}
+EOF
+cat >"$A/issue.md" <<'EOF'
+## Work-package anchor (ADR 0043)
+
+This issue is the work-package anchor for wp:aaaaaaaa-bbbb-5ccc-8ddd-eeeeeeeeeeee.
+
+## Programme
+
+| Field | Value |
+|---|---|
+| Project | REMED |
+| Tranche | 0 |
+| Work package | wp:aaaaaaaa-bbbb-5ccc-8ddd-eeeeeeeeeeee |
+EOF
+cat >"$A/pr.md" <<'EOF'
+Closes #4260
+
+## User story
+As a maintainer, I want the work-package PR contract checked on the PR body, so that the four artefacts live where the delivery is evidenced.
+
+## Acceptance criteria
+
+```gherkin
+Feature: a work-package anchor PR carries its own four artefacts
+
+  @verify=ANCH.1
+  Scenario: the anchor PR passes on its own body
+    Given a work-package anchor issue with no story or Gherkin
+    When the PR contract runs on the PR body
+    Then it exits 0 on the PR's own story, scenario, INVEST and DoD evidence
+```
+
+## Definition of ready
+
+| INVEST | Evidence |
+|---|---|
+| Independent | one fixture |
+| Negotiable | outcome fixed |
+| Valuable | anchor PRs are not refused as unready units |
+| Estimable | one fixture |
+| Small | one fixture |
+| Testable | this fixture |
+
+## Definition of done
+
+| Scenario | Command / test | Result | SHA | Verify |
+|---|---|---|---|---|
+| `@verify=ANCH.1` | `bash scripts/ci/tests/fixture_ids.sh ANCH.1` | pass | `abc1234` | `bash scripts/ci/tests/fixture_ids.sh ANCH.1` |
+EOF
+printf '%s\n' '["work-package", "REMED"]' >"$A/labels-anchor.json"
+printf '%s\n' '["REMED"]' >"$A/labels-unit.json"
+printf '%s\n' 'scripts/ci/tests/fixture_ids.sh' >"$A/changed.txt"
+rc=0
+out=$($P --pr-body "$A/pr.md" --issue-body "$A/issue.md" --issue-number 4260 \
+  --issue-created 2026-12-27 --issue-labels "$A/labels-anchor.json" \
+  --sequencing-table "$A/seq.json" --tree "$T" --head-sha abc1234 \
+  --changed-files "$A/changed.txt" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && [[ "$out" == *"the PR carries the delivery contract for issue #4260"* ]]; then
+  ok "PRC.5.1 a work-package anchor issue is not refused as an unready unit; the PR body carries the four artefacts"
+else
+  bad "PRC.5.1 anchor PR contract: exit $rc: $out"
+fi
+rc=0
+out=$($P --pr-body "$A/pr.md" --issue-body "$A/issue.md" --issue-number 4260 \
+  --issue-created 2026-12-27 --issue-labels "$A/labels-unit.json" \
+  --sequencing-table "$A/seq.json" --tree "$T" --head-sha abc1234 \
+  --changed-files "$A/changed.txt" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"unit_dor_unmet"* ]]; then
+  ok "PRC.5.1 a linked issue without the work-package label still gets the issue-body DoR gate"
+else
+  bad "PRC.5.1 non-anchor issue should fail unit_dor_unmet: exit $rc: $out"
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "pr_contract: FAILED"
   exit 1
