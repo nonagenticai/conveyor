@@ -145,7 +145,7 @@
       "key": "tech-b-13",
       "kind": "artifact",
       "name": "Leptos web UI bundle (apps/web)",
-      "documentation": "conveyor-web, Leptos 0.9.0-rc1 csr/WASM; cargo-leptos 0.3.11; wasm-bindgen 0.2.130; binaryen version_123; static site copied to /out/site",
+      "documentation": "conveyor-web, Leptos 0.9.0-rc2 csr/WASM; cargo-leptos 0.3.11; wasm-bindgen 0.2.130; binaryen version_123; static site copied to /out/site",
       "meta": {
         "id": "TECH-B-13",
         "source": "docs/decisions/0001-ui-stack.md; apps/web/Cargo.toml; Cargo.toml; Dockerfile",
