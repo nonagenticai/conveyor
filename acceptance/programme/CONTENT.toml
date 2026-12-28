@@ -428,4 +428,3 @@ scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "C
 kind = "output"
 id = "CONTENT:closure-review"
 scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-

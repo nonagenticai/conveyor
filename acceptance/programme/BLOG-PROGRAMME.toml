@@ -271,4 +271,3 @@ scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32
 kind = "output"
 id = "BLOG-PROGRAMME:closure-review"
 scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
