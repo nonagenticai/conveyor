@@ -93,6 +93,10 @@ grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_reba
 # map + the scope_coverage pass on a fixture snapshot); wired through this roll-up because the
 # design-pack DATA list is a design input.
 bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
+# conveyor#4332: the svc closure batch fixture (twelve behavioural manifests, the T13/T16
+# scenario commands, the scenario-run receipts and the rebuilt claims ledger); wired through
+# this roll-up because the design-pack DATA list is a design input.
+bash scripts/ci/tests/svc_closure_batch.sh || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 

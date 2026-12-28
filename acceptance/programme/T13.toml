@@ -117,41 +117,49 @@ command = "python3 -I scripts/check-t13-tool-platform-gate.py --self-test"
 id = "T13P1.1"
 surface = "code"
 description = "the wire tests run un-ignored against a real S3 endpoint, not memory"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.1"
 
 [[scenario]]
 id = "T13P1.2"
 surface = "code"
 description = "the T13 gate refuses an ignored mapped test and binds the wire proof receipt"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.2"
 
 [[scenario]]
 id = "T13P2.1"
 surface = "code"
 description = "all 28 coding External actions refuse a direct call 403 internal_action"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P2.1"
 
 [[scenario]]
 id = "T13P2.2"
 surface = "code"
 description = "a bound call reaches coding only through tools.call and records one row"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P2.2"
 
 [[scenario]]
 id = "T13P3.1"
 surface = "code"
 description = "the storage adapter opens MinIO from a sealed tenant credential profile"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P3.1"
 
 [[scenario]]
 id = "T13P3.2"
 surface = "code"
 description = "the SSE-S3 escape is removed; every sealed write requests AES256"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P3.2"
 
 [[scenario]]
 id = "T13P4.1"
 surface = "code"
 description = "tools.usage reports success rate, p95, error classes and cost from the ledger"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P4.1"
 
 [[scenario]]
 id = "T13P4.2"
 surface = "code"
 description = "window boundaries, refused calls and zero-use tools stay truthful"
+command = "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P4.2"
 
 [[scope]]
 kind = "output"
