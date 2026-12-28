@@ -1557,6 +1557,8 @@
     "POST /api/actions/webhooks.update/invocations": "4ddfefd73189e541ca862e6fa70a415d9b8bc3f948c5697048da2a6af0aa1c3b",
     "POST /api/actions/webscraper.scrape_bulk/invocations": "585ef5ef22038907f8f49027b62e4aa18cdff21e131861ceab0f9354c3443657",
     "POST /api/actions/webscraper.scrape_url/invocations": "ba976dcb7bbdfdf280c9269b5a75eeadba8beca743bfaa8f90a7c76bae0db794",
+    "POST /api/actions/work_package.pr_merge/invocations": "ca1706ab1256fd4e85cc9686d00c7eb27c9dc001b708759e5b4df0b75f245b72",
+    "POST /api/actions/work_package.pr_open/invocations": "1caa3bf7a7a83e3de9a5065e64142ae44f856d0c7d5cd72b3035a7279761a22e",
     "POST /api/actions/workers.leases/invocations": "268d00272e2d90f9d9166b6ed9300430898034527a380387f5cbc041c5acea68",
     "POST /api/actions/workers.list/invocations": "840b24486f69b37e9fe8b2db9cb98d89de0183346720b03a3548f488a1b4da37",
     "POST /api/actions/workflow_runs.cancel/invocations": "d854bef95ff411a4755167660ccf044fb3d6ec3adb1ff1e25668b68dfea917e2",

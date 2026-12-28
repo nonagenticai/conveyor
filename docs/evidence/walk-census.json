@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-26",
-    "git_sha": "f0809b4c652125d9e692813479255507ebda599f",
+    "date": "2026-12-28",
+    "git_sha": "9b3b63f9e5f2bac70d3947adf5223566937ea45d",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 96,
-    "actions": 1540,
-    "attrs": 1424,
+    "actions": 1542,
+    "attrs": 1426,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "43859db42cbe2676507d52fffa89fe597ab1c9dc38d77147bd7fa8b8e7115223",
-    "actions_sha256": "06a7bd89c19e3bc8772f7759d4da3c79fec228d6a7415e4b7ae8d15bb40024c1",
-    "actions_json_sha256": "9aee0110a03ebbdad15b5c5124f8c6afec95501c56491b20c45790c9175cbf2f",
+    "actions_sha256": "d628b3ed86daaf2d12a961998719e4f7e6ffcc9fd3e769ef9dc9f40344649ad0",
+    "actions_json_sha256": "7afcbbbc31eb4374a66c32878afab15e3ac60464970fe79b949ced0778255401",
     "scope_map_entries": 87
   },
   "routes": [
@@ -23476,6 +23476,36 @@
       "timeout_ms": null,
       "scopes": null,
       "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "work_package.pr_merge",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "integrations:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "work_package.pr_open",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "integrations:write"
+      ],
+      "metadata_complete": true,
       "status": "absent"
     },
     {

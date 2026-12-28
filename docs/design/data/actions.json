@@ -1513,6 +1513,8 @@
     "webhooks.update",
     "webscraper.scrape_bulk",
     "webscraper.scrape_url",
+    "work_package.pr_merge",
+    "work_package.pr_open",
     "workers.leases",
     "workers.list",
     "workflow_runs.cancel",

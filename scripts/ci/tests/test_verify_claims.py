@@ -1577,8 +1577,11 @@ class WriteProofs(unittest.TestCase):
             # Re-measured at the batch merge with #3758 (content.build_verify, content.qa_record,
             # erp.invoice_from_acceptance, media.qa_page): 676 writes, one publish, 47
             # destructive, 32 spend, two send.
+            # Re-measured 2026-12-28 after #4312 adds the work_package.pr_open and
+            # work_package.pr_merge write rows (declared effect observed by the sweep):
+            # 678 writes, one publish, 47 destructive, 32 spend, two send.
             # @verify=WRITEPROOF.1 — the write-run proofs promote the measured write set.
-            {"write": 676, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
+            {"write": 678, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1719,11 +1722,14 @@ class WriteProofs(unittest.TestCase):
         # 653 bindings and 223 residuals reproduce.
         # Re-measured 2026-12-26 after merging batch-3 (#3780) with the research-capability lane:
         # 657 bindings and 224 residuals reproduce.
+        # Re-measured 2026-12-28 after #4312 binds work_package.pr_open and work_package.pr_merge
+        # to crates/actions/tests/work_package_pr.rs:
+        # 659 bindings and 224 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("657 bindings and 224 residuals reproduce", generated.stdout)
+        self.assertIn("659 bindings and 224 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
