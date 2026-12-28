@@ -301,7 +301,8 @@ class DeclaredGateTests(unittest.TestCase):
         # Negative fixture for the manifest binding: dropping the check from gate_checks reds it.
         original_manifest = module.MANIFEST
         with tempfile.TemporaryDirectory() as tmp:
-            text = MANIFEST.read_text(encoding="utf-8").replace(', "P0-definition-set-gate"]', "]")
+            # drop the check from the gate_checks list wherever it sits in the list
+            text = re.sub(r',\s*"P0-definition-set-gate"', "", MANIFEST.read_text(encoding="utf-8"), count=1)
             path = Path(tmp) / "P0.toml"
             path.write_text(text, encoding="utf-8")
             module.MANIFEST = path

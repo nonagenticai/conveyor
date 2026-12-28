@@ -218,9 +218,71 @@
       "stdout": "ok T9.1 the declared gate is discharged by an executable capability check \u2014 scripts/ci/tests/test_audit_t9.py DeclaredGateTests passed\nok: T9.1\nok T9.2 every closure output names its real gate and commit \u2014 scripts/ci/tests/test_audit_t9.py OutputProvenanceTests passed\nok: T9.2\nok T9.3 the live status is corrected to the measured state \u2014 scripts/ci/tests/test_audit_t9.py StatusTruthTests passed\nok: T9.3\nok svc-06.1 an artefact is created with its type and approved \u2014 crates/actions/tests/architecture_artifacts.rs::create_and_update_return_the_stored_entries is defined and un-ignored\nok: svc-06.1\nok svc-06.2 a phase advance missing a mandatory artefact is refused \u2014 crates/store/tests/architecture_gates.rs::a_phase_closes_on_the_adopted_profile_or_the_standard is defined and un-ignored\nok: svc-06.2\nok svc-06.3 a contract with incomplete metadata is refused \u2014 crates/actions/tests/architecture_contracts.rs::a_contract_request_without_metadata_is_refused_with_422 is defined and un-ignored\nok: svc-06.3\nok svc-06.4 a supersede leaves the predecessor unchanged \u2014 crates/actions/tests/architecture_supersede_entries.rs::superseding_leaves_the_predecessor_row_and_version_unchanged is defined and un-ignored\nok: svc-06.4\nok svc-07.1 a model is created in a declared language and an unknown language is refused \u2014 crates/actions/tests/model_bpmn.rs::models_create_accepts_bpmn_and_refuses_an_unknown_language is defined and un-ignored\nok: svc-07.1\nok svc-07.2 element counts and unique canonical keys are enforced \u2014 scripts/ci/tests/arch_programme_model_bindings.sh CU6.6 passed\nok: svc-07.2\nok svc-07.3 a missing trace binding is listed unbound and nothing is invented \u2014 scripts/ci/tests/arch_programme_model_bindings.sh CU6.5 passed\nok: svc-07.3\nok svc-07.4 a duplicate traces link fails named \u2014 scripts/ci/tests/arch_programme_model_bindings.sh CU6.7 passed\nok: svc-07.4\nok svc-15.1 a draft board cannot decide before its commissioning decision \u2014 crates/store/tests/architecture_board.rs::a_draft_board_cannot_decide_a_contract is defined and un-ignored\nok: svc-15.1\nok svc-15.2 a board sitting opens a meeting and pending approval and decides the subject \u2014 crates/actions/tests/pr-arch-14.rs::convene_and_sit is defined and un-ignored\nok: svc-15.2\nok svc-15.3 a board decides a model subject by its published content hash \u2014 scripts/ci/tests/arch_model_artefacts.sh CU3.6 passed\nok: svc-15.3\nok svc-15.4 a delegated board decision records the delegation it cites \u2014 crates/actions/tests/pr-arch-14.rs::delegated_decision_and_edit_refusal is defined and un-ignored\nok: svc-15.4\nt9_adm_proof: all 15 scenarios ok\n"
     },
     {
+      "check": null,
+      "ci_evidence_pin": {
+        "check_id": "T9-ci-evidence",
+        "commit": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+        "filters": [
+          "crates/actions/tests/architecture_artifacts.rs::create_and_update_return_the_stored_entries"
+        ],
+        "output_digest": "sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062",
+        "path": "docs/evidence/rework/T9/ci-evidence.json",
+        "project": "T9",
+        "ran_at": "2026-12-25T18:18:22Z",
+        "run_id": "51823387338",
+        "schema": "gate-evidence/v1",
+        "source_files": {
+          "crates/actions/src/architecture.rs": "sha256:dc14877274ebc7aa4130ed65ecd18b2ee878387f4091793e07485d57af8dda51"
+        },
+        "test_files": {
+          "crates/actions/tests/architecture_artifacts.rs": "sha256:9da54398c0183eb4e316b96cb1c017923bea7f4575429cd9549a5d0f0417570f"
+        }
+      },
+      "ci_evidence_pins": [
+        {
+          "check_id": "T9-ci-evidence",
+          "commit": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+          "filters": [
+            "crates/actions/tests/architecture_artifacts.rs::create_and_update_return_the_stored_entries"
+          ],
+          "output_digest": "sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062",
+          "path": "docs/evidence/rework/T9/ci-evidence.json",
+          "project": "T9",
+          "ran_at": "2026-12-25T18:18:22Z",
+          "run_id": "51823387338",
+          "schema": "gate-evidence/v1",
+          "source_files": {
+            "crates/actions/src/architecture.rs": "sha256:dc14877274ebc7aa4130ed65ecd18b2ee878387f4091793e07485d57af8dda51"
+          },
+          "test_files": {
+            "crates/actions/tests/architecture_artifacts.rs": "sha256:9da54398c0183eb4e316b96cb1c017923bea7f4575429cd9549a5d0f0417570f"
+          }
+        }
+      ],
+      "command": "set -e\nif [ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ]; then\n  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test integration create_and_update_return_the_stored_entries\nelse\n  python3 -I scripts/verify-project.py --ci-evidence-pin T9 --check-id T9-ci-evidence --filter 'crates/actions/tests/architecture_artifacts.rs::create_and_update_return_the_stored_entries' || {\n    rc=$?\n    if [ \"$rc\" -eq 3 ]; then echo \"T9-ci-evidence crates/actions/tests/architecture_artifacts.rs::create_and_update_return_the_stored_entries: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for T9\"; fi\n    exit 1\n  }\nfi\n",
+      "description": "the T9 behavioural proof ran green in CI at the snapshot commit: crates/actions/tests/architecture_artifacts.rs::create_and_update_return_the_stored_entries",
+      "detail": "exit 0 \u2014 pinned CI evidence docs/evidence/rework/T9/ci-evidence.json run 51823387338 head 3d38a377cf71c0afb8c06846e83e67f083e7143f output_digest sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062",
+      "exit": 0,
+      "id": "T9-ci-evidence",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "verify-project: CI evidence pin docs/evidence/rework/T9/ci-evidence.json valid \u2014 run 51823387338, head 3d38a377cf71c0afb8c06846e83e67f083e7143f, filters 1, test_files 1, source_files 1, output_digest sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062\nCI-EVIDENCE-PIN: {\"check_id\": \"T9-ci-evidence\", \"commit\": \"3d38a377cf71c0afb8c06846e83e67f083e7143f\", \"filters\": [\"crates/actions/tests/architecture_artifacts.rs::create_and_update_return_the_stored_entries\"], \"output_digest\": \"sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062\", \"path\": \"docs/evidence/rework/T9/ci-evidence.json\", \"project\": \"T9\", \"ran_at\": \"2026-12-25T18:18:22Z\", \"run_id\": \"51823387338\", \"schema\": \"gate-evidence/v1\", \"source_files\": {\"crates/actions/src/architecture.rs\": \"sha256:dc14877274ebc7aa4130ed65ecd18b2ee878387f4091793e07485d57af8dda51\"}, \"test_files\": {\"crates/actions/tests/architecture_artifacts.rs\": \"sha256:9da54398c0183eb4e316b96cb1c017923bea7f4575429cd9549a5d0f0417570f\"}}\n"
+    },
+    {
+      "check": "benefit_baseline",
+      "description": "the programme's benefit baselines are structured measured values",
+      "detail": "13 benefit baselines are measured",
+      "id": "T9-benefit-baseline",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P1"
+    },
+    {
       "check": "scope_coverage",
       "description": "every T9 baseline requirement, declared output and deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 15 @verify scenario(s); 15 passing keyed scenario run(s) at source 8d6ac05e57933ac3c75829744cf1d7dda4ea75bb for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for T9.1, T9.2, T9.3, svc-06.1, svc-06.2, svc-06.3, svc-06.4, svc-07.1, svc-07.2, svc-07.3, svc-07.4, svc-15.1, svc-15.2, svc-15.3, svc-15.4",
+      "detail": "1 baseline item(s) map to 15 @verify scenario(s); 15 passing keyed scenario run(s) at source cc039f5137548bd513b8a594baee6e1f41eb1071 for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for T9.1, T9.2, T9.3, svc-06.1, svc-06.2, svc-06.3, svc-06.4, svc-07.1, svc-07.2, svc-07.3, svc-07.4, svc-15.1, svc-15.2, svc-15.3, svc-15.4",
       "id": "T9-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -229,7 +291,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T9-project, T9-baseline, T9-charter, T9-contract, T9-review, T9-waivers, T9-pi-cadence, T9-pi-plan, T9-pi-objectives, T9-wsjf, T9-demo-credits, T9-lessons, T9-product, T9-artefact-standard, T9-rework, T9-scenario-proof, T9-scope-coverage, T9-adm-gate",
+      "detail": "gate discharged by executable checks: T9-project, T9-baseline, T9-charter, T9-contract, T9-review, T9-waivers, T9-pi-cadence, T9-pi-plan, T9-pi-objectives, T9-wsjf, T9-demo-credits, T9-lessons, T9-product, T9-artefact-standard, T9-rework, T9-scenario-proof, T9-scope-coverage, T9-adm-gate, T9-ci-evidence, T9-benefit-baseline",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -238,7 +300,7 @@
   ],
   "failures": [],
   "gate": "an architecture project passes Preliminary and A\u2013F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata",
-  "generated_at": "2026-12-28T06:56:18.408921+00:00",
+  "generated_at": "2026-12-28T08:08:28.273124+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T9.toml",
   "name": "TOGAF ADM capability",

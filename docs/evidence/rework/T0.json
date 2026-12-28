@@ -113,9 +113,71 @@
       "severity": "P0"
     },
     {
+      "check": null,
+      "ci_evidence_pin": {
+        "check_id": "T0-ci-evidence",
+        "commit": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+        "filters": [
+          "crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http"
+        ],
+        "output_digest": "sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062",
+        "path": "docs/evidence/rework/T0/ci-evidence.json",
+        "project": "T0",
+        "ran_at": "2026-12-25T18:18:22Z",
+        "run_id": "51823387338",
+        "schema": "gate-evidence/v1",
+        "source_files": {
+          "crates/actions/src/board/cards.rs": "sha256:29c5de30654727b87a6083099fda476046eb612ac675ee33de2d1a8ff06e33ba"
+        },
+        "test_files": {
+          "crates/actions/tests/board.rs": "sha256:3011bf2252ae9f343d8bfcabb43a7af793a019b4e3a85dce82ca3a950739d184"
+        }
+      },
+      "ci_evidence_pins": [
+        {
+          "check_id": "T0-ci-evidence",
+          "commit": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+          "filters": [
+            "crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http"
+          ],
+          "output_digest": "sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062",
+          "path": "docs/evidence/rework/T0/ci-evidence.json",
+          "project": "T0",
+          "ran_at": "2026-12-25T18:18:22Z",
+          "run_id": "51823387338",
+          "schema": "gate-evidence/v1",
+          "source_files": {
+            "crates/actions/src/board/cards.rs": "sha256:29c5de30654727b87a6083099fda476046eb612ac675ee33de2d1a8ff06e33ba"
+          },
+          "test_files": {
+            "crates/actions/tests/board.rs": "sha256:3011bf2252ae9f343d8bfcabb43a7af793a019b4e3a85dce82ca3a950739d184"
+          }
+        }
+      ],
+      "command": "set -e\nif [ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ]; then\n  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test integration the_twelve_board_actions_work_over_http\nelse\n  python3 -I scripts/verify-project.py --ci-evidence-pin T0 --check-id T0-ci-evidence --filter 'crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http' || {\n    rc=$?\n    if [ \"$rc\" -eq 3 ]; then echo \"T0-ci-evidence crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for T0\"; fi\n    exit 1\n  }\nfi\n",
+      "description": "the T0 behavioural proof ran green in CI at the snapshot commit: crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http",
+      "detail": "exit 0 \u2014 pinned CI evidence docs/evidence/rework/T0/ci-evidence.json run 51823387338 head 3d38a377cf71c0afb8c06846e83e67f083e7143f output_digest sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062",
+      "exit": 0,
+      "id": "T0-ci-evidence",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "verify-project: CI evidence pin docs/evidence/rework/T0/ci-evidence.json valid \u2014 run 51823387338, head 3d38a377cf71c0afb8c06846e83e67f083e7143f, filters 1, test_files 1, source_files 1, output_digest sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062\nCI-EVIDENCE-PIN: {\"check_id\": \"T0-ci-evidence\", \"commit\": \"3d38a377cf71c0afb8c06846e83e67f083e7143f\", \"filters\": [\"crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http\"], \"output_digest\": \"sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062\", \"path\": \"docs/evidence/rework/T0/ci-evidence.json\", \"project\": \"T0\", \"ran_at\": \"2026-12-25T18:18:22Z\", \"run_id\": \"51823387338\", \"schema\": \"gate-evidence/v1\", \"source_files\": {\"crates/actions/src/board/cards.rs\": \"sha256:29c5de30654727b87a6083099fda476046eb612ac675ee33de2d1a8ff06e33ba\"}, \"test_files\": {\"crates/actions/tests/board.rs\": \"sha256:3011bf2252ae9f343d8bfcabb43a7af793a019b4e3a85dce82ca3a950739d184\"}}\n"
+    },
+    {
+      "check": "benefit_baseline",
+      "description": "the programme's benefit baselines are structured measured values",
+      "detail": "13 benefit baselines are measured",
+      "id": "T0-benefit-baseline",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P1"
+    },
+    {
       "check": "scope_coverage",
       "description": "every T0 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 12 @verify scenario(s); 12 passing keyed scenario run(s) at source 8d6ac05e57933ac3c75829744cf1d7dda4ea75bb for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4",
+      "detail": "1 baseline item(s) map to 12 @verify scenario(s); 12 passing keyed scenario run(s) at source cc039f5137548bd513b8a594baee6e1f41eb1071 for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4",
       "id": "T0-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -204,7 +266,7 @@
     "gate (P0): the gate check 'T0-artefact-standard' did not pass"
   ],
   "gate": "a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses `409 job_binding_stale`; no concept has two stores; a test-only third executor kind registers without editing the run path",
-  "generated_at": "2026-12-28T06:53:53.800595+00:00",
+  "generated_at": "2026-12-28T08:09:01.873687+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T0.toml",
   "name": "Model and contracts",

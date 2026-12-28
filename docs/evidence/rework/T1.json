@@ -192,9 +192,95 @@
       "stdout": "t1-spine-gate: 6 clauses and 10 tests are mapped and bound with 2 backing manifest checks\n"
     },
     {
+      "check": null,
+      "ci_evidence_pin": {
+        "check_id": "T1-ci-evidence",
+        "commit": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+        "filters": [
+          "crates/actions/tests/portfolio.rs::the_family_creates_reads_lists_and_updates_under_if_match"
+        ],
+        "output_digest": "sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062",
+        "path": "docs/evidence/rework/T1/ci-evidence.json",
+        "project": "T1",
+        "ran_at": "2026-12-25T18:18:22Z",
+        "run_id": "51823387338",
+        "schema": "gate-evidence/v1",
+        "source_files": {
+          "crates/actions/src/portfolio/epics.rs": "sha256:2f2ff0f9f749cd5cd697f55b3ea8e4086b517bdc3ab3f795c2f9b2af013a2456",
+          "crates/actions/src/portfolio/features.rs": "sha256:21dc4700ab1258a3f3afdc1716e85d815d0ccd17d6e7e239a760eaa65b1338c1",
+          "crates/actions/src/portfolio/mod.rs": "sha256:9b43885929b276f005590061a909f77e4d7f09e87b73c938501c524fb3946935",
+          "crates/actions/src/portfolio/pi_commitments.rs": "sha256:aad293f33e73efc2c8c3ef653fbfbe6f25c99923e3e4a8f94c20906fa2e50044",
+          "crates/actions/src/portfolio/portfolios.rs": "sha256:3cb82fad9a7909c885a57f3a623ab89012acaa95c2ba3060f5083b9b21da8017",
+          "crates/actions/src/portfolio/programmes.rs": "sha256:5d9ce32026e796f932d78b274e2dc117ef94af0f6aa072960a64227e88f1414e",
+          "crates/actions/src/portfolio/stakeholders.rs": "sha256:aebac803836ee6bd7afa1d5b89dd3269717e11ea6a98dce9864dbc7e98700d65",
+          "crates/actions/src/portfolio/strategic_themes.rs": "sha256:6a43d89d2e6979b7b9dbf4d173c1bf89809b1df05664dfc646f8102b43145d5b",
+          "crates/actions/src/portfolio/teams.rs": "sha256:46f2b0a6ec11aed3843b038258f7b568cb7e2762c8bca79e3c7e39407f26d1ab",
+          "crates/actions/src/portfolio/tranche_teams.rs": "sha256:dbe5fb77a0d175665563fc368144adb0f1a6e2fbb88147aea23ac8ea07fbce85",
+          "crates/actions/src/portfolio/value_stream_budgets.rs": "sha256:fd8c19e502b01f1dca143d9c66aebec58de296f49af4f07e7590153fc9fa6a78",
+          "crates/actions/src/portfolio/value_streams.rs": "sha256:be09001838758b52d53898e7fef753ea3f46902d96fca26d37c8d8b7fc7868d0",
+          "crates/actions/src/portfolio/views.rs": "sha256:5a8ecbfb29db50163a633fba6fd159aa2faf364894f1836a25296beebad11cc1"
+        },
+        "test_files": {
+          "crates/actions/tests/portfolio.rs": "sha256:b14b3b8e0902f89ff823f76cf8910e5da336f73725e8c67b9fe4d13ac9cabb28"
+        }
+      },
+      "ci_evidence_pins": [
+        {
+          "check_id": "T1-ci-evidence",
+          "commit": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+          "filters": [
+            "crates/actions/tests/portfolio.rs::the_family_creates_reads_lists_and_updates_under_if_match"
+          ],
+          "output_digest": "sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062",
+          "path": "docs/evidence/rework/T1/ci-evidence.json",
+          "project": "T1",
+          "ran_at": "2026-12-25T18:18:22Z",
+          "run_id": "51823387338",
+          "schema": "gate-evidence/v1",
+          "source_files": {
+            "crates/actions/src/portfolio/epics.rs": "sha256:2f2ff0f9f749cd5cd697f55b3ea8e4086b517bdc3ab3f795c2f9b2af013a2456",
+            "crates/actions/src/portfolio/features.rs": "sha256:21dc4700ab1258a3f3afdc1716e85d815d0ccd17d6e7e239a760eaa65b1338c1",
+            "crates/actions/src/portfolio/mod.rs": "sha256:9b43885929b276f005590061a909f77e4d7f09e87b73c938501c524fb3946935",
+            "crates/actions/src/portfolio/pi_commitments.rs": "sha256:aad293f33e73efc2c8c3ef653fbfbe6f25c99923e3e4a8f94c20906fa2e50044",
+            "crates/actions/src/portfolio/portfolios.rs": "sha256:3cb82fad9a7909c885a57f3a623ab89012acaa95c2ba3060f5083b9b21da8017",
+            "crates/actions/src/portfolio/programmes.rs": "sha256:5d9ce32026e796f932d78b274e2dc117ef94af0f6aa072960a64227e88f1414e",
+            "crates/actions/src/portfolio/stakeholders.rs": "sha256:aebac803836ee6bd7afa1d5b89dd3269717e11ea6a98dce9864dbc7e98700d65",
+            "crates/actions/src/portfolio/strategic_themes.rs": "sha256:6a43d89d2e6979b7b9dbf4d173c1bf89809b1df05664dfc646f8102b43145d5b",
+            "crates/actions/src/portfolio/teams.rs": "sha256:46f2b0a6ec11aed3843b038258f7b568cb7e2762c8bca79e3c7e39407f26d1ab",
+            "crates/actions/src/portfolio/tranche_teams.rs": "sha256:dbe5fb77a0d175665563fc368144adb0f1a6e2fbb88147aea23ac8ea07fbce85",
+            "crates/actions/src/portfolio/value_stream_budgets.rs": "sha256:fd8c19e502b01f1dca143d9c66aebec58de296f49af4f07e7590153fc9fa6a78",
+            "crates/actions/src/portfolio/value_streams.rs": "sha256:be09001838758b52d53898e7fef753ea3f46902d96fca26d37c8d8b7fc7868d0",
+            "crates/actions/src/portfolio/views.rs": "sha256:5a8ecbfb29db50163a633fba6fd159aa2faf364894f1836a25296beebad11cc1"
+          },
+          "test_files": {
+            "crates/actions/tests/portfolio.rs": "sha256:b14b3b8e0902f89ff823f76cf8910e5da336f73725e8c67b9fe4d13ac9cabb28"
+          }
+        }
+      ],
+      "command": "set -e\nif [ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ]; then\n  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test integration the_family_creates_reads_lists_and_updates_under_if_match\nelse\n  python3 -I scripts/verify-project.py --ci-evidence-pin T1 --check-id T1-ci-evidence --filter 'crates/actions/tests/portfolio.rs::the_family_creates_reads_lists_and_updates_under_if_match' || {\n    rc=$?\n    if [ \"$rc\" -eq 3 ]; then echo \"T1-ci-evidence crates/actions/tests/portfolio.rs::the_family_creates_reads_lists_and_updates_under_if_match: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for T1\"; fi\n    exit 1\n  }\nfi\n",
+      "description": "the T1 behavioural proof ran green in CI at the snapshot commit: crates/actions/tests/portfolio.rs::the_family_creates_reads_lists_and_updates_under_if_match",
+      "detail": "exit 0 \u2014 pinned CI evidence docs/evidence/rework/T1/ci-evidence.json run 51823387338 head 3d38a377cf71c0afb8c06846e83e67f083e7143f output_digest sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062",
+      "exit": 0,
+      "id": "T1-ci-evidence",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "verify-project: CI evidence pin docs/evidence/rework/T1/ci-evidence.json valid \u2014 run 51823387338, head 3d38a377cf71c0afb8c06846e83e67f083e7143f, filters 1, test_files 1, source_files 13, output_digest sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062\nCI-EVIDENCE-PIN: {\"check_id\": \"T1-ci-evidence\", \"commit\": \"3d38a377cf71c0afb8c06846e83e67f083e7143f\", \"filters\": [\"crates/actions/tests/portfolio.rs::the_family_creates_reads_lists_and_updates_under_if_match\"], \"output_digest\": \"sha256:4ddc176abc1be7bb04e200e07ebddb571338b2e73133ff10a9a0ff6cafa0e062\", \"path\": \"docs/evidence/rework/T1/ci-evidence.json\", \"project\": \"T1\", \"ran_at\": \"2026-12-25T18:18:22Z\", \"run_id\": \"51823387338\", \"schema\": \"gate-evidence/v1\", \"source_files\": {\"crates/actions/src/portfolio/epics.rs\": \"sha256:2f2ff0f9f749cd5cd697f55b3ea8e4086b517bdc3ab3f795c2f9b2af013a2456\", \"crates/actions/src/portfolio/features.rs\": \"sha256:21dc4700ab1258a3f3afdc1716e85d815d0ccd17d6e7e239a760eaa65b1338c1\", \"crates/actions/src/portfolio/mod.rs\": \"sha256:9b43885929b276f005590061a909f77e4d7f09e87b73c938501c524fb3946935\", \"crates/actions/src/portfolio/pi_commitments.rs\": \"sha256:aad293f33e73efc2c8c3ef653fbfbe6f25c99923e3e4a8f94c20906fa2e50044\", \"crates/actions/src/portfolio/portfolios.rs\": \"sha256:3cb82fad9a7909c885a57f3a623ab89012acaa95c2ba3060f5083b9b21da8017\", \"crates/actions/src/portfolio/programmes.rs\": \"sha256:5d9ce32026e796f932d78b274e2dc117ef94af0f6aa072960a64227e88f1414e\", \"crates/actions/src/portfolio/stakeholders.rs\": \"sha256:aebac803836ee6bd7afa1d5b89dd3269717e11ea6a98dce9864dbc7e98700d65\", \"crates/actions/src/portfolio/strategic_themes.rs\": \"sha256:6a43d89d2e6979b7b9dbf4d173c1bf89809b1df05664dfc646f8102b43145d5b\", \"crates/actions/src/portfolio/teams.rs\": \"sha256:46f2b0a6ec11aed3843b038258f7b568cb7e2762c8bca79e3c7e39407f26d1ab\", \"crates/actions/src/portfolio/tranche_teams.rs\": \"sha256:dbe5fb77a0d175665563fc368144adb0f1a6e2fbb88147aea23ac8ea07fbce85\", \"crates/actions/src/portfolio/value_stream_budgets.rs\": \"sha256:fd8c19e502b01f1dca143d9c66aebec58de296f49af4f07e7590153fc9fa6a78\", \"crates/actions/src/portfolio/value_streams.rs\": \"sha256:be09001838758b52d53898e7fef753ea3f46902d96fca26d37c8d8b7fc7868d0\", \"crates/actions/src/portfolio/views.rs\": \"sha256:5a8ecbfb29db50163a633fba6fd159aa2faf364894f1836a25296beebad11cc1\"}, \"test_files\": {\"crates/actions/tests/portfolio.rs\": \"sha256:b14b3b8e0902f89ff823f76cf8910e5da336f73725e8c67b9fe4d13ac9cabb28\"}}\n"
+    },
+    {
+      "check": "benefit_baseline",
+      "description": "the programme's benefit baselines are structured measured values",
+      "detail": "13 benefit baselines are measured",
+      "id": "T1-benefit-baseline",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P1"
+    },
+    {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 26 @verify scenario(s); 26 passing keyed scenario run(s) at source 8d6ac05e57933ac3c75829744cf1d7dda4ea75bb for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for RULESP1.1, RULESP1.2, RULESP2.1, RULESP2.2, RULESP3.1, RULESP3.2, T1.1, T1.2, T1.3, svc-01.1, svc-01.2, svc-01.3, svc-01.4, svc-01.5, svc-03.1, svc-03.2, svc-03.3, svc-03.4, svc-05.1, svc-05.2, svc-05.3, svc-05.4, svc-13.1, svc-13.2, svc-13.3, svc-13.4",
+      "detail": "1 baseline item(s) map to 26 @verify scenario(s); 26 passing keyed scenario run(s) at source cc039f5137548bd513b8a594baee6e1f41eb1071 for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for RULESP1.1, RULESP1.2, RULESP2.1, RULESP2.2, RULESP3.1, RULESP3.2, T1.1, T1.2, T1.3, svc-01.1, svc-01.2, svc-01.3, svc-01.4, svc-01.5, svc-03.1, svc-03.2, svc-03.3, svc-03.4, svc-05.1, svc-05.2, svc-05.3, svc-05.4, svc-13.1, svc-13.2, svc-13.3, svc-13.4",
       "id": "T1-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -281,7 +367,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T1-project, T1-baseline, T1-charter, T1-contract, T1-review, T1-waivers, T1-pi-cadence, T1-pi-plan, T1-pi-objectives, T1-wsjf, T1-demo-credits, T1-lessons, T1-product, T1-artefact-standard, T1-rework, T1-scope-coverage, T1-declared-rules-RULESP1.1, T1-declared-rules-RULESP1.2, T1-declared-rules-RULESP2.1, T1-declared-rules-RULESP2.2, T1-declared-rules-RULESP3.1, T1-declared-rules-RULESP3.2, T1-spine-gate",
+      "detail": "gate discharged by executable checks: T1-project, T1-baseline, T1-charter, T1-contract, T1-review, T1-waivers, T1-pi-cadence, T1-pi-plan, T1-pi-objectives, T1-wsjf, T1-demo-credits, T1-lessons, T1-product, T1-artefact-standard, T1-rework, T1-scope-coverage, T1-declared-rules-RULESP1.1, T1-declared-rules-RULESP1.2, T1-declared-rules-RULESP2.1, T1-declared-rules-RULESP2.2, T1-declared-rules-RULESP3.1, T1-declared-rules-RULESP3.2, T1-spine-gate, T1-ci-evidence, T1-benefit-baseline",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -290,7 +376,7 @@
   ],
   "failures": [],
   "gate": "one project with a baseline, a change request and a refused self-approval; WSJF recomputes from inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names its five levels",
-  "generated_at": "2026-12-28T06:54:10.837264+00:00",
+  "generated_at": "2026-12-28T08:09:15.370751+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T1.toml",
   "name": "Plan spine \u2014 WBS, baselines, registers, cadence, tranches, benefits",

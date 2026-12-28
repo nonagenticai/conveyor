@@ -249,6 +249,7 @@ def scenario_runs_receipt(manifest: dict, manifest_text: str, base: pathlib.Path
     for relative in (
         "scripts/programme-record.py",
         "scripts/check-t0-ad-gate.py",
+        "scripts/verify-project.py",
         PROOF,
     ):
         scenario_files[relative] = sha256_file(base / relative)
@@ -323,7 +324,12 @@ def build_fixture(base: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path]:
     manifest_path = base / "acceptance" / "programme" / "T0.toml"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(MANIFEST, manifest_path)
-    for relative in ("scripts/programme-record.py", "scripts/check-t0-ad-gate.py", PROOF):
+    for relative in (
+        "scripts/programme-record.py",
+        "scripts/check-t0-ad-gate.py",
+        "scripts/verify-project.py",
+        PROOF,
+    ):
         target = base / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / relative, target)

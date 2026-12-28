@@ -49,7 +49,7 @@
 #                   claims27 pin agree with the installed manifest, and a falsely PROVEN claim refuses.
 # @verify=W2BEH.1 — the T1, T2 and T10 manifests declare behavioural scenarios and scope coverage with
 #                   keyed scenario-runs receipts binding snapshot 3d38a377cf71, source_sha and
-#                   scenario_files digests matching HEAD; the re-probed receipts are green (24/23/19 checks)
+#                   scenario_files digests matching HEAD; the re-probed receipts are green (26/25/19 checks)
 # @verify=W2BEH.2 — the claims ledger records project:T1/T2/T10 PROVEN on the green behavioural receipts
 #                   at the snapshot and project:T20 UNPROVEN on the U3.3 missing scenario run (its
 #                   committed receipt stays main's pre-U3.1 12-check green receipt);
@@ -97,7 +97,7 @@ Scenarios (no argument runs all ten):
                  active, act pack complete, pending/same-requester/rule/draft-pin-refusal
   W2CLOSE.T20.2  T20 receipt green (12 checks), project:T20 UNPROVEN on the U3.3 missing scenario run, 2026-12-25 study/progress/register/pin/
                  claims27 records agree with the installed manifest, falsely PROVEN claim refused
-  W2BEH.1       T1/T2/T10 manifests + keyed scenario-runs receipts bind snapshot/source_sha/scenario_files; receipts green 24/23/19
+  W2BEH.1       T1/T2/T10 manifests + keyed scenario-runs receipts bind snapshot/source_sha/scenario_files; receipts green 26/25/19
   W2BEH.2       claims ledger: project:T1/T2/T10 PROVEN on receipts at the snapshot; project:T20 UNPROVEN on the missing scenario run; verify-claims --check
   W2BEH.3       snapshot pin, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check
   W2BEH.4       verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5 and self-test exit 0)
@@ -1684,7 +1684,7 @@ def check_t20_closure_gate() -> str:
 
 BEH_PROJECTS = ("T1", "T2", "T10")
 BEH_DECLARED = {"T1": 6, "T2": 5, "T10": 15}
-BEH_CHECK_COUNT = {"T1": 24, "T2": 23, "T10": 19}
+BEH_CHECK_COUNT = {"T1": 26, "T2": 25, "T10": 19}
 
 
 def _beh_snapshot_sha() -> str:
@@ -2253,7 +2253,7 @@ run W2CLOSE.T2.2 "T2 receipt green, project:T2 PROVEN on a behavioural receipt (
 run W2CLOSE.T20.1 "T20 closure gate approved by distinct human approver, closure asset approved, row active and T20.toml pinned active"
 # @verify=W2CLOSE.T20.2 — T20 receipt green (12 checks), project:T20 UNPROVEN on the U3.3 missing scenario run, 2026-12-25 derived records agree, falsely PROVEN claim refused
 run W2CLOSE.T20.2 "T20 receipt green, project:T20 UNPROVEN (U3.3), 2026-12-25 study/progress/claims27/pins agree"
-run W2BEH.1 "T1/T2/T10 manifests and keyed scenario-runs receipts bind snapshot/source_sha/scenario_files; receipts green 24/23/19"
+run W2BEH.1 "T1/T2/T10 manifests and keyed scenario-runs receipts bind snapshot/source_sha/scenario_files; receipts green 26/25/19"
 run W2BEH.2 "claims ledger records project:T1/T2/T10 PROVEN and project:T20 UNPROVEN on the missing scenario run; verify-claims --check"
 run W2BEH.3 "snapshot pin, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check"
 run W2BEH.4 "verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)"

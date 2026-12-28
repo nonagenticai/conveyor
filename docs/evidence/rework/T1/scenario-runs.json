@@ -240,12 +240,13 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-28T06:52:29Z",
-  "source_sha": "8d6ac05e57933ac3c75829744cf1d7dda4ea75bb",
+  "recorded_at": "2026-12-28T08:08:06Z",
+  "source_sha": "cc039f5137548bd513b8a594baee6e1f41eb1071",
   "scenario_files": {
-    "acceptance/programme/T1.toml": "sha256:4be51a31732b10a5b70e9a3c82f94810d615a982064c3dae0340ace74256e328",
+    "acceptance/programme/T1.toml": "sha256:25f6c9a6c602f0a4f527592d569218a9d929eb33bc1a05d9b1f402bf3e2cfdd0",
     "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
     "scripts/check-t1-spine-gate.py": "sha256:902b6aaf86cea6bbe894573e368b31c0e6296294f99184fcc89a6398aeeb3fd2",
+    "scripts/verify-project.py": "sha256:aaadbe96b6acf1aa1a5768ba4fecffc840f08baa5a17e8355bc6c3297eca3e24",
     "scripts/ci/tests/t1_t2_declared_rules.sh": "sha256:5d327a3988ae73b382a540bd7b186d70979620b92e81e029c1f66915ce978fd3",
     "scripts/ci/tests/t1_plan_spine_proof.sh": "sha256:65d3625f7b77fe9b04d72960b112a9a2830addb993f60cbc8be3b3d5118e29db"
   }

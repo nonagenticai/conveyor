@@ -78,12 +78,13 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-28T06:52:36Z",
-  "source_sha": "8d6ac05e57933ac3c75829744cf1d7dda4ea75bb",
+  "recorded_at": "2026-12-28T08:08:08Z",
+  "source_sha": "cc039f5137548bd513b8a594baee6e1f41eb1071",
   "scenario_files": {
-    "acceptance/programme/T2.toml": "sha256:2f3c237f40421ef26f9aff9b7cabe9ca846625f1a8f7b57a31650b02b6cdc316",
+    "acceptance/programme/T2.toml": "sha256:ca2fcb2d929164d61d4b214035af90e60754a0bf6bb66bfae4604d0c9f84b2bb",
     "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
     "scripts/check-t2-decision-ladder-gate.py": "sha256:221c28df4dad64f88b492ac0cce46e749ba502c091d3e0bfdb2745d178bd90dc",
+    "scripts/verify-project.py": "sha256:aaadbe96b6acf1aa1a5768ba4fecffc840f08baa5a17e8355bc6c3297eca3e24",
     "scripts/ci/tests/t1_t2_declared_rules.sh": "sha256:5d327a3988ae73b382a540bd7b186d70979620b92e81e029c1f66915ce978fd3",
     "scripts/ci/tests/closure_t2_decision_ladder.sh": "sha256:ecb0480b825a3dc75b397cfa0c8c995e493602face4967b7097a86c53fa284d5",
     "scripts/ci/tests/t2_decision_ladder_proof.sh": "sha256:3789ea81772b3fb64e0bb0d29c17f34b09636454f16959b5b0c354fdeb1ddac7"
