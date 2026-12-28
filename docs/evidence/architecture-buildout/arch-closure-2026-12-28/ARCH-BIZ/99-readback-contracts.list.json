@@ -1,0 +1,67 @@
+{
+  "items": [
+    {
+      "approval_id": null,
+      "approved_at": null,
+      "approved_by": null,
+      "body": {
+        "adm_phase": "b",
+        "adm_phase_source": "seed/snapshot meta.adm_phase",
+        "benefits": [],
+        "boundary": "capability-level delivery of C-02 (Enterprise architecture design (ADM)); owns no application-service, component, interface or data subject",
+        "canonical_components": [],
+        "canonical_interfaces": [],
+        "capability": "C-02",
+        "compliance_gate": {
+          "artefact": "compliance_review",
+          "gate": null,
+          "phase": "g",
+          "status": "pending-baseline (A4)"
+        },
+        "declared_outputs": [
+          "ARCH-BIZ:project-brief",
+          "ARCH-BIZ:inception-analysis",
+          "ARCH-BIZ:architecture-analysis",
+          "ARCH-BIZ:architecture-design",
+          "ARCH-BIZ:architecture-artifact",
+          "ARCH-BIZ:statement-of-architecture-work",
+          "ARCH-BIZ:delivery-contract",
+          "ARCH-BIZ:compliance-review",
+          "ARCH-BIZ:project-wbs",
+          "ARCH-BIZ:project-baseline",
+          "ARCH-BIZ:project-registers",
+          "ARCH-BIZ:change-control",
+          "ARCH-BIZ:user-stories",
+          "ARCH-BIZ:acceptance-criteria",
+          "ARCH-BIZ:definition-of-ready",
+          "ARCH-BIZ:definition-of-done",
+          "ARCH-BIZ:evidence",
+          "ARCH-BIZ:closure-review"
+        ],
+        "mandatory_artefacts": [
+          "business_capability_map"
+        ],
+        "plateau": "hld",
+        "requirements": [
+          "RQ-02"
+        ],
+        "source": "A3 remediation plan (conveyor-remediation-plan/v1)"
+      },
+      "enacting_actions": [],
+      "id": "01a2b65a-76f8-77e2-9f3b-baf83ce988de",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "b",
+      "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+      "purpose": "ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate — delivers the Enterprise architecture design (ADM) capability (C-02); gate: not recorded in seed",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "review_date": "2027-01-15",
+      "scope": "capability-level delivery of C-02 (Enterprise architecture design (ADM)); owns no application-service, component, interface or data subject",
+      "status": "draft",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Architecture contract — ARCH-BIZ ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate",
+      "version": 1
+    }
+  ]
+}
