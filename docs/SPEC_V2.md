@@ -887,6 +887,12 @@ a DoD table with one row per scenario. The unit certificate adds the story and s
 package for the application. The pull request carries the same four artefacts — the issue's story, its Gherkin
 scenarios, the six INVEST rows and a Definition-of-done table with one evidence row per scenario.
 
+**Owner direction 2026-12-27 (ADR 0043).** For new buildout work the work package is one PR: the
+anchor issue carries `work-package` + `wp:<uuid>`, the branch is `wp/<project-key>-<wp8>-<slug>`,
+tasks (`task` + `wp:<uuid>`) are nested issues or commits and never own a branch or PR, and the
+work-package PR body carries the four artefacts. The unit-issue rule above is the legacy protocol
+for in-flight pre-2026-12-27 lanes (grandfathered).
+
 The buildout's gates are executable, in the application's shape (conveyor#2472). **G1, the claim**: `board.py
 --contract N --json` emits `unit-contract/v1` (`{schema, issue, ready, gaps[], at}`), and `--claim-check` reads the
 verdict before the WIP cap; the branch-creation hook
@@ -1936,7 +1942,9 @@ The organisation's first real job is to change its own substrate. A development 
 
 1. **Charter** names the repo, the lane, the scope and the acceptance evidence.
 2. **Design note** for structural changes (architecture contract, migration plan, rollback).
-3. **Lane branch** (`lane/<slug>`), one branch, at most one PR for the unit's life (house rule).
+3. **Lane branch** (`lane/<slug>`), one branch, at most one PR for the unit's life (house rule). From
+   2026-12-27 a work package is one PR on `wp/<project-key>-<wp8>-<slug>` with tasks as commits or
+   nested issues (owner direction 2026-12-27, ADR 0043); legacy in-flight lanes keep their branch.
 4. **Implement** through coding jobs; the executor cannot merge.
 5. **Verify**: CI-equivalent locally first (fmt, clippy `-D warnings`, the full suite), then the pipeline; betterleaks;
    the relevant eval/benchmark if the change touches a measured surface.

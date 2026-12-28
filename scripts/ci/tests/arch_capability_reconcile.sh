@@ -18,8 +18,9 @@
 #                 claim that `business_capability` is the capability catalogue remains; the
 #                 legacy table may be named only as awaiting its DU4 #3165 drop.
 # @verify=CU0.2 capability-model.md is marked a projection of the live catalogue, carries
-#                 C-01…C-22 in its catalogue section (22 defined; 21 active once C-U1 #3147
-#                 lands, C-11 DEFERRED) and no `business_capabilities.*` reference.
+#                 the post-#4163 catalogue C-01…C-24 (24 defined; 24 active once C-U1 #3147
+#                 lands, C-11 opened with M3 on 2026-12-27, C-23 Research, C-24 HR staffing)
+#                 and no `business_capabilities.*` reference.
 # @verify=CU0.3 guard over the unchanged capability-catalogue decision record: it carries
 #                 C-01…C-22, the two re-scopes, the five new capabilities, seven default domains
 #                 (tenant-editable) and the corrected 9→7 mapping (`operations` →
@@ -126,7 +127,8 @@ def spec_errors(text):
 
 
 # ── CU0.2 ────────────────────────────────────────────────────────────────────────────────
-ALL_C = {f"C-{n:02d}" for n in range(1, 23)}
+ALL_C = {f"C-{n:02d}" for n in range(1, 25)}
+DECISION_C = {f"C-{n:02d}" for n in range(1, 23)}
 BASE_C = {f"C-{n:02d}" for n in range(1, 18)}
 
 
@@ -143,17 +145,20 @@ def capability_model_errors(text):
         errs.append(f"capability-model.md §2 catalogue omits ids: {missing}")
     if extra:
         errs.append(f"capability-model.md §2 catalogue carries unknown ids: {extra}")
-    if "22 defined" not in low:
-        errs.append("capability-model.md does not state 22 defined")
-    if "21 active" not in low or "#3147" not in low:
-        errs.append("capability-model.md does not state the 21 active target (once C-U1 #3147 lands)")
-    if re.search(r"21\s+active\s+in\s+the\s+database", low):
-        errs.append("capability-model.md states 21 active in the database as present live state")
-    if "c-11" not in low or "deferred" not in low:
-        errs.append("capability-model.md does not record C-11 DEFERRED")
+    if "24 defined" not in low:
+        errs.append("capability-model.md does not state 24 defined")
+    if "24 active" not in low or "#3147" not in low:
+        errs.append("capability-model.md does not state the 24 active target (once C-U1 #3147 lands)")
+    if re.search(r"24\s+active\s+in\s+the\s+database", low):
+        errs.append("capability-model.md states 24 active in the database as present live state")
+    if "c-11" not in low or "opened with m3" not in low:
+        errs.append("capability-model.md does not record C-11 opened with M3 on 2026-12-27")
     c11_rows = [line for line in catalogue.splitlines() if re.match(r"^\|\s*\*\*C-11\*\*\s*\|", line)]
-    if not c11_rows or "DEFERRED" not in c11_rows[0]:
-        errs.append("the C-11 catalogue row does not carry DEFERRED")
+    if not c11_rows or "DEFERRED" in c11_rows[0]:
+        errs.append("the C-11 catalogue row is missing or still carries DEFERRED")
+    for cid in ("C-23", "C-24"):
+        if cid not in rows:
+            errs.append(f"capability-model.md §2 catalogue omits {cid}")
     if "business_capabilit" in text:
         errs.append("capability-model.md still references business_capability/business_capabilities")
     matrix = section(text, "## 4. ", "## 5. ")
@@ -178,7 +183,7 @@ DOMAINS = (
 def decision_errors(text):
     errs = []
     rows = set(re.findall(r"^\|\s*\*\*(C-\d\d)\*\*\s*\|", text, re.M))
-    missing = sorted(ALL_C - rows)
+    missing = sorted(DECISION_C - rows)
     if missing:
         errs.append(f"the decision record omits catalogue rows: {missing}")
     low = text.lower()
@@ -441,6 +446,11 @@ elif tag == "CU0.2":
         error("negative fixture could not drop the C-03 base row from the §2 catalogue")
     elif not capability_model_errors(mutated):
         error("negative fixture: capability_model_errors accepted a §2 catalogue missing the base row C-03")
+    mutated = model.replace("| **C-11** | Sales |", "| **C-11** | Sales — **DEFERRED** |", 1)
+    if mutated == model:
+        error("negative fixture could not mark C-11 DEFERRED in capability-model.md")
+    elif not capability_model_errors(mutated):
+        error("negative fixture: capability_model_errors accepted a §2 catalogue with C-11 DEFERRED")
     mutated = model + "\n`business_capabilities.list`\n"
     if not capability_model_errors(mutated):
         error("negative fixture: capability_model_errors accepted a business_capabilities.* reference")
@@ -542,7 +552,8 @@ if tag == "CU0.1":
 elif tag == "CU0.2":
     print(
         "ok: CU0.2 capability-model.md is a projection of the live catalogue, its §2 carries "
-        "C-01…C-22 (22 defined; 21 active once C-U1 #3147 lands, C-11 DEFERRED) and no "
+        "the post-#4163 catalogue C-01…C-24 (24 defined; 24 active once C-U1 #3147 lands, "
+        "C-11 opened with M3 on 2026-12-27, C-23 Research, C-24 HR staffing) and no "
         "business_capabilities.* reference"
     )
 elif tag == "CU0.3":
