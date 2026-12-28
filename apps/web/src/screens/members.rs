@@ -43,9 +43,15 @@ fn load(ctx: AppCtx) -> LocalResource<Result<MembersData, ApiError>> {
         let members: Vec<MemberView> =
             read_all_items::<MemberView>(&client, "members.list", json!({"limit": 100})).await?;
         // `invites.list` is members:write; a role that cannot manage members simply has no
-        // invitations to show.
-        let invites = if ctx.has_action("invites.list") {
-            read_all_items::<InviteView>(&client, "invites.list", json!({"limit": 50})).await?
+        // invitations to show. The server returns every invite of the tenant, revoked ones
+        // included; this panel is the *pending* invitations, and `invites.revoke` only acts on
+        // a pending invite, so a revoked row must not stay listed offering a Revoke button.
+        let invites: Vec<InviteView> = if ctx.has_action("invites.list") {
+            read_all_items::<InviteView>(&client, "invites.list", json!({"limit": 50}))
+                .await?
+                .into_iter()
+                .filter(|invite| invite.status == "pending")
+                .collect()
         } else {
             Vec::new()
         };
