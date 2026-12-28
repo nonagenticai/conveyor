@@ -273,8 +273,17 @@ class T2Acceptance(unittest.TestCase):
         evidence = json.loads(
             (ROOT / "docs" / "evidence" / "rework" / "T2.json").read_text(encoding="utf-8")
         )
-        self.assertEqual(evidence.get("verdict"), "green")
-        self.assertEqual(evidence.get("failures"), [])
+        # After the 2026-12-26 programme record reset T2 is reopened (active, its manifest pin
+        # still reads closed) and tranche 2 is planned, so the receipt re-run at the post-reset
+        # snapshot is honestly red: T2-project names the reopened status drift and the
+        # artefact-standard/rework checks name project_in_unauthorised_tranche:T2.
+        self.assertEqual(evidence.get("verdict"), "red")
+        failures = " ".join(evidence.get("failures") or [])
+        self.assertIn("project_in_unauthorised_tranche:T2", failures)
+        self.assertEqual(
+            evidence.get("snapshot", {}).get("git_sha"),
+            "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+        )
         readback = json.loads(
             (ROOT / "docs" / "evidence" / "rework" / "T2-status-readback.json").read_text(
                 encoding="utf-8"

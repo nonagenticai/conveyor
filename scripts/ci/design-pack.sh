@@ -239,7 +239,10 @@ DATA=(
   "python3 scripts/check-output-standard.py --self-test"
   "python3 scripts/check-output-standard.py"
   "python3 scripts/generate-standards.py --self-test"
-  "python3 scripts/generate-standards.py --check --snapshot docs/design/data"
+  # The check reads the gap register the audit above wrote in this run (the same gaps the
+  # build used); the live-pack-carried docs/evidence/conformance-gap-register.json can lag
+  # the snapshot, and a stale covered-key set made the built record read as stale.
+  "python3 scripts/generate-standards.py --check --snapshot docs/design/data --gaps \"\$RUNNER_TEMP/conformance/conformance-gap-register.json\""
   # #2337: a projectless artefact owes no Links package it can never evidence — the fixture
   # case and the committed published-snapshot receipt.
   "bash scripts/ci/tests/projectless_artefact_links.sh"
