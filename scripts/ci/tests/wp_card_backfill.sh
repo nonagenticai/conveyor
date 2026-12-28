@@ -576,9 +576,19 @@ fi
 # --------------------------------------------------------------------------- WPC.8
 
 if wants WPC.8; then
+  # WPC.8 is the whole-harness scenario: run on its own it runs WPC.1 through WPC.7 as child
+  # invocations and requires every one to print its `ok:` line; in an `all` run those scenarios
+  # have already run in this process and the `fail` flag carries their verdict.
   if [ -n "$only" ]; then
-    bad "WPC.8 must run every scenario"
-  else
+    for scenario in WPC.1 WPC.2 WPC.3 WPC.4 WPC.5 WPC.6 WPC.7; do
+      out=$(bash "$root/scripts/ci/tests/wp_card_backfill.sh" "$scenario" 2>&1)
+      rc=$?
+      if [ "$rc" != 0 ] || ! printf '%s\n' "$out" | grep -q "^ok: $scenario "; then
+        bad "WPC.8: $scenario did not print ok (rc=$rc): $out"
+      fi
+    done
+  fi
+  if [ "$fail" = 0 ]; then
     ok "WPC.8 all WPC scenarios ran offline with the fake action transport"
   fi
 fi
