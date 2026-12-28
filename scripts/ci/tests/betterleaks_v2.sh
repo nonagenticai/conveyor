@@ -131,7 +131,9 @@ run_blv22() {
 run_blv23() {
   fail=0
   local hits
-  hits="$(grep -rnFI 'betterleaks 1.10.1' docs .claude/skills 2>/dev/null \
+  # Tracked files only: docs/design/data also holds the gitignored design pack when a harness has
+  # materialised it, and that is a live-record snapshot, not a current doc.
+  hits="$(git grep -nFI 'betterleaks 1.10.1' -- docs .claude/skills \
     | grep -v '^docs/evidence/' \
     | grep -v '^docs/claims/logs/' \
     | grep -v '^docs/design/data/issues.json' \
