@@ -1266,11 +1266,23 @@ def check_safe4() -> str:
     else:
         gaps, sources = collect_gaps()
         require(sources, "no conformance audit source is committed")
+
+        def gap_allowed_key(gap: dict) -> str:
+            # The baseline records a tranche exit gap as `tranche_exit_unmet` with subject
+            # `tranche N review`; the rework package key (and P0_ALLOWED) spells the same gap
+            # `tranche_exit_unmet:tranche-N`. Normalise so the no-pack path compares like with like.
+            rule = str(gap.get("rule") or "")
+            subject = str(gap.get("subject") or "")
+            match = re.fullmatch(r"tranche (\d+) review", subject)
+            if rule == "tranche_exit_unmet" and match:
+                subject = f"tranche-{match.group(1)}"
+            return f"{rule}:{subject}"
+
         stray = [
             f"{gap.get('rule')}:{gap.get('subject')}"
             for gap in gaps
             if str(gap.get("severity") or "") == "P0"
-            and f"{gap.get('rule')}:{gap.get('subject')}" not in P0_ALLOWED
+            and gap_allowed_key(gap) not in P0_ALLOWED
         ]
         require(not stray, f"P0 gaps outside A1/M1: {stray}")
         count_note = "claims outputs =="

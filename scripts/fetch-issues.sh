@@ -41,6 +41,9 @@
 #   registry by carrying a wrong image.
 #   FETCH_ISSUES_ISSUES_JSON and FETCH_ISSUES_PRS_JSON (tests only) point at pre-fetched
 #   `gh issue list` / `gh pr list` JSON fixtures instead of calling GitHub.
+#   FETCH_ISSUES_LIMIT and FETCH_ISSUES_PRS_LIMIT (tests only) override the issue and pull sweep
+#   caps (default 10000) so the offline cap-guard harness can exercise the refusal with small
+#   fixtures.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -62,23 +65,38 @@ if [ -n "$fixture_issues" ] || [ -n "$fixture_prs" ]; then
   prs_src="$fixture_prs"
 else
   # Every issue, not the newest page: the design pack's coverage record and the linked-issues view
-  # name old closed units (S02's #2 among them), and a 500-row page silently dropped them once the
-  # repository passed 500 issues — measured 2026-11-30, when the live publish reddened
-  # `check-coverage.cjs --self-test` with "S02 unit #2 is not in issues.json".
+  # name old closed units (S02's #2 among them), and a bounded page silently drops them once the
+  # repository passes the cap — measured 2026-11-30 at 500 rows (#2), and again 2026-12-27 at the
+  # 2,000 cap (2,239 issues: the 239 oldest rows, #32 among them, vanished and reddened
+  # check-coverage.cjs with "DESIGN-PUBLISH unit #32 is not in issues.json"). The cap sits far
+  # above the current total, and a sweep that reaches it refuses instead of publishing a
+  # truncated registry.
+  issue_limit="${FETCH_ISSUES_LIMIT:-10000}"
   gh issue list \
     --state all \
-    --limit 2000 \
+    --limit "$issue_limit" \
     --json number,title,state,stateReason,createdAt,updatedAt,labels,url,body \
     > "$tmp_issues"
+  issue_count="$(jq 'length' "$tmp_issues")"
+  if [ "$issue_count" -ge "$issue_limit" ]; then
+    echo "fetch-issues: gh issue list returned $issue_count issues at the $issue_limit cap; raise FETCH_ISSUES_LIMIT" >&2
+    exit 1
+  fi
   # Every pull, merged or open: the tree needs "in review" as much as "merged". The repository
-  # is past 1,600 pulls, so one bounded sweep with headroom; a page limit that truncates would
-  # silently drop links, so the limit is deliberately above the current total. Bodies are read
-  # only for the closing grammar and never published.
+  # is past 1,900 pulls, so one bounded sweep with headroom; a page limit that truncates would
+  # silently drop links, so the cap sits above the current total and refuses when reached.
+  # Bodies are read only for the closing grammar and never published.
+  pr_limit="${FETCH_ISSUES_PRS_LIMIT:-10000}"
   gh pr list \
     --state all \
-    --limit 3000 \
+    --limit "$pr_limit" \
     --json number,state,mergedAt,url,createdAt,updatedAt,body,headRefName \
     > "$tmp_prs"
+  pr_count="$(jq 'length' "$tmp_prs")"
+  if [ "$pr_count" -ge "$pr_limit" ]; then
+    echo "fetch-issues: gh pr list returned $pr_count pulls at the $pr_limit cap; raise FETCH_ISSUES_PRS_LIMIT" >&2
+    exit 1
+  fi
   issues_src="$tmp_issues"
   prs_src="$tmp_prs"
 fi
