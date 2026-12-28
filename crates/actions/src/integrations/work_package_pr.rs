@@ -14,16 +14,18 @@
 //!   anchor closure (`anchor_not_closed`), a second PR naming the same work package
 //!   (`duplicate_work_package_pr`), an unknown or non-`work_package` node, and — when exactly one
 //!   tranche is `authorised`/`in_review` — a work package outside that tranche or its approved
-//!   scope baseline (`sequencing_tranche`, `sequencing_baseline_missing`, `sequencing_baseline_absent`).
+//!   scope baseline (`sequencing_tranche`, `sequencing_baseline_missing`, `sequencing_baseline_absent`),
+//!   or one with a `needs` prerequisite that does not exist (`sequencing_prerequisite_missing`) or
+//!   is not `accepted` (`sequencing_prerequisite_not_accepted`).
 //!   A repeat on the same open branch is adopted, never a second PR.
 //! * `work_package.pr_merge` — enqueue the work package's PR on the merge queue behind an approved
 //!   human `work_package.pr_merge` gate (a distinct approver, never the requester). It verifies
 //!   the PR is open, targets `project/<project-key>` and its head is the expected SHA, then calls
 //!   `enqueue_pull`. It never merges directly and never decides the gate.
 //!
-//! The `needs` prerequisite edge check of `scripts/ci/work_package_lineage.py:sequencing_gaps`
-//! stays in the pure rule until the dependency table lands (#3841); the sequencing gate is not in
-//! force while zero or several tranches are active (the same fail-open as the pure rule).
+//! The sequencing gate mirrors `scripts/ci/work_package_lineage.py:sequencing_gaps`, including its
+//! `needs` prerequisite check over the `wbs_dependency` edges and the node's own `meta` lists. Like
+//! the pure rule, it is not in force while zero or several tranches are active.
 //!
 //! Neither action grants any `github.*` op to a release or performs a live write in tests; the
 //! caller is scope-gated (`integrations:write`) by the engine before any handler runs.
@@ -534,7 +536,7 @@ fn same_repo_branch(pull: &PullSummary, repo: &RepoRef, branch: &str) -> bool {
 
 /// The sequencing gate (ADR 0043), in force only when exactly one tranche is `authorised` or
 /// `in_review`: the work package's project must be in that tranche and its approved scope
-/// baseline must list the work package.
+/// baseline must list the work package, and every `needs` prerequisite must be `accepted`.
 async fn sequencing_gaps(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -625,7 +627,103 @@ async fn sequencing_gaps(
             ),
         )]);
     }
-    Ok(Vec::new())
+    prerequisite_gaps(conn, tenant, wp, action).await
+}
+
+/// One gap per `needs` prerequisite of the work package that is absent or not `accepted`.
+async fn prerequisite_gaps(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    wp: &WorkPackage,
+    action: &'static str,
+) -> Result<Vec<(&'static str, String)>, ActionError> {
+    let edges =
+        store::work_package_lineage::list_wbs_dependencies_tx(&mut *conn, tenant, wp.node.id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "read the work-package dependency edges");
+                ActionError::internal()
+            })?;
+    // The listing carries both directions; only this node's own outgoing `needs` edges gate it.
+    let mut prerequisites: Vec<String> = Vec::new();
+    for target in edges
+        .into_iter()
+        .filter(|edge| edge.from_node == wp.node.id && edge.kind == "needs")
+        .map(|edge| edge.to_node.to_string())
+        .chain(meta_needs(&wp.node.meta))
+    {
+        if target != wp.node.id.to_string() && !prerequisites.contains(&target) {
+            prerequisites.push(target);
+        }
+    }
+    let mut gaps = Vec::new();
+    for prerequisite in prerequisites {
+        let node = match Uuid::parse_str(&prerequisite) {
+            Ok(id) => store::spine::get_wbs_tx(&mut *conn, tenant, id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, action, "read a prerequisite work package");
+                    ActionError::internal()
+                })?,
+            Err(_) => None,
+        };
+        match node {
+            None => gaps.push((
+                "sequencing_prerequisite_missing",
+                format!(
+                    "`needs` prerequisite work package {prerequisite} for {} is absent from the WBS record",
+                    wp.node.id
+                ),
+            )),
+            Some(node) if node.status != "accepted" => gaps.push((
+                "sequencing_prerequisite_not_accepted",
+                format!(
+                    "`needs` prerequisite work package {prerequisite} ({}) for {} is {}, not accepted",
+                    node.title, wp.node.id, node.status
+                ),
+            )),
+            Some(_) => {}
+        }
+    }
+    Ok(gaps)
+}
+
+/// The `needs` targets a node's `meta` declares, as `wp_needs_edges` of the pure rule reads them:
+/// a bare string counts only under `needs`; an object counts when its `kind` (or, without one, the
+/// list's own name) is `needs`.
+fn meta_needs(meta: &Value) -> Vec<String> {
+    let mut targets = Vec::new();
+    for field in ["needs", "depends_on"] {
+        let Some(items) = meta.get(field).and_then(Value::as_array) else {
+            continue;
+        };
+        for item in items {
+            let target = match item {
+                Value::String(target) if field == "needs" => Some(target.as_str()),
+                Value::Object(edge) => {
+                    let kind = edge
+                        .get("kind")
+                        .and_then(Value::as_str)
+                        .filter(|kind| !kind.is_empty())
+                        .unwrap_or(field);
+                    kind.trim()
+                        .eq_ignore_ascii_case("needs")
+                        .then(|| {
+                            ["to", "project", "prerequisite", "id"]
+                                .iter()
+                                .filter_map(|key| edge.get(*key).and_then(Value::as_str))
+                                .find(|target| !target.is_empty())
+                        })
+                        .flatten()
+                }
+                _ => None,
+            };
+            if let Some(target) = target.map(str::trim).filter(|target| !target.is_empty()) {
+                targets.push(target.to_owned());
+            }
+        }
+    }
+    targets
 }
 
 /// The project's repository credential and the GitHub transport.

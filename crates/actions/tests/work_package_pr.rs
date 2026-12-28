@@ -26,6 +26,10 @@
 //! `self_approved`, a moved head `branch_head_mismatch`, a wrong base `wrong_base`, a non-wp head
 //! `branch_identity_mismatch`, a closed PR `pr_not_open` and a refused queue entry
 //! `merge_queue_refused`.
+//! @verify=WPACT.7 `open_pr_refuses_an_unaccepted_needs_prerequisite`: in the active tranche and
+//! baseline, a `needs` prerequisite that is not accepted is `sequencing_prerequisite_not_accepted`,
+//! one no WBS node carries `sequencing_prerequisite_missing`; an accepted one lets the PR open, and
+//! `informs` or incoming edges never gate it.
 
 mod support;
 
@@ -494,6 +498,68 @@ async fn insert_wbs(f: &Fixture, project_id: Uuid, kind: &str, title: &str) -> U
     .expect("insert the wbs node")
 }
 
+async fn set_wbs(f: &Fixture, id: Uuid, status: &str, meta: Value) {
+    sqlx::query("UPDATE wbs_node SET status = $1, meta = $2 WHERE id = $3")
+        .bind(status)
+        .bind(meta)
+        .bind(id)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("update the wbs node");
+}
+
+/// A programme whose one active tranche is number 0: `(programme, tranche 0, tranche 1)`.
+async fn programme_with_active_tranche(f: &Fixture) -> (Uuid, Uuid, Uuid) {
+    let programme_id: Uuid =
+        sqlx::query_scalar("INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id")
+            .bind(f.seeded.tenant_id)
+            .bind("WPACT programme")
+            .fetch_one(&f.pg.super_pool)
+            .await
+            .expect("insert the programme");
+    let mut tranches = Vec::new();
+    for (number, state) in [(0_i32, "authorised"), (1, "planned")] {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
+             VALUES ($1, $2, $3, $4, $5) RETURNING id",
+        )
+        .bind(f.seeded.tenant_id)
+        .bind(programme_id)
+        .bind(number)
+        .bind(format!("Tranche {number}"))
+        .bind(state)
+        .fetch_one(&f.pg.super_pool)
+        .await
+        .expect("insert the tranche");
+        tranches.push(id);
+    }
+    (programme_id, tranches[0], tranches[1])
+}
+
+/// Take the project's scope baseline as alice and approve it as the distinct reviewer.
+async fn accept_scope_baseline(f: &Fixture, project_id: Uuid) {
+    let reviewer = support::reviewer_id(&f.pg).await;
+    let mut tx = store::begin_scoped(&f.pg.owner, f.seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let baseline = store::spine::take_baseline_tx(
+        &mut tx,
+        f.seeded.tenant,
+        project_id,
+        "scope",
+        f.seeded.user_id,
+        None,
+    )
+    .await
+    .expect("take the scope baseline");
+    let approved =
+        store::spine::approve_baseline_tx(&mut tx, f.seeded.tenant, baseline.id, reviewer)
+            .await
+            .expect("approve the scope baseline");
+    assert!(approved.is_some(), "the baseline row is approved");
+    tx.commit().await.expect("commit the baseline");
+}
+
 fn wp8(id: Uuid) -> String {
     id.simple().to_string()[..8].to_owned()
 }
@@ -868,31 +934,7 @@ async fn open_pr_refuses_duplicate_unknown_and_ungranted() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn open_pr_refuses_sequencing_tranche_and_baseline() {
     let f = fixture().await;
-    let programme_id: Uuid =
-        sqlx::query_scalar("INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id")
-            .bind(f.seeded.tenant_id)
-            .bind("WPACT programme")
-            .fetch_one(&f.pg.super_pool)
-            .await
-            .expect("insert the programme");
-    let tranche_zero: Uuid = sqlx::query_scalar(
-        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
-         VALUES ($1, $2, 0, 'Tranche 0', 'authorised') RETURNING id",
-    )
-    .bind(f.seeded.tenant_id)
-    .bind(programme_id)
-    .fetch_one(&f.pg.super_pool)
-    .await
-    .expect("insert tranche 0");
-    let tranche_one: Uuid = sqlx::query_scalar(
-        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
-         VALUES ($1, $2, 1, 'Tranche 1', 'planned') RETURNING id",
-    )
-    .bind(f.seeded.tenant_id)
-    .bind(programme_id)
-    .fetch_one(&f.pg.super_pool)
-    .await
-    .expect("insert tranche 1");
+    let (programme_id, tranche_zero, tranche_one) = programme_with_active_tranche(&f).await;
     let project_id = project(&f, "SEQ", Some(programme_id), Some(tranche_one)).await;
     link_repository(&f, project_id).await;
     let wp = insert_wbs(&f, project_id, "work_package", "Sequenced work package").await;
@@ -937,26 +979,7 @@ async fn open_pr_refuses_sequencing_tranche_and_baseline() {
     assert_eq!(refused["type"], json!("sequencing_baseline_missing"));
 
     // Take and approve the scope baseline (taken by alice, approved by the distinct reviewer).
-    let reviewer = support::reviewer_id(&f.pg).await;
-    let mut tx = store::begin_scoped(&f.pg.owner, f.seeded.tenant)
-        .await
-        .expect("scoped tx");
-    let baseline = store::spine::take_baseline_tx(
-        &mut tx,
-        f.seeded.tenant,
-        project_id,
-        "scope",
-        f.seeded.user_id,
-        None,
-    )
-    .await
-    .expect("take the scope baseline");
-    let approved =
-        store::spine::approve_baseline_tx(&mut tx, f.seeded.tenant, baseline.id, reviewer)
-            .await
-            .expect("approve the scope baseline");
-    assert!(approved.is_some(), "the baseline row is approved");
-    tx.commit().await.expect("commit the baseline");
+    accept_scope_baseline(&f, project_id).await;
 
     // A work package created after the baseline is absent from it.
     let later = insert_wbs(&f, project_id, "work_package", "Added after the baseline").await;
@@ -978,6 +1001,87 @@ async fn open_pr_refuses_sequencing_tranche_and_baseline() {
     // The work package in the active tranche and the accepted baseline opens.
     let pr_number = open_pr(&f, input).await;
     assert!(pr_number >= 101);
+    assert_eq!(f.stub.open_pull_calls(), 1);
+}
+
+// ── WPACT.7 ───────────────────────────────────────────────────────────────────────────────
+
+/// @verify=WPACT.7
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn open_pr_refuses_an_unaccepted_needs_prerequisite() {
+    let f = fixture().await;
+    let (programme_id, tranche_zero, _) = programme_with_active_tranche(&f).await;
+    let project_id = project(&f, "NEEDS", Some(programme_id), Some(tranche_zero)).await;
+    link_repository(&f, project_id).await;
+    let prerequisite = insert_wbs(&f, project_id, "work_package", "Prerequisite").await;
+    let informs = insert_wbs(&f, project_id, "work_package", "Only informs").await;
+    let dependent = insert_wbs(&f, project_id, "work_package", "Depends on this one").await;
+    let wp = insert_wbs(&f, project_id, "work_package", "Dependent work package").await;
+    let mut tx = store::begin_scoped(&f.pg.owner, f.seeded.tenant)
+        .await
+        .expect("scoped tx");
+    // Only `wp needs prerequisite` gates `wp`: an `informs` edge and an incoming `needs` do not.
+    for (from, to, kind) in [(wp, prerequisite, "needs"), (dependent, wp, "needs")] {
+        let mut edges = vec![(to, kind.to_owned())];
+        if from == wp {
+            edges.push((informs, "informs".to_owned()));
+        }
+        store::work_package_lineage::set_wbs_dependencies_tx(
+            &mut tx,
+            f.seeded.tenant,
+            from,
+            &edges,
+        )
+        .await
+        .expect("set the dependency edges");
+    }
+    tx.commit().await.expect("commit the edges");
+    accept_scope_baseline(&f, project_id).await;
+    let branch = branch_for("NEEDS", wp, "dependent");
+    let input = open_input(wp, &branch, "project/NEEDS", &[]);
+
+    // Unmet, by both non-accepted statuses.
+    for unmet in ["open", "cancelled"] {
+        set_wbs(&f, prerequisite, unmet, json!({})).await;
+        let (status, refused) = f
+            .running
+            .invoke(
+                "work_package.pr_open",
+                TOKEN,
+                input.clone(),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 422, "prerequisite {unmet}: {refused}");
+        assert_eq!(
+            refused["type"],
+            json!("sequencing_prerequisite_not_accepted")
+        );
+    }
+
+    // A prerequisite named in the node's meta that no WBS node carries.
+    set_wbs(&f, prerequisite, "accepted", json!({})).await;
+    set_wbs(&f, wp, "open", json!({"needs": [Uuid::now_v7()]})).await;
+    let (status, refused) = f
+        .running
+        .invoke(
+            "work_package.pr_open",
+            TOKEN,
+            input.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "prerequisite absent: {refused}");
+    assert_eq!(refused["type"], json!("sequencing_prerequisite_missing"));
+    assert_eq!(f.stub.open_pull_calls(), 0, "no refusal opens a PR");
+
+    // Met: the one `needs` prerequisite is accepted.
+    set_wbs(&f, wp, "open", json!({})).await;
+    open_pr(&f, input).await;
     assert_eq!(f.stub.open_pull_calls(), 1);
 }
 
