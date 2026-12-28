@@ -773,7 +773,9 @@ scenarios = ["FIX.1"]
             fail(f"VPB.5 the merge-SHA mismatch was not named: {text}")
 
     # The T15 reference: its manifest classifies its tool gate as behavioural, has no
-    # paperwork gate check, and its committed receipt is green and content-bound.
+    # paperwork gate check, and its committed receipt — honestly red after the 2026-12-26
+    # record reset (tranche 12 is planned, so project_in_unauthorised_tranche:T15) — still
+    # carries the passing content-bound T15-tool-gate row.
     t15_manifest = tomllib.loads(
         (ROOT / "acceptance" / "programme" / "T15.toml").read_text(encoding="utf-8")
     )
@@ -790,8 +792,13 @@ scenarios = ["FIX.1"]
     t15_receipt = json.loads(
         (ROOT / "docs" / "evidence" / "rework" / "T15.json").read_text(encoding="utf-8")
     )
-    if t15_receipt.get("verdict") != "green":
-        fail(f"VPB.5 T15 receipt is {t15_receipt.get('verdict')!r}, expected green")
+    if t15_receipt.get("verdict") != "red":
+        fail(f"VPB.5 T15 receipt is {t15_receipt.get('verdict')!r}, expected the post-reset red")
+    t15_failures = " ".join(str(item) for item in t15_receipt.get("failures") or [])
+    if "project_in_unauthorised_tranche:T15" not in t15_failures:
+        fail("VPB.5 T15 receipt does not name the post-reset tranche gap")
+    if t15_receipt.get("snapshot", {}).get("git_sha") != "0233ef455da561b144e34d4ec137709d4d5d0cf8":
+        fail("VPB.5 T15 receipt does not carry the post-reset snapshot sha")
     tool_gate = next(c for c in t15_receipt["checks"] if c.get("id") == "T15-tool-gate")
     content = tool_gate.get("content") or {}
     if content.get("schema") != "gate-content/v1" or not content.get("filters") or tool_gate.get("result") != "pass":
