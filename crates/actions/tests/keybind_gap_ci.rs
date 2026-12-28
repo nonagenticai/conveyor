@@ -703,20 +703,19 @@ fn image_job_installs_pinned_pandoc_release_instead_of_distro_apt() {
         "design-pack-build still builds the pack once"
     );
 
-    for (job, checks_name) in [("design-data", "the pack's data and claims")] {
-        let block = job_block(&workflow, job);
-        let steps = job_steps(&block);
-        let prebuilt = step_index(&steps, "download the prebuilt design pack");
-        let checks = step_index(&steps, checks_name);
-        assert!(
-            prebuilt < checks,
-            "{job} must unpack the prebuilt pack before its checks"
-        );
-        assert!(
-            job_text(&workflow, job).contains("DESIGN_PACK_PREBUILT: \"1\""),
-            "{job} must run with DESIGN_PACK_PREBUILT=1 so build_pack does not rebuild it"
-        );
-    }
+    let (job, checks_name) = ("design-data", "the pack's data and claims");
+    let block = job_block(&workflow, job);
+    let steps = job_steps(&block);
+    let prebuilt = step_index(&steps, "download the prebuilt design pack");
+    let checks = step_index(&steps, checks_name);
+    assert!(
+        prebuilt < checks,
+        "{job} must unpack the prebuilt pack before its checks"
+    );
+    assert!(
+        job_text(&workflow, job).contains("DESIGN_PACK_PREBUILT: \"1\""),
+        "{job} must run with DESIGN_PACK_PREBUILT=1 so build_pack does not rebuild it"
+    );
 
     // The installer pins PANDOC_VERSION, fetches the upstream release asset, and verifies its
     // hard-coded sha256 before extracting; it never uses apt, sudo or pip.
