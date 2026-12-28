@@ -33,6 +33,8 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::board::cards::cards_create;
+use crate::board::{CardCreateIn, CardCreateTraceIn};
 use crate::control::{etag_of, invalid, parent_error, require_precondition_with, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
@@ -636,6 +638,66 @@ pub struct WbsDeleteIn {
 pub struct WbsListIn {
     /// The project whose tree is read.
     pub project_id: Uuid,
+}
+
+/// `wbs.cards_backfill` — the governed bulk backfill of work-package cards.
+///
+/// Every `work_package` WBS node of the named project (or of every project when neither id
+/// nor key is given) that carries no `card_id` gets a card on its project's first board's
+/// intake lane, carrying `meta.wbs_node_id`, and the node records the card id. A node that
+/// already carries a card is skipped, so a re-run creates nothing; `dry_run` computes the
+/// same plan and writes nothing.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct WbsCardsBackfillIn {
+    /// Restrict the backfill to one project by id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<Uuid>,
+    /// Restrict the backfill to one project by its tenant-unique key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_key: Option<String>,
+    /// Compute the plan and write nothing when true (default false).
+    #[serde(default)]
+    pub dry_run: bool,
+    /// The card type the created cards carry. Absent resolves `feature`, then
+    /// `development_feature_new`, then `delivery`, and refuses `422 card_type_required` when
+    /// the tenant carries none of them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub card_type_code: Option<String>,
+    /// The trace edge an architecture-governed card is born with (the same contract as
+    /// `cards.create`); a governed board or ADM-phase node with no link is refused
+    /// `409 card_trace_link_required`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trace_link: Option<CardCreateTraceIn>,
+    /// The approved change request that authorises the card link under an approved scope
+    /// baseline (`409 rebaseline_requires_change` when one exists and this is absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub change_id: Option<Uuid>,
+}
+
+/// One work-package node the backfill examined.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct WbsCardsBackfillNodeOut {
+    /// The WBS node id.
+    pub node_id: String,
+    /// The node's title (the card name).
+    pub title: String,
+    /// The card linked to the node, when it has one (created or already carried).
+    pub card_id: Option<String>,
+    /// `created | already_carded | would_create`.
+    pub status: String,
+}
+
+/// `wbs.cards_backfill` result.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct WbsCardsBackfillOut {
+    /// Whether the run was a dry run.
+    pub dry_run: bool,
+    /// Cards created by this run (0 on a dry run).
+    pub created: usize,
+    /// Work-package nodes skipped because they already carried a card.
+    pub skipped: usize,
+    /// One row per work-package node examined, in the project's node order.
+    pub nodes: Vec<WbsCardsBackfillNodeOut>,
 }
 
 /// A baseline as `baselines.*` returns it.
@@ -2023,6 +2085,295 @@ async fn wbs_update(
     .map_err(|error| spine_error(error, ctx.action))?;
     emit_spine_event(&mut *tx, &ctx, "wbs_node", record.id, "updated").await?;
     Ok(HandlerOutput::ok(wbs_out(&record)?).with_etag(etag_of(record.version)))
+}
+
+/// Backfill the missing work-package cards of one project, or of every project.
+///
+/// For each `work_package` WBS node with no `card_id` the action creates a card on the
+/// project's first board's intake lane (title = the node title, `meta.wbs_node_id` = the node
+/// id) and records `card_id` on the node, so a work package always names the card that
+/// executes it (SPEC_V2 §5.1, v1-p5-5) and `projects.baseline`'s `card_id` prerequisite can be
+/// met. It is idempotent: a node that already carries a card is skipped and a re-run creates
+/// nothing. `dry_run` resolves the same board, lane and card type and writes nothing.
+///
+/// Each created card goes through `cards.create`, so the card type, lane, architecture trace
+/// edge and card event are the same rules the single-card path enforces. Linking the node
+/// runs the same re-baseline guard as `wbs.update`.
+#[crate::action(
+    name = "wbs.cards_backfill",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write", "cards:write"],
+    idempotent = true,
+    timeout_ms = 120000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn wbs_cards_backfill(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: WbsCardsBackfillIn,
+) -> Result<HandlerOutput<WbsCardsBackfillOut>, ActionError> {
+    let action = "wbs.cards_backfill";
+    let projects = backfill_projects(&mut *tx, ctx.tenant, &input).await?;
+    let requested_card_type = input.card_type_code.as_deref();
+    let mut out = WbsCardsBackfillOut {
+        dry_run: input.dry_run,
+        created: 0,
+        skipped: 0,
+        nodes: Vec::new(),
+    };
+    for project in &projects {
+        let records = store::spine::list_wbs_tx(&mut *tx, ctx.tenant, project.id)
+            .await
+            .map_err(|error| spine_error(error, action))?;
+        let work_packages: Vec<&WbsRecord> = records
+            .iter()
+            .filter(|node| node.kind == WbsKind::WorkPackage.as_str())
+            .collect();
+        if work_packages.is_empty() {
+            continue;
+        }
+        let cardless = work_packages
+            .iter()
+            .filter(|node| node.card_id.is_none())
+            .count();
+        // Resolve the target (board, intake lane, card type, re-baseline guard) only when there
+        // is a card-less work package to create a card for.
+        let target = if cardless > 0 {
+            Some(
+                backfill_target(
+                    &mut *tx,
+                    &ctx,
+                    project,
+                    requested_card_type,
+                    input.change_id,
+                )
+                .await?,
+            )
+        } else {
+            None
+        };
+        for node in work_packages {
+            if let Some(card_id) = node.card_id {
+                out.skipped += 1;
+                out.nodes.push(WbsCardsBackfillNodeOut {
+                    node_id: node.id.to_string(),
+                    title: node.title.clone(),
+                    card_id: Some(card_id.to_string()),
+                    status: "already_carded".to_owned(),
+                });
+                continue;
+            }
+            let Some((board_id, list_id, card_type_code)) = target.as_ref() else {
+                return Err(ActionError::internal());
+            };
+            if input.dry_run {
+                out.nodes.push(WbsCardsBackfillNodeOut {
+                    node_id: node.id.to_string(),
+                    title: node.title.clone(),
+                    card_id: None,
+                    status: "would_create".to_owned(),
+                });
+                continue;
+            }
+            let created = cards_create(
+                &mut *tx,
+                ctx.clone(),
+                CardCreateIn {
+                    board_id: *board_id,
+                    list_id: *list_id,
+                    name: node.title.clone(),
+                    description: None,
+                    card_type_code: card_type_code.clone(),
+                    due_at: None,
+                    start_at: None,
+                    parent_card_id: None,
+                    job_binding_id: None,
+                    feature_id: None,
+                    meta: Some(serde_json::json!({ "wbs_node_id": node.id.to_string() })),
+                    trace_link: input.trace_link.clone(),
+                    internal_coach_card: false,
+                    internal_system_card: false,
+                },
+            )
+            .await?
+            .value;
+            let card_id = Uuid::parse_str(&created.id).map_err(|error| {
+                tracing::error!(%error, node = %node.id, "wbs.cards_backfill: the created card id is not a uuid");
+                ActionError::internal()
+            })?;
+            let patch = WbsPatch {
+                title: None,
+                body: None,
+                status: None,
+                acceptance: None,
+                evidence: None,
+                card_id: Some(card_id),
+                inputs: None,
+                position: None,
+                parent_id: None,
+            };
+            store::spine::update_wbs_tx(&mut *tx, ctx.tenant, node.id, node.version, &patch)
+                .await
+                .map_err(|error| spine_error(error, action))?;
+            emit_spine_event(&mut *tx, &ctx, "wbs_node", node.id, "updated").await?;
+            out.created += 1;
+            out.nodes.push(WbsCardsBackfillNodeOut {
+                node_id: node.id.to_string(),
+                title: node.title.clone(),
+                card_id: Some(card_id.to_string()),
+                status: "created".to_owned(),
+            });
+        }
+    }
+    Ok(HandlerOutput::ok(out))
+}
+
+/// Resolve the projects the backfill covers: one by id, one by key, or every project in the
+/// tenant when neither is given.
+async fn backfill_projects(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    input: &WbsCardsBackfillIn,
+) -> Result<Vec<conveyor_domain::Project>, ActionError> {
+    let action = "wbs.cards_backfill";
+    let key = input
+        .project_key
+        .as_deref()
+        .map(str::trim)
+        .filter(|key| !key.is_empty());
+    if let Some(id) = input.project_id {
+        let project = store::project::get_project_tx(&mut *tx, tenant, id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such project"))?;
+        if let Some(key) = key
+            && project.key != key
+        {
+            return Err(invalid(
+                "project_key",
+                "invalid_value",
+                "project_id and project_key name different projects",
+            ));
+        }
+        return Ok(vec![project]);
+    }
+    if let Some(key) = key {
+        let project = store::project::get_project_by_key_tx(&mut *tx, tenant, key)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such project"))?;
+        return Ok(vec![project]);
+    }
+    let mut projects = Vec::new();
+    let mut after: Option<(String, Uuid)> = None;
+    loop {
+        let page = store::project::list_projects_tx(
+            &mut *tx,
+            tenant,
+            after.as_ref().map(|(key, id)| (key.as_str(), *id)),
+            200,
+        )
+        .await
+        .map_err(|error| store_error(error, action))?;
+        let Some(last) = page.last().map(|project| (project.key.clone(), project.id)) else {
+            break;
+        };
+        projects.extend(page);
+        after = Some(last);
+    }
+    Ok(projects)
+}
+
+/// Resolve the board, intake lane and card type a project's work-package cards are created on,
+/// and run the re-baseline guard before any node is linked.
+async fn backfill_target(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    project: &conveyor_domain::Project,
+    requested_card_type: Option<&str>,
+    change_id: Option<Uuid>,
+) -> Result<(Uuid, Uuid, String), ActionError> {
+    let action = "wbs.cards_backfill";
+    let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, project.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let board = boards.into_iter().next().ok_or_else(|| {
+        ActionError::new(
+            409,
+            "project_board_missing",
+            format!(
+                "project {} has no board to create a work-package card on",
+                project.key
+            ),
+        )
+    })?;
+    let list_id = store::list::list_id_of_kind_tx(&mut *tx, ctx.tenant, board.id, ListKind::Intake)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "project_intake_lane_missing",
+                format!(
+                    "board {} of project {} has no intake lane to create a work-package card in",
+                    board.id, project.key
+                ),
+            )
+        })?;
+    let card_type_code = backfill_card_type_code(&mut *tx, ctx.tenant, requested_card_type).await?;
+    wbs_change_guard(&mut *tx, ctx, project.id, change_id).await?;
+    Ok((board.id, list_id, card_type_code))
+}
+
+/// The card type the backfilled cards carry: the caller's code when named, else the first
+/// common work-package card type the tenant carries.
+async fn backfill_card_type_code(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    requested: Option<&str>,
+) -> Result<String, ActionError> {
+    let action = "wbs.cards_backfill";
+    if let Some(raw) = requested {
+        let code = raw.trim();
+        if code.is_empty() {
+            return Err(invalid("card_type_code", "required", "must not be blank"));
+        }
+        let present = store::board::get_card_type_by_code_tx(&mut *tx, tenant, code)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "read the requested card type");
+                ActionError::internal()
+            })?
+            .is_some();
+        if !present {
+            return Err(invalid(
+                "card_type_code",
+                "invalid_value",
+                format!("no card type with code {code:?} exists in this tenant"),
+            ));
+        }
+        return Ok(code.to_owned());
+    }
+    for code in ["feature", "development_feature_new", "delivery"] {
+        let present = store::board::get_card_type_by_code_tx(&mut *tx, tenant, code)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "read the default card type");
+                ActionError::internal()
+            })?
+            .is_some();
+        if present {
+            return Ok(code.to_owned());
+        }
+    }
+    Err(invalid(
+        "card_type_code",
+        "card_type_required",
+        "the tenant carries none of feature, development_feature_new or delivery; name the card type in card_type_code",
+    ))
 }
 
 /// Read one WBS node.
