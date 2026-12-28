@@ -12,6 +12,8 @@ mod actions_available;
 mod agent_budget;
 #[path = "agent_decides_gate.rs"]
 mod agent_decides_gate;
+#[path = "agent_evidence_bridge.rs"]
+mod agent_evidence_bridge;
 #[path = "agent_judge_reject.rs"]
 mod agent_judge_reject;
 #[path = "agent_run.rs"]

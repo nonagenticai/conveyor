@@ -13,6 +13,7 @@
 //! and returns `Ok`, so the job is never retried into the same refusal. Only a database or
 //! transport failure is retryable, under the same idempotency prefix.
 
+pub mod evidence_bridge;
 pub mod internal_agent;
 pub mod procedure;
 mod resume;
