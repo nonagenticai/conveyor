@@ -231,7 +231,6 @@ struct StubState {
 
 struct GhStub {
     base: String,
-    state: Arc<Mutex<StubState>>,
     task: tokio::task::JoinHandle<()>,
 }
 
@@ -278,7 +277,7 @@ impl GhStub {
                 "/repos/{owner}/{repo}/commits/{sha}/check-runs",
                 get(stub_check_runs),
             )
-            .with_state(state.clone());
+            .with_state(state);
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind github stub");
@@ -288,7 +287,6 @@ impl GhStub {
         });
         GhStub {
             base: format!("http://{addr}"),
-            state,
             task,
         }
     }
