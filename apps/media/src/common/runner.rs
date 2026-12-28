@@ -34,7 +34,8 @@ use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::runner::{
-    Artefact, CONTRACT, ErrorClass, ErrorInfo, Input, Instruction, Output, RunResult, Status,
+    Artefact, CONTRACT, ErrorClass, ErrorInfo, Input, Instruction, MEMORY_KILLED, Output,
+    RunResult, Status,
 };
 use reqwest::StatusCode;
 use reqwest::header::CONTENT_TYPE;
@@ -279,6 +280,7 @@ pub async fn execute_with(
         }
     };
 
+    let kills_before = oom_kills();
     let dispatched = (dispatch.call)(
         instruction.kind.clone(),
         instruction.params.clone(),
@@ -301,7 +303,12 @@ pub async fn execute_with(
             // stays failed — the artefact is diagnosis, not evidence.
             let artefacts = session.upload_existing_outputs(instruction, config).await;
             return session
-                .fail_with(instruction, started, classify(&error), artefacts)
+                .fail_with(
+                    instruction,
+                    started,
+                    name_memory_kill(classify(&error), kills_before, oom_kills()),
+                    artefacts,
+                )
                 .await;
         }
     };
@@ -758,6 +765,38 @@ pub fn classify(error: &CapabilityError) -> ErrorInfo {
         CapabilityError::Permanent(message) => {
             info(ErrorClass::Permanent, "capability_failed", message.clone())
         }
+    }
+}
+
+/// How many processes the kernel has killed for memory in this container (cgroup v2), or `None`
+/// where the counter does not exist.
+fn oom_kills() -> Option<u64> {
+    parse_oom_kills(&std::fs::read_to_string("/sys/fs/cgroup/memory.events").ok()?)
+}
+
+fn parse_oom_kills(events: &str) -> Option<u64> {
+    events
+        .lines()
+        .find_map(|line| line.strip_prefix("oom_kill "))
+        .and_then(|count| count.trim().parse().ok())
+}
+
+/// Name a failure during which the kernel killed a process of this container for memory. A killed
+/// browser otherwise reads as a failed scenario or a closed connection — a verdict on the page.
+fn name_memory_kill(error: ErrorInfo, before: Option<u64>, after: Option<u64>) -> ErrorInfo {
+    match (before, after) {
+        (Some(before), Some(after)) if after > before => info(
+            ErrorClass::Transient,
+            MEMORY_KILLED,
+            format!(
+                "the kernel killed {} process(es) in this pod for memory; the run then failed \
+                 with {}: {}",
+                after - before,
+                error.code,
+                error.message
+            ),
+        ),
+        _ => error,
     }
 }
 
@@ -1681,6 +1720,25 @@ mod tests {
             "a failed report carries no capability document; nothing finalizes a failure"
         );
         server.abort();
+    }
+
+    /// @verify=WALK-BROWSER.2
+    #[test]
+    fn a_browser_killed_for_memory_is_not_a_failed_scenario() {
+        let events = "low 0\nhigh 0\nmax 41\noom 2\noom_kill 3\noom_group_kill 0\n";
+        assert_eq!(parse_oom_kills(events), Some(3));
+        assert_eq!(parse_oom_kills("low 0\n"), None);
+
+        let scenario = || info(ErrorClass::Input, "scenario_failed", "1 scenario(s) failed");
+        let named = name_memory_kill(scenario(), Some(1), Some(3));
+        assert_eq!(named.code, MEMORY_KILLED);
+        assert_eq!(named.class, ErrorClass::Transient);
+        assert!(named.message.contains("killed 2 process(es)"), "{named:?}");
+        assert!(named.message.contains("scenario_failed"), "{named:?}");
+
+        for (before, after) in [(Some(3), Some(3)), (None, None), (None, Some(3))] {
+            assert_eq!(name_memory_kill(scenario(), before, after), scenario());
+        }
     }
 
     #[tokio::test]

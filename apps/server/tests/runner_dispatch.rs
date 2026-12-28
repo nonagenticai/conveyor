@@ -401,6 +401,100 @@ async fn infrastructure_failure_retries_once() {
     );
 }
 
+/// A claimed job that carries a sealed login, dispatched once. `served` consumes the login the
+/// way the byte route does.
+async fn a_dispatched_login_job(
+    db: &common::TestDb,
+    tenant: conveyor_domain::TenantId,
+    cluster: &conveyor_runner::Cluster,
+    served: bool,
+) -> store::jobs::Job {
+    let secret = "media.login.test";
+    let mut tx = store::begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope");
+    sqlx::query(
+        "INSERT INTO secret (tenant_id, name, ciphertext, key_id, scope)
+         VALUES ($1, $2, $3, 'test', 'job')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(secret)
+    .bind(b"sealed".to_vec())
+    .execute(&mut *tx)
+    .await
+    .expect("seal the login");
+    tx.commit().await.expect("commit");
+
+    let job = a_claimed_job_with(
+        &db.runtime,
+        tenant,
+        "media.compile",
+        json!({ "params": { "login": "inputs/login.json", "login_secret": secret } }),
+    )
+    .await;
+    let dispatched =
+        runner_dispatch::step_with(&db.runtime, &config(), tenant, &job, cluster).await;
+    assert!(dispatched.expect_err("dispatch defers").deferred);
+    if served {
+        let mut tx = store::begin_scoped(&db.runtime, tenant)
+            .await
+            .expect("scope");
+        let gone = store::secret::delete_named_tx(&mut tx, tenant, secret)
+            .await
+            .expect("serve and delete");
+        assert_eq!(gone, 1);
+        tx.commit().await.expect("commit");
+    }
+    job
+}
+
+/// @verify=WALK-BROWSER.2
+///
+/// A memory kill after the login was served is final and names the memory kill: a second attempt
+/// could only fail `input_unavailable` and hide it.
+#[tokio::test]
+async fn a_killed_attempt_that_used_its_login_is_not_retried() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db.runtime).await;
+    let (stub, api_url) = start_stub().await;
+    let cluster = cluster(&api_url);
+    let job = a_dispatched_login_job(&db, tenant, &cluster, true).await;
+
+    stub.oom_kill(&stub.job_names()[0]);
+    let failure = runner_dispatch::step_with(&db.runtime, &config(), tenant, &job, &cluster)
+        .await
+        .expect_err("a killed pod is a failure");
+    assert!(failure.permanent, "{failure:?}");
+    assert!(
+        failure.message.starts_with("memory_killed: attempt 1"),
+        "{failure:?}"
+    );
+    assert!(failure.message.contains("OOMKilled"), "{failure:?}");
+    assert!(
+        !failure.message.contains("media.login."),
+        "the message never names the secret: {failure:?}"
+    );
+}
+
+/// @verify=WALK-BROWSER.2
+///
+/// A pod killed before it fetched the login left the sealed row in place, so the retry can work.
+#[tokio::test]
+async fn a_killed_attempt_with_an_unused_login_is_retried() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db.runtime).await;
+    let (stub, api_url) = start_stub().await;
+    let cluster = cluster(&api_url);
+    let job = a_dispatched_login_job(&db, tenant, &cluster, false).await;
+
+    stub.oom_kill(&stub.job_names()[0]);
+    let failure = runner_dispatch::step_with(&db.runtime, &config(), tenant, &job, &cluster)
+        .await
+        .expect_err("a killed pod is a failure");
+    assert!(!failure.permanent && !failure.deferred, "{failure:?}");
+    assert!(failure.message.starts_with("memory_killed:"), "{failure:?}");
+}
+
 /// @verify=DI-1.4
 ///
 /// Every runner job kind this build knows — the media action kinds, the executor-only

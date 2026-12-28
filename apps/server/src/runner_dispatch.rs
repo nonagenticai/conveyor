@@ -25,7 +25,7 @@ use chrono::{DateTime, Duration as ChronoDuration, Utc};
 use conveyor_api::Config;
 use conveyor_auth::job_token;
 use conveyor_domain::runner::{
-    CONTRACT, ErrorClass, Instruction, JobEnvelope, Limits, RunResult, Status,
+    CONTRACT, ErrorClass, Instruction, JobEnvelope, Limits, MEMORY_KILLED, RunResult, Status,
 };
 use conveyor_runner::{Cluster, Dispatch};
 use conveyor_store as store;
@@ -323,20 +323,92 @@ async fn poll(
             std::time::Duration::from_secs(POLL_AFTER_SECS),
         )),
         Ok(conveyor_runner::JobState::Failed { reason }) => {
+            // Read before `abandon` deletes the Job and, with it, the pod's container status.
+            let memory_kill = cluster
+                .memory_kill(&run.job_name, &reason)
+                .await
+                .unwrap_or_else(|error| {
+                    tracing::warn!(%error, job = %job.id, "could not read how the pod died");
+                    None
+                });
             abandon(cluster, &run.job_name).await;
             store::runner::finish(pool, tenant, run_id, "lost")
                 .await
                 .map_err(db)?;
+            let message = match memory_kill {
+                Some(how) => format!(
+                    "{MEMORY_KILLED}: attempt {} exceeded its {} MiB memory limit ({how})",
+                    run.attempt,
+                    instruction.limits.memory_bytes / (1024 * 1024)
+                ),
+                None => format!("attempt {} died without a result: {reason}", run.attempt),
+            };
             // A pod that died before reporting is exactly the infrastructure failure the ledger
             // retries once; `max_attempts` is what stops a second death from looping.
-            Err(JobFailure::retryable(format!(
-                "attempt {} died without a result: {reason}",
-                run.attempt
-            )))
+            Err(retry_unless_spent(pool, tenant, &instruction, message).await)
         }
-        Err(error) => Err(JobFailure::retryable(format!(
-            "the Kubernetes API is not answering: {error}"
-        ))),
+        Err(error) => {
+            let message = format!("the Kubernetes API is not answering: {error}");
+            // The pod may still be working. A new attempt could not log in, so keep polling this
+            // one; the deadline check above bounds the wait.
+            if one_time_input_served(pool, tenant, &instruction)
+                .await
+                .map_err(db)?
+            {
+                return Err(JobFailure::deferred(
+                    message,
+                    std::time::Duration::from_secs(POLL_AFTER_SECS),
+                ));
+            }
+            Err(JobFailure::retryable(message))
+        }
+    }
+}
+
+/// True when the byte route has already served (and so deleted) a sealed session or login this
+/// instruction declares. Only the row's existence is read; nothing is decrypted.
+///
+/// The one-time code is left out on purpose: its row does not exist until a person answers, so
+/// its absence proves nothing, and it never travels without a login.
+async fn one_time_input_served(
+    pool: &sqlx::PgPool,
+    tenant: conveyor_domain::TenantId,
+    instruction: &Instruction,
+) -> Result<bool, sqlx::Error> {
+    let names: Vec<&str> = ["session_secret", "login_secret"]
+        .into_iter()
+        .filter_map(|key| instruction.params.get(key).and_then(|name| name.as_str()))
+        .collect();
+    if names.is_empty() {
+        return Ok(false);
+    }
+    let mut tx = store::begin_scoped(pool, tenant).await?;
+    let mut served = false;
+    for name in names {
+        served |= !store::secret::exists_named_tx(&mut tx, tenant, name).await?;
+    }
+    tx.commit().await?;
+    Ok(served)
+}
+
+/// Spend the ledger's retry, unless the attempt consumed a one-time input: a second attempt would
+/// only fail `input_unavailable` and overwrite the cause that matters. The secret stays
+/// serve-and-delete; the caller starts a new job with a new login instead.
+async fn retry_unless_spent(
+    pool: &sqlx::PgPool,
+    tenant: conveyor_domain::TenantId,
+    instruction: &Instruction,
+    message: String,
+) -> JobFailure {
+    match one_time_input_served(pool, tenant, instruction).await {
+        Ok(false) => JobFailure::retryable(message),
+        Ok(true) => JobFailure::permanent(format!(
+            "{message}; not retried, the one-time login was already used"
+        )),
+        Err(error) => {
+            tracing::warn!(%error, "could not read whether the one-time input was served");
+            JobFailure::retryable(message)
+        }
     }
 }
 
@@ -406,7 +478,9 @@ async fn finish_from_result(
             };
             let message = format!("{}: {}", error.code, error.message);
             match error.class {
-                ErrorClass::Transient => Err(JobFailure::retryable(message)),
+                ErrorClass::Transient => {
+                    Err(retry_unless_spent(pool, tenant, instruction, message).await)
+                }
                 ErrorClass::Input | ErrorClass::Provider | ErrorClass::Permanent => {
                     Err(JobFailure::permanent(message))
                 }
