@@ -478,15 +478,10 @@ impl std::fmt::Debug for GitHub {
 }
 
 impl GitHub {
-    /// Build against `CONVEYOR_GITHUB_API_BASE` (tests) or the public API from a sealed credential
-    /// in either shape (PAT or App JSON). `installation_ref` is checked as in
-    /// [`Self::with_credential`].
-    pub fn new_credential(
-        credential: impl AsRef<str>,
-        installation_ref: Option<&str>,
-    ) -> Result<Self, GitHubError> {
+    /// Build from the environment with a sealed credential in either shape (PAT or App JSON).
+    pub fn new_credential(credential: impl AsRef<str>) -> Result<Self, GitHubError> {
         let api = api_base_from_env();
-        Self::with_credential(credential.as_ref(), &api, installation_ref)
+        Self::with_credential(credential.as_ref(), &api, None)
     }
 
     /// Build against a named API base from a **raw bearer token**. A sealed credential goes

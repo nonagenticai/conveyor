@@ -4060,15 +4060,16 @@ async fn development_projects_close(
                 ),
             )
         })?;
-    let github = GitHub::with_api(token, &ctx.sources.github_api_base).map_err(|error| {
-        tracing::error!(%error, "build the GitHub client for the closure receipt");
-        ActionError::new(
-            503,
-            "receipt_sources_unconfigured",
-            "the closure receipt cannot be resolved: the GitHub API base is not an http(s) URL \
-             or GITHUB_READ_TOKEN is not a raw token",
-        )
-    })?;
+    let github =
+        GitHub::with_credential(token, &ctx.sources.github_api_base, None).map_err(|error| {
+            tracing::error!(%error, "build the GitHub client for the closure receipt");
+            ActionError::new(
+                503,
+                "receipt_sources_unconfigured",
+                "the closure receipt cannot be resolved: the GitHub API base is not an http(s) URL \
+             or GITHUB_READ_TOKEN is not a usable credential",
+            )
+        })?;
     if ci_run_id.is_empty() || ci_run_id.contains('/') {
         return Err(ActionError::new(
             409,

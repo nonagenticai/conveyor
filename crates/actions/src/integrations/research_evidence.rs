@@ -1366,7 +1366,7 @@ async fn github_client(conn: &mut PgConnection, tenant: TenantId) -> Option<GitH
     let credential = token?;
     // `GitHub::new_credential` reads `CONVEYOR_GITHUB_API_BASE` (the test stub) or the public
     // API and accepts either a raw token or the JSON App credential.
-    GitHub::new_credential(credential, None).ok()
+    GitHub::new_credential(credential).ok()
 }
 
 /// Resolve the tenant's canonical `media_discovery` destination and sealed

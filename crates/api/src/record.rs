@@ -211,8 +211,9 @@ async fn fetch_live(state: &AppState) -> Result<Cached, String> {
         .config
         .github_read_token
         .as_ref()
-        .map(|secret| secret.expose().trim().to_owned())
-        .filter(|token| !token.is_empty());
+        // The variable may hold the JSON App credential, which must never be sent as a bearer: this
+        // route then reads the public record without a token.
+        .and_then(|secret| store::repository::credential_token(secret.expose().as_bytes()));
     let json = get(client, &format!("{RAW}/standards.json"), token.as_deref()).await?;
     let js = get(client, &format!("{RAW}/standards.js"), token.as_deref()).await?;
     let document: Value =

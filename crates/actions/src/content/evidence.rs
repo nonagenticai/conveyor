@@ -667,7 +667,7 @@ async fn github_client(conn: &mut PgConnection, tenant: TenantId) -> Option<GitH
         Err(_) => None,
     };
     let token = token?;
-    GitHub::new_credential(token, None).ok()
+    GitHub::new_credential(token).ok()
 }
 
 async fn tenant_slug_tx(conn: &mut PgConnection, tenant: TenantId) -> Result<String, ActionError> {
