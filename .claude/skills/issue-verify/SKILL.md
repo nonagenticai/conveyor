@@ -57,7 +57,7 @@ enters this context. Run it inline when the answer is already known to be short.
   still present and runs only the matched test targets, not the reverse-dependency closure.
 - `gate.sh` is the full gate; on m4, `GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh` (or
   `bash scripts/ci/gate-remote-full.sh --host m1`) runs it on m1 over tailnet with host
-  PostgreSQL 19 + two Redis instances, bounded concurrency, required betterleaks 1.10.1 and one
+  PostgreSQL 19 + two Redis instances, bounded concurrency, required betterleaks 2.0.3 and one
   gate at a time, returning its exact exit code (the local Docker path stays the default). The
   removed with the studio mock UI; the remaining design checks run through
   `bash scripts/ci/design-pack.sh --data` (needs the pinned
