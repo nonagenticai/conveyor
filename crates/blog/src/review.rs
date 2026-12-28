@@ -258,24 +258,33 @@ pub fn changed_beats(before: &ArticleSections, after: &ArticleSections) -> Vec<S
         .collect()
 }
 
-/// Locate the structural beat whose text contains `sentence` (the quoted span), in article order.
+/// Locate every structural beat whose text contains `sentence` (the quoted span), in article
+/// order.
 ///
-/// The failing sentence comes from the claim map over the article body; the same sentence occurs
-/// inside exactly one beat of the authored sections. An exact substring match is tried first, then
-/// a whitespace-normalised match (a renderer may collapse runs of whitespace). No match is
-/// `None`: the caller fails closed rather than guessing a beat.
-pub fn beat_for_text(sections: &ArticleSections, sentence: &str) -> Option<String> {
+/// The failing sentence comes from the claim map over the article body or the editor's quote; a
+/// duplicated sentence may occur in more than one beat (for example the same design-only sentence
+/// in `evidence` and `frontier`), so every beat that carries it is returned rather than only the
+/// first. An exact substring match is tried first, then a whitespace-normalised match (a renderer
+/// may collapse runs of whitespace), then a marker-stripped match (an editor quote may omit
+/// internal markers). No match is an empty vector: the caller fails closed rather than guessing.
+pub fn beats_for_text(sections: &ArticleSections, sentence: &str) -> Vec<String> {
     let needle = sentence.trim();
     if needle.is_empty() {
-        return None;
+        return Vec::new();
     }
-    if let Some(beat) = sections.order.iter().find(|beat| {
-        sections
-            .beats
-            .get(*beat)
-            .is_some_and(|text| text.contains(needle))
-    }) {
-        return Some(beat.clone());
+    let exact: Vec<String> = sections
+        .order
+        .iter()
+        .filter(|beat| {
+            sections
+                .beats
+                .get(*beat)
+                .is_some_and(|text| text.contains(needle))
+        })
+        .cloned()
+        .collect();
+    if !exact.is_empty() {
+        return exact;
     }
     let collapse = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
     // An editor quote may omit internal markers (`{{claim:…}}`, `{{cite:…}}`) that sit inside the
@@ -322,27 +331,42 @@ pub fn beat_for_text(sections: &ArticleSections, sentence: &str) -> Option<Strin
     };
     let needle_collapsed = collapse(needle);
     if needle_collapsed.is_empty() {
-        return None;
+        return Vec::new();
     }
     let needle_plain = normalize_quote(&needle_collapsed);
-    if let Some(beat) = sections.order.iter().find(|beat| {
-        sections
-            .beats
-            .get(*beat)
-            .is_some_and(|text| collapse(text).contains(&needle_collapsed))
-    }) {
-        return Some(beat.clone());
+    let collapsed: Vec<String> = sections
+        .order
+        .iter()
+        .filter(|beat| {
+            sections
+                .beats
+                .get(*beat)
+                .is_some_and(|text| collapse(text).contains(&needle_collapsed))
+        })
+        .cloned()
+        .collect();
+    if !collapsed.is_empty() {
+        return collapsed;
     }
     sections
         .order
         .iter()
-        .find(|beat| {
+        .filter(|beat| {
             sections
                 .beats
                 .get(*beat)
                 .is_some_and(|text| normalize_quote(text).contains(&needle_plain))
         })
         .cloned()
+        .collect()
+}
+
+/// Locate the first structural beat whose text contains `sentence`, in article order.
+///
+/// The single-beat convenience over [`beats_for_text`]; review targeting uses `beats_for_text` so
+/// a sentence duplicated across beats targets every beat that carries it.
+pub fn beat_for_text(sections: &ArticleSections, sentence: &str) -> Option<String> {
+    beats_for_text(sections, sentence).into_iter().next()
 }
 
 /// The structural beat a deterministic `blog.check` finding rule names, when it names one.
