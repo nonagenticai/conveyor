@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "T9",
   "snapshot": {
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
   },
   "runs": [
     {
@@ -141,8 +141,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-28T06:56:09Z",
-  "source_sha": "8d6ac05e57933ac3c75829744cf1d7dda4ea75bb",
+  "recorded_at": "2026-12-28T09:08:36Z",
+  "source_sha": "19a48592e5cc9694c649dc035a0ab4d2255c2cd3",
   "scenario_files": {
     "acceptance/programme/T9.toml": "sha256:5a5562e2910e5275c488a7c57eea4e43dc14b24a2592022a76ffba18e0b13f36",
     "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",

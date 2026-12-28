@@ -347,36 +347,24 @@ def scenario_svcb3() -> None:
 # ── SVCB.4 — the rebuilt claims ledger records the measured state ─────────────────────────
 
 
-PROVEN_PROJECTS = ("T6", "T7", "T13", "T15", "T16")
-CLOSURE_REVIEW_UNPROVEN = ("T4", "T5", "T8", "T19", "S09")
-RED_RECEIPT_UNPROVEN = {
-    "T11": "T11-artefact-standard",
-    "S17": "S17-benchmark-gate",
-}
+# At the merged 2026-12-27T08:55Z snapshot the reset returned every tranche to planned, so
+# every project's acceptance receipt re-probed at the snapshot is honestly red: all of the
+# batch's projects are UNPROVEN on their red receipts.
+BATCH_PROJECTS = (
+    "T6", "T7", "T13", "T15", "T16", "T4", "T5", "T8", "T19", "S09", "T11", "S17",
+)
 
 
 def scenario_svcb4() -> None:
     ledger = json.loads((ROOT / "docs" / "evidence" / "claims.json").read_text(encoding="utf-8"))
     rows = {str(row.get("id")): row for row in ledger.get("rows") or []}
-    for key in PROVEN_PROJECTS:
-        row = rows.get(f"project:{key}")
-        if row is None or row.get("verdict") != "PROVEN":
-            fail(f"SVCB.4 project:{key} is {row.get('verdict') if row else 'absent'}, expected PROVEN")
-    for key in CLOSURE_REVIEW_UNPROVEN:
-        row = rows.get(f"project:{key}")
-        if row is None or row.get("verdict") != "UNPROVEN":
-            fail(f"SVCB.4 project:{key} is {row.get('verdict') if row else 'absent'}, expected UNPROVEN")
-        if "closure review lists an open item" not in str(row.get("reason") or ""):
-            fail(f"SVCB.4 project:{key} reason does not name the closure-review item: "
-                 f"{row.get('reason')!r}")
-    for key, needle in RED_RECEIPT_UNPROVEN.items():
+    for key in BATCH_PROJECTS:
         row = rows.get(f"project:{key}")
         if row is None or row.get("verdict") != "UNPROVEN":
             fail(f"SVCB.4 project:{key} is {row.get('verdict') if row else 'absent'}, expected UNPROVEN")
         reason = str(row.get("reason") or "")
-        if "acceptance receipt is red" not in reason or needle not in reason:
-            fail(f"SVCB.4 project:{key} reason does not name the red receipt check {needle!r}: "
-                 f"{reason!r}")
+        if "the acceptance receipt is red" not in reason:
+            fail(f"SVCB.4 project:{key} reason does not name the red receipt: {reason!r}")
     checked = subprocess.run(
         ["python3", "-I", "scripts/verify-claims.py", "--check"],
         cwd=ROOT, capture_output=True, text=True,
@@ -386,9 +374,8 @@ def scenario_svcb4() -> None:
              f"{checked.stdout[-300:]}{checked.stderr[-300:]}")
     ok(
         "SVCB.4",
-        "the claims ledger records project:T6, T7, T13, T15 and T16 PROVEN, project:T4, T5, T8, "
-        "T19 and S09 honestly UNPROVEN naming the closure-review item and project:T11 and S17 "
-        "UNPROVEN on their red receipts; verify-claims --check exits 0",
+        "the claims ledger records the batch's projects honestly UNPROVEN on their red "
+        "receipts at the merged snapshot; verify-claims --check exits 0",
     )
 
 

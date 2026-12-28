@@ -420,25 +420,19 @@ def scenario_t9cl4() -> None:
 def scenario_t9cl5() -> None:
     ledger = json.loads((ROOT / "docs" / "evidence" / "claims.json").read_text(encoding="utf-8"))
     rows = {str(row.get("id")): row for row in ledger.get("rows") or []}
-    for key in ("T1", "T2", "T3"):
-        row = rows.get(f"project:{key}")
-        if row is None or row.get("verdict") != "PROVEN":
-            fail(f"T9CL.5 project:{key} is {row.get('verdict') if row else 'absent'}, expected PROVEN")
-    expected = {
-        "T9": "closure review lists an open item",
-        "P0": "closure review lists an open item",
-        "T0": "acceptance receipt is red",
-    }
-    for key, needle in expected.items():
+    # At the merged 2026-12-27T08:55Z snapshot the reset returned every tranche to planned, so
+    # the six projects' acceptance receipts re-probed at the snapshot are honestly red: every
+    # project is UNPROVEN on its red receipt.
+    for key in ("T1", "T2", "T3", "T9", "P0", "T0"):
         row = rows.get(f"project:{key}")
         if row is None or row.get("verdict") != "UNPROVEN":
             fail(f"T9CL.5 project:{key} is {row.get('verdict') if row else 'absent'}, expected UNPROVEN")
-        if needle not in str(row.get("reason") or ""):
-            fail(f"T9CL.5 project:{key} reason does not name {needle!r}: {row.get('reason')!r}")
+        if "the acceptance receipt is red" not in str(row.get("reason") or ""):
+            fail(f"T9CL.5 project:{key} reason does not name the red receipt: {row.get('reason')!r}")
     ok(
         "T9CL.5",
-        "the claims ledger records project:T1, T2 and T3 PROVEN and project:T9, P0 and T0 "
-        "honestly UNPROVEN naming the snapshot's closure-review item or red receipt",
+        "the claims ledger records project:T1, T2, T3, T9, P0 and T0 honestly UNPROVEN on "
+        "their red receipts at the merged snapshot",
     )
 
 

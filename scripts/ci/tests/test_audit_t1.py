@@ -415,8 +415,10 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(meta.get("reopen_decision_ref"))
             failures = " ".join(receipt.get("failures") or [])
             self.assertNotIn("T1-review", failures)
-            self.assertIn("std-safe-epic-t1:T1", failures)
-            self.assertIn("seed_live_drift:T1", failures)
+            # At the merged 2026-12-27T08:55Z snapshot the reset returned every tranche to
+            # planned: the red receipt names the WSJF gap and the unauthorised-tranche package.
+            self.assertIn("T1-wsjf", failures)
+            self.assertIn("project_in_unauthorised_tranche:T1", failures)
 
 
 if __name__ == "__main__":
