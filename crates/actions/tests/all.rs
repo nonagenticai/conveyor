@@ -334,6 +334,8 @@ mod deck_theme;
 mod decks_templates_preview;
 #[path = "definition_meeting.rs"]
 mod definition_meeting;
+#[path = "delivery_executor.rs"]
+mod delivery_executor;
 #[path = "delivery_tool_grants.rs"]
 mod delivery_tool_grants;
 #[path = "demo_credit.rs"]

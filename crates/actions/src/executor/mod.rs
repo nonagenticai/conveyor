@@ -13,6 +13,7 @@
 //! and returns `Ok`, so the job is never retried into the same refusal. Only a database or
 //! transport failure is retryable, under the same idempotency prefix.
 
+pub mod delivery;
 pub mod evidence_bridge;
 pub mod internal_agent;
 pub mod procedure;
@@ -106,7 +107,7 @@ pub struct ExecutorRuntime {
 }
 
 impl ExecutorRuntime {
-    /// The two live kinds (SPEC_V2 §4.5).
+    /// The live kinds (SPEC_V2 §4.5; ADR 0043's delivery chain adds `delivery`).
     pub fn builtin() -> Self {
         let mut runtime = Self {
             handlers: BTreeMap::new(),
@@ -116,6 +117,9 @@ impl ExecutorRuntime {
             .expect("the built-in kinds are distinct");
         runtime
             .register(Box::new(internal_agent::InternalAgentExecutor))
+            .expect("the built-in kinds are distinct");
+        runtime
+            .register(Box::new(delivery::DeliveryExecutor))
             .expect("the built-in kinds are distinct");
         runtime
     }
