@@ -177,7 +177,7 @@
           "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {
-          "crates/actions/src/board/projects.rs": "sha256:7ca1add2b173309fd8598050d4a0e3a20db4a198161293fd90a2e71b6a2f4169",
+          "crates/actions/src/board/projects.rs": "sha256:2a35d5eea7d9b1ce9885de64c7935f1a8b06a89bc9c57fe1e974b9bd72e0826a",
           "crates/actions/src/coach.rs": "sha256:b73267cc8457bf35a75b87b27e85760c39e9d4489d6d0d178b40a04c762d1332",
           "crates/actions/src/control/approvals.rs": "sha256:fd80e723541561e731d458946b582488dfced729aba9fc135fd821d4f5d26498",
           "crates/actions/src/control/run_create.rs": "sha256:88c2f18242ab0b07837275c8a3219aaae2d6d2f9440aebb44029f52b59e93c10",
