@@ -592,8 +592,12 @@ mod m7;
 mod machine_channel_refusal;
 #[path = "mcp_meta.rs"]
 mod mcp_meta;
+#[path = "mcp_output_schema.rs"]
+mod mcp_output_schema;
 #[path = "mcp_tasks_contract.rs"]
 mod mcp_tasks_contract;
+#[path = "mcp_tool_filter.rs"]
+mod mcp_tool_filter;
 #[path = "media_captions.rs"]
 mod media_captions;
 #[path = "media_compile_family.rs"]
