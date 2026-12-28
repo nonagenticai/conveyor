@@ -33,6 +33,7 @@ test("sha256 matches the FIPS 180-4 vectors (including multi-block input)", () =
   );
 });
 
+// @verify=walklogin.1 — S256 works without crypto.subtle on the plain-HTTP walk host.
 // The deployed walk host is plain HTTP inside the cluster: a non-secure context has no
 // `crypto.subtle`, and the ?signin=1 redirect must still build the S256 challenge.
 test("S256 works in an insecure context without crypto.subtle", async () => {
