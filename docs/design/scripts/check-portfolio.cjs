@@ -561,13 +561,31 @@ if (typeof P.programmeHierarchy !== "function") {
 }
 
 /* ------------------------------------------------- the committed data itself */
+// #4148 re-baselined the programme seed and definition to the A3 plan
+// (docs/plans/architecture/a3-remediation-plan.json) and the issue registry's wp: labels now
+// name A3 work packages. The live snapshot (msp.json) carries the record before the A4
+// re-baseline, so a label's node may be in the snapshot OR in the tracked A3 plan. An id in
+// neither is still invented and fails closed.
 const committed = JSON.parse(fs.readFileSync(path.join(DESIGN, "data", "issues.json"), "utf8")).issues;
 const dataNodes = JSON.parse(fs.readFileSync(path.join(DESIGN, "data", "msp.json"), "utf8")).wbs_nodes;
 const dataProjects = JSON.parse(fs.readFileSync(path.join(DESIGN, "data", "programme.json"), "utf8")).projects;
+const a3Plan = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "docs", "plans", "architecture", "a3-remediation-plan.json"), "utf8"),
+);
+const knownNodes = [...dataNodes, ...(a3Plan.wbs_nodes || [])];
+const knownProjects = [...dataProjects, ...(a3Plan.projects || [])];
 eq(
-  P.wpLabelProblems(dataNodes, committed, dataProjects),
+  P.wpLabelProblems(knownNodes, committed, knownProjects),
   [],
   "P1.4 the committed registry carries no invented wp label",
+);
+// The union is not a blanket acceptance: an id in neither source is still an unknown node.
+eq(
+  P.wpLabelProblems(knownNodes, [{ number: 0, state: "OPEN", labels: [{ name: `wp:${uuid(9)}` }] }], knownProjects).map(
+    (problem) => problem.reason,
+  ),
+  ["unknown node"],
+  "P1.4 an id in neither the snapshot nor the A3 plan is still an unknown node",
 );
 
 /* -------------------------------------------------------------------- queue */
