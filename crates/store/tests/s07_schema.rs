@@ -402,8 +402,8 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_gaps() {
 /// 2026-12-22 session-23 migration allocation and never shipped (0261 is followed by 0263);
 /// it stays reserved so the shipped numbers 0263–0266 keep matching the lane's pins and docs.
 /// Reserved numbers stay allowed whether or not the owning lane has landed, so this test is
-/// green before and after it. The merged agent-plan round shipped 0329 and 0333-0337 after
-/// main's 0330 and 0331; 0338 is the next free number.
+/// green before and after it. The merged agent-plan round shipped 0333-0337 after main's 0329,
+/// 0330 and 0331 and the carrier's 0332_wbs_dependency; 0338 is the next free number.
 const RESERVED_GAPS: [i64; 10] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262];
 
 /// Numbers held by another in-flight lane on this branch alone. Main's `0267`–`0272`

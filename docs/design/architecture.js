@@ -41,7 +41,7 @@ window.ArchitecturePack = (function () {
 flowchart TB
   subgraph RECORD["Record DB — 422 tables · 13 contexts · 332 migrations (v1)"]
     R_SPINE["spine (46)<br/>tenant · app_user · approval · decision<br/>event · audit_event · action_invocation · schedule"]:::v1
-    R_DELIVERY["delivery (57)<br/>portfolio · programme · tranche · project · wbs<br/>baselines · registers · development_* · record_*"]:::v1
+    R_DELIVERY["delivery (58)<br/>portfolio · programme · tranche · project · wbs<br/>baselines · registers · development_* · record_*"]:::v1
     R_WORK["work (88) · organisation (21)<br/>board · card · run · process · position · meeting"]:::v1
     R_ARCH["architecture (39) · knowledge (99)<br/>artefacts · contracts · models · governed_asset<br/>document · procedure · authoring"]:::v1
     R_INFRA["inference (29) · benefits (6)<br/>prompt · tool · toolkit · tool_call · runner_*<br/>capability · benefit_*"]:::v1
