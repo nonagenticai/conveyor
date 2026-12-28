@@ -106,6 +106,14 @@ bash scripts/ci/tests/arch_projects_closure_package.sh || fail=1
 # proof harnesses, the scenario-run receipts and the rebuilt claims ledger.
 bash scripts/ci/tests/t9_closure_batch.sh || fail=1
 
+# conveyor#4330 (close plan B5): the evidence checkers run against the real tree through the
+# design-pack DATA list — the remediation plan checker and its fixture harness, the
+# development-project deliveries checker fixture, and the wiring fixture that asserts all
+# three DATA entries (with mutation controls).
+bash scripts/ci/tests/remediation_plan.sh all || fail=1
+bash scripts/ci/tests/project_deliveries_gate.sh || fail=1
+bash scripts/ci/tests/evidence_checkers_wiring.sh || fail=1
+
 [ "$fail" -eq 0 ] || exit 1
 
 # #2086: the service-image publish must not be replaceable by a later push. The workflow-level
