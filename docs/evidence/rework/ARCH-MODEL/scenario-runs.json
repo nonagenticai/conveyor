@@ -60,10 +60,10 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-28T09:29:26Z",
-  "source_sha": "19a48592e5cc9694c649dc035a0ab4d2255c2cd3",
+  "recorded_at": "2026-12-28T21:03:23Z",
+  "source_sha": "a0abe2bb5ae518e5949d1616b1f5c7465346f720",
   "scenario_files": {
-    "acceptance/programme/ARCH-MODEL.toml": "sha256:626c3c66864a6bac7e0e8801079f08eefd6c5346bbb06d781fbbf1e2826f8c46",
+    "acceptance/programme/ARCH-MODEL.toml": "sha256:976f1695c3ba76bac7fea68c2636dc6644be5f2d889b28773d361a885512a44d",
     "scripts/ci/tests/arch_projects_acceptance_proof.sh": "sha256:e3b82b06a0826d5f29ada54785961fb8f626ed0b496c31737e08e1a0758184b0"
   }
 }
