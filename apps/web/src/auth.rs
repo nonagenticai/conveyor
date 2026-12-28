@@ -30,7 +30,7 @@ const REDIRECT_PATH: &str = "/";
 thread_local! {
     /// One silent recovery at a time: concurrent 401s from several screens must not each
     /// start a refresh/redirect.
-    static RECOVERING: Cell<bool> = Cell::new(false);
+    static RECOVERING: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Claim the single recovery slot; false when a recovery is already in flight.
@@ -130,10 +130,7 @@ pub async fn refresh_access_token(config: &Config) -> Result<Option<String>, Api
 
 /// Silent resume for a page reload: exchange the stored refresh token, if any.
 pub async fn resume_session(config: &Config) -> Option<String> {
-    match refresh_access_token(config).await {
-        Ok(token) => token,
-        Err(_) => None,
-    }
+    refresh_access_token(config).await.unwrap_or_default()
 }
 
 #[derive(Clone, Debug, Deserialize)]

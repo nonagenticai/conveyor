@@ -240,7 +240,6 @@ fn RouteTitle() -> impl IntoView {
             document.set_title(&format!("{label} · Conveyor"));
         }
     });
-    ()
 }
 
 /// The retired inference-only settings page (conveyor#160): `/settings/inference` now redirects
