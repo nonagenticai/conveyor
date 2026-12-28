@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 async fn register_repository(
     pg: &support::Pg,
@@ -280,6 +281,53 @@ async fn start_paged_stub(issue_pages: Vec<Value>, pull_pages: Vec<Value>) -> St
         let _ = axum::serve(listener, app).await;
     });
     format!("http://{address}")
+}
+
+/// A GitHub stub whose issues page 1 stays open until the test releases it, so a refresh can
+/// be held in flight while concurrent readers arrive. It counts the issues requests it saw.
+#[derive(Clone)]
+struct SlowStub {
+    issues: Value,
+    hits: Arc<AtomicUsize>,
+    started: Arc<tokio::sync::Notify>,
+    release: Arc<tokio::sync::Notify>,
+}
+
+async fn slow_issues(State(stub): State<SlowStub>) -> Json<Value> {
+    stub.hits.fetch_add(1, Ordering::SeqCst);
+    stub.started.notify_one();
+    let _ = tokio::time::timeout(Duration::from_secs(30), stub.release.notified()).await;
+    Json(stub.issues.clone())
+}
+
+async fn slow_pulls() -> Json<Value> {
+    Json(json!([]))
+}
+
+async fn slow_graphql() -> Json<Value> {
+    Json(empty_queue())
+}
+
+async fn start_slow_stub(issues: Value) -> (String, SlowStub) {
+    let stub = SlowStub {
+        issues,
+        hits: Arc::new(AtomicUsize::new(0)),
+        started: Arc::new(tokio::sync::Notify::new()),
+        release: Arc::new(tokio::sync::Notify::new()),
+    };
+    let app = Router::new()
+        .route("/repos/nonagenticai/conveyor/issues", get(slow_issues))
+        .route("/repos/nonagenticai/conveyor/pulls", get(slow_pulls))
+        .route("/graphql", post(slow_graphql))
+        .with_state(stub.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the stub");
+    let address = listener.local_addr().expect("stub address");
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (format!("http://{address}"), stub)
 }
 
 fn config(
@@ -1181,6 +1229,137 @@ async fn truncated_refresh_refuses_instead_of_serving_a_short_map() {
         body.get("issues").is_none(),
         "no shortened issue list is served"
     );
+}
+
+/// A slow GitHub refresh holds the single refresh slot without blocking any other reader: a
+/// concurrent public reader answers from the committed file immediately instead of waiting on
+/// the GitHub sweep.
+// @verify=REGLOCK.1 — a slow refresh does not block a concurrent reader.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_slow_refresh_does_not_block_a_concurrent_reader() {
+    let pg = support::Pg::fresh().await;
+    seeded_tenant(&pg).await;
+    let web_root = std::env::temp_dir().join(format!("conveyor-reglock-{}", uuid::Uuid::new_v4()));
+    write_committed_registry(&web_root, 7, "from the committed file");
+    let (base, stub) = start_slow_stub(json!([issue(1, "from github", "open")])).await;
+    let running = support::Running::start_with_config(config(
+        &pg,
+        Some("read-token"),
+        Some(&base),
+        web_root.to_str(),
+    ))
+    .await;
+
+    let started = stub.started.notified();
+    let first = tokio::spawn({
+        let url = format!("{}/design/data/issues.json", running.base());
+        async move { reqwest::Client::new().get(url).send().await }
+    });
+    tokio::time::timeout(Duration::from_secs(10), started)
+        .await
+        .expect("the slow refresh reaches GitHub");
+    assert_eq!(
+        stub.hits.load(Ordering::SeqCst),
+        1,
+        "one refresh is in flight"
+    );
+
+    let response = tokio::time::timeout(
+        Duration::from_secs(5),
+        anonymous_get(&running, "/design/data/issues.json"),
+    )
+    .await
+    .expect("a concurrent reader is not blocked by the slow refresh");
+    assert_eq!(response.status(), 200);
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(
+        body["source"], "file",
+        "the concurrent reader gets the committed file"
+    );
+    assert_eq!(body["stale"], true);
+    assert_eq!(
+        stub.hits.load(Ordering::SeqCst),
+        1,
+        "the concurrent reader does not fan out to GitHub"
+    );
+
+    stub.release.notify_one();
+    let first_response = tokio::time::timeout(Duration::from_secs(10), first)
+        .await
+        .expect("the in-flight refresh completes")
+        .expect("the owner task finishes")
+        .expect("the owner request succeeds");
+    assert_eq!(first_response.status(), 200);
+    let first_body: Value = first_response.json().await.expect("json");
+    assert_eq!(first_body["source"], "github");
+    assert_eq!(first_body["stale"], false);
+
+    let _ = std::fs::remove_dir_all(&web_root);
+}
+
+/// Concurrent readers never fan out to GitHub: while one refresh is in flight every other
+/// reader answers from the committed file and the stub sees only the single issues request.
+// @verify=REGLOCK.2 — concurrent readers do not fan out to GitHub while a refresh is in flight.
+#[tokio::test(flavor = "multi_thread")]
+async fn concurrent_readers_do_not_fan_out_to_github_while_a_refresh_is_in_flight() {
+    let pg = support::Pg::fresh().await;
+    seeded_tenant(&pg).await;
+    let web_root =
+        std::env::temp_dir().join(format!("conveyor-reglock-fanout-{}", uuid::Uuid::new_v4()));
+    write_committed_registry(&web_root, 7, "from the committed file");
+    let (base, stub) = start_slow_stub(json!([issue(1, "from github", "open")])).await;
+    let running = support::Running::start_with_config(config(
+        &pg,
+        Some("read-token"),
+        Some(&base),
+        web_root.to_str(),
+    ))
+    .await;
+
+    let started = stub.started.notified();
+    let first = tokio::spawn({
+        let url = format!("{}/design/data/issues.json", running.base());
+        async move { reqwest::Client::new().get(url).send().await }
+    });
+    tokio::time::timeout(Duration::from_secs(10), started)
+        .await
+        .expect("the slow refresh reaches GitHub");
+
+    let base_url = running.base();
+    let readers: Vec<_> = (0..3)
+        .map(|_| {
+            let url = format!("{base_url}/design/data/issues.json");
+            tokio::spawn(async move { reqwest::Client::new().get(url).send().await })
+        })
+        .collect();
+    let responses = tokio::time::timeout(Duration::from_secs(5), async {
+        let mut out = Vec::new();
+        for reader in readers {
+            out.push(
+                reader
+                    .await
+                    .expect("reader task finishes")
+                    .expect("reader request succeeds"),
+            );
+        }
+        out
+    })
+    .await
+    .expect("concurrent readers are not blocked by the slow refresh");
+    for response in responses {
+        assert_eq!(response.status(), 200);
+        let body: Value = response.json().await.expect("json");
+        assert_eq!(body["source"], "file");
+        assert_eq!(body["stale"], true);
+    }
+    assert_eq!(
+        stub.hits.load(Ordering::SeqCst),
+        1,
+        "concurrent readers add no GitHub requests while a refresh is in flight"
+    );
+
+    first.abort();
+    let _ = std::fs::remove_dir_all(&web_root);
 }
 
 /// Measured live 2026-12-27: `/issues?state=all` returns 3,841 objects (1,942 issues + 1,899
