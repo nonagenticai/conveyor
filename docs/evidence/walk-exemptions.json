@@ -4662,6 +4662,20 @@
       "reason": "web-only: the operator console's /recipes screen edits an immutable next draft via prompt_recipes.update (prompt knowledge parts and preparation policy); the walk's /recipes destination reads the catalogue list only",
       "signer": "prompt-improvements delivery author",
       "surface": "prompt_recipes.update"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the work-package PR caller (C5) calls the coding gateway's github.pulls_create for a development project; the walk has no development-project PR surface",
+      "signer": "conveyor#4282 delivery author",
+      "surface": "development_projects.pr_open"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-24",
+      "reason": "web-only: the gated work-package PR merge caller (C5) calls the coding gateway's github.pulls_merge after the review and merge gates approve; the walk has no development-project merge surface",
+      "signer": "conveyor#4282 delivery author",
+      "surface": "development_projects.pr_merge"
     }
   ]
 }
