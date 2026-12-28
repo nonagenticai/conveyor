@@ -250,7 +250,8 @@ PY
 check_batcha3() {
   local t0
   for t0 in 0b15f5f754e640a69f5857c90f3ab6625863f877 \
-            c0de98bd702b22119024485ae7b5e93b438e0cc9; do
+            c0de98bd702b22119024485ae7b5e93b438e0cc9 \
+            12b83eba9afedcd95378568abc93bd351e049731; do
     if git cat-file -e "${t0}^{commit}" 2>/dev/null; then
       if git merge-base --is-ancestor "$t0" HEAD; then
         ok BATCHA.3 "issue/4330-t0-project-completion head ${t0:0:10} is an ancestor of HEAD"
