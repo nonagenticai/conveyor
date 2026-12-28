@@ -2041,7 +2041,12 @@ fn one_value_projects_three_identical_hashes() {
             spec.name
         );
         assert_eq!(tool["inputSchema"], spec.input_schema());
-        assert_eq!(tool["outputSchema"], spec.output_schema());
+        assert_eq!(
+            tool["outputSchema"],
+            conveyor_actions::mcp::tool_output_schema(&spec.output_schema()),
+            "the MCP tool outputSchema names the invocation envelope (or the problem document)"
+        );
+        assert_eq!(tool["outputSchema"]["type"], "object");
         assert_eq!(tool["name"], spec.mcp_name());
     }
 }
