@@ -623,7 +623,7 @@ async fn request_review(
                      every member project is closed or archived",
         }
     });
-    let approval = approval_store::insert_approval_tx(&mut *tx, tenant, &input)
+    let approval = approval_store::insert_approval_tx(&mut tx, tenant, &input)
         .await
         .map_err(|error| match error {
             approval_store::ApprovalStoreError::Database(error) => DriverError::Database(error),
