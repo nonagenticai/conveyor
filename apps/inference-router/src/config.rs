@@ -156,11 +156,13 @@ pub struct Config {
     pub laya_sample_percent: u8,
     /// `INFERENCE_ROUTER_LAYA_MAX_CONCURRENCY` — in-flight classify calls per pod.
     pub laya_max_concurrency: usize,
-    /// `INFERENCE_ROUTER_LAYA_MAX_STATE_CHARS` — the last user message is truncated to this
-    /// many characters before it is sent as the Jev `state`.
+    /// `INFERENCE_ROUTER_LAYA_MAX_STATE_CHARS` — the classifier state character budget (default
+    /// 6144, inside the checkpoint's 8192-position window); the state builder keeps the smaller
+    /// of this, the 6144-character state ceiling and `max_state_tokens` × 4.
     pub laya_max_state_chars: usize,
-    /// `INFERENCE_ROUTER_LAYA_MAX_STATE_TOKENS` — the Laya context budget; the state builder keeps
-    /// the smaller of this × 4 characters and `max_state_chars` and records truncation.
+    /// `INFERENCE_ROUTER_LAYA_MAX_STATE_TOKENS` — the Laya context budget (default 1536, the
+    /// token quarter of the raised 6144-character state); the state builder keeps the smaller
+    /// of this × 4 characters and `max_state_chars` and records truncation.
     pub laya_max_state_tokens: usize,
     /// `INFERENCE_ROUTER_LAYA_HOLDOUT_PERCENT` — deterministic control arm share for quality
     /// sampling (0..=100, default 2).
@@ -967,7 +969,7 @@ impl Config {
                     }
                     value
                 }
-                None => 4096,
+                None => 6144,
             };
         let laya_max_state_tokens: usize =
             match non_empty(lookup("INFERENCE_ROUTER_LAYA_MAX_STATE_TOKENS")) {
@@ -980,7 +982,7 @@ impl Config {
                     }
                     value
                 }
-                None => 1024,
+                None => 1536,
             };
         let laya_holdout_percent: f64 =
             match non_empty(lookup("INFERENCE_ROUTER_LAYA_HOLDOUT_PERCENT")) {
@@ -1869,6 +1871,19 @@ mod tests {
         );
     }
 
+    /// @verify=layacap.config_defaults — the defaults carry the raised Laya state cap.
+    #[test]
+    fn defaults_carry_the_raised_laya_state_cap() {
+        let config = parse(&[]).expect("defaults parse");
+        assert_eq!(config.laya_max_state_chars, 6144);
+        assert_eq!(config.laya_max_state_tokens, 1536);
+        assert_eq!(
+            config.laya_max_state_chars,
+            config.laya_max_state_tokens * 4,
+            "the raised char cap is the token quarter"
+        );
+    }
+
     #[test]
     fn the_laya_shadow_defaults_are_off_and_the_token_is_redacted() {
         let config = parse(&[]).expect("defaults parse");
@@ -1880,8 +1895,8 @@ mod tests {
         assert_eq!(config.laya_small_timeout_ms, 15000);
         assert_eq!(config.laya_sample_percent, 100);
         assert_eq!(config.laya_max_concurrency, 2);
-        assert_eq!(config.laya_max_state_chars, 4096);
-        assert_eq!(config.laya_max_state_tokens, 1024);
+        assert_eq!(config.laya_max_state_chars, 6144);
+        assert_eq!(config.laya_max_state_tokens, 1536);
         assert_eq!(config.laya_licence_token, None);
         assert_eq!(config.laya_extra_ca_cert, None);
 
