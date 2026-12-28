@@ -211,9 +211,8 @@ async fn a_cancelled_reader_leaves_the_background_refresh_to_finish_and_release_
     let _ = release_tx.send(());
     let stored = tokio::time::timeout(Duration::from_secs(1), async {
         loop {
-            let stored = cache.inner.lock().await.get(&key).cloned();
-            if stored.is_some() {
-                break stored.expect("a stored snapshot");
+            if let Some(stored) = cache.inner.lock().await.get(&key).cloned() {
+                break stored;
             }
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
