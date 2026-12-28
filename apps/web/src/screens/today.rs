@@ -284,7 +284,7 @@ fn TodayBody(data: TodayData, retry: Callback<()>) -> impl IntoView {
             <section class="panel" aria-labelledby="publication-title">
                 <div class="panel-head">
                     <h2 id="publication-title">"Awaiting publication"</h2>
-                    <span class="badge green">{requests_count}</span>
+                    <span class="badge green">{requests_count.clone()}</span>
                 </div>
                 <div class="panel-body">
                     {match requests {
@@ -328,7 +328,7 @@ fn TodayBody(data: TodayData, retry: Callback<()>) -> impl IntoView {
             <section class="panel" aria-labelledby="review-title">
                 <div class="panel-head">
                     <h2 id="review-title">"Needs review"</h2>
-                    <span class="badge orange">{reviews_count}</span>
+                    <span class="badge orange">{reviews_count.clone()}</span>
                 </div>
                 <div class="panel-body">
                     {match reviews {

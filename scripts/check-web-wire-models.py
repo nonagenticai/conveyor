@@ -214,7 +214,7 @@ def normalize_type(ty: str) -> str:
     return ty.lower()
 
 
-def compatible(web_type: str, server_type: str) -> bool:
+def compatible(web_type: str, server_type: str, server_structs: set[str]) -> bool:
     web = normalize_type(web_type)
     server = normalize_type(server_type)
     if web == server:
@@ -227,13 +227,14 @@ def compatible(web_type: str, server_type: str) -> bool:
         return True
     if web == "map" and server == "map":
         return True
-    # Server enums and newtypes (ActionKind, Effect, NodeKind, Decimal, ...) serialize as
-    # strings; the web models decode them as `String`.
-    if web == "string" and re.fullmatch(r"[a-z0-9_:]+", server):
-        return True
     # A server DateTime serializes as an RFC 3339 string; a web model may keep it as text.
     if web == "string" and server == "datetime":
         return True
+    # Server enums and newtypes (ActionKind, Effect, NodeKind, Decimal, ...) serialize as
+    # strings; the web models decode them as `String`. A server *struct* is an object, so a
+    # field that changed from a scalar to a struct is a real type change and is refused.
+    if web == "string" and re.fullmatch(r"[a-z0-9_:]+", server):
+        return server not in server_structs
     return False
 
 
@@ -262,6 +263,7 @@ def collect(repo: pathlib.Path) -> tuple[list[Model], dict[str, list[Model]]]:
 
 def check(repo: pathlib.Path, verbose: bool = False) -> tuple[list[str], int, int]:
     web_models, server = collect(repo)
+    server_structs = {name.lower() for name in server}
     problems: list[str] = []
     matched = 0
     skipped = 0
@@ -302,7 +304,7 @@ def check(repo: pathlib.Path, verbose: bool = False) -> tuple[list[str], int, in
                 server_field = by_name.get(field.serialized)
                 if server_field is None:
                     gaps.append(f"missing on server: {field.serialized} ({field.ty})")
-                elif not compatible(field.ty, server_field.ty):
+                elif not compatible(field.ty, server_field.ty, server_structs):
                     gaps.append(
                         f"type mismatch {field.serialized}: web {field.ty} "
                         f"vs server {server_field.ty}"
@@ -366,6 +368,21 @@ def self_test() -> int:
         server_ok.replace("pub count: i64", "pub id: String"),
         False,
         "missing on server: note",
+    )
+    run_case(
+        "a scalar field that became a server struct fails",
+        web_ok,
+        server_ok.replace("pub count: i64", "pub count: WidgetMeta")
+        + '\n#[derive(Serialize)]\npub struct WidgetMeta {\n    pub n: i64,\n}\n',
+        False,
+        "type mismatch count",
+    )
+    run_case(
+        "a server enum serialized as a string stays compatible",
+        '#[derive(Deserialize)]\npub struct Widget {\n    pub kind: String,\n}\n',
+        '#[derive(Serialize)]\npub struct Widget {\n    pub kind: WidgetKind,\n}\n'
+        + '#[derive(Serialize)]\npub enum WidgetKind {\n    Small,\n    Large,\n}\n',
+        True,
     )
     run_case(
         "a documented alias resolves a renamed view struct",

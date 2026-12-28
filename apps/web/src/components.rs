@@ -77,10 +77,12 @@ pub fn ErrorPanel(error: ApiError, on_retry: Callback<()>) -> impl IntoView {
     }
 }
 
+type KeydownListener = (web_sys::Window, Closure<dyn FnMut(web_sys::KeyboardEvent)>);
+
 thread_local! {
     /// Window `keydown` listeners owned by mounted components, keyed by a stable id so a
     /// remount replaces its predecessor instead of stacking a second listener.
-    static WINDOW_KEYDOWN: RefCell<HashMap<&'static str, (web_sys::Window, Closure<dyn FnMut(web_sys::KeyboardEvent)>)>> =
+    static WINDOW_KEYDOWN: RefCell<HashMap<&'static str, KeydownListener>> =
         RefCell::new(HashMap::new());
 }
 

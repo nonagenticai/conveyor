@@ -30,7 +30,7 @@ const REDIRECT_PATH: &str = "/";
 thread_local! {
     /// One silent recovery at a time: concurrent 401s from several screens must not each
     /// start a refresh/redirect.
-    static RECOVERING: Cell<bool> = const { Cell::new(false) };
+    static RECOVERING: Cell<bool> = Cell::new(false);
 }
 
 /// Claim the single recovery slot; false when a recovery is already in flight.

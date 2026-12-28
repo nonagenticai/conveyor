@@ -5,7 +5,7 @@
 #   not ApiError::Network; the client and every screen parse helper map serde failures to it.
 # @verify=WEBUI.S2 — ErrorPanel renders a contract-mismatch state distinct from a network
 #   failure and keeps the Try again control.
-# @verify=WEBUI.S3 — problem() keeps the request id on 4xx and error_text has one definition.
+# @verify=WEBUI.S3 — problem() keeps the 4xx detail verbatim (request_id on Server/Schema) and error_text has one definition.
 # @verify=WEBUI.I1 — a 422 Invalid renders every field error with its code via the shared
 #   error_text / ErrorPanel helpers; no duplicated local error_text remains.
 # @verify=WEBUI.E1 — Today names a failed documents.list / review.inbox read explicitly.
@@ -95,12 +95,21 @@ def check_s2() -> None:
 def check_s3() -> None:
     api = read("apps/web/src/api.rs")
     problem = api[api.index("pub fn problem(status: u16, text: &str)") : api.index("thread_local!")]
-    require("with_request_id" in problem, "problem() does not preserve the 4xx request id")
-    for arm in ("Forbidden(with_request_id", "NotFound(with_request_id", "Conflict(with_request_id"):
-        require(arm in problem, f"problem() does not keep request_id in {arm}")
+    # The 4xx detail is the server's sentence verbatim: the sheet and its e2e assert it
+    # exactly, so no client suffix is appended. `Server` keeps request_id in its own field and
+    # `Schema` carries one too.
+    require("with_request_id" not in problem, "problem() mutates a 4xx detail sentence")
     require(
-        problem.count("with_request_id(detail)") >= 3,
-        "problem() 412/422 arms do not keep the request id",
+        "ApiError::NotFound(detail)" in problem and "ApiError::Forbidden(detail)" in problem,
+        "problem() no longer preserves the 4xx detail verbatim",
+    )
+    require(
+        "request_id: problem.request_id" in problem,
+        "problem() Server arm drops request_id",
+    )
+    require(
+        "Schema {\n        what: String,\n        detail: String,\n        request_id:" in api,
+        "ApiError::Schema does not carry request_id",
     )
     defs = []
     for path in sorted(WEB.rglob("*.rs")):
@@ -202,7 +211,7 @@ def check_a2() -> None:
     app = read("apps/web/src/app.rs")
     require('const REFRESH_KEY: &str = "conveyor.oidc.refresh"' in auth, "no refresh token key")
     require("fn store_refresh_token(" in auth, "complete_login does not store the refresh token")
-    require("store_refresh_token(refresh);" in auth, "complete_login never stores refresh_token")
+    require("store_refresh_token(refresh)" in auth, "complete_login never stores refresh_token")
     require("pub async fn refresh_access_token(" in auth, "no refresh-token exchange")
     require("pub async fn resume_session(" in auth, "no silent resume on reload")
     require(

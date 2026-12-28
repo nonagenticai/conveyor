@@ -711,16 +711,6 @@ pub fn problem(status: u16, text: &str) -> ApiError {
         .clone()
         .or_else(|| problem.title.clone())
         .unwrap_or_else(|| format!("HTTP {status}"));
-    // A 4xx problem keeps the request id the middleware echoed: it is the one handle an
-    // operator can quote to the server log. `Server` carries it in its own field; the other
-    // variants have a fixed shape, so the id rides the detail sentence as `(request …)`.
-    let request_id = problem.request_id.clone();
-    let with_request_id = |detail: String| match request_id.as_deref() {
-        Some(id) if !id.trim().is_empty() && !detail.contains(id) => {
-            format!("{detail} (request {id})")
-        }
-        _ => detail,
-    };
     match status {
         401 => {
             notify_unauthorized();
@@ -734,9 +724,9 @@ pub fn problem(status: u16, text: &str) -> ApiError {
                 Some(kind) if !detail.ends_with(kind) => format!("{detail} [{kind}]"),
                 _ => detail,
             };
-            ApiError::Forbidden(with_request_id(detail))
+            ApiError::Forbidden(detail)
         }
-        404 => ApiError::NotFound(with_request_id(detail)),
+        404 => ApiError::NotFound(detail),
         409 => {
             // The machine code (`accountable_exists`, `position_vacant`, …) travels with the
             // sentence so a form can assert the server's code, not a client paraphrase.
@@ -744,14 +734,14 @@ pub fn problem(status: u16, text: &str) -> ApiError {
                 Some(kind) if !detail.ends_with(kind) => format!("{detail} [{kind}]"),
                 _ => detail,
             };
-            ApiError::Conflict(with_request_id(detail))
+            ApiError::Conflict(detail)
         }
         412 => ApiError::Precondition {
-            detail: with_request_id(detail),
+            detail,
             current: problem.current,
         },
         422 => ApiError::Invalid {
-            detail: with_request_id(detail),
+            detail,
             errors: problem.errors,
         },
         _ => ApiError::Server {
@@ -764,7 +754,7 @@ pub fn problem(status: u16, text: &str) -> ApiError {
 
 thread_local! {
     /// The session's global 401 handler, installed by the shell after boot.
-    static UNAUTHORIZED_HANDLER: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
+    static UNAUTHORIZED_HANDLER: RefCell<Option<Rc<dyn Fn()>>> = RefCell::new(None);
 }
 
 /// Install the process-wide handler a 401 from any API call invokes (refresh or re-auth).

@@ -69,6 +69,9 @@ struct PortfolioData {
     /// The WSJF-ranked backlog: open, un-carded WBS deliverables read live from `wbs.list`.
     /// The score is the server's computed value, never a client-side guess. conveyor#2095 UI.7.
     backlog: Vec<BacklogRow>,
+    /// How many per-project `wbs.list` reads failed: their rows are omitted and the backlog
+    /// panel says so instead of presenting the partial list as complete.
+    backlog_errors: usize,
 }
 
 /// One materialisable WBS row, ranked by the score the server computes on read.
@@ -311,12 +314,10 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
     let projects = load_projects(&client).await?;
 
     let mut programmes = Vec::new();
-    if ctx.has_action("programmes.list")
-        && let Ok(rows) =
+    if ctx.has_action("programmes.list") {
+        programmes =
             read_all_items::<ProgrammeOut>(&client, "programmes.list", json!({ "limit": 200 }))
-                .await
-    {
-        programmes = rows;
+                .await?;
     }
 
     let mut spend = HashMap::new();
@@ -380,12 +381,10 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
     }
 
     let mut portfolios = Vec::new();
-    if ctx.has_action("portfolios.list")
-        && let Ok(rows) =
+    if ctx.has_action("portfolios.list") {
+        portfolios =
             read_all_items::<PortfolioOut>(&client, "portfolios.list", json!({ "limit": 200 }))
-                .await
-    {
-        portfolios = rows;
+                .await?;
     }
 
     // The in-flight set is a server read (#1454 P1): the client never derives it from the
@@ -414,22 +413,30 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
     // the materialisable rows — an open deliverable with no card yet — enter the ranked backlog,
     // the same predicate `cadences.materialise` applies. No score and no row is invented here.
     let mut backlog = Vec::new();
+    let mut backlog_errors = 0usize;
     if ctx.has_action("wbs.list") {
         // One read per project, concurrent. The sequential loop cost one round-trip per project;
         // at the suite's tenant size it outlasted the portfolio screen's 10 s budget and reddened
         // the portfolio specs under load (measured 2026-12-12). One project's node read failing
-        // must not blank the destination: its rows are omitted, never invented.
+        // must not blank the destination: its rows are omitted, never invented, and the count
+        // of failed reads is shown on the backlog panel.
         let reads = projects.iter().map(|project| {
             let client = client.clone();
             let project_id = project.id.clone();
             async move {
-                let rows = read_all_rows(&client, "wbs.list", json!({ "project_id": project_id }))
-                    .await
-                    .unwrap_or_default();
+                let rows =
+                    read_all_rows(&client, "wbs.list", json!({ "project_id": project_id })).await;
                 (project_id, rows)
             }
         });
-        for (project_id, rows) in futures_util::future::join_all(reads).await {
+        for (project_id, result) in futures_util::future::join_all(reads).await {
+            let rows = match result {
+                Ok(rows) => rows,
+                Err(_) => {
+                    backlog_errors += 1;
+                    continue;
+                }
+            };
             for row in rows {
                 let carded = row
                     .get("card_id")
@@ -469,6 +476,7 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
         programme_spend,
         in_flight,
         backlog,
+        backlog_errors,
     })
 }
 
@@ -816,6 +824,7 @@ fn PortfolioBody(
     let programme_spend = data.programme_spend;
     let in_flight = data.in_flight;
     let backlog = data.backlog;
+    let backlog_errors = data.backlog_errors;
     let scoped = scope.is_some();
     let in_flight_status: HashMap<String, String> = in_flight
         .as_ref()
@@ -946,6 +955,11 @@ fn PortfolioBody(
                         <div class="panel-head">
                             <h2>"WSJF backlog"</h2>
                         </div>
+                        {(backlog_errors > 0).then(|| view! {
+                            <p class="callout warn" role="alert" data-testid="portfolio-backlog-error">
+                                {format!("{backlog_errors} project read(s) failed; their WBS rows are omitted from the backlog.")}
+                            </p>
+                        })}
                         {if backlog_now.is_empty() {
                             view! {
                                 <p class="muted" data-testid="portfolio-wsjf-empty">
