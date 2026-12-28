@@ -2647,18 +2647,20 @@ class ProjectProbe(unittest.TestCase):
             self.assertEqual(after[row_id].get("reason"), row.get("reason"), row_id)
             self.assertEqual(after[row_id].get("evidence"), row.get("evidence"), row_id)
         # Under U3.3 (behavioural proof rule) T1/T2/T10 carry manifest-declared behavioural
-        # harnesses plus scope coverage and fresh keyed scenario runs, so they are PROVEN; the
-        # six other reconciled receipts rest on record reads/self-tests/static gates and are
-        # honestly UNPROVEN; T12 is red and T20 lacks a succeeded scenario run. The
-        # claimed-status-only refresh preserves every project verdict and reason unchanged.
-        for key in ("T1", "T2", "T10"):
+        # harnesses plus scope coverage and fresh keyed scenario runs, so they are PROVEN; after
+        # the svc closure batch (#4332) T6, T7, T13, T15 and T16 carry their behavioural
+        # manifests, keyed scenario runs and per-scenario command checks, so they are PROVEN
+        # too; T14 still rests on record reads/self-tests/static gates and is honestly
+        # UNPROVEN; T12 is red and T20 lacks a succeeded scenario run. The claimed-status-only
+        # refresh preserves every project verdict and reason unchanged.
+        for key in ("T1", "T2", "T10", "T6", "T7", "T13", "T15", "T16"):
             self.assertEqual(after[f"project:{key}"]["verdict"], "PROVEN", key)
             self.assertIn(
                 "acceptance receipt green",
                 str(after[f"project:{key}"].get("reason") or ""),
                 key,
             )
-        for key in ("T6", "T7", "T13", "T14", "T15", "T16"):
+        for key in ("T14",):
             self.assertEqual(after[f"project:{key}"]["verdict"], "UNPROVEN", key)
             self.assertIn(
                 "no qualifying behavioural evidence",
