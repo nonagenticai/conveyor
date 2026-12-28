@@ -22,13 +22,13 @@
       "check": null,
       "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d34-73db-975e-5d178d729cef\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
       "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "T5-charter",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "FAILED: CONVEYOR_SSH_KEY is required for the real transport\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    d=json.loads(s[s.find(\"{\"):])\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py\", line 371, in loads\n    return _default_decoder.decode(s)\n           ~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)\n",
+      "stderr": "",
       "stdout": ""
     },
     {
@@ -142,10 +142,10 @@
     {
       "check": "scope_coverage",
       "description": "every T5 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "docs/evidence/rework/T5/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/programme-record.py",
+      "detail": "4 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-23.1, svc-23.2, svc-23.3, svc-23.4",
       "id": "T5-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -252,7 +252,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T5-charter' did not pass; the gate check 'T5-wsjf' did not pass; the gate check 'T5-artefact-standard' did not pass; the gate check 'T5-rework' did not pass; the gate check 'T5-scope-coverage' did not pass",
+      "detail": "the gate check 'T5-wsjf' did not pass; the gate check 'T5-artefact-standard' did not pass; the gate check 'T5-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -260,15 +260,13 @@
     }
   ],
   "failures": [
-    "T5-charter (P0): exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
     "T5-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-0a22-7966-a279-f71c07c1ca35: every value input is zero, 01a2b63a-0a3c-7641-80af-cb17221c6997: every value input is zero, 01a2b63a-0a56-707d-b0f0-2b061df857f6: every value input is zero, 01a2b63a-0a71-7dcf-8d05-01fde15661d1: every value input is zero, 01a2b63a-0a8c-7be5-a55b-690869d7b66b: every value input is zero, 01a2b63a-0aa7-744d-9e5b-5a18ed7745a3: every value input is zero, 01a2b63a-0ac1-7310-b5b6-0bbdf04a2043: every value input is zero, 01a2b63a-0ada-7128-a847-5e0c5219ba10: every value input is zero, 01a2b63a-0af3-75d6-a5ec-01768e38f6dc: every value input is zero",
     "T5-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T5",
     "T5-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T5 (P1)",
-    "T5-scope-coverage (P0): docs/evidence/rework/T5/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/programme-record.py",
-    "gate (P0): the gate check 'T5-charter' did not pass; the gate check 'T5-wsjf' did not pass; the gate check 'T5-artefact-standard' did not pass; the gate check 'T5-rework' did not pass; the gate check 'T5-scope-coverage' did not pass"
+    "gate (P0): the gate check 'T5-wsjf' did not pass; the gate check 'T5-artefact-standard' did not pass; the gate check 'T5-rework' did not pass"
   ],
   "gate": "T5 is accepted when `SPEC_V2` \u00a712's T5 acceptance is met: a procedure change is measured on a held-out instrument; a regression is reverted; self-approval is refused; an unmeasurable kata is not opened.",
-  "generated_at": "2026-12-28T18:19:33.012551+00:00",
+  "generated_at": "2026-12-28T18:55:59.005900+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T5.toml",
   "name": "Kata",

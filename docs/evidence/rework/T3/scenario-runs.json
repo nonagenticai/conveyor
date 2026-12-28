@@ -7,13 +7,12 @@
   "runs": [
     {
       "id": "T3.1",
-      "status": "failed",
-      "exit": 1,
+      "status": "passed",
+      "exit": 0,
       "command": "bash scripts/ci/tests/t3_pm_job_proof.sh T3.1",
       "scenario_keys": [
         "T3.1"
-      ],
-      "detail": "FAIL: T3.1 \u2014 scripts/ci/tests/test_audit_t3.py DeclaredGateTests exited non-zero: FAILED (failures=1)"
+      ]
     },
     {
       "id": "T3.2",
@@ -26,13 +25,12 @@
     },
     {
       "id": "T3.3",
-      "status": "failed",
-      "exit": 1,
+      "status": "passed",
+      "exit": 0,
       "command": "bash scripts/ci/tests/t3_pm_job_proof.sh T3.3",
       "scenario_keys": [
         "T3.3"
-      ],
-      "detail": "FAIL: T3.3 \u2014 scripts/ci/tests/test_audit_t3.py StatusTruthTests exited non-zero: FAILED (failures=1)"
+      ]
     },
     {
       "id": "svc-08.1",
@@ -71,12 +69,12 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-28T18:15:38Z",
-  "source_sha": "c0de98bd702b22119024485ae7b5e93b438e0cc9",
+  "recorded_at": "2026-12-28T18:49:22Z",
+  "source_sha": "7a893ccfabe39d6567b56730bf4ca3350770e9d6",
   "scenario_files": {
-    "acceptance/programme/T3.toml": "sha256:a853d9aa4061a879bb109b515bbe11f2a0aa3352ddc9aecd39fe8ff53889f321",
-    "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
-    "scripts/check-t3-pm-gate.py": "sha256:c7112f24810feb3bc484e7a36d99bdf333face36b7459d8078fb239811b57a0c",
+    "acceptance/programme/T3.toml": "sha256:a7fff667c5b4e487eb2f6f9642910da1cb50a9307faf0f1d71524b3039f79e77",
+    "scripts/programme-record.py": "sha256:9cbea1c9d104f90e57fc2dd4a2e921e3a78f98ba2d6ae0addf1a52119febb65f",
+    "scripts/check-t3-pm-gate.py": "sha256:3fd9a08f9d9d12c5184d0abd4eb0893d4fef7a66d01dfa8f0e7747d46be7fd98",
     "scripts/ci/tests/t3_pm_job_proof.sh": "sha256:efc8b9c254b855433ce811749c10dd9897e2b7f02701bf8957493f0cf6f7f172"
   }
 }

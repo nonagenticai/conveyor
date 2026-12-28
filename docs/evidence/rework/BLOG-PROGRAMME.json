@@ -167,7 +167,7 @@
     "BLOG-PROGRAMME-scope-coverage (P0): no approved, frozen scope baseline exists for project BLOG-PROGRAMME (an approved baseline is required to measure scope coverage)"
   ],
   "gate": "the blog production seam publishes a commissioned article end to end",
-  "generated_at": "2026-12-28T18:17:28.975353+00:00",
+  "generated_at": "2026-12-28T18:51:53.252645+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/BLOG-PROGRAMME.toml",
   "name": "BLOG-PROGRAMME \u2014 the conveyor-native blog programme",

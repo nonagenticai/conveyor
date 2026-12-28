@@ -22,13 +22,13 @@
       "check": null,
       "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d2b-7b80-93fe-c1daf60c5c1f\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
       "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "S06d-charter",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "FAILED: CONVEYOR_SSH_KEY is required for the real transport\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    d=json.loads(s[s.find(\"{\"):])\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py\", line 371, in loads\n    return _default_decoder.decode(s)\n           ~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)\n",
+      "stderr": "",
       "stdout": ""
     },
     {
@@ -227,7 +227,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S06d-charter' did not pass; the gate check 'S06d-wsjf' did not pass; the gate check 'S06d-artefact-standard' did not pass; the gate check 'S06d-rework' did not pass",
+      "detail": "the gate check 'S06d-wsjf' did not pass; the gate check 'S06d-artefact-standard' did not pass; the gate check 'S06d-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -235,15 +235,14 @@
     }
   ],
   "failures": [
-    "S06d-charter (P0): exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
     "S06d-wsjf (P0): WBS nodes without WSJF inputs: 01a2b635-8dcd-71e0-8df6-c9367bd1bae7: every value input is zero, 01a2b635-8de7-72d8-9576-b238b431d539: every value input is zero, 01a2b635-8e00-76a3-9570-7696b2e7c203: every value input is zero, 01a2b635-8e1a-7014-8da2-71a7d512409a: every value input is zero, 01a2b635-8e33-7f76-b29b-bd5bd3b1beb5: every value input is zero, 01a2b635-8e4d-7cf2-bcd3-b8df1ff69d32: every value input is zero, 01a2b635-8e67-7313-b260-4b590165fffc: every value input is zero, 01a2b635-8e80-7749-bb74-625e4c1f146e: every value input is zero, 01a2b635-8e9a-7286-9e8c-a834937e1fb8: every value input is zero",
     "S06d-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S06d (2 not yet due: tranche planned)",
     "S06d-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06d (P1) (2 not yet due: tranche planned)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'S06d-charter' did not pass; the gate check 'S06d-wsjf' did not pass; the gate check 'S06d-artefact-standard' did not pass; the gate check 'S06d-rework' did not pass"
+    "gate (P0): the gate check 'S06d-wsjf' did not pass; the gate check 'S06d-artefact-standard' did not pass; the gate check 'S06d-rework' did not pass"
   ],
   "gate": "The connector standard \u2014 one registry entry per kind, one inbound route, one command grammar, one multicast dispatcher and a tenant-admin grant matrix \u2014 is accepted on the \u00a75 Gate result at `99ed39f` plus the five-failure fix: clippy/fmt clean, lock OK, and every affected binary re-run green.",
-  "generated_at": "2026-12-28T18:18:26.044603+00:00",
+  "generated_at": "2026-12-28T18:53:07.894245+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06d.toml",
   "name": "Interaction connector standard \u2014 web, Telegram, MCP first",

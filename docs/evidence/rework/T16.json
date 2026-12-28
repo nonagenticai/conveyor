@@ -22,13 +22,13 @@
       "check": null,
       "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d38-76fb-9394-b75934d16fcd\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
       "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "T16-charter",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "FAILED: CONVEYOR_SSH_KEY is required for the real transport\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    d=json.loads(s[s.find(\"{\"):])\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py\", line 371, in loads\n    return _default_decoder.decode(s)\n           ~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)\n",
+      "stderr": "",
       "stdout": ""
     },
     {
@@ -231,10 +231,10 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "docs/evidence/rework/T16/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/programme-record.py",
+      "detail": "6 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T16P1.1, T16P1.2, T16P1.3, T16P1.4, T16P1.5, T16P1.6, T16P1.7, T16P1.8",
       "id": "T16-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -344,7 +344,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T16-charter' did not pass; the gate check 'T16-wsjf' did not pass; the gate check 'T16-artefact-standard' did not pass; the gate check 'T16-rework' did not pass; the gate check 'T16-scope-coverage' did not pass",
+      "detail": "the gate check 'T16-wsjf' did not pass; the gate check 'T16-artefact-standard' did not pass; the gate check 'T16-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -352,15 +352,13 @@
     }
   ],
   "failures": [
-    "T16-charter (P0): exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
     "T16-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-db2f-7dca-b81c-244fd2917474: every value input is zero, 01a2b638-db49-7956-83f6-3a0e1d2d0854: every value input is zero, 01a2b638-db63-7296-9f79-0d655907b416: every value input is zero, 01a2b638-db7d-7899-b9c4-8aebe03222cd: every value input is zero, 01a2b638-db97-7b63-a183-623b4b1fddf5: every value input is zero, 01a2b638-dbb2-7465-abba-247471b1753c: every value input is zero, 01a2b638-dbcc-71fb-aaa4-400d9d133b46: every value input is zero, 01a2b638-dbe6-753e-82ce-0184566c4287: every value input is zero, 01a2b638-dc00-733e-ba7e-cd736049756b: every value input is zero",
     "T16-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T16",
     "T16-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T16 (P1)",
-    "T16-scope-coverage (P0): docs/evidence/rework/T16/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/programme-record.py",
-    "gate (P0): the gate check 'T16-charter' did not pass; the gate check 'T16-wsjf' did not pass; the gate check 'T16-artefact-standard' did not pass; the gate check 'T16-rework' did not pass; the gate check 'T16-scope-coverage' did not pass"
+    "gate (P0): the gate check 'T16-wsjf' did not pass; the gate check 'T16-artefact-standard' did not pass; the gate check 'T16-rework' did not pass"
   ],
   "gate": "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds",
-  "generated_at": "2026-12-28T18:18:41.241208+00:00",
+  "generated_at": "2026-12-28T18:54:04.325086+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T16.toml",
   "name": "SOP, RDF/OWL and process-document ingestion",

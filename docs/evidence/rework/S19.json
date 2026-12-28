@@ -22,13 +22,13 @@
       "check": null,
       "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d31-77b6-80e2-1c7205d63f99\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
       "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "S19-charter",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "FAILED: CONVEYOR_SSH_KEY is required for the real transport\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    d=json.loads(s[s.find(\"{\"):])\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py\", line 371, in loads\n    return _default_decoder.decode(s)\n           ~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)\n",
+      "stderr": "",
       "stdout": ""
     },
     {
@@ -238,7 +238,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S19-charter' did not pass; the gate check 'S19-wsjf' did not pass; the gate check 'S19-artefact-standard' did not pass; the gate check 'S19-rework' did not pass",
+      "detail": "the gate check 'S19-wsjf' did not pass; the gate check 'S19-artefact-standard' did not pass; the gate check 'S19-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -246,15 +246,14 @@
     }
   ],
   "failures": [
-    "S19-charter (P0): exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
     "S19-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-48f2-7b98-b6a2-c78cfaba2043: every value input is zero, 01a2b637-490c-7ca2-ab6a-3da0a1092d38: every value input is zero, 01a2b637-4a0a-79ac-a7a3-1cb8da91676f: every value input is zero, 01a2b637-4a24-7888-9ad6-e816c7be35ea: every value input is zero, 01a2b637-4a3d-77cc-94e8-19e939f21e8a: every value input is zero, 01a2b637-4a56-7bf7-a191-35c0b811da0b: every value input is zero, 01a2b637-4a71-7b57-81a8-c057c1749524: every value input is zero, 01a2b637-4a8a-7fe7-9b72-3226c8befdce: every value input is zero, 01a2b637-4aa4-72fa-b010-434699d4f29d: every value input is zero",
     "S19-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S19",
     "S19-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S19 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'S19-charter' did not pass; the gate check 'S19-wsjf' did not pass; the gate check 'S19-artefact-standard' did not pass; the gate check 'S19-rework' did not pass"
+    "gate (P0): the gate check 'S19-wsjf' did not pass; the gate check 'S19-artefact-standard' did not pass; the gate check 'S19-rework' did not pass"
   ],
   "gate": "S19 is accepted when its twelve-step gate is green: ten tables RLS-forced and `0026` in the ledger, the second pending sign-off refused, no run without both sign-offs, the answer key unreachable from the subject input, the held-out wall enforced by access, a failed attempt unable to occupy its `(case,rep)` slot, cost derived with no cost column, the oracle \u2248100% and null \u22480% controls, the variant grammar and grade shape enforced as database invariants, no answer-key or sign-off action machine-reachable, the served surface matching the lock, and `rbuild --gate`.",
-  "generated_at": "2026-12-28T18:18:32.020685+00:00",
+  "generated_at": "2026-12-28T18:53:34.978503+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S19.toml",
   "name": "Eval builder",

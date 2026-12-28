@@ -22,13 +22,13 @@
       "check": null,
       "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d32-71f6-bad4-81493c102060\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
       "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "S21-charter",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "FAILED: CONVEYOR_SSH_KEY is required for the real transport\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    d=json.loads(s[s.find(\"{\"):])\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py\", line 371, in loads\n    return _default_decoder.decode(s)\n           ~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)\n",
+      "stderr": "",
       "stdout": ""
     },
     {
@@ -248,7 +248,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S21-charter' did not pass; the gate check 'S21-wsjf' did not pass; the gate check 'S21-artefact-standard' did not pass; the gate check 'S21-rework' did not pass",
+      "detail": "the gate check 'S21-wsjf' did not pass; the gate check 'S21-artefact-standard' did not pass; the gate check 'S21-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -256,15 +256,14 @@
     }
   ],
   "failures": [
-    "S21-charter (P0): exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
     "S21-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-8ea1-7fee-9041-bc9eb07de78b: every value input is zero, 01a2b637-8eba-7fe7-8443-3a7cedb664eb: every value input is zero, 01a2b637-8ed7-7e0a-9cac-6333dc8f0ed7: every value input is zero, 01a2b637-8ef1-70f5-a98d-878ee47600d6: every value input is zero, 01a2b637-8f0b-708e-b8e8-a3c15d1eb213: every value input is zero, 01a2b637-8f24-7d06-b58a-ab5e94795a9b: every value input is zero, 01a2b637-8f3d-793b-8726-36ccad364cd2: every value input is zero, 01a2b637-8f56-7740-b8ed-900c7c2f4d78: every value input is zero, 01a2b637-8f70-7c66-a6a6-0f977a84be7e: every value input is zero",
     "S21-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S21",
     "S21-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S21 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'S21-charter' did not pass; the gate check 'S21-wsjf' did not pass; the gate check 'S21-artefact-standard' did not pass; the gate check 'S21-rework' did not pass"
+    "gate (P0): the gate check 'S21-wsjf' did not pass; the gate check 'S21-artefact-standard' did not pass; the gate check 'S21-rework' did not pass"
   ],
   "gate": "S21 is accepted when a step whose recipe requires `procedure` and whose run has none fails by name before a model call, the same recipe and the same facts compile byte-identically, changing the card changes the hash while changing an unrelated tenant's card does not, an over-budget section refuses with the measured size and never truncates, and the prompt audit can name the compiled text it audited by `(prompt_ref, prompt_sha256)`.",
-  "generated_at": "2026-12-28T18:18:33.184195+00:00",
+  "generated_at": "2026-12-28T18:53:39.326583+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S21.toml",
   "name": "Message construction",

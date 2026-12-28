@@ -79,13 +79,12 @@
     },
     {
       "id": "T1.3",
-      "status": "failed",
-      "exit": 1,
+      "status": "passed",
+      "exit": 0,
       "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh T1.3",
       "scenario_keys": [
         "T1.3"
-      ],
-      "detail": "FAIL: T1.3 \u2014 scripts/ci/tests/test_audit_t1.py StatusTruthTests exited non-zero: FAILED (failures=1)"
+      ]
     },
     {
       "id": "svc-01.1",
@@ -197,13 +196,12 @@
     },
     {
       "id": "svc-05.4",
-      "status": "failed",
-      "exit": 1,
+      "status": "passed",
+      "exit": 0,
       "command": "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-05.4",
       "scenario_keys": [
         "svc-05.4"
-      ],
-      "detail": "FAIL: svc-05.4 \u2014 scripts/ci/tests/arch_capability_catalogue.sh CU1.12 exited non-zero: walk-grounding: orphan exclusion development_projects.pr_merge: the served spec does not carry that action"
+      ]
     },
     {
       "id": "svc-13.1",
@@ -242,11 +240,11 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-28T18:15:55Z",
-  "source_sha": "c0de98bd702b22119024485ae7b5e93b438e0cc9",
+  "recorded_at": "2026-12-28T18:49:18Z",
+  "source_sha": "7a893ccfabe39d6567b56730bf4ca3350770e9d6",
   "scenario_files": {
-    "acceptance/programme/T1.toml": "sha256:4be51a31732b10a5b70e9a3c82f94810d615a982064c3dae0340ace74256e328",
-    "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
+    "acceptance/programme/T1.toml": "sha256:f630d5e52d96b572feb50de379d39b898d1d635b985515ffe5a14b830c7450a0",
+    "scripts/programme-record.py": "sha256:9cbea1c9d104f90e57fc2dd4a2e921e3a78f98ba2d6ae0addf1a52119febb65f",
     "scripts/check-t1-spine-gate.py": "sha256:902b6aaf86cea6bbe894573e368b31c0e6296294f99184fcc89a6398aeeb3fd2",
     "scripts/ci/tests/t1_t2_declared_rules.sh": "sha256:5d327a3988ae73b382a540bd7b186d70979620b92e81e029c1f66915ce978fd3",
     "scripts/ci/tests/t1_plan_spine_proof.sh": "sha256:65d3625f7b77fe9b04d72960b112a9a2830addb993f60cbc8be3b3d5118e29db"

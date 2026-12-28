@@ -142,7 +142,7 @@
     {
       "check": "scope_coverage",
       "description": "every DESIGN-PUBLISH baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 6 @verify scenario(s); 6 passing keyed scenario run(s) at source c0de98bd702b22119024485ae7b5e93b438e0cc9 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for DESIGNPUBLISH.1, DESIGNPUBLISH.2, DESIGNPUBLISH.3, DESIGNPUBLISH.4, DESIGNPUBLISH.5, DESIGNPUBLISH.6",
+      "detail": "1 baseline item(s) map to 6 @verify scenario(s); 6 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for DESIGNPUBLISH.1, DESIGNPUBLISH.2, DESIGNPUBLISH.3, DESIGNPUBLISH.4, DESIGNPUBLISH.5, DESIGNPUBLISH.6",
       "id": "DESIGN-PUBLISH-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -214,7 +214,7 @@
     "gate (P0): the gate check 'DESIGN-PUBLISH-wsjf' did not pass; the gate check 'DESIGN-PUBLISH-artefact-standard' did not pass; the gate check 'DESIGN-PUBLISH-rework' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-28T18:22:25.008763+00:00",
+  "generated_at": "2026-12-28T18:52:14.740999+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
   "name": "Publish the SPEC_V2 studio design pack, live",

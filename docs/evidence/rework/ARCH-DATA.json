@@ -130,7 +130,7 @@
     "gate (P0): the gate check 'ARCH-DATA-baseline' did not pass; the gate check 'ARCH-DATA-contract' did not pass; the gate check 'ARCH-DATA-review' did not pass; the gate check 'ARCH-DATA-wsjf' did not pass; the gate check 'ARCH-DATA-demo-credits' did not pass; the gate check 'ARCH-DATA-artefact-standard' did not pass; the gate check 'ARCH-DATA-rework' did not pass; the gate check 'ARCH-DATA-scope-coverage' did not pass"
   ],
   "gate": "the data architecture review and governance cover every governed table, tenant provisioning creates the tenant, first user and licence token once, and a new tenant table carries RLS ENABLE+FORCE with a tenant_isolation policy",
-  "generated_at": "2026-12-28T18:17:27.427763+00:00",
+  "generated_at": "2026-12-28T18:51:51.860784+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-DATA.toml",
   "name": "ARCH-DATA \u2014 Capability catalogue, data truth & portfolio",

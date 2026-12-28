@@ -172,7 +172,7 @@
     {
       "check": "scope_coverage",
       "description": "every S00 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source c0de98bd702b22119024485ae7b5e93b438e0cc9 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for S00.1, S00.2, S00.3",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for S00.1, S00.2, S00.3",
       "id": "S00-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -196,7 +196,7 @@
     "gate (P0): the gate check 'S00-wsjf' did not pass; the gate check 'S00-artefact-standard' did not pass; the gate check 'S00-rework' did not pass; the gate check 'S00-parity-gate' did not pass"
   ],
   "gate": "The A\u2013D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate.",
-  "generated_at": "2026-12-28T18:20:52.848763+00:00",
+  "generated_at": "2026-12-28T18:52:45.820675+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S00.toml",
   "name": "Usage inventory \u2192 parity/parity.yaml",

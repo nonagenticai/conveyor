@@ -146,7 +146,7 @@
     {
       "check": "scope_coverage",
       "description": "every S01 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source c0de98bd702b22119024485ae7b5e93b438e0cc9 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for S01.1, S01.2, S01.3",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for S01.1, S01.2, S01.3",
       "id": "S01-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -170,7 +170,7 @@
     "gate (P0): the gate check 'S01-decision-record' did not pass; the gate check 'S01-wsjf' did not pass; the gate check 'S01-artefact-standard' did not pass; the gate check 'S01-rework' did not pass"
   ],
   "gate": "The decision record states what is observable and marks the rest not recoverable; the project re-closes through the one gate.",
-  "generated_at": "2026-12-28T18:21:04.358673+00:00",
+  "generated_at": "2026-12-28T18:52:47.896029+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S01.toml",
   "name": "UI spike \u2014 Leptos CSR vs Leptos SSR",
