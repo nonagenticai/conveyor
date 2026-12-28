@@ -194,10 +194,10 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "docs/evidence/rework/T1/scenario-runs.json: stale \u2014 recorded at snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f, not the snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8",
+      "detail": "1 baseline item(s) map to 6 @verify scenario(s); 6 passing keyed scenario run(s) at source e27b0d918502e1ac574d7f36416f8c0798e0bbde for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for RULESP1.1, RULESP1.2, RULESP2.1, RULESP2.2, RULESP3.1, RULESP3.2",
       "id": "T1-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -281,7 +281,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T1-wsjf' did not pass; the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass; the gate check 'T1-scope-coverage' did not pass",
+      "detail": "the gate check 'T1-wsjf' did not pass; the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -292,11 +292,10 @@
     "T1-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-ed88-7c13-9a32-e02c14732a53: every value input is zero, 01a2b637-eda4-7cbc-8893-047c4408cd83: every value input is zero, 01a2b637-edc7-7cde-8e18-2473f12da2a2: every value input is zero, 01a2b637-ede9-72e6-8461-4561d7eb57d3: every value input is zero, 01a2b637-ee25-706c-b192-e02192437f46: every value input is zero, 01a2b637-ee71-7a4a-8d36-a1f6f39c6660: every value input is zero, 01a2b637-eebd-7595-93e9-35eea72d502c: every value input is zero, 01a2b637-ef0b-7ab9-b2f4-9cedaf555c53: every value input is zero, 01a2b637-ef49-7f40-ba13-ec257cbcd0a8: every value input is zero",
     "T1-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T1",
     "T1-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T1 (P1)",
-    "T1-scope-coverage (P0): docs/evidence/rework/T1/scenario-runs.json: stale \u2014 recorded at snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f, not the snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8",
-    "gate (P0): the gate check 'T1-wsjf' did not pass; the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass; the gate check 'T1-scope-coverage' did not pass"
+    "gate (P0): the gate check 'T1-wsjf' did not pass; the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass"
   ],
   "gate": "one project with a baseline, a change request and a refused self-approval; WSJF recomputes from inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names its five levels",
-  "generated_at": "2026-12-28T06:52:23.352403+00:00",
+  "generated_at": "2026-12-28T07:48:26.866245+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T1.toml",
   "name": "Plan spine \u2014 WBS, baselines, registers, cadence, tranches, benefits",

@@ -781,9 +781,9 @@ POST_RESET_SNAPSHOT_SHA = "0233ef455da561b144e34d4ec137709d4d5d0cf8"
 # are recorded here, never left open: a receipt at another snapshot or one failing for
 # another reason is refused.
 POST_RESET_RECEIPT_FAILURES = {
-    "T1": {"T1-wsjf", "T1-artefact-standard", "T1-rework", "T1-scope-coverage", "gate"},
-    "T2": {"T2-wsjf", "T2-artefact-standard", "T2-rework", "T2-scope-coverage", "gate"},
-    "T10": {"T10-wsjf", "T10-artefact-standard", "T10-rework", "T10-scope-coverage", "gate"},
+    "T1": {"T1-wsjf", "T1-artefact-standard", "T1-rework", "gate"},
+    "T2": {"T2-wsjf", "T2-artefact-standard", "T2-rework", "gate"},
+    "T10": {"T10-wsjf", "T10-artefact-standard", "T10-rework", "gate"},
     "T20": {"scope-coverage-missing"},
 }
 POST_RESET_RECEIPT_GAPS = {

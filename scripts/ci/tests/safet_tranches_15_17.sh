@@ -1256,7 +1256,7 @@ def check_safe4() -> str:
         for check in checks
         if not isinstance(check, dict) or str(check.get("result") or "").lower() != "pass"
     ]
-    allowed_failed = {"T10-wsjf", "T10-artefact-standard", "T10-rework", "T10-scope-coverage", "gate"}
+    allowed_failed = {"T10-wsjf", "T10-artefact-standard", "T10-rework", "gate"}
     unexpected = [ident for ident in failed if ident not in allowed_failed]
     require(not unexpected, f"T10 receipt checks unexpectedly not pass: {unexpected}")
     require(set(failed) == allowed_failed, f"T10 receipt failed checks are {sorted(failed)}")
