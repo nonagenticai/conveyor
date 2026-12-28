@@ -1500,6 +1500,7 @@
     "view_objects.delete",
     "view_objects.update",
     "vo_lines.set",
+    "wbs.cards_backfill",
     "wbs.create",
     "wbs.delete",
     "wbs.dependencies_list",

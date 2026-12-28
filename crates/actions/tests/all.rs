@@ -1127,6 +1127,8 @@ mod workflow_runs;
 mod workflow_trace_export;
 #[path = "workflows.rs"]
 mod workflows;
+#[path = "wp_cards_backfill.rs"]
+mod wp_cards_backfill;
 #[path = "write_path.rs"]
 mod write_path;
 #[path = "youtube.rs"]
