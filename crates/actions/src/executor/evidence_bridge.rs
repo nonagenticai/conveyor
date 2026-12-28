@@ -146,7 +146,7 @@ pub async fn record_agent_step(
         let mut tx = store::begin_scoped(pool, tenant)
             .await
             .map_err(|error| crate::control::store_error(error, ACTION))?;
-        let row = store::development::step_tx(&mut *tx, tenant, development_project_id, step)
+        let row = store::development::step_tx(&mut tx, tenant, development_project_id, step)
             .await
             .map_err(bridge_store_error)?;
         tx.commit()
@@ -218,7 +218,7 @@ pub async fn bridge_run_output(
         let mut tx = store::begin_scoped(pool, tenant)
             .await
             .map_err(|error| crate::control::store_error(error, ACTION))?;
-        let row = store::development::get_by_project_id_tx(&mut *tx, tenant, project_id)
+        let row = store::development::get_by_project_id_tx(&mut tx, tenant, project_id)
             .await
             .map_err(|error| crate::control::store_error(error, ACTION))?;
         tx.commit()
@@ -258,7 +258,7 @@ async fn close_on_acceptance(
         let mut tx = store::begin_scoped(pool, tenant)
             .await
             .map_err(|error| crate::control::store_error(error, ACTION))?;
-        let row = store::development::closure_tx(&mut *tx, tenant, development_project_id)
+        let row = store::development::closure_tx(&mut tx, tenant, development_project_id)
             .await
             .map_err(bridge_store_error)?;
         tx.commit()
