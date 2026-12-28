@@ -69,10 +69,10 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-28T08:39:29Z",
-  "source_sha": "bc76a21dec40d1eb1b7e0ca698551c87aba6af1b",
+  "recorded_at": "2026-12-28T09:11:06Z",
+  "source_sha": "612151523bb9bb60b037400aaf3b44d780856d80",
   "scenario_files": {
-    "acceptance/programme/BLOG-PROGRAMME.toml": "sha256:378463a81787ee15df0c9a1502f81234516381ca376ef0d2194422d0f742d387",
+    "acceptance/programme/BLOG-PROGRAMME.toml": "sha256:8c2bde0c085f321c3c31c22704467b50d7f39b6cf3bdf4106eaf61536e2fb174",
     "scripts/check-blog-programme-gate.py": "sha256:e9ac0531ce885dc732177addc80f402e63969f91ca8e5ecda1b938affeaa04a7",
     "scripts/ci/tests/blog_content_projects_acceptance_proof.sh": "sha256:91a0a3443fa09696e34cc63acda6333c216671ec5c13cfa5f2270c05d4da6a5d"
   }

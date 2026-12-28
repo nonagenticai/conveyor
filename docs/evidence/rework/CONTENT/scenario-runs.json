@@ -123,10 +123,10 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-28T08:39:38Z",
-  "source_sha": "bc76a21dec40d1eb1b7e0ca698551c87aba6af1b",
+  "recorded_at": "2026-12-28T09:11:20Z",
+  "source_sha": "612151523bb9bb60b037400aaf3b44d780856d80",
   "scenario_files": {
-    "acceptance/programme/CONTENT.toml": "sha256:b72dd772d2eff776892bc94633e7b08767b4bda3a1330a5965db8c3fc84ffa7f",
+    "acceptance/programme/CONTENT.toml": "sha256:5e699f26ee10609ad765400bbb25042b7fdf7912709a9c6588444c7f3ba66102",
     "scripts/ci/check-content-plan.py": "sha256:1c8a25073d81e14acc1dbe7c2f6fa5e0ead879f33406d6590c481c55a56cdbbc",
     "scripts/verify-project.py": "sha256:aaadbe96b6acf1aa1a5768ba4fecffc840f08baa5a17e8355bc6c3297eca3e24",
     "scripts/ci/tests/content_wp2.sh": "sha256:d7c45a67357e5cd03e8dc8637dabe9aaa4b0ba423366bab15369437aae096c78",
