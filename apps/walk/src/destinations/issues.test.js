@@ -57,6 +57,38 @@ test("a rejected read keeps the heading and renders the problem panel", async ()
   assert.match(text, /502 bad gateway/);
 });
 
+/** @param {any} node @param {string} testid @returns {any} */
+function findByTestId(node, testid) {
+  if (!node || typeof node !== "object") return null;
+  if (node.attrs?.["data-testid"] === testid) return node;
+  for (const child of node.children ?? []) {
+    const found = findByTestId(child, testid);
+    if (found) return found;
+  }
+  return null;
+}
+
+test("a stale registry shows a neutral stale notice with its age, never a problem panel", async () => {
+  const { element, title } = await render(
+    ctxWith({
+      source: "file",
+      stale: true,
+      age_seconds: 120,
+      issues: [{ number: 7, title: "from the committed file", state: "OPEN" }],
+    }),
+  );
+  assert.equal(title, "Issue backlog");
+  const text = allText(element);
+  assert.match(text, /Issue backlog/);
+  assert.match(text, /Stale:/);
+  assert.match(text, /age 120s/);
+  const notice = findByTestId(element, "walk-issues-stale");
+  assert.ok(notice, "the stale notice is rendered");
+  assert.match(notice.className, /\bstale-note\b/);
+  assert.doesNotMatch(notice.className, /\bproblem\b/);
+  assert.equal(notice.attrs.role ?? notice.role, "status");
+});
+
 test("a partial sweep renders the heading and names the missing pages", async () => {
   const { element, title } = await render(
     ctxWith({
@@ -72,4 +104,8 @@ test("a partial sweep renders the heading and names the missing pages", async ()
   assert.match(text, /Issue backlog/);
   assert.match(text, /Partial registry: pages: issues page 15/);
   assert.match(text, /kept row/);
+  const partial = findByTestId(element, "walk-issues-partial");
+  assert.ok(partial, "the partial notice is rendered");
+  assert.match(partial.className, /\bstale-note\b/);
+  assert.doesNotMatch(partial.className, /\bproblem\b/);
 });
