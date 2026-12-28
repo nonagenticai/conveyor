@@ -6,15 +6,17 @@
 #                the two-slice-label rule and the docs-only classification
 #   @verify=SC.2 issue-sweep is report-only and carries the drift classes
 #   @verify=SC.3 the shared-root-commit and unissued-PR guards are registered and tested
+#   @verify=ONEPR.1 CLAUDE.md, the Claude skills and the Claude agents state one PR per project
+#                (owner direction 2026-12-28), not one PR per work package
 # Offline: no network, no gh, no clock.
-# Usage: bash scripts/ci/tests/delivery_skills.sh [SC.1|SC.2|SC.3]
+# Usage: bash scripts/ci/tests/delivery_skills.sh [SC.1|SC.2|SC.3|ONEPR.1]
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 only="${1:-}"
 case "$only" in
-  ""|SC.1|SC.2|SC.3) ;;
-  *) echo "delivery_skills.sh: unknown scenario $only (want SC.1|SC.2|SC.3)" >&2; exit 2 ;;
+  ""|SC.1|SC.2|SC.3|ONEPR.1) ;;
+  *) echo "delivery_skills.sh: unknown scenario $only (want SC.1|SC.2|SC.3|ONEPR.1)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 fail=0
@@ -93,6 +95,37 @@ if wants SC.3; then
     ok "SC.3 the shared-root and unissued-PR guards are registered and tested"
   else
     for m in "${missing[@]}"; do bad "SC.3 $m"; done
+  fi
+fi
+
+# --------------------------------------------------------------------------- ONEPR.1
+# Owner direction 2026-12-28: one PR per project, no longer one PR per work package.
+if wants ONEPR.1; then
+  missing=()
+  grep -qF 'Project PR lineage — owner direction 2026-12-28' CLAUDE.md \
+    || missing+=("CLAUDE.md lacks the Project PR lineage rule")
+  grep -qF 'One PR per project' CLAUDE.md \
+    || missing+=("CLAUDE.md lacks the one PR per project bullet")
+  for f in \
+    .claude/skills/conveyor-ci-flow/SKILL.md \
+    .claude/skills/conveyor-refusals/SKILL.md \
+    .claude/skills/issue-pickup/SKILL.md \
+    .claude/skills/issue-deliver/SKILL.md \
+    .claude/skills/issue-create/SKILL.md \
+    .claude/skills/issue-sweep/SKILL.md \
+    .claude/skills/bdd-delivery/SKILL.md \
+    .claude/skills/delivery-unit/SKILL.md \
+    .claude/skills/conveyor-git/SKILL.md \
+    .claude/skills/programme-sync/SKILL.md \
+    .claude/agents/conveyor-scout.md; do
+    grep -qF '2026-12-28' "$f" || missing+=("$f does not cite owner direction 2026-12-28")
+    grep -qE 'one PR per project|one project = one PR|project = one PR|project = exactly one PR|project is \*\*one PR\*\*|project is delivered as one PR' "$f" \
+      || missing+=("$f does not state one project = one PR")
+  done
+  if [ "${#missing[@]}" -eq 0 ]; then
+    ok "ONEPR.1 CLAUDE.md, the skills and the conveyor-scout agent state one PR per project"
+  else
+    for m in "${missing[@]}"; do bad "ONEPR.1 $m"; done
   fi
 fi
 
