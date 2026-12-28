@@ -744,7 +744,7 @@ artefact is that type (§2.6 `ADM-E-GAP-08` closed).
 | `SC-01` | One record: one Postgres record database, one models.* graph, one action registry |
 | `SC-02` | Three interaction surfaces: apps/web, apps/walk, /mcp |
 | `SC-03` | The chain: Strategy -> Tactical -> Project -> Work package |
-| `SC-04` | The capability catalogue: 21 active capabilities, 3 value streams, 7 courses of action |
+| `SC-04` | The capability catalogue: 24 active capabilities, 3 value streams, 7 courses of action |
 | `SC-05` | Governance: Architecture Board, contracts and phase gates |
 | `SC-06` | Benefits: benefit profiles, baselines, transitions and benefits.trace |
 | `SC-07` | Delivery: 14 canonical units in four waves |

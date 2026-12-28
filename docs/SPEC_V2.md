@@ -66,21 +66,24 @@ decision ledger; neither is a side channel.
 
 ### 0.2 Capability domains and the projects that deliver them
 
-The authoritative capability catalogue is the `capability` aggregate: **22 capabilities
-`C-01…C-22` defined**, of which **21 are the active catalogue** (`C-01…C-10`, `C-12…C-22`) once
-C-U1 (#3147) lands, with **`C-11` DEFERRED** until M3 opens (C-U0;
+The authoritative capability catalogue is the `capability` aggregate: **24 capabilities
+`C-01…C-24` defined**, of which **24 are the active catalogue** (`C-01…C-24`) once
+C-U1 (#3147) lands — `C-11` Sales opened with M3 on 2026-12-27, and `C-23` Research and `C-24`
+HR staffing are the owner's 2026-12-27 additions (OD-34, OD-36; C-U0;
+`docs/plans/architecture/owner-decisions-2026-12-27.md` §2; the dated 2026-12-19 decision record
 `docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md`
-§3; the migrations seed no C-01…C-22 rows at this head). They are grouped into seven **L1 capability
-domains**, seeded as per-tenant platform defaults that tenants may relabel and extend:
+§3 carries the original 22; the migrations seed no C-01…C-24 rows at this head). They are
+grouped into seven **L1 capability domains**, seeded as per-tenant platform defaults that tenants
+may relabel and extend:
 
 | L1 default capability domain | Capabilities (L2) |
 |---|---|
 | `strategy_architecture` | C-18, C-02, C-19, C-20 |
 | `programme_benefits` | C-01, C-21 |
-| `organisation_governance` | C-05, C-06 |
+| `organisation_governance` | C-05, C-06, C-24 |
 | `delivery_operations` | C-03, C-04, C-09 |
 | `market_content` | C-10…C-15 |
-| `measurement_data` | C-07, C-16, C-22 |
+| `measurement_data` | C-07, C-16, C-22, C-23 |
 | `platform_tools` | C-08, C-17 |
 
 The five items below are **programme delivery areas** (project groupings), not capability domains.
@@ -1789,8 +1792,9 @@ output standard's `standards` map resolves to a migration table or a registered 
 
 **One capability definition, two usages.** `capability` (`migrations/0020_capability.sql`, merged in
 `migrations/0187_capability_merge.sql`) is the one capability aggregate. One row carries both
-usages: the business capability catalogue (portfolio, parent, domain, owner) — `C-01…C-22`, 22
-defined, 21 active once C-U1 (#3147) lands, `C-11` DEFERRED, in seven seeded default domains — and
+usages: the business capability catalogue (portfolio, parent, domain, owner) — `C-01…C-24`, 24
+defined, 24 active once C-U1 (#3147) lands (`C-11` opened with M3 on 2026-12-27; `C-23` Research
+and `C-24` HR staffing added 2026-12-27), in seven seeded default domains — and
 the AI-agent capability usage (action coverage, `capability_agent`, readiness on
 `process_runs.start`). The legacy `business_capability` table remains in the schema until DU4
 (#3165) drops it after one release with no reader; it is not a capability catalogue.

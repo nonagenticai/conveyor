@@ -3659,8 +3659,8 @@
             "axis_b": "",
             "position": 3,
             "value": {
-              "name": "The capability catalogue: 21 active capabilities, 3 value streams, 7 courses of action",
-              "description": "The planning unit is the capability catalogue C-01…C-22 (21 active; C-11 DEFERRED), VS-01…VS-03 with ST-01…ST-14, and COA-01…COA-07 (00-decisions/02 §3a–§3b; BUSINESS-ARCHITECTURE.md).",
+              "name": "The capability catalogue: 24 active capabilities, 3 value streams, 7 courses of action",
+              "description": "The planning unit is the capability catalogue C-01…C-24 (24 active; C-11 opened with M3 on 2026-12-27; C-23 Research and C-24 HR staffing added 2026-12-27), VS-01…VS-03 with ST-01…ST-14, and COA-01…COA-07 (00-decisions/02 §3a–§3b; owner-decisions-2026-12-27 §2; BUSINESS-ARCHITECTURE.md).",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
             }
           },
