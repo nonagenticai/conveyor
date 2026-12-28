@@ -1,9 +1,9 @@
 //! The worker-child readiness handshake (`common::wait_worker_ready`) — conveyor#4320.
 //!
 //! A test that spawns `conveyor worker` used to start its functional timeout at process spawn:
-//! the child builds the whole action registry, connects and ticks once, and on a loaded gate
-//! host that outlasted the 10–15 s budgets (measured 2026-12-27 on `mini1`: four gate runs
-//! failed on `conveyor-server::integration` timing tests). These tests prove the handshake
+//! the child builds the whole action registry, connects and ticks once, and on a loaded remote
+//! gate host that outlasted the 10–15 s budgets (measured 2026-12-27: four gate runs failed on
+//! `conveyor-server::integration` timing tests). These tests prove the handshake
 //! itself: a spawned child is observed ready through the `worker_heartbeat` row its poll loop
 //! writes at the top of every tick, and the wait fails loudly when no child ticks.
 
