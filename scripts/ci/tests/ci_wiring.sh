@@ -114,6 +114,10 @@ bash scripts/ci/tests/svc_closure_batch.sh || fail=1
 bash scripts/ci/tests/blog_content_manifest_coverage.sh || fail=1
 # the BLOG-PROGRAMME and CONTENT closure packages (declared outputs + closure review + receipts).
 bash scripts/ci/tests/blog_content_projects_closure_package.sh || fail=1
+# #4252 #4253: the BLOG-B-023 article project — its manifest, its registration proof and its
+# 9 declared outputs. B023CLO.2 needs the scenario-run receipt generated at the final head.
+bash scripts/ci/tests/blog_b023_manifest_coverage.sh || fail=1
+bash scripts/ci/tests/blog_b023_closure_package.sh || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 

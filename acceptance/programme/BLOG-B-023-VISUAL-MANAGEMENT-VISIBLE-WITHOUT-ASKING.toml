@@ -1,0 +1,158 @@
+# BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING — acceptance manifest (#4252, #4253, 2026-12-28).
+#
+# The B-023 blog article project delivers the C-10 Marketing capability; requirement RQ-13;
+# tranche 0. The owner decision DEC-PROBES of 2026-12-27 registered it from an untranched
+# snapshot row (docs/plans/architecture/owner-decisions-2026-12-27.md §2, §4).
+#
+# Before this file the project had no manifest: docs/evidence/claims.json recorded the project
+# row HONEST-EMPTY with the reason "the acceptance manifest ... is absent".
+#
+# What the one scenario proves: the A3 plan and the A2 trace matrix carry the project as traced.
+# What it does not prove: that the article is certified or published. No declared scenario covers
+# publication; docs/plans/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING/closure-review.md
+# records it as open. A green BLOG-B-023.1 is not evidence of a published article.
+#
+# Prior ids: none dropped — the A3 plan scenario_inventory names exactly this one id for the project.
+
+[project]
+key = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING"
+name = "Blog article — visual-management-visible-without-asking"
+evidence_class = "behavioural"
+gate = "the A3 plan carries the article as a traced tranche-0 project under C-10 (BLOG-B-023.1) and its baseline, contract and review are approved; article publication has no declared scenario and stays open in the closure review"
+gate_checks = ["BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-project", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-baseline", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-contract", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-review", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-waivers", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-pi-cadence", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-wsjf", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-product", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage"]
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-project"
+check = "project"
+severity = "P0"
+description = "the project's live row is recorded; it is closed only when the measured acceptance is green"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[scenario]]
+id = "BLOG-B-023.1"
+surface = "code"
+description = "the BLOG-B-023 snapshot row is registered as a C-10 project, traced in tranche 0"
+command = "bash scripts/ci/tests/blog_b023_acceptance_proof.sh BLOG-B-023.1"
+
+# ── the scope map: the project's requirement, deliverable and declared outputs ──
+
+[[scope]]
+kind = "requirement"
+id = "RQ-13"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "dc56155c-0a24-5979-b489-c0b518ce937e"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:project-brief"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:inception-analysis"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:architecture-design"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:user-stories"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:acceptance-criteria"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:definition-of-ready"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:definition-of-done"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:evidence"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:closure-review"
+scenarios = ["BLOG-B-023.1"]
