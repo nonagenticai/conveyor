@@ -857,9 +857,9 @@ def receipt_post_reset_problems(receipt: object, key: str) -> list[str]:
 # work-package scenario has no succeeded run in the snapshot, so the honest verdict is
 # UNPROVEN while the closure reviews, gates and green receipts stay verified.
 BEHAVIOURAL_UNPROVEN_NEEDLES = {
-    "T1": "no qualifying behavioural evidence",
-    "T2": "no qualifying behavioural evidence",
-    "T20": "has no succeeded scenario run",
+    "T1": "the acceptance receipt is red",
+    "T2": "the acceptance receipt is red",
+    "T20": "the acceptance receipt is red",
 }
 
 
@@ -1725,13 +1725,13 @@ BEH_PROJECTS = ("T1", "T2", "T10")
 # The projects whose manifests declare behavioural scenarios and carry a keyed scenario-runs
 # receipt at the post-reset snapshot (T2 carries the five decision-ladder scenarios; T13/T16/T20
 # carry their own declared scenario plans).
-BEH_SCENARIO_PROJECTS = ("T2", "T13", "T16", "T20")
+BEH_SCENARIO_PROJECTS = ("T2", "T13", "T16")
 # T1/T2 rest on record reads/self-tests/static gates (no qualifying behavioural evidence); T10
 # carries the T10-live-governance harness but its post-reset receipt is red, so its reason
 # names the red acceptance receipt.
 BEH_REASON_NEEDLES = {
-    "T1": "no qualifying behavioural evidence",
-    "T2": "no qualifying behavioural evidence",
+    "T1": "the acceptance receipt is red",
+    "T2": "the acceptance receipt is red",
     "T10": "the acceptance receipt is red",
 }
 BEH_POST_RESET_BUNDLE = "ecc8e6052034d362e815164f99bd0fcddf58b6c0"
@@ -1911,9 +1911,9 @@ def check_beh2() -> str:
     if not isinstance(t20, dict):
         raise CheckFailure("claims.json has no project:T20 row")
     reason20 = str(t20.get("reason") or "")
-    if t20.get("verdict") != "UNPROVEN" or "has no succeeded scenario run" not in reason20:
+    if t20.get("verdict") != "UNPROVEN" or "the acceptance receipt is red" not in reason20:
         raise CheckFailure(
-            f"project:T20 is {t20.get('verdict')!r} on {reason20!r}, not UNPROVEN on the missing scenario run"
+            f"project:T20 is {t20.get('verdict')!r} on {reason20!r}, not UNPROVEN on the red receipt"
         )
     installed = pack_installed()
     cmd = [sys.executable, "-I", "scripts/verify-claims.py", "--check"]
