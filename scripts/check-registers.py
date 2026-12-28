@@ -94,14 +94,17 @@ def load_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def accepted_baseline_subjects(repo_root: Path, today: date) -> set[tuple[str, str]]:
+def accepted_baseline_subjects(
+    repo_root: Path, today: date, baseline: Path | str | None = None
+) -> set[tuple[str, str]]:
     """The (rule, subject) pairs the owner-accepted conformance baseline carries while live.
 
     A missing or unreadable baseline accepts nothing: the gate stays strict. A live entry is one
     with a non-empty `expires` on or after today; an expired entry accepts nothing.
     """
     try:
-        document = load_json(repo_root / ACCEPTED_BASELINE)
+        path = Path(baseline) if baseline else repo_root / ACCEPTED_BASELINE
+        document = load_json(path)
     except (OSError, json.JSONDecodeError):
         return set()
     if not isinstance(document, dict):
@@ -672,6 +675,7 @@ def run_checks(
     repo_root: Path,
     today: date | None = None,
     only: set[str] | None = None,
+    accepted_baseline: Path | str | None = None,
 ) -> dict[str, Any]:
     today = today or datetime.now(timezone.utc).date()
     msp = load_json(snapshot / "msp.json")
@@ -701,7 +705,7 @@ def run_checks(
             msp.get("benefit_realisation") or [],
         )
     findings.sort(key=lambda item: (SEVERITY_ORDER[item["severity"]], item["check"], item["subject"]))
-    accepted = accepted_baseline_subjects(repo_root, today)
+    accepted = accepted_baseline_subjects(repo_root, today, accepted_baseline)
     p0_p1 = [item for item in findings if item["severity"] in ("P0", "P1")]
     accepted_count = sum(1 for item in p0_p1 if finding_is_accepted(item, accepted))
     counts = {
@@ -1106,6 +1110,10 @@ def main() -> int:
         help="check only this register group (repeatable; a diagnostic scope — CI runs the full check)",
     )
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument(
+        "--accepted-baseline",
+        help="path to the owner-accepted conformance baseline (default: %s)" % ACCEPTED_BASELINE,
+    )
     args = parser.parse_args()
     if args.self_test:
         return self_test()
@@ -1114,7 +1122,10 @@ def main() -> int:
         print(f"check-registers: snapshot {snapshot} does not exist", file=sys.stderr)
         return 2
     report = run_checks(
-        snapshot, Path(args.repo_root), only=set(args.only) if args.only else None
+        snapshot,
+        Path(args.repo_root),
+        only=set(args.only) if args.only else None,
+        accepted_baseline=args.accepted_baseline,
     )
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
