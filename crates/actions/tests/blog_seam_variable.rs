@@ -1200,6 +1200,7 @@ async fn drive_seeded_review_variant(
             reason: None,
         }],
         slice_claim_ids: vec!["c000000000001".to_owned()],
+        verbatim_claims: "none".to_owned(),
     };
     let claim_map_value = serde_json::to_value(&claim_map).expect("claim map serialises");
 

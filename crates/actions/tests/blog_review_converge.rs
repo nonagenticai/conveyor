@@ -216,6 +216,7 @@ fn only_unresolved_sentences_carry_verdicts() {
         slug: "r08".to_owned(),
         sentences: vec![unresolved(1), resolved(2), open_question(3)],
         slice_claim_ids: Vec::new(),
+        verbatim_claims: "none".to_owned(),
     };
     assert_eq!(
         map.sentences

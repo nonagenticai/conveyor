@@ -114,6 +114,13 @@ pub struct ClaimMapResult {
     /// claim ids (`c…`) enter here; an open question has no id, so a `failed` verdict never
     /// contributes one.
     pub slice_claim_ids: Vec<String>,
+    /// The resolved sentences that reproduce a design/requirement dossier claim word for word under
+    /// an explicit design attribution and that claim's own marker, one per line, or `none`.
+    ///
+    /// This is prompt text for the editor: the join has already proved these sentences faithful,
+    /// so `status_fidelity` must not reject the dossier's own wording. It never changes a verdict.
+    #[serde(default)]
+    pub verbatim_claims: String,
 }
 
 /// The `blog.claim_map` input.
@@ -193,6 +200,7 @@ pub fn claim_map_dossier_with_sections(
     let items = sentence_items(body, sections);
     let mut sentences = Vec::new();
     let mut slice_ids: BTreeSet<String> = BTreeSet::new();
+    let mut verbatim: Vec<String> = Vec::new();
     for (sentence, beat) in items {
         let markers = claim_marker_ids(&sentence);
         let visible = strip_markers(&sentence);
@@ -236,6 +244,12 @@ pub fn claim_map_dossier_with_sections(
             let mapped = artefact_mapping(&sentence, &visible, artefact);
             if mapped.state == ClaimState::Resolved {
                 slice_ids.insert(artefact.id.clone());
+                if markers.iter().all(|id| *id == artefact.id)
+                    && reproduces_attributed_claim(&visible, artefact)
+                    && !verbatim.contains(&sentence)
+                {
+                    verbatim.push(sentence.clone());
+                }
             }
             sentences.push(mapped);
             continue;
@@ -333,6 +347,11 @@ pub fn claim_map_dossier_with_sections(
         slug: slug.to_string(),
         sentences,
         slice_claim_ids: slice_ids.into_iter().collect(),
+        verbatim_claims: if verbatim.is_empty() {
+            "none".to_owned()
+        } else {
+            verbatim.join("\n")
+        },
     }
 }
 
@@ -1037,10 +1056,10 @@ fn artefact_mapping(sentence: &str, visible: &str, artefact: &ArtefactRow<'_>) -
             reason: Some(reason),
         };
     }
-    let implementation = implementation_attributed(visible);
+    let built_phrase = built_as_fact(visible);
     if metadata.status_is_unbuilt()
-        && ((built_as_fact(visible) && !implementation)
-            || (!design_attributed(visible) && !implementation))
+        && !implementation_attributed(visible)
+        && (built_phrase.is_some() || !design_attributed(visible))
     {
         return SentenceMapping {
             text: sentence.to_owned(),
@@ -1048,7 +1067,7 @@ fn artefact_mapping(sentence: &str, visible: &str, artefact: &ArtefactRow<'_>) -
             claim_id: Some(artefact.id.clone()),
             artefact: None,
             candidates: Vec::new(),
-            reason: Some(unbuilt_as_built_reason(&metadata)),
+            reason: Some(unbuilt_as_built_reason(&metadata, built_phrase)),
         };
     }
     SentenceMapping {
@@ -1063,6 +1082,51 @@ fn artefact_mapping(sentence: &str, visible: &str, artefact: &ArtefactRow<'_>) -
         candidates: Vec::new(),
         reason: None,
     }
+}
+
+/// Whether a sentence restates an unbuilt artefact's claim word for word under an explicit design
+/// attribution.
+///
+/// Only the attribution head may differ (`The design record specifies that …` against `The design
+/// document dated <capture date> specifies that …`), and a date it states must be the capture's
+/// own. Any other changed, added or missing word is not a reproduction.
+fn reproduces_attributed_claim(visible: &str, artefact: &ArtefactRow<'_>) -> bool {
+    let metadata = CaptureMetadata::from_note(artefact.artefact.note.as_deref().unwrap_or(""));
+    if !metadata.status_is_unbuilt() {
+        return false;
+    }
+    let Some((date, content)) = design_attribution(visible) else {
+        return false;
+    };
+    let Some((_, claim_content)) = design_attribution(&artefact.claim_text) else {
+        return false;
+    };
+    let date_matches = match date {
+        Some(date) => metadata.document_date.as_deref() == Some(date.as_str()),
+        None => true,
+    };
+    date_matches && content == claim_content
+}
+
+/// Split `The design record|document [dated D] specifies|states|proposes that <content>` into its
+/// date and normalised content, ignoring the final full stop.
+fn design_attribution(text: &str) -> Option<(Option<String>, String)> {
+    use std::sync::OnceLock;
+    static RE: OnceLock<regex::Regex> = OnceLock::new();
+    let normalized = normalize(text);
+    let body = normalized.trim_end_matches(['.', ' ']);
+    let captures = RE
+        .get_or_init(|| {
+            regex::Regex::new(
+                r"^(?:the|a) design (?:record|document)(?: dated (\d{4}-\d{2}-\d{2}))? (?:specifies|states|proposes) that (.+)$",
+            )
+            .expect("design-attribution regex")
+        })
+        .captures(body)?;
+    Some((
+        captures.get(1).map(|date| date.as_str().to_owned()),
+        captures.get(2)?.as_str().to_owned(),
+    ))
 }
 
 /// Whether a sentence presents a source's observation date as the source document's own date.
@@ -1175,7 +1239,9 @@ fn implementation_attributed(text: &str) -> bool {
 /// requirement or backed by implementation evidence; they cannot stand as unqualified present
 /// fact. Used by `candidate_guard` for unresolved sentences, while `artefact_mapping` rejects any
 /// unattributed sentence against an unbuilt artefact.
-fn design_overclaim(text: &str) -> bool {
+///
+/// Returns the matched phrase so the refusal can name it.
+fn design_overclaim(text: &str) -> Option<&str> {
     use std::sync::OnceLock;
     static PATTERNS: OnceLock<Vec<regex::Regex>> = OnceLock::new();
     let patterns = PATTERNS.get_or_init(|| {
@@ -1190,13 +1256,17 @@ fn design_overclaim(text: &str) -> bool {
         .map(|pattern| regex::Regex::new(pattern).expect("design-overclaim regex"))
         .collect()
     });
-    patterns.iter().any(|pattern| pattern.is_match(text))
+    patterns
+        .iter()
+        .find_map(|pattern| pattern.find(text))
+        .map(|matched| matched.as_str())
 }
 
-/// The deterministic failure reason for an unbuilt/requirement artefact presented as built fact.
-fn unbuilt_as_built_reason(metadata: &CaptureMetadata) -> String {
+/// The deterministic failure reason for an unbuilt/requirement artefact presented as built fact,
+/// naming the phrase that triggered it when there is one.
+fn unbuilt_as_built_reason(metadata: &CaptureMetadata, phrase: Option<&str>) -> String {
     let status = metadata.status.as_deref().unwrap_or("design");
-    if metadata.status_is_requirement() {
+    let reason = if metadata.status_is_requirement() {
         format!(
             "unbuilt_as_built: the supporting source has capture_status={status}; it records a \
              requirement or specification, not a built state; attribute it as requirement/design \
@@ -1208,11 +1278,18 @@ fn unbuilt_as_built_reason(metadata: &CaptureMetadata) -> String {
             "unbuilt_as_built: the supporting source has capture_status={status}; describe it as \
              design/proposed and attribute it, never as built or working"
         )
+    };
+    match phrase {
+        Some(phrase) => format!("{reason}; matched phrase: \"{phrase}\""),
+        None => reason,
     }
 }
 
-/// Whether a sentence asserts built/working behaviour as present fact.
-fn built_as_fact(text: &str) -> bool {
+/// The first phrase in a sentence that asserts built/working behaviour as present fact.
+///
+/// A match inside a subordinate clause opened by before/once/after/when/until/if states a
+/// condition or a time, not a built state, so it is skipped; every other match still counts.
+fn built_as_fact(text: &str) -> Option<&str> {
     use std::sync::OnceLock;
     static RE: OnceLock<regex::Regex> = OnceLock::new();
     RE.get_or_init(|| {
@@ -1221,7 +1298,187 @@ fn built_as_fact(text: &str) -> bool {
         )
         .expect("built-as-fact regex")
     })
-    .is_match(text)
+    .find_iter(text)
+    .find(|matched| !in_subordinate_clause(text, matched.start(), matched.end()))
+    .map(|matched| matched.as_str())
+}
+
+/// Lower-cased words with surrounding punctuation removed.
+fn clause_words(text: &str) -> Vec<String> {
+    text.split_whitespace()
+        .map(|word| {
+            word.trim_matches(|ch: char| !ch.is_alphanumeric())
+                .to_lowercase()
+        })
+        .filter(|word| !word.is_empty())
+        .collect()
+}
+
+/// Whether words before a subordinator already carry a main-clause predicate: a finite auxiliary,
+/// a design verb, or a leading imperative.
+fn has_predicate(words: &[String]) -> bool {
+    const FINITE: &[&str] = &[
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "been",
+        "will",
+        "must",
+        "should",
+        "can",
+        "could",
+        "may",
+        "might",
+        "shall",
+        "would",
+        "has",
+        "have",
+        "had",
+        "does",
+        "do",
+        "did",
+        "specifies",
+        "requires",
+        "proposes",
+        "describes",
+        "states",
+    ];
+    const IMPERATIVE: &[&str] = &[
+        "define",
+        "measure",
+        "identify",
+        "record",
+        "set",
+        "establish",
+        "agree",
+        "run",
+        "collect",
+        "capture",
+        "decide",
+        "test",
+        "write",
+        "plan",
+        "compare",
+        "commit",
+    ];
+    words.iter().any(|word| FINITE.contains(&word.as_str()))
+        || words
+            .first()
+            .is_some_and(|word| IMPERATIVE.contains(&word.as_str()))
+}
+
+/// Whether the built-state phrase at `start..end` is the predicate of a subordinate clause opened
+/// by before/once/after/when/until/if.
+///
+/// This is a deterministic check with no parser, so it fails closed: the subordinator must sit in
+/// the same punctuation-delimited clause, everything between it and the phrase must read as one
+/// subject noun phrase, and a main clause must exist elsewhere in the sentence. `After review the
+/// stream is live` and `The layer after the queue is live` are main-clause assertions and are not
+/// exempt.
+fn in_subordinate_clause(text: &str, start: usize, end: usize) -> bool {
+    const SUBORDINATORS: &[&str] = &["before", "once", "after", "when", "until", "if"];
+    const DETERMINERS: &[&str] = &[
+        "the", "a", "an", "this", "that", "these", "those", "its", "their", "our", "your", "each",
+        "every", "any",
+    ];
+    const PRONOUNS: &[&str] = &["it", "they", "he", "she", "we", "you"];
+    const PREPOSITIONS: &[&str] = &["of", "in", "for", "to", "by", "with", "on", "from"];
+    const COORDINATORS: &[&str] = &["and", "or", "but", "so", "yet", "then"];
+    const FOCUS: &[&str] = &["even", "only"];
+    const NOT_A_MAIN_CLAUSE: &[&str] = &[
+        "and", "or", "but", "so", "yet", "then", "which", "who", "as", "with", "without",
+        "because", "since", "while", "though", "although", "before", "once", "after", "when",
+        "until", "if",
+    ];
+    let boundary = |source: &str, index: usize, ch: char| match ch {
+        ',' | ';' | ':' | '—' | '–' | '(' | ')' => true,
+        '.' | '!' | '?' => source[index + ch.len_utf8()..]
+            .chars()
+            .next()
+            .is_none_or(char::is_whitespace),
+        _ => false,
+    };
+
+    let before = &text[..start];
+    let opening = before
+        .char_indices()
+        .filter(|(index, ch)| boundary(before, *index, *ch))
+        .next_back();
+    let (clause_start, soft_opening) = match opening {
+        Some((index, ch)) => (
+            index + ch.len_utf8(),
+            matches!(ch, ',' | '—' | '–' | '(' | ')'),
+        ),
+        None => (0, false),
+    };
+    let words = clause_words(&before[clause_start..]);
+    let Some(position) = words
+        .iter()
+        .rposition(|word| SUBORDINATORS.contains(&word.as_str()))
+    else {
+        return false;
+    };
+    let lead = &words[..position];
+    let subject = &words[position + 1..];
+    if lead.last().is_some_and(|word| word == "at") {
+        // `at once` is an adverb, not a subordinator.
+        return false;
+    }
+
+    // The subject between the subordinator and the phrase must be exactly one noun phrase. Some
+    // phrases carry their own subject (`the mechanism works`).
+    let phrase_has_subject = clause_words(&text[start..end])
+        .first()
+        .is_some_and(|word| word == "the");
+    let one_subject = match subject {
+        [] => phrase_has_subject,
+        _ if phrase_has_subject => false,
+        [_] => true,
+        [first, rest @ ..] => {
+            DETERMINERS.contains(&first.as_str())
+                && rest.iter().enumerate().all(|(index, word)| {
+                    let word = word.as_str();
+                    // `subject[index]` is the word before `rest[index]`.
+                    let after_preposition = PREPOSITIONS.contains(&subject[index].as_str());
+                    !COORDINATORS.contains(&word)
+                        && !["which", "who"].contains(&word)
+                        && (after_preposition
+                            || !(DETERMINERS.contains(&word) || PRONOUNS.contains(&word)))
+                })
+        }
+    };
+    if !one_subject {
+        return false;
+    }
+
+    let coordinated = lead
+        .iter()
+        .any(|word| COORDINATORS.contains(&word.as_str()));
+    let opens_clause = lead
+        .iter()
+        .all(|word| COORDINATORS.contains(&word.as_str()) || FOCUS.contains(&word.as_str()));
+    if !opens_clause {
+        // The main clause precedes in the same clause span. before/after/until are also
+        // prepositions, so a lead with no predicate is one long subject.
+        let prepositional = ["before", "after", "until"].contains(&words[position].as_str());
+        return !prepositional || has_predicate(lead);
+    }
+    if soft_opening && !coordinated && has_predicate(&clause_words(&before[..clause_start])) {
+        return true;
+    }
+    // A fronted subordinate clause needs its main clause after a comma or dash; without one the
+    // matched phrase is itself the main predicate.
+    let rest = &text[end..];
+    rest.char_indices()
+        .find(|(index, ch)| boundary(rest, *index, *ch))
+        .is_some_and(|(index, ch)| {
+            let main = clause_words(&rest[index + ch.len_utf8()..]);
+            matches!(ch, ',' | '—' | '–')
+                && main.len() >= 2
+                && !NOT_A_MAIN_CLAUSE.contains(&main[0].as_str())
+        })
 }
 
 /// Whether a sentence mentions a document/source date at all, so the observation-date guard does
@@ -1295,10 +1552,14 @@ fn candidate_guard(
             return Some(reason);
         }
     }
-    let overclaims_without_attribution = !design_attributed(visible)
-        && !implementation_attributed(visible)
-        && design_overclaim(visible);
-    if built_as_fact(visible) || overclaims_without_attribution {
+    let phrase = built_as_fact(visible).or_else(|| {
+        if design_attributed(visible) || implementation_attributed(visible) {
+            None
+        } else {
+            design_overclaim(visible)
+        }
+    });
+    if phrase.is_some() {
         let all_unbuilt = artefacts
             .iter()
             .all(|row| note_metadata(row).status_is_unbuilt());
@@ -1308,7 +1569,7 @@ fn candidate_guard(
                 .map(note_metadata)
                 .find(|metadata| metadata.status.is_some())
                 .unwrap_or_default();
-            return Some(unbuilt_as_built_reason(&metadata));
+            return Some(unbuilt_as_built_reason(&metadata, phrase));
         }
         let related: Vec<&ArtefactRow<'_>> = artefacts
             .iter()
@@ -1325,7 +1586,7 @@ fn candidate_guard(
                 .map(note_metadata)
                 .find(|metadata| metadata.status.is_some())
                 .unwrap_or_default();
-            return Some(unbuilt_as_built_reason(&metadata));
+            return Some(unbuilt_as_built_reason(&metadata, phrase));
         }
     }
     None
@@ -1454,7 +1715,7 @@ fn closed_marker_end(body: &str) -> Option<usize> {
 }
 
 /// The ids of every closed `{{claim:<stable-id>}}` marker in `text`, in order.
-fn claim_marker_ids(text: &str) -> Vec<&str> {
+pub(crate) fn claim_marker_ids(text: &str) -> Vec<&str> {
     const OPEN: &str = "{{claim:";
 
     let mut ids = Vec::new();

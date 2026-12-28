@@ -614,6 +614,7 @@ fn drive_review_sentences(
         slug: "handoff-review".to_owned(),
         sentences: sentences.clone(),
         slice_claim_ids: vec!["c000000000001".to_owned()],
+        verbatim_claims: "none".to_owned(),
     };
     let map_value = serde_json::to_value(&map).expect("claim map serialises");
     let plan_value = serde_json::to_value(review_plan(&ReviewPlanIn {

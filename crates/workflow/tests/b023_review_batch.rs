@@ -137,6 +137,7 @@ fn claim_map_value(sentences: &[String]) -> Value {
             })
             .collect(),
         slice_claim_ids: vec!["c000000000001".to_owned()],
+        verbatim_claims: "none".to_owned(),
     };
     serde_json::to_value(&map).expect("claim map serialises")
 }
