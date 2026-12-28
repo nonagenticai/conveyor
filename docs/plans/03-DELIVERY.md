@@ -710,9 +710,9 @@ The two PR-side refusals are forward-only from their recorded dates (`DOR_GATE_S
 The readiness queue leads with the cheapest repair: `board.py --not-ready` orders by gap count, and
 `board.py --dor-metrics` reports the gap histogram the DoR is improved against.
 
-Repo-level `PreToolUse` hooks (registered in `.claude/settings.json`; ten — the original eight
-plus `block-pr-flags.py` and `block-unmerged-close.py`) and the checked-in `.githooks` chain
-enforce the protocol:
+Repo-level `PreToolUse` hooks (registered in `.claude/settings.json`; eleven — the original eight
+plus `block-pr-flags.py`, `block-unmerged-close.py` and `block-docs-only-pr.py`) and the
+checked-in `.githooks` chain enforce the protocol:
 
 - `.claude/hooks/block-shared-root-commit.py` denies `git commit` in the shared root checkout and
   names the exact worktree command. Commits in `.worktrees/issue-<n>` are allowed.
@@ -744,6 +744,14 @@ enforce the protocol:
   MERGED PR (`CLOSE_OVERRIDE="<reason>"` admits and is logged to `~/.claude/close-overrides.log`;
   a non-unit issue, another repo and unreadable input are allowed). Measured failure it
   prevents: #3458/#3106/#3122 were closed before PR #3542 merged (#3548).
+- `.claude/hooks/block-docs-only-pr.py` (owner directive 2026-12-28) denies a docs-only
+  `gh pr create` in conveyor: a non-empty branch diff against `origin/main` whose every changed
+  path is documentation-only (`docs/**`, `*.md`, `*.txt`, `README`; no code path under
+  `crates/`, `apps/`, `scripts/`, `.github/`, `.claude/`, `seed/`, `migrations/`, `Cargo.*`,
+  `Dockerfile`). A batch branch (`batch` in the name), a `project/`/`tranche/` roll-up and a
+  diff touching a code path are exempt; unreadable input fails open. The docs fold into the PR
+  of the project's code change or an open batch PR; `pr_contract.py` refuses the same shape
+  `docs_only_pr` in CI.
 - `.githooks/commit-msg`, `.githooks/pre-commit` (runs `scripts/ci/early-gate.sh`, offline static
   gate that takes several seconds; the wall time varies with machine load) and `.githooks/pre-push`
   (chains the shared `<git-common-dir>/hooks/pre-push`) are installed by

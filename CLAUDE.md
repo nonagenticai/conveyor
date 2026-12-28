@@ -60,7 +60,7 @@ work packages are commits (or nested issues) inside that PR, never their own PR.
   `lane/**` or `slice/**` automatically runs `preflight.yml` — the free compile/lint loop (no
   required status; `wp/**` is the target trigger and lands with the gate-wiring lane); the PR
   suite (`ci-public.yml`) runs on `pull_request`, `merge_group` and `push: main` only.
-- The repo-level `PreToolUse` guards are registered in `.claude/settings.json` (ten):
+- The repo-level `PreToolUse` guards are registered in `.claude/settings.json` (eleven):
   `block-shared-root-commit.py` (no `git commit` in the shared root), `block-unissued-pr.py`
   (hierarchy targets: `issue/<n>-*`→`main`, `wp/...`→`project/<KEY>`, `project/<KEY>`→`tranche/...`
   with `Rolls-up: project <KEY>`, `tranche/...`→`main` with `Rolls-up: tranche <n>`; refuses
@@ -75,8 +75,10 @@ work packages are commits (or nested issues) inside that PR, never their own PR.
   `gh pr merge --squash` on `main` and `--delete-branch` anywhere; allows `--squash` when the PR
   base is not `main`; allows `gh pr merge <n> --auto`), and
   `block-unmerged-close.py` (no closing a `unit` issue without a MERGED linked PR,
-  `CLOSE_OVERRIDE` audited). They fail open on an unparseable command; the text above is
-  authoritative.
+  `CLOSE_OVERRIDE` audited), and `block-docs-only-pr.py` (no docs-only `gh pr create`: a diff
+  whose every changed path is documentation is refused; batch branches, `project/`/`tranche/`
+  roll-ups and diffs touching a code path are exempt — owner directive 2026-12-28). They fail
+  open on an unparseable command; the text above is authoritative.
 - Stopping before merge? Write the `<!-- handoff -->` comment from `03-DELIVERY.md`. Never end
   on a verbal status.
 

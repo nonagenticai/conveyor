@@ -179,6 +179,7 @@ push_guard = load("block_unfinished_push", "block-unfinished-push.py")
 # AUDIT_TMP owns GATE_OVERRIDE_AUDIT_LOG (set above, before any guard loads); the ungated guard
 # reads the path at import, so its load follows the assignment.
 gate_pr_guard = load("block_ungated_pr", "block-ungated-pr.py")
+docs_only_guard = load("block_docs_only_pr", "block-docs-only-pr.py")
 
 def linked_worktree() -> tuple[str, bool]:
     """(path, created_by_us). Prefer an existing linked worktree; create one only if absent."""
@@ -1270,6 +1271,167 @@ def main() -> int:
         shutil.rmtree(gate_wt, ignore_errors=True)
         shutil.rmtree(AUDIT_TMP, ignore_errors=True)
 
+    # ---- docs-only PR guard (owner directive 2026-12-28) -------------------------------------
+    # A docs-only PR is refused before CI runner time is spent; its docs fold into the PR of the
+    # project's code change or an open batch PR. The guard computes the branch diff against
+    # origin/main in a real git repository, so each fixture is a throwaway repo with a pinned
+    # origin/main.
+    # @verify=docsonly.1 a docs-only branch is denied and names the batch route and the ci-manager
+    # @verify=docsonly.2 a diff touching a code path is allowed
+    # @verify=docsonly.3 a batch branch is exempt
+    # @verify=docsonly.4 a project/ or tranche/ roll-up branch is exempt
+    # @verify=docsonly.5 another repo's -R is out of scope
+    # @verify=docsonly.6 a non-pr-create command is allowed
+    # @verify=docsonly.7 an unreadable repo fails open
+    docs_total = 0
+
+    def docs_check(tag: str, ok: bool, detail: str = "") -> None:
+        nonlocal failures, docs_total
+        docs_total += 1
+        if not ok:
+            failures += 1
+        print(f"{'PASS' if ok else 'FAIL':4} {tag:34} {detail}")
+
+    def docs_repo(branch: str, files: list[tuple[str, str]]) -> str:
+        """A throwaway repo on `branch`, its `origin/main` pinned at the base commit."""
+        root = tempfile.mkdtemp(prefix="docs-only-")
+        subprocess.run(["git", "-C", root, "init", "-q", "-b", "main"], check=True,
+                       capture_output=True)
+        subprocess.run(["git", "-C", root, "config", "user.email", "guard@example.com"],
+                       check=True, capture_output=True)
+        subprocess.run(["git", "-C", root, "config", "user.name", "Guard Test"], check=True,
+                       capture_output=True)
+        subprocess.run(["git", "-C", root, "config", "commit.gpgsign", "false"], check=True,
+                       capture_output=True)
+        subprocess.run(["git", "-C", root, "commit", "--allow-empty", "-q", "-m", "base"],
+                       check=True, capture_output=True)
+        base = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], check=True,
+                              capture_output=True, text=True).stdout.strip()
+        subprocess.run(["git", "-C", root, "update-ref", "refs/remotes/origin/main", base],
+                       check=True, capture_output=True)
+        subprocess.run(
+            ["git", "-C", root, "remote", "add", "origin",
+             "https://github.com/nonagenticai/conveyor.git"],
+            check=True,
+            capture_output=True,
+        )
+        subprocess.run(["git", "-C", root, "checkout", "-q", "-b", branch], check=True,
+                       capture_output=True)
+        for path, text in files:
+            full = os.path.join(root, path)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", root, "commit", "-qm", "change"], check=True,
+                       capture_output=True)
+        return root
+
+    docs_repos: list[str] = []
+    try:
+        # docsonly.1 — a docs-only branch is refused, naming the fold route and the ci-manager.
+        repo = docs_repo("issue/4333-docs-update", [("docs/plans/note.md", "# note\n")])
+        docs_repos.append(repo)
+        ok, reason = docs_only_guard.decide("gh pr create --fill", repo)
+        docs_check(
+            "docsonly.1-docs-only-deny",
+            (not ok)
+            and "docs-only PRs are refused" in reason
+            and "batch" in reason
+            and "ci-manager" in reason,
+            f"allowed={ok} {reason.splitlines()[0] if reason else ''}",
+        )
+
+        # docsonly.2 — a diff that also touches a code path is a code PR, not a docs-only PR.
+        repo = docs_repo(
+            "issue/4333-fix",
+            [("docs/plans/note.md", "# note\n"), ("scripts/ci/x.py", "x = 1\n")],
+        )
+        docs_repos.append(repo)
+        ok, _ = docs_only_guard.decide("gh pr create --fill", repo)
+        docs_check("docsonly.2-code-and-docs-allow", ok, f"allowed={ok}")
+
+        # A `.claude/` markdown file is a code path, not documentation.
+        repo = docs_repo(
+            "issue/4333-skill",
+            [(".claude/skills/x/SKILL.md", "---\nname: x\n---\n")],
+        )
+        docs_repos.append(repo)
+        ok, _ = docs_only_guard.decide("gh pr create --fill", repo)
+        docs_check("docsonly.2b-claude-path-allow", ok, f"allowed={ok}")
+
+        # docsonly.3 — a batch branch is exempt.
+        repo = docs_repo("issue/4209-mega-batch-9", [("docs/plans/note.md", "# note\n")])
+        docs_repos.append(repo)
+        ok, _ = docs_only_guard.decide("gh pr create --fill", repo)
+        docs_check("docsonly.3-batch-branch-allow", ok, f"allowed={ok}")
+
+        # docsonly.4 — a project/ or tranche/ roll-up branch is exempt.
+        for label, branch in (("project", "project/A1"), ("tranche", "tranche/1-x")):
+            repo = docs_repo(branch, [("docs/plans/note.md", "# note\n")])
+            docs_repos.append(repo)
+            ok, _ = docs_only_guard.decide("gh pr create --fill", repo)
+            docs_check(f"docsonly.4-rollup-{label}-allow", ok, f"allowed={ok}")
+
+        # docsonly.5 — another repository's `-R` is out of scope.
+        repo = docs_repos[0]
+        ok, _ = docs_only_guard.decide("gh pr create -R other/repo --fill", repo)
+        docs_check("docsonly.5-other-repo-allow", ok, f"allowed={ok}")
+
+        # docsonly.6 — a command that does not create a PR is untouched.
+        ok, _ = docs_only_guard.decide("gh pr view 4333", repo)
+        docs_check("docsonly.6a-non-pr-create-allow", ok, f"allowed={ok}")
+        ok, _ = docs_only_guard.decide("echo gh pr create", repo)
+        docs_check("docsonly.6b-mention-allow", ok, f"allowed={ok}")
+        ok, _ = docs_only_guard.decide("gh pr create --help", repo)
+        docs_check("docsonly.6c-help-allow", ok, f"allowed={ok}")
+
+        # docsonly.7 — an unreadable repo fails open: a cwd that is not a repo, and a repo with
+        # no origin/main and a single commit (every diff form errors).
+        missing = os.path.join(tempfile.gettempdir(), "docs-only-no-such-repo-xyz")
+        ok, _ = docs_only_guard.decide("gh pr create --fill", missing)
+        docs_check("docsonly.7a-unreadable-cwd-allow", ok, f"allowed={ok}")
+        empty = tempfile.mkdtemp(prefix="docs-only-empty-")
+        docs_repos.append(empty)
+        subprocess.run(["git", "-C", empty, "init", "-q", "-b", "issue/1-x"], check=True,
+                       capture_output=True)
+        subprocess.run(
+            ["git", "-C", empty, "remote", "add", "origin",
+             "https://github.com/nonagenticai/conveyor.git"],
+            check=True,
+            capture_output=True,
+        )
+        subprocess.run(
+            ["git", "-C", empty, "-c", "user.email=g@e", "-c", "user.name=g",
+             "commit", "--allow-empty", "-q", "-m", "only"],
+            check=True,
+            capture_output=True,
+        )
+        ok, _ = docs_only_guard.decide("gh pr create --fill", empty)
+        docs_check("docsonly.7b-no-base-allow", ok, f"allowed={ok}")
+
+        # Bypass shapes: a wrapper or `bash -c` does not evade the check; a heredoc mention and
+        # a `--head` naming a batch branch are not a docs-only PR create.
+        repo = docs_repos[0]
+        for label, command in (
+            ("env", "env -i gh pr create --fill"),
+            ("bash-c", 'bash -c "gh pr create --fill"'),
+            ("subst", "url=$(gh pr create --fill)"),
+        ):
+            ok, _ = docs_only_guard.decide(command, repo)
+            docs_check(f"docsonly.8-bypass-{label}-deny", not ok, f"allowed={ok}")
+        ok, _ = docs_only_guard.decide(
+            "cat > /tmp/doc.md <<'EOF'\ngh pr create --fill\nEOF", repo
+        )
+        docs_check("docsonly.8b-heredoc-mention-allow", ok, f"allowed={ok}")
+        ok, _ = docs_only_guard.decide("gh pr create --head batch-9 --fill", repo)
+        docs_check("docsonly.8c-head-batch-allow", ok, f"allowed={ok}")
+    finally:
+        import shutil
+
+        for path in docs_repos:
+            shutil.rmtree(path, ignore_errors=True)
+
     # ---- unbalanced quote: a PIN on the fail-open gap -------------------------------------
     # KNOWN GAP, pinned deliberately. `split_simple` raises ValueError on an unbalanced quote
     # and every guard built on it returns (True, "unparseable command") — it ALLOWS. So one
@@ -1354,7 +1516,7 @@ def main() -> int:
     #
     # @verify=sepsplit.1 a lone ampersand no longer presents a harmless command word
     # @verify=sepsplit.2 parentheses no longer hide the command word
-    # @verify=sepsplit.3 the seven split_simple copies stay behaviourally identical
+    # @verify=sepsplit.3 the split_simple copies (the original seven plus block-docs-only-pr) stay behaviourally identical
     # @verify=gateoverride.1 a heredoc body that mentions the override does not admit a PR
     # @verify=gateoverride.2 an override on the command itself still admits and is audited
     # @verify=apipr.1 an explicit POST to the pulls endpoint is recognised as PR creation
@@ -1368,6 +1530,7 @@ def main() -> int:
         ("block-ungated-pr", gate_pr_guard),
         ("block-unissued-pr", pr_guard),
         ("block-unsigned-commit", unsigned_guard),
+        ("block-docs-only-pr", docs_only_guard),
     )
     split_corpus = (
         "a && b",
@@ -1397,7 +1560,7 @@ def main() -> int:
         got = command_words(gate_pr_guard, command)
         gate_check(tag, got == want, f"got={got} want={want}")
 
-    # The seven copies are near-identical code, so the pin is behavioural: every copy must
+    # The copies are near-identical code, so the pin is behavioural: every copy must
     # return the same parts for every shape in the corpus, or the copies have drifted.
     drift = []
     for command in split_corpus:
@@ -2246,7 +2409,19 @@ def main() -> int:
     gate_check("HERMENV.3-scrub-empties-all-vars", not leaked, f"leaked={leaked or 'none'}")
     gate_check("HERMENV.2-audit-paths-suite-owned", audit_owned, "paths outside ~/.claude")
 
-    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total + wp_total + quote_total + 4 + 12
+    total = (
+        len(cases)
+        + extras
+        + len(lane_cases)
+        + 33
+        + 6
+        + dor_total
+        + wp_total
+        + quote_total
+        + 4
+        + 12
+        + docs_total
+    )
     # pings above: deny, override, unknown, cap-surface, settings, all-block-hooks-registered,
     # unsigned-wording, cap-fallback,
     # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases,

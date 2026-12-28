@@ -1161,6 +1161,115 @@ def lineage_pr_gaps(
     return list(dict.fromkeys(gaps))
 
 
+# Owner directive 2026-12-28: a docs-only PR is refused early (the PreToolUse hook
+# `.claude/hooks/block-docs-only-pr.py` refuses it before CI runner time is spent) and its docs
+# fold into the PR of the project's code change or an open batch PR. This is the CI-side
+# backstop: a docs-only PR that slips past the hook is refused `docs_only_pr` here. The
+# predicate is the hook's — documentation-only is `docs/**`, any `*.md`/`*.txt`, or a `README`
+# file, and never a path under a code prefix or a `Cargo.*`/`Dockerfile` file.
+DOCS_ONLY_CODE_PREFIXES = (
+    "crates/",
+    "apps/",
+    "scripts/",
+    ".github/",
+    ".claude/",
+    "seed/",
+    "migrations/",
+)
+
+
+def is_docs_only_path(path: str) -> bool:
+    """True when one changed path is documentation-only."""
+    clean = path.strip()
+    while clean.startswith("./"):
+        clean = clean[2:]
+    if not clean:
+        return False
+    if clean.startswith(DOCS_ONLY_CODE_PREFIXES):
+        return False
+    base = clean.rsplit("/", 1)[-1]
+    if base.startswith("Cargo.") or base == "Dockerfile" or base.startswith("Dockerfile."):
+        return False
+    return (
+        clean.startswith("docs/")
+        or base.endswith(".md")
+        or base.endswith(".txt")
+        or base == "README"
+        or base.startswith("README.")
+    )
+
+
+def is_batch_branch(ref: str | None) -> bool:
+    """A batch or roll-up head branch: `batch` in the name, or a `project/`/`tranche/` head."""
+    if not ref:
+        return False
+    name = ref.strip()
+    if name.startswith("refs/heads/"):
+        name = name[len("refs/heads/") :]
+    if ":" in name:  # `--head owner:branch`
+        name = name.split(":", 1)[1]
+    if "/" in name and name.split("/", 1)[0] in ("origin", "upstream"):
+        name = name.split("/", 1)[1]
+    low = name.lower()
+    return "batch" in low or low.startswith("project/") or low.startswith("tranche/")
+
+
+def docs_only_pr_gaps(
+    changed_files: frozenset[str] | None, head_ref: str | None
+) -> list[str]:
+    """`docs_only_pr`: every changed path is documentation and the head is no batch/roll-up.
+
+    No changed-file list (or an empty one) says nothing: no gap. A head branch containing
+    `batch` or starting `project/` / `tranche/` is exempt, and a diff touching any code path
+    is not docs-only. Mirrors `.claude/hooks/block-docs-only-pr.py`.
+    """
+    if not changed_files or is_batch_branch(head_ref):
+        return []
+    if not all(is_docs_only_path(path) for path in changed_files):
+        return []
+    sample = ", ".join(sorted(changed_files)[:5])
+    return [
+        "`docs_only_pr`: every changed path is documentation"
+        f" ({sample}); docs-only PRs are refused — fold the docs into the PR of the project's"
+        " code change or into an open batch PR. The ci-manager will close docs-only PRs on"
+        " sight"
+    ]
+
+
+def _pr_head_ref(args: argparse.Namespace) -> str | None:
+    """The PR's head branch ref for the docs-only exemption (`--head-ref`/`--pr-ref`/pr-file).
+
+    Falls back to the tree's checked-out branch when the caller supplied no ref (the local
+    `pr_body_check.sh` wrapper checks out the PR head); a detached HEAD names no branch.
+    """
+    if args.head_ref:
+        return args.head_ref
+    if args.pr_ref:
+        return args.pr_ref
+    if args.pr_file:
+        try:
+            row = load_pr_file(Path(args.pr_file))
+        except ValueError:
+            return None
+        value = row.get("head_ref")
+        if isinstance(value, str):
+            return value
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(args.tree), "rev-parse", "--abbrev-ref", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode != 0:
+        return None
+    name = out.stdout.strip()
+    return name if name and name != "HEAD" else None
+
+
 def changed_files_from_git(tree: Path) -> frozenset[str] | None:
     """The files this branch changes against `origin/main`, or None when git cannot say.
 
@@ -1363,6 +1472,10 @@ def main(argv: list[str] | None = None) -> int:
             record_error=record_error,
         )
 
+    # Owner directive 2026-12-28: a docs-only PR is refused before any issue check, whether or
+    # not it carries a `Closes #N` (a docs-only PR often names none).
+    docs_only_gaps = docs_only_pr_gaps(changed_files, _pr_head_ref(args))
+
     linked = linked_issue(pr_body)
     if args.issue_number is not None and linked is not None and linked != args.issue_number:
         print(
@@ -1372,8 +1485,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     number = args.issue_number if args.issue_number is not None else linked
     if number is None:
-        if branch_gaps:
-            print(f"not carried — missing: {'; '.join(branch_gaps)}")
+        early_gaps = docs_only_gaps + branch_gaps
+        if early_gaps:
+            print(f"not carried — missing: {'; '.join(early_gaps)}")
             return 1
         if args.head_ref and args.base_ref:
             print(
@@ -1387,8 +1501,9 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     issue = f"issue #{number}"
     if created < since:
-        if branch_gaps:
-            print(f"not carried — missing: {'; '.join(branch_gaps)}")
+        early_gaps = docs_only_gaps + branch_gaps
+        if early_gaps:
+            print(f"not carried — missing: {'; '.join(early_gaps)}")
             return 1
         print(
             f"{issue} was created {created.isoformat()}, before the PR contract "
@@ -1525,7 +1640,14 @@ def main(argv: list[str] | None = None) -> int:
             require_routes=created >= contract.ROUTE_SINCE,
             anchor=is_anchor,
         )
-    gaps = branch_gaps + dor_gaps + sequencing_gaps + lineage_gaps_list + artefact_gaps
+    gaps = (
+        docs_only_gaps
+        + branch_gaps
+        + dor_gaps
+        + sequencing_gaps
+        + lineage_gaps_list
+        + artefact_gaps
+    )
     if gaps:
         print(f"not carried — missing: {'; '.join(gaps)}")
         return 1
