@@ -31,7 +31,7 @@ from an older baseline.
 | Projects | **84 published snapshot projects of 86 seed rows** (86 seed rows + 1 snapshot-only key(s) OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2; 3 seed/coverage-only key(s) (PROMPT-PARTS, REMED, RESEARCH)) | `programme.json`, `seed/programme.json` |
 | Tranches | **18** (0–17): 14 `planned` · 4 `retired` | `msp.json` |
 | Published outputs | **2,260** (`outputs.js`; 2,260 rendered `output-<id>.html` pages in the pack) | `outputs.js` |
-| Standards artefacts | **2,952**: 2,465 evidenced · 208 partial · 279 absent (standard version 7, scope through tranche 8, 377 findings) | generated standards record |
+| Standards artefacts | **2,952**: 2,465 evidenced · 208 partial · 279 absent (standard version 7, scope through tranche 8, 360 findings) | generated standards record |
 | Benefits | **13 registered benefit profiles** — `B1`, `B2`, `B3`, `B4`, `B5`, `B6`, `B7`, `B9`, `B10`, `B11`, `B12`, `B-LOOP`, `B8-LIVE-GEMBA` (4 active · 4 draft · 5 realized) · **35 measurements** (23 baseline · 3 interim · 9 post) · **13 transitions** · **13 realisation rows** (5 baselined · 8 realised) | `msp.json`, `programme_health` |
 | Typed dependencies | **203** project dependency rows · **203 typed dependencies** (`needs` edges) · **0** untyped edges · 0 cycles | `msp.json` |
 | Closure debt | **3 open items from carried latest closure reviews** (52 latest reviews; 97 superseded reviews / 154 historical items not counted) | `outputs.js`, `docs/evidence/closure-open-items.json` |
@@ -399,7 +399,7 @@ All **84 live snapshot projects** from `programme.json`, with status, phase/tran
 
 ## 6. Standards and architecture
 
-**Standards artefacts: 2,952 — 2,465 evidenced, 208 partial, 279 absent** (standard version 7; 377 findings; mandatory 2,595; due 2,692 of which 2,225 evidenced, 208 partial, 259 due-absent; 260 scheduled).
+**Standards artefacts: 2,952 — 2,465 evidenced, 208 partial, 279 absent** (standard version 7; 360 findings; mandatory 2,595; due 2,692 of which 2,225 evidenced, 208 partial, 259 due-absent; 260 scheduled).
 
 | Body | Artefacts | Evidenced | Partial | Absent |
 |---|---|---|---|---|

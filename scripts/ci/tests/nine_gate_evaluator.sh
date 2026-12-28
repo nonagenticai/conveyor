@@ -196,7 +196,16 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "state": "planned" if mode == "unknown" else "authorised",
             }
         ],
-        "wbs_nodes": [],
+        "wbs_nodes": [
+            {
+                "id": "wp-fixture",
+                "project_id": "project-1",
+                "kind": "work_package",
+                "title": "Nine-gate fixture work package",
+                "status": "open",
+                "card_id": "card-1",
+            }
+        ],
         "wbs_dependencies": [],
         "dependencies": {},
     }
@@ -206,7 +215,41 @@ def build(base: pathlib.Path, mode: str) -> dict:
         msp["project_baselines"] = []
     write_json(data / "msp.json", msp)
     write_json(data / "architecture.json", {"contracts": [], "compliance_reviews": [], "waivers": []})
-    write_json(data / "work.json", {"approvals": [], "approval_decisions": []})
+    # The work projection carries the work-package card spec and a succeeded scenario run so
+    # the audit's work_packages check (work_package_missing, work_package_dor_unmet,
+    # scenario_unverified) is clean on the green fixture.
+    write_json(
+        data / "work.json",
+        {
+            "approvals": [],
+            "approval_decisions": [],
+            "cards": [
+                {
+                    "id": "card-1",
+                    "spec": {
+                        "story": {"persona": "owner", "action": "see the gate", "benefit": "trust"},
+                        "feature": "Feature: nine-gate fixture\n  Scenario: FIX.1\n    @verify=FIX.1 the fixture passes\n",
+                        "scenarios": [{"key": "FIX.1", "verify": "FIX.1"}],
+                        "dor": {
+                            name: {"met": True, "evidence": "fixture evidence"}
+                            for name in ("independent", "negotiable", "valuable",
+                                         "estimable", "small", "testable")
+                        },
+                        "dod": [{"scenario": "FIX.1", "verified": True}],
+                    },
+                }
+            ],
+            "runs": [
+                {
+                    "id": "run-1",
+                    "card_id": "card-1",
+                    "status": "succeeded",
+                    "scenario_keys": ["FIX.1"],
+                }
+            ],
+            "run_steps": [],
+        },
+    )
     write_json(data / "artefacts.json", {"documents": []})
     write_json(data / "manifest.json", {"git_sha": SHA, "generated_at": "2026-12-27T00:00:00Z"})
     design_docs = base / "docs" / "design" / "docs"

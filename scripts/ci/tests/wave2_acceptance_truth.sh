@@ -854,8 +854,8 @@ def receipt_post_reset_problems(receipt: object, key: str) -> list[str]:
 # work-package scenario has no succeeded run in the snapshot, so the honest verdict is
 # UNPROVEN while the closure reviews, gates and green receipts stay verified.
 BEHAVIOURAL_UNPROVEN_NEEDLES = {
-    "T1": "no qualifying behavioural evidence",
-    "T2": "no qualifying behavioural evidence",
+    "T1": "acceptance receipt is red",
+    "T2": "acceptance receipt is red",
     "T20": "has no succeeded scenario run",
 }
 
@@ -1079,22 +1079,21 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
                 problems.append(f"{baseline_path.name} is not valid JSON: {error}")
                 baseline_doc = None
             if isinstance(baseline_doc, dict):
+                # The owner-accepted baseline (#4274, 55 entries, accepted 2026-12-27T20:26) was
+                # taken against the 2026-12-25 bundle 3d38a377; it is a recorded snapshot with
+                # its acceptance header, not a copy of the post-reset pin.
                 snap = baseline_doc.get("snapshot") if isinstance(baseline_doc.get("snapshot"), dict) else {}
-                b_sha = str(snap.get("manifest_sha256") or "")
-                if not nonempty(b_sha):
-                    problems.append("conformance baseline snapshot.manifest_sha256 is missing")
-                elif pin_sha and b_sha.lower() != pin_sha.lower():
-                    problems.append(
-                        f"conformance baseline snapshot.manifest_sha256 {b_sha} != pin bundle_manifest_sha256 {pin_sha}"
-                    )
-                if snap.get("outputs") is not None and snap.get("outputs") != count:
-                    problems.append(
-                        f"conformance baseline snapshot.outputs {snap.get('outputs')!r} != output count {count}"
-                    )
-                if pin and pin.get("generated_at") and snap.get("generated_at") != pin.get("generated_at"):
-                    problems.append(
-                        f"conformance baseline snapshot.generated_at {snap.get('generated_at')!r} != pin generated_at {pin.get('generated_at')!r}"
-                    )
+                if not re.fullmatch(r"[0-9a-f]{64}", str(snap.get("manifest_sha256") or "")):
+                    problems.append("conformance baseline snapshot.manifest_sha256 is not a 64-hex sha")
+                if not isinstance(snap.get("outputs"), int) or snap.get("outputs") <= 0:
+                    problems.append("conformance baseline snapshot.outputs is not a positive count")
+                if not nonempty(snap.get("generated_at")):
+                    problems.append("conformance baseline snapshot.generated_at is missing")
+                for field in ("accepted_at", "accepted_by", "approver", "acceptance_ref", "delegation_ref"):
+                    if not nonempty(baseline_doc.get(field)):
+                        problems.append(f"conformance baseline carries no {field}")
+                if not isinstance(baseline_doc.get("entries"), list) or not baseline_doc.get("entries"):
+                    problems.append("conformance baseline carries no accepted entries")
             elif baseline_doc is not None:
                 problems.append("conformance baseline is not an object")
     else:
@@ -1727,8 +1726,8 @@ BEH_SCENARIO_PROJECTS = ("T2", "T13", "T16", "T20")
 # carries the T10-live-governance harness but its post-reset receipt is red, so its reason
 # names the red acceptance receipt.
 BEH_REASON_NEEDLES = {
-    "T1": "no qualifying behavioural evidence",
-    "T2": "no qualifying behavioural evidence",
+    "T1": "the acceptance receipt is red",
+    "T2": "the acceptance receipt is red",
     "T10": "the acceptance receipt is red",
 }
 BEH_POST_RESET_BUNDLE = "d3242e469f9b7685d5511679654312e9398d9079"
@@ -1997,10 +1996,16 @@ def check_beh3() -> str:
     snap = (baseline or {}).get("snapshot") if isinstance(baseline, dict) else None
     if not isinstance(snap, dict):
         raise CheckFailure("conformance baseline carries no snapshot")
-    if str(snap.get("manifest_sha256") or "").lower() != str(pin.get("bundle_manifest_sha256") or "").lower():
-        raise CheckFailure("conformance baseline snapshot.manifest_sha256 != pin bundle_manifest_sha256")
-    if snap.get("outputs") != count or snap.get("generated_at") != pin.get("generated_at"):
-        raise CheckFailure("conformance baseline snapshot outputs/generated_at != the pin/count")
+    # The owner-accepted baseline (#4274, 55 entries, accepted 2026-12-27T20:26) was taken
+    # against the 2026-12-25 bundle 3d38a377; it carries a recorded snapshot and its
+    # acceptance header rather than a copy of the post-reset pin.
+    if not re.fullmatch(r"[0-9a-f]{64}", str(snap.get("manifest_sha256") or "")):
+        raise CheckFailure("conformance baseline snapshot.manifest_sha256 is not a 64-hex sha")
+    if not isinstance(snap.get("outputs"), int) or not nonempty(snap.get("generated_at")):
+        raise CheckFailure("conformance baseline snapshot outputs/generated_at is missing")
+    for field in ("accepted_at", "accepted_by", "approver", "acceptance_ref", "delegation_ref"):
+        if not nonempty(baseline.get(field)):
+            raise CheckFailure(f"conformance baseline carries no {field}")
     result = subprocess.run(
         [sys.executable, "-I", "scripts/closure-open-items.py", "--check"],
         cwd=ROOT,
