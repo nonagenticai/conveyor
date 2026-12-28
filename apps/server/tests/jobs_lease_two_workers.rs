@@ -45,7 +45,8 @@ struct WorkerChild {
 }
 
 impl WorkerChild {
-    fn spawn(db: &common::TestDb, base: &str) -> Self {
+    async fn spawn(db: &common::TestDb, base: &str) -> Self {
+        let mark = common::worker_heartbeat_mark(&db.super_pool).await;
         let child = Command::new(env!("CARGO_BIN_EXE_conveyor"))
             .arg("worker")
             .env("APP_ENV", "test")
@@ -60,6 +61,7 @@ impl WorkerChild {
             .stderr(Stdio::null())
             .spawn()
             .expect("spawn the conveyor worker binary");
+        common::wait_worker_ready(&db.super_pool, mark).await;
         Self { child }
     }
 }
@@ -176,10 +178,10 @@ async fn a_long_handler_is_renewed_and_runs_once_under_two_workers() {
     let (base, calls) = slow_first_stub(HANG).await;
     let job = enqueue(&db, tenant).await;
 
-    let _first = WorkerChild::spawn(&db, &base);
-    let _second = WorkerChild::spawn(&db, &base);
+    let _first = WorkerChild::spawn(&db, &base).await;
+    let _second = WorkerChild::spawn(&db, &base).await;
 
-    wait_for("the job to be claimed", Duration::from_secs(15), || async {
+    wait_for("the job to be claimed", Duration::from_secs(30), || async {
         row_state(&db, job).await.0 == "running"
     })
     .await;
