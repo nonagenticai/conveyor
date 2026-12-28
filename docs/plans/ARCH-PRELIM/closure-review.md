@@ -14,13 +14,14 @@ plateau: hld
 
 # ARCH-PRELIM — closure review
 
-> **Update 2026-12-28 (live acts completed after this review was prepared).** The live record now carries the approved charter (asset `01a2bbb6-8bf9-78ee-9164-062582658c78`, gate `01a2bbb6-8d08-7357-b646-b3a65732c16d`), the approved scope, schedule and cost baselines (`01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd`, `01a2bbb6-d9e0-7d52-8f8e-3b3610c63e05`, `01a2bbb6-f45c-7caf-9fad-0f2d9c473c88`), the Architecture Board decision `01a2b151-ce88-7987-b7f9-120a99927ae0` on the live delivery contract `01a2b151-c138-75b7-8c96-fa0fee57ac8e` (v2, declaring `architecture.*` enacting actions) and its Phase-G compliance review `01a2bbb7-8237-7d5c-8594-82248cb1e536` (level consistent). The rows below record the earlier read and are superseded by this update. Still **not met**: the WBS work packages are open (acceptance needs the merged PR #4338 and its merge SHA), no deliverable is accepted, the mandatory artefact packages are open, and the closure gate cannot open: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: `docs/evidence/architecture-buildout/arch-closure-2026-12-28/`.
+> **Live state and evidence (read 2026-12-28, after this review was prepared).** The live record carries the approved charter (asset `01a2bbb6-8bf9-78ee-9164-062582658c78`, gate `01a2bbb6-8d08-7357-b646-b3a65732c16d`), the approved scope, schedule and cost baselines (`01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd`, `01a2bbb6-d9e0-7d52-8f8e-3b3610c63e05`, `01a2bbb6-f45c-7caf-9fad-0f2d9c473c88`), the Architecture Board decision `01a2b151-ce88-7987-b7f9-120a99927ae0` on the live delivery contract `01a2b151-c138-75b7-8c96-fa0fee57ac8e` (v2, declaring `architecture.*` enacting actions) and its Phase-G compliance review `01a2bbb7-8237-7d5c-8594-82248cb1e536` (level consistent). The scenario-run receipt `docs/evidence/rework/ARCH-PRELIM/scenario-runs.json` records every declared scenario passed (exit 0); its `source_sha`, `recorded_at` and `snapshot.git_sha` are the receipt's own fields. Re-probed against a fresh live snapshot at `01b1dd7993fc49a4d125b12f2fc19f737469fded` (manifest generated 2026-12-28T11:13:06Z): `docs/evidence/rework/ARCH-PRELIM.json` now records `ARCH-PRELIM-baseline` and `ARCH-PRELIM-review` as PASS and 6 failures remain (wsjf, demo-credits, artefact-standard, rework, scope-coverage, gate); scope-coverage also reports the scenario-run receipt recorded at snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8` as stale for this snapshot. The receipt is regenerated once at the final head. The WBS work packages stay open until PR #4338 merges: work-package acceptance needs the merged PR number and merge SHA. The closure gate stays closed: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: `docs/evidence/architecture-buildout/arch-closure-2026-12-28/`.
+
 
 Prepared 2026-12-28 from the live record read back with `conveyor-ctl` and from the committed
 acceptance receipt. Every id, status and result below is read back; no approval, baseline, review
 level or closure decision is manufactured here.
 
-## Project state
+## Project state (as read before the live acts; superseded by the live state note above)
 
 | Fact | Value |
 |---|---|
@@ -32,10 +33,10 @@ level or closure decision is manufactured here.
 | Baselines | 0 (`baselines.list` `items: []`; `pm.get.baselines: []`) |
 | Charter asset / gates | `charter_asset_id: null`, `gates: []` |
 | WBS | 17 nodes (9 phase, 2 milestone, 6 work_package), all `open` |
-| Acceptance receipt | `docs/evidence/rework/ARCH-PRELIM/scenario-runs.json` — 4/4 passed, exit 0, snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8`, `source_sha` `843619a91a910b3b93a50eab876e2c3a9826dd12` |
+| Acceptance receipt | `docs/evidence/rework/ARCH-PRELIM/scenario-runs.json` — 4/4 passed, exit 0 |
 | Plan | A3 entry `docs/plans/architecture/a3-remediation-plan.json` (disposition `re-baselined`, tranche 17 → 0); `meta.plan` `docs/conveyor-strategy-architecture-2026-12-19/UNITS.md` |
 
-## Closure statement — what is met and what is not
+## Closure statement — what is met and what is not (as read before the live acts; superseded by the live state note above)
 
 **Met (recorded live or executed):**
 
@@ -49,8 +50,8 @@ level or closure decision is manufactured here.
    d 7, e 4, g 1, h 2 (catalog 10, diagram 6, matrix 4; psa 6, hld 14); ids in
    `docs/plans/ARCH-PRELIM/artifact-register.md` §2.
 3. **The behavioural acceptance passes**: ARCHPRELIM.1–4, all four `passed`, exit 0, in the
-   receipt at snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8`; re-run 2026-12-28 in this
-   worktree.
+   committed receipt (its `snapshot.git_sha` and `source_sha` are the receipt's own fields);
+   the proof harness exits 0 at HEAD through ARCM.2/ARCP.2.
 4. **The acceptance manifest and scope map exist**: `acceptance/programme/ARCH-PRELIM.toml`, 12
    gate checks, RQ-02, deliverable `c3c6071f-3f90-567e-9303-8a8883898d5c`, 18 declared outputs.
 5. **The companion model manifest exists**: `docs/architecture/arch-prelim/manifest.json`
