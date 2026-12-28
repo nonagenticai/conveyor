@@ -148,3 +148,62 @@ fn review_prompt_contract_and_seed_mirror_multi_beat() {
         "the seeded review carries the per-beat fixer loop"
     );
 }
+
+/// `@verify=B023RW.1` — the fixer prompts never hard-code a source id, URL or section example;
+/// they instruct the fixer to copy the exact source id and locator from the Dossier slice's
+/// declared claim, and the seeded `blog.review` mirrors the Rust builder.
+#[test]
+fn fixer_prompt_copies_exact_slice_source_and_seed_mirrors() {
+    for (label, prompt) in [("FIXER_SYSTEM", FIXER_SYSTEM), ("FIXER_USER", FIXER_USER)] {
+        for forbidden in [
+            "imai-gemba-kaizen",
+            "www.lean.org",
+            "visual-management",
+            "https://web.archive.org/web/20261124070813/",
+            "lean.org/lexicon-terms",
+        ] {
+            assert!(
+                !prompt.contains(forbidden),
+                "{label} hard-codes a source/URL example {forbidden:?}: {prompt}"
+            );
+        }
+        assert!(
+            prompt.contains(
+                "Copy the exact source id and locator from the Dossier slice's declared [[source]] claim"
+            ) || prompt.contains(
+                "copy the exact source id and locator the Dossier slice records"
+            ),
+            "{label} must instruct copying the exact source id and locator from the slice: {prompt}"
+        );
+        assert!(
+            prompt.contains("never hard-code") || prompt.contains("Never hard-code"),
+            "{label} forbids hard-coding a locator: {prompt}"
+        );
+    }
+    let seeded = seeded_definition("blog.review");
+    assert_eq!(
+        seeded,
+        review_definition(),
+        "the seeded blog.review mirrors the Rust builder after the prompt change"
+    );
+    for id in ["fix1", "fix2", "fix3"] {
+        for message in [0usize, 1] {
+            let content = prompt(&seeded, id, message);
+            for forbidden in [
+                "imai-gemba-kaizen",
+                "www.lean.org",
+                "visual-management",
+                "lean.org/lexicon-terms",
+            ] {
+                assert!(
+                    !content.contains(forbidden),
+                    "seeded {id} message {message} hard-codes {forbidden:?}: {content}"
+                );
+            }
+            assert!(
+                content.contains("WORD BAND RULE"),
+                "seeded {id} message {message} carries the word-band rule"
+            );
+        }
+    }
+}
