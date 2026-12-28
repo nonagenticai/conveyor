@@ -2920,7 +2920,10 @@ async fn seeded_review_live_citation_fix_resolves_the_declared_source_check() {
         .expect("fix1 user prompt");
     assert!(
         fix1_system.contains("CITATION FIX RULE")
-            && fix1_system.contains("write {{cite:imai-gemba-kaizen, §2 The stream}}"),
+            && fix1_system.contains(
+                "Copy the exact source id and locator from the Dossier slice's declared [[source]] claim for that source"
+            )
+            && fix1_system.contains("WORD BAND RULE"),
         "fix1 carries the citation repair rule after template resolution: {fix1_system}"
     );
     assert!(

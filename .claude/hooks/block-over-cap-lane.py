@@ -17,7 +17,9 @@ override is appended to `~/.claude/wip-overrides.log` (or `WIP_OVERRIDE_LOG`) as
 line; appending never fails the command.
 
 ALLOWED silently: every other command and branch name (`rescue/*`, `automation/*`, ...),
-another repository, and data inside a heredoc. The count is `WIP_LANE_COUNT` when it is an
+another repository, and data inside a heredoc. A `project/<KEY>` or `tranche/<n>-<slug>` branch
+(ADR 0044) is a roll-up branch, not a unit claim: creating one is admitted here and excluded
+from the WIP lane count (the count is issue/* — and wp/* once #4166 lands — never a roll-up). The count is `WIP_LANE_COUNT` when it is an
 integer (test/emergency path), else `board.py --lane-count` (20 s timeout). A lane whose issue
 is closed is residue, not a claim: `board.py` excludes it from the count and names it, and the
 deny message names the residue so the reaper (`aa-board-janitor`) can remove the branch.
@@ -42,6 +44,11 @@ from typing import NoReturn
 
 REPO = "nonagenticai/conveyor"
 BRANCH_PREFIX = "issue/"
+# ADR 0044 roll-up branches: a project or tranche branch is created by the roll-up owner, not
+# claimed as a unit lane, and is never part of the WIP lane count.
+ROLLUP_BRANCH_RE = re.compile(
+    r"^(?:project/[A-Za-z0-9][A-Za-z0-9._-]*|tranche/\d+-[a-z0-9][a-z0-9-]*)$"
+)
 
 HOOK_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(os.path.dirname(HOOK_DIR))
@@ -428,7 +435,13 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 return ok, reason
             continue
         lane, base = _new_branch(toks)
-        if lane is None or not lane.startswith(BRANCH_PREFIX):
+        if lane is None:
+            continue
+        if ROLLUP_BRANCH_RE.match(lane):
+            # A roll-up branch (project/<KEY>, tranche/<n>-<slug>) is not a unit lane: it is
+            # excluded from the WIP cap and the count (ADR 0044).
+            continue
+        if not lane.startswith(BRANCH_PREFIX):
             continue
         if base is not None:
             target = os.path.expanduser(base)

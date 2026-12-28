@@ -7,7 +7,7 @@ project-key label, milestone `T<tranche>`; tasks nest under it as native sub-iss
 is one PR on branch `wp/<project-key>-<wp8>-<slug>`.
 
 This tool reads the A3 re-derived plan (`docs/plans/architecture/a3-remediation-plan.json`:
-80 projects, 294 `work_package` nodes, 3,155 typed `needs` edges) and, for every active
+85 projects, 310 `work_package` nodes) and, for every active
 work-package node, renders a deterministic anchor issue (title, labels, milestone, body). It
 discovers existing issues carrying a node's `wp:<uuid>` label, skips them (idempotent), plans
 creates for the rest, and only writes with `--apply`:
@@ -60,6 +60,7 @@ WORK_PACKAGE_LABEL = "work-package"
 TASK_LABEL = "task"
 WP_LABEL_PREFIX = "wp:"
 PROJECT_LABEL_PREFIX = "project:"
+PROJECT_LABEL_MAX = 50
 SLUG_MAX = 48
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 WP_BRANCH_RE = re.compile(
@@ -74,6 +75,19 @@ TRANSIENT_RE = re.compile(
     r"HTTP 503|HTTP 504|timed out|connection reset",
     re.IGNORECASE,
 )
+
+def project_label(project_key: str) -> str:
+    """The GitHub project-key label for a project key.
+
+    GitHub caps label names at 50 characters; a longer key (the 51-character
+    BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING) is truncated deterministically with a
+    short digest so the label is stable and distinct.
+    """
+    if len(project_key) <= PROJECT_LABEL_MAX:
+        return project_key
+    digest = hashlib.sha256(project_key.encode("utf-8")).hexdigest()[:8]
+    return f"{project_key[: PROJECT_LABEL_MAX - 9].rstrip('-')}-{digest}"
+
 
 LABEL_STYLE = {
     WORK_PACKAGE_LABEL: (
@@ -307,7 +321,7 @@ def render_anchor(wp: dict, model: dict, seed: dict[str, dict]) -> dict:
         "title": title,
         "branch": branch,
         "tranche": int(tranche),
-        "labels": [WORK_PACKAGE_LABEL, f"{WP_LABEL_PREFIX}{uuid}", project_key],
+        "labels": [WORK_PACKAGE_LABEL, f"{WP_LABEL_PREFIX}{uuid}", project_label(project_key)],
         "milestone": f"T{int(tranche)}",
         "needs": needs,
     }
@@ -516,9 +530,9 @@ def label_plan(active: list[dict], existing_labels: set[str]) -> list[dict]:
             )
     project_labels: dict[str, dict] = {}
     for anchor in active:
-        key = anchor["project_key"]
+        key = project_label(anchor["project_key"])
         if key not in existing_labels and key not in project_labels:
-            description = f"Programme project {key}"
+            description = f"Programme project {anchor['project_key']}"
             project_labels[key] = {
                 "name": key,
                 "color": PROJECT_LABEL_COLOR,
@@ -796,6 +810,34 @@ def plan_sha256(plan_path: Path) -> str:
     return hashlib.sha256(plan_path.read_bytes()).hexdigest()
 
 
+HOME_PREFIX_RE = re.compile(r"^(?:/Users/[^/]+|/home/[^/]+)(?=/|$)")
+
+
+def plan_display_path(plan_path: Path) -> str:
+    """The plan path recorded in the committed report: repo-relative when it can be.
+
+    A report generated from a worktree must not carry the capturing host's absolute home
+    path. Resolve against ROOT first, then against the enclosing checkout (a worktree's `.git`
+    file or a repository's `.git` directory), then fall back to the path with any home
+    directory prefix replaced by `~`.
+    """
+    resolved = plan_path.resolve()
+    try:
+        return str(resolved.relative_to(ROOT.resolve()))
+    except ValueError:
+        pass
+    for parent in [resolved, *resolved.parents]:
+        if (parent / ".git").exists():
+            try:
+                return str(resolved.relative_to(parent))
+            except ValueError:
+                continue
+    text = str(plan_path)
+    if "/.worktrees/" in text:
+        return ".worktrees/" + text.split("/.worktrees/", 1)[1]
+    return HOME_PREFIX_RE.sub("~", text)
+
+
 def apply_plan(repo: str, plan_path: Path, report_path: Path, plan: dict, seed: dict[str, dict],
                gh: Gh, json_out: bool, label_throttle: float) -> int:
     existing, errors = fetch_existing_wp_issues(gh, repo)
@@ -911,11 +953,7 @@ def apply_plan(repo: str, plan_path: Path, report_path: Path, plan: dict, seed: 
         "generated_at": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "repo": repo,
         "plan": {
-            "path": (
-                str(plan_path.relative_to(ROOT))
-                if plan_path.is_relative_to(ROOT)
-                else str(plan_path)
-            ),
+            "path": plan_display_path(plan_path),
             "sha256": plan_sha256(plan_path),
             "schema": plan.get("schema"),
             "measured_at": plan.get("measured_at"),
@@ -1111,7 +1149,7 @@ def check_report(plan: dict, seed: dict[str, dict], report: dict, plan_path: Pat
             required_labels = {
                 WORK_PACKAGE_LABEL,
                 f"{WP_LABEL_PREFIX}{uuid}",
-                expected["project_key"],
+                project_label(expected["project_key"]),
             }
             if not required_labels <= labels:
                 gaps.append(f"anchor {uuid} labels lack {sorted(required_labels - labels)}")

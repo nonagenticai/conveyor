@@ -11,6 +11,15 @@
 #           live API), and an issue with no linked pull carries an empty list, never a claim.
 #   FIX.4 — readiness, verdict, title redaction and provenance are unchanged.
 #
+#   REGCAP.1 — a sweep below the issue cap publishes every issue, including the oldest.
+#   REGCAP.2 — a sweep that reaches the issue cap refuses instead of publishing a truncated
+#              registry (exit 1 naming the cap, no output file).
+#   REGCAP.3 — a sweep that reaches the pull cap refuses the same way.
+#
+# @verify=REGCAP.1
+# @verify=REGCAP.2
+# @verify=REGCAP.3
+#
 # Run: bash scripts/ci/tests/fetch_issues_transform.sh
 set -uo pipefail
 
@@ -259,6 +268,72 @@ else
     ok "FIX.5 a half-configured fixture hook is refused with exit 2"
   else
     bad "FIX.5 a half-configured fixture hook exited $status (expected 2) or wrote output"
+  fi
+fi
+
+# REGCAP.1-3 — the sweep cap guard. A stub `gh` on PATH serves the fixture JSON so the live
+# (non-fixture) branch of fetch-issues.sh runs offline: a sweep below the cap publishes every
+# issue, and a sweep that reaches the issue or pull cap refuses with no output file.
+mkdir -p "$tmp/bin"
+cat > "$tmp/bin/gh" <<'SH'
+#!/usr/bin/env bash
+case "$1 ${2:-}" in
+  "issue list") cat "$STUB_ISSUES" ;;
+  "pr list") cat "$STUB_PRS" ;;
+  *) echo "stub gh: unexpected call: $*" >&2; exit 2 ;;
+esac
+SH
+chmod +x "$tmp/bin/gh"
+
+# REGCAP.1 — 5 fixture issues (oldest #2) with the issue cap at 6: every row is published.
+if PATH="$tmp/bin:$PATH" STUB_ISSUES="$tmp/issues.json" STUB_PRS="$tmp/prs.json" \
+   FETCH_ISSUES_LIMIT=6 FETCH_ISSUES_PRS_LIMIT=7 \
+   bash scripts/fetch-issues.sh "$tmp/cap-ok.json" >/dev/null 2>"$tmp/cap-err"; then
+  if python3 -I - "$tmp/cap-ok.json" <<'PY'
+import json
+import sys
+
+rows = {row["number"] for row in json.load(open(sys.argv[1], encoding="utf-8"))["issues"]}
+if rows != {2, 3, 4, 5, 6}:
+    print(f"rows {sorted(rows)} != [2, 3, 4, 5, 6]", file=sys.stderr)
+    sys.exit(1)
+PY
+  then
+    ok "REGCAP.1 a sweep below the issue cap publishes every issue including the oldest (#2)"
+  else
+    bad "REGCAP.1 the registry did not carry every fixture issue"
+  fi
+else
+  bad "REGCAP.1 fetch-issues.sh failed below the cap: $(cat "$tmp/cap-err")"
+fi
+
+# REGCAP.2 — a sweep returning exactly the issue cap refuses, names the cap and writes no file.
+if PATH="$tmp/bin:$PATH" STUB_ISSUES="$tmp/issues.json" STUB_PRS="$tmp/prs.json" \
+   FETCH_ISSUES_LIMIT=5 FETCH_ISSUES_PRS_LIMIT=7 \
+   bash scripts/fetch-issues.sh "$tmp/cap-refuse.json" >/dev/null 2>"$tmp/cap-err"; then
+  bad "REGCAP.2 a sweep at the issue cap was accepted"
+else
+  status=$?
+  if [ "$status" -eq 1 ] && [ ! -f "$tmp/cap-refuse.json" ] \
+     && grep -q "returned 5 issues at the 5 cap" "$tmp/cap-err"; then
+    ok "REGCAP.2 a sweep at the issue cap refuses naming the cap and writes no registry"
+  else
+    bad "REGCAP.2 exit $status, err '$(cat "$tmp/cap-err")' or wrote output"
+  fi
+fi
+
+# REGCAP.3 — the same guard on the pull sweep (6 fixture pulls, pull cap at 6).
+if PATH="$tmp/bin:$PATH" STUB_ISSUES="$tmp/issues.json" STUB_PRS="$tmp/prs.json" \
+   FETCH_ISSUES_LIMIT=6 FETCH_ISSUES_PRS_LIMIT=6 \
+   bash scripts/fetch-issues.sh "$tmp/cap-pr-refuse.json" >/dev/null 2>"$tmp/cap-err"; then
+  bad "REGCAP.3 a sweep at the pull cap was accepted"
+else
+  status=$?
+  if [ "$status" -eq 1 ] && [ ! -f "$tmp/cap-pr-refuse.json" ] \
+     && grep -q "returned 6 pulls at the 6 cap" "$tmp/cap-err"; then
+    ok "REGCAP.3 a sweep at the pull cap refuses naming the cap and writes no registry"
+  else
+    bad "REGCAP.3 exit $status, err '$(cat "$tmp/cap-err")' or wrote output"
   fi
 fi
 

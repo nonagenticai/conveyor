@@ -13,6 +13,8 @@
 # @verify=IFM.6 compliance is grandfathered before 2026-12-27, non-compliant after; gaps and duplicates fire
 # @verify=IFM.7 the five explicit lists are emitted, internally consistent and summarised in Markdown
 # @verify=IFM.8 the committed report reproduces from the committed snapshot and tampering fails --check
+# @verify=IFM.9 the lineage evidence carries no absolute home-directory path; a home-path snapshot renders repo-relative worktrees
+# @verify=IFM.10 the collector records a repo-relative worktree path and no absolute home-directory path
 set -uo pipefail
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "in_flight_map.sh: not inside a git work tree" >&2
@@ -22,8 +24,8 @@ cd "$root" || exit 2
 
 only="${1:-all}"
 case "$only" in
-  all|IFM.1|IFM.2|IFM.3|IFM.4|IFM.5|IFM.6|IFM.7|IFM.8) ;;
-  *) echo "in_flight_map.sh: unknown scenario $only (want IFM.1..IFM.8 or all)" >&2; exit 2 ;;
+  all|IFM.1|IFM.2|IFM.3|IFM.4|IFM.5|IFM.6|IFM.7|IFM.8|IFM.9|IFM.10) ;;
+  *) echo "in_flight_map.sh: unknown scenario $only (want IFM.1..IFM.10 or all)" >&2; exit 2 ;;
 esac
 wants() { [ "$only" = "all" ] || [ "$only" = "$1" ]; }
 
@@ -578,6 +580,111 @@ PY
     ok "IFM.8 the map build and check never invoke gh"
   else
     bad "IFM.8 gh was invoked during the offline build/check"
+  fi
+fi
+
+# --------------------------------------------------------------------------- IFM.9
+
+if wants IFM.9; then
+  # No file under docs/evidence/lineage/ may carry an absolute home-directory path.
+  if grep -rEl -e '/Users/[A-Za-z0-9]' -e '/home/[A-Za-z0-9]' docs/evidence/lineage/ \
+    >"$tmp/home-hits.txt" 2>/dev/null; then
+    bad "IFM.9 lineage evidence carries an absolute home-directory path: $(tr '\n' ' ' <"$tmp/home-hits.txt")"
+  else
+    ok "IFM.9 no file under docs/evidence/lineage/ carries an absolute home-directory path"
+  fi
+  # Rebuilding from a snapshot captured under an absolute home directory emits repo-relative paths.
+  python3 -I - "$tmp/snapshot.json" "$tmp/snapshot-home.json" <<'PY'
+import json
+import sys
+snap = json.load(open(sys.argv[1], encoding="utf-8"))
+snap["worktrees"] = [
+    {"path": "/Users/someone/repo/.worktrees/issue-1", "branch": "issue/1-x", "sha": "a1",
+     "detached": False, "in_repo": True, "committed_at": "2026-12-26T22:00:00Z"},
+    {"path": "/Users/someone/repo", "branch": "main", "sha": "b1",
+     "detached": False, "in_repo": True, "committed_at": "2026-12-26T22:00:00Z"},
+]
+for branch in snap.get("branches") or []:
+    if branch.get("name") == "issue/14-ambiguous":
+        branch["worktree"] = "/Users/someone/repo/.worktrees/issue-14"
+json.dump(snap, open(sys.argv[2], "w", encoding="utf-8"), indent=1, sort_keys=True)
+PY
+  $M --plan "$tmp/plan.json" --snapshot "$tmp/snapshot-home.json" \
+    --out "$tmp/map-home.json" --md "$tmp/map-home.md" >/dev/null 2>"$tmp/build-home.err"
+  if python3 -I - "$tmp/map-home.json" "$tmp/map-home.md" <<'PY'
+import json
+import sys
+m = json.load(open(sys.argv[1], encoding="utf-8"))
+md = open(sys.argv[2], encoding="utf-8").read()
+items = {row["key"]: row for row in m["items"]}
+assert items["branch:issue/1-x"]["worktree"] == ".worktrees/issue-1", items["branch:issue/1-x"]["worktree"]
+assert items["branch:issue/1-x"]["worktrees"] == [".worktrees/issue-1"]
+assert items["branch:issue/14-ambiguous"]["worktree"] == ".worktrees/issue-14", items["branch:issue/14-ambiguous"]["worktree"]
+text = json.dumps(m) + "\n" + md
+assert "/Users/" not in text and "/home/" not in text, "absolute home path leaked"
+print("ok")
+PY
+  then
+    ok "IFM.9 an absolute-home snapshot renders repo-relative worktree paths and no home path reaches the map"
+  else
+    bad "IFM.9 absolute-home worktree path assertion failed"
+  fi
+fi
+
+# --------------------------------------------------------------------------- IFM.10
+
+if wants IFM.10; then
+  # The collector records a repo-relative path for an in-repo worktree and no home path.
+  repo="$tmp/collector-repo"
+  clean_git() {
+    env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_PREFIX \
+        -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES git "$@"
+  }
+  clean_git init -q -b main "$repo"
+  clean_git -C "$repo" config user.email "test@example.invalid"
+  clean_git -C "$repo" config user.name "Test"
+  echo x >"$repo/README.md"
+  clean_git -C "$repo" add README.md
+  clean_git -C "$repo" commit -q -m "base"
+  clean_git -C "$repo" worktree add -q -b issue/1-x "$repo/.worktrees/issue-1"
+  if python3 -I - "$repo" <<'PY'
+import importlib.util
+import os
+import subprocess
+import sys
+
+spec = importlib.util.spec_from_file_location("in_flight_map", "scripts/ci/in_flight_map.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+repo = sys.argv[1]
+env = {
+    key: value
+    for key, value in os.environ.items()
+    if key not in (
+        "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
+        "GIT_PREFIX", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    )
+}
+
+
+def git(*args):
+    return subprocess.run(
+        ["git", "-C", repo, *args], capture_output=True, text=True, check=True, env=env
+    ).stdout
+
+
+worktrees = mod._collect_worktrees(git, repo)
+by_branch = {w["branch"]: w for w in worktrees}
+assert by_branch["issue/1-x"]["in_repo"] is True, by_branch["issue/1-x"]
+assert by_branch["issue/1-x"]["path"] == ".worktrees/issue-1", by_branch["issue/1-x"]["path"]
+assert any(w["path"] == "." for w in worktrees), worktrees
+assert not any("/Users/" in w["path"] or "/home/" in w["path"] for w in worktrees), worktrees
+print("ok")
+PY
+  then
+    ok "IFM.10 the collector records a repo-relative worktree path and no absolute home path"
+  else
+    bad "IFM.10 collector worktree path assertion failed"
   fi
 fi
 

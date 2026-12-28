@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Closure record reconciliation — issues #3479, #3570, #3590, #3610, #3654 and the 2026-12-25 snapshot refresh.
+# Closure record reconciliation — issues #3479, #3570, #3590, #3610 and #3654.
 #
 # Offline verifier for the 2026-12-23 (#3479), 2026-12-24 (#3570) and superseding snapshot
 # refresh (#3590, #3610) reconciliation of the SPEC_V2 wave-2 closure records: the published
@@ -29,7 +29,7 @@
 # @verify=RECON.17 the snapshot-refresh residual is recorded resolved with its bundle and evidence pack
 # @verify=RECON.18 the superseding T14 closure review is published and read back: 16 published / 1 draft (`youtube`) toolkits, 438 rows / 324 zero-use, Open items None.
 # @verify=RECON.19 the T14 and T15 content-bound receipts pass `--check`; project:T14/T15 are honestly UNPROVEN on the tightened behavioural proof rule; a stale receipt and a falsely PROVEN verdict are refused
-# @verify=RECON.20 the third snapshot refresh pin, bundle, claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T16/T14/T15 and T1/T2/T20 honestly UNPROVEN on the U3.3 behavioural proof rule and T12 UNPROVEN
+# @verify=RECON.20 the third snapshot refresh pin, bundle, claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T16/T14/T15 and T20 honestly UNPROVEN on the U3.3 behavioural proof rule (T1/T2/T10 PROVEN) and T12 UNPROVEN
 #
 # Usage: bash scripts/ci/tests/closure_record_reconciliation.sh [RECON.1 .. RECON.20]
 set -uo pipefail
@@ -217,7 +217,7 @@ def check_recon5():
     for k in ("T12",):
         r = rows.get(f"project:{k}") or {}
         assert r.get("verdict") == "UNPROVEN" and r.get("reason"), f"project:{k} is not honestly red"
-    problems = behavioural_unproven_projects_problems(rows, ("T1", "T2", "T13", "T14", "T15", "T6", "T7"))
+    problems = behavioural_unproven_projects_problems(rows, ("T13", "T14", "T15", "T6", "T7"))
     assert problems == [], f"project claims: {problems}"
     t20_claim = rows.get("project:T20") or {}
     assert t20_claim.get("verdict") == "UNPROVEN", "project:T20 is not honestly UNPROVEN"
@@ -306,7 +306,7 @@ def check_recon7():
     rows = {r["id"]: r for r in data["rows"]}
     assert len(data["rows"]) >= 3650, f"claims rows {len(data['rows'])}"
     assert missing_review_output_rows(rows) == [], f"new output rows: {missing_review_output_rows(rows)}"
-    problems = behavioural_unproven_projects_problems(rows, ("T1", "T2", "T13", "T14", "T15", "T6", "T7"))
+    problems = behavioural_unproven_projects_problems(rows, ("T13", "T14", "T15", "T6", "T7"))
     assert problems == [], f"project claims: {problems}"
     t20 = rows["project:T20"]
     assert t20["verdict"] == "UNPROVEN", "project:T20 is not honestly UNPROVEN"
@@ -540,10 +540,10 @@ def output_count_problems(rows, figures):
     return problems
 
 
-STUDY_DIR_2026_12_26 = "docs/evidence/study-snapshot-2026-12-26"  # the 2026-12-25 snapshot refresh measure
-REFRESH_EVIDENCE = "docs/evidence/rework/3802/snapshot-refresh"
+STUDY_DIR_2026_12_26 = "docs/evidence/study-snapshot-2026-12-26"  # regenerated in place by #3654 and #3723/#3724/#3725
+REFRESH_EVIDENCE = "docs/evidence/rework/3723/snapshot-refresh"
 REFRESH_PIN = "docs/evidence/design-pack-snapshot-pin.json"
-PRIOR_REFRESH_OUTPUTS = 2220  # the #3610 bundle's outputs; the 2026-12-25 refresh moves past it
+PRIOR_REFRESH_OUTPUTS = 2220  # the #3610 bundle's outputs; the #3723 refresh moves past it
 
 
 def newest_study_dir():
@@ -579,7 +579,7 @@ def check_recon14():
     assert (reg.get("metrics") or {}).get("documents") == len(outs), "shortcut register documents != claims outputs"
     for doc_id in live_review_docs():
         assert f"output:{doc_id}" in rows, f"2026-12-24 output {doc_id} is absent from the refreshed ledger"
-    problems = behavioural_unproven_projects_problems(rows, ("T1", "T2", "T6", "T7", "T13", "T14", "T15", "T16"))
+    problems = behavioural_unproven_projects_problems(rows, ("T6", "T7", "T13", "T14", "T15", "T16"))
     assert problems == [], f"project claims on the refreshed snapshot: {problems}"
     for k in ("T12", "T20"):
         assert project_row(rows, k).get("verdict") == "UNPROVEN", f"project:{k} is not honestly UNPROVEN"
@@ -620,7 +620,7 @@ def refreshed_ledger_problems(rows, figures):
         elif row.get("verdict") != "UNPROVEN" or row.get("remediation_issue") != "#2997":
             problems.append(f"output:{doc_id} is {row.get('verdict')} owned by {row.get('remediation_issue')}")
     problems.extend(
-        behavioural_unproven_projects_problems(rows, ("T1", "T2", "T6", "T7", "T13", "T14", "T15", "T16"))
+        behavioural_unproven_projects_problems(rows, ("T6", "T7", "T13", "T14", "T15", "T16"))
     )
     for k in ("T12", "T20"):
         if project_row(rows, k).get("verdict") != "UNPROVEN":
@@ -639,7 +639,7 @@ def check_recon15():
     problems = refreshed_ledger_problems(rows, figures)
     assert problems == [], f"refreshed ledger: {problems}"
     problems = behavioural_unproven_projects_problems(
-        rows, ("T1", "T2", "T6", "T7", "T13", "T14", "T15", "T16")
+        rows, ("T6", "T7", "T13", "T14", "T15", "T16")
     )
     assert problems == [], f"project claims: {problems}"
     for k in ("T6", "T7", "T13", "T14", "T16"):
@@ -649,7 +649,7 @@ def check_recon15():
         assert r.returncode == 0, f"{script} --check exit {r.returncode}: {r.stderr[-200:]}"
     bundle = refresh_bundle_commit()
     pack = text(f"{REFRESH_EVIDENCE}/README.md")
-    assert bundle in pack and "2026-12-26" in pack, "snapshot-refresh evidence README lacks the bundle or date"
+    assert bundle in pack and "2026-12-25" in pack, "snapshot-refresh evidence README lacks the bundle or date"
     # Negative: dropping a 2026-12-24 output row is refused by the same predicate.
     mutated = {k: v for k, v in rows.items() if k != f"output:{LIVE_REVIEW_DOCS[0]}"}
     assert refreshed_ledger_problems(mutated, figures) != [], (
@@ -1089,8 +1089,8 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
         problems.append(
             f"snapshot pin bundle_commit {pin.get('bundle_commit')!r} != bundle.txt {bundle!r}"
         )
-    if pin.get("issue") not in (None, "#3802"):
-        problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #3802")
+    if pin.get("issue") not in (None, "#3831"):
+        problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #3831")
     if pack_manifest.get("bundle_commit") != bundle:
         problems.append(
             f"refresh manifest bundle_commit {pack_manifest.get('bundle_commit')!r} "
@@ -1144,7 +1144,7 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
             "nor the refresh pack records the superseding T14 review"
         )
     problems.extend(study_record_problems(figures, reg, page, progress, claims27, prog_test))
-    problems.extend(behavioural_unproven_projects_problems(rows, ("T1", "T2", "T16", "T14", "T15")))
+    problems.extend(behavioural_unproven_projects_problems(rows, ("T16", "T14", "T15")))
     for k in ("T12", "T20"):
         if project_row(rows, k).get("verdict") != "UNPROVEN":
             problems.append(

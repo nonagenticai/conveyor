@@ -13,9 +13,9 @@ rationale: an ArchiMate 3.2 capability model that relates each business capabili
 # Capability model — ArchiMate 3.2
 
 This page is a **projection of the live capability catalogue** — the `capability` aggregate rows in
-the database — not the source of truth. The catalogue is **22 defined** capabilities `C-01…C-22`,
-of which **21 are the active catalogue** (`C-01…C-10`, `C-12…C-22`) once C-U1 (#3147) lands,
-with **`C-11` DEFERRED** (defined, not seeded active until M3 opens). The seven L1 capability domains
+the database — not the source of truth. The catalogue is **24 defined** capabilities `C-01…C-24`,
+of which **24 are the active catalogue** (`C-01…C-24`) once C-U1 (#3147) lands; `C-11` opened
+with M3 on 2026-12-27 and `C-23`/`C-24` are the two capabilities the owner added on 2026-12-27. The seven L1 capability domains
 (`strategy_architecture`, `programme_benefits`, `organisation_governance`, `delivery_operations`,
 `market_content`, `measurement_data`, `platform_tools`) are seeded per-tenant platform defaults
 that tenants may relabel and extend; the authoritative decision is
@@ -35,8 +35,8 @@ is the derivation it will be checked against. The two diagrams are
 **Envelope.** The conveyor is one multi-agent framework that carries strategy → tactical programme
 and architecture management → operational project execution → work-package completion, for its own
 estate and the product applications its tenants own (`docs/SPEC_V2.md` §0.1, §0.2, D80). The model
-stops at that envelope: it projects the live capability catalogue (`C-01…C-22`; 22 defined, 21
-active once C-U1 (#3147) lands, `C-11` DEFERRED), not capabilities the organisation might one day want.
+stops at that envelope: it projects the live capability catalogue (`C-01…C-24`; 24 defined, 24
+active once C-U1 (#3147) lands), not capabilities the organisation might one day want.
 
 **Layers used.**
 
@@ -69,9 +69,9 @@ mapping, not a claim that the project is built.
 
 ## 2. Capability catalogue (projection)
 
-The projection of the live catalogue: **22 defined** (`C-01…C-22`), **21 active**
-(`C-01…C-10`, `C-12…C-22`) once C-U1 (#3147) lands, and **`C-11` DEFERRED** (defined in the
-catalogue, not seeded active until M3 opens; the migrations seed no C-01…C-22 rows at this head). The catalogue is authoritative in the `capability` rows; this table is its checked
+The projection of the live catalogue: **24 defined** (`C-01…C-24`), **24 active**
+(`C-01…C-24`) once C-U1 (#3147) lands (`C-11` opened with M3 on 2026-12-27; `C-23` and `C-24` are
+the owner's 2026-12-27 additions; the migrations seed no C-01…C-24 rows at this head). The catalogue is authoritative in the `capability` rows; this table is its checked
 projection. Maturity is the §8.1 0–5 scale (none, initial, under development, defined, managed,
 measured).
 
@@ -80,14 +80,14 @@ measured).
 | **C-01** | Portfolio and programme management | Holds the portfolio, programme, tranche, WBS and baseline rows that set what is in flight and how it is reviewed. | SRO, BCM, programme manager (§0.1) | T1, T10, T11 | 4 — managed |
 | **C-02** | Enterprise architecture design (ADM) | Runs the tailored TOGAF ADM (Preliminary, A–H) over the profile-legal `models.*` graph and `architecture_artifact` repository, producing model-backed artefacts, plateaus and architecture contracts. | programme architect; Architecture Board (§0.1, §8.1) | T9, T19F, T20 | 4 — managed |
 | **C-03** | Project delivery | Charters, plans, baselines, gates and closes a project of any project type. | project manager; PM job (§0.1, §6.1) | T3, T6, T10 | 4 — managed |
-| **C-04** | Work-package completion | Carries a work package as a §5.8 story, Gherkin acceptance, INVEST readiness and acceptance DoD through card, run, approval and evidence. | the bound job; implementer seat (§0.1, §5.8) | T0, T1, T18 | 5 — measured |
+| **C-04** | Work-package completion | Carries a work package as a §5.8 story, Gherkin acceptance, INVEST readiness and acceptance DoD through card, run, approval and evidence. | the bound job; implementer seat (§0.1, §5.8) | T0, T1, T18, PROMPT-PARTS, OPENPLANNER-V2-DEMO-PACKAGE-ASSE, PROCESS-FLOW-PROBE-2026-12-24 | 5 — measured |
 | **C-05** | Decision forums | Convenes a typed meeting that resolves agenda items into approvals, with quorum, decision rule and minutes. | meeting chair — accountable seat (R-H12); `governance_body` convener (§6.8) | T19, T19F | 4 — managed |
 | **C-06** | Accountability assignment (RACI) | Names one accountable and at least one responsible seat per subject, with the solver and delegation that resolve who may decide. | accountable seat (RACI `A`); position holder (§4.7, D70–D77) | T20 | 4 — managed |
 | **C-07** | Measurement and improvement | Baselines process performance, analyses measured deviation, versions a configuration change and records the adoption decision (the CMMI-5 loop). | quality manager; kata owner (§0.1, §6.3, §9) | T5, T11, S17–S21, C1, C2 | 5 — measured |
 | **C-08** | Tool governance | Owns the tool estate — toolkit versions, bindings, credential profiles, effect classes and the `tool_call` ledger — through one broker. | toolkit owner per service — accountable seat (R-H12) (§11.2, §11.3) | T13, T14, T15, M5T | 4 — managed |
 | **C-09** | Software delivery | Runs a development project through lane → PR → CI → review → merge → deploy → live verify, with rollback; operates incidents, runbooks and postmortems. | development job; release manager seat (R-H12); release gate (§6.4, §5.2) | T6, T13, T16 | 4 — managed |
-| **C-10** | Marketing | Turns a tenant brief into pull-based campaign and content work whose leads are typed cards. | accountable seat (R-H12); marketing role (§0.2) | M4, BLOG-PROGRAMME | 3 — defined |
-| **C-11** | Sales — **DEFERRED** (defined; not active until M3 opens) | Turns a qualified lead into a governed typed sales card and runs the sales procedure. | accountable seat (R-H12); sales role (§0.2) | M3 | 3 — defined |
+| **C-10** | Marketing | Turns a tenant brief into pull-based campaign and content work whose leads are typed cards. | accountable seat (R-H12); marketing role (§0.2) | M4, BLOG-PROGRAMME, BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING | 3 — defined |
+| **C-11** | Sales | Turns a qualified lead into a governed typed sales card and runs the sales procedure. | accountable seat (R-H12); sales role (§0.2) | M3 | 3 — defined |
 | **C-12** | Content production | Produces text, documents, stills and audio, and the asset and editing studio around them (website content belongs to C-15). | accountable seat (R-H12); content production role (§0.2) | M5A, M5V, BLOG-PROGRAMME | 4 — managed |
 | **C-13** | Content analysis | Analyses the content it was asked to look at — QC, performance and research — as evidence for a gate. | accountable seat (R-H12); content analysis role (§0.2; §10.4.1) | M5B | 4 — managed |
 | **C-14** | Website review and redesign | Reviews an existing site or application and produces a redesign, without owning the runtime. | accountable seat (R-H12); website review role (§0.2, D82) | M5C | 3 — defined |
@@ -99,11 +99,13 @@ measured).
 | **C-20** | Capability-based planning *(NEW)* | Holds the capability catalogue, value streams and courses of action as the planning unit and traces COA → architecture contract → work package → delivery unit → evidence → benefit. | programme manager; programme architect; SRO/BCM; Board | T1, T9, T10; C-U1, C-U6, C-U9 | 4 — managed |
 | **C-21** | Benefits realisation management *(NEW)* | Defines benefit profiles and the benefits map, measures baselines and targets, plans transitions and records whether operational improvement was realised. | BCM; SRO accepts realisation | T10, T11, M1; C-U5 | 4 — managed |
 | **C-22** | Data architecture and ownership *(NEW)* | Holds the canonical data entity catalogue, ownership, classification, retention, lineage, master-data identity and quality rules as one governed Phase-C model. | data owner/steward (R-H12); programme architect (R-H04) | C2, T9, T11 | 4 — managed |
+| **C-23** | Research *(NEW)* | Runs a field-neutral research capability — protocol, corpus, evidence, appraisal, synthesis, publication — as conveyor rows, actions and profiles. | accountable seat (R-H12); research lead | RESEARCH | 4 — managed |
+| **C-24** | HR staffing *(NEW)* | Runs a staffing case from role research through candidate review to an approved hire and seat binding under the HR desk authority boundary. | accountable seat (R-H12); HR desk owner | GEMBA-WALK | 3 — defined |
 
 **L1 default capability domains (seeded per-tenant platform defaults, tenant-editable).**
 `strategy_architecture` (C-18, C-02, C-19, C-20); `programme_benefits` (C-01, C-21);
-`organisation_governance` (C-05, C-06); `delivery_operations` (C-03, C-04, C-09); `market_content`
-(C-10…C-15 — `C-11` DEFERRED); `measurement_data` (C-07, C-16, C-22); `platform_tools` (C-08, C-17).
+`organisation_governance` (C-05, C-06, C-24); `delivery_operations` (C-03, C-04, C-09); `market_content`
+(C-10…C-15); `measurement_data` (C-07, C-16, C-22, C-23); `platform_tools` (C-08, C-17).
 
 ## 3. Resource catalogue
 
@@ -178,8 +180,8 @@ measured).
 
 ## 4. Capability → resource realization matrix
 
-One row per base envelope capability (C-01…C-17); the five added architecture-practice capabilities
-(C-18…C-22) are projected in §2 and their resource realisation stays with the model binding units.
+One row per base envelope capability (C-01…C-17); the added capabilities (C-18…C-24) are projected
+in §2 and their resource realisation stays with the model binding units.
 The relationship kind is tagged on each resource. Where a capability has no application component
 of its own, its realisation is the shared `apps/server` registry plus a business service — the
 absence of a dedicated component is stated, not hidden.
@@ -271,7 +273,7 @@ no action family would be marked **`ABSENT — gap`**; at HEAD every listed serv
 |---|---|---|---|
 | **BS-10** Marketing (C-10) | AS-31 Marketing campaign and lead intake | `campaign.*` (27), `lead.*` (7) | TS-01 |
 | | AS-32 Blog | `blog.*` | TS-01, TS-02, TS-04 |
-| **BS-11** Sales (C-11, DEFERRED) | AS-33 Sales lead-to-order | `sales.*` (2: `sales.advance`, `sales.approve`) | TS-01 |
+| **BS-11** Sales (C-11) | AS-33 Sales lead-to-order | `sales.*` (2: `sales.advance`, `sales.approve`) | TS-01 |
 | **BS-12** Content production (C-12) | AS-34 Production — provider R-A04 (`apps/media`) | `produce.*` | TS-04, TS-08 |
 | | AS-35 Media and studio — provider R-A04 (`apps/media`) | `media.*`, `studio.*` | TS-02, TS-08 |
 | | AS-36 Documents | `documents.*` | TS-01, TS-02 |
@@ -363,7 +365,7 @@ recorded in `service-catalogue.md` §3.1 (44 served) with §3.2 empty (0 deferre
 The five services formerly listed as needing a BDD first all carry their BDD:
 
 1. **AS-31 Marketing campaign and lead intake** — `services/AS-31-marketing-campaign-and-lead-intake.md`; action families `campaign.*` and `lead.*` are served and the scenarios are verified by `crates/actions/tests/campaign_lead.rs`; the M4 delivery project row remains `proposed` (not a measured delivery).
-2. **AS-33 Sales lead-to-order** — `services/AS-33-sales-lead-to-order.md`; action family `sales.*` is served and the scenarios are verified by `crates/actions/tests/sales_lead_order.rs`; C-11 is DEFERRED and the M3 delivery project row remains `proposed`.
+2. **AS-33 Sales lead-to-order** — `services/AS-33-sales-lead-to-order.md`; action family `sales.*` is served and the scenarios are verified by `crates/actions/tests/sales_lead_order.rs`; C-11 opened with M3 on 2026-12-27 and the M3 delivery project row remains `proposed`.
 3. **AS-40 Publication seam** (W1, unit #2457) — `services/AS-40-publication-seam.md`.
 4. **AS-43 MCP task surface** (A1) — `services/AS-43-mcp-task-surface.md`.
 5. **AS-41 Knowledge query** (T8/T16) — `services/AS-41-knowledge-query.md`.
@@ -396,5 +398,7 @@ ASSET, C-14 no longer lists W1, C-08 lists M5T, and the owner-seat cells name a 
 service, component, node, data object, data context, interface and technology standard has ONE
 canonical owner project in `a2-trace-matrix.json` (`owners`). The section's R-T05 laya and R-T09
 entitlement serving statements above close resource-gap findings P1-02 and P1-03. The trace
-matrix links every capability C-01…C-22 to its requirements, projects, real outputs and
-benefit/objectives with zero orphan requirement, output, benefit or project.
+matrix links every capability C-01…C-24 to its requirements, projects, real outputs and
+benefit/objectives with zero orphan requirement, output, benefit or project. On 2026-12-27 the owner
+added C-23 (Research) and C-24 (HR staffing), opened C-11 with M3 and reversed the MinIO retirement
+(`docs/plans/architecture/owner-decisions-2026-12-27.md`).

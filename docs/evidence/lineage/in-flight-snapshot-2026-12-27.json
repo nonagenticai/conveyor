@@ -378,7 +378,7 @@
    "name": "issue/1163-acceptance-reaudit",
    "selected": true,
    "sha": "7f77d3aacb1f898836682e1d81aa9204c79938b3",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-1163"
+   "worktree": ".worktrees/issue-1163"
   },
   {
    "ahead_of_main": 2,
@@ -399,7 +399,7 @@
    "name": "issue/2214-exemption-fixtures-reaudit",
    "selected": true,
    "sha": "3d9aa59910e388c43f6eb1c79ac9153ccefd823d",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2214"
+   "worktree": ".worktrees/issue-2214"
   },
   {
    "ahead_of_main": 2,
@@ -420,7 +420,7 @@
    "name": "issue/2221-redis-bus-spec-reaudit",
    "selected": true,
    "sha": "8e0d3add38acd7ae428853d93a055b58ffb7332c",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2221"
+   "worktree": ".worktrees/issue-2221"
   },
   {
    "ahead_of_main": 2,
@@ -441,7 +441,7 @@
    "name": "issue/2227-rwg-report-reaudit",
    "selected": true,
    "sha": "62cc095c54705cd88a625bccb29faab6647bf9af",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2227"
+   "worktree": ".worktrees/issue-2227"
   },
   {
    "ahead_of_main": 2,
@@ -462,7 +462,7 @@
    "name": "issue/2235-receipt-spec-reaudit",
    "selected": true,
    "sha": "0159bc0e44142bb4529d671274bdae2fff254c9b",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2235"
+   "worktree": ".worktrees/issue-2235"
   },
   {
    "ahead_of_main": 2,
@@ -476,7 +476,7 @@
    "name": "issue/2240-rwg2-report-reaudit",
    "selected": true,
    "sha": "36cb551128ba8d876c3b1e362f6a476c5eb263ed",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2240"
+   "worktree": ".worktrees/issue-2240"
   },
   {
    "ahead_of_main": 2,
@@ -490,7 +490,7 @@
    "name": "issue/2241-s13-plan-spec-reaudit",
    "selected": true,
    "sha": "01c42306ffc768c87b74bd586d566a03a968b949",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2241"
+   "worktree": ".worktrees/issue-2241"
   },
   {
    "ahead_of_main": 2,
@@ -504,7 +504,7 @@
    "name": "issue/2244-t12-evidence-reaudit",
    "selected": true,
    "sha": "ae1dd8eb51a7214a1ae2ca650b3bb761afdf95bb",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2244"
+   "worktree": ".worktrees/issue-2244"
   },
   {
    "ahead_of_main": 2,
@@ -518,7 +518,7 @@
    "name": "issue/2345-voices-toolkit-reaudit",
    "selected": true,
    "sha": "5d306dafa199e9fdce0bf7002275aca4ac6cb767",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2345"
+   "worktree": ".worktrees/issue-2345"
   },
   {
    "ahead_of_main": null,
@@ -728,7 +728,7 @@
    "name": "issue/3350-snapshot-refresh-2026-12-25",
    "selected": true,
    "sha": "f4f155e4da9cf8115a77dd34a90e50b4a31e31ad",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3350"
+   "worktree": ".worktrees/issue-3350"
   },
   {
    "ahead_of_main": null,
@@ -791,7 +791,7 @@
    "name": "issue/3653-b023-review-target-citation-manifest",
    "selected": true,
    "sha": "a8d981f6cd5db6ec59927c3a4ba647ddfdb337e0",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3653"
+   "worktree": ".worktrees/issue-3653"
   },
   {
    "ahead_of_main": 6,
@@ -812,7 +812,7 @@
    "name": "issue/3654-t10-safet-tranches-15-17",
    "selected": true,
    "sha": "9746bb4abc962bbbbe2db58fa0ff1d1bd8a4f89f",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3654"
+   "worktree": ".worktrees/issue-3654"
   },
   {
    "ahead_of_main": 645,
@@ -845,7 +845,7 @@
    "name": "issue/3655-tenant-services-followups-3",
    "selected": true,
    "sha": "3b76622bfb19224a164fa82a5555609c324ab790",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3655"
+   "worktree": ".worktrees/issue-3655"
   },
   {
    "ahead_of_main": 6,
@@ -866,7 +866,7 @@
    "name": "issue/3665-bevy-game-architecture",
    "selected": true,
    "sha": "db89f677497c044f37c73bf75716696b8372a32e",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3665-bevy-game-architecture"
+   "worktree": ".worktrees/issue-3665-bevy-game-architecture"
   },
   {
    "ahead_of_main": 6,
@@ -887,7 +887,7 @@
    "name": "issue/3672-bevy-game-programme",
    "selected": true,
    "sha": "1b8a70376e161c2089a599c22b040461dec6cd50",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3672-bevy-game-programme"
+   "worktree": ".worktrees/issue-3672-bevy-game-programme"
   },
   {
    "ahead_of_main": 5,
@@ -908,7 +908,7 @@
    "name": "issue/3675-bevy-game-council",
    "selected": true,
    "sha": "80310d690b233c4e85a9bf8800390264fda21d20",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3675-bevy-game-council"
+   "worktree": ".worktrees/issue-3675-bevy-game-council"
   },
   {
    "ahead_of_main": 7,
@@ -929,7 +929,7 @@
    "name": "issue/3676-bevy-game-kanban",
    "selected": true,
    "sha": "05a7aa107f99624e19545a741f4a86b9c0609762",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3676-bevy-game-kanban"
+   "worktree": ".worktrees/issue-3676-bevy-game-kanban"
   },
   {
    "ahead_of_main": 5,
@@ -950,7 +950,7 @@
    "name": "issue/3677-bevy-game-project-wall",
    "selected": true,
    "sha": "c5adee4e600f2b6b6fd483b638913fb15c363889",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3677-bevy-game-project-wall"
+   "worktree": ".worktrees/issue-3677-bevy-game-project-wall"
   },
   {
    "ahead_of_main": 5,
@@ -971,7 +971,7 @@
    "name": "issue/3681-bevy-game-staffing-contract",
    "selected": true,
    "sha": "d9e1f938c6a3673f8ee1a99bb071049c871d2760",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3681-bevy-game-staffing-contract"
+   "worktree": ".worktrees/issue-3681-bevy-game-staffing-contract"
   },
   {
    "ahead_of_main": 5,
@@ -992,7 +992,7 @@
    "name": "issue/3682-bevy-game-strategy-contract",
    "selected": true,
    "sha": "aa639c66ad3ca33c364ca3663ca75e3861c0857c",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3682-bevy-game-strategy-contract"
+   "worktree": ".worktrees/issue-3682-bevy-game-strategy-contract"
   },
   {
    "ahead_of_main": 8,
@@ -1013,7 +1013,7 @@
    "name": "issue/3683-bevy-game-runtime",
    "selected": true,
    "sha": "4d87fc0b69fc6a341af9a79c253ace78936009ce",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3683-bevy-game-runtime"
+   "worktree": ".worktrees/issue-3683-bevy-game-runtime"
   },
   {
    "ahead_of_main": 2,
@@ -1034,7 +1034,7 @@
    "name": "issue/3721-programme-remediation-decision",
    "selected": true,
    "sha": "b044b346d3059cd401d12f43aa0681d64aa7223d",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3721"
+   "worktree": ".worktrees/issue-3721"
   },
   {
    "ahead_of_main": 63,
@@ -1068,7 +1068,7 @@
    "name": "issue/3723-wave2-acceptance-truth",
    "selected": true,
    "sha": "d45762eb96039cdd416b6773dffca072e5ad060f",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/spec-v2-wave2"
+   "worktree": ".worktrees/spec-v2-wave2"
   },
   {
    "ahead_of_main": 21,
@@ -1089,7 +1089,7 @@
    "name": "issue/3728-tranche-reopen",
    "selected": true,
    "sha": "d44d71e7ca6b02ae0206f4b31b6e7c048c62a8c2",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3728"
+   "worktree": ".worktrees/issue-3728"
   },
   {
    "ahead_of_main": 4,
@@ -1110,7 +1110,7 @@
    "name": "issue/3731-conformance-baseline-acceptance",
    "selected": true,
    "sha": "9cc1bdb95dbd56089f813db9fd4d701dbf564fa4",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3731"
+   "worktree": ".worktrees/issue-3731"
   },
   {
    "ahead_of_main": 4,
@@ -1131,7 +1131,7 @@
    "name": "issue/3733-verify-project-behavioural-checks",
    "selected": true,
    "sha": "f09860c02a90a2ec82d298522b5d350bf607cd0b",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3733"
+   "worktree": ".worktrees/issue-3733"
   },
   {
    "ahead_of_main": 6,
@@ -1152,7 +1152,7 @@
    "name": "issue/3734-tranche-exit-gate",
    "selected": true,
    "sha": "477c576b4a8d4a8d773e118d0be8bc7ae5ed79bb",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3734"
+   "worktree": ".worktrees/issue-3734"
   },
   {
    "ahead_of_main": 8,
@@ -1173,7 +1173,7 @@
    "name": "issue/3735-studio-progress-completion",
    "selected": true,
    "sha": "59eee7efa685b282cdc400958cd0133163d5755e",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3735"
+   "worktree": ".worktrees/issue-3735"
   },
   {
    "ahead_of_main": 2,
@@ -1187,7 +1187,7 @@
    "name": "issue/3736-sequencing-conformance-rules",
    "selected": true,
    "sha": "ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3736"
+   "worktree": ".worktrees/issue-3736"
   },
   {
    "ahead_of_main": 7,
@@ -1208,7 +1208,7 @@
    "name": "issue/3737-claims-proof",
    "selected": true,
    "sha": "c4cb2902e3a97e0e54ac594220f780d5b90815c5",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3737"
+   "worktree": ".worktrees/issue-3737"
   },
   {
    "ahead_of_main": 9,
@@ -1222,7 +1222,7 @@
    "name": "issue/3763-licences-python-terms",
    "selected": true,
    "sha": "dac34a0db90f97fb26cf352abaec07ee9604df6a",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3763"
+   "worktree": ".worktrees/issue-3763"
   },
   {
    "ahead_of_main": 62,
@@ -1242,7 +1242,7 @@
    "name": "issue/3766-agent-plan-round",
    "selected": true,
    "sha": "adf1af62e874119dccaa3e1d0627b523f283c690",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3766"
+   "worktree": ".worktrees/issue-3766"
   },
   {
    "ahead_of_main": 5,
@@ -1256,7 +1256,7 @@
    "name": "issue/3767-agui-reasoning",
    "selected": true,
    "sha": "18c71701b0d26bf80b9c9ac68f9a96fff42b95ee",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3767"
+   "worktree": ".worktrees/issue-3767"
   },
   {
    "ahead_of_main": 5,
@@ -1270,7 +1270,7 @@
    "name": "issue/3769-router-judge",
    "selected": true,
    "sha": "a3e7c847c20e7659f26814cc2d49b234e14d1545",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3769"
+   "worktree": ".worktrees/issue-3769"
   },
   {
    "ahead_of_main": 3,
@@ -1284,7 +1284,7 @@
    "name": "issue/3770-portfolio-truthful",
    "selected": true,
    "sha": "377aed06f4450a7fbe0a35710d6fb86d2c00cb8c",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3770"
+   "worktree": ".worktrees/issue-3770"
   },
   {
    "ahead_of_main": 3,
@@ -1298,7 +1298,7 @@
    "name": "issue/3771-media-promotion",
    "selected": true,
    "sha": "5390b8a44ab8d29eefac5ec922a0c9f978357c20",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3771"
+   "worktree": ".worktrees/issue-3771"
   },
   {
    "ahead_of_main": 5,
@@ -1312,7 +1312,7 @@
    "name": "issue/3772-slot-sync-replay",
    "selected": true,
    "sha": "af75287bc393f19af49e4c9a1be1ff2db683c7ff",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3772"
+   "worktree": ".worktrees/issue-3772"
   },
   {
    "ahead_of_main": 3,
@@ -1333,7 +1333,7 @@
    "name": "issue/3817-live-refresh-2026-12-26",
    "selected": true,
    "sha": "f493eae92145151a5b2e225a75bf50382e0e152a",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3817"
+   "worktree": ".worktrees/issue-3817"
   },
   {
    "ahead_of_main": 5,
@@ -1354,7 +1354,7 @@
    "name": "issue/3832-work-package-ci-budget",
    "selected": true,
    "sha": "58e3bb52f9d959b264c04e8ccaf3dfe55c6b5e7a",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3832"
+   "worktree": ".worktrees/issue-3832"
   },
   {
    "ahead_of_main": 5,
@@ -1375,7 +1375,7 @@
    "name": "issue/3834-work-package-lineage",
    "selected": true,
    "sha": "a081f457e6894eb8f85dd41444ef494db9554ea5",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3834"
+   "worktree": ".worktrees/issue-3834"
   },
   {
    "ahead_of_main": 8,
@@ -1396,7 +1396,7 @@
    "name": "issue/3835-work-package-lineage-record",
    "selected": true,
    "sha": "3a0f6d243daad0260f489780402224da68fa6748",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3835"
+   "worktree": ".worktrees/issue-3835"
   },
   {
    "ahead_of_main": 2,
@@ -1417,7 +1417,7 @@
    "name": "issue/3840-u2-post-reset-ledgers",
    "selected": true,
    "sha": "a5915d08de6136a04d887c8d75430417c62dfcfc",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3840"
+   "worktree": ".worktrees/issue-3840"
   },
   {
    "ahead_of_main": 4,
@@ -1438,7 +1438,7 @@
    "name": "issue/3842-live-registry-pagination-budget",
    "selected": true,
    "sha": "a6ab5a2e4c11b42bdf70354a4efd2ff443e02ee4",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3842-registry-budget"
+   "worktree": ".worktrees/issue-3842-registry-budget"
   },
   {
    "ahead_of_main": 7,
@@ -1452,7 +1452,7 @@
    "name": "issue/3843-b023-external-uncited-classifier",
    "selected": true,
    "sha": "03279942e3a0bf9ca7d4e586b49e29e10b140f1b",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3843"
+   "worktree": ".worktrees/issue-3843"
   },
   {
    "ahead_of_main": 2,
@@ -1466,7 +1466,7 @@
    "name": "issue/3844-b023-review-fixer-guard",
    "selected": true,
    "sha": "85edaf8dfe2858255af037360d6edc9b233a8155",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3844"
+   "worktree": ".worktrees/issue-3844"
   },
   {
    "ahead_of_main": 4,
@@ -1480,7 +1480,7 @@
    "name": "issue/3848-wp-lineage-session-contract",
    "selected": true,
    "sha": "747ea2caf9e1da4db068ce6198e945e2da2767e0",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3848"
+   "worktree": ".worktrees/issue-3848"
   },
   {
    "ahead_of_main": 4,
@@ -1494,7 +1494,7 @@
    "name": "issue/3849-issue-structure-rework",
    "selected": true,
    "sha": "13b452b25cb32e18a83aaf735058fbdea55beff7",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3849"
+   "worktree": ".worktrees/issue-3849"
   },
   {
    "ahead_of_main": 2,
@@ -1508,7 +1508,7 @@
    "name": "issue/3850-wp-anchor-issues",
    "selected": true,
    "sha": "b631f37c037b3e70913d88f40550be560cbf91e9",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3850"
+   "worktree": ".worktrees/issue-3850"
   },
   {
    "ahead_of_main": 1,
@@ -1522,7 +1522,7 @@
    "name": "issue/3851-in-flight-pr-rework",
    "selected": true,
    "sha": "b396b6342b2bc43e9949ab99fee4923bffc274b2",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3851"
+   "worktree": ".worktrees/issue-3851"
   },
   {
    "ahead_of_main": 1,
@@ -1536,7 +1536,7 @@
    "name": "issue/3852-in-flight-lineage-map",
    "selected": true,
    "sha": "483a2995b168b02d111394925faef1008baaffa0",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3852"
+   "worktree": ".worktrees/issue-3852"
   },
   {
    "ahead_of_main": 527,
@@ -1606,7 +1606,7 @@
    "name": "lane/research-capability",
    "selected": true,
    "sha": "201de1ef51b5ea671669358f192b392ba356f99f",
-   "worktree": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/research-capability"
+   "worktree": ".worktrees/research-capability"
   },
   {
    "ahead_of_main": null,
@@ -3520,7 +3520,7 @@
    "updated_at": "2026-12-26T23:43:02Z"
   },
   {
-   "body": "## Goal\n\nThe conformance audit refuses a closed tranche as an authority for delivery, flags a closed tranche whose projects are not all closed or proven, refuses an authorised or closed tranche whose authorisation review is missing or recorded after the state change, refuses a started project whose `needs` prerequisite is not FULLY DONE, refuses an accepted WBS node without a verified scenario run or DoD or with evidence outside the tree, and reports missing work packages, unmet work-package DoR and unverified scenarios.\n\n## Plan / audit source\n\n- `docs/plans/programme-remediation-2026-12-25.md` (#3721 \u2014 the 2026-12-25 remediation decision) \u00a7 R2 (G1/G2/G3/G8), \u00a7 R8, and \"Phase 0 \u2014 ordered work units / U3\" item 2.\n- Approved plan `/Users/georgedekker/.claude/plans/i-m-reading-https-conveyor-nonagentic-ai-floofy-pizza.md` \u2014 \"The done standard\" (G1, G2, G3, G8) and U3.2.\n- Measured baseline audit at `origin/main@17a6a2eee7` against the base-pinned design-pack snapshot (`docs/design/data`, manifest sha256 `777e361e25e2e02db10e26822ac1cd3207140f059c1858ba2d6bcc550e4b1820`, snapshot `e4cf308a0d36703257601af4cb2479f18fb95129`): 4 P0 / 45 P1 gaps, none of the seven sequencing rules present.\n\n## Programme\n\n| Field | Value |\n|---|---|\n| Tranche | `0` |\n| Brief | `docs/plans/03-DELIVERY.md` \u00a7 Issue content contract |\n| ADM phase/plateau | none (no architecture change; conformance rule matrix and audit script only) |\n| Benefits | enabling \u2014 gates the 2026-12-25 remediation sequence: tranche closure, authorisation order and accepted-WBS truth are enforced before tranche 0 executes |\n| Package | none \u2014 citation-only: Phase 0 sequencing-conformance unit U3.2; no open unit/work package covers these rules (shared-file open units are the distinct parallel baseline acceptance #3731 and superseded/pre-remediation #3654/#3367/#3161/#2722) |\n\n## Claim\n\n| Field | Value |\n|---|---|\n| Branch | `issue/3736-sequencing-conformance-rules` |\n| HEAD | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| Session | dd03fb27-0c5d-49db-820b-459d400d17d9 |\n| Updated | 2026-12-25 |\n| Adopted-from | \u2014 |\n\n## References\n\n| Kind | Reference | Resolves at |\n|---|---|---|\n| Plan | `docs/plans/programme-remediation-2026-12-25.md` \u00a7 R2/R8, U3.2 | #3721 (PR #3726) |\n| Plan | `docs/plans/03-DELIVERY.md` \u00a7 Issue content contract | main@17a6a2eee7 |\n| Spec | `docs/SPEC_V2.md` \u00a75.8 (delivery-item standard), \u00a75.1 (dependency order) | main@17a6a2eee7 |\n| Code | `governance/conformance.json` \u2014 `programme.tranche_states_authorising_delivery`, `rules` | main@17a6a2eee7 |\n| Code | `scripts/audit-programme-conformance.py` \u2014 `Audit.tranche_authorisation`, `Audit.project_tranche`, `Dataset`, `load_dataset`, `self_test` | main@17a6a2eee7 |\n| Code | `scripts/ci/conformance-gate.sh` / `scripts/ci/conformance_gate.py` | main@17a6a2eee7 |\n| Code | `scripts/ci/conformance_gate.py` \u2014 `self_test` | main@17a6a2eee7 |\n| Test | `scripts/ci/tests/conformance_audit.sh` | main@17a6a2eee7 |\n| Harness | `scripts/ci/tests/sequencing_conformance.sh` | to create |\n| Issue | #3721 \u2014 the 2026-12-25 remediation decision | open |\n\n## Baseline\n\n- Code: `origin/main@17a6a2eee75734284330ae255c48c0a17585b00e`, measured 2026-12-25.\n- Docs: `docs/plans/03-DELIVERY.md` blob `5fa58ce40329962ad46b51885c97ecdb210fbd54`; `docs/SPEC_V2.md` blob `feba7a15e24b20d5824c9355cd6d02379b279a46`.\n- Code blobs: `governance/conformance.json` `7df9c42a9146c77113a088287c4f513815259ed0`; `scripts/audit-programme-conformance.py` `ad28d2c60917da8cb40fe66d49590d6d3ca72919`; `scripts/ci/conformance-gate.sh` `84eb8bfe6cb97cc870cb67cd8393c3c67489548f`; `scripts/ci/conformance_gate.py` `17993af53cb8c4758e02303772c45622839e2ede`.\n\n## Current state (measured)\n\n| Part | State | Evidence |\n|---|---|---|\n| P1 \u2014 closed tranche stops authorising delivery | ABSENT | `governance/conformance.json:programme.tranche_states_authorising_delivery` is `[\"authorised\",\"in_review\",\"closed\"]`; `Audit.project_tranche` continues for `closed`; no `tranche_closed_with_open_projects` rule in the matrix or code |\n| P2 \u2014 tranche authorisation requires a prior review | ABSENT | no `tranche_authorised_without_review` rule; on the pinned snapshot tranches 14 and 16 are closed with `authorised_at`/`authorisation_review_id` null, and reviews for tranches 0\u201313 are recorded 2026-12-21 after their state changes |\n| P3 \u2014 strict prerequisite order and accepted-WBS DoD | ABSENT | no `project_started_before_prerequisite_done` or `wbs_accepted_without_verified_dod` rule; pinned snapshot has 71 accepted WBS nodes (6 `/tmp` deliverables, 4 PLATFORM work packages with DoD `verified:false`, 1 bare-UUID evidence, no verified scenario run) |\n| P4 \u2014 work package presence, DoR and scenario verification | ABSENT | no `work_package_missing`, `work_package_dor_unmet` or `scenario_unverified` rule; pinned snapshot has 54 `work_package` nodes (8 with a card spec, 46 without), 70 of 82 projects have no work package, and 16 scenarios have no succeeded run |\n\n## User story\n\nAs the programme owner relying on the conformance audit and strict gate, I want sequencing conformance rules that refuse unauthorised delivery in a closed tranche, missing or late tranche authorisation reviews, started projects whose `needs` prerequisite is not FULLY DONE, accepted WBS nodes without verified DoD, and work packages or scenarios without a BDD spec or executed run, so that the programme cannot report progress past the tranche gate or accept work that its own proof standard has not verified.\n\n## Parts and acceptance criteria\n\n### P1 \u2014 closed tranche stops authorising delivery\n\n`docs/plans/programme-remediation-2026-12-25.md` \u00a7 R8, U3.2 \u00b7 `scripts/audit-programme-conformance.py:Audit.project_tranche` \u00b7 `governance/conformance.json:programme`\nRequirement: remove `closed` from `tranche_states_authorising_delivery` so `project_in_unauthorised_tranche` fires on active work in a closed tranche, and add P0 `tranche_closed_with_open_projects` for a closed tranche whose projects are not all closed or FULLY DONE.\n\n```gherkin\nFeature: a closed tranche grants no delivery authority\n\n  @verify=SEQCONF.1\n  Scenario: active work in a closed tranche fires project_in_unauthorised_tranche\n    Given a tranche whose state is closed\n    And an active project carrying that tranche number\n    And a closed project carrying that tranche number\n    When the conformance audit runs\n    Then the active project yields a project_in_unauthorised_tranche gap\n    And the closed project yields no project_in_unauthorised_tranche gap\n\n  @verify=SEQCONF.2\n  Scenario: a closed tranche with open or unproven projects fires tranche_closed_with_open_projects\n    Given a closed tranche carrying a project that is active, paused, draft or not FULLY DONE\n    When the conformance audit runs\n    Then a P0 tranche_closed_with_open_projects gap names that tranche\n    And a closed tranche whose projects are all closed or FULLY DONE yields no such gap\n```\n\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.1` \u2014 SEQCONF.1\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.2` \u2014 SEQCONF.2\n\n### P2 \u2014 tranche authorisation requires a prior review\n\n`docs/plans/programme-remediation-2026-12-25.md` \u00a7 R8, U3 item 2 \u00b7 `scripts/audit-programme-conformance.py:Audit.tranche_authorisation`\nRequirement: add P0 `tranche_authorised_without_review`: a tranche in state authorised or closed (other than the genesis tranche number 0) with `authorised_at` or `authorisation_review_id` null, or with a review recorded after the tranche's state change.\n\n```gherkin\nFeature: an authorised or closed tranche has a review recorded before its state change\n\n  @verify=SEQCONF.3\n  Scenario: a non-genesis authorised or closed tranche with null authorisation fields fires tranche_authorised_without_review\n    Given a tranche numbered 1 in state authorised with authorised_at null\n    And a tranche numbered 2 in state closed with authorisation_review_id null\n    And the genesis tranche numbered 0 closed with both fields null\n    When the conformance audit runs\n    Then tranches 1 and 2 each yield a P0 tranche_authorised_without_review gap\n    And tranche 0 yields no tranche_authorised_without_review gap\n\n  @verify=SEQCONF.4\n  Scenario: a review recorded after the tranche state change fires tranche_authorised_without_review\n    Given a closed tranche whose state changed at a recorded timestamp\n    And its authorisation review carries a reviewed_at later than that state change\n    When the conformance audit runs\n    Then a P0 tranche_authorised_without_review gap names the tranche and the late review\n    And a review recorded at or before the state change yields no such gap\n```\n\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.3` \u2014 SEQCONF.3\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.4` \u2014 SEQCONF.4\n\n### P3 \u2014 strict prerequisite order and accepted-WBS DoD\n\n`docs/plans/programme-remediation-2026-12-25.md` \u00a7 R2 G3/G8, \u00a7 R8, U3 item 2 \u00b7 `scripts/audit-programme-conformance.py:Audit.dependencies`, `Audit.wbs`\nRequirement: add P1 `project_started_before_prerequisite_done` when a started project has a `needs` prerequisite that is not FULLY DONE, and P0 `wbs_accepted_without_verified_dod` when an accepted WBS node has no verified scenario run or DoD or carries evidence outside the repository tree.\n\n```gherkin\nFeature: prerequisites are FULLY DONE and accepted WBS nodes carry verified DoD\n\n  @verify=SEQCONF.5\n  Scenario: a started project with an unmet needs prerequisite fires project_started_before_prerequisite_done\n    Given a started project declaring a needs edge to a prerequisite that is not FULLY DONE\n    And a started project declaring a needs edge to a closed prerequisite with a published closure review\n    When the conformance audit runs\n    Then the first project yields a P1 project_started_before_prerequisite_done gap naming the prerequisite\n    And the second project yields no such gap\n\n  @verify=SEQCONF.6\n  Scenario: accepted WBS evidence outside the tree fires wbs_accepted_without_verified_dod\n    Given an accepted WBS node whose evidence is an absolute path under /tmp or a path that does not exist in the repository\n    When the conformance audit runs\n    Then a P0 wbs_accepted_without_verified_dod gap names the node and the outside-tree evidence\n\n  @verify=SEQCONF.7\n  Scenario: an accepted WBS node without verified DoD fires wbs_accepted_without_verified_dod\n    Given an accepted WBS node with an in-tree evidence path but no linked BDD spec, no verified DoD row and no succeeded scenario run\n    And an accepted WBS node whose linked spec has every scenario covered by a succeeded run and a verified DoD row with evidence\n    When the conformance audit runs\n    Then the first node yields a P0 wbs_accepted_without_verified_dod gap\n    And the second node yields no such gap\n```\n\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.5` \u2014 SEQCONF.5\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.6` \u2014 SEQCONF.6\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.7` \u2014 SEQCONF.7\n\n### P4 \u2014 work package presence, DoR and scenario verification\n\n`docs/plans/programme-remediation-2026-12-25.md` \u00a7 R2 G1/G2, \u00a7 R8, U3 item 2 \u00b7 `docs/SPEC_V2.md` \u00a75.8\nRequirement: add P1 `work_package_missing` for a non-archived project with no WBS work_package node, P1 `work_package_dor_unmet` for a work package without a complete BDD spec (story, `@verify` scenarios, INVEST DoR with evidence, per-scenario DoD), and P1 `scenario_unverified` for a scenario with no succeeded run whose `scenario_keys` carry the scenario key or `@verify` id.\n\n```gherkin\nFeature: every project has a work package whose spec, DoR and scenarios are verified\n\n  @verify=SEQCONF.8\n  Scenario: a non-archived project without a work package fires work_package_missing\n    Given an active project with no WBS work_package node\n    And a project with a WBS work_package node\n    And an archived project with no work package\n    When the conformance audit runs\n    Then the active project yields a P1 work_package_missing gap\n    And the project with a work package yields no such gap\n    And the archived project yields no such gap\n\n  @verify=SEQCONF.9\n  Scenario: a work package without a complete BDD spec or with an unmet INVEST row fires work_package_dor_unmet\n    Given a work_package node with no linked card spec\n    And a work_package node whose card spec has a missing INVEST evidence or a missing scenario DoD row\n    And a work_package node whose card spec carries the story, @verify scenarios, six INVEST rows with evidence and one DoD row per scenario\n    When the conformance audit runs\n    Then the first two nodes each yield a P1 work_package_dor_unmet gap\n    And the complete node yields no such gap\n\n  @verify=SEQCONF.10\n  Scenario: a scenario with no succeeded run carrying its key fires scenario_unverified\n    Given a work package spec scenario whose key or @verify id is absent from every succeeded run's scenario_keys\n    And a scenario whose key is carried by a succeeded run for the same card\n    When the conformance audit runs\n    Then the first scenario yields a P1 scenario_unverified gap\n    And the second scenario yields no such gap\n```\n\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.8` \u2014 SEQCONF.8\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.9` \u2014 SEQCONF.9\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.10` \u2014 SEQCONF.10\n\n### P5 \u2014 rules registered and the existing audit and gate stay green\n\n`governance/conformance.json:rules` \u00b7 `scripts/audit-programme-conformance.py:standard_checks`, `self_test` \u00b7 `scripts/ci/conformance_gate.py`\nRequirement: the seven new rules are declared in `governance/conformance.json` with their severities (`tranche_closed_with_open_projects` P0, `tranche_authorised_without_review` P0, `project_started_before_prerequisite_done` P1, `wbs_accepted_without_verified_dod` P0, `work_package_missing` P1, `work_package_dor_unmet` P1, `scenario_unverified` P1) and standard metadata; `--check-standard`, `--self-test` and `conformance-gate.sh --self-test` pass.\n\n```gherkin\nFeature: the new rules are registered and the existing conformance instrument stays green\n\n  @verify=SEQCONF.11\n  Scenario: the rule matrix, audit self-test and gate self-test pass with the seven new rules\n    Given governance/conformance.json declares the seven sequencing rules with their severities and standard metadata\n    When python3 scripts/audit-programme-conformance.py --check-standard, python3 scripts/audit-programme-conformance.py --self-test and bash scripts/ci/conformance-gate.sh --self-test run\n    Then every command exits 0\n    And the existing conformance audit harness prints ok: AUDIT-CORPUS, AUDIT-VERDICTS, AUDIT-PUBLISH and REM.4\n```\n\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.11` \u2014 SEQCONF.11\n\n## Dependencies\n\n| Relation | Issue | Why (source) | State |\n|---|---|---|---|\n| related | #3731 | parallel Phase 0 owner act accepting the 2026-12-25 conformance baseline for the same snapshot; new sequencing gaps are added to that accepted baseline when the header is on the branch | open |\n| related | #3733 | parallel Phase 0 unit U3.1 changing `verify-project.py`; no shared file | open |\n| related | #3721 | records the 2026-12-25 remediation decision R2/R8 and U3.2 | open |\n\n## Definition of ready\n\n- [ ] **Independent** \u2014 touches only `governance/conformance.json`, `scripts/audit-programme-conformance.py` and the new `scripts/ci/tests/sequencing_conformance.sh`; no `blocked-by`; #3731 owns the baseline file and #3733 owns `scripts/verify-project.py`.\n- [ ] **Negotiable** \u2014 the rule names, severities and firing conditions are fixed by the remediation decision; the fixture layout and detail wording are settled at delivery.\n- [ ] **Valuable** \u2014 closes the measured gap where the audit treats a closed tranche as authorising delivery, accepts tranche reviews recorded after closure and accepted WBS nodes without verified DoD; G5/G8 of the nine-gate done standard.\n- [ ] **Estimable** \u2014 baseline `origin/main@17a6a2eee7` names `governance/conformance.json:programme.tranche_states_authorising_delivery`, `Audit.project_tranche`, `Audit.tranche_authorisation` and the self-test fixture matrix; the pinned snapshot `e4cf308a` gives measured counts (18 tranches, 71 accepted WBS nodes, 54 work packages, 8 cards with spec).\n- [ ] **Small** \u2014 one issue, one branch, one PR; seven rules in one rule matrix and one audit script plus one fixture harness.\n- [ ] **Testable** \u2014 scenarios `SEQCONF.1`\u2013`SEQCONF.11` each carry a `Verify:` naming `bash scripts/ci/tests/sequencing_conformance.sh <id>`.\n- [ ] Baseline named and the plan/audit blob shas recorded.\n- [ ] Every spec/plan/code/test reference resolves at its ref; every `#N` resolves.\n- [ ] Dependencies complete, typed and cited; `Blocker: #N` present iff `status:blocked`.\n- [ ] One-PR scope, file-disjoint from other ready issues or explicitly sequenced.\n- [ ] Scope corrections applied.\n\n## Definition of done\n\n| Scenario | Evidence at completion | Verify: |\n|---|---|---|\n| `@verify=SEQCONF.1` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.1` -> exit 0, `ok: SEQCONF.1` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.1` |\n| `@verify=SEQCONF.2` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.2` -> exit 0, `ok: SEQCONF.2` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.2` |\n| `@verify=SEQCONF.3` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.3` -> exit 0, `ok: SEQCONF.3` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.3` |\n| `@verify=SEQCONF.4` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.4` -> exit 0, `ok: SEQCONF.4` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.4` |\n| `@verify=SEQCONF.5` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.5` -> exit 0, `ok: SEQCONF.5` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.5` |\n| `@verify=SEQCONF.6` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.6` -> exit 0, `ok: SEQCONF.6` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.6` |\n| `@verify=SEQCONF.7` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.7` -> exit 0, `ok: SEQCONF.7` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.7` |\n| `@verify=SEQCONF.8` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.8` -> exit 0, `ok: SEQCONF.8` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.8` |\n| `@verify=SEQCONF.9` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.9` -> exit 0, `ok: SEQCONF.9` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.9` |\n| `@verify=SEQCONF.10` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.10` -> exit 0, `ok: SEQCONF.10` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.10` |\n| `@verify=SEQCONF.11` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.11` -> exit 0, `ok: SEQCONF.11` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.11` |\n\n- [ ] Every scenario passes at the PR head; the table has one row per scenario.\n- [ ] Repo gate green at the exact head (`scripts/ci/early-gate.sh`, `scripts/ci/gate-affected.sh`, `preflight.yml`, the PR's `ci-public`).\n- [ ] Tests added/updated per part; none skipped.\n- [ ] Docs updated; no plan document edited.\n- [ ] One PR `Closes #N` MERGED; issue closed; branch deleted.\n\n## Out of scope\n\n- No change to `scripts/verify-project.py` (unit #3733), `scripts/verify-claims.py` (U3.3), `scripts/build-programme-progress.py` (U3.4) or `scripts/check-tranche-exit.py` (U3.5).\n- No edit to `docs/plans/*`.\n- No live programme record writes (the U2 reset is a governed acts unit).\n- No baseline acceptance invented: the accepted baseline header is the owner act #3731.\n\n## Deployment prerequisite\n\nNo \u2014 the audit and conformance gate are offline scripts run in CI and locally; no deployment gate applies.\n\n## Open questions\n\nNone.\n\n## Evidence at completion\n\n| Scenario | Command / test | Result | SHA |\n|---|---|---|---|\n| `@verify=SEQCONF.1` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.1` | exit 0 \u2014 `ok: SEQCONF.1` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.2` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.2` | exit 0 \u2014 `ok: SEQCONF.2` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.3` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.3` | exit 0 \u2014 `ok: SEQCONF.3` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.4` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.4` | exit 0 \u2014 `ok: SEQCONF.4` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.5` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.5` | exit 0 \u2014 `ok: SEQCONF.5` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.6` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.6` | exit 0 \u2014 `ok: SEQCONF.6` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.7` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.7` | exit 0 \u2014 `ok: SEQCONF.7` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.8` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.8` | exit 0 \u2014 `ok: SEQCONF.8` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.9` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.9` | exit 0 \u2014 `ok: SEQCONF.9` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.10` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.10` | exit 0 \u2014 `ok: SEQCONF.10` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.11` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.11` | exit 0 \u2014 `ok: SEQCONF.11` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n",
+   "body": "## Goal\n\nThe conformance audit refuses a closed tranche as an authority for delivery, flags a closed tranche whose projects are not all closed or proven, refuses an authorised or closed tranche whose authorisation review is missing or recorded after the state change, refuses a started project whose `needs` prerequisite is not FULLY DONE, refuses an accepted WBS node without a verified scenario run or DoD or with evidence outside the tree, and reports missing work packages, unmet work-package DoR and unverified scenarios.\n\n## Plan / audit source\n\n- `docs/plans/programme-remediation-2026-12-25.md` (#3721 \u2014 the 2026-12-25 remediation decision) \u00a7 R2 (G1/G2/G3/G8), \u00a7 R8, and \"Phase 0 \u2014 ordered work units / U3\" item 2.\n- Approved plan `~/.claude/plans/i-m-reading-https-conveyor-nonagentic-ai-floofy-pizza.md` \u2014 \"The done standard\" (G1, G2, G3, G8) and U3.2.\n- Measured baseline audit at `origin/main@17a6a2eee7` against the base-pinned design-pack snapshot (`docs/design/data`, manifest sha256 `777e361e25e2e02db10e26822ac1cd3207140f059c1858ba2d6bcc550e4b1820`, snapshot `e4cf308a0d36703257601af4cb2479f18fb95129`): 4 P0 / 45 P1 gaps, none of the seven sequencing rules present.\n\n## Programme\n\n| Field | Value |\n|---|---|\n| Tranche | `0` |\n| Brief | `docs/plans/03-DELIVERY.md` \u00a7 Issue content contract |\n| ADM phase/plateau | none (no architecture change; conformance rule matrix and audit script only) |\n| Benefits | enabling \u2014 gates the 2026-12-25 remediation sequence: tranche closure, authorisation order and accepted-WBS truth are enforced before tranche 0 executes |\n| Package | none \u2014 citation-only: Phase 0 sequencing-conformance unit U3.2; no open unit/work package covers these rules (shared-file open units are the distinct parallel baseline acceptance #3731 and superseded/pre-remediation #3654/#3367/#3161/#2722) |\n\n## Claim\n\n| Field | Value |\n|---|---|\n| Branch | `issue/3736-sequencing-conformance-rules` |\n| HEAD | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| Session | dd03fb27-0c5d-49db-820b-459d400d17d9 |\n| Updated | 2026-12-25 |\n| Adopted-from | \u2014 |\n\n## References\n\n| Kind | Reference | Resolves at |\n|---|---|---|\n| Plan | `docs/plans/programme-remediation-2026-12-25.md` \u00a7 R2/R8, U3.2 | #3721 (PR #3726) |\n| Plan | `docs/plans/03-DELIVERY.md` \u00a7 Issue content contract | main@17a6a2eee7 |\n| Spec | `docs/SPEC_V2.md` \u00a75.8 (delivery-item standard), \u00a75.1 (dependency order) | main@17a6a2eee7 |\n| Code | `governance/conformance.json` \u2014 `programme.tranche_states_authorising_delivery`, `rules` | main@17a6a2eee7 |\n| Code | `scripts/audit-programme-conformance.py` \u2014 `Audit.tranche_authorisation`, `Audit.project_tranche`, `Dataset`, `load_dataset`, `self_test` | main@17a6a2eee7 |\n| Code | `scripts/ci/conformance-gate.sh` / `scripts/ci/conformance_gate.py` | main@17a6a2eee7 |\n| Code | `scripts/ci/conformance_gate.py` \u2014 `self_test` | main@17a6a2eee7 |\n| Test | `scripts/ci/tests/conformance_audit.sh` | main@17a6a2eee7 |\n| Harness | `scripts/ci/tests/sequencing_conformance.sh` | to create |\n| Issue | #3721 \u2014 the 2026-12-25 remediation decision | open |\n\n## Baseline\n\n- Code: `origin/main@17a6a2eee75734284330ae255c48c0a17585b00e`, measured 2026-12-25.\n- Docs: `docs/plans/03-DELIVERY.md` blob `5fa58ce40329962ad46b51885c97ecdb210fbd54`; `docs/SPEC_V2.md` blob `feba7a15e24b20d5824c9355cd6d02379b279a46`.\n- Code blobs: `governance/conformance.json` `7df9c42a9146c77113a088287c4f513815259ed0`; `scripts/audit-programme-conformance.py` `ad28d2c60917da8cb40fe66d49590d6d3ca72919`; `scripts/ci/conformance-gate.sh` `84eb8bfe6cb97cc870cb67cd8393c3c67489548f`; `scripts/ci/conformance_gate.py` `17993af53cb8c4758e02303772c45622839e2ede`.\n\n## Current state (measured)\n\n| Part | State | Evidence |\n|---|---|---|\n| P1 \u2014 closed tranche stops authorising delivery | ABSENT | `governance/conformance.json:programme.tranche_states_authorising_delivery` is `[\"authorised\",\"in_review\",\"closed\"]`; `Audit.project_tranche` continues for `closed`; no `tranche_closed_with_open_projects` rule in the matrix or code |\n| P2 \u2014 tranche authorisation requires a prior review | ABSENT | no `tranche_authorised_without_review` rule; on the pinned snapshot tranches 14 and 16 are closed with `authorised_at`/`authorisation_review_id` null, and reviews for tranches 0\u201313 are recorded 2026-12-21 after their state changes |\n| P3 \u2014 strict prerequisite order and accepted-WBS DoD | ABSENT | no `project_started_before_prerequisite_done` or `wbs_accepted_without_verified_dod` rule; pinned snapshot has 71 accepted WBS nodes (6 `/tmp` deliverables, 4 PLATFORM work packages with DoD `verified:false`, 1 bare-UUID evidence, no verified scenario run) |\n| P4 \u2014 work package presence, DoR and scenario verification | ABSENT | no `work_package_missing`, `work_package_dor_unmet` or `scenario_unverified` rule; pinned snapshot has 54 `work_package` nodes (8 with a card spec, 46 without), 70 of 82 projects have no work package, and 16 scenarios have no succeeded run |\n\n## User story\n\nAs the programme owner relying on the conformance audit and strict gate, I want sequencing conformance rules that refuse unauthorised delivery in a closed tranche, missing or late tranche authorisation reviews, started projects whose `needs` prerequisite is not FULLY DONE, accepted WBS nodes without verified DoD, and work packages or scenarios without a BDD spec or executed run, so that the programme cannot report progress past the tranche gate or accept work that its own proof standard has not verified.\n\n## Parts and acceptance criteria\n\n### P1 \u2014 closed tranche stops authorising delivery\n\n`docs/plans/programme-remediation-2026-12-25.md` \u00a7 R8, U3.2 \u00b7 `scripts/audit-programme-conformance.py:Audit.project_tranche` \u00b7 `governance/conformance.json:programme`\nRequirement: remove `closed` from `tranche_states_authorising_delivery` so `project_in_unauthorised_tranche` fires on active work in a closed tranche, and add P0 `tranche_closed_with_open_projects` for a closed tranche whose projects are not all closed or FULLY DONE.\n\n```gherkin\nFeature: a closed tranche grants no delivery authority\n\n  @verify=SEQCONF.1\n  Scenario: active work in a closed tranche fires project_in_unauthorised_tranche\n    Given a tranche whose state is closed\n    And an active project carrying that tranche number\n    And a closed project carrying that tranche number\n    When the conformance audit runs\n    Then the active project yields a project_in_unauthorised_tranche gap\n    And the closed project yields no project_in_unauthorised_tranche gap\n\n  @verify=SEQCONF.2\n  Scenario: a closed tranche with open or unproven projects fires tranche_closed_with_open_projects\n    Given a closed tranche carrying a project that is active, paused, draft or not FULLY DONE\n    When the conformance audit runs\n    Then a P0 tranche_closed_with_open_projects gap names that tranche\n    And a closed tranche whose projects are all closed or FULLY DONE yields no such gap\n```\n\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.1` \u2014 SEQCONF.1\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.2` \u2014 SEQCONF.2\n\n### P2 \u2014 tranche authorisation requires a prior review\n\n`docs/plans/programme-remediation-2026-12-25.md` \u00a7 R8, U3 item 2 \u00b7 `scripts/audit-programme-conformance.py:Audit.tranche_authorisation`\nRequirement: add P0 `tranche_authorised_without_review`: a tranche in state authorised or closed (other than the genesis tranche number 0) with `authorised_at` or `authorisation_review_id` null, or with a review recorded after the tranche's state change.\n\n```gherkin\nFeature: an authorised or closed tranche has a review recorded before its state change\n\n  @verify=SEQCONF.3\n  Scenario: a non-genesis authorised or closed tranche with null authorisation fields fires tranche_authorised_without_review\n    Given a tranche numbered 1 in state authorised with authorised_at null\n    And a tranche numbered 2 in state closed with authorisation_review_id null\n    And the genesis tranche numbered 0 closed with both fields null\n    When the conformance audit runs\n    Then tranches 1 and 2 each yield a P0 tranche_authorised_without_review gap\n    And tranche 0 yields no tranche_authorised_without_review gap\n\n  @verify=SEQCONF.4\n  Scenario: a review recorded after the tranche state change fires tranche_authorised_without_review\n    Given a closed tranche whose state changed at a recorded timestamp\n    And its authorisation review carries a reviewed_at later than that state change\n    When the conformance audit runs\n    Then a P0 tranche_authorised_without_review gap names the tranche and the late review\n    And a review recorded at or before the state change yields no such gap\n```\n\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.3` \u2014 SEQCONF.3\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.4` \u2014 SEQCONF.4\n\n### P3 \u2014 strict prerequisite order and accepted-WBS DoD\n\n`docs/plans/programme-remediation-2026-12-25.md` \u00a7 R2 G3/G8, \u00a7 R8, U3 item 2 \u00b7 `scripts/audit-programme-conformance.py:Audit.dependencies`, `Audit.wbs`\nRequirement: add P1 `project_started_before_prerequisite_done` when a started project has a `needs` prerequisite that is not FULLY DONE, and P0 `wbs_accepted_without_verified_dod` when an accepted WBS node has no verified scenario run or DoD or carries evidence outside the repository tree.\n\n```gherkin\nFeature: prerequisites are FULLY DONE and accepted WBS nodes carry verified DoD\n\n  @verify=SEQCONF.5\n  Scenario: a started project with an unmet needs prerequisite fires project_started_before_prerequisite_done\n    Given a started project declaring a needs edge to a prerequisite that is not FULLY DONE\n    And a started project declaring a needs edge to a closed prerequisite with a published closure review\n    When the conformance audit runs\n    Then the first project yields a P1 project_started_before_prerequisite_done gap naming the prerequisite\n    And the second project yields no such gap\n\n  @verify=SEQCONF.6\n  Scenario: accepted WBS evidence outside the tree fires wbs_accepted_without_verified_dod\n    Given an accepted WBS node whose evidence is an absolute path under /tmp or a path that does not exist in the repository\n    When the conformance audit runs\n    Then a P0 wbs_accepted_without_verified_dod gap names the node and the outside-tree evidence\n\n  @verify=SEQCONF.7\n  Scenario: an accepted WBS node without verified DoD fires wbs_accepted_without_verified_dod\n    Given an accepted WBS node with an in-tree evidence path but no linked BDD spec, no verified DoD row and no succeeded scenario run\n    And an accepted WBS node whose linked spec has every scenario covered by a succeeded run and a verified DoD row with evidence\n    When the conformance audit runs\n    Then the first node yields a P0 wbs_accepted_without_verified_dod gap\n    And the second node yields no such gap\n```\n\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.5` \u2014 SEQCONF.5\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.6` \u2014 SEQCONF.6\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.7` \u2014 SEQCONF.7\n\n### P4 \u2014 work package presence, DoR and scenario verification\n\n`docs/plans/programme-remediation-2026-12-25.md` \u00a7 R2 G1/G2, \u00a7 R8, U3 item 2 \u00b7 `docs/SPEC_V2.md` \u00a75.8\nRequirement: add P1 `work_package_missing` for a non-archived project with no WBS work_package node, P1 `work_package_dor_unmet` for a work package without a complete BDD spec (story, `@verify` scenarios, INVEST DoR with evidence, per-scenario DoD), and P1 `scenario_unverified` for a scenario with no succeeded run whose `scenario_keys` carry the scenario key or `@verify` id.\n\n```gherkin\nFeature: every project has a work package whose spec, DoR and scenarios are verified\n\n  @verify=SEQCONF.8\n  Scenario: a non-archived project without a work package fires work_package_missing\n    Given an active project with no WBS work_package node\n    And a project with a WBS work_package node\n    And an archived project with no work package\n    When the conformance audit runs\n    Then the active project yields a P1 work_package_missing gap\n    And the project with a work package yields no such gap\n    And the archived project yields no such gap\n\n  @verify=SEQCONF.9\n  Scenario: a work package without a complete BDD spec or with an unmet INVEST row fires work_package_dor_unmet\n    Given a work_package node with no linked card spec\n    And a work_package node whose card spec has a missing INVEST evidence or a missing scenario DoD row\n    And a work_package node whose card spec carries the story, @verify scenarios, six INVEST rows with evidence and one DoD row per scenario\n    When the conformance audit runs\n    Then the first two nodes each yield a P1 work_package_dor_unmet gap\n    And the complete node yields no such gap\n\n  @verify=SEQCONF.10\n  Scenario: a scenario with no succeeded run carrying its key fires scenario_unverified\n    Given a work package spec scenario whose key or @verify id is absent from every succeeded run's scenario_keys\n    And a scenario whose key is carried by a succeeded run for the same card\n    When the conformance audit runs\n    Then the first scenario yields a P1 scenario_unverified gap\n    And the second scenario yields no such gap\n```\n\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.8` \u2014 SEQCONF.8\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.9` \u2014 SEQCONF.9\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.10` \u2014 SEQCONF.10\n\n### P5 \u2014 rules registered and the existing audit and gate stay green\n\n`governance/conformance.json:rules` \u00b7 `scripts/audit-programme-conformance.py:standard_checks`, `self_test` \u00b7 `scripts/ci/conformance_gate.py`\nRequirement: the seven new rules are declared in `governance/conformance.json` with their severities (`tranche_closed_with_open_projects` P0, `tranche_authorised_without_review` P0, `project_started_before_prerequisite_done` P1, `wbs_accepted_without_verified_dod` P0, `work_package_missing` P1, `work_package_dor_unmet` P1, `scenario_unverified` P1) and standard metadata; `--check-standard`, `--self-test` and `conformance-gate.sh --self-test` pass.\n\n```gherkin\nFeature: the new rules are registered and the existing conformance instrument stays green\n\n  @verify=SEQCONF.11\n  Scenario: the rule matrix, audit self-test and gate self-test pass with the seven new rules\n    Given governance/conformance.json declares the seven sequencing rules with their severities and standard metadata\n    When python3 scripts/audit-programme-conformance.py --check-standard, python3 scripts/audit-programme-conformance.py --self-test and bash scripts/ci/conformance-gate.sh --self-test run\n    Then every command exits 0\n    And the existing conformance audit harness prints ok: AUDIT-CORPUS, AUDIT-VERDICTS, AUDIT-PUBLISH and REM.4\n```\n\nVerify: `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.11` \u2014 SEQCONF.11\n\n## Dependencies\n\n| Relation | Issue | Why (source) | State |\n|---|---|---|---|\n| related | #3731 | parallel Phase 0 owner act accepting the 2026-12-25 conformance baseline for the same snapshot; new sequencing gaps are added to that accepted baseline when the header is on the branch | open |\n| related | #3733 | parallel Phase 0 unit U3.1 changing `verify-project.py`; no shared file | open |\n| related | #3721 | records the 2026-12-25 remediation decision R2/R8 and U3.2 | open |\n\n## Definition of ready\n\n- [ ] **Independent** \u2014 touches only `governance/conformance.json`, `scripts/audit-programme-conformance.py` and the new `scripts/ci/tests/sequencing_conformance.sh`; no `blocked-by`; #3731 owns the baseline file and #3733 owns `scripts/verify-project.py`.\n- [ ] **Negotiable** \u2014 the rule names, severities and firing conditions are fixed by the remediation decision; the fixture layout and detail wording are settled at delivery.\n- [ ] **Valuable** \u2014 closes the measured gap where the audit treats a closed tranche as authorising delivery, accepts tranche reviews recorded after closure and accepted WBS nodes without verified DoD; G5/G8 of the nine-gate done standard.\n- [ ] **Estimable** \u2014 baseline `origin/main@17a6a2eee7` names `governance/conformance.json:programme.tranche_states_authorising_delivery`, `Audit.project_tranche`, `Audit.tranche_authorisation` and the self-test fixture matrix; the pinned snapshot `e4cf308a` gives measured counts (18 tranches, 71 accepted WBS nodes, 54 work packages, 8 cards with spec).\n- [ ] **Small** \u2014 one issue, one branch, one PR; seven rules in one rule matrix and one audit script plus one fixture harness.\n- [ ] **Testable** \u2014 scenarios `SEQCONF.1`\u2013`SEQCONF.11` each carry a `Verify:` naming `bash scripts/ci/tests/sequencing_conformance.sh <id>`.\n- [ ] Baseline named and the plan/audit blob shas recorded.\n- [ ] Every spec/plan/code/test reference resolves at its ref; every `#N` resolves.\n- [ ] Dependencies complete, typed and cited; `Blocker: #N` present iff `status:blocked`.\n- [ ] One-PR scope, file-disjoint from other ready issues or explicitly sequenced.\n- [ ] Scope corrections applied.\n\n## Definition of done\n\n| Scenario | Evidence at completion | Verify: |\n|---|---|---|\n| `@verify=SEQCONF.1` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.1` -> exit 0, `ok: SEQCONF.1` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.1` |\n| `@verify=SEQCONF.2` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.2` -> exit 0, `ok: SEQCONF.2` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.2` |\n| `@verify=SEQCONF.3` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.3` -> exit 0, `ok: SEQCONF.3` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.3` |\n| `@verify=SEQCONF.4` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.4` -> exit 0, `ok: SEQCONF.4` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.4` |\n| `@verify=SEQCONF.5` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.5` -> exit 0, `ok: SEQCONF.5` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.5` |\n| `@verify=SEQCONF.6` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.6` -> exit 0, `ok: SEQCONF.6` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.6` |\n| `@verify=SEQCONF.7` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.7` -> exit 0, `ok: SEQCONF.7` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.7` |\n| `@verify=SEQCONF.8` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.8` -> exit 0, `ok: SEQCONF.8` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.8` |\n| `@verify=SEQCONF.9` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.9` -> exit 0, `ok: SEQCONF.9` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.9` |\n| `@verify=SEQCONF.10` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.10` -> exit 0, `ok: SEQCONF.10` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.10` |\n| `@verify=SEQCONF.11` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.11` -> exit 0, `ok: SEQCONF.11` at `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.11` |\n\n- [ ] Every scenario passes at the PR head; the table has one row per scenario.\n- [ ] Repo gate green at the exact head (`scripts/ci/early-gate.sh`, `scripts/ci/gate-affected.sh`, `preflight.yml`, the PR's `ci-public`).\n- [ ] Tests added/updated per part; none skipped.\n- [ ] Docs updated; no plan document edited.\n- [ ] One PR `Closes #N` MERGED; issue closed; branch deleted.\n\n## Out of scope\n\n- No change to `scripts/verify-project.py` (unit #3733), `scripts/verify-claims.py` (U3.3), `scripts/build-programme-progress.py` (U3.4) or `scripts/check-tranche-exit.py` (U3.5).\n- No edit to `docs/plans/*`.\n- No live programme record writes (the U2 reset is a governed acts unit).\n- No baseline acceptance invented: the accepted baseline header is the owner act #3731.\n\n## Deployment prerequisite\n\nNo \u2014 the audit and conformance gate are offline scripts run in CI and locally; no deployment gate applies.\n\n## Open questions\n\nNone.\n\n## Evidence at completion\n\n| Scenario | Command / test | Result | SHA |\n|---|---|---|---|\n| `@verify=SEQCONF.1` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.1` | exit 0 \u2014 `ok: SEQCONF.1` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.2` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.2` | exit 0 \u2014 `ok: SEQCONF.2` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.3` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.3` | exit 0 \u2014 `ok: SEQCONF.3` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.4` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.4` | exit 0 \u2014 `ok: SEQCONF.4` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.5` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.5` | exit 0 \u2014 `ok: SEQCONF.5` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.6` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.6` | exit 0 \u2014 `ok: SEQCONF.6` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.7` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.7` | exit 0 \u2014 `ok: SEQCONF.7` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.8` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.8` | exit 0 \u2014 `ok: SEQCONF.8` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.9` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.9` | exit 0 \u2014 `ok: SEQCONF.9` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.10` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.10` | exit 0 \u2014 `ok: SEQCONF.10` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n| `@verify=SEQCONF.11` | `bash scripts/ci/tests/sequencing_conformance.sh SEQCONF.11` | exit 0 \u2014 `ok: SEQCONF.11` | `ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13` |\n",
    "created_at": "2026-12-25T20:26:16Z",
    "labels": [
     "unit",
@@ -7734,7 +7734,7 @@
    "committed_at": "2026-12-26T21:07:42Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor",
+   "path": ".",
    "sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
   },
   {
@@ -7830,7 +7830,7 @@
    "committed_at": "2026-12-26T23:46:21Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout",
+   "path": ".worktrees/architecture-buildout",
    "sha": "ca5f8cbdebc80a9f6ddb7c2df4d2e511de47cac9"
   },
   {
@@ -7838,7 +7838,7 @@
    "committed_at": "2026-12-26T23:41:34Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/automation-3853",
+   "path": ".worktrees/automation-3853",
    "sha": "5535796f2b42b7108b23aacd26df4a2b4c0d6a32"
   },
   {
@@ -7846,7 +7846,7 @@
    "committed_at": null,
    "detached": true,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/batch0-registry",
+   "path": ".worktrees/batch0-registry",
    "sha": "930bf4982094e68fdb169e47cc5d718f48237ce4"
   },
   {
@@ -7854,7 +7854,7 @@
    "committed_at": null,
    "detached": true,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/batch1-bevy-walk",
+   "path": ".worktrees/batch1-bevy-walk",
    "sha": "37ae6b8337aad8155d3e819cac13214f82f4280b"
   },
   {
@@ -7862,7 +7862,7 @@
    "committed_at": null,
    "detached": true,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/batch2-misc",
+   "path": ".worktrees/batch2-misc",
    "sha": "3b76622bfb19224a164fa82a5555609c324ab790"
   },
   {
@@ -7870,7 +7870,7 @@
    "committed_at": null,
    "detached": true,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/fix-3649-main",
+   "path": ".worktrees/fix-3649-main",
    "sha": "e1354b10b8e8570688795634d24346ecaae32d0d"
   },
   {
@@ -7878,7 +7878,7 @@
    "committed_at": null,
    "detached": true,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/fix-3708",
+   "path": ".worktrees/fix-3708",
    "sha": "07236374ab428ee6a65e1774ce1248b56a4785d8"
   },
   {
@@ -7886,7 +7886,7 @@
    "committed_at": null,
    "detached": true,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/fix-3708b",
+   "path": ".worktrees/fix-3708b",
    "sha": "127f1b0922dff13b777f27cfc75103cc9c16465a"
   },
   {
@@ -7894,7 +7894,7 @@
    "committed_at": null,
    "detached": true,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/fix-3720-main",
+   "path": ".worktrees/fix-3720-main",
    "sha": "c493f8c17a2bb5f31deaa8bb2dc7beaaacde760c"
   },
   {
@@ -7902,7 +7902,7 @@
    "committed_at": null,
    "detached": true,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/fix-3777",
+   "path": ".worktrees/fix-3777",
    "sha": "6eab9e128adb69ef3367ca2a7a24c74048ba5ac5"
   },
   {
@@ -7910,7 +7910,7 @@
    "committed_at": null,
    "detached": true,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/fix-3780-m5t",
+   "path": ".worktrees/fix-3780-m5t",
    "sha": "6c8a1f2b7c79e07346201c270034b32ea249bad1"
   },
   {
@@ -7918,7 +7918,7 @@
    "committed_at": null,
    "detached": true,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/fix-3780-main",
+   "path": ".worktrees/fix-3780-main",
    "sha": "15e9234b9e8bff9f9cf780b2605ca3d5110925b5"
   },
   {
@@ -7926,7 +7926,7 @@
    "committed_at": "2026-12-26T15:57:08Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-1163",
+   "path": ".worktrees/issue-1163",
    "sha": "3ecaca583ade73f46c864f2fd53b635d7fcf60f5"
   },
   {
@@ -7934,7 +7934,7 @@
    "committed_at": "2026-12-26T00:31:45Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2214",
+   "path": ".worktrees/issue-2214",
    "sha": "3d9aa59910e388c43f6eb1c79ac9153ccefd823d"
   },
   {
@@ -7942,7 +7942,7 @@
    "committed_at": "2026-12-26T00:33:23Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2221",
+   "path": ".worktrees/issue-2221",
    "sha": "8e0d3add38acd7ae428853d93a055b58ffb7332c"
   },
   {
@@ -7950,7 +7950,7 @@
    "committed_at": "2026-12-26T00:34:51Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2227",
+   "path": ".worktrees/issue-2227",
    "sha": "62cc095c54705cd88a625bccb29faab6647bf9af"
   },
   {
@@ -7958,7 +7958,7 @@
    "committed_at": "2026-12-26T00:36:01Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2235",
+   "path": ".worktrees/issue-2235",
    "sha": "0159bc0e44142bb4529d671274bdae2fff254c9b"
   },
   {
@@ -7966,7 +7966,7 @@
    "committed_at": "2026-12-26T06:13:30Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2240",
+   "path": ".worktrees/issue-2240",
    "sha": "36cb551128ba8d876c3b1e362f6a476c5eb263ed"
   },
   {
@@ -7974,7 +7974,7 @@
    "committed_at": "2026-12-26T06:14:51Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2241",
+   "path": ".worktrees/issue-2241",
    "sha": "01c42306ffc768c87b74bd586d566a03a968b949"
   },
   {
@@ -7982,7 +7982,7 @@
    "committed_at": "2026-12-26T06:16:05Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2244",
+   "path": ".worktrees/issue-2244",
    "sha": "ae1dd8eb51a7214a1ae2ca650b3bb761afdf95bb"
   },
   {
@@ -7990,7 +7990,7 @@
    "committed_at": "2026-12-26T06:17:01Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2345",
+   "path": ".worktrees/issue-2345",
    "sha": "5d306dafa199e9fdce0bf7002275aca4ac6cb767"
   },
   {
@@ -7998,7 +7998,7 @@
    "committed_at": "2026-12-25T10:13:20Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3350",
+   "path": ".worktrees/issue-3350",
    "sha": "f4f155e4da9cf8115a77dd34a90e50b4a31e31ad"
   },
   {
@@ -8006,7 +8006,7 @@
    "committed_at": "2026-12-25T09:01:00Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3650-publish-fetch-depth",
+   "path": ".worktrees/issue-3650-publish-fetch-depth",
    "sha": "08163fb9af6506bdd8269c23a7874fc307a9d4b1"
   },
   {
@@ -8014,7 +8014,7 @@
    "committed_at": "2026-12-26T07:00:12Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3653",
+   "path": ".worktrees/issue-3653",
    "sha": "a8d981f6cd5db6ec59927c3a4ba647ddfdb337e0"
   },
   {
@@ -8022,7 +8022,7 @@
    "committed_at": "2026-12-25T22:39:26Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3654",
+   "path": ".worktrees/issue-3654",
    "sha": "9746bb4abc962bbbbe2db58fa0ff1d1bd8a4f89f"
   },
   {
@@ -8030,7 +8030,7 @@
    "committed_at": "2026-12-25T17:59:09Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3655",
+   "path": ".worktrees/issue-3655",
    "sha": "1b86cc1541542ba4ac70b4dd02546d9c78c4a703"
   },
   {
@@ -8038,7 +8038,7 @@
    "committed_at": "2026-12-25T11:48:13Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3665-bevy-game-architecture",
+   "path": ".worktrees/issue-3665-bevy-game-architecture",
    "sha": "1590b9ddac493495eb9013ba26fa6e172813a4b4"
   },
   {
@@ -8046,7 +8046,7 @@
    "committed_at": "2026-12-25T11:57:37Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3672-bevy-game-programme",
+   "path": ".worktrees/issue-3672-bevy-game-programme",
    "sha": "fd206880f10a7c3cfabbade71b2b9a6afb6ca24d"
   },
   {
@@ -8054,7 +8054,7 @@
    "committed_at": "2026-12-25T12:04:56Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3675-bevy-game-council",
+   "path": ".worktrees/issue-3675-bevy-game-council",
    "sha": "a7872b7d0242d2329e5a416181ddccda7646ab54"
   },
   {
@@ -8062,7 +8062,7 @@
    "committed_at": "2026-12-25T12:08:50Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3676-bevy-game-kanban",
+   "path": ".worktrees/issue-3676-bevy-game-kanban",
    "sha": "d039e797a8ab1899fa3345a8bf5b2b3b7d37dcbd"
   },
   {
@@ -8070,7 +8070,7 @@
    "committed_at": "2026-12-25T11:54:54Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3677-bevy-game-project-wall",
+   "path": ".worktrees/issue-3677-bevy-game-project-wall",
    "sha": "07ce168e134d4f16a74b931b3ee23c698c39b722"
   },
   {
@@ -8078,7 +8078,7 @@
    "committed_at": "2026-12-25T11:43:01Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3681-bevy-game-staffing-contract",
+   "path": ".worktrees/issue-3681-bevy-game-staffing-contract",
    "sha": "e89a42ca45e0f7387c3151419618d429e3dc864f"
   },
   {
@@ -8086,7 +8086,7 @@
    "committed_at": "2026-12-25T11:45:52Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3682-bevy-game-strategy-contract",
+   "path": ".worktrees/issue-3682-bevy-game-strategy-contract",
    "sha": "df0c4e7ccfc4d091211ecc0e86fd2dfe26f6c376"
   },
   {
@@ -8094,7 +8094,7 @@
    "committed_at": "2026-12-25T12:49:49Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3683-bevy-game-runtime",
+   "path": ".worktrees/issue-3683-bevy-game-runtime",
    "sha": "f67655993a612d74578f52325e3c26c096f0df85"
   },
   {
@@ -8102,7 +8102,7 @@
    "committed_at": "2026-12-25T18:02:34Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3721",
+   "path": ".worktrees/issue-3721",
    "sha": "b044b346d3059cd401d12f43aa0681d64aa7223d"
   },
   {
@@ -8110,7 +8110,7 @@
    "committed_at": "2026-12-26T07:40:27Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3728",
+   "path": ".worktrees/issue-3728",
    "sha": "d44d71e7ca6b02ae0206f4b31b6e7c048c62a8c2"
   },
   {
@@ -8118,7 +8118,7 @@
    "committed_at": "2026-12-25T21:28:06Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3731",
+   "path": ".worktrees/issue-3731",
    "sha": "9cc1bdb95dbd56089f813db9fd4d701dbf564fa4"
   },
   {
@@ -8126,7 +8126,7 @@
    "committed_at": "2026-12-26T07:19:44Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3733",
+   "path": ".worktrees/issue-3733",
    "sha": "f09860c02a90a2ec82d298522b5d350bf607cd0b"
   },
   {
@@ -8134,7 +8134,7 @@
    "committed_at": "2026-12-26T07:21:07Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3734",
+   "path": ".worktrees/issue-3734",
    "sha": "477c576b4a8d4a8d773e118d0be8bc7ae5ed79bb"
   },
   {
@@ -8142,7 +8142,7 @@
    "committed_at": "2026-12-25T22:41:42Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3735",
+   "path": ".worktrees/issue-3735",
    "sha": "59eee7efa685b282cdc400958cd0133163d5755e"
   },
   {
@@ -8150,7 +8150,7 @@
    "committed_at": "2026-12-25T20:31:07Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3736",
+   "path": ".worktrees/issue-3736",
    "sha": "ef2ff63bb9c0c4d1e8f45981d050af3706ef3c13"
   },
   {
@@ -8158,7 +8158,7 @@
    "committed_at": "2026-12-26T03:05:46Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3737",
+   "path": ".worktrees/issue-3737",
    "sha": "c4cb2902e3a97e0e54ac594220f780d5b90815c5"
   },
   {
@@ -8166,7 +8166,7 @@
    "committed_at": "2026-12-26T06:10:55Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3763",
+   "path": ".worktrees/issue-3763",
    "sha": "dac34a0db90f97fb26cf352abaec07ee9604df6a"
   },
   {
@@ -8174,7 +8174,7 @@
    "committed_at": "2026-12-26T23:43:59Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3766",
+   "path": ".worktrees/issue-3766",
    "sha": "adf1af62e874119dccaa3e1d0627b523f283c690"
   },
   {
@@ -8182,7 +8182,7 @@
    "committed_at": "2026-12-26T16:46:27Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3767",
+   "path": ".worktrees/issue-3767",
    "sha": "18c71701b0d26bf80b9c9ac68f9a96fff42b95ee"
   },
   {
@@ -8190,7 +8190,7 @@
    "committed_at": "2026-12-26T16:29:13Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3769",
+   "path": ".worktrees/issue-3769",
    "sha": "a3e7c847c20e7659f26814cc2d49b234e14d1545"
   },
   {
@@ -8198,7 +8198,7 @@
    "committed_at": "2026-12-26T16:51:57Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3770",
+   "path": ".worktrees/issue-3770",
    "sha": "377aed06f4450a7fbe0a35710d6fb86d2c00cb8c"
   },
   {
@@ -8206,7 +8206,7 @@
    "committed_at": "2026-12-26T16:16:48Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3771",
+   "path": ".worktrees/issue-3771",
    "sha": "5390b8a44ab8d29eefac5ec922a0c9f978357c20"
   },
   {
@@ -8214,7 +8214,7 @@
    "committed_at": "2026-12-26T16:49:03Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3772",
+   "path": ".worktrees/issue-3772",
    "sha": "af75287bc393f19af49e4c9a1be1ff2db683c7ff"
   },
   {
@@ -8222,7 +8222,7 @@
    "committed_at": "2026-12-26T06:59:16Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3775-registry-refresh-age",
+   "path": ".worktrees/issue-3775-registry-refresh-age",
    "sha": "f584acf8fe4a6183ece9ee64bcdb99c5f1a3b7ef"
   },
   {
@@ -8230,7 +8230,7 @@
    "committed_at": "2026-12-27T06:02:23Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3817",
+   "path": ".worktrees/issue-3817",
    "sha": "f6f0849e7fc942ac3c3d4aa52bd864ca5ed15130"
   },
   {
@@ -8238,7 +8238,7 @@
    "committed_at": "2026-12-26T22:22:40Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3828",
+   "path": ".worktrees/issue-3828",
    "sha": "e30e7e141a87fc481413e64ea51f32e7190829b4"
   },
   {
@@ -8246,7 +8246,7 @@
    "committed_at": "2026-12-26T22:55:44Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3830",
+   "path": ".worktrees/issue-3830",
    "sha": "ef4f86359e7ee0906e4f2f1687dc44cbd2697866"
   },
   {
@@ -8254,7 +8254,7 @@
    "committed_at": "2026-12-26T22:58:56Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3832",
+   "path": ".worktrees/issue-3832",
    "sha": "bfe26a9aea1c11b4152a141832d285da20a02de6"
   },
   {
@@ -8262,7 +8262,7 @@
    "committed_at": "2026-12-26T23:08:00Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3833",
+   "path": ".worktrees/issue-3833",
    "sha": "cbbc87dd45dec736fda5862f24b6ab6366d1bfa4"
   },
   {
@@ -8270,7 +8270,7 @@
    "committed_at": "2026-12-27T06:01:20Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3834",
+   "path": ".worktrees/issue-3834",
    "sha": "0db19a6d6d71b4abbeed97a5b7aef92a6641d7e4"
   },
   {
@@ -8278,7 +8278,7 @@
    "committed_at": "2026-12-27T06:01:06Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3835",
+   "path": ".worktrees/issue-3835",
    "sha": "264a20c62d40bdb7740b1d279a0210cd7e9424b1"
   },
   {
@@ -8286,7 +8286,7 @@
    "committed_at": "2026-12-27T06:01:41Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3840",
+   "path": ".worktrees/issue-3840",
    "sha": "852f669d256486ad0c623dd42c69130255e220ec"
   },
   {
@@ -8294,7 +8294,7 @@
    "committed_at": "2026-12-26T23:40:23Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3842-registry-budget",
+   "path": ".worktrees/issue-3842-registry-budget",
    "sha": "a6ab5a2e4c11b42bdf70354a4efd2ff443e02ee4"
   },
   {
@@ -8302,7 +8302,7 @@
    "committed_at": "2026-12-26T23:41:43Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3843",
+   "path": ".worktrees/issue-3843",
    "sha": "03279942e3a0bf9ca7d4e586b49e29e10b140f1b"
   },
   {
@@ -8310,7 +8310,7 @@
    "committed_at": "2026-12-26T23:43:53Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3844",
+   "path": ".worktrees/issue-3844",
    "sha": "c100890626c7b6046ffbd7d6dace531fa7e1b362"
   },
   {
@@ -8318,7 +8318,7 @@
    "committed_at": "2026-12-27T06:03:02Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3848",
+   "path": ".worktrees/issue-3848",
    "sha": "747ea2caf9e1da4db068ce6198e945e2da2767e0"
   },
   {
@@ -8326,7 +8326,7 @@
    "committed_at": "2026-12-27T06:04:05Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3849",
+   "path": ".worktrees/issue-3849",
    "sha": "13b452b25cb32e18a83aaf735058fbdea55beff7"
   },
   {
@@ -8334,7 +8334,7 @@
    "committed_at": "2026-12-27T06:04:18Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3850",
+   "path": ".worktrees/issue-3850",
    "sha": "b631f37c037b3e70913d88f40550be560cbf91e9"
   },
   {
@@ -8342,7 +8342,7 @@
    "committed_at": "2026-12-26T23:39:16Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3851",
+   "path": ".worktrees/issue-3851",
    "sha": "b396b6342b2bc43e9949ab99fee4923bffc274b2"
   },
   {
@@ -8350,7 +8350,7 @@
    "committed_at": "2026-12-27T06:03:24Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-3852",
+   "path": ".worktrees/issue-3852",
    "sha": "08489331ed1da849eaf0db0ff780b12b1c3d58a2"
   },
   {
@@ -8358,7 +8358,7 @@
    "committed_at": "2026-12-25T03:28:09Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/long-lived",
+   "path": ".worktrees/long-lived",
    "sha": "2abbf528ebb59b3187eec679fe9c995fb06f618e"
   },
   {
@@ -8366,7 +8366,7 @@
    "committed_at": "2026-12-25T09:20:40Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/pr-3640-registry-fix",
+   "path": ".worktrees/pr-3640-registry-fix",
    "sha": "187a5cffcc50b2cf7066283d351af1954ac954aa"
   },
   {
@@ -8374,7 +8374,7 @@
    "committed_at": null,
    "detached": true,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/prompt-improvements",
+   "path": ".worktrees/prompt-improvements",
    "sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
   },
   {
@@ -8382,7 +8382,7 @@
    "committed_at": "2026-12-26T08:34:44Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/research-capability",
+   "path": ".worktrees/research-capability",
    "sha": "201de1ef51b5ea671669358f192b392ba356f99f"
   },
   {
@@ -8390,7 +8390,7 @@
    "committed_at": "2026-12-26T23:46:41Z",
    "detached": false,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/spec-v2-wave2",
+   "path": ".worktrees/spec-v2-wave2",
    "sha": "a4aa48e2876dba695b9f95dfd211c58961814b0f"
   },
   {
@@ -8398,7 +8398,7 @@
    "committed_at": null,
    "detached": true,
    "in_repo": true,
-   "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/u2-record-reset",
+   "path": ".worktrees/u2-record-reset",
    "sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
   }
  ]
