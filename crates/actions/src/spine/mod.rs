@@ -322,7 +322,10 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
         PlanStoreError::Illegal(PlanError::TrancheNotReopenable { state }) => ActionError::new(
             409,
             "tranche_not_reopenable",
-            format!("the tranche is {state}; only a closed or authorised tranche can be reopened"),
+            format!(
+                "the tranche is {state}; only a closed or authorised tranche (or a planned \
+                 genesis tranche being authorised) can be reopened"
+            ),
         ),
         PlanStoreError::Illegal(PlanError::TrancheReopenApprovalMissing { approval_id }) => {
             invalid(
