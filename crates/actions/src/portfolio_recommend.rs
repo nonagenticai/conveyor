@@ -23,7 +23,7 @@
 //!   (refusing `409 recommendation_stale` and dismissing the row when the evidence moved), and
 //!   resolves `accepted_ref` against a live record of the recommendation's subject kind
 //!   (`422 accepted_ref_unresolvable` otherwise). An accepted row is terminal
-//!   (`409 recommendation_already_decided`). A legacy row written before migration 0332 carries
+//!   (`409 recommendation_already_decided`). A legacy row written before migration 0334 carries
 //!   a NULL fingerprint: acceptance recomputes the signal once, stores the verified fingerprint
 //!   and accepts in the same guarded update — no row is ever accepted with an unverified NULL
 //!   fingerprint.

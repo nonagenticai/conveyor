@@ -2257,14 +2257,14 @@ async fn promotion_provenance_columns_and_ledger() {
     );
 
     let applied: Vec<(i64, String)> =
-        sqlx::query_as("SELECT version, description FROM _sqlx_migrations WHERE version = 334")
+        sqlx::query_as("SELECT version, description FROM _sqlx_migrations WHERE version = 335")
             .fetch_all(&pg.super_pool)
             .await
-            .expect("read the applied migration 0334");
+            .expect("read the applied migration 0335");
     assert_eq!(
         applied,
-        vec![(334, "authoring promote provenance".to_owned())],
-        "the embedded migration set applied 0334"
+        vec![(335, "authoring promote provenance".to_owned())],
+        "the embedded migration set applied 0335"
     );
 
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -2283,30 +2283,30 @@ async fn promotion_provenance_columns_and_ledger() {
     let migrate_rs = std::fs::read_to_string(root.join("crates/store/src/migrate.rs"))
         .expect("read crates/store/src/migrate.rs");
     assert!(
-        migrate_rs.contains("(334, \"authoring promote provenance\".to_owned())"),
-        "the embedded migration vector carries 0334"
+        migrate_rs.contains("(335, \"authoring promote provenance\".to_owned())"),
+        "the embedded migration vector carries 0335"
     );
     let remainder = std::fs::read_to_string(
         root.join("docs/evidence/architecture-preliminary/db-truth-remainder-prepared.md"),
     )
     .expect("read the DB-truth remainder doc");
     assert!(
-        remainder.contains("0334_authoring_promote_provenance.sql"),
-        "the DB-truth remainder doc names the migration 0334"
+        remainder.contains("0335_authoring_promote_provenance.sql"),
+        "the DB-truth remainder doc names the migration 0335"
     );
     assert!(
-        remainder.contains("0337"),
-        "the DB-truth remainder doc states the next free id 0337"
+        remainder.contains("0338"),
+        "the DB-truth remainder doc states the next free id 0338"
     );
     let readme = std::fs::read_to_string(root.join("migrations/README.md"))
         .expect("read migrations/README.md");
     assert!(
-        readme.contains("0334_authoring_promote_provenance.sql"),
-        "migrations/README.md records the 0334 reserved block"
+        readme.contains("0335_authoring_promote_provenance.sql"),
+        "migrations/README.md records the 0335 reserved block"
     );
     assert!(
-        readme.contains("0337"),
-        "migrations/README.md states next free 0337"
+        readme.contains("0338"),
+        "migrations/README.md states next free 0338"
     );
 }
 

@@ -83,7 +83,7 @@ pub struct RecommendationRecord {
     /// When the row last changed.
     pub updated_at: DateTime<Utc>,
     /// Stable hash of the subject ids, evidence values and live-row state at emission
-    /// (`None` on rows written before migration 0332).
+    /// (`None` on rows written before migration 0334).
     pub evidence_fingerprint: Option<String>,
     /// When the evidence fingerprint was computed.
     pub computed_at: Option<DateTime<Utc>>,

@@ -20,7 +20,7 @@
 //! `replayed_at` / `replayed_by` and appends to the append-only `slot_sync_outbox_history`.
 //!
 //! Every function takes the caller's already-scoped connection plus the tenant it binds. Both
-//! tables carry FORCE RLS (migration 0235); the history table does too (migration 0334).
+//! tables carry FORCE RLS (migration 0235); the history table does too (migration 0336).
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
@@ -185,7 +185,7 @@ pub struct ReplayResult {
 /// Serialise enqueue and replay for one `(tenant, service)` for the rest of the transaction.
 ///
 /// The same key (`conveyor_slot_sync_row:<tenant>:<service>`) is taken by the enqueue triggers
-/// installed by migration 0334, by [`enqueue_tx`] and by [`replay_failed_tx`].
+/// installed by migration 0336, by [`enqueue_tx`] and by [`replay_failed_tx`].
 async fn lock_service_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

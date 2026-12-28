@@ -1781,7 +1781,7 @@ async fn legacy_recommendation_without_fingerprint_is_handled() {
     let body = recommend(&pg, &seeded).await;
     let combine_id = open_id(find_open(&body, "combine", "programme")[0]);
     let combine_uuid = Uuid::parse_str(&combine_id).expect("id");
-    // Simulate a pre-0332 row: no stored fingerprint, no computed_at.
+    // Simulate a pre-0334 row: no stored fingerprint, no computed_at.
     sqlx::query(
         "UPDATE portfolio_recommendation
             SET evidence_fingerprint = NULL, computed_at = NULL
