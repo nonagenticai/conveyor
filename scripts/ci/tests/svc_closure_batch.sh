@@ -6,7 +6,7 @@
 # @verify=SVCB.1 — the ten manifests declare evidence_class behavioural, their scope_coverage check, their scenario rows with executable commands and their scope maps
 # @verify=SVCB.2 — every T13 and T16 scenario row declares its command and their receipts are fresh at the installed snapshot
 # @verify=SVCB.3 — every declared scenario command runs at HEAD and prints ok: <scenario-id>; every scenario-run receipt passes evaluate_scenario_runs at the installed snapshot; the proof harness refuses an unknown filter
-# @verify=SVCB.4 — the rebuilt claims ledger records the twelve project rows honestly UNPROVEN naming the closure-review item and verify-claims --check passes
+# @verify=SVCB.4 — the rebuilt claims ledger records T6, T7, T13, T15 and T16 PROVEN, the closure-review-debt projects UNPROVEN naming the closure-review item and T11/S17 UNPROVEN on their red receipts; verify-claims --check passes
 # @verify=SVCB.5 — scripts/ci/tests/ci_wiring.sh runs this harness and the harness declares all five scenarios
 #
 # Offline: temp snapshots and receipts only; no network, no database, no compile.
@@ -347,18 +347,36 @@ def scenario_svcb3() -> None:
 # ── SVCB.4 — the rebuilt claims ledger records the measured state ─────────────────────────
 
 
+PROVEN_PROJECTS = ("T6", "T7", "T13", "T15", "T16")
+CLOSURE_REVIEW_UNPROVEN = ("T4", "T5", "T8", "T19", "S09")
+RED_RECEIPT_UNPROVEN = {
+    "T11": "T11-artefact-standard",
+    "S17": "S17-benchmark-gate",
+}
+
+
 def scenario_svcb4() -> None:
     ledger = json.loads((ROOT / "docs" / "evidence" / "claims.json").read_text(encoding="utf-8"))
     rows = {str(row.get("id")): row for row in ledger.get("rows") or []}
-    for key in ALL_KEYS:
+    for key in PROVEN_PROJECTS:
         row = rows.get(f"project:{key}")
-        if row is None:
-            fail(f"SVCB.4 project:{key} is absent from the claims ledger")
-        if row.get("verdict") != "UNPROVEN":
-            fail(f"SVCB.4 project:{key} is {row.get('verdict')}, expected UNPROVEN")
+        if row is None or row.get("verdict") != "PROVEN":
+            fail(f"SVCB.4 project:{key} is {row.get('verdict') if row else 'absent'}, expected PROVEN")
+    for key in CLOSURE_REVIEW_UNPROVEN:
+        row = rows.get(f"project:{key}")
+        if row is None or row.get("verdict") != "UNPROVEN":
+            fail(f"SVCB.4 project:{key} is {row.get('verdict') if row else 'absent'}, expected UNPROVEN")
         if "closure review lists an open item" not in str(row.get("reason") or ""):
             fail(f"SVCB.4 project:{key} reason does not name the closure-review item: "
                  f"{row.get('reason')!r}")
+    for key, needle in RED_RECEIPT_UNPROVEN.items():
+        row = rows.get(f"project:{key}")
+        if row is None or row.get("verdict") != "UNPROVEN":
+            fail(f"SVCB.4 project:{key} is {row.get('verdict') if row else 'absent'}, expected UNPROVEN")
+        reason = str(row.get("reason") or "")
+        if "acceptance receipt is red" not in reason or needle not in reason:
+            fail(f"SVCB.4 project:{key} reason does not name the red receipt check {needle!r}: "
+                 f"{reason!r}")
     checked = subprocess.run(
         ["python3", "-I", "scripts/verify-claims.py", "--check"],
         cwd=ROOT, capture_output=True, text=True,
@@ -368,8 +386,9 @@ def scenario_svcb4() -> None:
              f"{checked.stdout[-300:]}{checked.stderr[-300:]}")
     ok(
         "SVCB.4",
-        "the claims ledger records the twelve project rows honestly UNPROVEN naming the "
-        "closure-review item, and verify-claims --check exits 0",
+        "the claims ledger records project:T6, T7, T13, T15 and T16 PROVEN, project:T4, T5, T8, "
+        "T19 and S09 honestly UNPROVEN naming the closure-review item and project:T11 and S17 "
+        "UNPROVEN on their red receipts; verify-claims --check exits 0",
     )
 
 
