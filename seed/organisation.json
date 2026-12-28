@@ -250,10 +250,6 @@
             "max_side_effect": "read"
           },
           {
-            "op": "coding.test_runs.create",
-            "max_side_effect": "write"
-          },
-          {
             "op": "surfaces.show",
             "max_side_effect": "read"
           },

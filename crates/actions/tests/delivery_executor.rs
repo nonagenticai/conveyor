@@ -653,7 +653,11 @@ async fn a_bound_delivery_run_drives_the_chain_through_the_human_gates() {
     assert_eq!(github[0]["op"], json!("pulls_create"), "{}", github[0]);
     assert_eq!(github[0]["repo"], json!("nonagenticai/conveyor"));
     assert_eq!(github[0]["title"], json!(h.card_name));
-    assert_eq!(github[0]["head"], json!(h.lane));
+    assert_eq!(
+        github[0]["head"],
+        json!(format!("wp/{}-1d8b9fcb-delivery", h.project_key)),
+        "the PR head is the development project's lane, not the board list id"
+    );
     assert_eq!(
         github[0]["base"],
         json!(format!("project/{}", h.project_key))

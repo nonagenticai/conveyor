@@ -29,9 +29,22 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::invoke::{ActionError, Authority, InvokeRequest, invoke_with_build};
+use crate::spec::FieldError;
 
 /// The action name the refusal detail names.
 const ACTION: &str = "evidence_bridge";
+
+/// The bridge's typed `422 invalid_value` refusal: the top-level slug names the defect class and
+/// the `errors[]` entry names the field and the exact message (the C4 contract the bridge tests
+/// assert: `code == "invalid_value"` and `detail` names the bad step/evidence).
+fn bridge_invalid(field: &str, detail: impl Into<String>) -> ActionError {
+    let detail = detail.into();
+    ActionError::new(422, "invalid_value", detail.clone()).with_errors(vec![FieldError {
+        field: field.to_owned(),
+        code: "invalid_value".to_owned(),
+        detail,
+    }])
+}
 
 /// The acceptance step: `step = "close"` records the closure through
 /// `development_projects.close` once every required step and gate exists.
@@ -82,9 +95,8 @@ pub fn agent_step_from_output(text: &str) -> Result<Option<AgentStepOutput>, Act
     serde_json::from_value::<AgentStepOutput>(value)
         .map(Some)
         .map_err(|error| {
-            crate::control::invalid(
+            bridge_invalid(
                 "step",
-                "invalid_value",
                 format!(
                     "the agent's delivery-evidence output is not a typed AgentStepOutput \
                      ({{step, evidence}}): {error}"
@@ -128,9 +140,8 @@ pub async fn record_agent_step(
         .await;
     }
     let step = raw.parse::<Step>().map_err(|error| {
-        crate::control::invalid(
+        bridge_invalid(
             "step",
-            "invalid_value",
             format!(
                 "{error}: {raw:?} is not a delivery step (branch, pull_request, ci, merge, \
                  rollback_plan, deploy, live_verify, rollback_exercise) or `close`"
@@ -138,7 +149,7 @@ pub async fn record_agent_step(
         )
     })?;
     validate_evidence(step, &output.evidence)
-        .map_err(|error| crate::control::invalid("evidence", "invalid_value", error.to_string()))?;
+        .map_err(|error| bridge_invalid("evidence", error.to_string()))?;
 
     // Idempotency: the same step with the same evidence is a no-op; a different claim is a
     // conflict (the step history is append-only).

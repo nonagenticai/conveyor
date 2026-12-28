@@ -19,6 +19,7 @@ const ORGANISATION: &str = include_str!("../../../seed/organisation.json");
 const ROLE_AGENTS: &str = include_str!("../../../seed/role-agents.json");
 const TENANT_BINDINGS: &str = include_str!("../../../seed/tenant-tool-bindings.json");
 const GITHUB_TOOLKIT: &str = include_str!("../../../seed/toolkits/github.json");
+const CODING_TOOLKIT: &str = include_str!("../../../seed/toolkits/coding.json");
 
 const DEVELOPMENT_PROCESSES: [(&str, &str); 8] = [
     (
@@ -78,6 +79,33 @@ fn software_job<'a>(organisation: &'a Value, key: &str) -> &'a Value {
         .iter()
         .find(|job| job["key"] == key && job["industry"] == "software")
         .unwrap_or_else(|| panic!("software job {key} is declared"))
+}
+
+/// Canonical tool name -> the registry action a toolkit dispatches, read from a toolkit seed.
+/// A release grant names the broker's tool (`coding.jobs.create`), while the registry holds the
+/// handler action (`coding_jobs.create`); both spellings must be accepted here.
+fn toolkit_actions(toolkit: &Value, key: &str) -> BTreeMap<String, String> {
+    toolkit["tools"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{key} toolkit tools is an array"))
+        .iter()
+        .map(|tool| {
+            let op = tool["key"]
+                .as_str()
+                .unwrap_or_else(|| panic!("{key} tool key is a string: {tool}"))
+                .replace('_', ".");
+            let action = tool["action"]
+                .as_str()
+                .unwrap_or_else(|| panic!("{key} tool action is a string: {tool}"))
+                .to_owned();
+            (format!("{key}.{op}"), action)
+        })
+        .collect()
+}
+
+/// The registry action a release grant op names, or the op itself when it is already an action.
+fn action_for_grant<'a>(op: &'a str, tools: &'a BTreeMap<String, String>) -> &'a str {
+    tools.get(op).map(String::as_str).unwrap_or(op)
 }
 
 /// The job's seeded release grants as `op -> max_side_effect`.
@@ -217,12 +245,17 @@ fn delivery_github_grants_are_coherent_with_the_toolkit_and_tenant_binding() {
         );
     }
 
+    let coding_tools = toolkit_actions(
+        &parse(CODING_TOOLKIT, "seed/toolkits/coding.json"),
+        "coding",
+    );
     for role in ["backend_engineer", "qa_engineer"] {
         let granted = grants(software_job(&organisation, role));
         for op in granted.keys() {
+            let action = action_for_grant(op, &coding_tools);
             assert!(
-                action_registry.get(op).is_some(),
-                "{role} release grant {op} is a registered action"
+                action_registry.get(action).is_some(),
+                "{role} release grant {op} is a registered action (or toolkit tool backed by {action})"
             );
         }
     }

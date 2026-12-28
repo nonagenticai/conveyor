@@ -1899,12 +1899,14 @@ async fn projects_pause(
 /// Archive a project. Archiving is terminal for the row; the archive *decision* is a governance
 /// record (the rework's retirement record), not a second approval here.
 ///
-/// A `closed` project archives on the status guard alone (unchanged). An `active`, non-programme
-/// project that has never started — no start recorded, no run, no card beyond its start card, no
-/// WBS node (`store::project::project_is_unstarted_tx`) — archives too: an untranched row has no
-/// closure gate to earn, so the archive is its terminal disposition. A started active project, a
-/// programme project (which closes through its closure gate), and any other status are refused
-/// `409`; an absent project is `404`.
+/// A `closed` project archives on the status guard alone (unchanged). A `draft`, `active` or
+/// `paused` non-programme project archives through the close gate
+/// (`assert_project_can_close`: declared closure outputs published, closure reviews closed, any
+/// closure gate approved by a distinct human approver), and an active/paused project must still
+/// be unstarted — no start recorded, no run, no card beyond its start card, no WBS node
+/// (`store::project::project_is_unstarted_tx`). A started project, a programme project (which
+/// closes through its closure gate), and any other status are refused `409`; an absent project
+/// is `404`.
 #[crate::action(
     name = "projects.archive",
     version = 1,
@@ -1923,64 +1925,74 @@ async fn projects_archive(
 ) -> Result<ProjectView, ActionError> {
     let action = "projects.archive";
     let current = load_project(tx, ctx.tenant, input.id).await?;
-    if current.status == "active" {
-        if current.programme_id.is_some() {
-            return Err(ActionError::new(
-                409,
-                "programme_project_archive_requires_close",
-                format!(
-                    "project {} belongs to a programme; it closes through its closure gate and \
-                     archives from closed",
-                    current.id
-                ),
-            ));
-        }
-        let unstarted = store::project::project_is_unstarted_tx(&mut *tx, ctx.tenant, current.id)
+    match current.status.as_str() {
+        // The closed -> archived path is unchanged: the close gate already ran.
+        "closed" => {
+            transition_project(
+                tx,
+                &ctx,
+                input.id,
+                &["closed"],
+                "archived",
+                "projects.archive",
+            )
             .await
-            .map_err(|error| store_error(error, action))?;
-        if !unstarted {
-            return Err(ActionError::new(
-                409,
-                "project_started",
-                format!(
-                    "project {} is active and has started; only a closed project, or an active \
-                     non-programme project that has never started, moves to archived",
-                    current.id
-                ),
-            ));
         }
-    } else if current.status != "closed" {
-        return Err(ActionError::new(
+        "draft" | "active" | "paused" => {
+            if current.programme_id.is_some() {
+                return Err(ActionError::new(
+                    409,
+                    "programme_project_archive_requires_close",
+                    format!(
+                        "project {} belongs to a programme; it closes through its closure gate and \
+                         archives from closed",
+                        current.id
+                    ),
+                ));
+            }
+            // A non-programme project archives through the one close gate (declared closure
+            // outputs published, closure reviews closed, any closure gate approved); a
+            // standalone project with no closure gate passes it unchanged.
+            crate::programme::assert_project_can_close(&mut *tx, ctx.tenant, current.id).await?;
+            // #4282: an active (or paused) project that has already started carries recorded
+            // work and is refused; only an unstarted row has no closure gate to earn.
+            if current.status != "draft" {
+                let unstarted =
+                    store::project::project_is_unstarted_tx(&mut *tx, ctx.tenant, current.id)
+                        .await
+                        .map_err(|error| store_error(error, action))?;
+                if !unstarted {
+                    return Err(ActionError::new(
+                        409,
+                        "project_started",
+                        format!(
+                            "project {} is {} and has started; only a closed project, or an \
+                             unstarted non-programme project, moves to archived",
+                            current.id, current.status
+                        ),
+                    ));
+                }
+            }
+            transition_project(
+                tx,
+                &ctx,
+                input.id,
+                &["draft", "active", "paused"],
+                "archived",
+                "projects.archive",
+            )
+            .await
+        }
+        status => Err(ActionError::new(
             409,
             "conflict",
             format!(
-                "project {} is {}; only a closed project, or an active non-programme project \
-                 that has never started, moves to archived",
-                current.id, current.status
+                "project {} is {status}; only a draft, active, paused or closed project moves to \
+                 archived",
+                current.id
             ),
-        ));
+        )),
     }
-    let Some(project) = store::project::archive_project_tx(&mut *tx, ctx.tenant, input.id)
-        .await
-        .map_err(|error| store_error(error, action))?
-    else {
-        // A start recorded between the read above and the update, or a concurrent archive:
-        // the same conflict the status guard answers.
-        let current = load_project(tx, ctx.tenant, input.id).await?;
-        return Err(ActionError::new(
-            409,
-            "conflict",
-            format!(
-                "project {} is {}; only a closed project, or an active non-programme project \
-                 that has never started, moves to archived",
-                current.id, current.status
-            ),
-        ));
-    };
-    let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, project.id)
-        .await
-        .map_err(|error| store_error(error, action))?;
-    Ok(project_view(&project, &boards))
 }
 
 /// Edit a project's own fields. Version-guarded: a stale `If-Match` writes nothing.

@@ -128,6 +128,33 @@ impl Fixture {
                 .await
                 .expect("set the tranche state");
         }
+        if state == "authorised" {
+            // conveyor#3728: an authorised tranche is only an authorisation when its
+            // `authorisation_review_id` names the continue review that set it (the start gate
+            // reads the link, not the state alone).
+            let review: Uuid = sqlx::query_scalar(
+                "INSERT INTO programme_tranche_review (tenant_id, tranche_id, decision, evidence,
+                                                       reviewed_by)
+                 VALUES ($1, $2, 'continue', '{\"acceptance\": \"fixture\"}'::jsonb, $3)
+                 RETURNING id",
+            )
+            .bind(self.tenant.as_uuid())
+            .bind(tranche_id)
+            .bind(self.user_id)
+            .fetch_one(&self.db.super_pool)
+            .await
+            .expect("insert the authorising review");
+            sqlx::query(
+                "UPDATE programme_tranche SET authorisation_review_id = $2
+                  WHERE tenant_id = $1 AND id = $3",
+            )
+            .bind(self.tenant.as_uuid())
+            .bind(review)
+            .bind(tranche_id)
+            .execute(&self.db.super_pool)
+            .await
+            .expect("link the authorising review");
+        }
         (programme_id, tranche_id)
     }
 
