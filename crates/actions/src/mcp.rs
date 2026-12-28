@@ -54,14 +54,21 @@ pub struct McpDeps {
 ///
 /// The root stays `"type": "object"` because peers before protocol version 2026-07-28
 /// require an object-rooted `outputSchema` (rmcp drops a `oneOf`/`anyOf` root). The payload
-/// schema's `$defs` are hoisted to this root so its `#/$defs/...` references still resolve,
-/// and its `$schema` is dropped because a subschema is not a schema resource.
+/// schema's `$schema` and definitions (`$defs`, legacy `definitions`) are hoisted to this
+/// root: a subschema is not a schema resource, and its `#/$defs/...` references must resolve
+/// against the document root.
 pub fn tool_output_schema(output: &Value) -> Value {
     let mut payload = output.clone();
-    let defs = payload.as_object_mut().and_then(|object| {
-        object.remove("$schema");
-        object.remove("$defs")
+    let extracted = payload.as_object_mut().map(|object| {
+        (
+            object
+                .remove("$schema")
+                .and_then(|value| value.as_str().map(str::to_owned)),
+            object.remove("$defs"),
+            object.remove("definitions"),
+        )
     });
+    let (meta_schema, defs, legacy_defs) = extracted.unwrap_or((None, None, None));
     let mut schema = json!({
         "type": "object",
         "anyOf": [
@@ -89,10 +96,16 @@ pub fn tool_output_schema(output: &Value) -> Value {
             }
         ]
     });
-    if let Some(defs) = defs
-        && let Some(object) = schema.as_object_mut()
-    {
-        object.insert("$defs".into(), defs);
+    if let Some(object) = schema.as_object_mut() {
+        if let Some(meta_schema) = meta_schema {
+            object.insert("$schema".into(), Value::String(meta_schema));
+        }
+        if let Some(defs) = defs {
+            object.insert("$defs".into(), defs);
+        }
+        if let Some(legacy_defs) = legacy_defs {
+            object.insert("definitions".into(), legacy_defs);
+        }
     }
     schema
 }
