@@ -30,6 +30,8 @@ use crate::invoke::{Authority, InvokeRequest, UsageContext, invoke};
 use crate::registry::registry;
 use crate::spec::ActionSpec;
 
+/// The per-request tool-surface filter (`X-Conveyor-Mcp-Tools`).
+pub mod filter;
 /// The tasks extension (S06c): `tasks/get|update|cancel`, backed by the run.
 pub mod tasks;
 
@@ -112,6 +114,16 @@ fn trace_id_of(context: &RequestContext<RoleServer>) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// The per-request tool filter from `X-Conveyor-Mcp-Tools`, or the full surface when absent.
+///
+/// A malformed header is JSON-RPC `-32602` (invalid params), never a silently empty list.
+fn tool_filter_of(context: &RequestContext<RoleServer>) -> Result<filter::ToolFilter, McpError> {
+    let Some(parts) = context.extensions.get::<http::request::Parts>() else {
+        return Ok(filter::ToolFilter::all());
+    };
+    filter::from_headers(&parts.headers).map_err(|message| McpError::invalid_params(message, None))
+}
+
 /// The MCP server. One instance per session; the tenant comes from the request's
 /// credential, which is fixed for the life of the session.
 #[derive(Clone)]
@@ -151,6 +163,7 @@ impl ServerHandler for McpServer {
         let Some(session) = session_of(&context) else {
             return Err(McpError::invalid_request("unauthenticated", None));
         };
+        let filter = tool_filter_of(&context)?;
         // A machine principal sees its tenant's channel grants, NOT its role's surface (S06d).
         // The role is `kata_executor` for every intra-action check; the grant set is where the
         // elevation lives, so intersecting it with the role would hide `projects.create` — the
@@ -163,14 +176,19 @@ impl ServerHandler for McpServer {
                 .filter(|spec| {
                     spec.permits_channel(authority)
                         && !crate::ops::is_cluster_destination(spec.name.as_ref())
+                        && filter.allows_action(spec.name.as_ref())
                 })
                 .map(tool_json)
                 .filter_map(|value| serde_json::from_value(value).ok())
                 .collect()
         } else {
             registry()
-                .tools(session.role)
-                .into_iter()
+                .permitted(session.role)
+                .filter(|spec| {
+                    !crate::ops::is_cluster_destination(spec.name.as_ref())
+                        && filter.allows_action(spec.name.as_ref())
+                })
+                .map(tool_json)
                 .filter_map(|value| serde_json::from_value(value).ok())
                 .collect()
         };
@@ -185,7 +203,9 @@ impl ServerHandler for McpServer {
                         }
                         None => action.permits_role(session.role),
                     };
-                    if visible && let Ok(tool) = serde_json::from_value::<Tool>(action.tool_json())
+                    if visible
+                        && filter.allows_action(&action.name)
+                        && let Ok(tool) = serde_json::from_value::<Tool>(action.tool_json())
                     {
                         tools.push(tool);
                     }
@@ -211,6 +231,7 @@ impl ServerHandler for McpServer {
         let Some(session) = session_of(&context) else {
             return Err(McpError::invalid_request("unauthenticated", None));
         };
+        let filter = tool_filter_of(&context)?;
         let tool_name = request.name.as_ref();
         // S04 P1: a compiled action first, then the tenant's approved imported rows. Both
         // arrive at the same `invoke`, so HTTP and MCP cannot diverge. An unknown NAME is a
@@ -277,6 +298,17 @@ impl ServerHandler for McpServer {
                     }
                 }
             };
+        // The per-request filter narrows what this session may call; a tool outside it is
+        // refused in the same style as coding's `X-Coding-Mcp-Tools` refusal.
+        if !filter.allows_action(&action_name) {
+            return Err(McpError::invalid_params(
+                format!(
+                    "tool {:?} is not exposed by this server (X-Conveyor-Mcp-Tools)",
+                    request.name
+                ),
+                None,
+            ));
+        }
 
         let input = request
             .arguments
