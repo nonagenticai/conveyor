@@ -69,6 +69,82 @@ fn walk_config(pg: &Pg) -> conveyor_api::config::Config {
     config
 }
 
+// @verify=WH.1
+#[test]
+fn the_walk_host_config_fails_closed_and_shares_the_walk_client() {
+    use std::collections::HashMap;
+    fn cfg(pairs: &[(&str, &str)]) -> Result<conveyor_api::Config, conveyor_api::ConfigError> {
+        let map: HashMap<String, String> = pairs
+            .iter()
+            .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
+            .collect();
+        conveyor_api::Config::from_lookup(|key| map.get(key).cloned())
+    }
+
+    let off = cfg(&[("CONVEYOR_DEV_AUTH", "1")]).unwrap();
+    assert!(
+        off.walk_hosts.is_empty(),
+        "the walk origin is off by default"
+    );
+    assert!(!off.is_walk_host("conveyor.conveyor.svc.cluster.local"));
+
+    let hosts_only = cfg(&[
+        ("CONVEYOR_DEV_AUTH", "1"),
+        ("CONVEYOR_WALK_HOSTS", "conveyor.conveyor.svc.cluster.local"),
+    ])
+    .unwrap();
+    assert!(
+        matches!(
+            hosts_only.validate_auth().unwrap_err(),
+            conveyor_api::ConfigError::Invalid {
+                name: "CONVEYOR_GAME_OIDC_CLIENT_ID",
+                ..
+            }
+        ),
+        "a walk host without the walk client must fail closed"
+    );
+
+    let walk = cfg(&[
+        ("CONVEYOR_DEV_AUTH", "1"),
+        (
+            "CONVEYOR_WALK_HOSTS",
+            " Conveyor.Conveyor.Svc.Cluster.Local:8930 , walk.example.test ",
+        ),
+        ("CONVEYOR_GAME_OIDC_CLIENT_ID", "conveyor-game"),
+    ])
+    .unwrap();
+    walk.validate_auth()
+        .expect("a walk host and the walk client are valid without a game host");
+    assert_eq!(
+        walk.walk_hosts,
+        vec![
+            "conveyor.conveyor.svc.cluster.local".to_owned(),
+            "walk.example.test".to_owned(),
+        ]
+    );
+    assert!(walk.is_walk_host("conveyor.conveyor.svc.cluster.local:8930"));
+    assert!(!walk.is_walk_host("game.nonagentic.ai"));
+    assert_eq!(walk.game_client_id(), Some("conveyor-game"));
+
+    let overlap = cfg(&[
+        ("CONVEYOR_DEV_AUTH", "1"),
+        ("CONVEYOR_GAME_HOSTS", "walk.nonagentic.ai"),
+        ("CONVEYOR_WALK_HOSTS", "walk.nonagentic.ai"),
+        ("CONVEYOR_GAME_OIDC_CLIENT_ID", "conveyor-game"),
+    ])
+    .unwrap();
+    assert!(
+        matches!(
+            overlap.validate_auth().unwrap_err(),
+            conveyor_api::ConfigError::Invalid {
+                name: "CONVEYOR_WALK_HOSTS",
+                ..
+            }
+        ),
+        "one host cannot serve both the game tree and the walk SPA"
+    );
+}
+
 struct RawResponse {
     status: u16,
     content_type: String,
@@ -153,6 +229,7 @@ async fn the_game_host_refuses_operator_surfaces_and_answers_its_own_client() {
     );
 }
 
+// @verify=WH.2
 #[tokio::test]
 async fn the_walk_host_serves_the_walk_spa_and_answers_the_walk_client() {
     let _ = static_root();
@@ -216,6 +293,7 @@ async fn the_walk_host_serves_the_walk_spa_and_answers_the_walk_client() {
     assert_eq!(body["dev_auth"], false, "{body}");
 }
 
+// @verify=WH.3
 #[tokio::test]
 async fn the_walk_host_keeps_health_and_api_and_refuses_mcp() {
     let _ = static_root();
@@ -251,6 +329,7 @@ async fn the_walk_host_keeps_health_and_api_and_refuses_mcp() {
     assert_eq!(mcp.status, 404, "the walk host must not answer /mcp");
 }
 
+// @verify=WH.4
 #[tokio::test]
 async fn the_operator_redirect_and_game_host_are_unchanged_with_a_walk_host() {
     let _ = static_root();
