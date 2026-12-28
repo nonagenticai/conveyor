@@ -6,3 +6,6 @@ mod decks_client;
 mod jobs_start;
 #[path = "services_ui.rs"]
 mod services_ui;
+
+#[path = "web_schema.rs"]
+mod web_schema;

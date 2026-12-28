@@ -16,32 +16,3 @@ pub fn action_index(names: impl IntoIterator<Item = String>) -> HashSet<String> 
 pub fn has_action(index: &HashSet<String>, name: &str) -> bool {
     index.contains(name)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::Value;
-
-    #[test]
-    fn web_state_action_index_matches_manifest_names() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures/action_inputs.json");
-        let text = std::fs::read_to_string(&path)
-            .unwrap_or_else(|error| panic!("read {}: {error}", path.display()));
-        let document: Value =
-            serde_json::from_str(&text).expect("the action schema fixture is JSON");
-        let names: Vec<String> = document["actions"]
-            .as_object()
-            .expect("actions map")
-            .keys()
-            .cloned()
-            .collect();
-        let index = action_index(names.clone());
-        assert_eq!(index.len(), names.len());
-        assert_eq!(index.len(), 1537);
-        for name in &names {
-            assert!(has_action(&index, name), "{name} is in the index");
-        }
-        assert!(!has_action(&index, "not.an_action"));
-    }
-}

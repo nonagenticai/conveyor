@@ -10,7 +10,7 @@
 //! crate, which is what keeps `cargo test --workspace` green (measured on m1, 2026-11-09).
 #![forbid(unsafe_code)]
 
-mod action_index;
+pub mod action_index;
 #[cfg(target_arch = "wasm32")]
 mod api;
 #[cfg(target_arch = "wasm32")]
@@ -30,10 +30,10 @@ pub mod jobs_start;
 mod models;
 #[cfg(target_arch = "wasm32")]
 mod palette;
-mod record_schema;
+pub mod record_schema;
 #[cfg(target_arch = "wasm32")]
 mod records;
-mod schema;
+pub mod schema;
 #[cfg(target_arch = "wasm32")]
 mod screens;
 pub mod services_model;

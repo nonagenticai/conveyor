@@ -554,7 +554,7 @@ pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
                 };
                 let plan = selector_plan(SelectorMode::Get, &specs_now.get.input);
                 let names: Vec<&str> = plan.fields.iter().map(|field| field.name.as_str()).collect();
-                if names.is_empty() || names == vec!["id"] {
+                if names.is_empty() || names.as_slice() == ["id"] {
                     return view! { <span></span> }.into_any();
                 }
                 let satisfied = plan.satisfied(&get_values.get());
