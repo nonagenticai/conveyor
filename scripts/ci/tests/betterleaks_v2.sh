@@ -29,6 +29,7 @@ resolve_betterleaks() {
   fi
 }
 
+# @verify=blv2.1
 run_blv21() {
   fail=0
   local bl blv out rc
@@ -83,6 +84,7 @@ run_blv21() {
   return "$fail"
 }
 
+# @verify=blv2.2
 run_blv22() {
   fail=0
   local wf=".github/workflows/ci-public.yml"
@@ -130,6 +132,7 @@ run_blv22() {
   return "$fail"
 }
 
+# @verify=blv2.3
 run_blv23() {
   fail=0
   local hits
