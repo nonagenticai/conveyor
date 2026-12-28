@@ -5,8 +5,9 @@ Vertical slices, literal @verify ids:
   STUDIO.COMPLETE.1  evidence-based completion (verified scenario runs, accepted WPs with
                      verified DoD, green receipts at the snapshot sha; no-evidence not-done)
   STUDIO.COMPLETE.2  agreement with the 2026-12-25 audit classes (0 of 54 WPs proven on the
-                     live payload, 4 of 83 done on the installed accepted-baseline snapshot (T1, T2, T10, T15),
-                     1 of 83 on the faithful receipt fixture) on /tmp when present, else fixtures
+                     live payload, no green receipt binds the accepted baseline sha after the
+                     2026-12-26 reset, 1 of 83 on the faithful receipt fixture) on /tmp when
+                     present, else fixtures
   STUDIO.PROVENANCE.1  outputs-with-a-source-commit reads provenance.commit (positive/negative)
   STUDIO.TIMELINE.1  tranche timeline shows declared states, never all in-progress
   STUDIO.CLOSURE.1   latest closure review wins; superseded reviews do not count
@@ -490,9 +491,13 @@ def live_payload_case(mod) -> str:
         completion["work_packages_proven"] == 0,
         f"audit snapshot proves 0 of 54 work packages: {completion['work_packages_proven']}",
     )
+    # After the 2026-12-26 programme record reset every tranche is planned and the receipts
+    # re-run at the post-reset snapshot are honestly red: no green receipt binds the accepted
+    # baseline sha any more (T15 included).
     check(
-        "T15" in completion["baseline_receipt_projects"],
-        f"T15 green receipt binds the accepted baseline sha: {completion['baseline_receipt_projects']}",
+        completion["baseline_receipt_projects"] == [],
+        "no green receipt binds the accepted baseline sha after the reset: "
+        f"{completion['baseline_receipt_projects']}",
     )
     check(
         completion["projects_done"] == 0 and completion["projects_done_keys"] == [],
@@ -551,7 +556,8 @@ def live_payload_case(mod) -> str:
         f"studio truth summary agrees on live counts: {js['truth']}",
     )
     return (
-        "live 2026-12-25 payload: 0 of 54 work packages proven, ledger 1 of 83 fully done (T15), "
+        "live 2026-12-25 payload: 0 of 54 work packages proven, no green receipt binds the "
+        "accepted baseline sha after the reset (ledger 1 of 83 fully done), "
         "2225/2225 outputs carry provenance.commit, 10 verified scenario runs, JS=Python counts"
     )
 

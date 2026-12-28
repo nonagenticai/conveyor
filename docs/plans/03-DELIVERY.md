@@ -864,10 +864,12 @@ gh pr create --base main --head issue/N-<slug> \
   `cancel-in-progress: false`) runs `scripts/ci/queue_sweep.py --apply`. Before selecting or
   cancelling it reads live ruleset 27178695 and refuses unless the ruleset gate proves the #2917
   target tuple `grouping_strategy: HEADGREEN` with `max_entries_to_build: 1`; an unreadable or
-  malformed ruleset fails closed (no cancel, exit 2). Under the current live ALLGREEN/build 3
-  rollback the ruleset gate keeps the restored sweep gated inert (accepted risk: the live
-  HEADGREEN PUT, before/after ruleset JSON, measurement and rollback stay deferred to #2917 P3),
-  so no `merge_group` run can be cancelled under ALLGREEN. The sweep cancels an older active
+  malformed ruleset fails closed (no cancel, exit 2). The live ruleset 27178695 was moved to
+  HEADGREEN / `max_entries_to_build: 1` on 2026-12-27 (owner decision ADR-0043-5; before/after
+  ruleset JSON and rollback recorded on #2917), so the ruleset gate opens the restored sweep;
+  rolling back to ALLGREEN/build 3 (`grouping_strategy: ALLGREEN`, `max_entries_to_build: 3`)
+  gates it inert again, so no `merge_group` run can be cancelled under ALLGREEN. The sweep
+  cancels an older active
   `merge_group` generation only when GitHub `compare(H_old...H_new)` proves H_old is contained in
   the newest head (`merge_base_commit.sha == H_old` or status `ahead`/`identical`), the newest
   generation's runs are all active or successful (a failed, cancelled or terminal non-success
@@ -939,15 +941,15 @@ gh pr create --base main --head issue/N-<slug> \
   `checks-pr-<n>` key; forks never save and the main/merge-group `checks` key is never written
   by a PR.
 - **The merge queue validates one group head.** Ruleset 27178695 (`main`, live-verified
-  2026-12-22) carries only the `merge_queue` rule: merge method `SQUASH`, grouping strategy
-  **ALLGREEN**, `max_entries_to_build: 3`, `min_entries_to_merge: 3`,
+  2026-12-27) carries only the `merge_queue` rule: merge method `SQUASH`, grouping strategy
+  **HEADGREEN**, `max_entries_to_build: 1`, `min_entries_to_merge: 3`,
   `min_entries_to_merge_wait_minutes: 10`, `max_entries_to_merge: 5`,
   `check_response_timeout_minutes: 300`; the live required contexts come from classic branch
-  protection. The #2917 target is grouping strategy **HEADGREEN** with
-  `max_entries_to_build: 1`, so a group of N entries completes **one validation** at the group
-  head instead of N cumulative full suites; ALLGREEN with `max_entries_to_build: 3` is the
-  recorded rollback (live ruleset 27178695 was reverted to it by #2964, and the live HEADGREEN
-  change is deferred while the queue is non-empty). Under ALLGREEN/build 3 GitHub dispatches one
+  protection. The ruleset was moved from ALLGREEN / `max_entries_to_build: 3` to HEADGREEN /
+  `max_entries_to_build: 1` on 2026-12-27 (owner decision ADR-0043-5), so a group of N entries
+  completes **one validation** at the group head instead of N cumulative full suites. ALLGREEN
+  with `max_entries_to_build: 3` is the recorded rollback (the value #2964 reverted the ruleset
+  to on 2026-12-16). Under ALLGREEN/build 3 GitHub dispatches one
   `merge_group` build per queued entry and chains each entry's synthetic commit on the previous
   entry's (measured 2026-12-15: a 5-entry queue produced four cumulative builds); the merge
   limits batch the landings, not the builds. Each cumulative generation validates the whole

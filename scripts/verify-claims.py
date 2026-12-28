@@ -4215,7 +4215,10 @@ def _derive_project_row(
     problems = claim_truth.project_proof_problems(root, key, receipt, now, window)
     if problems:
         row["verdict"] = "UNPROVEN"
-        row["reason"] = problems[0]
+        # Name every blocker, not only the first: a red acceptance receipt can sit in front of
+        # the tightened behavioural-proof rule, and a reader must see both reasons the project
+        # is not PROVEN (the red receipt and the missing behavioural evidence).
+        row["reason"] = "; ".join(problems)
         return True
     generated = parse_time(receipt.get("generated_at"))
     evidence["recorded_at"] = generated.isoformat()

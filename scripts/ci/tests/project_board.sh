@@ -479,8 +479,11 @@ def runner(args, stdin=None):
     raise AssertionError("unexpected non-graphql call")
 
 client = PB.GitHubClient("nonagenticai/conveyor", "tok", runner=runner)
+owner = PB._resolve_owner(client, "nonagenticai", "org")
+# an existing board is updated without project-create permission (an App token reports false)
+PB._require_project_create(owner, {"project": {"action": "update"}}, "nonagenticai")
 try:
-    PB._resolve_owner(client, "nonagenticai", "org")
+    PB._require_project_create(owner, {"project": {"action": "create"}}, "nonagenticai")
 except PermissionError as error:
     message = str(error)
     assert "nonagenticai" in message

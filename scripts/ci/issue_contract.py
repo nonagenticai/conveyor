@@ -564,6 +564,18 @@ def _tranche_gaps(
         return [f"`Programme` Tranche {number} is missing from the tranche table"]
     state = str(row.get("state") or "").strip()
     if state.lower() not in TRANCHE_ACCEPTED_STATES:
+        # A record with NO accepted tranche at all is the post-reset freeze (the 2026-12-25
+        # remediation U2 reset left every tranche `planned`) before the A4 re-baseline: the
+        # sequencing gate is not in force until a tranche is authorised (active_tranche() ->
+        # not in force), and this tranche-authorisation rule follows it instead of freezing
+        # every unit's queue. A table with at least one accepted tranche still refuses a
+        # planned/retired one (TRANCHE.2).
+        if not any(
+            str(entry.get("state") or "").strip().lower() in TRANCHE_ACCEPTED_STATES
+            for entry in (tranche_table.get("tranches") or [])
+            if isinstance(entry, dict)
+        ):
+            return []
         shown = state or "unknown"
         return [
             f"`Programme` Tranche {number} is {shown} "
@@ -658,7 +670,9 @@ def programme_gaps(
     `assert_project_tranche_authorised_tx`) -- which resolves a `review_missing` flag; an
     unlinked flag still refuses.
     A configured `tranche_source` with no readable table fails closed naming the source, and never
-    returns a gap-free Programme for a numeric tranche.
+    returns a gap-free Programme for a numeric tranche. A table with no accepted tranche at all
+    (every tranche `planned`: the post-reset freeze before the A4 re-baseline) leaves the rule
+    not in force, matching the sequencing gate's not-in-force rule.
     """
     content = section_lines(body, "Programme")
     if content is None:
