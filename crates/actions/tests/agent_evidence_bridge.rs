@@ -10,6 +10,7 @@
 //! * EB1.6 `the_agent_output_parser_reads_a_fenced_delivery_object`
 //! * EB1.7 `an_unknown_step_is_a_typed_refusal`
 //! * EB1.8 `a_run_without_a_development_charter_is_unaffected`
+//! * EB1.9 `bridge_run_output_records_a_development_runs_step`
 //!
 //! The bridge is the `executor::evidence_bridge` helper the `internal_agent` executor calls:
 //! it turns an agent step's structured output into `development_projects.record_step` (and
