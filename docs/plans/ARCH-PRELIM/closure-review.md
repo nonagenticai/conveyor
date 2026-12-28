@@ -14,6 +14,8 @@ plateau: hld
 
 # ARCH-PRELIM — closure review
 
+> **Update 2026-12-28 (live acts completed after this review was prepared).** The live record now carries the approved charter (asset `01a2bbb6-8bf9-78ee-9164-062582658c78`, gate `01a2bbb6-8d08-7357-b646-b3a65732c16d`), the approved scope, schedule and cost baselines (`01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd`, `01a2bbb6-d9e0-7d52-8f8e-3b3610c63e05`, `01a2bbb6-f45c-7caf-9fad-0f2d9c473c88`), the Architecture Board decision `01a2b151-ce88-7987-b7f9-120a99927ae0` on the live delivery contract `01a2b151-c138-75b7-8c96-fa0fee57ac8e` (v2, declaring `architecture.*` enacting actions) and its Phase-G compliance review `01a2bbb7-8237-7d5c-8594-82248cb1e536` (level consistent). The rows below record the earlier read and are superseded by this update. Still **not met**: the WBS work packages are open (acceptance needs the merged PR #4338 and its merge SHA), no deliverable is accepted, the mandatory artefact packages are open, and the closure gate cannot open: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: `docs/evidence/architecture-buildout/arch-closure-2026-12-28/`.
+
 Prepared 2026-12-28 from the live record read back with `conveyor-ctl` and from the committed
 acceptance receipt. Every id, status and result below is read back; no approval, baseline, review
 level or closure decision is manufactured here.

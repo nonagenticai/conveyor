@@ -14,6 +14,8 @@ plateau: hld
 
 # ARCH-BIZ — Closure review
 
+> **Update 2026-12-28 (live acts completed after this review was prepared).** The live record now carries the approved charter (asset `01a2bbb2-a707-7947-bf35-5502973ef2c1`, gate `01a2bbb2-a811-7ca0-8ae4-04b502daa8ba`), the approved scope, schedule and cost baselines (`01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a`, `01a2bbb3-2216-7086-b11d-a9407d33d2a3`, `01a2bbb3-4567-7de8-aecd-10f9d61191f4`), the Architecture Board decision `01a2bdd3-0d2a-7f88-97b3-78c534df8801` on the live delivery contract `01a2bdd2-ff8d-7d06-859c-d35fb3459b3f` (v2, declaring `architecture.*` enacting actions) and its Phase-G compliance review `01a2bdd3-3057-701f-9b0c-ff44dcc4bc72` (level consistent). The rows below record the earlier read and are superseded by this update. Still **not met**: the WBS work packages are open (acceptance needs the merged PR #4338 and its merge SHA), no deliverable is accepted, the mandatory artefact packages are open, and the closure gate cannot open: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: `docs/evidence/architecture-buildout/arch-closure-2026-12-28/`.
+
 Completed from the live record read on 2026-12-28 and the committed acceptance receipt. No gate,
 approval or verdict is asserted that the record does not carry.
 
