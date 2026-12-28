@@ -217,7 +217,9 @@ fn one_verifier_per_sentence() {
                             .collect();
                         json!({
                             "sections": {"order": DRAFT_BEATS, "beats": Value::Object(beat_map)},
-                            "changed_beats": []
+                            "changed_beats": [],
+                            "unchanged_beats": [],
+                            "progressed": true
                         })
                     }
                     id if id.starts_with("render") => json!({

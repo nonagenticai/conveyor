@@ -415,12 +415,13 @@ fn drive_batch(all_unchanged: bool) -> BatchRun {
                             Err("review_fix_no_progress".to_owned())
                         } else {
                             current_sections = next.clone();
+                            let progressed = unchanged.is_empty();
                             let output = json!({
                                 "sections": next,
                                 "changed_beats": changed,
                                 "unchanged_beats": unchanged,
                                 "requested_beats": requested_beats,
-                                "progressed": true
+                                "progressed": progressed
                             });
                             run.apply_outputs.push(output.clone());
                             Ok(output)
@@ -571,9 +572,13 @@ fn multi_beat_findings_fix_each_beat_and_converge_after_unchanged_beat() {
         json!(["classical"]),
         "round 1 reports the unchanged classical beat: {apply1}"
     );
-    assert_eq!(apply1["progressed"], json!(true));
+    assert_eq!(
+        apply1["progressed"],
+        json!(false),
+        "a partial batch reports no progress for the unchanged requested beat: {apply1}"
+    );
 
-    // Round 2 targets only the remaining classical beat, which the fixer repairs.
+    // Round 2 re-targets only the remaining classical beat, which the fixer repairs.
     let round2_calls: Vec<&str> = run
         .fix_calls
         .iter()

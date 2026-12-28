@@ -317,7 +317,11 @@ async fn review_fix_no_progress_refuses_and_partial_batch_reports_unchanged_beat
     assert_eq!(partial["changed_beats"], json!(["transfer"]));
     assert_eq!(partial["unchanged_beats"], json!(["classical"]));
     assert_eq!(partial["requested_beats"], json!(["classical", "transfer"]));
-    assert_eq!(partial["progressed"], json!(true));
+    assert_eq!(
+        partial["progressed"],
+        json!(false),
+        "a partial batch reports no progress for the unchanged requested beat: {partial}"
+    );
     assert_eq!(
         partial["sections"]["beats"]["classical"],
         sections.beats["classical"]
@@ -1138,5 +1142,248 @@ async fn review_fix_accepts_compliant_replacement_and_prompt_keeps_word_band() {
                 "{id} message {message} carries the word-band preserve/expand rule: {content}"
             );
         }
+    }
+}
+
+/// `@verify=B023RL.3` — a beat the previous fixer round left unchanged is re-targeted with a
+/// no-progress instruction in its failure list so the next fixer prompt is stronger.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_target_reports_previous_unchanged_beat_in_failures() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023rl-previous-unchanged", "alice", "Alice").await;
+    let sections = batch_sections();
+    let mut beat_slices = BTreeMap::new();
+    for beat in ["classical", "transfer"] {
+        beat_slices.insert(beat.to_owned(), store_slice(&pg, &seeded, beat).await);
+    }
+    let check_ok = json!({
+        "slug": "batch-review",
+        "ok": true,
+        "findings": [],
+        "evidence": {
+            "words": 10,
+            "sections": [],
+            "first_40_words": "first",
+            "beats_present": [],
+            "claim": "a claim",
+            "generated": false
+        }
+    });
+    let target = ok(
+        &pg,
+        &seeded,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "transfer",
+                "verdict": "pass",
+                "quote": "The classical assertion is uncited.",
+                "reason": "pass"
+            },
+            "convergence": {
+                "ok": false,
+                "failing": [
+                    {
+                        "sentence": "The classical assertion is uncited.",
+                        "reason": "uncited_external: no citation marker"
+                    },
+                    {
+                        "sentence": "The transfer assertion is unsupported.",
+                        "reason": "no dated artefact supports this claim"
+                    }
+                ],
+                "resolved": 1
+            },
+            "check": check_ok,
+            "sections": sections,
+            "beat_slices": beat_slices,
+            "dossier_toml": "[meta]\nslug = \"batch-review\"\ntitle = \"whole dossier\"\n",
+            "previous_unchanged": ["classical"]
+        }),
+    )
+    .await;
+    let targets = target["targets"]
+        .as_array()
+        .expect("targets carries the per-beat list");
+    let classical = targets
+        .iter()
+        .find(|item| item["beat"] == "classical")
+        .unwrap_or_else(|| panic!("classical is targeted: {target}"));
+    let classical_failures = classical["failures"]
+        .as_array()
+        .expect("classical carries its failures");
+    assert!(
+        classical_failures
+            .iter()
+            .any(|failure| failure["source"] == "no_progress"),
+        "the unchanged classical beat carries a no_progress failure: {classical}"
+    );
+    assert!(
+        classical["failures_text"].as_str().is_some_and(|text| text
+            .contains("previous fixer round returned the classical beat unchanged")
+            && text.contains("do not return the current beat text unchanged")),
+        "the fixer prompt's failure list carries the stronger re-target instruction: {classical}"
+    );
+    let transfer = targets
+        .iter()
+        .find(|item| item["beat"] == "transfer")
+        .expect("transfer is targeted");
+    assert!(
+        !transfer["failures"]
+            .as_array()
+            .expect("transfer failures")
+            .iter()
+            .any(|failure| failure["source"] == "no_progress"),
+        "a beat not in previous_unchanged gets no no_progress note: {transfer}"
+    );
+}
+
+/// `@verify=B023RL.4` — a duplicate failing sentence targets EVERY beat that carries it, for both
+/// an editor quote and a convergence failure, not only the first beat in article order.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_target_maps_duplicate_sentence_to_every_containing_beat() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b023rl-duplicate", "alice", "Alice").await;
+    const DUPLICATE: &str = "The duplicated design-only sentence survives in two beats.";
+    let mut beats = BTreeMap::new();
+    beats.insert(
+        "claim".to_owned(),
+        "Conveyor makes work visible.".to_owned(),
+    );
+    beats.insert(
+        "classical".to_owned(),
+        "The classical assertion is uncited.".to_owned(),
+    );
+    beats.insert(
+        "transfer".to_owned(),
+        "The transfer assertion is unsupported.".to_owned(),
+    );
+    beats.insert(
+        "mechanism".to_owned(),
+        "The mechanism assertion is unsupported.".to_owned(),
+    );
+    beats.insert(
+        "evidence".to_owned(),
+        format!("{DUPLICATE} The evidence sentence is design material."),
+    );
+    beats.insert(
+        "frontier".to_owned(),
+        format!("{DUPLICATE} The frontier sentence is design material."),
+    );
+    beats.insert(
+        "action".to_owned(),
+        "The action assertion is unsupported.".to_owned(),
+    );
+    let sections = ArticleSections {
+        order: [
+            "claim",
+            "classical",
+            "transfer",
+            "mechanism",
+            "evidence",
+            "frontier",
+            "action",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect(),
+        beats,
+    };
+    let mut beat_slices = BTreeMap::new();
+    for beat in ["evidence", "frontier"] {
+        beat_slices.insert(beat.to_owned(), store_slice(&pg, &seeded, beat).await);
+    }
+    let check_ok = json!({
+        "slug": "batch-review",
+        "ok": true,
+        "findings": [],
+        "evidence": {
+            "words": 10,
+            "sections": [],
+            "first_40_words": "first",
+            "beats_present": [],
+            "claim": "a claim",
+            "generated": false
+        }
+    });
+    let dossier_toml = "[meta]\nslug = \"batch-review\"\ntitle = \"whole dossier\"\n";
+
+    // An editor quote naming the duplicated sentence targets both evidence and frontier.
+    let quoted = ok(
+        &pg,
+        &seeded,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "status_fidelity",
+                "verdict": "fail",
+                "quote": DUPLICATE,
+                "reason": "present-tense design-only sentence"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": check_ok,
+            "sections": sections.clone(),
+            "beat_slices": beat_slices.clone(),
+            "dossier_toml": dossier_toml
+        }),
+    )
+    .await;
+    let quoted_beats: Vec<&str> = quoted["targets"]
+        .as_array()
+        .expect("targets carries the per-beat list")
+        .iter()
+        .map(|item| item["beat"].as_str().expect("target beat"))
+        .collect();
+    assert_eq!(
+        quoted_beats,
+        vec!["evidence", "frontier"],
+        "the duplicated editor quote targets every beat containing it: {quoted}"
+    );
+    for item in quoted["targets"].as_array().expect("targets") {
+        assert_eq!(item["source"], json!("editor_row"));
+        assert_eq!(item["evidence"], json!(DUPLICATE));
+    }
+
+    // A convergence failure naming the same duplicated sentence also targets both beats.
+    let converged = ok(
+        &pg,
+        &seeded,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "transfer",
+                "verdict": "pass",
+                "quote": "The transfer assertion is unsupported.",
+                "reason": "pass"
+            },
+            "convergence": {
+                "ok": false,
+                "failing": [{
+                    "sentence": DUPLICATE,
+                    "reason": "unbuilt_as_built: design-only sentence stated as built"
+                }],
+                "resolved": 1
+            },
+            "check": check_ok,
+            "sections": sections,
+            "beat_slices": beat_slices,
+            "dossier_toml": dossier_toml
+        }),
+    )
+    .await;
+    let converged_beats: Vec<&str> = converged["targets"]
+        .as_array()
+        .expect("targets carries the per-beat list")
+        .iter()
+        .map(|item| item["beat"].as_str().expect("target beat"))
+        .collect();
+    assert_eq!(
+        converged_beats,
+        vec!["evidence", "frontier"],
+        "the duplicated convergence sentence targets every beat containing it: {converged}"
+    );
+    for item in converged["targets"].as_array().expect("targets") {
+        assert_eq!(item["source"], json!("convergence"));
+        assert_eq!(item["evidence"], json!(DUPLICATE));
     }
 }
