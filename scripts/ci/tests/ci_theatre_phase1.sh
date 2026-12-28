@@ -347,8 +347,12 @@ for base in (".github/workflows", "scripts"):
         rel = path.as_posix()
         if rel.startswith("scripts/claims/logs/"):
             continue  # captured CI logs are data, not executable consumers
-        if rel == "scripts/ci/tests/ci_theatre_phase1.sh":
-            continue  # this harness carries the moved-path list itself
+        if rel in (
+            "scripts/ci/tests/ci_theatre_phase1.sh",
+            "scripts/ci/tests/studio_removal.sh",
+            "scripts/ci/tests/ci_theatre_phase4.sh",
+        ):
+            continue  # the phase harnesses carry their own archived-path lists
         try:
             raw = path.read_bytes()
         except OSError:
@@ -442,8 +446,12 @@ for path in candidates:
     rel = path.as_posix()
     if rel.startswith("scripts/claims/logs/"):
         continue  # captured CI logs are data, not executable consumers
-    if rel == "scripts/ci/tests/ci_theatre_phase1.sh":
-        continue  # this harness carries the moved-path list itself
+    if rel in (
+        "scripts/ci/tests/ci_theatre_phase1.sh",
+        "scripts/ci/tests/studio_removal.sh",
+        "scripts/ci/tests/ci_theatre_phase4.sh",
+    ):
+        continue  # the phase harnesses carry their own archived-path lists
     try:
         raw = path.read_bytes()
     except OSError:

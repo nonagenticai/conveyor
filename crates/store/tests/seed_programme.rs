@@ -82,9 +82,8 @@ async fn seed_programme_links_the_registered_issues() {
     .await
     .expect("S12 issues");
     // The seed is FROZEN: `seed/programme.json` is the bootstrap of record, so the live row must
-    // carry exactly the seed's S12 list. The registry export (`docs/design/data/issues.json`) is
-    // still refreshed, but it no longer regenerates the seed; a link below only has to name an
-    // issue that still exists — it is not a set that must track every new S12-labelled unit.
+    // carry exactly the seed's S12 list (the committed issue registry was retired in
+    // conveyor#4369; the app reads GitHub live).
     let frozen: serde_json::Value =
         serde_json::from_str(include_str!("../../../seed/programme.json"))
             .expect("the frozen seed parses");
@@ -111,31 +110,6 @@ async fn seed_programme_links_the_registered_issues() {
     assert_eq!(
         live, expected,
         "the live row carries the frozen seed's S12 list"
-    );
-
-    // A link is only real if the issue exists: the registry still carries every linked number.
-    let registry: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../docs/design/data/issues.json"
-        ))
-        .expect("the exported issue registry"),
-    )
-    .expect("the registry is JSON");
-    let known: std::collections::HashSet<i64> = registry["issues"]
-        .as_array()
-        .expect("issues")
-        .iter()
-        .filter_map(|issue| issue["number"].as_i64())
-        .collect();
-    let missing: Vec<i64> = expected
-        .iter()
-        .copied()
-        .filter(|number| !known.contains(number))
-        .collect();
-    assert!(
-        missing.is_empty(),
-        "S12 links issues the registry does not carry: {missing:?}"
     );
 
     let spec: serde_json::Value = sqlx::query_scalar(

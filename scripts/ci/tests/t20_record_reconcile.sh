@@ -12,7 +12,7 @@
 #                      absent manifest wording remains; t20_model_source.sh asserts the manifest
 #                      and exits 0.
 #   @verify=T20REC.3 — the seed T20 meta.issues names #1070 and the seven delivered unit issues
-#                      (all resolving in docs/design/data/issues.json); seed/programme-definition
+#                      (all resolving in the snapshot issue_registry); seed/programme-definition
 #                      carries the T20→B7 benefit link once with the msp-profile §3 fields;
 #                      msp-profile §2/§3 state the link is recorded; t20_delivery.sh exits 0.
 #   @verify=T20REC.4 — the live read-back shows the T20 row's meta.issues names the seven unit
@@ -253,10 +253,13 @@ assert isinstance(issues, list), f"T20 meta.issues is not a list: {issues!r}"
 assert sorted(issues) == sorted(want), f"T20 meta.issues is {issues!r}, expected {want!r}"
 assert len(issues) == len(set(issues)), "T20 meta.issues carries a duplicate"
 
-registry = json.loads(pathlib.Path("docs/design/data/issues.json").read_text(encoding="utf-8"))
-known = {i.get("number") for i in registry.get("issues", []) if isinstance(i, dict)}
-missing = [n for n in want if n not in known]
-assert not missing, f"issues not resolving in docs/design/data/issues.json: {missing}"
+programme_path = pathlib.Path("docs/design/data/programme.json")
+if programme_path.is_file():
+    programme_doc = json.loads(programme_path.read_text(encoding="utf-8"))
+    embedded = programme_doc.get("issue_registry") if isinstance(programme_doc, dict) else {}
+    known = {i.get("number") for i in (embedded.get("issues") or []) if isinstance(i, dict)}
+    missing = [n for n in want if n not in known]
+    assert not missing, f"issues not resolving in the snapshot issue_registry: {missing}"
 
 definition = json.loads(pathlib.Path("seed/programme-definition.json").read_text(encoding="utf-8"))
 links = definition.get("links", [])

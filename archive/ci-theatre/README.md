@@ -71,6 +71,21 @@ Kept live: `scripts/check-data-architecture.py` (the product-embedded data catal
 retained snapshot/programme/work-projection evidence, G6 requires a retained closure
 owner-state input; an unfinished project still fails).
 
+## Dead harness cascade (combined cut)
+
+Archiving a consumer left a few live files with no executable consumer; they are archived here
+too, with their original paths, so the live tree holds no dead CI scaffolding:
+
+- Phase 1's consumer: `scripts/ci/tests/record_rollup.sh` (its closure harness
+  `scripts/ci/tests/ready_batch_2026_12_28.sh` was archived with it);
+- Phase 2's consumer: `scripts/ci/tests/programme_progress_docs.sh` (its harnesses
+  `scripts/ci/tests/m0_coherence.sh`, `scripts/ci/tests/t18_record_truth.sh` and
+  `scripts/ci/tests/test_record_truth.sh` were archived with it);
+- Phase 4's consumers: the `assurance-catchup.yml` workflow and `assurance_catchup.sh` harness
+  (`scripts/ci/assurance-catchup.py`), the data-governance/data-quality checkers and harnesses
+  (`scripts/ci/tests/fixtures/data-governance/*.json`), and `queue_sweep.sh` and the queue-sweep
+  wiring in `ci_wiring.sh` (`scripts/ci/tests/test_queue_sweep.py`).
+
 ## Kept gates
 
 The product, contract and migration gates are unaffected: `policy` still runs

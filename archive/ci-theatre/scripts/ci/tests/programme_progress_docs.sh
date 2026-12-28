@@ -6,7 +6,7 @@
 # Runs in a clean checkout without the design-pack-data bundle: every scenario asserts the
 # tracked documentation/source contract. When the installed bundle data exists (snapshot.js,
 # msp.json, programme.json, artefacts.json, coverage.js, docs/outputs.js) the stronger checks run
-# too: check-study-freshness.py over the snapshot, study_remeasure.sh, check-data-architecture.py,
+# too: check-study-freshness.py over the snapshot, study_remeasure.sh,
 # and the Playwright studio surface check when playwright-core is resolvable and Chrome exists.
 # Generated docs/design/docs pages are never required in a clean checkout.
 #
@@ -495,11 +495,6 @@ PY
       bad "CAPABILITY-PROGRAMME-DOSSIER has $surfaces Surfaces paragraphs (want 1)"; fi
     has_re "docs/plans/benefits/README.md" '[0-9]+ registered benefit profiles' "the benefits baseline names the registered profiles"
     has_re "docs/plans/PROGRAMME-PROGRESS.md" 'Registered benefit profiles: [0-9]+' "the progress dossier names the live benefit profiles"
-    if python3 -I scripts/check-data-architecture.py --check >/dev/null 2>&1; then
-      ok "check-data-architecture.py --check passes"
-    else
-      bad "check-data-architecture.py --check failed"
-    fi
     if [ -f docs/design/data/coverage.js ]; then
       if bash scripts/ci/tests/m0_coherence.sh >/dev/null 2>&1; then
         ok "m0_coherence.sh passes"

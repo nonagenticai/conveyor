@@ -35,7 +35,7 @@ name every mismatch with its evidence and date.
 | Gates and dual control | `docs/SPEC_V2.md` §5.4 |
 | Unit protocol | `docs/plans/03-DELIVERY.md` |
 | Actions | `changes.request`, `cards.get`, `cards.list`, `tranches.list`, `tranches.review_list`, `approvals.list`, `registers.create`, `registers.update`, `registers.get`, `registers.list` |
-| Instruments | `scripts/ci/board.py`, `scripts/build-coverage.py --check`, `scripts/audit-programme-conformance.py` |
+| Instruments | `scripts/ci/board.py`, `scripts/build-coverage.py --check` |
 | The transport | `conveyor auth token --tenant <tenant>` → `~/.conveyor/<tenant>.token` (0600) |
 | The route | `POST $CONVEYOR_URL/api/actions/<name>/invocations`, `Authorization: Bearer <token>` |
 

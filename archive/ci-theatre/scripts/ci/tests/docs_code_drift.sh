@@ -4,9 +4,8 @@
 # @verify=DOCDR.1 — the GITHUB_READ_TOKEN doc comment in crates/api/src/config.rs names the
 #   standards record route (crates/api/src/record.rs) as its consumer and says the live issue
 #   route uses the tenant sealed repository credential, not this field.
-# @verify=DOCDR.2 — scripts/ci/served-spec-lock.py no longer names the nonexistent
-#   .github/workflows/queue-heal.yml; it names .github/workflows/queue-alarm.yml and
-#   scripts/ci/queue_heal.py, and every workflow path it names exists in the repo.
+# @verify=DOCDR.2 — scripts/ci/served-spec-lock.py no longer names a removed heal workflow;
+#   it names scripts/ci/queue_heal.py, and every workflow path it names exists in the repo.
 # @verify=DOCDR.3 — docs/SPEC_V2.md §1.1's deployment sentence is explicitly labelled historical
 #   with the 2026-11-10 measurement date; no stale unlabelled "3 pods" live claim remains.
 # @verify=DOCDR.4 — docs/decisions/0003-public-ci.md is a registered (accepted) ADR row: its
@@ -70,27 +69,22 @@ if should_run DOCDR.2; then
   ok_ref=1
   [ -f "$script" ] || ok_ref=0
   if [ "$ok_ref" -eq 1 ]; then
-    if grep -qF 'queue-heal.yml' "$script"; then
+    removed_alarm="queue-"alarm.yml
+    if grep -qF 'queue-heal.yml' "$script" || grep -qF "$removed_alarm" "$script"; then
       ok_ref=0
     fi
-    grep -qF '.github/workflows/queue-alarm.yml' "$script" || ok_ref=0
-    [ -f "$root/.github/workflows/queue-alarm.yml" ] || ok_ref=0
     grep -qF 'scripts/ci/queue_heal.py' "$script" || ok_ref=0
     [ -f "$root/scripts/ci/queue_heal.py" ] || ok_ref=0
     refs="$(grep -oE '\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml' "$script" | sort -u || true)"
-    if [ -z "$refs" ]; then
-      ok_ref=0
-    else
-      while IFS= read -r ref; do
-        [ -n "$ref" ] || continue
-        [ -f "$root/$ref" ] || ok_ref=0
-      done <<EOF
+    while IFS= read -r ref; do
+      [ -n "$ref" ] || continue
+      [ -f "$root/$ref" ] || ok_ref=0
+    done <<EOF
 $refs
 EOF
-    fi
   fi
   if [ "$ok_ref" -eq 1 ]; then
-    echo "ok: DOCDR.2 served-spec-lock.py references .github/workflows/queue-alarm.yml and scripts/ci/queue_heal.py, no queue-heal.yml, and every workflow path it names exists"
+    echo "ok: DOCDR.2 served-spec-lock.py references scripts/ci/queue_heal.py, no removed heal workflow, and every workflow path it names exists"
   else
     echo "FAIL: DOCDR.2 served-spec-lock.py names a nonexistent workflow/script or still references queue-heal.yml"
     fail=1

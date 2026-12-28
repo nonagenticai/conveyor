@@ -212,7 +212,7 @@ SCRIPT_RE = re.compile(
 PRODUCED_RE = re.compile(r"^(?:live\s*:|produced\s*:)", re.IGNORECASE)
 
 # The public readiness summary's schema (SPEC_V2 §5.8, D69): fixed vocabulary counts, never body
-# text. `scripts/fetch-issues.sh` writes one per `unit` row; the design view renders it.
+# text. The live issue registry carries one per `unit` row; the design view renders it.
 READINESS_SCHEMA = "unit-readiness/v1"
 # A DoD evidence cell the author has not filled yet, at any case and however trimmed.
 UNDONE_DOD_CELLS = frozenset({"to fill", "—", "-"})
@@ -1426,7 +1426,6 @@ NON_SCOPE_ROOTS = ("docs/", ".claude/", ".github/", ".githooks/", ".ci/")
 SHARED_GATE_ENTRYPOINTS = frozenset({
     "scripts/ci/gate.sh",
     "scripts/ci/gate-affected.sh",
-    "scripts/ci/gate-remote-runner.sh",
     "scripts/ci/preflight-affected-tests.sh",
 })
 REFERENCES_HEADING_RE = re.compile(r"^##\s+References\b", re.IGNORECASE)

@@ -656,12 +656,9 @@ jobs:
         run: bash scripts/ci/tests/issue_dor.sh
 
       # Phase C sequencing enforcement (2026-12-25 remediation R2): the claim gate, the PR
-      # contract and the conformance audit's sequencing drift detectors, red-before/green-after.
+      # contract, red-before/green-after.
       - name: sequencing enforcement fixtures
         run: bash scripts/ci/tests/sequencing_enforcement.sh
-
-      - name: issue-dor dispatchable trigger fixture
-        run: bash scripts/ci/tests/issue_dor_dispatch.sh
 
       # The generic tranche -> project -> work package hierarchy resolver (two independently
       # named programme fixtures + the snapshot/seed shapes) and its gap classes.
@@ -679,21 +676,8 @@ jobs:
       - name: prompt recipe web inventory
         run: bash scripts/ci/tests/prompt_parts_web.sh
 
-      # #3041: the committed registry is the fallback every gate reads; its scheduled refresh
-      # must exist and the file must be fresh, carry every open issue and name no dead workflow.
-      - name: issue registry freshness
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash scripts/ci/tests/issue_registry_fresh.sh
-
-      # #3344 P4: the refresh carries no push: main trigger, so a merged refresh PR cannot
-      # spawn the next refresh; issue events (including edited) and the schedule remain.
-      - name: issue registry trigger contract
-        run: bash scripts/ci/tests/issue_registry_trigger.sh
-
       # #3344: the derived-data currency checks — coverage.js staleness names the real
-      # committed record, the registry refresh reacts to issue edits, and DATA-DIA.1 refuses
-      # a stale pre-rendered SVG against its .mmd source.
+      # committed record, and DATA-DIA.1 refuses a stale pre-rendered SVG against its .mmd source.
       - name: studio derived-data currency checks
         run: bash scripts/ci/tests/studio_derived_data_checks.sh
 
@@ -835,7 +819,6 @@ jobs:
           set -euo pipefail
           python3 scripts/ci/tests/test_queue_alarm.py
           python3 scripts/ci/tests/queue-heal.py
-          bash scripts/ci/tests/queue_alarm_test.sh
           bash scripts/ci/tests/queue_batch.sh
 
       - name: BPMN process census fixtures
@@ -1087,11 +1070,11 @@ jobs:
             --config=.betterleaks.toml --ignore-file .betterleaksignore
 
   # ONE POLICY JOB (#2470): `lint`, `dco`, `evidence-ratchet` and `delivery-governance` were
-  # four jobs, each paying its own checkout and runner slot. They are now named steps of one job,
-  # and the design pack is materialised once for the two steps that read it. Every step keeps its
-  # command and its event condition, and none writes (`--apply`, labels, comments) — the actors
-  # live in their own workflows. `pr-contract` deliberately stays its own job: #1910 measured that
+  # four jobs, each paying its own checkout and runner slot. They are now named steps of one job.
+  # Every step keeps its command and its event condition, and none writes (`--apply`, labels,
+  # comments) — the actors live in their own workflows. `pr-contract` deliberately stays its own job: #1910 measured that
   # gating the shard on it deadlocks a PR whose DoD cites a shard result (PR #1909), and the shard
+  # must keep its cheap fast-stop.
   # must keep its cheap fast-stop.
   policy:
     needs: classify
@@ -1105,7 +1088,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          # The dco and evidence-ratchet steps read `BASE..HEAD` and a merge base, so the full
+          # The dco step reads `BASE..HEAD` and a merge base, so the full
           # history must be in the clone. The four separate jobs each carried `fetch-depth: 0`;
           # consolidation into one job must keep it, or dco passes vacuously on every PR.
           fetch-depth: 0
@@ -1236,88 +1219,7 @@ jobs:
           fi
           echo "DCO: $count commit(s) signed off"
 
-      # ===== one design-pack materialisation =====
-      - name: "design pack: materialise once for the ratchet and the governance gate"
-        id: design_pack
-        if: ${{ github.event_name != 'merge_group' }}
-        env:
-          # #3463: PR gates install the immutable snapshot tagged at the PR base
-          # (design-pack-data-at/<base-sha>), never the shared mutable staging branch.
-          PACK_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.sha }}
-        run: |
-          set -euo pipefail
-          bash scripts/ci/fetch-design-pack.sh
-          # #3463 (superseding the #2414 shared-bundle read): the design-precheck and
-          # design-pack jobs materialise the database-derived bundle pinned at the PR base.
-          # A publish by another session moves neither an existing tag nor an older base's
-          # resolved snapshot; a register-advancing branch still derives its own rows via
-          # PACK_CARRY_REGISTER below.
-          bash scripts/ci/install-design-pack-pin.sh
-          # PACK_CARRY_REGISTER=1 matches the design-pack builder (#2005): a register-advancing
-          # branch (a new SPEC decision with no seeded row yet) derives packages the fetched ref,
-          # which only a prior publish can advance, cannot carry — the strict write guard deadlocks
-          # that branch here before the ratchet ever runs. The builder installs its own audit's
-          # register so the head scorecard is generated; the ratchet below still refuses artefact
-          # growth. The direct write-mode guard stays for a bare invocation.
-          PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh
-
-      # ===== evidence ratchet =====
-      # The pack is materialised once above; the scorecard is a build output (#1215) and the base
-      # ref still supplies the committed copy from history (fetch-depth: 0 above).
-      - name: "evidence-ratchet: the required-evidence ratchet"
-        id: evidence_ratchet
-        if: ${{ github.event_name != 'merge_group' }}
-        run: |
-          set -euo pipefail
-          python3 scripts/check-evidence-ratchet.py --self-test
-          # The base repository's main, never the fork's: a fork PR's `origin` is the fork.
-          git fetch --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" \
-            main:refs/remotes/base/main
-          # The base is where this branch diverged from main, not main's moving tip: a branch cut
-          # before main resolved rows must not be charged with main's later progress.
-          BASE="$(git merge-base HEAD refs/remotes/base/main)"
-          # The published design-pack-live ref can lag the live snapshot bundle installed above
-          # while the main publisher catches up. When the base commit carries no committed
-          # scorecard (#1273), rebuild the base scorecard from base source with the same installed
-          # snapshot, so a snapshot-only data change is not charged as this PR's artefact growth;
-          # a source/template change that raises the gap still differs from the base source.
-          if ! git cat-file -e "${BASE}:docs/design/data/standards.js" 2>/dev/null; then
-            base_tmp="$(mktemp -d "${RUNNER_TEMP:-/tmp}/ratchet-base.XXXXXX")"
-            base_wt="$base_tmp/wt"
-            git worktree add --detach "$base_wt" "$BASE" >/dev/null
-            cp -R docs/design/data/. "$base_wt/docs/design/data/"
-            mkdir -p "$base_wt/docs/design/docs"
-            cp -R docs/design/docs/. "$base_wt/docs/design/docs/"
-            git -C "$base_wt" checkout -- docs/design/data/actions.json docs/design/data/issues.json
-            if ! (
-              cd "$base_wt" || exit 1
-              PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh >/dev/null
-            ); then
-              # The base generator may not read a record state the current snapshot carries
-              # (measured 2026-12-20: five draft projects in the undated tranche 17 crashed
-              # the base generate-standards on scheduled phases). Rebuild the base scorecard
-              # with HEAD's generate-standards.py over the base source so both sides are
-              # measured on one snapshot; a real growth check still compares the trees.
-              echo "evidence-ratchet: base source cannot generate the scorecard from the current snapshot; retrying with HEAD's generate-standards.py over base source" >&2
-              rm -f "$base_wt/docs/design/data/standards.js"
-              cp scripts/generate-standards.py "$base_wt/scripts/generate-standards.py"
-              (
-                cd "$base_wt" || exit 1
-                PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh >/dev/null
-              )
-            fi
-            git -C "$base_wt" add -f docs/design/data/standards.js
-            git -C "$base_wt" -c user.name="evidence ratchet base" \
-                -c user.email="ratchet-base@nonagenticai.invalid" \
-                commit -q --no-verify -m "evidence ratchet base: scorecard from base source and current snapshot"
-            BASE="$(git -C "$base_wt" rev-parse HEAD)"
-            git worktree remove --force "$base_wt"
-            rm -rf "$base_tmp"
-          fi
-          python3 scripts/check-evidence-ratchet.py --base "$BASE"
-      # ===== delivery governance =====
-      # The registers read the snapshot data materialised above (#1215), not a tree main no
-      # longer carries.
+      # ===== delivery governance: data-architecture drift gate (kept: product-embedded catalogue) =====
       - name: "delivery-governance: the data-architecture drift gate"
         id: gov_dataarch
         if: ${{ github.event_name != 'merge_group' }}
@@ -1325,38 +1227,17 @@ jobs:
           set -euo pipefail
           python3 scripts/check-data-architecture.py --self-test
           python3 scripts/check-data-architecture.py --check
-      # #1157: an open register row without an owner or a review date is a blocker the programme
-      # cannot chase. #1557: the gate covers every group now that all four measure zero P0/P1 on
-      # the published pack; a scope flag can no longer hide a benefit, risk or ADR finding.
-      - name: "delivery-governance: every register group is owned and dated"
-        id: gov_registers
-        if: ${{ github.event_name != 'merge_group' }}
-        run: |
-          set -euo pipefail
-          python3 scripts/check-registers.py --self-test
-          python3 scripts/check-registers.py --check
 
-      # #3002 REM.4: the strict conformance gate runs on every PR, merge_group and push the
-      # policy job sees. On pull_request/push the design-pack step above already installed the
-      # database-derived snapshot; on merge_group that step is skipped, so materialise the same
-      # bundle here. The gate then runs the offline strict audit against a temporary baseline
-      # copy: a new or worsened P0/P1 gap fails, an unaccepted/mismatched baseline is named (never
-      # waived), and the recorded blocker file covers only the exact measured P0/P1 set.
-      - name: "conformance: strict conformance gate (P0/P1 ratchet)"
-        id: conformance_gate
-        env:
-          # #3463: merge_group skips the materialisation step above, so install the same
-          # base-pinned snapshot here.
-          PACK_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.sha }}
-        run: |
-          set -euo pipefail
-          if [ ! -f docs/design/data/manifest.json ]; then
-            bash scripts/ci/fetch-design-pack.sh
-            bash scripts/ci/install-design-pack-pin.sh
-          fi
-          bash scripts/ci/conformance-gate.sh
+      # ===== phase 4 CI-theatre cut harness =====
+      # Asserts the programme/process-theatre steps and process-automation crons, the
+      # committed issue registry and its readers, the issue-registry age clock and the
+      # remote gate wrappers stay cut while every kept product, contract and migration gate
+      # stays wired (conveyor#4369).
+      - name: "lint: CI theatre phase 4 cut is wired"
+        id: lint_ci_theatre_phase4
+        run: bash scripts/ci/tests/ci_theatre_phase4.sh all
 
-      # The policy job carries fifteen gate steps; this turns their outcomes into one
+      # This turns the policy job's gate step outcomes into one
       # `conveyor.ci-report/1` record so the `checks` aggregate can name every failing gate from
       # one artifact instead of one job log at a time. `always()` so an earlier failed step
       # (fast-stop) still produces the report; the reporter exits 0 because the red already came
@@ -1377,11 +1258,8 @@ jobs:
           --step lint_cancel_guard=${{ steps.lint_cancel_guard.outcome }}
           --step lint_a4_rebaseline=${{ steps.lint_a4_rebaseline.outcome }}
           --step dco=${{ steps.dco.outcome }}
-          --step design_pack=${{ steps.design_pack.outcome }}
-          --step evidence_ratchet=${{ steps.evidence_ratchet.outcome }}
           --step gov_dataarch=${{ steps.gov_dataarch.outcome }}
-          --step gov_registers=${{ steps.gov_registers.outcome }}
-          --step conformance_gate=${{ steps.conformance_gate.outcome }}
+          --step lint_ci_theatre_phase4=${{ steps.lint_ci_theatre_phase4.outcome }}
 
       - name: "policy: upload ci-report.json"
         if: ${{ always() }}
@@ -2824,7 +2702,7 @@ jobs:
           fi
           echo "merge queue: the archive build, eight shards and doctests passed on the merged diff"
 
-  # The PR body carries the linked issue's four delivery artefacts (#1233 P2). `issue-dor.yml`
+  # The PR body carries the linked issue's four delivery artefacts (#1233 P2). The issue DoR check
   # proves the brief; this job proves the pull request used it — the story, the Gherkin
   # scenarios, the six INVEST rows and one evidenced DoD row per issue `@verify` id. The body
   # is read from the API at job time, never from the frozen event payload: a rerun replays the
@@ -3024,15 +2902,15 @@ jobs:
           # `failure` is red here, so a superseded run never posts a false aggregate red (measured
           # run 47846787609 logged evidence-ratchet 'cancelled'). (`skipped` keeps its own meaning
           # below and is not folded into the tolerance.)
-          # The ratchet is checked before the docs-only short-circuit on purpose: a standard
-          # change is docs/data-only, and that is exactly when the ratchet must speak.
+          # The policy job is checked before the docs-only short-circuit on purpose: a standard
+          # change is docs/data-only, and that is exactly when policy must speak.
           # `checks-fast` now runs on `merge_group` (#2684); `lean-model` and `pr-contract` are
           # advisory and skip by design on `merge_group`; on a pull_request the fast gate skips
           # only on the documented docs-only/generated-only paths (measured
           # 2026-12-11: PR #2251's merge generation was all-success-or-skipped and `checks` still
           # failed). `policy` is not advisory: it runs on every non-private event and must pass.
-          # #2470: one policy job carries lint, dco, the evidence ratchet and the
-          # data-architecture gate. It runs on every non-private event and must pass; a `skipped`
+          # #2470: one policy job carries lint, dco and the static gates.
+          # It runs on every non-private event and must pass; a `skipped`
           # policy is a defect, never a pass. Read before the docs-only short-circuit because the
           # catalogue is docs/data and a docs-only change must still be checked.
           # #2684: on a proven push the gate jobs are skipped by design; fold policy's
@@ -3058,7 +2936,7 @@ jobs:
               exit 1
             fi
           elif [ "${POLICY_RESULT}" != "success" ] && [ "${POLICY_RESULT}" != "cancelled" ]; then
-            echo "::error::policy finished '${POLICY_RESULT}', not 'success' (lint, dco, evidence-ratchet, delivery-governance)"
+            echo "::error::policy finished '${POLICY_RESULT}', not 'success' (lint, dco, static gates)"
             exit 1
           fi
           # `design-pack` is path-gated (`design_needed`), so `skipped` is legitimate; a

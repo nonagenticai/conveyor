@@ -1015,7 +1015,7 @@ def owner_problem(registry: dict[int, dict], value: object) -> str | None:
     number = int(digits)
     issue = registry.get(number)
     if issue is None:
-        return f"#{number} is absent from issues.json (a non-PROVEN row must name an OPEN unit)"
+        return f"#{number} is absent from the snapshot issue_registry (a non-PROVEN row must name an OPEN unit)"
     state = issue.get("state")
     if state != "OPEN":
         return f"#{number} is {state}, not OPEN (a non-PROVEN row must name an OPEN unit)"
@@ -1293,14 +1293,16 @@ def check_rows(
         failures.append(f"schema is {ledger.get('schema')!r}, expected {SCHEMA!r}")
     registry: dict[int, dict] | None = None
     if root is not None:
-        registry_path = root / "docs" / "design" / "data" / "issues.json"
-        if registry_path.is_file():
-            document = json.loads(read(registry_path))
-            registry = {
-                issue["number"]: issue
-                for issue in document.get("issues", [])
-                if isinstance(issue, dict) and "number" in issue
-            }
+        programme_path = root / "docs" / "design" / "data" / "programme.json"
+        if programme_path.is_file():
+            programme_doc = json.loads(read(programme_path))
+            embedded = programme_doc.get("issue_registry") if isinstance(programme_doc, dict) else None
+            if isinstance(embedded, dict) and isinstance(embedded.get("issues"), list):
+                registry = {
+                    issue["number"]: issue
+                    for issue in embedded.get("issues", [])
+                    if isinstance(issue, dict) and "number" in issue
+                }
     if write_rows is None:
         # The sweep records each action's effect in its own evidence, so the write set is in the
         # ledger. A caller may widen it with the bindings file's names.
@@ -4640,14 +4642,16 @@ def self_test() -> None:
         registry_root = pathlib.Path(registry_tmp)
         registry_dir = registry_root / "docs" / "design" / "data"
         registry_dir.mkdir(parents=True)
-        (registry_dir / "issues.json").write_text(
+        (registry_dir / "programme.json").write_text(
             json.dumps(
                 {
-                    "issues": [
-                        {"number": 2997, "state": "OPEN", "labels": [{"name": "unit"}]},
-                        {"number": 1, "state": "CLOSED", "labels": [{"name": "unit"}]},
-                        {"number": 2, "state": "OPEN", "labels": []},
-                    ]
+                    "issue_registry": {
+                        "issues": [
+                            {"number": 2997, "state": "OPEN", "labels": [{"name": "unit"}]},
+                            {"number": 1, "state": "CLOSED", "labels": [{"name": "unit"}]},
+                            {"number": 2, "state": "OPEN", "labels": []},
+                        ]
+                    }
                 }
             ),
             encoding="utf-8",

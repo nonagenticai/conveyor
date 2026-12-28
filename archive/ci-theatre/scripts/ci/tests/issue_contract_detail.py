@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The readiness-detail matrix: committed fixtures and their expected JSON (SPEC_V2 §5.8).
 
-`readiness_detail()` is the parser the live registry and `scripts/fetch-issues.sh` both publish;
+`readiness_detail()` is the parser the live registry publishes;
 `crates/api/tests/unit_readiness_parity.rs` runs the Rust port over the same fixture bodies and
 compares it to the same expected files, so the two implementations cannot drift. The fixtures are
 synthetic on purpose: no real issue body is committed.

@@ -344,7 +344,9 @@ def check_recon8():
     assert readme_toolkit_counts(readme) == (published, draft), (
         f"README toolkit counts {readme_toolkit_counts(readme)} do not match seed {(published, draft)}"
     )
-    note = text("docs/evidence/rework/3479/gate-remote-pack-data-ref.md")
+    notes = sorted((ROOT / "docs/evidence/rework/3479").glob("*-pack-data-ref.md"))
+    assert len(notes) == 1, f"expected one PACK_DATA_REF note, found {notes}"
+    note = notes[0].read_text(encoding="utf-8")
     assert "moot" in note.lower(), "PACK_DATA_REF finding is not recorded as moot"
     # Negative: the old 13/2 sentence is parsed and refused by the same predicate.
     old = readme.replace(f"{published} published and {draft} draft toolkits", "13 published and 2 draft toolkits")
@@ -593,8 +595,8 @@ def check_recon14():
         assert needle in residual, f"snapshot-refresh residual lacks {needle}"
     assert bool(re.search(r"(?i)resolved", residual)), "snapshot-refresh residual does not record the resolution"
     assert refresh_bundle_commit() in residual, "snapshot-refresh residual does not name the resolved bundle"
-    assert STUDY_DIR_2026_12_26 in text("scripts/ci/tests/study_snapshot_2026_12_26.sh"), (
-        "study_snapshot_2026_12_26.sh no longer names the installed study snapshot"
+    assert STUDY_DIR_2026_12_26 in text("scripts/ci/tests/wave2_acceptance_truth.sh"), (
+        "wave2_acceptance_truth.sh no longer names the installed study snapshot"
     )
     # Negative: an output row count that disagrees with the study figures is refused.
     bad_figures = copy.deepcopy(figures)
@@ -685,7 +687,7 @@ def study_record_problems(figures, reg, page, progress, claims27, prog_test):
     if str(documents) not in claims27:
         problems.append(f"claims27.sh does not pin the refreshed output count {documents}")
     if STUDY_DIR_2026_12_26 not in prog_test:
-        problems.append("study_snapshot_2026_12_26.sh does not pin the 2026-12-26 study snapshot")
+        problems.append("wave2_acceptance_truth.sh does not pin the 2026-12-26 study snapshot")
     return problems
 
 
@@ -708,7 +710,7 @@ def check_recon16():
     documents = figures["artefacts"]["documents"]
     assert len(outs) == documents, f"claims outputs {len(outs)} != study documents {documents}"
     claims27 = text("scripts/ci/tests/claims27.sh")
-    prog_test = text("scripts/ci/tests/study_snapshot_2026_12_26.sh")
+    prog_test = text("scripts/ci/tests/wave2_acceptance_truth.sh")
     problems = study_record_problems(figures, reg, page, progress, claims27, prog_test)
     assert problems == [], f"refreshed study record: {problems}"
     # Negative: a mutated documents figure (and stale register/pin) is refused by the same predicate.
@@ -1170,7 +1172,7 @@ def check_recon20():
     page = text("docs/design/Program_Architecture_and_Benefits_Realization.md")
     progress = text("docs/plans/PROGRAMME-PROGRESS.md")
     claims27 = text("scripts/ci/tests/claims27.sh")
-    prog_test = text("scripts/ci/tests/study_snapshot_2026_12_26.sh")
+    prog_test = text("scripts/ci/tests/wave2_acceptance_truth.sh")
     manifest_path = ROOT / "docs/design/data/manifest.json"
     installed_manifest = (
         json.loads(manifest_path.read_text(encoding="utf-8"))

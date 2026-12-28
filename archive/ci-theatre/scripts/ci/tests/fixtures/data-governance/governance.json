@@ -1,6 +1,6 @@
 {
   "schema_version": "data-governance/v1",
-  "source": "fixture for scripts/ci/tests/data_governance.sh (DATA-GOV.1/2/5)",
+  "source": "fixture for the data-governance scenarios (DATA-GOV.1/2/5)",
   "classifications": [
     {
       "code": "public",
@@ -132,17 +132,6 @@
       "retention_class": "external-policy",
       "enforcing_path": "apps/research/migrations",
       "evidence": "apps/research/contract/README.md",
-      "approval_state": "approved",
-      "approved_by": "fixture-owner",
-      "approved_at": "2026-12-16T00:00:00Z"
-    },
-    {
-      "policy": "retention.fixture-no-path",
-      "subject_kind": "knowledge_class",
-      "subject_name": "fixture_knowledge_class",
-      "retention_class": "operational",
-      "enforcing_path": "",
-      "evidence": "apps/server/tests/prune.rs",
       "approval_state": "approved",
       "approved_by": "fixture-owner",
       "approved_at": "2026-12-16T00:00:00Z"

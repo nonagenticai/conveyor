@@ -165,7 +165,7 @@ pub struct Config {
     /// fallback reads before the image site root when GitHub is not configured or unreachable.
     pub design_pack_root: Option<String>,
     /// `CONVEYOR_WEB_ROOT` — the site root the committed pack is read from. The live issue route
-    /// falls back to its `design/data/issues.json` when GitHub is not configured or unreachable.
+    /// serves live GitHub only; an unconfigured public binding names itself unconfigured.
     pub web_root: Option<String>,
     /// `CONVEYOR_GIT_SHA` — the commit the image was built from, carried by the live snapshot.
     pub git_sha: Option<String>,

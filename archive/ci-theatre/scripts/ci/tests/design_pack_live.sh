@@ -18,11 +18,8 @@
 #                 repositories are registered and refreshes from GitHub
 #   @verify=DATAISSUES.2  an ambiguous binding is surfaced as a payload warning and the fallback
 #                 is explicitly marked stale
-#   @verify=DATAISSUES.3  the committed-file fallback serves the design-pack root over the image
-#                 root when both carry issues.json (source=file, stale=true)
-#   @verify=DATAISSUES.4  with no design-pack root the image root's issues.json is served unchanged
 #   @verify=DATAISSUES.5  deployment-gated: the deployed /design/data/issues.json rows match the
-#                 committed registry and age_seconds <= 120 (receipt posted on #998)
+#                 snapshot's embedded issue_registry and age_seconds <= 120 (receipt posted on #998)
 #
 # The P1 and DATAISSUES.1-4 proofs run through the estate's sanctioned compile route
 # (cargo-guard.py) against crates/api/tests/issues.rs. The P2 and DATAISSUES.5 halves are the
@@ -65,12 +62,6 @@ run DATAISSUES.1 public_tenant_resolves_configured_repository_with_two_bindings
 # DATAISSUES.2 — an ambiguous public binding is surfaced, never silently swallowed.
 run DATAISSUES.2 public_tenant_ambiguous_binding_is_surfaced
 
-# DATAISSUES.3 — the committed-file fallback prefers the design-pack root over the image root.
-run DATAISSUES.3 fallback_prefers_design_pack_root_over_image
-
-# DATAISSUES.4 — with no design-pack root the image root's issues.json answers unchanged.
-run DATAISSUES.4 fallback_uses_image_root_when_design_pack_root_unset
-
 base="${CONVEYOR_LIVE_BASE:-}"
 if [ -z "$base" ]; then
   echo "== @verify=design-pack-P2.1 live: deployment-gated — CONVEYOR_LIVE_BASE is unset; run after"
@@ -80,7 +71,7 @@ if [ -z "$base" ]; then
   echo "== @verify=design-pack-P2.3 live: deployment-gated — a blocked sidecar must fall back to the"
   echo "   last synced pack or the image pack, never a 500"
   echo "== @verify=DATAISSUES.5 live: deployment-gated — read /design/data/issues.json after the deploy;"
-  echo "   its rows must match the committed registry at the deployed revision and age_seconds <= 120"
+  echo "   its rows must match the snapshot's embedded issue_registry at the deployed revision and age_seconds <= 120"
   exit 0
 fi
 
@@ -116,12 +107,13 @@ import urllib.request
 
 base = sys.argv[1].rstrip("/")
 served = json.load(urllib.request.urlopen(f"{base}/design/data/issues.json", timeout=30))
-ref = json.load(
+programme_ref = json.load(
     urllib.request.urlopen(
-        "https://raw.githubusercontent.com/nonagenticai/conveyor/design-pack-live/docs/design/data/issues.json",
+        "https://raw.githubusercontent.com/nonagenticai/conveyor/design-pack-live/docs/design/data/programme.json",
         timeout=30,
     )
 )
+ref = {"issues": ((programme_ref.get("issue_registry") or {}).get("issues") or [])}
 served_rows = served.get("issues", [])
 ref_rows = ref.get("issues", []) if isinstance(ref, dict) else ref
 served_numbers = sorted(row.get("number") for row in served_rows)

@@ -3,8 +3,8 @@
 //! `cargo test -p conveyor-api --test issues`.
 //!
 //! A stub GitHub serves the lists; the signed-in route matches its counts and its merged map;
-//! no token serves the committed file marked stale; a signed-out caller is refused; a title is
-//! redacted on both doors (the signed-in route and the signed-out pack path).
+//! no binding names the registry unconfigured (the committed file was retired in conveyor#4369);
+//! a signed-out caller is refused; a title is redacted on both doors.
 
 use crate::support;
 
@@ -745,35 +745,25 @@ async fn a_repository_without_credential_refuses() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn public_route_falls_back_to_committed_file_without_binding() {
+async fn public_route_names_unconfigured_without_binding() {
     let pg = support::Pg::fresh().await;
     support::seed(&pg, "public", "alice", "Alice").await;
-    let web_root = std::env::temp_dir().join(format!("conveyor-998-{}", uuid::Uuid::new_v4()));
-    let design = web_root.join("design/data");
-    std::fs::create_dir_all(&design).expect("temp root");
-    std::fs::write(
-        design.join("issues.json"),
-        serde_json::to_vec(&json!({
-            "schema": "issue-registry/v1",
-            "issues": [issue(7, "from the committed file", "open")],
-        }))
-        .expect("fixture"),
-    )
-    .expect("write the fixture");
-    let running =
-        support::Running::start_with_config(config(&pg, None, None, web_root.to_str())).await;
+    let running = support::Running::start_with_config(config(&pg, None, None, None)).await;
 
     let response = anonymous_get(&running, "/design/data/issues.json").await;
     assert_eq!(response.status(), 200);
     let body: Value = response.json().await.expect("json");
     assert_eq!(
-        body["source"], "file",
-        "no binding means the committed file"
+        body["error"], "issue-registry-unconfigured",
+        "no binding names the registry unconfigured: {body}"
     );
-    assert_eq!(body["stale"], true, "and it says so");
+    assert_eq!(body["stale"], true, "and it says so: {body}");
+    assert_eq!(
+        body["issues"].as_array().expect("rows").len(),
+        0,
+        "no committed copy is served: {body}"
+    );
     assert!(body["age_seconds"].is_u64(), "with its age");
-    assert_eq!(body["issues"].as_array().expect("rows").len(), 1);
-    let _ = std::fs::remove_dir_all(&web_root);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1232,23 +1222,17 @@ async fn truncated_refresh_refuses_instead_of_serving_a_short_map() {
 }
 
 /// A slow GitHub refresh holds the single refresh slot without blocking any other reader: a
-/// concurrent public reader answers from the committed file immediately instead of waiting on
-/// the GitHub sweep.
+/// concurrent public reader answers immediately with the unconfigured marker instead of waiting
+/// on the GitHub sweep.
 // @verify=REGLOCK.1 — a slow refresh does not block a concurrent reader.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_slow_refresh_does_not_block_a_concurrent_reader() {
     let pg = support::Pg::fresh().await;
     seeded_tenant(&pg).await;
-    let web_root = std::env::temp_dir().join(format!("conveyor-reglock-{}", uuid::Uuid::new_v4()));
-    write_committed_registry(&web_root, 7, "from the committed file");
     let (base, stub) = start_slow_stub(json!([issue(1, "from github", "open")])).await;
-    let running = support::Running::start_with_config(config(
-        &pg,
-        Some("read-token"),
-        Some(&base),
-        web_root.to_str(),
-    ))
-    .await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
 
     let started = stub.started.notified();
     let first = tokio::spawn({
@@ -1273,10 +1257,11 @@ async fn a_slow_refresh_does_not_block_a_concurrent_reader() {
     assert_eq!(response.status(), 200);
     let body: Value = response.json().await.expect("json");
     assert_eq!(
-        body["source"], "file",
-        "the concurrent reader gets the committed file"
+        body["error"], "issue-registry-unavailable",
+        "the concurrent reader gets the unavailable marker: {body}"
     );
     assert_eq!(body["stale"], true);
+    assert_eq!(body["issues"].as_array().expect("rows").len(), 0);
     assert_eq!(
         stub.hits.load(Ordering::SeqCst),
         1,
@@ -1293,28 +1278,19 @@ async fn a_slow_refresh_does_not_block_a_concurrent_reader() {
     let first_body: Value = first_response.json().await.expect("json");
     assert_eq!(first_body["source"], "github");
     assert_eq!(first_body["stale"], false);
-
-    let _ = std::fs::remove_dir_all(&web_root);
 }
 
 /// Concurrent readers never fan out to GitHub: while one refresh is in flight every other
-/// reader answers from the committed file and the stub sees only the single issues request.
+/// reader answers unavailable and the stub sees only the single issues request.
 // @verify=REGLOCK.2 — concurrent readers do not fan out to GitHub while a refresh is in flight.
 #[tokio::test(flavor = "multi_thread")]
 async fn concurrent_readers_do_not_fan_out_to_github_while_a_refresh_is_in_flight() {
     let pg = support::Pg::fresh().await;
     seeded_tenant(&pg).await;
-    let web_root =
-        std::env::temp_dir().join(format!("conveyor-reglock-fanout-{}", uuid::Uuid::new_v4()));
-    write_committed_registry(&web_root, 7, "from the committed file");
     let (base, stub) = start_slow_stub(json!([issue(1, "from github", "open")])).await;
-    let running = support::Running::start_with_config(config(
-        &pg,
-        Some("read-token"),
-        Some(&base),
-        web_root.to_str(),
-    ))
-    .await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
 
     let started = stub.started.notified();
     let first = tokio::spawn({
@@ -1349,8 +1325,9 @@ async fn concurrent_readers_do_not_fan_out_to_github_while_a_refresh_is_in_fligh
     for response in responses {
         assert_eq!(response.status(), 200);
         let body: Value = response.json().await.expect("json");
-        assert_eq!(body["source"], "file");
+        assert_eq!(body["error"], "issue-registry-unavailable", "{body}");
         assert_eq!(body["stale"], true);
+        assert_eq!(body["issues"].as_array().expect("rows").len(), 0);
     }
     assert_eq!(
         stub.hits.load(Ordering::SeqCst),
@@ -1359,7 +1336,6 @@ async fn concurrent_readers_do_not_fan_out_to_github_while_a_refresh_is_in_fligh
     );
 
     first.abort();
-    let _ = std::fs::remove_dir_all(&web_root);
 }
 
 /// Measured live 2026-12-27: `/issues?state=all` returns 3,841 objects (1,942 issues + 1,899
@@ -1529,21 +1505,6 @@ async fn open_pulls_carry_merge_state() {
     );
 }
 
-/// Write one committed registry fixture under `root/design/data/issues.json`.
-fn write_committed_registry(root: &std::path::Path, number: u64, title: &str) {
-    let design = root.join("design/data");
-    std::fs::create_dir_all(&design).expect("temp root");
-    std::fs::write(
-        design.join("issues.json"),
-        serde_json::to_vec(&json!({
-            "schema": "issue-registry/v1",
-            "issues": [issue(number, title, "open")],
-        }))
-        .expect("fixture"),
-    )
-    .expect("write the fixture");
-}
-
 /// @verify=DATAISSUES.1 — a public tenant with two registered repositories uses the explicitly
 /// configured public repository and refreshes from its GitHub API rather than the file fallback.
 #[tokio::test(flavor = "multi_thread")]
@@ -1621,8 +1582,7 @@ async fn public_tenant_resolves_configured_repository_with_two_bindings() {
 }
 
 /// @verify=DATAISSUES.2 — an ambiguous public tenant binding with no configured repository is
-/// surfaced as a payload warning and the fallback is explicitly marked stale; no repository is
-/// guessed.
+/// surfaced as an unconfigured payload naming the ambiguity; no repository is guessed.
 #[tokio::test(flavor = "multi_thread")]
 async fn public_tenant_ambiguous_binding_is_surfaced() {
     let pg = support::Pg::fresh().await;
@@ -1643,16 +1603,14 @@ async fn public_tenant_ambiguous_binding_is_surfaced() {
         "home-token",
     )
     .await;
-    let web_root = std::env::temp_dir().join(format!("conveyor-3373-amb-{}", uuid::Uuid::new_v4()));
-    write_committed_registry(&web_root, 7, "from the committed file");
     let (base, stub) = start_scoped_stub(HashMap::new()).await;
     let running = support::Running::start_with_config(config_with(
         &pg,
         Some("platform-token"),
         Some(&base),
-        web_root.to_str(),
         None,
-        Some("/nonexistent-design-pack-root-for-3373"),
+        None,
+        None,
     ))
     .await;
 
@@ -1660,15 +1618,19 @@ async fn public_tenant_ambiguous_binding_is_surfaced() {
     assert_eq!(
         response.status(),
         200,
-        "an ambiguous binding still answers the stale fallback"
+        "an ambiguous binding still answers a named unconfigured payload"
     );
     let body: Value = response.json().await.expect("json");
-    assert_eq!(body["source"], "file");
+    assert_eq!(
+        body["error"], "issue-registry-repository-ambiguous",
+        "{body}"
+    );
+    assert_eq!(body["source"], "github");
     assert_eq!(
         body["stale"], true,
-        "the fallback is explicitly marked stale: {body}"
+        "the unconfigured answer is explicitly marked stale: {body}"
     );
-    assert_eq!(body["issues"][0]["number"], 7);
+    assert_eq!(body["issues"].as_array().expect("rows").len(), 0);
     let warning = body["warning"]
         .as_str()
         .expect("the ambiguity is surfaced in a payload warning");
@@ -1685,7 +1647,6 @@ async fn public_tenant_ambiguous_binding_is_surfaced() {
         0,
         "no repository is guessed and no GitHub request is made"
     );
-    let _ = std::fs::remove_dir_all(&web_root);
 }
 
 /// #3373 review: the public fallback warning is a stable generic code and tenant slug; an
@@ -1711,26 +1672,24 @@ async fn public_tenant_unresolved_binding_warning_is_generic() {
     .await
     .expect("register the repository without a credential");
     tx.commit().await.expect("commit the repository fixture");
-    let web_root =
-        std::env::temp_dir().join(format!("conveyor-3373-unresolved-{}", uuid::Uuid::new_v4()));
-    write_committed_registry(&web_root, 7, "from the committed file");
     let (base, stub) = start_scoped_stub(HashMap::new()).await;
     let running = support::Running::start_with_config(config_with(
         &pg,
         Some("platform-token"),
         Some(&base),
-        web_root.to_str(),
         None,
-        Some("/nonexistent-design-pack-root-for-3373-unresolved"),
+        None,
+        None,
     ))
     .await;
 
     let response = anonymous_get(&running, "/design/data/issues.json").await;
     assert_eq!(response.status(), 200);
     let body: Value = response.json().await.expect("json");
-    assert_eq!(body["source"], "file");
+    assert_eq!(body["error"], "issue-registry-unconfigured", "{body}");
+    assert_eq!(body["source"], "github");
     assert_eq!(body["stale"], true);
-    assert_eq!(body["issues"][0]["number"], 7);
+    assert_eq!(body["issues"].as_array().expect("rows").len(), 0);
     let warning = body["warning"]
         .as_str()
         .expect("the unresolved binding is surfaced in a payload warning");
@@ -1740,77 +1699,4 @@ async fn public_tenant_unresolved_binding_warning_is_generic() {
         "the public warning carries no raw store or credential detail"
     );
     assert_eq!(stub.total_hits(), 0, "no GitHub request is made");
-    let _ = std::fs::remove_dir_all(&web_root);
-}
-
-/// @verify=DATAISSUES.3 — the committed-file fallback serves the design-pack root's rows when
-/// both the design-pack root and the image web root carry issues.json.
-#[tokio::test(flavor = "multi_thread")]
-async fn fallback_prefers_design_pack_root_over_image() {
-    let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
-    let base_dir =
-        std::env::temp_dir().join(format!("conveyor-3373-live-{}", uuid::Uuid::new_v4()));
-    let image = base_dir.join("image");
-    let live = base_dir.join("live");
-    write_committed_registry(&image, 3275, "from the image root");
-    write_committed_registry(&live, 3348, "from the design-pack root");
-    let running = support::Running::start_with_config(config_with(
-        &pg,
-        None,
-        None,
-        image.to_str(),
-        None,
-        live.to_str(),
-    ))
-    .await;
-
-    let response = anonymous_get(&running, "/design/data/issues.json").await;
-    assert_eq!(response.status(), 200);
-    let body: Value = response.json().await.expect("json");
-    assert_eq!(body["source"], "file");
-    assert_eq!(body["stale"], true);
-    let rows = body["issues"].as_array().expect("rows");
-    assert_eq!(rows.len(), 1, "{body}");
-    assert_eq!(
-        rows[0]["number"], 3348,
-        "the design-pack root's rows win over the image root's: {body}"
-    );
-    assert_eq!(rows[0]["title"], "from the design-pack root");
-    let _ = std::fs::remove_dir_all(&base_dir);
-}
-
-/// @verify=DATAISSUES.4 — with no CONVEYOR_DESIGN_PACK_ROOT the image web root's issues.json is
-/// served unchanged.
-#[tokio::test(flavor = "multi_thread")]
-async fn fallback_uses_image_root_when_design_pack_root_unset() {
-    let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
-    let web_root =
-        std::env::temp_dir().join(format!("conveyor-3373-image-{}", uuid::Uuid::new_v4()));
-    write_committed_registry(&web_root, 7, "from the image root");
-    let running = support::Running::start_with_config(config_with(
-        &pg,
-        None,
-        None,
-        web_root.to_str(),
-        None,
-        None,
-    ))
-    .await;
-
-    let response = anonymous_get(&running, "/design/data/issues.json").await;
-    assert_eq!(response.status(), 200);
-    let body: Value = response.json().await.expect("json");
-    assert_eq!(body["source"], "file");
-    assert_eq!(body["stale"], true);
-    let rows = body["issues"].as_array().expect("rows");
-    assert_eq!(rows.len(), 1, "{body}");
-    assert_eq!(rows[0]["number"], 7);
-    assert_eq!(rows[0]["title"], "from the image root");
-    assert!(
-        body.get("warning").is_none(),
-        "an unset design-pack root carries no ambiguity warning: {body}"
-    );
-    let _ = std::fs::remove_dir_all(&web_root);
 }

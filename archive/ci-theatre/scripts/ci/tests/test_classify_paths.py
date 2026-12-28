@@ -328,8 +328,8 @@ class ServiceImageGateTests(unittest.TestCase):
         self.assertFalse(cp.needed("design", ["docker/Dockerfile.service"]))
         self.assertFalse(cp.needed("lean", ["Cargo.lock"]))
         self.assertTrue(cp.needed("service-image", ["Cargo.lock"]))
-        self.assertTrue(cp.needed("design", ["docs/design/data/issues.json"]))
-        self.assertFalse(cp.needed("service-image", ["docs/design/data/issues.json"]))
+        self.assertTrue(cp.needed("design", ["docs/design/data/standards.json"]))
+        self.assertFalse(cp.needed("service-image", ["docs/design/data/standards.json"]))
 
 
 class ServiceImageFailSafeTests(unittest.TestCase):

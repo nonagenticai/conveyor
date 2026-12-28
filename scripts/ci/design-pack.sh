@@ -146,17 +146,6 @@ DATA=(
   "bash scripts/ci/tests/merge_gate_budget.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
-  "python3 scripts/audit-programme-conformance.py --self-test"
-  "python3 scripts/audit-programme-conformance.py --check-standard"
-  # #1442: the register checker's findings are ratcheted against their measured high-water
-  # mark (no growth), and the audit converts them into rework packages. The register checker
-  # runs before the audit because the audit reads its report.
-  "python3 -I scripts/check-registers.py --self-test"
-  "python3 -I scripts/check-registers.py --snapshot docs/design/data --out \"\$RUNNER_TEMP/conformance/registers.json\""
-  "python3 -I scripts/check-evidence-ratchet.py --registers \"\$RUNNER_TEMP/conformance/registers.json\""
-  # #1943: every open register issue carries a review date after the review day, the three
-  # evidence-resolved rows are closed, and the two register gates agree on the same pack.
-  "bash scripts/ci/tests/register_review.sh"
   # #1980: open risk rows inside the 14-day look-ahead are re-dated before they cross, so a
   # merge group does not red on an overdue review date.
   "bash scripts/ci/tests/risk_review_renewal.sh"
@@ -174,22 +163,9 @@ DATA=(
   # conveyor#2961: the per-scenario rollup for RUP-SHORTCUT.1-14 — static checks plus their
   # mutation controls, the executable script/gate/node checks, and the live receipts parse.
   "bash scripts/ci/tests/shortcut_rollup.sh all"
-  # #1978: the hourly catch-up dispatches a daily workflow only when its newest run is stale (and
-  # suppresses fresh and in-flight runs); the fake gh covers stale, fresh, missing, in-flight and
-  # forced, and the workflow's shape is asserted in the same fixture.
-  "bash scripts/ci/tests/assurance_catchup.sh"
   # #1993: a failing web run uploads its Playwright evidence — the failure condition, the pin,
   # the path and the empty-directory rule are asserted on the workflow itself.
   "bash scripts/ci/tests/web_trace_upload.sh"
-  "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --registers \"\$RUNNER_TEMP/conformance/registers.json\" --rework-out \"\$RUNNER_TEMP/conformance/rework.json\" --out \"\$RUNNER_TEMP/conformance\""
-  # #1442: the four rules, the register, the rework packages and the ratchet in one test the
-  # PR contract binds the unit's scenarios to.
-  "bash scripts/ci/tests/conformance_instrument.sh"
-  # conveyor#3731: the accepted 2026-12-25 baseline names the owner, the decision and the
-  # measured snapshot; the committed baseline passes the strict gate against the installed
-  # snapshot; the gate matches on snapshot identity, not the re-pinned manifest, and checks
-  # manifest_sha256 against the snapshot pin.
-  "bash scripts/ci/tests/conformance_baseline_acceptance.sh"
   # #1481/#1977: the typed MSP set — 20 kinds composed across two applies (15 + 5), 5 archives,
   # the refined_vision determination and the untouched GEMBA-WALK rows, witnessed from the
   # committed receipts.
@@ -204,9 +180,6 @@ DATA=(
   # #1468: the record packages — the 52 determinations, the 68 published outputs and the 2
   # GEMBA-WALK archives, witnessed from the committed receipts.
   "bash scripts/ci/tests/rework_record_packages.sh"
-  # #1010 P2: a baseline entry whose gap the committed pack no longer carries is stale; it is
-  # caught here, on the pull request, naming the entry — never at the live publish.
-  "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --stale-baseline-check --baseline docs/evidence/conformance-baseline.json"
   # U2: the record's data architecture cannot drift from the migrations (the required half is
   # the `delivery-governance` job; this list is the one local/design-pack command list).
   "python3 scripts/check-data-architecture.py --self-test"
@@ -215,19 +188,6 @@ DATA=(
   # crosswalk — one system of record per entity, deterministic lookup, no copied row or merge.
   "bash scripts/ci/tests/master_data.sh"
   "bash scripts/ci/tests/data_architecture_review.sh"
-  # #2781: metadata management — the column dictionary, glossary, declared lifecycle classes and
-  # external-store inventory; the fixture harness proves every @verify scenario.
-  "bash scripts/ci/tests/data_metadata_management.sh"
-  # #2782 P2: data quality rules, read-time measures and data incidents (DATA-GOV.3/4; DA-R10);
-  # the offline checker verifies the migration/catalogue set adds no metric table (D37).
-  "python3 -I scripts/check-data-quality.py --self-test"
-  "python3 -I scripts/check-data-quality.py --check"
-  # #2782: data governance — ownership, classification and retention rows, the coverage read
-  # model and the refusal of a retention policy with no enforcing path; the fixture harness
-  # proves the @verify scenarios.
-  "python3 scripts/check-data-governance.py --self-test"
-  "python3 scripts/check-data-governance.py --check"
-  "bash scripts/ci/tests/data_governance.sh"
   "python3 scripts/check-output-standard.py --self-test"
   "python3 scripts/check-output-standard.py"
   "python3 scripts/generate-standards.py --self-test"
@@ -263,12 +223,11 @@ DATA=(
   "python3 -I scripts/ci/tests/test_demo_credit_kind.py"
   "bash scripts/ci/tests/rework_live_inputs_evidence.sh"
   # #1776 P2: the agreement check's fixtures. The live canonical-vs-export comparison is the
-  # hourly record-agreement workflow, never this gate — no network here.
+  # record-agreement comparison, never this gate — no network here.
   "bash scripts/ci/check-record-agreement.sh --self-test"
   # #1929: the freshness check's transfer fixtures (slow, retry, exhausted exit 3) and the
   # agreement divergence case, offline against a local stub.
   "bash scripts/ci/tests/record_transfer.sh"
-  "bash scripts/ci/tests/publish_audit.sh"
   "bash scripts/ci/tests/design_pack_guard.sh"
   "bash scripts/ci/tests/record_ref.sh"
   "bash scripts/ci/tests/walk_coverage.sh"
@@ -299,20 +258,6 @@ DATA=(
   "bash scripts/ci/tests/gate_affected.sh"
   # #1678: the changed packages' own tests run in the local gate, and the #1596 shape reds it.
   "bash scripts/ci/tests/gate_affected_scope.sh"
-  # #2586: the remote (m1) gate route — pinned-commit push, exact exit-code propagation, dirty
-  # refusal, unreachable-host fail-closed, self-test locality and the inner sentinel.
-  "bash scripts/ci/tests/gate_remote.sh"
-  # #2610: the full-gate remote wrapper/runner, native-services mode in gate.sh, required
-  # betterleaks 2.0.3 and the offline parity checks in gate-affected check 5.
-  "bash scripts/ci/tests/gate_remote_full.sh"
-  # #2755: the gate host pool — comma-separated host lists, a busy host falls through to the
-  # next free lock, a verdict is not retried, 75 at pool exhaustion, 69 when none is reachable.
-  "bash scripts/ci/tests/gate_remote_pool.sh"
-  # #3104: gate-pack cache hygiene — stale cargo build-hash pruning, symlinked debug/build
-  # refusal and the prune-before-gate order in both remote runners.
-  "bash scripts/ci/tests/gate_remote_cache.sh"
-  # #3104: remote wrappers push the current origin design-pack-live tip, never a stale local one.
-  "bash scripts/ci/tests/gate_remote_pack.sh"
   # #1708: the study freshness checker's parity/drift fixture, run beside the other gate fixtures.
   "bash scripts/ci/tests/check_study_freshness.sh"
   # #1755: the study re-measure acceptance — the three sections against the newest evidence and the page.
@@ -345,8 +290,6 @@ DATA=(
   # #1318/#1364: the gap ledger's test — a fresh tree builds and passes, a tracked ledger is
   # refused, an on-disk stale copy cannot affect the check, and two builds are byte-identical.
   "bash scripts/ci/tests/gap_ledger_group_test.sh"
-  "bash scripts/ci/tests/evidence_ratchet_base.sh"
-  "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
   # conveyor#2783: the end-to-end lineage read model — the data.lineage_query scenarios and
   # the committed gap register, the served operation mirrors and the read-model source bindings.
@@ -485,7 +428,6 @@ DATA=(
   "python3 -I scripts/check-egress.py --check"
   # #1421: the merge-queue alarm's reconcile is exercised against a fake gh — a run measured on
   # an older head never labels and clears a stale queue-red, and a current head still labels.
-  "bash scripts/ci/tests/queue_alarm_test.sh"
   # #1470: the decision register's seed, its live rows and its published register are checked here.
   "bash scripts/ci/tests/seed_adr_register.sh"
   # conveyor#2653: the deferred ADR duplicates stay gone, the ADR register gate passes, and the
@@ -549,8 +491,6 @@ DATA=(
   "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.2"
   "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.3"
   "bash scripts/ci/tests/verify_claims_proof.sh CLAIMPROOF.4"
-  "bash scripts/ci/tests/d100_live_register.sh D100REG.1"
-  "bash scripts/ci/tests/d100_live_register.sh D100REG.2"
   "bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.1"
   "bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.2"
   "bash scripts/ci/tests/merqi_wave_e_definitions.sh"
@@ -827,7 +767,6 @@ DATA=(
   "bash scripts/ci/tests/studio_roadmap.sh M8-PLAN"
   "bash scripts/ci/tests/studio_roadmap.sh ROADMAP-ROWS"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.1"
-  "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.2"
   "bash scripts/ci/tests/studio_derived_data_checks.sh STUD.3"
   "bash scripts/ci/tests/db_not_seed_refactor.sh DBT.4"
   "bash scripts/ci/tests/tranche17_activation.sh T17ACT.1"
@@ -884,8 +823,8 @@ DATA=(
 
 # The DATA list is partitioned into three contiguous, equal-sized groups for the parallel
 # `design-data` matrix job. Contiguous slices keep every producer/consumer pair ordered (for
-# example check-registers writes $RUNNER_TEMP/conformance/registers.json then
-# check-evidence-ratchet reads it), and each job has its own checkout and RUNNER_TEMP so groups
+# example a shared reader run after its producer), and each job has its own checkout and
+# RUNNER_TEMP so groups
 # cannot race on shared outputs. Every DATA command runs in exactly one group. Local `--data`
 # runs the same three groups concurrently too, with a per-part RUNNER_TEMP and the shared-output
 # writers/readers below run in one serial barrier (see run_data_parallel). `data_part_lines N`
@@ -907,8 +846,9 @@ data_part_lines() {
 # files those writers replace. Local `--data` runs the three parts concurrently in one checkout
 # (CI gives each matrix job its own checkout), so these commands are lifted out of the parallel
 # workers and run serially in their original DATA order: asset_authoring_register temporarily
-# rewrites and restores docs/plans/asset-authoring.md (read by model-artefacts and check-docs); design_pack_ref rewrites docs/design/data/assessment.json and manifest.json (read
-# by check-data). The 3 workers each get their own RUNNER_TEMP, so $RUNNER_TEMP/conformance is
+# rewrites and restores docs/plans/asset-authoring.md (read by model-artefacts and check-docs);
+# design_pack_ref rewrites docs/design/data/assessment.json and manifest.json (read by
+# check-data). The 3 workers each get their own RUNNER_TEMP, so a part's outputs are
 # never shared. Every writer precedes its readers in DATA, so the barrier preserves the serial
 # contract.
 DATA_SHARED_WRITERS=(
@@ -941,9 +881,6 @@ PRECHECK=(
   "python3 -I scripts/claims/action-residuals.py --check"
   "python3 scripts/check-data-architecture.py --check"
   "bash scripts/ci/tests/master_data.sh"
-  # conveyor#2782: the governance coverage gate and its fixture harness (cheap, offline).
-  "python3 scripts/check-data-governance.py --check"
-  "bash scripts/ci/tests/data_governance.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-outputs.cjs --allow-unrecorded-commit"
   "bash scripts/ci/tests/output_provenance.sh"
@@ -1200,8 +1137,8 @@ run_parallel_list() {
 }
 
 # run_data_parallel — local `--data` runs the three CI data parts concurrently in one checkout.
-# Each part worker gets its own RUNNER_TEMP (so part 1's $RUNNER_TEMP/conformance outputs are
-# isolated and no other part can race on them), runs its part's commands sequentially, and
+# Each part worker gets its own RUNNER_TEMP (so a part's outputs are isolated and no other
+# part can race on them), runs its part's commands sequentially, and
 # captures every command's stdout/stderr/exit/elapsed by its data-list index. The commands in
 # DATA_SHARED_WRITERS/READERS are lifted out of the parallel workers and run serially in their
 # original DATA order after the workers join (the writers precede their readers in DATA, and the
@@ -1410,8 +1347,8 @@ build_pack() {
   # jobs unpack the artifact built once by design-pack-build. A harness that sources
   # this file with DESIGN_PACK_LIB_ONLY=1 calls build_pack explicitly to observe its calls, so
   # a job-wide PREBUILT env must never turn that call into a silent no-op (#3332 design-data
-  # group 2: SNAPDATA.3, DPPIN.3 and the gate_remote_full offline-calls check all failed only in
-  # CI because DESIGN_PACK_PREBUILT=1 leaked into the nested harnesses).
+  # group 2: SNAPDATA.3 and DPPIN.3 failed only in CI because DESIGN_PACK_PREBUILT=1 leaked
+  # into the nested harnesses).
   if [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && [ "${DESIGN_PACK_LIB_ONLY:-0}" != "1" ]; then
     return 0
   fi

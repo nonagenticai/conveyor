@@ -65,8 +65,8 @@ git -C "$tmp/wt-adv" add a.txt
 git -C "$tmp/wt-adv" commit -q -m 'after merge work (#44)'
 
 mkdir -p "$repo/docs/design/data"
-cat > "$repo/docs/design/data/issues.json" <<'JSON'
-{"issues":[
+cat > "$repo/docs/design/data/programme.json" <<'JSON'
+{"issue_registry":{"issues":[
  {"number":40,"title":"merged ready","state":"OPEN","labels":[{"name":"unit"},{"name":"status:ready"}],"body":""},
  {"number":41,"title":"open live","state":"OPEN","labels":[{"name":"unit"},{"name":"status:claimed"}],"body":""},
  {"number":42,"title":"merge cfg","state":"OPEN","labels":[{"name":"unit"},{"name":"status:claimed"}],"body":""},
@@ -75,7 +75,7 @@ cat > "$repo/docs/design/data/issues.json" <<'JSON'
  {"number":50,"title":"merge subject a","state":"OPEN","labels":[{"name":"unit"}],"body":""},
  {"number":51,"title":"merge subject b","state":"OPEN","labels":[{"name":"unit"}],"body":""},
  {"number":60,"title":"main move","state":"OPEN","labels":[{"name":"unit"}],"body":""}
-]}
+]}}
 JSON
 
 cat > "$tmp/prs.json" <<JSON

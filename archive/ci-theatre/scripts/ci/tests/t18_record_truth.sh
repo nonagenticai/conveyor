@@ -7,7 +7,7 @@
 # @verify=RECTP2.2 — the open-items ledger matches the review and the harness proves both directions
 #
 # Offline: reads the committed record; fetches the design-pack build output when it is absent so
-# build-coverage.py --check and seed_status_drift.sh can run. Each scenario runs alone:
+# build-coverage.py --check can run. Each scenario runs alone:
 #   bash scripts/ci/tests/t18_record_truth.sh [RECTP1.1|RECTP1.2|RECTP2.1|RECTP2.2]
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -380,13 +380,6 @@ def check_rectp1_2():
             problems.append(
                 f"receipt-fresh.json check {check_id} is not pass"
             )
-    rc, out, err = run_cmd(["bash", "scripts/ci/tests/seed_status_drift.sh"], timeout=240)
-    if rc != 0:
-        tail = (err or out).strip().splitlines()
-        problems.append(
-            f"bash scripts/ci/tests/seed_status_drift.sh exited {rc}"
-            + (f": {tail[-1]}" if tail else "")
-        )
     # Negative fixture: an open item with an active expectation refuses a closed row.
     with tempfile.TemporaryDirectory(prefix="t18-rt-p12-") as tmp:
         tmp_root = pathlib.Path(tmp)
@@ -404,8 +397,7 @@ def check_rectp1_2():
         )
     return problems, (
         f"seed status {row.get('status')} agrees with the closure review and receipt state "
-        f"(Open items None={open_none}, both rows receipted={both_receipted}); "
-        "seed_status_drift.sh exits 0"
+        f"(Open items None={open_none}, both rows receipted={both_receipted})"
     )
 
 

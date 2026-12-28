@@ -73,9 +73,4 @@ show("project_baselines" in m["acceptance_notes"]["five_blog_artefact_packages"]
 sys.exit(0 if ok else 1)
 PY
 
-[ -f scripts/ci/tests/test_output_class_determination.py ] \
-  && pass "the determination unit test is committed" || bad "the determination unit test is missing"
-python3 -I scripts/ci/tests/test_output_class_determination.py >/dev/null && pass "the unit test passes" \
-  || bad "the unit test fails"
-
 exit "$fail"

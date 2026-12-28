@@ -105,7 +105,6 @@ make_bundle() {
   mkdir -p "$src/docs/design/data" "$src/docs/design/docs"
   printf 'bundle %s\n' "$label" >"$src/docs/design/data/msp.json"
   printf 'actions %s\n' "$label" >"$src/docs/design/data/actions.json"
-  printf 'issues %s\n' "$label" >"$src/docs/design/data/issues.json"
   printf '<html>%s</html>\n' "$label" >"$src/docs/design/docs/output-$label.html"
   make_manifest "$src"
   index="$tmp/index-$label"
@@ -135,7 +134,6 @@ c0="$(git -C "$sand" rev-parse HEAD)"
 
 mkdir -p "$sand/docs/design/data"
 printf 'branch actions\n' >"$sand/docs/design/data/actions.json"
-printf 'branch issues\n' >"$sand/docs/design/data/issues.json"
 commit_all "$sand" "c1 tracked inputs"
 c1="$(git -C "$sand" rev-parse HEAD)"
 
@@ -292,14 +290,11 @@ assert "then" in then_block and "exit 0" not in then_block, (
     "DPPIN.4: the pin tag push is not inside the successful lease-push branch"
 )
 assert text.count("design-pack-data-at/") >= 1
-# The conformance fence runs before the pack commit is built and pushed.
-fence = text.find("bash scripts/ci/conformance-gate.sh")
-build = text.find('commit=$(bash scripts/ci/build-design-pack-ref.sh')
-assert fence != -1, "DPPIN.4: the publish conformance fence is missing"
-assert fence < build, "DPPIN.4: the conformance fence runs after the publish commit is built"
 # A failed generation never reaches a push: the tag push text lies after the data build call.
+build = text.find('commit=$(bash scripts/ci/build-design-pack-ref.sh')
 data = text.find("bash scripts/ci/design-pack.sh --data")
-assert data != -1 and data < fence < build < tag_push
+assert build != -1, "DPPIN.4: the publish commit build is missing"
+assert data != -1 and data < build < tag_push
 PY
 echo "ok: DPPIN.4 the publisher fences then tags what it published"
 

@@ -8,8 +8,7 @@
 # refs/tags/design-pack-data-at/<GITHUB_SHA> at the same commit. PR gates resolve that tag at
 # their base commit (scripts/ci/resolve-design-pack-data.sh) instead of reading the shared
 # mutable staging branch refs/heads/design-pack-data, so one publish cannot change what another
-# session's PR is validated against. The strict conformance gate runs before the push as part
-# of the publish fence, so a bundle inconsistent with main never gets a tag.
+# session's PR is validated against.
 #
 # The database-derived halves (the live snapshot: data/ and its generated docs/ pages) refresh
 # only through this one writer: an owner runs docs/design/scripts/publish-data.sh --data-only,
@@ -145,10 +144,6 @@ jobs:
             else
               bash scripts/ci/design-pack.sh --data
             fi
-            # #3463 publish fence: the strict conformance audit must also accept main + the
-            # candidate bundle before the snapshot becomes visible (the tag/ref update below
-            # never runs on a refusal). A bundle referencing records absent from main stops here.
-            bash scripts/ci/conformance-gate.sh
             # #1568: the mock's Build Control page reads this snapshot. It is measured at
             # publish time from the authenticated Actions token; every unreadable field is
             # recorded as unknown and named in the snapshot's errors, never fabricated. A failed

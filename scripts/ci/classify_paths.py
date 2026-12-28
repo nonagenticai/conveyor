@@ -378,7 +378,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def _cases() -> list[tuple[str, list[str], bool]]:
     return [
-        ("design", ["docs/design/data/issues.json"], True),
+        ("design", ["docs/design/data/standards.json"], True),
         ("design", ["docs/design/architecture/a.mmd"], True),
         ("design", ["scripts/ci/design-pack.sh"], True),
         ("design", ["scripts/ci/board.py"], True),

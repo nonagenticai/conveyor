@@ -1278,12 +1278,20 @@ def load_remediation_map(root: pathlib.Path) -> dict:
 
 
 def load_registry(root: pathlib.Path) -> dict[int, dict]:
-    """The committed issue registry the gate validates against, keyed by number."""
-    path = root / "docs" / "design" / "data" / "issues.json"
-    if not path.exists():
-        return {}
-    document = json.loads(read(path))
-    return {issue["number"]: issue for issue in document.get("issues", [])}
+    """The issue registry the gate validates against, keyed by number.
+
+    The standalone committed registry was retired in conveyor#4369; the live-published
+    snapshot embeds its own issue_registry in programme.json, the same shape the live GitHub
+    reader publishes.
+    """
+    programme_path = root / "docs" / "design" / "data" / "programme.json"
+    if programme_path.exists():
+        document = json.loads(read(programme_path))
+        registry = document.get("issue_registry") if isinstance(document, dict) else None
+        rows = registry.get("issues") if isinstance(registry, dict) else None
+        if isinstance(rows, list):
+            return {issue["number"]: issue for issue in rows if isinstance(issue, dict) and "number" in issue}
+    return {}
 
 
 def resolve_kind_issue(mapping: dict, kind: str, verdict: str) -> str | None:
@@ -1446,8 +1454,9 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
     the verdict that caused it.
     """
     seed = json.loads(read(root / "seed" / "programme.json"))
-    registry_path = root / "docs" / "design" / "data" / "issues.json"
-    registry = {issue["number"]: issue for issue in json.loads(read(registry_path))["issues"]}
+    # The committed issue registry was retired in conveyor#4369; an absent file reads as no
+    # registry (load_registry returns {}).
+    registry = load_registry(root)
     actions_path = root / "docs" / "design" / "data" / "actions.json"
     if not actions_path.exists():
         raise SystemExit(

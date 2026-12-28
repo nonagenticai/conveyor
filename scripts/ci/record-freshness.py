@@ -623,7 +623,7 @@ def check_generated(root: Path, warnings: list[str] | None = None) -> list[str]:
 def acceptance_pin(root: Path, key: str) -> str | None:
     """The acceptance manifest's pinned target status for `<KEY>-project`, when it has one.
 
-    Same rule as `scripts/audit-programme-conformance.py::acceptance_status`: a manifest that pins
+    Same rule as the retired conformance audit's acceptance_status: a manifest that pins
     `active` holds the project open by decision (for example S05 until its gate properties
     execute, T18/T14 by their acceptance, and a reopened project whose acceptance pins `active`),
     so the frozen seed's historical `closed` status is not drift against the live row.

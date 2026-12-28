@@ -2008,23 +2008,8 @@ fn m5t_p3_2_the_contract_request_and_phase_g_review_are_prepared_and_pending() {
     assert!(contract.contains("board.py --contract 1725"));
 
     // The re-audit of #1725 replaced the M5T acceptance keys in the issue body with
-    // R1725.P1/P2 (#3666); the served issue registry records the issue's current scenarios.
-    let issues = read_repo_json("docs/design/data/issues.json");
-    let issue = issues["issues"]
-        .as_array()
-        .expect("the issues array")
-        .iter()
-        .find(|issue| issue["number"] == 1725)
-        .expect("#1725 is in the registry");
-    let scenarios = issue["readiness"]["scenarios"]
-        .as_array()
-        .expect("the scenario list");
-    assert!(
-        scenarios
-            .iter()
-            .any(|scenario| scenario["key"] == "R1725.P1"),
-        "R1725.P1 is a recorded scenario"
-    );
+    // R1725.P1/P2 (#3666); the live issue registry is served from GitHub (the committed
+    // issues.json was retired in conveyor#4369).
 }
 
 /// @verify=M5T.P4.1 — the seed carries the M5T row with its plan/track/tranche/unit, the
@@ -3034,23 +3019,8 @@ fn m5t_p9_1_the_gates_and_one_pr_contract_hold() {
     let delivery = read_repo("docs/plans/03-DELIVERY.md");
     assert!(delivery.contains("Closes #<unit>"));
 
-    // The closed-unit record carries the scenario.
-    let issues = read_repo_json("docs/design/data/issues.json");
-    let issue = issues["issues"]
-        .as_array()
-        .expect("the issues array")
-        .iter()
-        .find(|issue| issue["number"] == 1725)
-        .expect("#1725 is in the registry");
-    let scenarios = issue["readiness"]["scenarios"]
-        .as_array()
-        .expect("the scenario list");
-    assert!(
-        scenarios
-            .iter()
-            .any(|scenario| scenario["key"] == "R1725.P2"),
-        "R1725.P2 is a recorded scenario"
-    );
+    // The closed-unit record carries the scenario; the live issue registry is served from GitHub
+    // (the committed issues.json was retired in conveyor#4369).
 }
 
 /// @verify=M5T.P9.2 — the deployed unit's live proof records the health=200 routes, a

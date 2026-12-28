@@ -49,13 +49,13 @@ def fixture(tmp: Path) -> tuple[Path, Path, Path]:
     out.mkdir()
     (snapshot / "programme.json").write_text(json.dumps({
         "projects": [{"id": "p1", "key": "T99", "name": "Fixture project"}],
-    }), encoding="utf-8")
-    (snapshot / "issues.json").write_text(json.dumps({
-        "issues": [
-            {"number": 2, "title": "second", "labels": [{"name": "T99"}]},
-            {"number": 1, "title": "first", "labels": [{"name": "T99"}]},
-            {"number": 3, "title": "other", "labels": [{"name": "S01"}]},
-        ],
+        "issue_registry": {
+            "issues": [
+                {"number": 2, "title": "second", "labels": [{"name": "T99"}]},
+                {"number": 1, "title": "first", "labels": [{"name": "T99"}]},
+                {"number": 3, "title": "other", "labels": [{"name": "S01"}]},
+            ],
+        },
     }), encoding="utf-8")
     documents = [
         {"id": f"d{i}", "category": category, "project_id": "p1"}

@@ -5,8 +5,8 @@ WHY THIS EXISTS
 ---------------
 GitHub's scheduler has measurably dropped and delayed this repository's daily crons (#314 is the
 earlier precedent; measured again 2026-12-09: acceptance's 06:20Z fire absent, the 2026-12-08
-18:39Z schedule run failed, and schedule events landing 9-13 h late). The two daily workflows —
-acceptance.yml and pmo-review.yml — cannot self-heal within the hour the way the hourly ones do,
+18:39Z schedule run failed, and schedule events landing 9-13 h late). The retained daily workflow —
+acceptance.yml — cannot self-heal within the hour the way the hourly ones do,
 so this catch-up runs every hour, reads each target's newest run and dispatches the workflow when
 nothing has started within the staleness horizon (default 26 h: one missed daily fire plus
 scheduling slack). An in-flight run always suppresses the dispatch; the operator can force both.
@@ -30,7 +30,6 @@ from datetime import datetime, timedelta, timezone
 # costs. The hourly workflows are out of scope — they self-heal within the hour.
 TARGETS = (
     {"workflow": "acceptance.yml", "dispatch_args": ["-f", "skip_commands=true"]},
-    {"workflow": "pmo-review.yml", "dispatch_args": []},
 )
 
 # gh's run statuses that mean the workflow is already running or waiting to: dispatching over

@@ -72,10 +72,7 @@ def scenario_live1() -> None:
             json.dumps({"projects": seed_projects}), encoding="utf-8"
         )
         (root / "docs/design/data/programme.json").write_text(
-            json.dumps({"projects": live_projects}), encoding="utf-8"
-        )
-        (root / "docs/design/data/issues.json").write_text(
-            json.dumps({"issues": []}), encoding="utf-8"
+            json.dumps({"projects": live_projects, "issue_registry": {"issues": []}}), encoding="utf-8"
         )
         (root / "docs/design/data/actions.json").write_text(
             json.dumps({"actions": []}), encoding="utf-8"

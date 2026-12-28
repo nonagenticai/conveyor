@@ -9,7 +9,7 @@
 # @verify=DORGATE.2 the claim check refuses an unready unit before it consults the cap
 # @verify=DORGATE.8 the not-ready queue leads with the fewest gaps
 # @verify=DORGATE.9 the spec and the contract name both refusal codes
-# @verify=DORGATE.10 the studio panel renders the verdict and the registry publishes it
+# @verify=DORGATE.10 the served unit record publishes the readiness detail and its gaps
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -240,16 +240,18 @@ if missing:
     sys.exit("; ".join(missing))
 PY
 
-# DORGATE.10 — the registry published to the app carries the readiness verdict and its gaps.
-python3 - <<'PY' && ok "DORGATE.10 the issue registry publishes the readiness verdict and its gaps" || bad "DORGATE.10 the registry does not publish the verdict"
+# DORGATE.10 — the served unit record carries the readiness detail and its gaps; the retired
+# committed registry and studio panel are archived.
+python3 - <<'PY' && ok "DORGATE.10 the served unit record publishes the readiness detail and its gaps" || bad "DORGATE.10 the served unit record does not publish the readiness detail"
 import sys
 
-fetch = open("scripts/fetch-issues.sh", encoding="utf-8").read()
+issues = open("crates/api/src/issues.rs", encoding="utf-8").read()
+readiness = open("crates/api/src/unit_readiness.rs", encoding="utf-8").read()
 missing = []
-if 'row["verdict"]' not in fetch:
-    missing.append("fetch-issues.sh does not publish the verdict")
-if 'row["readiness"]' not in fetch:
-    missing.append("fetch-issues.sh does not publish the readiness detail")
+if 'row["readiness"]' not in issues:
+    missing.append("issues.rs does not publish the readiness detail")
+if 'unit-readiness-detail/v1' not in readiness:
+    missing.append("unit_readiness.rs lost the readiness detail schema")
 if missing:
     sys.exit("; ".join(missing))
 PY

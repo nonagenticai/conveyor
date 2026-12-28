@@ -20,13 +20,13 @@
 #
 # @verify=CLOWN.S07.1 — the ledger record `Artefact standard (P1)` is recorded in
 #   docs/evidence/closure-open-items.json under carrier issue:3068, which resolves OPEN with the
-#   S07 unit label in docs/design/data/issues.json / docs/evidence/closure-open-owners.json
+#   S07 unit label in docs/evidence/closure-open-owners.json
 #   (not former CLOSED carrier #2094); the seven Phase A-D artefacts are supplied by the S07
 #   pack (docs/evidence/rework/tranche-4/rework-content-S07.json + snapshot artefact instances);
 #   and the finding's acceptance check `S07-artefact-standard` passes in verify-project.py.
 # @verify=CLOWN.S07.2 — the ledger record `Lessons (P1)` is recorded in
 #   docs/evidence/closure-open-items.json under carrier issue:3068, which resolves OPEN with the
-#   S07 unit label in docs/design/data/issues.json / docs/evidence/closure-open-owners.json
+#   S07 unit label in docs/evidence/closure-open-owners.json
 #   (not former CLOSED carrier #2094); and the finding's acceptance check passes — the tranche-4
 #   retro records an S07 lesson with evidence (the unrecorded gate is the candidate lesson).
 set -uo pipefail
@@ -44,7 +44,7 @@ case "$want" in
 esac
 
 ledger="docs/evidence/closure-open-items.json"
-registry="docs/design/data/issues.json"
+registry=""
 owners="docs/evidence/closure-open-owners.json"
 
 fail=0
@@ -73,12 +73,13 @@ trap 'rm -rf "$tmp"' EXIT
 ledger_check() { # needle
   python3 -I - "$ledger" "$registry" "$owners" "$1" <<'PY'
 import json
+import os
 import sys
 
 ledger_path, registry_path, owners_path, needle = sys.argv[1:5]
 try:
     ledger = json.load(open(ledger_path, encoding="utf-8"))
-    registry = json.load(open(registry_path, encoding="utf-8"))
+    registry = json.load(open(registry_path, encoding="utf-8")) if os.path.exists(registry_path) else {"issues": []}
     owners = json.load(open(owners_path, encoding="utf-8"))
 except Exception as error:  # noqa: BLE001 - report the unreadable input as the blocker
     print(f"cannot read ledger/registry/owners: {error}")

@@ -574,8 +574,8 @@ fi
 # ---------------------------------------------------------------- AROUTE.12
 if runs AROUTE.12; then
   # The route contract: the shared parser maps a harness, a refused and a test route to their
-  # kinds, and the registry that feeds the app publishes readiness_detail.
-  if py <<'PY' && grep -q 'readiness_detail' scripts/fetch-issues.sh; then
+  # kinds.
+  if py <<'PY'; then
 import sys
 
 sys.path.insert(0, "scripts/ci")
@@ -588,7 +588,10 @@ assert route == "refused" and detail, (route, detail)
 route, detail = contract.verify_route("cargo test -p x --test usage_ledger a_tool")
 assert route == "test:rust", (route, detail)
 PY
-    ok "AROUTE.12a the route contract classifies harness, refused and test routes; the registry publishes readiness_detail"
+    ok "AROUTE.12a the route contract classifies harness, refused and test routes"
+  else
+    bad "AROUTE.12a the route contract is missing or misclassifies a route"
+  fi
   else
     bad "AROUTE.12a the route contract or registry readiness_detail is missing"
   fi
