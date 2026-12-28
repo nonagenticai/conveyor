@@ -3,9 +3,1808 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-28T07:18:12Z"
+    "generated_at": "2026-12-28T08:21:43Z"
   },
   "issues": [
+    {
+      "number": 4339,
+      "title": "T0: deliver the BLOG-PROGRAMME and CONTENT work packages in one PR (#3879 #3880 #3881 #3882 #3896 #3897 #3898)",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/4339",
+      "createdAt": "2026-12-28T08:20:45Z",
+      "updatedAt": "2026-12-28T08:20:45Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "BLOG-PROGRAMME",
+          "color": "5319E7"
+        },
+        {
+          "name": "wp:14dd8deb-0164-57fe-9386-81ba4cd792a3",
+          "color": "5319E7"
+        },
+        {
+          "name": "wp:e2bf70f1-0b45-55ea-8d0b-d5a8a4d5dd3f",
+          "color": "5319E7"
+        },
+        {
+          "name": "wp:f1c8094c-a9c8-5220-86ba-12cfd4d057eb",
+          "color": "5319E7"
+        },
+        {
+          "name": "wp:15a7ec2d-ac73-5925-bc0b-34ef82b96281",
+          "color": "5319E7"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme owner, I want the T0 work packages of the BLOG-PROGRAMME and CONTENT projects delivered with their acceptance manifests, behavioural scenario proofs, receipts and closure packages validated at HEAD, so that both projects' foundation scope is delivered and measurable on the record.",
+        "scenarios": [
+          {
+            "key": "BLOG-PROGRAMME.1",
+            "name": "the declared gate is discharged by an executable capability check",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.1` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: BLOG-PROGRAMME.1`"
+            ]
+          },
+          {
+            "key": "BLOG-PROGRAMME.2",
+            "name": "every closure output names its real gate and commit (OPEN: recorded, not claimed)",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.2` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: BLOG-PROGRAMME.2`"
+            ]
+          },
+          {
+            "key": "BLOG-PROGRAMME.3",
+            "name": "the live status is corrected to the measured state (held open, gaps recorded)",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.3` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: BLOG-PROGRAMME.3`"
+            ]
+          },
+          {
+            "key": "svc-32.1",
+            "name": "starting a commissioned row writes one brief and replays idempotently",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.1` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: svc-32.1`"
+            ]
+          },
+          {
+            "key": "svc-32.2",
+            "name": "a draft renders into the article shape and refuses an unregistered citation",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.2` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: svc-32.2`"
+            ]
+          },
+          {
+            "key": "svc-32.3",
+            "name": "publication opens one branch, one commit and one pull request, never a merge",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.3` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: svc-32.3`"
+            ]
+          },
+          {
+            "key": "svc-32.4",
+            "name": "retrieval verification refuses an unmerged pull request",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.4` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: svc-32.4`"
+            ]
+          },
+          {
+            "key": "CONTENT.1",
+            "name": "a content spec is valid at /2 and legacy /1 stays accepted",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.1` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: CONTENT.1`"
+            ]
+          },
+          {
+            "key": "CONTENT.2",
+            "name": "claims trace to pinned evidence and corrections supersede",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.2` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: CONTENT.2`"
+            ]
+          },
+          {
+            "key": "CONTENT.3",
+            "name": "benchmarks and leaderboards carry caveats and never an official rank",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.3` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: CONTENT.3`"
+            ]
+          },
+          {
+            "key": "CONTENT.4",
+            "name": "figures carry source-to-render provenance and freshness",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.4` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: CONTENT.4`"
+            ]
+          },
+          {
+            "key": "CONTENT.5",
+            "name": "deterministic checks gate copy, evidence, SEO/a11y and links",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.5` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: CONTENT.5`"
+            ]
+          },
+          {
+            "key": "CONTENT.6",
+            "name": "browser QA produces a report that gates delivery",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.6` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: CONTENT.6`"
+            ]
+          },
+          {
+            "key": "CONTENT.7",
+            "name": "build/verify runs in a sandbox and delivery opens exactly one PR and never merges",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.7` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: CONTENT.7`"
+            ]
+          },
+          {
+            "key": "CONTENT.8",
+            "name": "the website adapter emits the renderer contract and keeps the W1 seam",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.8` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: CONTENT.8`"
+            ]
+          },
+          {
+            "key": "CONTENT.9",
+            "name": "a newsletter issue sends only behind a distinct approval and suppression",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.9` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: CONTENT.9`"
+            ]
+          },
+          {
+            "key": "CONTENT.10",
+            "name": "a video-input pack hands off to the video studio without rendering",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.10` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: CONTENT.10`"
+            ]
+          },
+          {
+            "key": "CONTENT.11",
+            "name": "the blog programme is reused unchanged and other multimedia shares the asset plan",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.11` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: CONTENT.11`"
+            ]
+          },
+          {
+            "key": "CONTENT.12",
+            "name": "the CONTENT row is registered without duplicating a row or unit",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.12` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: CONTENT.12`"
+            ]
+          },
+          {
+            "key": "CONTENT.13",
+            "name": "a deterministic vertical slice proves the pipeline end to end",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.13` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: CONTENT.13`"
+            ]
+          },
+          {
+            "key": "BCMC.1",
+            "name": "each BLOG-PROGRAMME/CONTENT manifest declares evidence_class behavioural, <KEY>-scope-coverage, its behavioural scenarios bound to the proof harness, the scope map of the plan's requirements, declared outputs and deliverable, and records any dropped prior ids",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.1` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: BCMC.1`"
+            ]
+          },
+          {
+            "key": "BCMC.2",
+            "name": "every BLOG-PROGRAMME/CONTENT manifest scenario command runs at HEAD, exits 0 and prints ok: <scenario-id>; the proof harness refuses an unknown filter and a named Rust test that is ignored or missing",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.2` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: BCMC.2`"
+            ]
+          },
+          {
+            "key": "BCMC.3",
+            "name": "verify-project.py:check_scope_coverage passes for each project on a fixture snapshot whose approved frozen scope baseline carries its requirements and deliverable, and fails naming the uncovered requirement or scenario when a scope row or a run is removed",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.3` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: BCMC.3`"
+            ]
+          },
+          {
+            "key": "BCPC.1",
+            "name": "each project's docs/plans/<KEY>/ carries all 18 A3 declared outputs as front-matter documents whose project matches the project key, and the closure review names the open work-package anchors rather than claiming Open items: None",
+            "part": "P2",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_closure_package.sh BCPC.1` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: BCPC.1`"
+            ]
+          },
+          {
+            "key": "BCPC.2",
+            "name": "each project's scenario-run receipt binds the manifest and proof harness digests at HEAD and records every manifest scenario passing at the receipt's source sha",
+            "part": "P2",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/blog_content_projects_closure_package.sh BCPC.2` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: BCPC.2`"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; the seven work packages carry no `needs` prerequisite in the A3 plan; the diff is the two manifests, three harnesses, one wiring line, two receipts and the two closure-package folders (plus the two absorbed CONTENT slices).",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (both projects' acceptance manifests, proofs, receipts and closure packages validated at HEAD) is fixed; wording and layout are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "BLOG-PROGRAMME and CONTENT move from no scenario receipt and no closure package to 20 behavioural scenarios passing at HEAD and 18 grounded declared outputs each, with CONTENT's paperwork checks replaced by behavioural evidence.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@1512f64e3d`; files named in References; the 20 proof scenarios run offline in about 60 s and BCMC.1\u20133 in about 100 s.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR, seven anchor issues, 25 scenarios.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries a unique `@verify=<id>` and a `Verify:` command that runs the proof, coverage or closure-package harness.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "BLOG-PROGRAMME.1",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.1`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "BLOG-PROGRAMME.2",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.2`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "BLOG-PROGRAMME.3",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.3`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "svc-32.1",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.1`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "svc-32.2",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.2`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "svc-32.3",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.3`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "svc-32.4",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.4`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "CONTENT.1",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.1`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "CONTENT.2",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.2`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "CONTENT.3",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.3`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "CONTENT.4",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.4`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "CONTENT.5",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.5`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.5",
+            "verify_column": true
+          },
+          {
+            "scenario": "CONTENT.6",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.6`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.6",
+            "verify_column": true
+          },
+          {
+            "scenario": "CONTENT.7",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.7`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.7",
+            "verify_column": true
+          },
+          {
+            "scenario": "CONTENT.8",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.8`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.8",
+            "verify_column": true
+          },
+          {
+            "scenario": "CONTENT.9",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.9`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.9",
+            "verify_column": true
+          },
+          {
+            "scenario": "CONTENT.10",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.10`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.10",
+            "verify_column": true
+          },
+          {
+            "scenario": "CONTENT.11",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.11`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.11",
+            "verify_column": true
+          },
+          {
+            "scenario": "CONTENT.12",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.12`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.12",
+            "verify_column": true
+          },
+          {
+            "scenario": "CONTENT.13",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.13`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.13",
+            "verify_column": true
+          },
+          {
+            "scenario": "BCMC.1",
+            "evidence": "`bash scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.1`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "BCMC.2",
+            "evidence": "`bash scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.2`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "BCMC.3",
+            "evidence": "`bash scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.3`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "BCPC.1",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_closure_package.sh BCPC.1`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_closure_package.sh BCPC.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "BCPC.2",
+            "evidence": "`bash scripts/ci/tests/blog_content_projects_closure_package.sh BCPC.2`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/blog_content_projects_closure_package.sh BCPC.2",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "BLOG-PROGRAMME.1",
+            "route": "harness"
+          },
+          {
+            "id": "BLOG-PROGRAMME.2",
+            "route": "harness"
+          },
+          {
+            "id": "BLOG-PROGRAMME.3",
+            "route": "harness"
+          },
+          {
+            "id": "svc-32.1",
+            "route": "harness"
+          },
+          {
+            "id": "svc-32.2",
+            "route": "harness"
+          },
+          {
+            "id": "svc-32.3",
+            "route": "harness"
+          },
+          {
+            "id": "svc-32.4",
+            "route": "harness"
+          },
+          {
+            "id": "CONTENT.1",
+            "route": "harness"
+          },
+          {
+            "id": "CONTENT.2",
+            "route": "harness"
+          },
+          {
+            "id": "CONTENT.3",
+            "route": "harness"
+          },
+          {
+            "id": "CONTENT.4",
+            "route": "harness"
+          },
+          {
+            "id": "CONTENT.5",
+            "route": "harness"
+          },
+          {
+            "id": "CONTENT.6",
+            "route": "harness"
+          },
+          {
+            "id": "CONTENT.7",
+            "route": "harness"
+          },
+          {
+            "id": "CONTENT.8",
+            "route": "harness"
+          },
+          {
+            "id": "CONTENT.9",
+            "route": "harness"
+          },
+          {
+            "id": "CONTENT.10",
+            "route": "harness"
+          },
+          {
+            "id": "CONTENT.11",
+            "route": "harness"
+          },
+          {
+            "id": "CONTENT.12",
+            "route": "harness"
+          },
+          {
+            "id": "CONTENT.13",
+            "route": "harness"
+          },
+          {
+            "id": "BCMC.1",
+            "route": "harness"
+          },
+          {
+            "id": "BCMC.2",
+            "route": "harness"
+          },
+          {
+            "id": "BCMC.3",
+            "route": "harness"
+          },
+          {
+            "id": "BCPC.1",
+            "route": "harness"
+          },
+          {
+            "id": "BCPC.2",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 4335,
+      "title": "T0: deliver the ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM and ARCH-PRINCIPLES work packages in one PR",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/4335",
+      "createdAt": "2026-12-28T07:33:25Z",
+      "updatedAt": "2026-12-28T07:44:56Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        },
+        {
+          "name": "ARCH-BIZ",
+          "color": "1D76DB"
+        },
+        {
+          "name": "wp:b9e20b7d-9223-5649-b4a8-8c8900d7ae4c",
+          "color": "5319E7"
+        },
+        {
+          "name": "wp:e2e77d57-d61a-5f8a-be49-a5b4089644d4",
+          "color": "5319E7"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T07:44:56Z"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme owner, I want the T0 work packages of the five ARCH-* projects delivered with their acceptance manifests, behavioural scenario proofs, receipts and closure packages validated at HEAD, so that the five architecture projects' foundation scope is delivered and measurable on the record.",
+        "scenarios": [
+          {
+            "key": "ARCHBIZ.1",
+            "name": "the Phase B business layer catalogue and matrix agree with the Phase B model",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.1` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHBIZ.1`"
+            ]
+          },
+          {
+            "key": "ARCHBIZ.2",
+            "name": "a draft or stale model binding on a typed ADM artefact is refused and writes no row",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.2` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHBIZ.2`"
+            ]
+          },
+          {
+            "key": "ARCHBIZ.3",
+            "name": "the capability catalogue and domain vocabulary are served from the database",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.3` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHBIZ.3`"
+            ]
+          },
+          {
+            "key": "ARCHBIZ.4",
+            "name": "ADM phase coverage: Phase D technology baseline/target and technology_standards catalogue",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.4` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHBIZ.4`"
+            ]
+          },
+          {
+            "key": "ARCHDATA.1",
+            "name": "the full-scope data architecture review names the measured landscape",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.1` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHDATA.1`"
+            ]
+          },
+          {
+            "key": "ARCHDATA.2",
+            "name": "every governed catalogued table carries owner, classification and retention; gaps are named",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.2` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHDATA.2`"
+            ]
+          },
+          {
+            "key": "ARCHDATA.3",
+            "name": "the capability catalogue maps every legacy capability domain to its corrected new domain",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.3` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHDATA.3`"
+            ]
+          },
+          {
+            "key": "ARCHDATA.4",
+            "name": "an approved request provisions the tenant, the first user and the one-time licence token once",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.4` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHDATA.4`"
+            ]
+          },
+          {
+            "key": "ARCHDATA.5",
+            "name": "a new tenant table carries RLS ENABLE+FORCE and a tenant_isolation policy (structural tenant isolation)",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.5` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHDATA.5`"
+            ]
+          },
+          {
+            "key": "ARCHMODEL.1",
+            "name": "the programme Motivation/Strategy model core validates structurally",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.1` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHMODEL.1`"
+            ]
+          },
+          {
+            "key": "ARCHMODEL.2",
+            "name": "the published mirror binds the model revision by content hash",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.2` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHMODEL.2`"
+            ]
+          },
+          {
+            "key": "ARCHMODEL.3",
+            "name": "strategy sets and campaigns join the programme and project by tenant-composite keys",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.3` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHMODEL.3`"
+            ]
+          },
+          {
+            "key": "ARCHMODEL.4",
+            "name": "benefits.trace reads the motivation-to-benefit path as a tenant read",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.4` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHMODEL.4`"
+            ]
+          },
+          {
+            "key": "ARCHMODEL.5",
+            "name": "the strategy-architect allowlist holds the machine-grantable actions incl. strategy.claim.approve",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.5` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHMODEL.5`"
+            ]
+          },
+          {
+            "key": "ARCHMODEL.6",
+            "name": "a model element traces to the operational record it governs (requirements catalog trace links)",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.6` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHMODEL.6`"
+            ]
+          },
+          {
+            "key": "ARCHPRELIM.1",
+            "name": "typed ADM artefacts are model-backed and verified from committed source and tests",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.1` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHPRELIM.1`"
+            ]
+          },
+          {
+            "key": "ARCHPRELIM.2",
+            "name": "the ADM phase gate requires the mandatory approved artefacts before a phase advances",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.2` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHPRELIM.2`"
+            ]
+          },
+          {
+            "key": "ARCHPRELIM.3",
+            "name": "a model-bound stale mandatory artefact is reported not-evidenced in phase progress",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.3` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHPRELIM.3`"
+            ]
+          },
+          {
+            "key": "ARCHPRELIM.4",
+            "name": "the governance baseline: Design Board charter, PR-ARCH procedures and the waiver review calendar",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.4` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHPRELIM.4`"
+            ]
+          },
+          {
+            "key": "ARCHPRINCIPLES.1",
+            "name": "the adopted principles catalogue is PF-1 v5 (AP-01\u2026AP-33); snapshot, SPEC \u00a73 and the artefact agree",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.1` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHPRINCIPLES.1`"
+            ]
+          },
+          {
+            "key": "ARCHPRINCIPLES.2",
+            "name": "every AP-01\u2026AP-33 entry has a derivation edge and an existing realization path",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.2` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHPRINCIPLES.2`"
+            ]
+          },
+          {
+            "key": "ARCHPRINCIPLES.3",
+            "name": "dual control: a distinct approver decides the artefact gate the requester opened",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.3` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHPRINCIPLES.3`"
+            ]
+          },
+          {
+            "key": "ARCHPRINCIPLES.4",
+            "name": "a model element carries a validated trace link to the operational record it governs",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.4` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHPRINCIPLES.4`"
+            ]
+          },
+          {
+            "key": "ARCP.1",
+            "name": "each ARCH-* project's docs/plans folder carries all 18 declared outputs with matching front-matter and a closure review that names its open anchors",
+            "part": "P2",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_closure_package.sh ARCP.1` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCP.1`"
+            ]
+          },
+          {
+            "key": "ARCP.2",
+            "name": "each ARCH-* scenario-run receipt binds the manifest and proof harness digests at HEAD and records every declared scenario passing",
+            "part": "P2",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_projects_closure_package.sh ARCP.2` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCP.2`"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; the 15 ARCH-* work packages carry no `needs` prerequisite in the A3 plan; the diff is the five manifests, three harnesses, one wiring line, five receipts and the five closure-package folders.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (the five projects' acceptance manifests, proofs, receipts and closure packages validated at HEAD) is fixed; wording and layout are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "the five architecture projects move from no manifest, no receipt and no closure package to 23 behavioural scenarios passing at HEAD and 18 grounded declared outputs each.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@0233ef455d`; files named in References; 23 proof scenarios run offline in about 60 s and ARCM.1\u20133 in about 100 s.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR, 15 anchor issues, 25 scenarios.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries a unique `@verify=<id>` and a `Verify:` command that runs the proof or closure-package harness.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "ARCHBIZ.1",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.1`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHBIZ.2",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.2`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHBIZ.3",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.3`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHBIZ.4",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.4`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHDATA.1",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.1`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHDATA.2",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.2`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHDATA.3",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.3`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHDATA.4",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.4`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHDATA.5",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.5`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.5",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHMODEL.1",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.1`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHMODEL.2",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.2`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHMODEL.3",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.3`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHMODEL.4",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.4`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHMODEL.5",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.5`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.5",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHMODEL.6",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.6`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.6",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHPRELIM.1",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.1`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHPRELIM.2",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.2`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHPRELIM.3",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.3`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHPRELIM.4",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.4`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHPRINCIPLES.1",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.1`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHPRINCIPLES.2",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.2`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHPRINCIPLES.3",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.3`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHPRINCIPLES.4",
+            "evidence": "`bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.4`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCP.1",
+            "evidence": "`bash scripts/ci/tests/arch_projects_closure_package.sh ARCP.1`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_closure_package.sh ARCP.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCP.2",
+            "evidence": "`bash scripts/ci/tests/arch_projects_closure_package.sh ARCP.2`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_projects_closure_package.sh ARCP.2",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "ARCHBIZ.1",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHBIZ.2",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHBIZ.3",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHBIZ.4",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHDATA.1",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHDATA.2",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHDATA.3",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHDATA.4",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHDATA.5",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHMODEL.1",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHMODEL.2",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHMODEL.3",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHMODEL.4",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHMODEL.5",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHMODEL.6",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHPRELIM.1",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHPRELIM.2",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHPRELIM.3",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHPRELIM.4",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHPRINCIPLES.1",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHPRINCIPLES.2",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHPRINCIPLES.3",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHPRINCIPLES.4",
+            "route": "harness"
+          },
+          {
+            "id": "ARCP.1",
+            "route": "harness"
+          },
+          {
+            "id": "ARCP.2",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 4334,
+      "title": "fix: /mcp tool outputSchema declares the invocation envelope so structuredContent validates",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/4334",
+      "createdAt": "2026-12-28T07:28:09Z",
+      "updatedAt": "2026-12-28T07:45:01Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "S04",
+          "color": "6E7781"
+        },
+        {
+          "name": "T3",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        },
+        {
+          "name": "wp:01a20256-0308-79d7-94e9-1aaccf4311a3",
+          "color": "5319E7"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 4337,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4337",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:38:34Z",
+          "updatedAt": "2026-12-28T08:19:35Z"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor MCP client such as Claude Code, I want each `/mcp` tool's declared `outputSchema` to describe the `structuredContent` its `tools/call` result actually carries, so that every successful read validates instead of failing client-side with `data must have required property 'items'`.",
+        "scenarios": [
+          {
+            "key": "MCPSCH.1",
+            "name": "every tool's outputSchema accepts the success envelope and the RFC 9457 problem document",
+            "part": "P1",
+            "given": [
+              "the compiled action registry"
+            ],
+            "when": [
+              "tool_json projects each action to an MCP tool"
+            ],
+            "then": [
+              "outputSchema is a root object schema with a success branch requiring output and the action's payload schema",
+              "it has an error branch requiring the RFC 9457 type, title, status and detail members",
+              "the action's payload schema and spec_hash are unchanged"
+            ]
+          },
+          {
+            "key": "MCPSCH.2",
+            "name": "a successful tools/call returns structuredContent conforming to the declared outputSchema",
+            "part": "P2",
+            "given": [
+              "an authenticated MCP session"
+            ],
+            "when": [
+              "programmes_list and projects_create return their success envelopes"
+            ],
+            "then": [
+              "each result's structuredContent validates against that tool's declared outputSchema",
+              "the bare payload schema does not accept the envelope"
+            ]
+          },
+          {
+            "key": "MCPSCH.3",
+            "name": "an error tools/call returns a problem document conforming to the declared outputSchema",
+            "part": "P2",
+            "given": [
+              "an authenticated MCP session"
+            ],
+            "when": [
+              "projects_get is called with an unknown id"
+            ],
+            "then": [
+              "the result isError is true and its structuredContent is the RFC 9457 problem document",
+              "the problem document validates against the tool's declared outputSchema"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; the diff stays inside `crates/actions/src/mcp.rs`, `crates/actions/src/resolve.rs`, `crates/actions/tests/registry.rs`, `crates/actions/tests/mcp_meta.rs`, `crates/actions/tests/mcp_output_schema.rs` and `crates/actions/tests/all.rs`; no new action or input schema.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (every success and error `structuredContent` conforms to the declared `outputSchema`) is fixed; the helper name and the schema's branch layout are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the client-side validation failure that rejects every successful `/mcp` read from Claude Code with `data must have required property 'items'`.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@beb8c43d7a7886e75aec0d80311afd2e5df63566` measured 2026-12-28, two source files, three test files and one module registration; `crates/actions/src/openapi.rs:envelope_schema` already names the success envelope shape.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one unit, one branch `issue/<n>-<slug>`, one PR; no new action, no migration, no seed or release change.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries `@verify=MCPSCH.1`\u2013`MCPSCH.3` with a `Verify:` naming `crates/actions/tests/mcp_meta.rs` or `crates/actions/tests/mcp_output_schema.rs`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "MCPSCH.1",
+            "evidence": "pending \u2014 proven by `crates/actions/tests/mcp_meta.rs::every_tool_declares_the_envelope_output_schema` at the PR head",
+            "evidenced": true,
+            "verify": "crates/actions/tests/mcp_meta.rs::every_tool_declares_the_envelope_output_schema",
+            "verify_column": true
+          },
+          {
+            "scenario": "MCPSCH.2",
+            "evidence": "pending \u2014 proven by `crates/actions/tests/mcp_output_schema.rs::mcp_structured_content_conforms_to_declared_output_schema` at the PR head",
+            "evidenced": true,
+            "verify": "crates/actions/tests/mcp_output_schema.rs::mcp_structured_content_conforms_to_declared_output_schema",
+            "verify_column": true
+          },
+          {
+            "scenario": "MCPSCH.3",
+            "evidence": "pending \u2014 proven by `crates/actions/tests/mcp_output_schema.rs::mcp_error_structured_content_conforms_to_declared_output_schema` at the PR head",
+            "evidenced": true,
+            "verify": "crates/actions/tests/mcp_output_schema.rs::mcp_error_structured_content_conforms_to_declared_output_schema",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "MCPSCH.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "MCPSCH.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "MCPSCH.3",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 4332,
+      "title": "Closure batch: behavioural acceptance manifests, proof harnesses and scenario-run receipts for the twelve untouched svc projects (T4 T5 T6 T7 T8 T11 T13 T15 T16 T19 S09 S17) \u2014 one PR",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/4332",
+      "createdAt": "2026-12-28T07:18:20Z",
+      "updatedAt": "2026-12-28T07:23:46Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the programme owner closing the remaining svc-scenario projects, I want every one of them to declare its behavioural `@verify` scenarios with an executable repository command and its scope map, with keyed scenario-run receipts executed at HEAD and the receipts and claims ledger regenerated, so that the nine-gate evaluator reads G1 and G2 PASS for them and the record states honestly what is proven and what remains open.",
+        "scenarios": [
+          {
+            "key": "SVCB.1",
+            "name": "every one of the ten manifests declares its svc scenarios, scope map and scope_coverage check",
+            "part": "P1",
+            "given": [
+              "the ten manifests acceptance/programme/{T4,T5,T6,T7,T8,T11,T15,T19,S09,S17}.toml at HEAD"
+            ],
+            "when": [
+              "the batch harness parses each manifest and compares it with the AS scenario inventory"
+            ],
+            "then": [
+              "each declares evidence_class behavioural, one [[scenario]] row per svc @verify id with a command, a [[scope]] row per approved baseline item, and a scope_coverage check in gate_checks"
+            ]
+          },
+          {
+            "key": "SVCB.2",
+            "name": "every T13 and T16 scenario row declares a command and the receipt is fresh at the snapshot pin",
+            "part": "P2",
+            "given": [
+              "the T13 and T16 manifests and their scenario-runs receipts at HEAD"
+            ],
+            "when": [
+              "the batch harness reads the rows and the receipts"
+            ],
+            "then": [
+              "every [[scenario]] row declares a command",
+              "the receipt snapshot git_sha equals the installed snapshot and every run passed"
+            ]
+          },
+          {
+            "key": "SVCB.3",
+            "name": "every one of the twelve receipts passes verify-project's scenario-run evaluation",
+            "part": "P3",
+            "given": [
+              "the twelve scenario-runs receipts at HEAD"
+            ],
+            "when": [
+              "verify-project's evaluate_scenario_runs runs for each project against the installed snapshot"
+            ],
+            "then": [
+              "every receipt has no problem and every declared scenario has a passing keyed run"
+            ]
+          },
+          {
+            "key": "SVCB.4",
+            "name": "the claims ledger is derived from the fresh receipts and verify-claims passes",
+            "part": "P4",
+            "given": [
+              "the regenerated receipts and docs/evidence/claims.json at HEAD"
+            ],
+            "when": [
+              "verify-claims.py --check runs"
+            ],
+            "then": [
+              "it exits 0 and each of the twelve project rows carries its derived verdict and reason"
+            ]
+          },
+          {
+            "key": "SVCB.5",
+            "name": "ci_wiring runs the closure batch harness and it exits 0",
+            "part": "P5",
+            "given": [
+              "scripts/ci/tests/ci_wiring.sh at HEAD"
+            ],
+            "when": [
+              "the roll-up runs the svc_closure_batch.sh call line"
+            ],
+            "then": [
+              "the harness prints ok: SVCB.1 to ok: SVCB.5 and exits 0"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; the branch is cut from `origin/main` and touches only the twelve manifests, the proof harness, the batch harness, one wiring line, the twelve receipts and the claims ledger.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (twelve behavioural manifests, harnesses, receipts, claims); the per-project Rust test bindings and the scope-row granularity are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "turns G1/G2 PASS for twelve untouched real projects and closes the B2/B7 manifest-backfill gap for them.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@beb8c43d7a`; the AS docs name the scenarios and the Rust tests; `scripts/ci/scenario_runs.py` produces the receipts; `acceptance/programme/T0.toml` is the reference manifest.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; per-project files are disjoint.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries a unique `@verify=<id>` (SVCB.1\u2013SVCB.5) and a `Verify:` command that runs the harness.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "SVCB.1",
+            "evidence": "`bash scripts/ci/tests/svc_closure_batch.sh SVCB.1` \u2192 `ok: SVCB.1 ...`, exit 0 at the PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/svc_closure_batch.sh SVCB.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "SVCB.2",
+            "evidence": "`bash scripts/ci/tests/svc_closure_batch.sh SVCB.2` \u2192 `ok: SVCB.2 ...`, exit 0 at the PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/svc_closure_batch.sh SVCB.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "SVCB.3",
+            "evidence": "`bash scripts/ci/tests/svc_closure_batch.sh SVCB.3` \u2192 `ok: SVCB.3 ...`, exit 0 at the PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/svc_closure_batch.sh SVCB.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "SVCB.4",
+            "evidence": "`bash scripts/ci/tests/svc_closure_batch.sh SVCB.4` \u2192 `ok: SVCB.4 ...`, exit 0 at the PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/svc_closure_batch.sh SVCB.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "SVCB.5",
+            "evidence": "`bash scripts/ci/tests/svc_closure_batch.sh SVCB.5` \u2192 `ok: SVCB.5 ...`, exit 0 at the PR head",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/svc_closure_batch.sh SVCB.5",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "SVCB.1",
+            "route": "harness"
+          },
+          {
+            "id": "SVCB.2",
+            "route": "harness"
+          },
+          {
+            "id": "SVCB.3",
+            "route": "harness"
+          },
+          {
+            "id": "SVCB.4",
+            "route": "harness"
+          },
+          {
+            "id": "SVCB.5",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
     {
       "number": 4330,
       "title": "T0: complete project 19 \u2014 the four T0 work packages, the scenario-runs receipt and one consolidated PR",
@@ -14,7 +1813,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4330",
       "createdAt": "2026-12-28T07:04:49Z",
-      "updatedAt": "2026-12-28T07:06:53Z",
+      "updatedAt": "2026-12-28T08:01:36Z",
       "labels": [
         {
           "name": "unit",
@@ -191,7 +1990,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4328",
       "createdAt": "2026-12-28T06:42:41Z",
-      "updatedAt": "2026-12-28T06:49:00Z",
+      "updatedAt": "2026-12-28T07:38:28Z",
       "labels": [
         {
           "name": "unit",
@@ -202,13 +2001,27 @@
           "color": "FBCA04"
         },
         {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
           "name": "status:not-ready",
           "color": "B60205"
         }
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4336,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4336",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:37:54Z",
+          "updatedAt": "2026-12-28T08:19:03Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As a delivery lead closing T9 and its prerequisite projects, I want every project's acceptance manifest to declare its behavioural `@verify` scenarios with executable repository commands and its scope map, with keyed scenario-run receipts executed at HEAD and a regenerated claims ledger, so that the behavioural acceptance gate (G2) reads PASS for T9, P0 and T3 and the record states honestly what is proven and what remains open.",
@@ -395,7 +2208,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4325",
       "createdAt": "2026-12-28T06:26:21Z",
-      "updatedAt": "2026-12-28T06:32:55Z",
+      "updatedAt": "2026-12-28T08:09:57Z",
       "labels": [
         {
           "name": "unit",
@@ -563,11 +2376,11 @@
       "number": 4324,
       "title": "docs: rule change \u2014 one PR per project (owner direction 2026-12-28)",
       "state": "OPEN",
-      "state_reason": null,
-      "stateReason": null,
+      "state_reason": "reopened",
+      "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/4324",
       "createdAt": "2026-12-28T06:24:18Z",
-      "updatedAt": "2026-12-28T06:40:57Z",
+      "updatedAt": "2026-12-28T07:51:25Z",
       "labels": [
         {
           "name": "unit",
@@ -582,17 +2395,17 @@
           "color": "B60205"
         }
       ],
-      "merged": false,
-      "mergedAt": null,
+      "merged": true,
+      "mergedAt": "2026-12-28T07:50:37Z",
       "prs": [
         {
           "number": 4326,
           "url": "https://github.com/nonagenticai/conveyor/pull/4326",
-          "state": "OPEN",
-          "merged": false,
-          "mergedAt": null,
+          "state": "MERGED",
+          "merged": true,
+          "mergedAt": "2026-12-28T07:50:37Z",
           "createdAt": "2026-12-28T06:40:55Z",
-          "updatedAt": "2026-12-28T06:40:55Z"
+          "updatedAt": "2026-12-28T07:50:39Z"
         }
       ],
       "readiness": {
@@ -678,7 +2491,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4323",
       "createdAt": "2026-12-28T06:23:31Z",
-      "updatedAt": "2026-12-28T07:17:09Z",
+      "updatedAt": "2026-12-28T07:17:53Z",
       "labels": [
         {
           "name": "unit",
@@ -687,6 +2500,10 @@
         {
           "name": "status:claimed",
           "color": "FBCA04"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
         }
       ],
       "merged": false,
@@ -940,11 +2757,11 @@
         {
           "number": 4329,
           "url": "https://github.com/nonagenticai/conveyor/pull/4329",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T06:56:44Z",
-          "updatedAt": "2026-12-28T07:03:52Z"
+          "updatedAt": "2026-12-28T07:22:45Z"
         }
       ],
       "readiness": {
@@ -1328,7 +3145,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4320",
       "createdAt": "2026-12-28T05:27:03Z",
-      "updatedAt": "2026-12-28T05:37:51Z",
+      "updatedAt": "2026-12-28T07:29:41Z",
       "labels": [
         {
           "name": "unit",
@@ -1341,6 +3158,10 @@
         {
           "name": "T0",
           "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
         }
       ],
       "merged": false,
@@ -1478,43 +3299,43 @@
         "dod": [
           {
             "scenario": "WREADY.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "passed \u2014 `bash scripts/ci/gate-affected.sh` check 2b `conveyor-server::integration` 299 tests run: 299 passed, 1 skipped (473.3 s) at `fe06498a19eb04016745a38da72e2f9af1eab282`; preflight run 52234119054 success",
+            "evidenced": true,
             "verify": "apps/server/tests/worker_ready.rs::a_spawned_worker_child_is_ready_when_its_heartbeat_advances",
             "verify_column": true
           },
           {
             "scenario": "WREADY.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "passed \u2014 `bash scripts/ci/gate-affected.sh` check 2b `conveyor-server::integration` 299 tests run: 299 passed, 1 skipped (473.3 s) at `fe06498a19eb04016745a38da72e2f9af1eab282`; preflight run 52234119054 success",
+            "evidenced": true,
             "verify": "apps/server/tests/worker_ready.rs::the_readiness_wait_fails_when_no_worker_child_ticks",
             "verify_column": true
           },
           {
             "scenario": "WREADY.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "passed \u2014 `bash scripts/ci/gate-affected.sh` check 2b `conveyor-server::integration` 299 tests run: 299 passed, 1 skipped (473.3 s) at `fe06498a19eb04016745a38da72e2f9af1eab282`; preflight run 52234119054 success",
+            "evidenced": true,
             "verify": "apps/server/tests/andon.rs::the_cord_refuses_new_runs_pauses_the_worker_drains_on_release_and_moves_the_gauge",
             "verify_column": true
           },
           {
             "scenario": "WREADY.4",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "passed \u2014 `bash scripts/ci/gate-affected.sh` check 2b `conveyor-server::integration` 299 tests run: 299 passed, 1 skipped (473.3 s) at `fe06498a19eb04016745a38da72e2f9af1eab282`; preflight run 52234119054 success",
+            "evidenced": true,
             "verify": "apps/server/tests/andon.rs::the_pulled_cord_still_runs_the_licence_sync",
             "verify_column": true
           },
           {
             "scenario": "WREADY.5",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "passed \u2014 `bash scripts/ci/gate-affected.sh` check 2b `conveyor-server::integration` 299 tests run: 299 passed, 1 skipped (473.3 s) at `fe06498a19eb04016745a38da72e2f9af1eab282`; preflight run 52234119054 success",
+            "evidenced": true,
             "verify": "apps/server/tests/delivery_retry.rs::an_expired_delivery_is_closed_without_a_send_attempt",
             "verify_column": true
           },
           {
             "scenario": "WREADY.6",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "passed \u2014 `bash scripts/ci/gate-affected.sh` check 2b `conveyor-server::integration` 299 tests run: 299 passed, 1 skipped (473.3 s) at `fe06498a19eb04016745a38da72e2f9af1eab282`; preflight run 52234119054 success",
+            "evidenced": true,
             "verify": "apps/server/tests/copilot_async_drain_worker.rs::the_worker_drains_an_accepted_turn_to_terminal",
             "verify_column": true
           }
@@ -1547,15 +3368,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `WREADY.1` has no evidence",
-          "the DoD row for `WREADY.2` has no evidence",
-          "the DoD row for `WREADY.3` has no evidence",
-          "the DoD row for `WREADY.4` has no evidence",
-          "the DoD row for `WREADY.5` has no evidence",
-          "the DoD row for `WREADY.6` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -1566,7 +3380,7 @@
       "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/4316",
       "createdAt": "2026-12-28T01:46:46Z",
-      "updatedAt": "2026-12-28T07:02:35Z",
+      "updatedAt": "2026-12-28T08:01:39Z",
       "labels": [
         {
           "name": "unit",
@@ -1591,7 +3405,16 @@
           "merged": true,
           "mergedAt": "2026-12-28T07:02:34Z",
           "createdAt": "2026-12-28T02:07:26Z",
-          "updatedAt": "2026-12-28T07:02:36Z"
+          "updatedAt": "2026-12-28T07:20:59Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -1729,7 +3552,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4313",
       "createdAt": "2026-12-27T23:02:25Z",
-      "updatedAt": "2026-12-28T03:43:16Z",
+      "updatedAt": "2026-12-28T08:00:34Z",
       "labels": [
         {
           "name": "unit",
@@ -1970,7 +3793,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4312",
       "createdAt": "2026-12-27T22:41:39Z",
-      "updatedAt": "2026-12-28T05:28:22Z",
+      "updatedAt": "2026-12-28T08:00:33Z",
       "labels": [
         {
           "name": "unit",
@@ -2206,7 +4029,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4310",
       "createdAt": "2026-12-27T22:25:26Z",
-      "updatedAt": "2026-12-28T07:17:04Z",
+      "updatedAt": "2026-12-28T07:20:41Z",
       "labels": [
         {
           "name": "unit",
@@ -2235,7 +4058,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T01:28:16Z",
-          "updatedAt": "2026-12-28T07:17:04Z"
+          "updatedAt": "2026-12-28T07:20:53Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -2593,7 +4425,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4301",
       "createdAt": "2026-12-27T21:26:22Z",
-      "updatedAt": "2026-12-28T06:30:00Z",
+      "updatedAt": "2026-12-28T07:20:39Z",
       "labels": [
         {
           "name": "unit",
@@ -2626,7 +4458,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T21:42:38Z",
-          "updatedAt": "2026-12-28T06:29:59Z"
+          "updatedAt": "2026-12-28T07:20:47Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -3065,7 +4906,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4295",
       "createdAt": "2026-12-27T20:28:05Z",
-      "updatedAt": "2026-12-28T07:17:00Z",
+      "updatedAt": "2026-12-28T07:20:40Z",
       "labels": [
         {
           "name": "unit",
@@ -3094,7 +4935,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T22:24:07Z",
-          "updatedAt": "2026-12-28T07:16:59Z"
+          "updatedAt": "2026-12-28T07:20:50Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -3290,7 +5140,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4290",
       "createdAt": "2026-12-27T19:58:36Z",
-      "updatedAt": "2026-12-28T07:17:02Z",
+      "updatedAt": "2026-12-28T07:20:40Z",
       "labels": [
         {
           "name": "unit",
@@ -3319,7 +5169,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T22:34:32Z",
-          "updatedAt": "2026-12-28T07:17:02Z"
+          "updatedAt": "2026-12-28T07:20:51Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -3700,7 +5559,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4288",
       "createdAt": "2026-12-27T19:57:04Z",
-      "updatedAt": "2026-12-28T07:16:58Z",
+      "updatedAt": "2026-12-28T07:20:39Z",
       "labels": [
         {
           "name": "unit",
@@ -3729,7 +5588,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T22:06:17Z",
-          "updatedAt": "2026-12-28T07:16:58Z"
+          "updatedAt": "2026-12-28T07:20:49Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -4615,7 +6483,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4258",
       "createdAt": "2026-12-27T16:36:19Z",
-      "updatedAt": "2026-12-28T06:29:49Z",
+      "updatedAt": "2026-12-28T07:20:33Z",
       "labels": [
         {
           "name": "unit",
@@ -4640,7 +6508,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T16:48:13Z",
-          "updatedAt": "2026-12-28T06:29:48Z"
+          "updatedAt": "2026-12-28T07:20:42Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -4774,7 +6651,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/4256",
       "createdAt": "2026-12-27T16:27:22Z",
-      "updatedAt": "2026-12-28T06:31:12Z",
+      "updatedAt": "2026-12-28T07:20:38Z",
       "labels": [
         {
           "name": "unit",
@@ -4811,7 +6688,16 @@
           "merged": true,
           "mergedAt": "2026-12-28T06:30:27Z",
           "createdAt": "2026-12-27T19:31:56Z",
-          "updatedAt": "2026-12-28T06:30:29Z"
+          "updatedAt": "2026-12-28T07:20:58Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -5697,7 +7583,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4229",
       "createdAt": "2026-12-27T13:34:13Z",
-      "updatedAt": "2026-12-28T06:29:54Z",
+      "updatedAt": "2026-12-28T07:20:35Z",
       "labels": [
         {
           "name": "unit",
@@ -5735,7 +7621,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T17:02:09Z",
-          "updatedAt": "2026-12-28T06:29:51Z"
+          "updatedAt": "2026-12-28T07:20:44Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -5847,7 +7742,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4218",
       "createdAt": "2026-12-27T12:33:17Z",
-      "updatedAt": "2026-12-28T06:29:56Z",
+      "updatedAt": "2026-12-28T07:20:26Z",
       "labels": [
         {
           "name": "unit",
@@ -5876,7 +7771,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T12:55:57Z",
-          "updatedAt": "2026-12-28T06:29:54Z"
+          "updatedAt": "2026-12-28T07:20:39Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -6009,7 +7913,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4213",
       "createdAt": "2026-12-27T12:30:39Z",
-      "updatedAt": "2026-12-28T06:30:00Z",
+      "updatedAt": "2026-12-28T07:20:28Z",
       "labels": [
         {
           "name": "unit",
@@ -6034,7 +7938,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T06:29:57Z"
+          "updatedAt": "2026-12-28T07:20:40Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -6168,7 +8081,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4212",
       "createdAt": "2026-12-27T12:29:55Z",
-      "updatedAt": "2026-12-28T06:29:54Z",
+      "updatedAt": "2026-12-28T07:20:34Z",
       "labels": [
         {
           "name": "unit",
@@ -6206,7 +8119,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T17:02:09Z",
-          "updatedAt": "2026-12-28T06:29:51Z"
+          "updatedAt": "2026-12-28T07:20:44Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -6531,7 +8453,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4210",
       "createdAt": "2026-12-27T12:21:52Z",
-      "updatedAt": "2026-12-28T06:29:53Z",
+      "updatedAt": "2026-12-28T07:20:38Z",
       "labels": [
         {
           "name": "unit",
@@ -6573,7 +8495,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T17:02:09Z",
-          "updatedAt": "2026-12-28T06:29:51Z"
+          "updatedAt": "2026-12-28T07:20:44Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -6706,7 +8637,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4209",
       "createdAt": "2026-12-27T12:19:17Z",
-      "updatedAt": "2026-12-28T06:29:53Z",
+      "updatedAt": "2026-12-28T07:20:34Z",
       "labels": [
         {
           "name": "unit",
@@ -6748,7 +8679,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T17:02:09Z",
-          "updatedAt": "2026-12-28T06:29:51Z"
+          "updatedAt": "2026-12-28T07:20:44Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -6959,7 +8899,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4197",
       "createdAt": "2026-12-27T10:56:28Z",
-      "updatedAt": "2026-12-28T06:29:55Z",
+      "updatedAt": "2026-12-28T07:20:27Z",
       "labels": [
         {
           "name": "unit",
@@ -7001,7 +8941,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T12:55:57Z",
-          "updatedAt": "2026-12-28T06:29:54Z"
+          "updatedAt": "2026-12-28T07:20:39Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -7514,7 +9463,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4186",
       "createdAt": "2026-12-27T09:47:47Z",
-      "updatedAt": "2026-12-28T06:29:53Z",
+      "updatedAt": "2026-12-28T07:20:37Z",
       "labels": [
         {
           "name": "unit",
@@ -7556,7 +9505,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T17:02:09Z",
-          "updatedAt": "2026-12-28T06:29:51Z"
+          "updatedAt": "2026-12-28T07:20:44Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -7693,7 +9651,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4184",
       "createdAt": "2026-12-27T09:39:33Z",
-      "updatedAt": "2026-12-28T06:29:55Z",
+      "updatedAt": "2026-12-28T07:20:27Z",
       "labels": [
         {
           "name": "unit",
@@ -7731,7 +9689,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T12:55:57Z",
-          "updatedAt": "2026-12-28T06:29:54Z"
+          "updatedAt": "2026-12-28T07:20:39Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -8027,7 +9994,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4176",
       "createdAt": "2026-12-27T08:52:52Z",
-      "updatedAt": "2026-12-28T06:30:00Z",
+      "updatedAt": "2026-12-28T07:20:31Z",
       "labels": [
         {
           "name": "unit",
@@ -8065,7 +10032,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T06:29:57Z"
+          "updatedAt": "2026-12-28T07:20:40Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -8222,7 +10198,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4170",
       "createdAt": "2026-12-27T08:05:35Z",
-      "updatedAt": "2026-12-28T06:30:00Z",
+      "updatedAt": "2026-12-28T07:20:30Z",
       "labels": [
         {
           "name": "unit",
@@ -8256,7 +10232,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T06:29:57Z"
+          "updatedAt": "2026-12-28T07:20:40Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -8414,7 +10399,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4168",
       "createdAt": "2026-12-27T07:58:55Z",
-      "updatedAt": "2026-12-28T06:29:59Z",
+      "updatedAt": "2026-12-28T07:20:30Z",
       "labels": [
         {
           "name": "unit",
@@ -8444,7 +10429,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T06:29:57Z"
+          "updatedAt": "2026-12-28T07:20:40Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -8581,7 +10575,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4166",
       "createdAt": "2026-12-27T07:46:27Z",
-      "updatedAt": "2026-12-28T06:29:55Z",
+      "updatedAt": "2026-12-28T07:20:28Z",
       "labels": [
         {
           "name": "unit",
@@ -8619,7 +10613,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T12:55:57Z",
-          "updatedAt": "2026-12-28T06:29:54Z"
+          "updatedAt": "2026-12-28T07:20:39Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -8840,7 +10843,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4164",
       "createdAt": "2026-12-27T07:25:35Z",
-      "updatedAt": "2026-12-28T06:29:59Z",
+      "updatedAt": "2026-12-28T07:20:32Z",
       "labels": [
         {
           "name": "unit",
@@ -8882,7 +10885,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T06:29:57Z"
+          "updatedAt": "2026-12-28T07:20:40Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -9220,7 +11232,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4158",
       "createdAt": "2026-12-27T07:09:37Z",
-      "updatedAt": "2026-12-28T06:29:59Z",
+      "updatedAt": "2026-12-28T07:20:29Z",
       "labels": [
         {
           "name": "unit",
@@ -9258,7 +11270,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T06:29:57Z"
+          "updatedAt": "2026-12-28T07:20:40Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -9588,7 +11609,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4155",
       "createdAt": "2026-12-27T07:04:13Z",
-      "updatedAt": "2026-12-28T06:29:58Z",
+      "updatedAt": "2026-12-28T07:20:32Z",
       "labels": [
         {
           "name": "unit",
@@ -9630,7 +11651,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T06:29:57Z"
+          "updatedAt": "2026-12-28T07:20:40Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -9962,7 +11992,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4148",
       "createdAt": "2026-12-27T06:22:31Z",
-      "updatedAt": "2026-12-28T06:29:52Z",
+      "updatedAt": "2026-12-28T07:20:35Z",
       "labels": [
         {
           "name": "unit",
@@ -10000,7 +12030,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T17:02:09Z",
-          "updatedAt": "2026-12-28T06:29:51Z"
+          "updatedAt": "2026-12-28T07:20:44Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -13000,7 +15039,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4043",
       "createdAt": "2026-12-26T23:56:09Z",
-      "updatedAt": "2026-12-27T07:38:25Z",
+      "updatedAt": "2026-12-28T07:22:28Z",
       "labels": [
         {
           "name": "SPEC-V2",
@@ -13017,7 +15056,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4327,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4327",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T06:41:35Z",
+          "updatedAt": "2026-12-28T08:02:39Z"
+        }
+      ]
     },
     {
       "number": 4042,
@@ -13027,7 +15076,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4042",
       "createdAt": "2026-12-26T23:56:07Z",
-      "updatedAt": "2026-12-27T07:38:24Z",
+      "updatedAt": "2026-12-28T07:22:28Z",
       "labels": [
         {
           "name": "SPEC-V2",
@@ -13044,7 +15093,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4327,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4327",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T06:41:35Z",
+          "updatedAt": "2026-12-28T08:02:39Z"
+        }
+      ]
     },
     {
       "number": 4041,
@@ -13054,7 +15113,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4041",
       "createdAt": "2026-12-26T23:56:05Z",
-      "updatedAt": "2026-12-27T07:38:22Z",
+      "updatedAt": "2026-12-28T07:22:27Z",
       "labels": [
         {
           "name": "SPEC-V2",
@@ -13071,7 +15130,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4327,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4327",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T06:41:35Z",
+          "updatedAt": "2026-12-28T08:02:39Z"
+        }
+      ]
     },
     {
       "number": 4040,
@@ -15806,7 +17875,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T06:41:35Z",
-          "updatedAt": "2026-12-28T06:41:36Z"
+          "updatedAt": "2026-12-28T08:02:39Z"
         }
       ]
     },
@@ -15843,7 +17912,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T06:41:35Z",
-          "updatedAt": "2026-12-28T06:41:36Z"
+          "updatedAt": "2026-12-28T08:02:39Z"
         }
       ]
     },
@@ -15880,7 +17949,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T06:41:35Z",
-          "updatedAt": "2026-12-28T06:41:36Z"
+          "updatedAt": "2026-12-28T08:02:39Z"
         }
       ]
     },
@@ -16895,7 +18964,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3900",
       "createdAt": "2026-12-26T23:51:10Z",
-      "updatedAt": "2026-12-27T07:35:33Z",
+      "updatedAt": "2026-12-28T07:22:27Z",
       "labels": [
         {
           "name": "DESIGN-PUBLISH",
@@ -16912,7 +18981,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4327,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4327",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T06:41:35Z",
+          "updatedAt": "2026-12-28T08:02:39Z"
+        }
+      ]
     },
     {
       "number": 3899,
@@ -16922,7 +19001,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3899",
       "createdAt": "2026-12-26T23:51:08Z",
-      "updatedAt": "2026-12-27T07:35:31Z",
+      "updatedAt": "2026-12-28T07:22:27Z",
       "labels": [
         {
           "name": "DESIGN-PUBLISH",
@@ -16939,7 +19018,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4327,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4327",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T06:41:35Z",
+          "updatedAt": "2026-12-28T08:02:39Z"
+        }
+      ]
     },
     {
       "number": 3898,
@@ -17578,7 +19667,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3875",
       "createdAt": "2026-12-26T23:50:16Z",
-      "updatedAt": "2026-12-27T07:35:03Z",
+      "updatedAt": "2026-12-28T07:45:02Z",
       "labels": [
         {
           "name": "work-package",
@@ -17595,7 +19684,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T07:44:56Z"
+        }
+      ]
     },
     {
       "number": 3874,
@@ -17605,7 +19704,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3874",
       "createdAt": "2026-12-26T23:50:14Z",
-      "updatedAt": "2026-12-27T07:35:02Z",
+      "updatedAt": "2026-12-28T07:45:02Z",
       "labels": [
         {
           "name": "work-package",
@@ -17622,7 +19721,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T07:44:56Z"
+        }
+      ]
     },
     {
       "number": 3873,
@@ -17632,7 +19741,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3873",
       "createdAt": "2026-12-26T23:50:11Z",
-      "updatedAt": "2026-12-27T07:35:00Z",
+      "updatedAt": "2026-12-28T07:45:01Z",
       "labels": [
         {
           "name": "work-package",
@@ -17649,7 +19758,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T07:44:56Z"
+        }
+      ]
     },
     {
       "number": 3872,
@@ -17659,7 +19778,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3872",
       "createdAt": "2026-12-26T23:50:09Z",
-      "updatedAt": "2026-12-27T07:34:59Z",
+      "updatedAt": "2026-12-28T07:45:01Z",
       "labels": [
         {
           "name": "work-package",
@@ -17676,7 +19795,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T07:44:56Z"
+        }
+      ]
     },
     {
       "number": 3871,
@@ -17686,7 +19815,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3871",
       "createdAt": "2026-12-26T23:50:07Z",
-      "updatedAt": "2026-12-27T07:34:58Z",
+      "updatedAt": "2026-12-28T07:45:01Z",
       "labels": [
         {
           "name": "work-package",
@@ -17703,7 +19832,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T07:44:56Z"
+        }
+      ]
     },
     {
       "number": 3870,
@@ -17713,7 +19852,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3870",
       "createdAt": "2026-12-26T23:50:05Z",
-      "updatedAt": "2026-12-27T07:34:57Z",
+      "updatedAt": "2026-12-28T07:45:00Z",
       "labels": [
         {
           "name": "work-package",
@@ -17730,7 +19869,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T07:44:56Z"
+        }
+      ]
     },
     {
       "number": 3869,
@@ -17740,7 +19889,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3869",
       "createdAt": "2026-12-26T23:50:03Z",
-      "updatedAt": "2026-12-27T07:34:56Z",
+      "updatedAt": "2026-12-28T07:45:00Z",
       "labels": [
         {
           "name": "work-package",
@@ -17757,7 +19906,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T07:44:56Z"
+        }
+      ]
     },
     {
       "number": 3868,
@@ -17767,7 +19926,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3868",
       "createdAt": "2026-12-26T23:50:01Z",
-      "updatedAt": "2026-12-27T07:34:55Z",
+      "updatedAt": "2026-12-28T07:44:59Z",
       "labels": [
         {
           "name": "work-package",
@@ -17784,7 +19943,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T07:44:56Z"
+        }
+      ]
     },
     {
       "number": 3867,
@@ -17794,7 +19963,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3867",
       "createdAt": "2026-12-26T23:49:59Z",
-      "updatedAt": "2026-12-27T07:34:53Z",
+      "updatedAt": "2026-12-28T07:44:59Z",
       "labels": [
         {
           "name": "work-package",
@@ -17811,7 +19980,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T07:44:56Z"
+        }
+      ]
     },
     {
       "number": 3866,
@@ -17821,7 +20000,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3866",
       "createdAt": "2026-12-26T23:49:57Z",
-      "updatedAt": "2026-12-27T07:34:52Z",
+      "updatedAt": "2026-12-28T07:44:59Z",
       "labels": [
         {
           "name": "work-package",
@@ -17838,7 +20017,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T07:44:56Z"
+        }
+      ]
     },
     {
       "number": 3865,
@@ -17848,7 +20037,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3865",
       "createdAt": "2026-12-26T23:49:55Z",
-      "updatedAt": "2026-12-27T07:34:51Z",
+      "updatedAt": "2026-12-28T07:44:58Z",
       "labels": [
         {
           "name": "work-package",
@@ -17865,7 +20054,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T07:44:56Z"
+        }
+      ]
     },
     {
       "number": 3864,
@@ -17875,7 +20074,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3864",
       "createdAt": "2026-12-26T23:49:52Z",
-      "updatedAt": "2026-12-27T07:34:49Z",
+      "updatedAt": "2026-12-28T07:44:58Z",
       "labels": [
         {
           "name": "work-package",
@@ -17892,7 +20091,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T07:44:56Z"
+        }
+      ]
     },
     {
       "number": 3863,
@@ -17902,7 +20111,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3863",
       "createdAt": "2026-12-26T23:49:50Z",
-      "updatedAt": "2026-12-27T07:34:48Z",
+      "updatedAt": "2026-12-28T07:44:58Z",
       "labels": [
         {
           "name": "work-package",
@@ -17919,7 +20128,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T07:44:56Z"
+        }
+      ]
     },
     {
       "number": 3862,
@@ -17929,7 +20148,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3862",
       "createdAt": "2026-12-26T23:49:48Z",
-      "updatedAt": "2026-12-27T07:34:47Z",
+      "updatedAt": "2026-12-28T07:44:57Z",
       "labels": [
         {
           "name": "work-package",
@@ -17946,7 +20165,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T07:44:56Z"
+        }
+      ]
     },
     {
       "number": 3861,
@@ -17956,7 +20185,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3861",
       "createdAt": "2026-12-26T23:49:46Z",
-      "updatedAt": "2026-12-27T07:34:46Z",
+      "updatedAt": "2026-12-28T07:44:57Z",
       "labels": [
         {
           "name": "work-package",
@@ -17973,7 +20202,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4338,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4338",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:44:55Z",
+          "updatedAt": "2026-12-28T07:44:56Z"
+        }
+      ]
     },
     {
       "number": 3860,
@@ -19950,7 +22189,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3840",
       "createdAt": "2026-12-26T22:52:53Z",
-      "updatedAt": "2026-12-28T06:29:58Z",
+      "updatedAt": "2026-12-28T07:20:29Z",
       "labels": [
         {
           "name": "unit",
@@ -19984,7 +22223,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T06:29:57Z"
+          "updatedAt": "2026-12-28T07:20:40Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -20167,7 +22415,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3835",
       "createdAt": "2026-12-26T22:23:25Z",
-      "updatedAt": "2026-12-28T06:29:52Z",
+      "updatedAt": "2026-12-28T07:20:36Z",
       "labels": [
         {
           "name": "unit",
@@ -20209,7 +22457,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T17:02:09Z",
-          "updatedAt": "2026-12-28T06:29:51Z"
+          "updatedAt": "2026-12-28T07:20:44Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -20417,7 +22674,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3834",
       "createdAt": "2026-12-26T22:22:31Z",
-      "updatedAt": "2026-12-28T06:29:52Z",
+      "updatedAt": "2026-12-28T07:20:37Z",
       "labels": [
         {
           "name": "unit",
@@ -20459,7 +22716,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T17:02:09Z",
-          "updatedAt": "2026-12-28T06:29:51Z"
+          "updatedAt": "2026-12-28T07:20:44Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -21051,7 +23317,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3832",
       "createdAt": "2026-12-26T22:20:06Z",
-      "updatedAt": "2026-12-28T06:29:51Z",
+      "updatedAt": "2026-12-28T07:20:36Z",
       "labels": [
         {
           "name": "unit",
@@ -21093,7 +23359,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T17:02:09Z",
-          "updatedAt": "2026-12-28T06:29:51Z"
+          "updatedAt": "2026-12-28T07:20:44Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -22328,7 +24603,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T07:17:08Z"
+          "updatedAt": "2026-12-28T07:20:56Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -30763,7 +33047,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T07:17:08Z"
+          "updatedAt": "2026-12-28T07:20:56Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -30929,7 +33222,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/3736",
       "createdAt": "2026-12-25T20:26:16Z",
-      "updatedAt": "2026-12-28T06:29:48Z",
+      "updatedAt": "2026-12-28T07:20:33Z",
       "labels": [
         {
           "name": "unit",
@@ -30962,7 +33255,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T16:48:13Z",
-          "updatedAt": "2026-12-28T06:29:48Z"
+          "updatedAt": "2026-12-28T07:20:42Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -31684,7 +33986,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T07:17:08Z"
+          "updatedAt": "2026-12-28T07:20:56Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -31973,7 +34284,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T07:17:08Z"
+          "updatedAt": "2026-12-28T07:20:56Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -32232,7 +34552,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T07:17:08Z"
+          "updatedAt": "2026-12-28T07:20:56Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -33247,7 +35576,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T07:17:08Z"
+          "updatedAt": "2026-12-28T07:20:56Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -36789,7 +39127,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T07:17:08Z"
+          "updatedAt": "2026-12-28T07:20:56Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -64453,7 +66800,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3340",
       "createdAt": "2026-12-22T06:10:09Z",
-      "updatedAt": "2026-12-28T07:17:10Z",
+      "updatedAt": "2026-12-28T07:20:42Z",
       "labels": [
         {
           "name": "unit",
@@ -64487,7 +66834,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T07:17:08Z"
+          "updatedAt": "2026-12-28T07:20:56Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -64650,7 +67006,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3339",
       "createdAt": "2026-12-22T06:10:06Z",
-      "updatedAt": "2026-12-28T07:17:10Z",
+      "updatedAt": "2026-12-28T07:20:41Z",
       "labels": [
         {
           "name": "unit",
@@ -64684,7 +67040,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T07:17:08Z"
+          "updatedAt": "2026-12-28T07:20:56Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -64795,7 +67160,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3338",
       "createdAt": "2026-12-22T06:10:03Z",
-      "updatedAt": "2026-12-28T07:17:09Z",
+      "updatedAt": "2026-12-28T07:20:42Z",
       "labels": [
         {
           "name": "unit",
@@ -64829,7 +67194,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T07:17:08Z"
+          "updatedAt": "2026-12-28T07:20:56Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -80892,7 +83266,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-28T05:29:39Z",
-          "updatedAt": "2026-12-28T07:17:08Z"
+          "updatedAt": "2026-12-28T07:20:56Z"
         }
       ],
       "readiness": {
@@ -115093,7 +117467,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/2917",
       "createdAt": "2026-12-16T15:47:18Z",
-      "updatedAt": "2026-12-28T06:29:58Z",
+      "updatedAt": "2026-12-28T07:20:31Z",
       "labels": [
         {
           "name": "unit",
@@ -115149,7 +117523,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T06:29:57Z"
+          "updatedAt": "2026-12-28T07:20:40Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
@@ -229438,7 +231821,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/1923",
       "createdAt": "2026-12-08T19:15:07Z",
-      "updatedAt": "2026-12-28T07:16:56Z",
+      "updatedAt": "2026-12-28T07:20:38Z",
       "labels": [
         {
           "name": "unit",
@@ -229463,7 +231846,16 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T15:22:05Z",
-          "updatedAt": "2026-12-28T07:16:55Z"
+          "updatedAt": "2026-12-28T07:20:45Z"
+        },
+        {
+          "number": 4333,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4333",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T07:20:23Z",
+          "updatedAt": "2026-12-28T08:01:37Z"
         }
       ],
       "readiness": {
