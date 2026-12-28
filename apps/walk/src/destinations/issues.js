@@ -59,16 +59,35 @@ export async function render(ctx) {
           })
         : el("p", { class: "field-hint", text: `Live registry (source: ${source}).` });
   section.append(banner);
+  if (registry.partial === true) {
+    const missing = rows(registry.missing).filter((item) => typeof item === "string");
+    const detail = missing.length > 0 ? `pages: ${missing.join(", ")}` : "some GitHub pages could not be fetched";
+    section.append(
+      el("p", {
+        class: "problem",
+        role: "alert",
+        "data-testid": "walk-issues-partial",
+        text: `Partial registry: ${detail}.`,
+      }),
+    );
+  }
   const issues = rows(registry.issues);
   const panel = el("section", { class: "panel", "data-testid": "walk-issues-panel" });
   if (issues.length === 0) {
-    panel.append(
-      el(
-        "div",
-        { class: "empty" },
-        el("p", { text: "No issue is reported by the live registry." }),
-      ),
-    );
+    // A payload carrying an error/unconfigured shape still renders the heading above and a
+    // clear human message here instead of a blank page.
+    const shapeError =
+      typeof registry.error === "string"
+        ? registry.error
+        : typeof registry.detail === "string"
+          ? registry.detail
+          : typeof registry.type === "string"
+            ? registry.type
+            : "";
+    const message = shapeError
+      ? `The issue registry has no data to show: ${shapeError}. Check the tenant's registered repository and sealed credential, then retry.`
+      : "No issue is reported by the live registry.";
+    panel.append(el("div", { class: "empty" }, el("p", { text: message })));
   } else {
     const table = el("table", { class: "table", "data-testid": "walk-issues-table" });
     table.append(
