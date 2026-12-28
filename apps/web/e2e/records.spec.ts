@@ -105,16 +105,25 @@ test("the admin Records tab lists a kind and opens its record by id", async ({ p
   }
 });
 
-test("a record opens by id even when its list needs a parent", async ({ page, request }) => {
+test("@verify=WEBREC.3 a record opens by id even when its list needs a parent", async ({
+  page,
+  request,
+}) => {
   const fixture = await createBoardCard(request, `e2e records card ${Date.now()}`);
 
   await page.goto("/settings/admin");
   await page.getByRole("button", { name: "Records", exact: true }).click();
   const panel = page.locator(".records-panel");
   await panel.locator("select").first().selectOption("cards");
-  // `cards.list` requires a board: the panel shows the server's refusal, never a silent empty.
-  await expect(panel.locator(".problem[role=alert]")).toBeVisible();
+  // `cards.list` requires a board: the panel asks for the parent selector and sends no list
+  // invocation until it is filled — the server's 422 refusal never appears.
+  const selector = panel.getByTestId("record-list-selector");
+  await expect(selector).toBeVisible();
+  await expect(selector).toContainText("board_id");
+  await expect(panel.locator(".problem[role=alert]")).toHaveCount(0);
+  await expect(panel.getByTestId("record-list-waiting")).toBeVisible();
 
+  // A known id still opens directly while the list waits for its parent.
   await page.getByPlaceholder("record id…").fill(fixture.card.id);
   await panel.getByTestId("record-open-by-id").click();
 
@@ -124,6 +133,38 @@ test("a record opens by id even when its list needs a parent", async ({ page, re
   await expect(detail.getByTestId("record-version")).toHaveText(/^v\d+$/);
   await expect(detail.getByRole("heading", { name: "Fields" })).toBeVisible();
   await expect(detail.getByTestId("record-actions")).toBeVisible();
+
+  // Filling the parent selector lists the board's cards and opens the row's record.
+  await selector.getByLabel("board_id").fill(fixture.boardId);
+  const row = panel.locator("tbody tr", { hasText: fixture.card.name });
+  await expect(row).toBeVisible();
+  await row.getByTestId("record-open").click();
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText(fixture.card.id);
+  await expect(panel.locator(".problem[role=alert]")).toHaveCount(0);
+});
+
+test("@verify=WEBREC.4 a kind whose get takes a selector other than id opens through it", async ({
+  page,
+}) => {
+  await page.goto("/settings/admin");
+  await page.getByRole("button", { name: "Records", exact: true }).click();
+  const panel = page.locator(".records-panel");
+  // `processes.get` takes `process_id` or `key` (oneOf), never `{id}`.
+  await panel.locator("select").first().selectOption("processes");
+
+  const getSelector = panel.getByTestId("record-get-selector");
+  await expect(getSelector).toBeVisible();
+  await expect(getSelector).toContainText("process_id");
+
+  const row = panel.locator("tbody tr").first();
+  await expect(row).toBeVisible();
+  await row.getByTestId("record-open").click();
+
+  const detail = page.getByTestId("record-detail");
+  await expect(detail).toBeVisible();
+  await expect(detail.getByTestId("record-version")).toHaveText(/^v\d+$/);
+  await expect(panel.locator(".problem[role=alert]")).toHaveCount(0);
 });
 
 test("a missing record shows the server's refusal verbatim", async ({ page }) => {

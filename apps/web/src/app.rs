@@ -131,7 +131,7 @@ async fn run_boot(ctx: AppCtx) -> Result<(), ApiError> {
     }
     ctx.me.set(Some(me));
     let manifest: Manifest = ctx.client().manifest().await?;
-    ctx.manifest.set(Some(manifest));
+    ctx.set_manifest(manifest);
     Ok(())
 }
 
