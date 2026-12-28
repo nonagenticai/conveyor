@@ -726,6 +726,141 @@ PY
   [ "$pb11" -eq 1 ] && ok "PB.11 a draft item created before an interrupted sync is resumed by title, not duplicated"
 fi
 
+# ---------------------------------------------------------------- PB.10
+if wants PB.10; then
+  pb10=1
+  mkdir -p "$tmp/fakebin"
+  cat >"$tmp/fakebin/gh" <<'FAKE'
+#!/usr/bin/env bash
+# Fake gh for PB.10: fail the first N calls with the recorded HTTP/2 REFUSED_STREAM transport
+# error, then succeed; validation mode always exits 1 with a non-transient 422.
+count_file="${FAKE_GH_COUNT:?}"
+n=$(cat "$count_file" 2>/dev/null || echo 0)
+n=$((n + 1))
+printf '%s\n' "$n" >"$count_file"
+if [ "${FAKE_GH_MODE:-transient}" = "transient" ]; then
+  if [ "$n" -le "${FAKE_GH_FAILURES:-2}" ]; then
+    printf '%s\n' 'Post "https://api.github.com/graphql": http2: Transport: cannot retry err [stream error: stream ID 1; REFUSED_STREAM; received from peer] after Request.Body was written; define Request.GetBody to avoid this error' >&2
+    exit 1
+  fi
+  printf '%s\n' '{"data":{"ok":true}}'
+  exit 0
+fi
+printf '%s\n' 'HTTP 422: Validation Failed (https://api.github.com/graphql)' >&2
+exit 1
+FAKE
+  chmod +x "$tmp/fakebin/gh"
+  if PATH="$tmp/fakebin:$PATH" FAKE_GH_COUNT="$tmp/retry.count" FAKE_GH_MODE=transient FAKE_GH_FAILURES=2 python3 - <<'PY'
+import os, sys
+sys.path.insert(0, "scripts/ci")
+import project_board as PB
+PB.GH_RETRY_BASE_SECONDS = 0.01
+out = PB.gh_runner("tok")(["api", "graphql", "--input", "-"], stdin='{"query":"query { viewer { login } }"}')
+assert '"ok":true' in out.replace(" ", ""), out
+assert open(os.environ["FAKE_GH_COUNT"]).read().strip() == "3", open(os.environ["FAKE_GH_COUNT"]).read()
+PY
+  then
+    :
+  else
+    bad "PB.10 transient gh failure was not retried to success"; pb10=0
+  fi
+  if PATH="$tmp/fakebin:$PATH" FAKE_GH_COUNT="$tmp/notransient.count" FAKE_GH_MODE=validation python3 - <<'PY'
+import os, sys
+sys.path.insert(0, "scripts/ci")
+import project_board as PB
+PB.GH_RETRY_BASE_SECONDS = 0.01
+try:
+    PB.gh_runner("tok")(["api", "graphql", "--input", "-"], stdin='{"query":"query { viewer { login } }"}')
+except PB.GitHubError as error:
+    assert "Validation Failed" in str(error)
+else:
+    raise SystemExit("expected GitHubError")
+assert open(os.environ["FAKE_GH_COUNT"]).read().strip() == "1", open(os.environ["FAKE_GH_COUNT"]).read()
+PY
+  then
+    :
+  else
+    bad "PB.10 non-transient gh failure was retried or not raised"; pb10=0
+  fi
+  if python3 - <<'PY'
+import json, sys
+sys.path.insert(0, "scripts/ci")
+import project_board as PB
+PB.GH_RETRY_BASE_SECONDS = 0.01
+calls = []
+def runner(args, stdin=None):
+    calls.append(args)
+    if len(calls) == 1:
+        return json.dumps({"errors": [{"type": "RATE_LIMITED", "message": "API rate limit exceeded"}]})
+    return json.dumps({"data": {"ok": True}})
+client = PB.GitHubClient("o/r", "tok", runner=runner)
+assert client.graphql("query { x }") == {"ok": True}
+assert len(calls) == 2, len(calls)
+PY
+  then
+    :
+  else
+    bad "PB.10 GraphQL RATE_LIMITED error was not retried"; pb10=0
+  fi
+  [ "$pb10" -eq 1 ] && ok "PB.10 gh_runner retries a transient transport failure (HTTP/2 REFUSED_STREAM) and raises a non-transient failure at once"
+fi
+
+# ---------------------------------------------------------------- PB.11
+if wants PB.11; then
+  pb11=1
+  run_cli "$tmp/board11.json" --record "$FIX/record.json" --plan "$FIX/plan.json" \
+    --issues "$FIX/issues.json" --prs "$FIX/prs.json" --repo nonagenticai/conveyor \
+    --project T1 --json
+  if [ "$RC" -eq 0 ]; then
+    # Synthesise an interrupted sync: every item exists, but the draft items were created
+    # without any field value (the update phase never reached them).
+    python3 - "$tmp/board11.json" "$tmp/existing11.json" <<'PY'
+import json, sys
+sys.path.insert(0, "scripts/ci")
+import project_board as PB
+bundle = json.load(open(sys.argv[1]))
+desired = PB.desired_board(bundle=bundle)
+fields = {}
+for idx, spec in enumerate(PB.FIELD_SPECS):
+    options = {o["name"]: f"OPT_{spec['name']}_{o['name']}" for o in spec.get("options") or []}
+    fields[spec["name"]] = {"id": f"F{idx}", "data_type": spec["data_type"], "options": options}
+items = []
+for idx, item in enumerate(desired["items"]):
+    content = item.get("content")
+    if content:
+        ctype = content["kind"]
+        existing_content = {"content_type": ctype, "number": content["number"],
+                            "title": item["title"]}
+    else:
+        ctype = "draft"
+        existing_content = {"content_type": "draft", "number": None,
+                            "title": item["draft_title"]}
+    items.append({
+        "item_id": f"I{idx}",
+        "content": existing_content,
+        "fields": {} if ctype == "draft" else {k: v for k, v in item["fields"].items() if v is not None},
+    })
+json.dump({
+    "project": {"id": "PVT_x", "title": desired["name"], "number": 1, "public": False},
+    "fields": fields,
+    "items": items,
+}, open(sys.argv[2], "w"), indent=1)
+PY
+    run_cli "$tmp/plan_resume.json" --sync-plan --board-file "$tmp/board11.json" \
+      --existing "$tmp/existing11.json" --project-id PVT_x --json
+    if [ "$RC" -eq 0 ]; then
+      expect_field "$tmp/plan_resume.json" \
+        "p['changes']['create_drafts'] == [] and p['changes']['create_items'] == [] and p['changes']['extras'] == [] and len(p['matched_items']) == 7 and len(p['changes']['update_values']) == 34" \
+        "PB.11 interrupted draft items are resumed by title with no duplicate draft" || pb11=0
+    else
+      bad "PB.11 resume plan failed (rc=$RC)"; pb11=0
+    fi
+  else
+    bad "PB.11 board projection failed (rc=$RC)"; pb11=0
+  fi
+  [ "$pb11" -eq 1 ] && ok "PB.11 a draft item created before an interrupted sync is resumed by title, not duplicated"
+fi
+
 if [ "$fail" -eq 0 ]; then
   exit 0
 fi
