@@ -86,6 +86,8 @@ fn every_tool_carries_its_operation() {
 /// Asserted against **every** registered action: a new action is projected through the same
 /// `tool_output_schema`, and a root that is not an object is dropped by rmcp for peers before
 /// protocol version 2026-07-28.
+///
+/// @verify=MCPSCH.1
 #[test]
 fn every_tool_declares_the_envelope_output_schema() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");

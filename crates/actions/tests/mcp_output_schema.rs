@@ -28,6 +28,8 @@ fn schema_of(tools: &Value, name: &str) -> Value {
 /// envelope validates against the tool's declared `outputSchema`. The bare payload schema
 /// rejecting that envelope is the regression guard: if it ever accepts it, this test stopped
 /// proving the fix.
+///
+/// @verify=MCPSCH.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn mcp_structured_content_conforms_to_declared_output_schema() {
     let pg = support::Pg::fresh().await;
@@ -85,6 +87,8 @@ async fn mcp_structured_content_conforms_to_declared_output_schema() {
 
 /// An error `tools/call` carries the RFC 9457 problem document in `structuredContent` with
 /// `isError: true`, and that document validates against the tool's declared `outputSchema`.
+///
+/// @verify=MCPSCH.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn mcp_error_structured_content_conforms_to_declared_output_schema() {
     let pg = support::Pg::fresh().await;
