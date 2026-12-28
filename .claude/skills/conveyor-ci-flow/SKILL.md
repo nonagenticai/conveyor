@@ -7,14 +7,15 @@ description: Use when deciding what CI runs for a conveyor change, reading the t
 
 The authority is `docs/plans/03-DELIVERY.md` § "CI budget" and § "Work and gate";
 `.github/workflows/ci-public.yml` and `.github/workflows/preflight.yml` are the live triggers.
-**Work-package PR lineage — owner direction 2026-12-27 (ADR 0043).** A work package is one branch
-`wp/<project-key>-<wp8>-<slug>` and **one PR** (anchor issue `work-package` + `wp:<uuid>`, tasks
-as commits pushed before the PR opens); the CI budget is per work-package PR. Legacy in-flight
-pre-2026-12-27 lanes keep the per-issue budget. This card describes what is live on 2026-12-27: U1–U6 are landed, the #3281 latency fast paths
-are live, the #2917 superseded-generation sweep is restored (`queue-alarm.yml` `sweep` job on
-`arc-small` running `scripts/ci/queue_sweep.py --apply`), and ruleset 27178695's live tuple is
-**HEADGREEN**/`max_entries_to_build: 1` (moved 2026-12-27 by owner decision ADR-0043-5) with
-ALLGREEN / `max_entries_to_build: 3` the recorded rollback.
+**Project PR lineage — owner direction 2026-12-28 (supersedes ADR 0043's work-package PR rule).**
+A project is **one PR** (owner direction 2026-12-28): its work packages are commits (or nested
+issues) inside that one PR, never their own PR (anchor issue `work-package` + `wp:<uuid>`; tasks
+as commits pushed before the PR opens); the CI budget is per project PR. Legacy in-flight
+pre-2026-12-27 lanes keep the per-issue budget. This card describes what is live on 2026-12-22: U1–U6 are landed, the #3281 latency fast paths
+are live, and the #2917 superseded-generation sweep is restored (`queue-alarm.yml` `sweep` job on
+`arc-small` running `scripts/ci/queue_sweep.py --apply`; ruleset 27178695 live tuple is still
+ALLGREEN/build 3, with **HEADGREEN**/`max_entries_to_build: 1` the recorded target and
+ALLGREEN/build 3 the rollback).
 
 ## Tiered CI (`ci-public.yml`)
 
@@ -59,39 +60,24 @@ PR shards restore it from the shared `checks` key.
 
 ## The CI budget
 
-**2 full pipeline runs per work package** (owner direction 2026-12-27, ADR 0043; legacy in-flight
-lanes: **per issue**) — the PR run and the merge run — plus **at most one fix run** after a red.
-One work package = one branch `wp/<project-key>-<wp8>-<slug>` = one PR; task commits are pushed
-before the PR opens and pay only the free `preflight.yml` loop. A `preflight` dispatch is the
+**2 full pipeline runs per project** (owner direction 2026-12-28; legacy in-flight lanes:
+**per issue**) — the PR run and the merge run — plus **at most one fix run** after a red.
+One project = one PR; its work packages are commits (or nested issues) inside it; task commits
+are pushed before the PR opens and pay only the free `preflight.yml` loop. A `preflight` dispatch is the
 compile loop and is **not counted**. Never push to probe.
 
 **No local Rust compilation.** The compile/lint verdict is `preflight.yml`: it runs
-automatically on a push to `issue/**`, `lane/**`, `slice/**`, `wp/**` (the free GitHub-hosted compile
+automatically on a push to `issue/**`, `lane/**`, `slice/**` (the free GitHub-hosted compile
 loop; it writes no required status and runs fmt + clippy only, no tests and no service images
 — docs/scripts-only diffs exit 0 without compiling; #3332), or `gh workflow run preflight.yml
 --ref <branch>`. `wp/**` is the target trigger for work-package branches (owner direction
-2026-12-27, ADR 0043) and lands with the CI-budget lane (#3832/#3837); until then push the `wp/`
-branch and `gh workflow run preflight.yml --ref <branch>` for the compile loop. Read one
+2026-12-27, ADR 0043) and lands with the gate-wiring/CI-budget lane (#3832); until then a
+work-package anchor push uses the transitional `issue/<anchor>-<slug>` branch or the dispatch. Read one
 bounded conclusion (≤10 min). `~/.claude/scripts/cargo-guard.py` is
 interactive-only on m4 and never a gate route. `scripts/ci/gate-affected.sh` stays the repo's
 diff-scoped pre-PR gate. Install the checked-in hooks once per clone with
 `bash scripts/install-hooks.sh` (`.githooks/pre-commit` -> `scripts/ci/early-gate.sh`, offline
 static checks that take several seconds; the wall time varies with machine load).
-
-**Work-package PR budget (ADR 0043): 1 `ci-public` `pull_request` run + 1 `merge_group`
-validation per work-package PR, plus at most one fix run after a red.** The work-package branch
-convention is `wp/<project-key>-<wp8>-<slug>`; task commits go to that branch before the PR opens
-and run only the free `preflight.yml` compile/lint loop (`wp/**`, alongside `issue/**`, `lane/**`,
-`slice/**`), never `ci-public`. A newer push to the same PR/branch supersedes the in-progress
-`pull_request` run via the per-PR-ref concurrency group (`cancel-in-progress: true`); `push` to
-`main` and `merge_group` keep per-run groups with `cancel-in-progress: false` and are never
-cancelled. A `pull_request` `edited` body-edit run keeps its own per-run group (never cancels the
-code suite) and skips its `pr-contract` steps when an in-flight code run for the same head has
-not started `pr-contract` (that run reads the live body). A superseded `web` pull_request run
-skips the Playwright suite via the head-freshness guard. A `preflight` dispatch is the compile
-loop and is **not counted**. Never push to probe. The `wp/**` preflight trigger is live with
-this lane (#3832). The merge-queue ruleset change (HEADGREEN/build 1) remains an owner/ops
-decision.
 
 ## Proven-push skip (#2684)
 
@@ -110,15 +96,14 @@ a cancelled merge_group run or cancelled required context is not proven.
 
 ## Merge queue batching and attribution
 
-Ruleset **27178695** (`main`, live-verified 2026-12-27) carries only the `merge_queue` rule:
-merge method `SQUASH`, grouping strategy **HEADGREEN**, `max_entries_to_build: 1`,
+Ruleset **27178695** (`main`, live-verified 2026-12-22) carries only the `merge_queue` rule:
+merge method `SQUASH`, grouping strategy **ALLGREEN**, `max_entries_to_build: 3`,
 `min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
-`max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`. The ruleset was moved from
-ALLGREEN / `max_entries_to_build: 3` to HEADGREEN / `max_entries_to_build: 1` on 2026-12-27
-(owner decision ADR-0043-5), so a group of N entries completes **one validation** at the group
-head instead of N cumulative full suites; ALLGREEN with `max_entries_to_build: 3` is the
-recorded rollback (the value #2964 reverted the ruleset to on 2026-12-16). The live required
-contexts
+`max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`. The #2917 target is
+**HEADGREEN** with `max_entries_to_build: 1`, so a group of N entries completes **one validation**
+at the group head instead of N cumulative full suites; live ruleset 27178695 was reverted to
+ALLGREEN/build 3 by #2964, so those are the recorded rollback values and the live change is
+deferred while the queue is non-empty. The live required contexts
 come from classic branch protection on
 `main` (nine contexts: `no-private-refs`, `image`, `secret-scan`, `service-image`, `walk-gate`,
 `web-gate`, `design-pack`, `checks-fast` and `checks`).
@@ -154,12 +139,11 @@ job (trusted `arc-small` default-branch code, job-scoped `actions: write`, `work
 the newest head (`merge_base_commit.sha == H_old` or status `ahead`/`identical`), the newest
 generation's runs are all active or successful (a failed/cancelled newer head blocks superseding),
 and an already-completed/already-cancelling cancel is non-fatal. Before any cancel the ruleset
-gate reads live ruleset 27178695 and refuses unless `HEADGREEN`/`max_entries_to_build: 1`; the
-live HEADGREEN/build 1 ruleset opens the sweep, and rolling back to ALLGREEN/build 3 gates it
-inert; an unreadable payload **fails closed**. An unreadable, missing or ambiguous compare also
-**fails closed** (no cancel); it never
+gate reads live ruleset 27178695 and refuses unless `HEADGREEN`/`max_entries_to_build: 1`; under
+the live ALLGREEN/build 3 rollback the sweep is gated inert and an unreadable payload **fails
+closed**. An unreadable, missing or ambiguous compare also **fails closed** (no cancel); it never
 cancels the newest head, the triggering run id, a terminal run, any non-`merge_group` run, or any
-`push` run. Combined with the **HEADGREEN**/`max_entries_to_build: 1` live tuple it gives one
+`push` run. Combined with the **HEADGREEN**/`max_entries_to_build: 1` target it gives one
 validation per group. #2964 had
 removed the first sweep after it cancelled `merge_group` run 49980004085 (PR #2946), whose
 required contexts were green but whose run concluded cancelled, so `merge_proven.py` rejected it
@@ -177,18 +161,23 @@ From 2026-12-27 (`docs/decisions/0044-hierarchical-branch-merge-ci.md`,
 main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slug>  <-  task commits
 ```
 
-- `wp/<project-key>-<wp8>-<slug>` is one work-package PR into its `project/<KEY>` (never `main`),
-  closing its anchor (`work-package` + `wp:<uuid>`, `Closes #<anchor>`) with the four delivery
-  headings; a task is a commit or nested sub-issue, never a branch or PR.
+- **One PR per project (owner direction 2026-12-28):** a work package branch merges into
+  `project/<KEY>` (fetch, merge, push — no PR of its own) and the project's one PR
+  (`project/<KEY>` → `tranche/<n>-<slug>`) carries its work packages as commits (or nested
+  `task` issues). The existing hooks still read a `wp/<project-key>-<wp8>-<slug>` head as a
+  work-package PR into `project/<KEY>` until they are re-wired; a task is a commit or nested
+  sub-issue, never a branch or PR.
 - `project/<KEY>` rolls up into `tranche/<n>-<slug>` with `Rolls-up: project <KEY>`; a tranche
   branch rolls up into `main` with `Rolls-up: tranche <n>`. A wrong base is refused `wrong_base`,
   a missing marker `rollup_marker_missing`, a task branch `task_branch_forbidden`.
 - Roll-up ladder: a project rolls up only when every scoped work package is `accepted`; a tranche
   rolls up only when every project and every `depends_on_tranches` prerequisite is complete.
   Order comes from the record's `needs` edges (`branch_model.py:order_verdict`).
-- Per-level CI: task commits push `wp/**` (free `preflight.yml` only); a work-package PR runs one
-  `ci-public` `pull_request` suite with no merge queue and squash; a project roll-up runs one
-  `pull_request` suite + `branch-model`; a tranche→main PR runs one `pull_request` suite + the
+- Per-level CI: task commits push `wp/**` (free `preflight.yml` only); the project PR
+  (`project/<KEY>` → `tranche/<n>-<slug>`) runs one `ci-public` `pull_request` suite +
+  `branch-model` with no merge queue and squash (owner direction 2026-12-28: one project = one
+  PR — each work package is a commit in the project PR); a tranche→main PR runs one
+  `pull_request` suite + the
   main merge queue (HEADGREEN/build-1) + one push-to-main validation. `project/**` and
   `tranche/**` have no push CI — they move only by merged roll-up PRs. `--squash` is allowed only
   when the PR base is not `main`.
@@ -205,4 +194,5 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
   interactive-only on m4, never a gate).
 - Merge a `main`-based PR with `--squash` or any PR with `--delete-branch`; on `main` enqueue
   with `gh pr merge <n> --auto`. A project/tranche roll-up (base not `main`) may use `--squash`.
-- Open a work-package PR against `main`, or a project/tranche roll-up without its `Rolls-up:` marker.
+- Open a second PR for a project (one project = one PR), a work-package PR against `main`, or a
+  project/tranche roll-up without its `Rolls-up:` marker.
