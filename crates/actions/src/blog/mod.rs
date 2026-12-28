@@ -37,7 +37,7 @@ use conveyor_blog::merge::merge;
 use conveyor_blog::model::{
     Artefact, ConveyorClaim, Dossier, Meta, OpenQuestion, Source, SourceClaim,
 };
-use conveyor_blog::slice::{derived_claim_ids, slice};
+use conveyor_blog::slice::{derived_claim_ids, slice, with_marker_claims};
 use conveyor_blog::validate::{ArticleCitations, ValidateInput, validate};
 use conveyor_store::blog_evidence::{
     self, BlogEvidenceError, DossierIdentity, NewArtefact, NewClaim, NewOpenQuestion, NewReview,
@@ -5147,7 +5147,8 @@ pub struct ReviewRecheckOut {
 /// verdict and the re-run fact-verification convergence. B06 re-runs the checks on the whole fixed
 /// article: `Passed` needs a clean check (errors block, warnings do not), an editor verdict that
 /// clears AND an `ok` convergence; a failed convergence is `StillFailing` naming the failed
-/// sentence(s) and reason even when the check and editor pass.
+/// sentence(s) and reason even when the check and editor pass, and also the editor's finding when
+/// the editor failed too.
 fn attempt_from_check(
     report: &conveyor_blog::CheckReport,
     verdict: Option<&serde_json::Value>,
@@ -5189,12 +5190,21 @@ fn attempt_from_check(
                 .collect::<Vec<_>>()
                 .join("; ")
         };
+        let mut finding = format!(
+            "the fact-verification gate failed {} sentence(s): {detail}",
+            convergence.failing.len()
+        );
+        if !editor.verdict.clears() {
+            finding.push_str(&format!(
+                "; the editor also returned {} on checklist row {}: {}",
+                editor.verdict.publication_state(),
+                editor.row.checklist_row(),
+                editor_finding(&editor)
+            ));
+        }
         return Ok(conveyor_blog::Attempt::StillFailing {
             verdict: conveyor_blog::Verdict::Fail,
-            finding: format!(
-                "the fact-verification gate failed {} sentence(s): {detail}",
-                convergence.failing.len()
-            ),
+            finding,
         });
     }
     if report.ok && first_error.is_none() && editor.verdict.clears() {
@@ -5203,17 +5213,7 @@ fn attempt_from_check(
     let finding = if let Some(finding) = first_error {
         finding.message.clone()
     } else if !editor.verdict.clears() {
-        let reason = if editor.reason.trim().is_empty() {
-            format!("the editor returned {}", editor.verdict.publication_state())
-        } else {
-            editor.reason.clone()
-        };
-        let quote = editor.quote.trim();
-        if quote.is_empty() || reason.contains(quote) {
-            reason
-        } else {
-            format!("{reason} (quote: {quote})")
-        }
+        editor_finding(&editor)
     } else {
         "the check failed without an error finding".to_owned()
     };
@@ -5221,6 +5221,21 @@ fn attempt_from_check(
         verdict: editor.verdict,
         finding,
     })
+}
+
+/// The editor's reason with its quoted sentence.
+fn editor_finding(editor: &conveyor_blog::EditorVerdict) -> String {
+    let reason = if editor.reason.trim().is_empty() {
+        format!("the editor returned {}", editor.verdict.publication_state())
+    } else {
+        editor.reason.clone()
+    };
+    let quote = editor.quote.trim();
+    if quote.is_empty() || reason.contains(quote) {
+        reason
+    } else {
+        format!("{reason} (quote: {quote})")
+    }
 }
 
 /// Record one re-check attempt; refuse a fourth (the bound is three).
@@ -6059,11 +6074,13 @@ fn derive_review_targets(
 ///
 /// The slice is never empty: an absent optional slice with a usable `dossier_toml` gets the same
 /// deterministic claim selection `blog.beat_slices` uses (external source claims for
-/// `classical`/`action`, conveyor artefact claims for `evidence`, never the whole dossier); when no
+/// `classical`/`action`, conveyor artefact claims for `evidence`, never the whole dossier) plus the
+/// claims the beat's own `{{claim:…}}` markers name; when no
 /// dossier is available or it carries no claim, the refusal is the typed `review_slice_missing`
 /// rather than an empty slice handed to the fixer.
 fn derive_review_slice(
     beat: &str,
+    beat_text: &str,
     dossier_toml: Option<&str>,
 ) -> Result<(String, String), ActionError> {
     let Some(toml) = dossier_toml.map(str::trim).filter(|text| !text.is_empty()) else {
@@ -6081,7 +6098,7 @@ fn derive_review_slice(
             format!("the dossier_toml for beat {beat:?} is not a dossier: {error}"),
         )
     })?;
-    let ids = derived_claim_ids(&dossier, beat, &[]);
+    let ids = with_marker_claims(&dossier, &derived_claim_ids(&dossier, beat, &[]), beat_text);
     if ids.is_empty() {
         return Err(bad(
             "review_slice_missing",
@@ -6115,6 +6132,7 @@ async fn load_review_slice(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     beat: &str,
+    beat_text: &str,
     beat_slices: &std::collections::BTreeMap<String, String>,
     dossier_toml: Option<&str>,
 ) -> Result<(String, String), ActionError> {
@@ -6122,7 +6140,7 @@ async fn load_review_slice(
         && !conveyor_workflow::blog::CORE_BEATS.contains(&beat);
     let Some(slice_id) = beat_slices.get(beat).filter(|id| !id.trim().is_empty()) else {
         if optional {
-            return derive_review_slice(beat, dossier_toml);
+            return derive_review_slice(beat, beat_text, dossier_toml);
         }
         return Err(bad(
             "review_slice_missing",
@@ -6202,20 +6220,21 @@ async fn blog_review_target(
     )?;
     let mut targets = Vec::with_capacity(derived.len());
     for target in derived {
-        let (dossier_slice, slice_document_id) = load_review_slice(
-            tx,
-            &ctx,
-            &target.beat,
-            &input.beat_slices,
-            input.dossier_toml.as_deref(),
-        )
-        .await?;
         let beat_text = input
             .sections
             .beats
             .get(&target.beat)
             .cloned()
             .unwrap_or_default();
+        let (dossier_slice, slice_document_id) = load_review_slice(
+            tx,
+            &ctx,
+            &target.beat,
+            &beat_text,
+            &input.beat_slices,
+            input.dossier_toml.as_deref(),
+        )
+        .await?;
         let failures: Vec<ReviewTargetFailure> = target
             .failures
             .iter()
@@ -7801,7 +7820,9 @@ async fn blog_contract_build(
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_object_or_text, unwrap_core, unwrap_cores};
+    use super::{
+        attempt_from_check, derive_review_slice, parse_object_or_text, unwrap_core, unwrap_cores,
+    };
     use serde::Deserialize;
     use serde_json::json;
 
@@ -8037,5 +8058,83 @@ mod tests {
         ];
         let refused = unwrap_cores(&conflict, Some(&seeds[..2])).expect_err("conflict refuses");
         assert_eq!(refused.errors[0].code, "core_identity_conflict");
+    }
+
+    fn recorded_review_run() -> serde_json::Value {
+        serde_json::from_str(include_str!(
+            "../../../blog/tests/fixtures/b023_review_run_01a2bb27.json"
+        ))
+        .expect("the recorded run fixture parses")
+    }
+
+    fn clean_check() -> conveyor_blog::CheckReport {
+        serde_json::from_value(json!({
+            "slug": "visual-management-visible-without-asking",
+            "ok": true,
+            "findings": [],
+            "evidence": {
+                "words": 1000, "sections": [], "first_40_words": "first",
+                "beats_present": [], "claim": "a claim", "generated": false
+            }
+        }))
+        .expect("a check report")
+    }
+
+    /// @verify=B023RUN3.10 — when the fact gate and the editor both fail, the recorded finding
+    /// carries both; a passing editor adds nothing and never clears the fact gate.
+    #[test]
+    fn a_failed_fact_gate_still_reports_the_editor_finding() {
+        let run = recorded_review_run();
+        let convergence = serde_json::from_value(run["round_3_convergence"].clone())
+            .expect("the recorded convergence");
+        for round in ["round_1", "round_3"] {
+            let verdict = &run["editor_verdicts"][round];
+            let attempt = attempt_from_check(&clean_check(), Some(verdict), Some(&convergence))
+                .expect("a recorded attempt");
+            let conveyor_blog::Attempt::StillFailing { finding, .. } = attempt else {
+                panic!("{round}: a failed fact gate never passes");
+            };
+            assert!(
+                finding.starts_with("the fact-verification gate failed 5 sentence(s)")
+                    && finding.contains("the editor also returned")
+                    && finding.contains("checklist row C5")
+                    && finding.contains(verdict["reason"].as_str().expect("a reason"))
+                    && finding.contains(verdict["quote"].as_str().expect("a quote")),
+                "{round}: {finding}"
+            );
+        }
+
+        let passing = json!({
+            "row": "transfer", "verdict": "pass", "quote": "A quote.", "reason": "named"
+        });
+        let attempt = attempt_from_check(&clean_check(), Some(&passing), Some(&convergence))
+            .expect("a recorded attempt");
+        let conveyor_blog::Attempt::StillFailing { finding, .. } = attempt else {
+            panic!("a passing editor never clears the fact gate");
+        };
+        assert!(!finding.contains("the editor also returned"), "{finding}");
+    }
+
+    /// @verify=B023RUN3.11 — the slice derived for the recorded `action` beat hands the fixer the
+    /// two conveyor claims the beat cites.
+    #[test]
+    fn the_derived_action_slice_includes_the_beats_marked_claims() {
+        let run = recorded_review_run();
+        let dossier = run["dossier_toml"].as_str().expect("the dossier");
+        let beat = run["action_beat"].as_str().expect("the action beat");
+        let (with_markers, _) =
+            derive_review_slice("action", beat, Some(dossier)).expect("the slice derives");
+        for id in [
+            "c85027da84a82",
+            "c280435d2d990",
+            "c7b72b7c1724e",
+            "c0900461daece",
+        ] {
+            assert!(with_markers.contains(id), "{id}: {with_markers}");
+        }
+        assert!(!with_markers.contains("c2757b08cdd33"), "{with_markers}");
+        let (without, _) =
+            derive_review_slice("action", "No marker.", Some(dossier)).expect("the slice derives");
+        assert!(!without.contains("c7b72b7c1724e"), "{without}");
     }
 }
