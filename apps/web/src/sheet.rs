@@ -562,11 +562,12 @@ pub fn ActionSheet(
                         .collect()
                 })
                 .unwrap_or_default();
-            let properties: serde_json::Map<String, Value> = property_map(&spec_value.input)
-                .into_iter()
-                .filter(|(key, _)| !bound_names.contains(key))
-                .collect();
-            let required = required_keys(&spec_value.input);
+            let properties: serde_json::Map<String, Value> =
+                property_map(&spec_value.input, &spec_value.input)
+                    .into_iter()
+                    .filter(|(key, _)| !bound_names.contains(key))
+                    .collect();
+            let required = required_keys(&spec_value.input, &spec_value.input);
             let destructive = spec_value.effect == "destructive";
             let confirm = spec_value.confirm.clone();
             let fields = properties
@@ -574,7 +575,7 @@ pub fn ActionSheet(
                 .map(|(key, prop)| {
                     let key = key.clone();
                     let key_error = key.clone();
-                    let kind = field_kind(prop);
+                    let kind = field_kind(&spec_value.input, prop);
                     let label = label_of(&key, prop);
                     let is_required = required.contains(&key);
                     let field_error = move || {

@@ -136,7 +136,7 @@ async fn run_boot(ctx: AppCtx) -> Result<(), ApiError> {
     }
     ctx.me.set(Some(me));
     let manifest: Manifest = ctx.client().manifest().await?;
-    ctx.manifest.set(Some(manifest));
+    ctx.set_manifest(manifest);
     Ok(())
 }
 
@@ -211,7 +211,7 @@ fn install_unauthorized_handler(ctx: AppCtx) {
                         ctx.me.set(Some(me));
                     }
                     if let Ok(manifest) = client.manifest().await {
-                        ctx.manifest.set(Some(manifest));
+                        ctx.set_manifest(manifest);
                     }
                     auth::end_recovery();
                 }
