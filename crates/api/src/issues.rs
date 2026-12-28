@@ -450,10 +450,10 @@ impl Drop for RefreshSlot<'_> {
 }
 
 /// Claim `key`'s refresh slot, or `None` when another caller already holds it.
-fn try_claim_refresh(
-    gate: &std::sync::Mutex<HashSet<ScopeKey>>,
+fn try_claim_refresh<'a>(
+    gate: &'a std::sync::Mutex<HashSet<ScopeKey>>,
     key: &ScopeKey,
-) -> Option<RefreshSlot<'_>> {
+) -> Option<RefreshSlot<'a>> {
     let mut refreshing = gate.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if !refreshing.insert(key.clone()) {
         return None;
