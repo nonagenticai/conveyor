@@ -1,0 +1,179 @@
+{
+  "schema": "s32-agent-results/release/v1",
+  "agent": "release-manager",
+  "generated_at": "2026-12-26T21:44:00Z",
+  "worktree": "<repo>",
+  "branch": "lane/architecture-buildout",
+  "merge": {
+    "pr": 3780,
+    "pr_head_branch": "issue/3330-rework-pin-refresh",
+    "pr_head_sha": "bfbe2c5bc86abec344995b0e15c5affcf8ccafcb",
+    "pr_merged_at": "2026-12-26T20:54:12Z",
+    "merge_commit": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+    "tree_sha": "7c65491fa5cd750b067b7d51098fbaaf078dacb6",
+    "pr_head_tree_equals_merge_tree": true
+  },
+  "deployed_identity": {
+    "deployed_revision": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+    "conveyor_git_sha_all_workloads": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+    "image_digest": "sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34",
+    "build_time": "2026-12-26T21:00:01Z",
+    "build_time_source": "/tmp/s32-agent-results/content-live.json deploy.version.build_time (deploy-proof.json carries no build_time field)",
+    "migrations_applied": 326,
+    "migrations_highest": "migrations/0331_tranche_reopen.sql",
+    "pods": {
+      "conveyor": "2/2 ready (conveyor-696b74b8f8-bxk6d on <node>, conveyor-696b74b8f8-t8f5s on <node>)",
+      "conveyor-worker": "1/1 ready (conveyor-worker-848ff8c68-stldf)",
+      "conveyor-record-worker": "1/1 ready (conveyor-record-worker-bfdcc755d-jr4wj)"
+    },
+    "source": "/tmp/s32-agent-results/deploy-proof.json (verified_at 2026-12-26T21:39:24Z); deploy_rs.json"
+  },
+  "files_written": [
+    "docs/evidence/v4-release-receipt-2cea1ac7.json",
+    "docs/evidence/RELEASE-2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb.md"
+  ],
+  "validator": {
+    "command": "python3 scripts/release-receipt.py check --receipt docs/evidence/v4-release-receipt-2cea1ac7.json --deployed 2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+    "exit_code": 1,
+    "output": "release-receipt: REFUSED v4-release-receipt-2cea1ac7.json\n  - probe evidence-ratchet is FAIL, not PASS",
+    "note": "Honest refusal: evidence-ratchet left FAIL because design-pack-publish run 52007246998 failed real data checks at the deployed revision; status not falsified to PASS."
+  },
+  "probes": {
+    "api-health": "PASS",
+    "ready": "PASS",
+    "actions-list": "PASS",
+    "web-root": "PASS",
+    "worker": "PASS",
+    "auth-realm": "PASS",
+    "registry-count": "PASS",
+    "evidence-ratchet": "FAIL"
+  },
+  "live_measurements": {
+    "measured_at": "2026-12-26T21:41Z-21:43Z",
+    "health": "GET https://conveyor.nonagentic.ai/health -> 200 {\"status\":\"ok\"}",
+    "ready": "GET https://conveyor.nonagentic.ai/health/ready -> 200 {\"status\":\"ok\",\"components\":{\"database\":{\"status\":\"ok\"},\"action_registry\":{\"status\":\"ok\"},\"worker\":{\"status\":\"ok\"}}}",
+    "web_root": "GET https://conveyor.nonagentic.ai/ -> 200",
+    "content": "GET https://conveyor.nonagentic.ai/content -> 200 text/html",
+    "auth_realm": "GET https://auth.nonagentic.ai/realms/portal -> 200",
+    "api_actions": "GET /api/actions via approver helper -> 200, 1,536 role-filtered actions, all six new actions present",
+    "registry_invariants": "python3 -I scripts/check-registry-invariants.py --rev 2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb -> exit 0; 1,537 actions consistent across EXPECTED, api count, parity samples, actions dump"
+  },
+  "evidence_ratchet": {
+    "pr_3780_ci_run": {
+      "databaseId": 51993035942,
+      "workflowName": "ci",
+      "event": "pull_request",
+      "headSha": "bfbe2c5bc86abec344995b0e15c5affcf8ccafcb",
+      "conclusion": "success",
+      "policy_job": "success",
+      "evidence_ratchet_step": "evidence-ratchet: the required-evidence ratchet: success",
+      "source": "gh run view 51993035942 --json jobs 2026-12-26"
+    },
+    "main_push_ci_run": {
+      "databaseId": 52007247022,
+      "workflowName": "ci",
+      "event": "push",
+      "headSha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+      "conclusion": "success",
+      "image_job": "success",
+      "checks_job": "success",
+      "policy_job": "skipped (push main)",
+      "source": "gh run view 52007247022 --json jobs 2026-12-26"
+    },
+    "design_pack_publish_run": {
+      "databaseId": 52007246998,
+      "workflowName": "design-pack-publish",
+      "event": "push",
+      "headSha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+      "conclusion": "failure",
+      "createdAt": "2026-12-26T20:54:14Z",
+      "updatedAt": "2026-12-26T20:58:54Z",
+      "failing_step": "one atomic ref update, never a pull request",
+      "checks_run": 166,
+      "checks_passed": 163,
+      "checks_failed": 3,
+      "failed_checks": [
+        "python3 -I scripts/verify-claims.py --check",
+        "bash scripts/ci/tests/choice_analysis.sh",
+        "bash scripts/ci/tests/studio_roadmap.sh REM.2"
+      ],
+      "first_failure_message": "claims: FAIL project:T10: PROVEN project receipt is not proof: the acceptance receipt is stale: it names snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f, the installed snapshot is 9657884d89bd6a1acd5ec9a572afd4d056f942e8; a receipt proves only at the snapshot git_sha",
+      "secondary_failure_message": "AssertionError: (12, 15)",
+      "tertiary_failure_message": "studio_roadmap REM.2: 7 passed, 1 failed (REM.2 - the claim ledger passes verify-claims --check)",
+      "classification": "real_content_check_data_failure",
+      "source": "/tmp/s32-agent-results/deploy-publish.json; /tmp/s32-agent-results/run52007246998.log; gh run view 52007246998"
+    },
+    "refs": {
+      "design_pack_live_sha": "71a6b6299d0ac8ea48bdb2c7f5a57d0f7040b24b",
+      "design_pack_live_message": "design-pack-live: from c84e2d7b4edbf5a24890da7dba40a37901246a61",
+      "design_pack_live_commit_time": "2026-12-26T16:07:56Z",
+      "design_pack_data_sha": "063767246987903d73630c34479132585f5d4c1e",
+      "design_pack_data_message": "design-pack-data: snapshot bundle 20261226T155600Z",
+      "tag_design_pack_data_at_2cea1ac": null
+    },
+    "live_bundle": {
+      "source_ref": "refs/remotes/origin/design-pack-live (71a6b629...)",
+      "snapshot_generated_at": "2026-12-25T18:25:06.822182+00:00",
+      "snapshot_git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+      "governed_assets": 317,
+      "adr_rows": 122,
+      "expected_governed_assets": 315,
+      "expected_adr_rows": 121,
+      "matches_expected_counts": false,
+      "documents": 2227,
+      "projects": 83,
+      "contracts": 321
+    },
+    "served_snapshot": {
+      "url": "https://conveyor.nonagentic.ai/design/data/snapshot.js",
+      "sha256": "bd838b50c93f146fcdd0f0edf64bc4527ccba8d4d3e84394a481c51bc65a370f",
+      "git_sha": "2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb",
+      "generated_at": "2026-12-26T08:06:21.627925+00:00",
+      "governed_assets": 317,
+      "adr_rows": 122,
+      "documents": 2258,
+      "projects": 84,
+      "contracts": 326
+    },
+    "study_freshness": {
+      "worktree_exit_code": 1,
+      "worktree_result": "DRIFT (20 figures) vs docs/evidence/study-snapshot-2026-12-24",
+      "origin_main_exit_code": 1,
+      "origin_main_result": "DRIFT (16 figures) vs docs/evidence/study-snapshot-2026-12-26",
+      "live_figures": {"documents": 2258, "governed_assets": 317, "contracts_total": 326, "projects_total": 84},
+      "evidence_worktree_figures": {"documents": 2220, "governed_assets": 315, "contracts_total": 319, "projects_total": 82},
+      "evidence_origin_main_figures": {"documents": 2227, "governed_assets": 315, "contracts_total": 321, "projects_total": 83},
+      "source": "/tmp/s32-agent-results/deploy-publish.json study_freshness"
+    }
+  },
+  "rollback": {
+    "duration_seconds": 165,
+    "measured": "2m45s - 2026-11-27 live drill (suspend -> restored and Ready), docs/evidence/S14-rollback-2026-11-27.md; not re-exercised in this session"
+  },
+  "sources_read": [
+    "/tmp/s32-agent-results/deploy-proof.json",
+    "/tmp/s32-agent-results/deploy-publish.json",
+    "/tmp/s32-agent-results/model-publish.json",
+    "/tmp/s32-agent-results/content-live.json",
+    "/tmp/s32-agent-results/content-prompts.json",
+    "/tmp/s32-agent-results/arch-role-agents.json",
+    "/tmp/s32-agent-results/contracts.json",
+    "/tmp/s32-agent-results/procedures.json",
+    "/tmp/s32-agent-results/documents-publish.json",
+    "/tmp/s32-agent-results/p-series-completion.json",
+    "/tmp/s32-agent-results/profile-v4.json",
+    "/tmp/s32-agent-results/verification.json",
+    "/tmp/s32-agent-results/deploy_rs.json",
+    "/tmp/s32-agent-results/run52007246998.log",
+    "docs/evidence/RELEASE-b9b96f98498a9100e40c5ad7c14a1a578d8c70e9.md",
+    "docs/evidence/v4-release-receipt-b9b96f98.json",
+    "scripts/release-receipt.py",
+    "docs/evidence/S14-rollback-2026-11-27.md"
+  ],
+  "honesty_caveats": [
+    "evidence-ratchet is recorded FAIL: the required-evidence ratchet step passed in PR #3780 CI and main push ci succeeded, but design-pack-publish run 52007246998 at the deployed revision failed 3 real content/data checks (T10 stale acceptance receipt in verify-claims, choice_analysis, studio_roadmap REM.2); validator refuses the receipt as a result (exit 1).",
+    "Morning s32 live acts (contracts, procedures, arch role agents, content prompts, documents, profile v4, p-series, verification) executed 07:47-08:23Z before the 20:54Z merge; model publish, content page, content capability agents and content-live probes ran 21:34-21:37Z after the 2cea1ac rollout.",
+    "build_time 2026-12-26T21:00:01Z came from content-live.json deploy.version.build_time; deploy-proof.json had no build_time field.",
+    "Rollback duration is the 2026-11-27 drill measurement, not re-exercised in this session."
+  ]
+}

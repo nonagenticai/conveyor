@@ -88,7 +88,7 @@ print("ok")
 PY
   }
   write_clean_fixtures() {
-    for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes architecture_trace_matrix tranche_exit_gate sequencing_enforcement work_package_lineage project_board programme_rebaseline_record wp_backfill wp_card_backfill branch_model branch_model_wiring; do
+    for fx in merge_proven commit_msg_signoff board lane_truth install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring gate_affected_fixes architecture_trace_matrix tranche_exit_gate sequencing_enforcement work_package_lineage project_board programme_rebaseline_record wp_backfill wp_card_backfill architecture_capability_practice branch_model branch_model_wiring; do
       cat >"$tmp/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -759,6 +759,12 @@ fixture_runs() {
         '.github/workflows/ci-public.yml' \
         '.github/workflows/merge-flow.yml' \
         'scripts/ci/early-gate.sh' ;;
+    architecture_capability_practice)
+      any_changed \
+        'scripts/ci/tests/architecture_capability_practice.sh' \
+        'scripts/ci/early-gate.sh' \
+        'docs/evidence/architecture-buildout/source-decks-2026-12-26/*' \
+        'docs/plans/architecture/preliminary/architecture-capability-practice.md' ;;
     *)
       return 0 ;;
   esac
@@ -797,6 +803,7 @@ run_job() {
     24) job_fixture branch_model scripts/ci/tests/branch_model.sh ;;
     25) job_fixture branch_model_wiring scripts/ci/tests/branch_model_wiring.sh ;;
     26) job_fixture wp_card_backfill scripts/ci/tests/wp_card_backfill.sh ;;
+    27) job_fixture architecture_capability_practice scripts/ci/tests/architecture_capability_practice.sh ;;
   esac
 }
 
@@ -872,10 +879,11 @@ set_fixture_run 23 wp_backfill
 set_fixture_run 24 branch_model
 set_fixture_run 25 branch_model_wiring
 set_fixture_run 26 wp_card_backfill
+set_fixture_run 27 architecture_capability_practice
 
 # Launch slowest first so the oldest-pid wait does not stall idle slots; output order is fixed
 # by the canonical index below, not by completion order.
-for idx in 8 14 4 11 15 16 17 18 19 20 21 22 23 24 25 26 7 9 10 5 6 12 13 0 1 2 3; do
+for idx in 8 14 4 11 15 16 17 18 19 20 21 22 23 24 25 26 27 7 9 10 5 6 12 13 0 1 2 3; do
   [ "${is_run[$idx]:-0}" = "1" ] || continue
   while [ "$active" -ge "$MAX_JOBS" ]; do
     wait_one
@@ -893,7 +901,7 @@ done
 # Print in canonical order: shell syntax, python syntax, workflow lint, workflow pin, fixtures.
 fail=0
 idx=0
-while [ "$idx" -le 26 ]; do
+while [ "$idx" -le 27 ]; do
   if [ -f "$TMP_WORK/rc.$idx" ]; then
     rc="$(cat "$TMP_WORK/rc.$idx")"
     if [ "$rc" != "0" ]; then
