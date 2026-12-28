@@ -163,6 +163,8 @@ this repository does not reach the cluster (conveyor#803).
 | Systemic improvement: the six Gets, instrument, measurement, adoption | `kata` |
 | Queue truth, claim, issue body, PR mechanics | `issue-pickup`, `issue-sweep`, `issue-create`, `issue-deliver` |
 | The proof before a merge: the exact-sha gate, the red-run rule, the DoD gate, one bounded wait | `issue-verify` |
+| The programme board's Status=Ready list: order, readiness check, claim and start a work package | `conveyor-ready-queue` |
+| The programme board's Status=QA list: fresh verification, acceptance evidence, PASS/FAIL verdict | `conveyor-qa-queue` |
 | A PR that will not enter or leave the merge queue; generated-file conflicts | `queue-operations` |
 | A hook, guard or classifier refusal — the exact string and its sanctioned route | `conveyor-refusals` |
 | The scheduled acceptance harness red on main; what it proves and does not | `conveyor-acceptance` |
@@ -200,6 +202,8 @@ and it returns `NEEDS-SPLIT` plus its card's own verdicts — never a fix it was
 | What did one declared gate return at this SHA, and what is the exit code? | `conveyor-gate` |
 | What did one bounded wait return for this PR, and what is the first real error? | `conveyor-ship` |
 | A commit or push failed and the cause is not in the table — what is the one safe next command? | `conveyor-git-doctor` |
+| Which Status=Ready work package is next, is it actually ready, and claim and start it under ADR 0043/0044? | `conveyor-ready-worker` |
+| Which Status=QA work package is next, and does its acceptance evidence pass the DoD gate (fresh verifier)? | `conveyor-qa-verifier` |
 
 Every dispatch names a type the session already lists; a call with a missing or unknown type never runs (48 measured in the corpus — a wasted turn). A type created during a session resolves at the next session's start, so use `general-purpose` with the same card until then.
 

@@ -1593,6 +1593,15 @@ def package_gaps(
 # the queue.
 ACTIVE_TRANCHE_STATES = frozenset({"authorised", "in_review"})
 WP_LABEL_PREFIX = "wp:"
+# Work-package PR lineage (ADR 0043, accepted 2026-12-26; scripts/ci/work_package_lineage.py).
+# Forward-only from the day the model takes effect: an issue created before this date keeps the
+# pre-lineage contract, so work in flight when the adoption lands is never reddened.
+LINEAGE_SINCE = dt.date(2026, 12, 27)
+WORK_PACKAGE_LABEL = "work-package"
+TASK_LABEL = "task"
+UUID_IN_RE = re.compile(
+    r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+)
 # The plan exempts only Phase R gate-repair units. The exemption is an explicit allowlist of
 # the existing unit issues (2026-12-25 remediation U3.1-U3.5 and R2) — never a text match: a
 # brief that merely cites the remediation plan or says "remediation A4" does not bypass the gate.
@@ -2041,6 +2050,113 @@ def wp_baseline_gaps(labels, sequencing_table) -> list[str]:
     return list(dict.fromkeys(gaps))
 
 
+def _programme_work_package_value(body: str) -> str | None:
+    """The raw value of the Programme table's Work package row, or None."""
+    content = section_lines(body or "", "Programme")
+    if not content:
+        return None
+    for line in content:
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+        if len(cells) == 2 and cells[0].strip("`* ").lower() in {"work package", "work_package", "wp"}:
+            return cells[1]
+    return None
+
+
+def issue_work_package_identity(body: str, labels=None) -> dict:
+    """The issue's work-package identity and lineage labels (ADR 0043).
+
+    A delivery issue is a work-package anchor carrying a `wp:<uuid>` identity (a `wp:<uuid>`
+    label, or the Programme `Work package` row) or a `task` issue (`task` + `wp:<uuid>`) nested
+    under one.
+    """
+    names = normalize_labels(labels)
+    wp_ids = wp_label_ids(names)
+    row_value = _programme_work_package_value(body or "")
+    match = UUID_IN_RE.search(row_value or "")
+    row_id = match.group(0) if match else None
+    return {
+        "labels": names,
+        "wp_ids": wp_ids,
+        "row_id": row_id,
+        "task": TASK_LABEL in names,
+        "anchor": WORK_PACKAGE_LABEL in names,
+        "unit": "unit" in names,
+    }
+
+
+def is_work_package_anchor(labels) -> bool:
+    """Whether the labels mark a work-package anchor (`work-package` + `wp:<uuid>`)."""
+    names = normalize_labels(labels)
+    return WORK_PACKAGE_LABEL in names and bool(wp_label_ids(names))
+
+
+def lineage_gaps(
+    body: str,
+    labels=None,
+    *,
+    sequencing_table=None,
+    claim: bool = False,
+) -> list[str]:
+    """ADR 0043 work-package lineage gaps for a work-package anchor, task or new unit.
+
+    A delivery issue must be a work-package anchor (carrying a `wp:<uuid>` identity) or a `task`
+    issue (`task` + `wp:<uuid>`) nested under one. A task is a commit on the work-package PR: it
+    may not be claimed as its own branch or PR (`claim=True` at the claim gate). Anchors and
+    tasks are the ADR 0043 structure whatever their creation date (the 289 anchors were created
+    2026-12-26, before LINEAGE_SINCE) and are never legacy units.
+
+    The WBS-node check follows the sequencing gate's in-force rule: with zero or several active
+    tranches the gate is not in force and the record's WBS (which lags the A3 plan until A4
+    records it) must not freeze the queue.
+    """
+    info = issue_work_package_identity(body, labels)
+    if not (info["task"] or info["anchor"] or info["unit"]):
+        return []
+    gaps: list[str] = []
+    if info["task"] and info["anchor"]:
+        gaps.append(
+            "both `task` and `work-package` labels: an issue is either the work-package anchor "
+            "or a task nested under one"
+        )
+    if info["task"]:
+        if not info["wp_ids"]:
+            gaps.append(
+                "a `task` issue must carry a `wp:<uuid>` label nesting it under its work package"
+            )
+        if claim:
+            target = f"wp:{info['wp_ids'][0]}" if info["wp_ids"] else "its work package"
+            gaps.append(
+                "a `task` issue may not own a branch or PR — commit it on the work-package PR "
+                f"for {target}"
+            )
+        return gaps
+    identity = info["wp_ids"] or ([info["row_id"]] if info["row_id"] else [])
+    if not identity:
+        gaps.append(
+            "no work-package identity: a unit issue must be a work-package anchor carrying "
+            "`wp:<uuid>` (or a `task` issue nested under one)"
+        )
+        return gaps
+    if sequencing_table is not None:
+        active, _reason = active_tranche(sequencing_table)
+        if active is not None:
+            nodes = _wbs_nodes(sequencing_table)
+            for wp_id in identity:
+                node = nodes.get(str(wp_id))
+                if node is None:
+                    gaps.append(f"`wp:{wp_id}` names no WBS node in the sequencing record")
+                    continue
+                kind = str(node.get("kind") or "").strip().lower()
+                if kind != "work_package":
+                    gaps.append(
+                        f"`wp:{wp_id}` names a WBS {kind or 'unknown'} node, not a work_package"
+                    )
+    return gaps
+
+
 def _programme_tranche_value(body: str) -> str | None:
     """The raw value of the Programme table's Tranche row, or None."""
     content = section_lines(body or "", "Programme")
@@ -2126,6 +2242,8 @@ def contract_gaps(
     sequencing_table=None,
     sequencing_source: str | None = None,
     sequencing_error: str | None = None,
+    require_lineage: bool = False,
+    claim: bool = False,
 ) -> list[str]:
     """Every section or field the issue content contract requires and this body lacks.
 
@@ -2137,6 +2255,29 @@ def contract_gaps(
     `tranche_table`, `tranche_source` and `tranche_error` carry the programme snapshot / explicit
     tranche table to `programme_gaps` (conveyor#3328); an unreadable source fails closed.
     """
+    names = normalize_labels(labels) if labels is not None else []
+    if WORK_PACKAGE_LABEL in names or TASK_LABEL in names:
+        # ADR 0043: a work-package anchor is the claimable WP unit, not a `unit` delivery
+        # issue — the four delivery artefacts live on the work-package PR body (design G2). A
+        # `task` issue is a nested commit on the work-package PR and never a delivery unit.
+        # Both are the new structure whatever their creation date: the 289 anchors were created
+        # 2026-12-26, before LINEAGE_SINCE, and are not legacy units.
+        structure_gaps = lineage_gaps(
+            body, labels, sequencing_table=sequencing_table, claim=claim
+        )
+        if TASK_LABEL in names:
+            return structure_gaps
+        structure_gaps.extend(
+            sequencing_gaps(
+                body,
+                labels or [],
+                sequencing_table,
+                issue_number=current,
+                sequencing_source=sequencing_source,
+                sequencing_error=sequencing_error,
+            )
+        )
+        return structure_gaps
     gaps: list[str] = []
     for name in CONTRACT_SECTIONS:
         # The story is conditionally required; `story_gaps` owns its presence and shape so an
@@ -2190,6 +2331,15 @@ def contract_gaps(
         gaps.extend(scenario_gaps(body))
     if require_package:
         gaps.extend(package_gaps(body, open_issues, current=current))
+    if require_lineage and labels is not None:
+        gaps.extend(
+            lineage_gaps(
+                body,
+                labels,
+                sequencing_table=sequencing_table,
+                claim=claim,
+            )
+        )
     if labels is not None or sequencing_table is not None or sequencing_source is not None:
         gaps.extend(
             sequencing_gaps(

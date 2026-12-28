@@ -3489,6 +3489,18 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let p = seed_parity_project(pg, ctx).await;
             ctx.push("wbs.list", p);
         }
+        "wbs.dependencies_set" => {
+            let p = seed_parity_project(pg, ctx).await;
+            let from = seed_parity_wbs(pg, ctx, p).await;
+            let to = seed_parity_wbs(pg, ctx, p).await;
+            ctx.push(sample.name, from);
+            ctx.push("wbs.dependencies.set.to", to);
+        }
+        "wbs.dependencies_list" => {
+            let p = seed_parity_project(pg, ctx).await;
+            let node = seed_parity_wbs(pg, ctx, p).await;
+            ctx.push(sample.name, node);
+        }
         "baselines.take" => {
             let p = seed_parity_project(pg, ctx).await;
             ctx.push("baselines.take", p);
@@ -10999,6 +11011,36 @@ fn spine_samples() -> Vec<Sample> {
             sample.input = Box::new(|ctx: &Ctx| json!({"project_id": ctx.pop("wbs.list")}));
             expecting(sample, 200)
         },
+        {
+            let mut sample = plain("wbs.dependencies_set", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| {
+                json!({
+                    "id": ctx.pop("wbs.dependencies_set"),
+                    "edges": [{"to": ctx.pop("wbs.dependencies.set.to"), "kind": "needs"}],
+                })
+            });
+            expecting(sample, 200)
+        },
+        {
+            let mut sample = plain("wbs.dependencies_list", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| json!({"id": ctx.pop("wbs.dependencies_list")}));
+            expecting(sample, 200)
+        },
+        expecting(
+            plain(
+                "programme_definition_jobs.set",
+                json!({"jobs": [
+                    {"key": "parity_sro", "title": "Parity SRO", "family": "programme governance"},
+                    {"key": "parity_bcm", "title": "Parity BCM", "family": "programme governance"},
+                    {"key": "parity_sponsoring_group", "title": "Parity Sponsoring Group", "family": "programme governance"},
+                    {"key": "parity_board", "title": "Parity Board", "family": "programme governance"}
+                ]}),
+                None,
+            ),
+            200,
+        ),
         {
             let mut sample = plain("baselines.take", json!({}), None);
             sample.prepare = true;

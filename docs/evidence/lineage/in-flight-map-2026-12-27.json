@@ -18,6 +18,7 @@
     "M0",
     "P0",
     "PLATFORM",
+    "REMED",
     "S00",
     "S01",
     "SPEC-V2",
@@ -25,7 +26,7 @@
     "WEBSITE-PROSPECTS"
    ],
    "state": "planned",
-   "work_packages": 58
+   "work_packages": 69
   },
   {
    "name": "Portfolio, measurement and capability planning",
@@ -1737,6 +1738,149 @@
    "status": "open",
    "title": "PROMPT-PARTS \u2014 architecture contract and scope baseline",
    "tranche": 9
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "2cce8537-4a0d-5c0a-9510-be17b88edbeb",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Branch and merge hierarchy (ADR 0044)",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "84139457-47ab-5ce6-9025-16c1afe6ad05",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Claude Code setup",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "57785091-e93e-5ecf-83f0-44f5239f76f3",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Merge-queue ruleset HEADGREEN",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "f4bf0a0d-02e2-5a84-8e11-522344c874ce",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Owner decisions and A4 re-baseline record",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "43873513-5cd2-5bf1-8c80-bf9f6b0dceca",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Programme board and truth surface",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "73b28e9b-9740-5246-971e-34b84a695a86",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Re-audit of claimed and closed units",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "1327bfd7-b9fb-59c3-bd07-19cd7a4df203",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Readable work-package and task titles",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "f7daa35f-156b-5c1a-ae5b-9893143f19d0",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Seed, ledger and issue registry",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "a1fbd666-fe7b-51cc-9408-9f396d47267a",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Studio programme plan",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "c6b5e8f5-05e9-5ebf-a9dc-868ab2668c2e",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Wave-2 acceptance truth",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "0f0df3f4-8283-598f-b18f-edad3e0e2b50",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Work-package PR lineage (ADR 0043)",
+   "tranche": 0
   },
   {
    "anchor_gaps": [],
@@ -4848,12 +4992,12 @@
   "plan": {
    "owner_decisions_pending": 0,
    "path": "docs/plans/architecture/a3-remediation-plan.json",
-   "projects": 85,
-   "sha256": "6ca4d317cfa0777a91429e9a7790b7890642c1bf061aeff302acf93bb6207d0f",
+   "projects": 86,
+   "sha256": "48bad01b639ce05d3db9a92cf2c47f400831edf295c277b5173a3fa74a670dc8",
    "tranches": 14,
    "typed_project_needs_edges": 203,
    "typed_wbs_needs_edges": 3155,
-   "work_packages": 310
+   "work_packages": 321
   },
   "snapshot": {
    "collected_at": "2026-12-27T06:06:07Z",
@@ -17310,13 +17454,13 @@
    "anchor_issues_total": 289,
    "anchor_issues_unlinked": 0,
    "owner_decisions_pending": 0,
-   "projects": 85,
+   "projects": 86,
    "tranches": 14,
    "typed_project_needs_edges": 203,
    "typed_wbs_needs_edges": 3155,
-   "work_packages": 310,
+   "work_packages": 321,
    "work_packages_anchored": 289,
-   "work_packages_without_anchor": 21
+   "work_packages_without_anchor": 32
   },
   "compliance": {
    "compliant": 19,
@@ -17380,9 +17524,9 @@
    "e_unmatched_needs_owner": 49
   },
   "live_record_drift": {
-   "a3_projects": 85,
+   "a3_projects": 86,
    "a3_tranches": 14,
-   "a3_work_packages": 310,
+   "a3_work_packages": 321,
    "live_projects": 83,
    "live_record_snapshot": "docs/design/data/programme.json + docs/design/data/msp.json",
    "live_tranches": 18,

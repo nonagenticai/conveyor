@@ -48,6 +48,11 @@ on:
 # its own group via github.run_id; a pull_request keeps one shared group per ref with
 # cancel-in-progress so a newer commit supersedes the older suite. The `image` job carries its own
 # `image-deploy-main` lock so main deploys still serialise without holding the whole run.
+# ADR 0043 CI budget: one ci-public pull_request run per work-package PR (branch wp/** or the
+# legacy issue/**) — a new push to the same PR/branch cancels the superseded in-progress run;
+# one merge_group validation and at most one fix run; push-to-main and merge_group runs are
+# never cancelled. The concurrency group is keyed by github.ref, which for every pull_request
+# event is refs/pull/<n>/merge, so each PR (issue/** or wp/** branch) gets one shared group.
 concurrency:
   # #3561: an `edited` PR run is never cancelled and never cancels the code suite: it gets its
   # own per-run group and cancel-in-progress is false for it. Code PR runs keep the shared `pr`
@@ -3031,13 +3036,56 @@ jobs:
       # A `Recorded run:` citation resolves through the runs API (#1475).
       actions: read
     steps:
+      # ADR 0043 CI budget: avoid the duplicate same-head ci run. A `pull_request` `edited` run
+      # re-proves the body contract on the same head; when a non-edited code run for this PR/head
+      # is still queued or in progress and its pr-contract job has not started, that run will
+      # read the live PR body at execution time (#1434), so this edit run's contract is
+      # redundant. Fail-open: any lookup error leaves redundant=false and the contract runs.
+      - name: skip a body-edit run already covered by an in-flight code run
+        id: in_flight
+        if: ${{ github.event.action == 'edited' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          echo "redundant=false" >> "$GITHUB_OUTPUT"
+          runs=$(gh api --paginate \
+            "repos/${REPO}/actions/workflows/ci-public.yml/runs?event=pull_request&head_sha=${HEAD_SHA}&per_page=100" \
+            --jq '.workflow_runs[] | select(.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "pending" or .status == "requested") | .id' 2>/dev/null || true)
+          for rid in $runs; do
+            [ -n "$rid" ] || continue
+            [ "$rid" = "$RUN_ID" ] && continue
+            jobs=$(gh api "repos/${REPO}/actions/runs/${rid}/jobs?per_page=100" 2>/dev/null || true)
+            [ -n "$jobs" ] || continue
+            # An edited run's code jobs also stay queued until its classify finishes; only trust a
+            # peer whose classify completed successfully as a non-edited code suite, otherwise two
+            # edited runs starting together could both mark each other redundant and neither would
+            # read the live PR body.
+            classify_state=$(printf '%s' "$jobs" | jq -r '[.jobs[] | select(.name == "classify") | "\(.status):\(.conclusion // "")"] | first // ""')
+            [ "$classify_state" = "completed:success" ] || continue
+            # After classify, an edited run's code jobs are skipped; an active code job identifies
+            # the code suite.
+            active_code=$(printf '%s' "$jobs" | jq '[.jobs[] | select(.name == "checks-fast" or .name == "checks-build" or (.name | startswith("checks-shard")) or (.name | startswith("checks-doc"))) | select(.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "pending")] | length')
+            contract_status=$(printf '%s' "$jobs" | jq -r '[.jobs[] | select(.name == "pr-contract") | .status] | first // ""')
+            if [ "${active_code:-0}" -gt 0 ] && { [ -z "$contract_status" ] || [ "$contract_status" = "queued" ] || [ "$contract_status" = "waiting" ] || [ "$contract_status" = "pending" ]; }; then
+              echo "redundant=true" >> "$GITHUB_OUTPUT"
+              echo "body-edit run: in-flight code run ${rid} at ${HEAD_SHA} has not started pr-contract; it will read the live PR body"
+              break
+            fi
+          done
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: ${{ steps.in_flight.outputs.redundant != 'true' }}
         with:
           # #3463: the pin resolver walks the base commit's first-parent history to its
           # design-pack-data-at/<sha> tag.
           fetch-depth: 0
           persist-credentials: false
       - name: Materialise the programme snapshot
+        if: ${{ steps.in_flight.outputs.redundant != 'true' }}
         # The DoR gate resolves a numeric Programme Tranche against the rendered snapshot's
         # tranche rows (conveyor#3328); a failed install fails the run rather than letting the
         # check read no tranche source. #3463: install the base-pinned snapshot, never the
@@ -3049,6 +3097,7 @@ jobs:
           bash scripts/ci/fetch-design-pack.sh
           bash scripts/ci/install-design-pack-pin.sh
       - name: the PR carries the issue's story, scenarios, INVEST and per-scenario evidence
+        if: ${{ steps.in_flight.outputs.redundant != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

@@ -822,6 +822,53 @@
           "The audit reports zero unsequenced_pr gaps"
         ]
       }
+    },
+    "duplicate_work_package_pr": {
+      "severity": "P1",
+      "standard": "SPEC",
+      "spec": "\u00a75.8",
+      "artefact": "delivery_unit",
+      "scope": "programme",
+      "owner_project": "T12",
+      "rework": {
+        "title": "Deliver a work package as one PR: close the second open PR",
+        "dod": [
+          "Every work package has at most one open PR naming its wp:<uuid>",
+          "A second open PR for the same work package is refused duplicate_work_package_pr",
+          "The audit reports zero duplicate_work_package_pr gaps"
+        ]
+      }
+    },
+    "task_pr_forbidden": {
+      "severity": "P1",
+      "standard": "SPEC",
+      "spec": "\u00a75.8",
+      "artefact": "delivery_unit",
+      "scope": "programme",
+      "owner_project": "T12",
+      "rework": {
+        "title": "Move a task PR's commits onto the work-package PR and close the task PR",
+        "dod": [
+          "Every task issue (label task + wp:<uuid>) is a commit on its work-package PR, never a PR of its own",
+          "A task-owned branch or PR is refused task_pr_forbidden",
+          "The audit reports zero task_pr_forbidden gaps"
+        ]
+      }
+    },
+    "work_package_pr_missing": {
+      "severity": "P2",
+      "standard": "SPEC",
+      "spec": "\u00a75.8",
+      "artefact": "delivery_unit",
+      "scope": "programme",
+      "owner_project": "T12",
+      "rework": {
+        "title": "Open the one delivery PR for a work package that has issue presence but no PR",
+        "dod": [
+          "Every work package that carries a wp:<uuid> issue has its one delivery PR (open or merged)",
+          "The audit reports zero work_package_pr_missing gaps"
+        ]
+      }
     }
   },
   "dispositions": [

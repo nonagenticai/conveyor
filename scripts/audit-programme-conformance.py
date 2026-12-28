@@ -547,6 +547,85 @@ class Dataset:
         return [row for row in value if isinstance(row, dict)]
 
 
+def work_package_lineage_gaps(issues_doc: Any) -> list[tuple[str, str, str, str]]:
+    """(rule, severity, subject, detail) for ADR 0043 work-package PR lineage drift.
+
+    Reads the issue registry ({"issues": [...]} or a list): a wp:<uuid> issue is one work
+    package's GitHub presence; two open PRs on the same work package are
+    duplicate_work_package_pr, a task issue owning a PR is task_pr_forbidden, and a work
+    package with issue presence but no delivery PR is work_package_pr_missing.
+    """
+    if issue_contract_rules is None:
+        return []
+    raw = issues_doc.get("issues", issues_doc) if isinstance(issues_doc, dict) else issues_doc
+    issues = [row for row in raw if isinstance(row, dict)] if isinstance(raw, list) else []
+    found: list[tuple[str, str, str, str]] = []
+    open_prs_by_wp: dict[str, dict[int, list[Any]]] = {}
+    issues_by_wp: dict[str, list[dict[str, Any]]] = {}
+    for issue in issues:
+        labels = issue_contract_rules.normalize_labels(issue.get("labels"))
+        wp_ids = issue_contract_rules.wp_label_ids(labels)
+        if not wp_ids:
+            continue
+        prs = [
+            pr
+            for pr in (issue.get("prs") or [])
+            if isinstance(pr, dict) and pr.get("number") is not None
+        ]
+        for wp_id in wp_ids:
+            issues_by_wp.setdefault(wp_id, []).append(issue)
+        for pr in prs:
+            number = issue_contract_rules._int_value(pr.get("number"))
+            if number is not None and str(pr.get("state") or "").upper() == "OPEN":
+                for wp_id in wp_ids:
+                    open_prs_by_wp.setdefault(wp_id, {}).setdefault(number, []).append(
+                        issue.get("number")
+                    )
+        if "task" in labels and prs:
+            listed = ", ".join(f"#{pr.get('number')}" for pr in prs)
+            target = f" for wp:{wp_ids[0]}"
+            found.append(
+                (
+                    "task_pr_forbidden",
+                    "P1",
+                    f"#{issue.get('number')}",
+                    f"task issue #{issue.get('number')} owns PR(s) {listed}; a task is a commit "
+                    f"on the work-package PR{target}, never its own branch or PR",
+                )
+            )
+    for wp_id in sorted(open_prs_by_wp):
+        prs_map = open_prs_by_wp[wp_id]
+        if len(prs_map) < 2:
+            continue
+        listed = ", ".join(f"#{number}" for number in sorted(prs_map))
+        found.append(
+            (
+                "duplicate_work_package_pr",
+                "P1",
+                wp_id,
+                f"{len(prs_map)} open PRs deliver work package {wp_id}: {listed}",
+            )
+        )
+    for wp_id in sorted(issues_by_wp):
+        wp_issues = issues_by_wp[wp_id]
+        if any(
+            isinstance(pr, dict) and pr.get("number") is not None
+            for issue in wp_issues
+            for pr in (issue.get("prs") or [])
+        ):
+            continue
+        listed = ", ".join(f"#{issue.get('number')}" for issue in wp_issues)
+        found.append(
+            (
+                "work_package_pr_missing",
+                "P2",
+                wp_id,
+                f"work package {wp_id} has issue(s) {listed} but no delivery PR",
+            )
+        )
+    return found
+
+
 class Audit:
     def __init__(self, data: Dataset, standard: dict[str, Any]) -> None:
         self.data = data
@@ -1492,6 +1571,25 @@ class Audit:
                 )
 
 
+    # ── Work-package PR lineage drift (ADR 0043, owner direction 2026-12-26) ───────────
+
+    def _add_lineage_registry_gaps(self, rule: str) -> None:
+        for name, severity, subject, detail in work_package_lineage_gaps(self.data.issues):
+            if name == rule:
+                self.add(name, severity, subject, detail)
+
+    def duplicate_work_package_pr(self) -> None:
+        """Two open PRs delivering the same work package: one work package is one PR."""
+        self._add_lineage_registry_gaps("duplicate_work_package_pr")
+
+    def task_pr_forbidden(self) -> None:
+        """A `task` issue owning a PR: a task is a commit on the work-package PR."""
+        self._add_lineage_registry_gaps("task_pr_forbidden")
+
+    def work_package_pr_missing(self) -> None:
+        """A work package with an issue presence but no delivery PR (open or merged)."""
+        self._add_lineage_registry_gaps("work_package_pr_missing")
+
     def run(self) -> list[dict[str, Any]]:
         self.snapshot_schema()
         self.programme_outputs()
@@ -1525,6 +1623,9 @@ class Audit:
         self.wbs_accepted_without_verified_dod()
         self.unsequenced_pr()
         self.work_packages()
+        self.duplicate_work_package_pr()
+        self.task_pr_forbidden()
+        self.work_package_pr_missing()
         self.safe()
         self.gaps.sort(
             key=lambda gap: (
@@ -2939,6 +3040,9 @@ def standard_checks(standard: dict[str, Any], seed_dir: Path) -> None:
         "backlog_refinement_missing",
         "task_before_prerequisite_done",
         "unsequenced_pr",
+        "duplicate_work_package_pr",
+        "task_pr_forbidden",
+        "work_package_pr_missing",
     }
     unknown = sorted(set(rules) - known)
     missing = sorted(known - set(rules))
@@ -4532,6 +4636,94 @@ def self_test() -> None:
         )
 
     expect(unsequenced_pr_wrong_tranche, "unsequenced_pr", "P1")
+
+    # Work-package PR lineage drift detectors (ADR 0043, owner direction 2026-12-26): duplicate
+    # open PR per work package, task-owned PR, and a work package with an issue but no PR.
+    def duplicate_wp_pr(data: Dataset) -> None:
+        wp = "11111111-1111-4111-8111-111111111111"
+        data.issues["issues"].extend(
+            [
+                {
+                    "number": 9101,
+                    "labels": [{"name": "work-package"}, {"name": f"wp:{wp}"}],
+                    "state": "OPEN",
+                    "prs": [{"number": 9201, "state": "OPEN"}],
+                },
+                {
+                    "number": 9102,
+                    "labels": [{"name": "work-package"}, {"name": f"wp:{wp}"}],
+                    "state": "OPEN",
+                    "prs": [{"number": 9202, "state": "OPEN"}],
+                },
+            ]
+        )
+
+    expect(duplicate_wp_pr, "duplicate_work_package_pr", "P1")
+
+    def single_wp_pr(data: Dataset) -> None:
+        wp = "22222222-2222-4222-8222-222222222222"
+        data.issues["issues"].append(
+            {
+                "number": 9103,
+                "labels": [{"name": "work-package"}, {"name": f"wp:{wp}"}],
+                "state": "OPEN",
+                "prs": [{"number": 9203, "state": "OPEN"}],
+            }
+        )
+
+    expect_absent(single_wp_pr, "duplicate_work_package_pr")
+
+    def task_issue_with_pr(data: Dataset) -> None:
+        wp = "33333333-3333-4333-8333-333333333333"
+        data.issues["issues"].append(
+            {
+                "number": 9104,
+                "labels": [{"name": "task"}, {"name": f"wp:{wp}"}],
+                "state": "OPEN",
+                "prs": [{"number": 9204, "state": "OPEN"}],
+            }
+        )
+
+    expect(task_issue_with_pr, "task_pr_forbidden", "P1")
+
+    def task_issue_without_pr(data: Dataset) -> None:
+        wp = "44444444-4444-4444-8444-444444444444"
+        data.issues["issues"].append(
+            {
+                "number": 9105,
+                "labels": [{"name": "task"}, {"name": f"wp:{wp}"}],
+                "state": "OPEN",
+                "prs": [],
+            }
+        )
+
+    expect_absent(task_issue_without_pr, "task_pr_forbidden")
+
+    def wp_without_pr(data: Dataset) -> None:
+        wp = "55555555-5555-4555-8555-555555555555"
+        data.issues["issues"].append(
+            {
+                "number": 9106,
+                "labels": [{"name": "work-package"}, {"name": f"wp:{wp}"}],
+                "state": "OPEN",
+                "prs": [],
+            }
+        )
+
+    expect(wp_without_pr, "work_package_pr_missing", "P2")
+
+    def wp_with_pr(data: Dataset) -> None:
+        wp = "66666666-6666-4666-8666-666666666666"
+        data.issues["issues"].append(
+            {
+                "number": 9107,
+                "labels": [{"name": "work-package"}, {"name": f"wp:{wp}"}],
+                "state": "CLOSED",
+                "prs": [{"number": 9207, "state": "MERGED", "merged": True}],
+            }
+        )
+
+    expect_absent(wp_with_pr, "work_package_pr_missing")
 
     # SPEC_V2 §8.1/§8.3: the typed MSP set, the ADR register, and each project's class outputs
     # and decision record are measured (issue #1442).
