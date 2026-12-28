@@ -1,6 +1,6 @@
 # In-flight work lineage map — 2026-12-27 (ADR 0043)
 
-Generated from `docs/evidence/lineage/in-flight-snapshot-2026-12-27.json` (collected **2026-12-27T06:06:07Z**, `main@fd5d04e09b22`) and the A3 plan `docs/plans/architecture/a3-remediation-plan.json` (sha256 `22e993a36034…`).
+Generated from `docs/evidence/lineage/in-flight-snapshot-2026-12-27.json` (collected **2026-12-27T06:06:07Z**, `main@fd5d04e09b22`) and the A3 plan `docs/plans/architecture/a3-remediation-plan.json` (sha256 `4c996b990fdd…`).
 
 Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h; stale threshold 24 h. The map is deterministic from the snapshot (`python3 scripts/ci/in_flight_map.py --check`); it mutates no GitHub object.
 

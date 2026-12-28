@@ -4,7 +4,7 @@
  "repo": "nonagenticai/conveyor",
  "plan": {
   "path": "docs/plans/architecture/a3-remediation-plan.json",
-  "sha256": "22e993a36034018a8247ad585b75b7404a1ddd47788400ec65057881cb494388",
+  "sha256": "4c996b990fdd6566225c7e2c7dff15c3d081181f73e46513524db7f2f84c7c42",
   "schema": "conveyor-remediation-plan/v1",
   "measured_at": "2026-12-27"
  },
