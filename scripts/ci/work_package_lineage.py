@@ -1631,12 +1631,17 @@ def project_board(
     for pr in pull_requests or []:
         if not isinstance(pr, dict):
             continue
-        wp_id = _wp_id_of_pr(pr, wp_ids, issue_index=issue_wp_index)
-        if wp_id is None or wp_id not in wp_ids:
-            continue
-        current = best_pr.get(wp_id)
-        if current is None or rank(pr) > rank(current):
-            best_pr[wp_id] = pr
+        # A PR names its work package(s) through its `wp:` labels, its Programme `Work package`
+        # row, its branch wp8 and — through the issue index — its closing anchor. One PR may
+        # name more than one work package (the owner's one-PR direction for a whole project):
+        # every work package it names takes it as its delivery PR, so the board never shows a
+        # delivered work package as having no PR.
+        for wp_id in sorted(wp_ids):
+            if not _pr_matches_wp(pr, wp_id, issue_index=issue_wp_index):
+                continue
+            current = best_pr.get(wp_id)
+            if current is None or rank(pr) > rank(current):
+                best_pr[wp_id] = pr
 
     items: list[dict[str, Any]] = []
     for node in node_list:

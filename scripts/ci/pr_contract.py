@@ -844,9 +844,28 @@ def contract_gaps(
     changed_files: frozenset[str] | None = None,
     require_evidence: bool = False,
     require_routes: bool = False,
+    anchor: bool = False,
 ) -> list[str]:
-    """Every artefact or key the PR body owes the linked issue and does not carry."""
+    """Every artefact or key the PR body owes the linked issue and does not carry.
+
+    `anchor=True` marks the linked issue as a `work-package` anchor (ADR 0043): an anchor
+    object, not a unit delivery issue, whose body carries no story, Gherkin, INVEST or DoD.
+    The four delivery artefacts live on the work-package PR body, so the scenarios the PR owes
+    evidence for are the PR body's own `@verify` ids.
+    """
     issue_ids = contract.scenario_verify_ids(issue_body)
+    if anchor and not issue_ids:
+        # The anchor body declares no scenarios: the ids are the PR body's own `@verify` tags
+        # on its `Acceptance criteria` scenarios, in document order.
+        section = _section_text(pr_body, *SCENARIO_SECTIONS)
+        if section is not None:
+            _, keys = _scenario_section_gaps(section)
+            ordered = [
+                tag.group(1)
+                for tag in contract.VERIFY_TAG_RE.finditer(section)
+                if tag.group(1) in keys
+            ]
+            issue_ids = list(dict.fromkeys(ordered))
     gaps: list[str] = []
     if require_evidence:
         # The DoD's evidence is filled where it can be judged — on the PR body at the head, never
@@ -1383,6 +1402,11 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError as error:
             print(f"pr-contract: --issue-labels: {error}", file=sys.stderr)
             return 2
+    # ADR 0043: a `work-package` anchor issue is an anchor object, not a unit delivery issue —
+    # its body carries no story, Gherkin, INVEST or DoD (the four delivery artefacts live on the
+    # work-package PR body), so the issue-body DoR gate does not apply to it. The PR-side
+    # contract below (story, the PR body's Gherkin ids, INVEST, per-scenario DoD evidence and
+    # the verify bindings) and the work-package lineage verdict do.
     issue_label_names = contract.normalize_labels(issue_labels)
     is_anchor = contract.WORK_PACKAGE_LABEL in issue_label_names
     try:
@@ -1499,6 +1523,7 @@ def main(argv: list[str] | None = None) -> int:
             require_evidence=created >= DOR_GATE_SINCE,
             # The issue's `Verify:` is the accepted command (#2512); forward-only on its own date.
             require_routes=created >= contract.ROUTE_SINCE,
+            anchor=is_anchor,
         )
     gaps = branch_gaps + dor_gaps + sequencing_gaps + lineage_gaps_list + artefact_gaps
     if gaps:
