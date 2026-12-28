@@ -4697,6 +4697,13 @@
       "reason": "web-only: the gated work-package PR merge caller (C5) calls the coding gateway's github.pulls_merge after the review and merge gates approve; the walk has no development-project merge surface",
       "signer": "conveyor#4282 delivery author",
       "surface": "development_projects.pr_merge"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-27",
+      "reason": "server-side record action delivered by conveyor#4282 (task/a2-wp-cards): wbs.cards_backfill backfills work-package cards from the record; the walk has no work-package card-backfill surface yet",
+      "signer": "conveyor#4282 delivery author",
+      "surface": "wbs.cards_backfill"
     }
   ]
 }
