@@ -22,13 +22,13 @@
       "check": null,
       "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d32-7c81-8365-371217d16ef7\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
       "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+      "exit": 1,
       "id": "T1-charter",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
+      "stderr": "FAILED: CONVEYOR_SSH_KEY is required for the real transport\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    d=json.loads(s[s.find(\"{\"):])\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py\", line 371, in loads\n    return _default_decoder.decode(s)\n           ~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)\n",
       "stdout": ""
     },
     {
@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b637-ed88-7c13-9a32-e02c14732a53: every value input is zero, 01a2b637-eda4-7cbc-8893-047c4408cd83: every value input is zero, 01a2b637-edc7-7cde-8e18-2473f12da2a2: every value input is zero, 01a2b637-ede9-72e6-8461-4561d7eb57d3: every value input is zero, 01a2b637-ee25-706c-b192-e02192437f46: every value input is zero, 01a2b637-ee71-7a4a-8d36-a1f6f39c6660: every value input is zero, 01a2b637-eebd-7595-93e9-35eea72d502c: every value input is zero, 01a2b637-ef0b-7ab9-b2f4-9cedaf555c53: every value input is zero, 01a2b637-ef49-7f40-ba13-ec257cbcd0a8: every value input is zero",
       "id": "T1-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,19 +124,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T1",
       "id": "T1-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T1 (P1)",
       "id": "T1-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -161,8 +161,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t1-spine-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-25T18:25:06.822182+00:00",
-          "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
@@ -194,10 +194,10 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 26 @verify scenario(s); 26 passing keyed scenario run(s) at source 8d6ac05e57933ac3c75829744cf1d7dda4ea75bb for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for RULESP1.1, RULESP1.2, RULESP2.1, RULESP2.2, RULESP3.1, RULESP3.2, T1.1, T1.2, T1.3, svc-01.1, svc-01.2, svc-01.3, svc-01.4, svc-01.5, svc-03.1, svc-03.2, svc-03.3, svc-03.4, svc-05.1, svc-05.2, svc-05.3, svc-05.4, svc-13.1, svc-13.2, svc-13.3, svc-13.4",
+      "detail": "scenario run failed or did not pass for @verify id(s): svc-05.4; no passing scenario_keys run for @verify id(s): svc-05.4",
       "id": "T1-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -281,26 +281,33 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T1-project, T1-baseline, T1-charter, T1-contract, T1-review, T1-waivers, T1-pi-cadence, T1-pi-plan, T1-pi-objectives, T1-wsjf, T1-demo-credits, T1-lessons, T1-product, T1-artefact-standard, T1-rework, T1-scope-coverage, T1-declared-rules-RULESP1.1, T1-declared-rules-RULESP1.2, T1-declared-rules-RULESP2.1, T1-declared-rules-RULESP2.2, T1-declared-rules-RULESP3.1, T1-declared-rules-RULESP3.2, T1-spine-gate",
+      "detail": "the gate check 'T1-charter' did not pass; the gate check 'T1-wsjf' did not pass; the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass; the gate check 'T1-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T1-charter (P0): exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+    "T1-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-ed88-7c13-9a32-e02c14732a53: every value input is zero, 01a2b637-eda4-7cbc-8893-047c4408cd83: every value input is zero, 01a2b637-edc7-7cde-8e18-2473f12da2a2: every value input is zero, 01a2b637-ede9-72e6-8461-4561d7eb57d3: every value input is zero, 01a2b637-ee25-706c-b192-e02192437f46: every value input is zero, 01a2b637-ee71-7a4a-8d36-a1f6f39c6660: every value input is zero, 01a2b637-eebd-7595-93e9-35eea72d502c: every value input is zero, 01a2b637-ef0b-7ab9-b2f4-9cedaf555c53: every value input is zero, 01a2b637-ef49-7f40-ba13-ec257cbcd0a8: every value input is zero",
+    "T1-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T1",
+    "T1-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T1 (P1)",
+    "T1-scope-coverage (P0): scenario run failed or did not pass for @verify id(s): svc-05.4; no passing scenario_keys run for @verify id(s): svc-05.4",
+    "gate (P0): the gate check 'T1-charter' did not pass; the gate check 'T1-wsjf' did not pass; the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass; the gate check 'T1-scope-coverage' did not pass"
+  ],
   "gate": "one project with a baseline, a change request and a refused self-approval; WSJF recomputes from inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names its five levels",
-  "generated_at": "2026-12-28T06:54:10.837264+00:00",
+  "generated_at": "2026-12-28T08:29:27.773429+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T1.toml",
   "name": "Plan spine \u2014 WBS, baselines, registers, cadence, tranches, benefits",
   "project": "T1",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-25T18:25:06.822182+00:00",
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }
