@@ -1,7 +1,7 @@
 {
  "schema": "p-series-live-acts/v1",
  "batch": "T17 P-series compliance-review refactor — live-pending six (#3301 #3308 #3311 #3312 #3313 #3315)",
- "generated_at": "2026-12-28T11:14:17.618379+00:00",
+ "generated_at": "2026-12-28T11:19:41.764037+00:00",
  "waiver": "none granted (owner decision R-03); architecture.waivers_list returns 0 rows",
  "crosswalk": {
   "snapshot": "docs/architecture/principles/catalogue.v5.json",
@@ -1133,34 +1133,7 @@
      }
     ],
     "artifacts": [],
-    "docs": [
-     {
-      "id": "01a20ca7-fee3-7296-82dd-142d538fcc35",
-      "cat": "architecture-design",
-      "title": "T19 — Architecture design (PSA and HLD)",
-      "v": 1,
-      "hits": 1,
-      "ex": [
-       [
-        "pexcl",
-        "linked approval's dual control, evidence and P4 exclusions; a refusal is not a close | a meeting must "
-       ]
-      ]
-     },
-     {
-      "id": "01a2757e-a1ed-768e-ae9d-3fcc36fcf282",
-      "cat": "architecture-design",
-      "title": "T19 — Architecture design (PSA and HLD)",
-      "v": 1,
-      "hits": 1,
-      "ex": [
-       [
-        "pexcl",
-        "linked approval's dual control, evidence and P4 exclusions; a refusal is not a close | a meeting must "
-       ]
-      ]
-     }
-    ]
+    "docs": []
    },
    "notes": [
     "Superseded contracts keep their historical P4 citation; the live delivery contract 01a2b155-ac91 body compliance carries AP-03. Its purpose/scope describe the refactor in prose.",
