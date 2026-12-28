@@ -134,6 +134,7 @@ check_batcha2() {
   for name in \
     "python3 -I scripts/check-migration-ledger.py --check" \
     "python3 -I scripts/verify-claims.py --check --allow-absent-snapshot" \
+    "python3 -I scripts/claims/action-residuals.py --check" \
     "python3 -I scripts/check-data-architecture.py --check" \
     "python3 -I docs/conveyor-strategy-architecture-2026-12-19/05-model/check_adm_phases.py" \
     "python3 -I docs/conveyor-strategy-architecture-2026-12-19/check_package.py" \
@@ -221,20 +222,45 @@ for action in ("authoring.promote_source", "tenant_services.slot_sync_list",
     if f"action:{action}" not in rows:
         print(f"batch_a_fold: claims ledger lacks action:{action}", file=sys.stderr)
         sys.exit(1)
+workflow = (root / ".github/workflows/ci-public.yml").read_text()
+if "betterleaks v2 acceptance" not in workflow or \
+        'BETTERLEAKS_BIN="$RUNNER_TEMP/betterleaks"' not in workflow:
+    print("batch_a_fold: ci-public.yml lacks the betterleaks v2 acceptance step", file=sys.stderr)
+    sys.exit(1)
+blv2 = (root / "scripts/ci/tests/betterleaks_v2.sh").read_text()
+if '[ -n "${BETTERLEAKS_BIN:-}" ]' not in blv2:
+    print("batch_a_fold: betterleaks_v2.sh does not resolve BETTERLEAKS_BIN first", file=sys.stderr)
+    sys.exit(1)
+design_pack = (root / "scripts/ci/design-pack.sh").read_text()
+for entry in ("check-remediation-plan.py --check",
+              "check-development-project-deliveries.py --check",
+              "nine_gate_evaluator.py --project T0 --quiet"):
+    if entry not in design_pack:
+        print(f"batch_a_fold: design-pack.sh lacks B5 entry {entry}", file=sys.stderr)
+        sys.exit(1)
+ci_wiring = (root / "scripts/ci/tests/ci_wiring.sh").read_text()
+for entry in ("remediation_plan.sh all", "project_deliveries_gate.sh",
+              "evidence_checkers_wiring.sh"):
+    if entry not in ci_wiring:
+        print(f"batch_a_fold: ci_wiring.sh lacks B5 entry {entry}", file=sys.stderr)
+        sys.exit(1)
 PY
 }
 
 check_batcha3() {
-  local t0="0b15f5f754e640a69f5857c90f3ab6625863f877"
-  if git cat-file -e "${t0}^{commit}" 2>/dev/null; then
-    if git merge-base --is-ancestor "$t0" HEAD; then
-      ok BATCHA.3 "issue/4330-t0-project-completion head ${t0:0:10} is an ancestor of HEAD"
+  local t0
+  for t0 in 0b15f5f754e640a69f5857c90f3ab6625863f877 \
+            c0de98bd702b22119024485ae7b5e93b438e0cc9; do
+    if git cat-file -e "${t0}^{commit}" 2>/dev/null; then
+      if git merge-base --is-ancestor "$t0" HEAD; then
+        ok BATCHA.3 "issue/4330-t0-project-completion head ${t0:0:10} is an ancestor of HEAD"
+      else
+        bad BATCHA.3 "issue/4330-t0-project-completion head ${t0:0:10} is not an ancestor of HEAD"
+      fi
     else
-      bad BATCHA.3 "issue/4330-t0-project-completion head ${t0:0:10} is not an ancestor of HEAD"
+      ok BATCHA.3 "shallow clone omits ${t0:0:10}; the carrier history is the merge base"
     fi
-  else
-    ok BATCHA.3 "shallow clone omits ${t0:0:10}; the carrier history is the merge base"
-  fi
+  done
   python3 -I - "$ROOT" <<'PY'
 import json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
