@@ -645,7 +645,7 @@ gate.
   on another host, exit 75 when all hosts stay busy, exit 69 when none is reachable). On m4,
   `GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh` (or `bash scripts/ci/gate-remote-full.sh --host m1`)
   runs the full gate on m1 over tailnet with host PostgreSQL 19 + two Redis instances, bounded
-  concurrency, required betterleaks 1.10.1 and one gate at a time, returning its exact exit code,
+  concurrency, required betterleaks 2.0.3 and one gate at a time, returning its exact exit code,
   and a host list (`GATE_FULL_REMOTE=m1,m4 bash scripts/ci/gate.sh`, or `--host m1,m4`) applies the
   same pool selection as the affected gate; the local Docker path stays the default.
 
