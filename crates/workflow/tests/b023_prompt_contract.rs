@@ -311,6 +311,34 @@ fn fixer_prompt_allows_deletion_and_drops_classical_softening() {
     }
 }
 
+/// `@verify=B023RUN3.14` — every fixer round measures the budget from the inputs the guard uses and
+/// shows the fixer its own beat's share.
+#[test]
+fn every_fixer_round_shows_the_word_budget() {
+    let seeded = seeded_definition("blog.review");
+    assert_eq!(seeded, review_definition(), "the seed mirrors the builder");
+    for round in 1..=3 {
+        let user = prompt(&seeded, &format!("fix{round}"), 1);
+        assert!(
+            user.contains(&format!(
+                "Word budget for this beat: {{{{loops.fixloop{round}.item.word_budget_text}}}}"
+            )),
+            "fix{round}: {user}"
+        );
+        let input = |node: &str| {
+            seeded
+                .node(&format!("{node}{round}"))
+                .and_then(|node| node.input_template.clone())
+                .expect("an input template")
+        };
+        let (target, apply) = (input("target"), input("apply"));
+        for field in ["contract", "vocabulary", "questions", "sections"] {
+            assert_eq!(target[field], apply[field], "round {round} {field}");
+        }
+    }
+    assert!(FIXER_SYSTEM.contains("no more words than the Word budget in the user message"));
+}
+
 /// `@verify=B023RUN3.17` — the verifier sees the phrase the deterministic check matched.
 #[test]
 fn the_verifier_receives_the_matched_phrase() {

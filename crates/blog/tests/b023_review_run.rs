@@ -7,7 +7,8 @@ use std::collections::BTreeMap;
 
 use conveyor_blog::slice::{derived_claim_ids, slice, with_marker_claims};
 use conveyor_blog::{
-    ArticleSections, ClaimMapInput, ClaimMapResult, ClaimState, Dossier, SentenceMapping, claim_map,
+    ArticleSections, ClaimMapInput, ClaimMapResult, ClaimState, Dossier, Question, RenderContract,
+    SentenceMapping, Vocabulary, WordBudget, claim_map, rendered_word_count,
 };
 use serde_json::Value;
 
@@ -341,4 +342,134 @@ fn derived_action_slice_carries_the_beats_marked_claims() {
         ]
     );
     slice(&dossier, &bounded, Some("action")).expect("never the whole dossier");
+}
+
+struct Article {
+    sections: ArticleSections,
+    contract: RenderContract,
+    questions: Vec<Question>,
+    vocabulary: Vocabulary,
+}
+
+/// The recorded article, with its series minimum replaced by `min` when one is given.
+fn recorded_article(min: Option<u64>) -> Article {
+    let run = run();
+    let contract: RenderContract =
+        serde_json::from_value(run["contract"].clone()).expect("the recorded contract");
+    let mut bands = run["series_bands"].clone();
+    if let Some(min) = min {
+        bands[contract.series.as_str()][0] = min.into();
+    }
+    Article {
+        sections: serde_json::from_value(run["sections"].clone()).expect("the recorded sections"),
+        questions: run["questions"]
+            .as_array()
+            .expect("the recorded questions")
+            .iter()
+            .map(|entry| Question {
+                question: text(&entry["question"]),
+                answer: text(&entry["answer"]),
+            })
+            .collect(),
+        vocabulary: serde_json::from_value(serde_json::json!({
+            "content_ref": "fixture",
+            "digests": {},
+            "taxonomy": {
+                "beats": [], "beat_labels": {}, "series": bands, "audience": [],
+                "evidence": [], "stance": [], "relevance": [], "topics": []
+            },
+            "roles": [], "rqs": {}, "sources": [], "sources_metadata": {}, "i18n_basenames": []
+        }))
+        .expect("a vocabulary"),
+        contract,
+    }
+}
+
+impl Article {
+    fn budget(&self) -> WordBudget {
+        WordBudget::measure(
+            &self.sections,
+            &self.contract,
+            &self.vocabulary,
+            &self.questions,
+        )
+        .expect("the recorded article measures")
+    }
+
+    /// Whether the guard refuses the article after `removed` filler words leave each named beat.
+    fn refused_after(&self, budget: &WordBudget, removed: &[(&str, u64)]) -> bool {
+        let mut next = self.sections.clone();
+        for (beat, count) in removed {
+            let prose = next.beats.get_mut(*beat).expect("a beat");
+            for _ in 0..*count {
+                *prose = prose
+                    .strip_suffix(" filler")
+                    .expect("enough filler")
+                    .to_owned();
+            }
+        }
+        let after = rendered_word_count(&next, &self.contract, &self.questions)
+            .expect("the shortened article renders");
+        budget.refuses(after)
+    }
+}
+
+/// An article exactly `spare` words above its minimum, with removable filler ending two beats.
+fn padded_article(spare: u64) -> Article {
+    let base = recorded_article(None).budget().article_words;
+    let filler = 40;
+    let mut article = recorded_article(Some(base + 2 * filler - spare));
+    for beat in ["evidence", "action"] {
+        let prose = article.sections.beats.get_mut(beat).expect("a beat");
+        prose.push_str(&" filler".repeat(filler as usize));
+    }
+    assert_eq!(article.budget().removable(), spare);
+    article
+}
+
+/// `@verify=B023RUN3.12` — the budget one fixer sees is exactly what the guard enforces: spending
+/// it all is accepted and one more word is refused.
+#[test]
+fn the_shown_word_budget_is_the_enforced_one() {
+    let article = padded_article(7);
+    let budget = article.budget();
+    let share = budget.share(0, 1);
+    assert_eq!(share, 7);
+    assert!(!article.refused_after(&budget, &[("action", share)]));
+    assert!(article.refused_after(&budget, &[("action", share + 1)]));
+    let shown = budget.instruction(0, 1);
+    for part in [
+        format!("has {} visible words", budget.article_words),
+        format!("series minimum is {}", budget.min_words),
+        "at most 7 words shorter".to_owned(),
+    ] {
+        assert!(shown.contains(&part), "{part}: {shown}");
+    }
+
+    // At or below the minimum nothing may be removed, and an equal length is still accepted.
+    for min_above in [0, 5] {
+        let base = recorded_article(None).budget().article_words;
+        let short = recorded_article(Some(base + min_above)).budget();
+        assert_eq!(short.removable(), 0);
+        assert!(!short.refuses(short.article_words));
+        assert!(short.refuses(short.article_words - 1));
+        assert!(short.instruction(0, 1).contains("must not be shorter"));
+    }
+}
+
+/// `@verify=B023RUN3.13` — two beats fixed in one round share the article's budget, so spending
+/// both shares is accepted while either beat spending the whole budget beside the other is not.
+#[test]
+fn two_beats_share_one_word_budget() {
+    let article = padded_article(7);
+    let budget = article.budget();
+    let (first, second) = (budget.share(0, 2), budget.share(1, 2));
+    assert_eq!((first, second), (4, 3));
+    assert!(!article.refused_after(&budget, &[("evidence", first), ("action", second)]));
+    assert!(article.refused_after(&budget, &[("evidence", first), ("action", second + 1)]));
+    assert!(article.refused_after(&budget, &[("evidence", 7), ("action", second)]));
+    for targets in 1..=9 {
+        let total: u64 = (0..targets).map(|index| budget.share(index, targets)).sum();
+        assert_eq!(total, budget.removable(), "{targets} targets");
+    }
 }

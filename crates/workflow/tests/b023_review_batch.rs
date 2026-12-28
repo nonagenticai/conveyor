@@ -182,7 +182,8 @@ fn target_output(request: &Value) -> Value {
                     "evidence": sentence,
                     "reason": reason
                 }],
-                "failures_text": failures_text
+                "failures_text": failures_text,
+                "word_budget_text": "not measured"
             });
             if let Some(existing) = targets.iter_mut().find(|item| item["beat"] == beat) {
                 if let Some(list) = existing["failures"].as_array_mut() {

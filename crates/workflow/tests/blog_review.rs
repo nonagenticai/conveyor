@@ -115,7 +115,8 @@ fn drive(writer_run: &str, verifier_run: &str, pass_at: Option<u32>) -> Driven {
                         "source": "editor_row",
                         "evidence": "the transfer sentence was judged",
                         "reason": "the editor failed the transfer row",
-                        "failures_text": "- [editor_row] the transfer sentence was judged"
+                        "failures_text": "- [editor_row] the transfer sentence was judged",
+                        "word_budget_text": "not measured"
                     })])),
                 )
                 .expect("advance"),
@@ -1098,7 +1099,8 @@ fn drive_convergence_review(fix_succeeds: bool) -> ConvergenceRun {
                                 "evidence": sentence,
                                 "reason": reason
                             }],
-                            "failures_text": failures_text
+                            "failures_text": failures_text,
+                            "word_budget_text": "not measured"
                         });
                         let mut output = target.clone();
                         output["targets"] = json!([target]);

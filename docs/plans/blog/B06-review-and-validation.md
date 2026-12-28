@@ -172,7 +172,9 @@ with at least one changed beat proceeds, so an unchanged beat never blocks the r
 `blog-fixer` receives only the failing beat, its failure list and `blog.dossier_slice` of the
 claims that beat depends on; it may change that beat only and must repair every listed failing
 sentence or check finding. It may delete a sentence the slice cannot support (in `classical` it
-deletes or cites) while the article stays within its series minimum. A slice derived because the
+deletes or cites) while the article stays within its series minimum. That limit is per article
+(`review_fix_word_shrink`), so `blog.review_target` measures the article exactly as the guard does and
+gives each targeted beat its share of the words the round may remove. A slice derived because the
 hand-off carried none also holds the claims the beat's own `{{claim:…}}` markers name.
 `blog.claim_map` returns `verbatim_claims`, the marked, design-attributed sentences that reproduce
 a dossier claim word for word; the editor prompt lists them so `status_fidelity` does not reject

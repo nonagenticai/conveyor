@@ -4912,33 +4912,32 @@ pub struct ReviewFixQuestion {
     pub answer: String,
 }
 
-/// The visible word count of the rendered article for the review-fix word-band guard, using the
-/// same renderer and normalisation the checker judges `words.range` against.
-fn review_fix_word_count(
+/// The closing questions in the renderer's own type.
+fn render_questions(questions: &[ReviewFixQuestion]) -> Vec<conveyor_blog::Question> {
+    questions
+        .iter()
+        .map(|question| conveyor_blog::Question {
+            question: question.question.clone(),
+            answer: question.answer.clone(),
+        })
+        .collect()
+}
+
+/// The article's word budget, when the caller supplied everything the guard needs to measure it.
+///
+/// `blog.review_target` shows it to the fixer and `blog.review_fix` enforces it.
+fn review_word_budget(
     sections: &conveyor_blog::ArticleSections,
-    contract: &conveyor_blog::RenderContract,
-    questions: &[ReviewFixQuestion],
-) -> Option<u64> {
-    let draft = conveyor_blog::Draft {
-        beats: sections
-            .order
-            .iter()
-            .map(|id| conveyor_blog::Beat {
-                id: id.clone(),
-                prose: sections.beats.get(id).cloned().unwrap_or_default(),
-            })
-            .collect(),
-        questions: questions
-            .iter()
-            .map(|question| conveyor_blog::Question {
-                question: question.question.clone(),
-                answer: question.answer.clone(),
-            })
-            .collect(),
-    };
-    let html = conveyor_blog::render(contract, &draft).ok()?;
-    let parsed = conveyor_blog::parse_manifest(&html)?;
-    Some(conveyor_blog::visible_word_count(&parsed.body))
+    contract: Option<&conveyor_blog::RenderContract>,
+    vocabulary: Option<&conveyor_blog::Vocabulary>,
+    questions: Option<&[ReviewFixQuestion]>,
+) -> Option<conveyor_blog::WordBudget> {
+    conveyor_blog::WordBudget::measure(
+        sections,
+        contract?,
+        vocabulary?,
+        &render_questions(questions?),
+    )
 }
 
 /// The fixed article and the beats that changed.
@@ -5055,16 +5054,22 @@ async fn blog_review_fix(
         .cloned()
         .collect();
     let progressed = unchanged_beats.is_empty();
-    if let (Some(contract), Some(vocabulary), Some(questions)) =
-        (contract.as_ref(), vocabulary.as_ref(), questions.as_ref())
-        && let Some([min_words, max_words]) = vocabulary.taxonomy.word_band(contract.series.trim())
-        && let (Some(before), Some(after)) = (
-            review_fix_word_count(&sections, contract, questions),
-            review_fix_word_count(&next, contract, questions),
+    if let (Some(contract), Some(questions)) = (contract.as_ref(), questions.as_deref())
+        && let Some(budget) = review_word_budget(
+            &sections,
+            Some(contract),
+            vocabulary.as_ref(),
+            Some(questions),
         )
-        && after < min_words
-        && after < before
+        && let Some(after) =
+            conveyor_blog::rendered_word_count(&next, contract, &render_questions(questions))
+        && budget.refuses(after)
     {
+        let conveyor_blog::WordBudget {
+            article_words: before,
+            min_words,
+            max_words,
+        } = budget;
         let series = contract.series.trim();
         let beats = requested_beats.join(", ");
         return Err(bad(
@@ -5310,6 +5315,16 @@ pub struct ReviewTargetIn {
     /// each targeted beat here receives a no-progress re-target instruction in its failure list.
     #[serde(default)]
     pub previous_unchanged: Vec<String>,
+    /// The render contract, to measure the word budget `blog.review_fix` enforces. Optional with
+    /// `vocabulary` and `questions`; without them no budget is reported.
+    #[serde(default)]
+    pub contract: Option<conveyor_blog::RenderContract>,
+    /// The pinned vocabulary whose taxonomy carries the series word bands.
+    #[serde(default)]
+    pub vocabulary: Option<conveyor_blog::Vocabulary>,
+    /// The closing questions the article renders with.
+    #[serde(default)]
+    pub questions: Option<Vec<ReviewFixQuestion>>,
 }
 
 /// One failure recorded on a target beat (a failed convergence sentence, the editor quote or a
@@ -5354,6 +5369,13 @@ pub struct ReviewBeatTarget {
     /// The failures rendered as a readable list for the fixer prompt.
     #[serde(default)]
     pub failures_text: String,
+    /// The most visible words this beat's replacement may lose: its share of what the whole
+    /// article can lose in this round. Absent when the article could not be measured.
+    #[serde(default)]
+    pub removable_words: Option<u64>,
+    /// The word budget rendered for the fixer prompt.
+    #[serde(default)]
+    pub word_budget_text: String,
 }
 
 /// The derived fixer targets and their minimal dossier slices.
@@ -6218,8 +6240,15 @@ async fn blog_review_target(
         input.dossier_toml.as_deref(),
         &input.previous_unchanged,
     )?;
-    let mut targets = Vec::with_capacity(derived.len());
-    for target in derived {
+    let budget = review_word_budget(
+        &input.sections,
+        input.contract.as_ref(),
+        input.vocabulary.as_ref(),
+        input.questions.as_deref(),
+    );
+    let target_count = derived.len();
+    let mut targets = Vec::with_capacity(target_count);
+    for (index, target) in derived.into_iter().enumerate() {
         let beat_text = input
             .sections
             .beats
@@ -6265,6 +6294,11 @@ async fn blog_review_target(
             reason,
             failures,
             failures_text,
+            removable_words: budget.map(|budget| budget.share(index, target_count)),
+            word_budget_text: budget.map_or_else(
+                || "not measured; remove no more than the failing sentences".to_owned(),
+                |budget| budget.instruction(index, target_count),
+            ),
         });
     }
     let first = targets.first().cloned().ok_or_else(|| {

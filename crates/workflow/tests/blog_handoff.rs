@@ -749,7 +749,8 @@ fn drive_review_sentences(
                             "evidence": "the transfer sentence was judged",
                             "reason": "the editor failed the transfer row"
                         }],
-                        "failures_text": "- [editor_row] the transfer sentence was judged\n  reason: the editor failed the transfer row"
+                        "failures_text": "- [editor_row] the transfer sentence was judged\n  reason: the editor failed the transfer row",
+                        "word_budget_text": "not measured"
                     });
                     let mut output = target.clone();
                     output["targets"] = json!([target]);
