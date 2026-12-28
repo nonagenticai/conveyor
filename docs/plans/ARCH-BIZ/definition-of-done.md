@@ -14,15 +14,14 @@ plateau: hld
 # ARCH-BIZ — Definition of Done
 
 Per-scenario rows from `acceptance/programme/ARCH-BIZ.toml`, with the recorded receipt
-`docs/evidence/rework/ARCH-BIZ/scenario-runs.json` (recorded 2026-12-28T07:19:10Z, source_sha
-`843619a91a910b3b93a50eab876e2c3a9826dd12`, snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8`).
+`docs/evidence/rework/ARCH-BIZ/scenario-runs.json` (its `recorded_at`, `source_sha` and `snapshot.git_sha` are the receipt's own fields).
 
 | Scenario (@verify) | Command | Result |
 |---|---|---|
-| ARCHBIZ.1 | `bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.1` | passed, exit 0 (receipt); re-run at HEAD 2026-12-28: ok |
-| ARCHBIZ.2 | `bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.2` | passed, exit 0 (receipt); re-run at HEAD 2026-12-28: ok |
-| ARCHBIZ.3 | `bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.3` | passed, exit 0 (receipt); re-run at HEAD 2026-12-28: ok |
-| ARCHBIZ.4 | `bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.4` | passed, exit 0 (receipt); re-run at HEAD 2026-12-28: ok |
+| ARCHBIZ.1 | `bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.1` | passed, exit 0 (committed receipt) |
+| ARCHBIZ.2 | `bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.2` | passed, exit 0 (committed receipt) |
+| ARCHBIZ.3 | `bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.3` | passed, exit 0 (committed receipt) |
+| ARCHBIZ.4 | `bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.4` | passed, exit 0 (committed receipt) |
 
 ## Gate checks — `python3 scripts/verify-project.py --project ARCH-BIZ` (13 checks, 9 failures)
 
@@ -39,7 +38,7 @@ Per-scenario rows from `acceptance/programme/ARCH-BIZ.toml`, with the recorded r
 | ARCH-BIZ-demo-credits | FAIL | no accepted deliverable to demo |
 | ARCH-BIZ-artefact-standard | FAIL | 8 mandatory artefact packages open |
 | ARCH-BIZ-rework | FAIL | 8 unresolved P0/P1 packages |
-| ARCH-BIZ-scope-coverage | FAIL | no approved frozen scope baseline; receipt stale against snapshot `3d38a377cf71c0afb8c06846e83e67f083e7143f` |
+| ARCH-BIZ-scope-coverage | FAIL | as recorded by the committed verify-project receipt (pre-baseline snapshot); see the closure review's live state note |
 | gate | FAIL | 8 checks did not pass |
 
 ## Work-package done criteria

@@ -77,10 +77,8 @@ outputs (project-brief … closure-review) all map to scenarios ARCHPRELIM.1–4
 ## Verify commands and results
 
 - `bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.N` — N = 1..4: all four
-  exit 0 (re-run 2026-12-28 in this worktree).
-- Receipt: `docs/evidence/rework/ARCH-PRELIM/scenario-runs.json` — 4/4 `passed`, `exit: 0`,
-  `recorded_at: 2026-12-28T07:19:19Z`, `source_sha`
-  `843619a91a910b3b93a50eab876e2c3a9826dd12`, snapshot git_sha
-  `0233ef455da561b144e34d4ec137709d4d5d0cf8`.
+  exit 0 (committed receipt).
+- Receipt: `docs/evidence/rework/ARCH-PRELIM/scenario-runs.json` — 4/4 `passed`, `exit: 0`
+  (its `recorded_at`, `source_sha` and `snapshot.git_sha` are the receipt's own fields).
 - `python3 scripts/verify-project.py --project ARCH-PRELIM --snapshot <snap>/data` — not run in
   this session; the twelve gate checks above are not recorded in the scenario receipt.
