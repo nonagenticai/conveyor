@@ -199,7 +199,9 @@ Reuse the existing families, whose names resolve in `docs/design/data/actions.js
   `documents.revision_restore`; `documents.get`, `documents.list`.
 
 **Built and registered actions:** `site.plan`, `site.publish`, `site.publish_page` (publishes a
-reviewed page spec into the shared harness through the one seam), `site.verify` and
+reviewed legacy `site.page_spec/1` page spec into the shared harness through the one seam; a
+`site.page_spec/2` content spec is refused naming `content.page_render`/`content.page_open_pr`),
+`site.verify` and
 `site.inventory_list` (reads the site inventory), with review through the existing `approvals.*`
 primitive (`docs/design/data/actions.json`; `crates/actions/src/site/`). Live deployment and the
 browser/walk verdict remain live-pending.
