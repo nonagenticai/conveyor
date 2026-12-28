@@ -94,16 +94,16 @@ const STEP_MERGE_RECORD: i32 = 13;
 const STEP_RECEIPT: i32 = 14;
 
 /// One operation the chain needs from the run's release, with the effect the grant must admit.
-struct RequiredGrant {
+pub struct RequiredGrant {
     /// The canonical tool name (`<toolkit>.<tool_key>`, the broker's `call.tool`).
-    op: &'static str,
+    pub op: &'static str,
     /// The effect class of the action the op dispatches.
-    effect: Effect,
+    pub effect: Effect,
 }
 
 /// Every grant the chain needs. A release that declares none, or lacks one of these enabled and
 /// covering its effect, is refused `delivery_grant_missing` before any external call.
-const REQUIRED_GRANTS: [RequiredGrant; 5] = [
+pub const REQUIRED_GRANTS: [RequiredGrant; 5] = [
     RequiredGrant {
         op: "coding.workspace_create",
         effect: Effect::Write,
