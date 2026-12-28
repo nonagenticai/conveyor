@@ -93,6 +93,11 @@ grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_reba
 # map + the scope_coverage pass on a fixture snapshot); wired through this roll-up because the
 # design-pack DATA list is a design input.
 bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
+# conveyor (T0 delivery #4339): the BLOG-PROGRAMME and CONTENT acceptance-manifest backfill —
+# the manifests, their offline proof harness and the scope_coverage pass on a fixture snapshot.
+bash scripts/ci/tests/blog_content_manifest_coverage.sh || fail=1
+# the BLOG-PROGRAMME and CONTENT closure packages (declared outputs + closure review + receipts).
+bash scripts/ci/tests/blog_content_projects_closure_package.sh || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 
