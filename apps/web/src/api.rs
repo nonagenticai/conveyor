@@ -8,6 +8,9 @@
 //! bearer token (ADR 0001). The API has no CORS layer: the app is same-origin behind the
 //! ingress in production and behind `dev-server.mjs` locally.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use serde::Deserialize;
 
 use crate::idempotency::{IdempotencyEntry, resolve_idempotency_key};
@@ -90,7 +93,31 @@ pub enum ApiError {
         detail: String,
         request_id: Option<String>,
     },
+    /// The server answered 2xx, but the body did not match the client's wire model (a field
+    /// was renamed or removed, or a value changed type). This is a contract/response mismatch,
+    /// never a transport failure: it is retried only after the contract or the server changes.
+    Schema {
+        what: String,
+        detail: String,
+        request_id: Option<String>,
+    },
     Network(String),
+}
+
+impl ApiError {
+    /// A response-shape mismatch: the body parsed as JSON but not into the expected model.
+    pub fn schema(what: impl Into<String>, detail: impl Into<String>) -> Self {
+        Self::Schema {
+            what: what.into(),
+            detail: detail.into(),
+            request_id: None,
+        }
+    }
+
+    /// Whether this failure is a contract/response mismatch rather than a transport failure.
+    pub fn is_schema(&self) -> bool {
+        matches!(self, Self::Schema { .. })
+    }
 }
 
 impl std::fmt::Display for ApiError {
@@ -102,9 +129,18 @@ impl std::fmt::Display for ApiError {
             Self::Conflict(detail) => write!(f, "conflict: {detail}"),
             Self::Precondition { detail, .. } => write!(f, "the object changed: {detail}"),
             Self::Invalid { detail, errors } => {
+                if errors.is_empty() {
+                    return write!(f, "{detail}");
+                }
                 write!(f, "{detail}")?;
                 for error in errors {
-                    write!(f, " · {}: {}", error.field, error.detail)?;
+                    write!(f, " · {}", error.field)?;
+                    if !error.detail.is_empty() {
+                        write!(f, ": {}", error.detail)?;
+                    }
+                    if !error.code.is_empty() {
+                        write!(f, " [{}]", error.code)?;
+                    }
                 }
                 Ok(())
             }
@@ -115,6 +151,19 @@ impl std::fmt::Display for ApiError {
             } => match request_id {
                 Some(id) => write!(f, "server {status}: {detail} (request {id})"),
                 None => write!(f, "server {status}: {detail}"),
+            },
+            Self::Schema {
+                what,
+                detail,
+                request_id,
+            } => match request_id {
+                Some(id) => {
+                    write!(
+                        f,
+                        "unexpected response from {what}: {detail} (request {id})"
+                    )
+                }
+                None => write!(f, "unexpected response from {what}: {detail}"),
             },
             Self::Network(detail) => write!(f, "network: {detail}"),
         }
@@ -285,7 +334,7 @@ impl Client {
             return Err(problem(raw.status, &raw.text));
         }
         serde_json::from_str(&raw.text)
-            .map_err(|error| ApiError::Network(format!("manifest: {error}")))
+            .map_err(|error| ApiError::schema("manifest", error.to_string()))
     }
 
     /// `actions.describe` — one action's full contract. Describe is itself an action, so it
@@ -311,7 +360,7 @@ impl Client {
             )
             .await?;
         serde_json::from_value(invocation.output)
-            .map_err(|error| ApiError::Network(format!("describe: {error}")))
+            .map_err(|error| ApiError::schema("actions.describe", error.to_string()))
     }
 
     /// `POST /api/actions/{name}/invocations`.
@@ -391,6 +440,9 @@ impl Client {
         let (body, headers) = invocation_request(&input, &options);
         let path = format!("/api/actions/{name}/invocations");
         let raw = self.send("POST", &path, Some(body), &headers).await?;
+        if raw.status == 401 {
+            notify_unauthorized();
+        }
         if raw.text.trim().is_empty() {
             return Ok((raw.status, Value::Null));
         }
@@ -444,6 +496,9 @@ impl Client {
         let path = format!("/api/actions/{name}/invocations");
         let raw = self.send("POST", &path, Some(body), &headers).await?;
         if !(200..300).contains(&raw.status) {
+            if raw.status == 401 {
+                notify_unauthorized();
+            }
             let problem: Problem = serde_json::from_str(&raw.text).unwrap_or_default();
             let mut detail = problem
                 .detail
@@ -656,8 +711,21 @@ pub fn problem(status: u16, text: &str) -> ApiError {
         .clone()
         .or_else(|| problem.title.clone())
         .unwrap_or_else(|| format!("HTTP {status}"));
+    // A 4xx problem keeps the request id the middleware echoed: it is the one handle an
+    // operator can quote to the server log. `Server` carries it in its own field; the other
+    // variants have a fixed shape, so the id rides the detail sentence as `(request …)`.
+    let request_id = problem.request_id.clone();
+    let with_request_id = |detail: String| match request_id.as_deref() {
+        Some(id) if !id.trim().is_empty() && !detail.contains(id) => {
+            format!("{detail} (request {id})")
+        }
+        _ => detail,
+    };
     match status {
-        401 => ApiError::Unauthenticated,
+        401 => {
+            notify_unauthorized();
+            ApiError::Unauthenticated
+        }
         403 => {
             // The problem's `type` is the machine code the contract names
             // (`tool_effect_forbidden`, …). The console shows it beside the server's sentence;
@@ -666,9 +734,9 @@ pub fn problem(status: u16, text: &str) -> ApiError {
                 Some(kind) if !detail.ends_with(kind) => format!("{detail} [{kind}]"),
                 _ => detail,
             };
-            ApiError::Forbidden(detail)
+            ApiError::Forbidden(with_request_id(detail))
         }
-        404 => ApiError::NotFound(detail),
+        404 => ApiError::NotFound(with_request_id(detail)),
         409 => {
             // The machine code (`accountable_exists`, `position_vacant`, …) travels with the
             // sentence so a form can assert the server's code, not a client paraphrase.
@@ -676,14 +744,14 @@ pub fn problem(status: u16, text: &str) -> ApiError {
                 Some(kind) if !detail.ends_with(kind) => format!("{detail} [{kind}]"),
                 _ => detail,
             };
-            ApiError::Conflict(detail)
+            ApiError::Conflict(with_request_id(detail))
         }
         412 => ApiError::Precondition {
-            detail,
+            detail: with_request_id(detail),
             current: problem.current,
         },
         422 => ApiError::Invalid {
-            detail,
+            detail: with_request_id(detail),
             errors: problem.errors,
         },
         _ => ApiError::Server {
@@ -694,8 +762,26 @@ pub fn problem(status: u16, text: &str) -> ApiError {
     }
 }
 
+thread_local! {
+    /// The session's global 401 handler, installed by the shell after boot.
+    static UNAUTHORIZED_HANDLER: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
+}
+
+/// Install the process-wide handler a 401 from any API call invokes (refresh or re-auth).
+/// Called once by the shell after a successful boot; the boot's own 401 renders `SignIn`.
+pub fn on_unauthorized(handler: impl Fn() + 'static) {
+    UNAUTHORIZED_HANDLER.with(|slot| *slot.borrow_mut() = Some(Rc::new(handler)));
+}
+
+fn notify_unauthorized() {
+    let handler = UNAUTHORIZED_HANDLER.with(|slot| slot.borrow().clone());
+    if let Some(handler) = handler {
+        handler();
+    }
+}
+
 fn parse_json(text: &str) -> Result<Value, ApiError> {
-    serde_json::from_str(text).map_err(|error| ApiError::Network(format!("response: {error}")))
+    serde_json::from_str(text).map_err(|error| ApiError::schema("response", error.to_string()))
 }
 
 fn js(value: JsValue) -> ApiError {

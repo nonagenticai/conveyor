@@ -107,7 +107,7 @@ struct PromptDiffView {
 }
 
 fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
-    serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
+    serde_json::from_value(value).map_err(|error| ApiError::schema(what, error.to_string()))
 }
 
 fn yes_no(value: bool) -> String {
@@ -708,7 +708,7 @@ fn RecipeDetail(
                 .await
                 .and_then(|invocation| {
                     serde_json::from_value::<PromptDiffView>(invocation.output)
-                        .map_err(|error| ApiError::Network(format!("diff: {error}")))
+                        .map_err(|error| ApiError::schema("diff", error.to_string()))
                 });
             diff.set(Some(outcome));
             comparing.set(false);

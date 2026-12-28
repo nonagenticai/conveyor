@@ -119,7 +119,7 @@ pub async fn run_artifacts(ctx: &AppCtx, job_id: &str) -> Result<Vec<RunArtifact
     let path = format!("/api/jobs/{job_id}/artefacts");
     let value = ctx.client().get(&path).await?;
     serde_json::from_value(value)
-        .map_err(|error| ApiError::Network(format!("run artefacts: {error}")))
+        .map_err(|error| ApiError::schema("run artefacts", error.to_string()))
 }
 
 /// One job, as `jobs.list` projects it (`JobView`), plus the `result` the worker recorded.

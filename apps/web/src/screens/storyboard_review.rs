@@ -19,6 +19,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
+use crate::components::error_text;
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, short_id};
 use crate::screens::v2_data::{int, read_all_items, read_all_rows, rows, text};
 use crate::state::AppCtx;
@@ -214,21 +215,7 @@ struct BoardRow {
 // ── helpers ─────────────────────────────────────────────────────────────────────────────────
 
 fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
-    serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
-}
-
-/// The server's sentence plus its field list. A refusal is never paraphrased.
-fn error_text(error: &ApiError) -> String {
-    match error {
-        ApiError::Invalid { detail, errors } if !errors.is_empty() => {
-            let fields: Vec<String> = errors
-                .iter()
-                .map(|error| format!("{}: {} [{}]", error.field, error.detail, error.code))
-                .collect();
-            format!("{detail} · {}", fields.join(" · "))
-        }
-        other => other.to_string(),
-    }
+    serde_json::from_value(value).map_err(|error| ApiError::schema(what, error.to_string()))
 }
 
 /// Invoke a write, show the refusal verbatim, and re-read the board after a stale write.

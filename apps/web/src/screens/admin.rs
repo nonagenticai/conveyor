@@ -235,7 +235,7 @@ enum TabData {
 }
 
 fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
-    serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
+    serde_json::from_value(value).map_err(|error| ApiError::schema(what, error.to_string()))
 }
 
 /// Every page of the live leases, keeping the build identity from the first page.

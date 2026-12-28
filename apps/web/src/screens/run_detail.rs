@@ -51,7 +51,7 @@ fn review_items_from_output(output: Value) -> Result<Vec<RunReviewItem>, ApiErro
             .unwrap_or(Value::Array(Vec::new()))
     };
     serde_json::from_value(items)
-        .map_err(|error| ApiError::Network(format!("review inbox: {error}")))
+        .map_err(|error| ApiError::schema("review inbox", error.to_string()))
 }
 
 fn or_dash(value: &str) -> String {
@@ -165,7 +165,7 @@ where
                         .await?
                         .output,
                 )
-                .map_err(|error| ApiError::Network(format!("run: {error}")))?;
+                .map_err(|error| ApiError::schema("run", error.to_string()))?;
                 let card_name = match run.run.card_id.clone() {
                     Some(card_id) => match client.get(&format!("/api/cards/{card_id}")).await {
                         Ok(value) => serde_json::from_value::<CardView>(value)
@@ -208,11 +208,11 @@ where
 fn parse_presence(value: Value) -> Result<Vec<PresenceItem>, ApiError> {
     if value.is_array() {
         serde_json::from_value(value)
-            .map_err(|error| ApiError::Network(format!("presence: {error}")))
+            .map_err(|error| ApiError::schema("presence", error.to_string()))
     } else {
         serde_json::from_value::<Page<PresenceItem>>(value)
             .map(|page| page.items)
-            .map_err(|error| ApiError::Network(format!("presence: {error}")))
+            .map_err(|error| ApiError::schema("presence", error.to_string()))
     }
 }
 

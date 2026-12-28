@@ -66,7 +66,7 @@ fn load(ctx: AppCtx) -> LocalResource<Result<PolicyView, ApiError>> {
             .await?
             .output;
         serde_json::from_value(output)
-            .map_err(|error| ApiError::Network(format!("role policy: {error}")))
+            .map_err(|error| ApiError::schema("role policy", error.to_string()))
     })
 }
 

@@ -142,7 +142,7 @@ async fn report(
         .await?
         .output;
     serde_json::from_value(output)
-        .map_err(|error| ApiError::Network(format!("usage report ({group}): {error}")))
+        .map_err(|error| ApiError::schema(format!("usage report ({group})"), error.to_string()))
 }
 
 fn load(
@@ -191,7 +191,7 @@ fn load(
             .await?
             .output;
         let page: Page<InferenceCall> = serde_json::from_value(output)
-            .map_err(|error| ApiError::Network(format!("inference calls: {error}")))?;
+            .map_err(|error| ApiError::schema("inference calls", error.to_string()))?;
         Ok(UsageData {
             days: day_rows,
             models,

@@ -133,6 +133,7 @@ pub fn Members() -> impl IntoView {
                                 data=body
                                 notice=notice
                                 can_manage=Signal::derive(can_manage)
+                                refresh=retry
                             />
                         }.into_any(),
                     }}
@@ -185,6 +186,7 @@ fn MembersBody(
     data: MembersData,
     notice: RwSignal<Option<String>>,
     can_manage: Signal<bool>,
+    refresh: Callback<()>,
 ) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let members = data.members.clone();
@@ -209,10 +211,7 @@ fn MembersBody(
             {
                 Ok(_) => {
                     notice.set(Some("Role updated.".into()));
-                    // The roster is a resource owned by the parent; reload through the page.
-                    if let Some(window) = web_sys::window() {
-                        let _ = window.location().reload();
-                    }
+                    refresh.run(());
                 }
                 Err(error) => notice.set(Some(error.to_string())),
             }
@@ -242,9 +241,7 @@ fn MembersBody(
             {
                 Ok(_) => {
                     notice.set(Some("Member removed.".into()));
-                    if let Some(window) = web_sys::window() {
-                        let _ = window.location().reload();
-                    }
+                    refresh.run(());
                 }
                 Err(error) => notice.set(Some(error.to_string())),
             }
@@ -264,9 +261,7 @@ fn MembersBody(
             {
                 Ok(_) => {
                     notice.set(Some("Invitation revoked.".into()));
-                    if let Some(window) = web_sys::window() {
-                        let _ = window.location().reload();
-                    }
+                    refresh.run(());
                 }
                 Err(error) => notice.set(Some(error.to_string())),
             }
