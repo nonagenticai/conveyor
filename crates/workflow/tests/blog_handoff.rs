@@ -797,12 +797,13 @@ fn drive_review_sentences(
                         .filter(|beat| sections.beats.get(*beat) == next.beats.get(*beat))
                         .cloned()
                         .collect();
+                    let progressed = unchanged_beats.is_empty();
                     let output = json!({
                         "sections": next,
                         "changed_beats": changed,
                         "unchanged_beats": unchanged_beats,
                         "requested_beats": requested_beats,
-                        "progressed": true
+                        "progressed": progressed
                     });
                     applied.insert(id.to_owned(), output.clone());
                     Ok(output)
