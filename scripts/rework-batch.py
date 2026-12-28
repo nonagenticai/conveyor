@@ -456,8 +456,6 @@ def fresh_snapshot(sha: str, label: str) -> tuple[Path | None, str | None]:
             str(directory / "docs"),
             "--git-sha",
             sha,
-            "--issues",
-            "docs/design/data/issues.json",
             "--database-url",
             database,
         ],
@@ -627,19 +625,17 @@ def load_snapshot_sha(snapshot: Path) -> str:
 
 
 def issue_states(snapshot: Path) -> dict[int, str]:
-    """The linked issues' states at the snapshot's own sha, never today's registry."""
-    sha = load_snapshot_sha(snapshot)
+    """The linked issues' states from the snapshot's embedded issue_registry."""
     data: dict = {}
-    try:
-        shown = subprocess.run(
-            ["git", "-C", str(ROOT), "show", f"{sha}:docs/design/data/issues.json"],
-            capture_output=True, text=True, check=True,
-        ).stdout
-        data = json.loads(shown)
-    except (subprocess.CalledProcessError, json.JSONDecodeError):
-        path = ROOT / "docs" / "design" / "data" / "issues.json"
-        if path.exists():
-            data = load_json(path)
+    path = Path(snapshot) / "programme.json"
+    if path.is_file():
+        try:
+            programme = load_json(path)
+            registry = programme.get("issue_registry") if isinstance(programme, dict) else None
+            if isinstance(registry, dict):
+                data = registry
+        except (OSError, ValueError):
+            data = {}
     states: dict[int, str] = {}
     for issue in data.get("issues") or []:
         number = issue.get("number")

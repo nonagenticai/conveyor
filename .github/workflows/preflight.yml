@@ -25,7 +25,7 @@ name: preflight
 on:
   workflow_dispatch:
   push:
-    branches: ['issue/**', 'lane/**', 'slice/**']
+    branches: ['issue/**', 'lane/**', 'slice/**', 'wp/**']
 
 concurrency:
   group: 'preflight-${{ github.ref }}'

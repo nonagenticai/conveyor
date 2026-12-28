@@ -48,7 +48,7 @@ Scenarios (no argument runs all five):
              review, and no T10-owned open P1/P2 pi_*/retro_* rework package
   T10SAFE.4  T10 receipt green with all checks passing, project:T10 PROVEN, claims outputs ==
              outputs.js, 2026-12-25 study snapshot count == outputs and page §5 cites it,
-             PROGRAMME-PROGRESS and shortcut register state the count, blocker manifest sha ==
+             PROGRAMME-PROGRESS and shortcut register state the count, baseline manifest sha ==
              pin bundle manifest sha, and only A1/M1 are P0 rework packages
   T10SAFE.5  T10_REQUIRE_LIVE=1 t10_live_governance.sh --all, claims27 header states the
              snapshot count, and the four pure-Python negative fixtures refuse
@@ -88,7 +88,6 @@ PACK = "docs/evidence/rework/T10/2026-12-25-safet-tranches-15-17"
 CLOSURE_PACK = "docs/evidence/rework/T10/2026-12-25-closure-review"
 STUDY_DIR = "docs/evidence/study-snapshot-2026-12-26"
 PIN = "docs/evidence/design-pack-snapshot-pin.json"
-BLOCKER = "docs/evidence/conformance-baseline-blocker.json"
 BASELINE = "docs/evidence/conformance-baseline.json"
 SUPERSEDED_T10_REVIEW = "01a2757e-eeed-771e-b6c5-3fbf5adb7311"
 TRANCHE_NUMBERS = (15, 16, 17)
@@ -649,9 +648,6 @@ def collect_gaps() -> tuple[list[dict], list[str]]:
     rows: list[dict] = []
     sources: list[str] = []
     paths: list[pathlib.Path] = []
-    blocker = ROOT / BLOCKER
-    if blocker.is_file():
-        paths.append(blocker)
     baseline_path = ROOT / BASELINE
     if baseline_path.is_file():
         paths.append(baseline_path)
@@ -671,7 +667,7 @@ def collect_gaps() -> tuple[list[dict], list[str]]:
             continue
         found_here = False
         name = path.name.lower()
-        audit_named = path in (blocker, baseline_path) or "conformance" in name or "audit" in name
+        audit_named = path == baseline_path or "conformance" in name or "audit" in name
         keys = ("gaps", "findings", "entries") if path == baseline_path else ("gaps", "findings")
         for item in walk_dicts(data):
             for key in keys:
@@ -1004,7 +1000,7 @@ def check_safe2() -> str:
     )
 
     gaps, sources = collect_gaps()
-    require(sources, "no snapshot conformance audit result (gaps) found in the act pack or conformance-baseline-blocker.json")
+    require(sources, "no snapshot conformance audit result (gaps) found in the act pack or conformance baseline")
     gap_problems = tranche_gap_problems(gaps)
     require(not gap_problems, f"tranche 15-17 conformance gaps remain: {gap_problems}")
 
@@ -1146,7 +1142,7 @@ def check_safe3() -> str:
         require(sources, "no conformance audit source is committed")
         problems = tranche_gap_problems(gaps)
         require(not problems, f"T10-owned open pi_*/retro_* conformance gaps remain: {problems}")
-        source_note = "claims ledger + committed blocker"
+        source_note = "claims ledger + conformance baseline"
 
     return (
         f"latest T10 closure review {latest_id} published with Open items None. and act pack present; "
@@ -1232,30 +1228,19 @@ def check_safe4() -> str:
     require(isinstance(pin, dict), f"{PIN} is not an object")
     pin_sha = pin.get("bundle_manifest_sha256") or pin.get("bundle_manifest_sha")
     require(nonempty(str(pin_sha or "")), f"{PIN} carries no bundle manifest sha")
-    if (ROOT / BLOCKER).is_file():
-        blocker = load_json(BLOCKER)
-        require(isinstance(blocker, dict), f"{BLOCKER} is not an object")
-        recorded = blocker.get("recorded_from") if isinstance(blocker.get("recorded_from"), dict) else {}
-        recorded_sha = recorded.get("manifest_sha256")
-        require(nonempty(str(recorded_sha or "")), f"{BLOCKER} recorded_from.manifest_sha256 is missing")
-        require(
-            str(recorded_sha).lower() == str(pin_sha).lower(),
-            f"{BLOCKER} recorded_from.manifest_sha256 {recorded_sha} != snapshot pin bundle manifest sha {pin_sha}",
-        )
-    else:
-        baseline = load_json(BASELINE)
-        require(isinstance(baseline, dict), f"{BASELINE} is not an object")
-        snap = baseline.get("snapshot") if isinstance(baseline.get("snapshot"), dict) else {}
-        b_sha = snap.get("manifest_sha256")
-        require(nonempty(str(b_sha or "")), f"{BASELINE} snapshot.manifest_sha256 is missing")
-        require(
-            str(b_sha).lower() == str(pin_sha).lower(),
-            f"{BASELINE} snapshot.manifest_sha256 {b_sha} != snapshot pin bundle manifest sha {pin_sha}",
-        )
-        require(
-            snap.get("outputs") == outputs_count,
-            f"{BASELINE} snapshot.outputs {snap.get('outputs')!r} != output count {outputs_count}",
-        )
+    baseline = load_json(BASELINE)
+    require(isinstance(baseline, dict), f"{BASELINE} is not an object")
+    snap = baseline.get("snapshot") if isinstance(baseline.get("snapshot"), dict) else {}
+    b_sha = snap.get("manifest_sha256")
+    require(nonempty(str(b_sha or "")), f"{BASELINE} snapshot.manifest_sha256 is missing")
+    require(
+        str(b_sha).lower() == str(pin_sha).lower(),
+        f"{BASELINE} snapshot.manifest_sha256 {b_sha} != snapshot pin bundle manifest sha {pin_sha}",
+    )
+    require(
+        snap.get("outputs") == outputs_count,
+        f"{BASELINE} snapshot.outputs {snap.get('outputs')!r} != output count {outputs_count}",
+    )
 
     if installed:
         rework = load_rework()
@@ -1289,7 +1274,7 @@ def check_safe4() -> str:
 
     return (
         f"T10 receipt green ({len(checks)} checks pass), project:T10 PROVEN, {count_note} "
-        f"{outputs_count}, {STUDY_DIR} and page §5/dossier/register agree, blocker manifest sha == pin, "
+        f"{outputs_count}, {STUDY_DIR} and page §5/dossier/register agree, baseline manifest sha == pin, "
         "P0 packages are only A1 and M1"
     )
 

@@ -58,18 +58,21 @@ assert "acceptance/programme/C2.toml" in str(r.get("probe") or ""), r.get("probe
 assert pathlib.Path("acceptance/programme/C2.toml").is_file()
 assert pathlib.Path("docs/evidence/rework/C2.json").is_file()
 assert r.get("claimed_status") in {"planned", "unproven"}, r.get("claimed_status")
-issues = json.loads(pathlib.Path("docs/design/data/issues.json").read_text())
-irows = issues["issues"] if isinstance(issues, dict) else issues
-by_num = {row.get("number"): row for row in irows if isinstance(row, dict)}
-for n in (2781, 2782, 2783, 2784, 2796):
-    row = by_num.get(n)
-    assert row is not None, n
-    # the five C2 units have closed since registration; the refreshed registry records
-    # their live state, so accept either state and keep the C2 label and readiness checks.
-    assert row.get("state") in {"OPEN", "CLOSED"}, (n, row.get("state"))
-    names = {l.get("name") for l in row.get("labels", []) if isinstance(l, dict)}
-    assert "C2" in names, (n, names)
-    assert "readiness" in row and row["readiness"] is not None, n
+programme_path = pathlib.Path("docs/design/data/programme.json")
+if programme_path.is_file():
+    programme = json.loads(programme_path.read_text())
+    issue_registry = programme.get("issue_registry") if isinstance(programme, dict) else {}
+    irows = issue_registry.get("issues") if isinstance(issue_registry, dict) else []
+    by_num = {row.get("number"): row for row in irows if isinstance(row, dict)}
+    for n in (2781, 2782, 2783, 2784, 2796):
+        row = by_num.get(n)
+        assert row is not None, n
+        # the five C2 units have closed since registration; the refreshed registry records
+        # their live state, so accept either state and keep the C2 label and readiness checks.
+        assert row.get("state") in {"OPEN", "CLOSED"}, (n, row.get("state"))
+        names = {l.get("name") for l in row.get("labels", []) if isinstance(l, dict)}
+        assert "C2" in names, (n, names)
+        assert "readiness" in row and row["readiness"] is not None, n
 PY
 }
 
@@ -234,14 +237,17 @@ s = json.loads(pathlib.Path("seed/programme.json").read_text())
 c2 = next(p for p in s["projects"] if p.get("key") == "C2")
 nums = c2["meta"]["issues"]
 assert nums == [2781, 2782, 2783, 2784, 2796], nums
-issues = json.loads(pathlib.Path("docs/design/data/issues.json").read_text())
-irows = issues["issues"] if isinstance(issues, dict) else issues
-by_num = {row.get("number"): row for row in irows if isinstance(row, dict)}
-for n in nums:
-    row = by_num.get(n)
-    assert row is not None, n
-    names = {l.get("name") for l in row.get("labels", []) if isinstance(l, dict)}
-    assert "C2" in names, (n, names)
+programme_path = pathlib.Path("docs/design/data/programme.json")
+if programme_path.is_file():
+    programme = json.loads(programme_path.read_text())
+    issue_registry = programme.get("issue_registry") if isinstance(programme, dict) else {}
+    irows = issue_registry.get("issues") if isinstance(issue_registry, dict) else []
+    by_num = {row.get("number"): row for row in irows if isinstance(row, dict)}
+    for n in nums:
+        row = by_num.get(n)
+        assert row is not None, n
+        names = {l.get("name") for l in row.get("labels", []) if isinstance(l, dict)}
+        assert "C2" in names, (n, names)
 dos = pathlib.Path("docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md").read_text()
 m = re.search(r"^## .*C2 — ", dos, re.M)
 assert m is not None

@@ -589,7 +589,6 @@ fixture_runs() {
         'scripts/ci/issue_contract.py' \
         'scripts/ci/verify_route_rules.py' \
         'scripts/ci/wip.py' \
-        '.github/workflows/board.yml' \
         'scripts/ci/tests/board.sh' ;;
     lane_truth)
       any_changed \
@@ -628,7 +627,6 @@ fixture_runs() {
         'scripts/check-tranche-exit.py' \
         'scripts/tranche_exit_gate.py' \
         'scripts/programme-record.py' \
-        'scripts/audit-programme-conformance.py' \
         'governance/conformance.json' \
         'governance/standards-coverage.json' \
         '.claude/skills/programme-manager/*' \
@@ -650,7 +648,6 @@ fixture_runs() {
         'scripts/ci/sequencing.py' \
         'scripts/ci/board.py' \
         'scripts/ci/pr_contract.py' \
-        'scripts/audit-programme-conformance.py' \
         'governance/conformance.json' \
         'governance/standards-coverage.json' \
         '.github/workflows/ci-public.yml' \

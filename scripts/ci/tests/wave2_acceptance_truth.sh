@@ -22,7 +22,7 @@
 #                   the behavioural harness and scope coverage, the claims ledger records
 #                   project:T1 PROVEN on a behavioural receipt at the snapshot commit, the
 #                   2026-12-25 study snapshot, study page, PROGRAMME-PROGRESS, shortcut register,
-#                   snapshot pin, conformance blocker and claims27 pin agree with the installed
+#                   snapshot pin, conformance baseline and claims27 pin agree with the installed
 #                   manifest, and a wrong-verdict claim refuses.
 # @verify=W2CLOSE.T2.1 — the superseding T2 closure review is the latest published T2 closure
 #                   review, active and publishable with `## Open items` None. discharging the
@@ -33,7 +33,7 @@
 #                   the behavioural harness and scope coverage, the claims ledger records
 #                   project:T2 PROVEN on a behavioural receipt at the snapshot commit, the
 #                   2026-12-25 study snapshot, study page, PROGRAMME-PROGRESS, shortcut register,
-#                   snapshot pin, conformance blocker and claims27 pin agree with the installed
+#                   snapshot pin, conformance baseline and claims27 pin agree with the installed
 #                   manifest, and a wrong-verdict claim refuses.
 # @verify=W2CLOSE.T20.1 — the T20 closure gate is approved by the distinct human approver
 #                   conveyor-approver under the standing delegation, the closure asset is approved,
@@ -45,7 +45,7 @@
 #                   pre-U3.1 12-check receipt; re-probing under U3.1 would add the scope-coverage
 #                   residual, not fabricated), the claims ledger records project:T20 UNPROVEN on
 #                   the U3.3 missing scenario run, the 2026-12-25 study snapshot, study page,
-#                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance blocker and
+#                   PROGRAMME-PROGRESS, shortcut register, snapshot pin, conformance baseline and
 #                   claims27 pin agree with the installed manifest, and a falsely PROVEN claim refuses.
 # @verify=W2BEH.1 — the T1, T2 and T10 manifests declare behavioural scenarios and scope coverage with
 #                   keyed scenario-runs receipts binding snapshot 3d38a377cf71, source_sha and
@@ -161,7 +161,6 @@ STUDY_DIR = "docs/evidence/study-snapshot-2026-12-26"
 STUDY_PAGE = "docs/design/Program_Architecture_and_Benefits_Realization.md"
 PROGRESS = "docs/plans/PROGRAMME-PROGRESS.md"
 PIN = "docs/evidence/design-pack-snapshot-pin.json"
-BLOCKER = "docs/evidence/conformance-baseline-blocker.json"
 CLAIMS27 = "scripts/ci/tests/claims27.sh"
 
 REVIEW_PACK_FILES = (
@@ -1001,7 +1000,7 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
         if token not in comments and formatted not in comments:
             problems.append(f"claims27.sh header comment does not state the {formatted}-output snapshot count")
 
-    # Snapshot pin and conformance blocker recorded_from agree.
+    # Snapshot pin and the accepted conformance baseline agree.
     pin_path = ROOT / PIN
     pin = None
     pin_sha = ""
@@ -1031,61 +1030,34 @@ def derived_record_problems(ct, key: str, rows: list[dict], installed: bool) -> 
                     )
         elif pin is not None:
             problems.append(f"{PIN} is not an object")
-    blocker_path = ROOT / BLOCKER
     baseline_path = ROOT / "docs/evidence/conformance-baseline.json"
-    if not blocker_path.is_file():
-        if not baseline_path.is_file():
-            problems.append(f"{BLOCKER} is missing and no accepted conformance baseline is committed")
-        else:
-            try:
-                baseline_doc = json.loads(baseline_path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError as error:
-                problems.append(f"{baseline_path.name} is not valid JSON: {error}")
-                baseline_doc = None
-            if isinstance(baseline_doc, dict):
-                snap = baseline_doc.get("snapshot") if isinstance(baseline_doc.get("snapshot"), dict) else {}
-                b_sha = str(snap.get("manifest_sha256") or "")
-                if not nonempty(b_sha):
-                    problems.append("conformance baseline snapshot.manifest_sha256 is missing")
-                elif pin_sha and b_sha.lower() != pin_sha.lower():
-                    problems.append(
-                        f"conformance baseline snapshot.manifest_sha256 {b_sha} != pin bundle_manifest_sha256 {pin_sha}"
-                    )
-                if snap.get("outputs") is not None and snap.get("outputs") != count:
-                    problems.append(
-                        f"conformance baseline snapshot.outputs {snap.get('outputs')!r} != output count {count}"
-                    )
-                if pin and pin.get("generated_at") and snap.get("generated_at") != pin.get("generated_at"):
-                    problems.append(
-                        f"conformance baseline snapshot.generated_at {snap.get('generated_at')!r} != pin generated_at {pin.get('generated_at')!r}"
-                    )
-            elif baseline_doc is not None:
-                problems.append("conformance baseline is not an object")
+    if not baseline_path.is_file():
+        problems.append("the accepted conformance baseline docs/evidence/conformance-baseline.json is missing")
     else:
         try:
-            blocker = json.loads(blocker_path.read_text(encoding="utf-8"))
+            baseline_doc = json.loads(baseline_path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as error:
-            problems.append(f"{BLOCKER} is not valid JSON: {error}")
-            blocker = None
-        if isinstance(blocker, dict):
-            recorded = blocker.get("recorded_from") if isinstance(blocker.get("recorded_from"), dict) else {}
-            rec_sha = str(recorded.get("manifest_sha256") or "")
-            if not nonempty(rec_sha):
-                problems.append(f"{BLOCKER} recorded_from.manifest_sha256 is missing")
-            elif pin_sha and rec_sha.lower() != pin_sha.lower():
+            problems.append(f"{baseline_path.name} is not valid JSON: {error}")
+            baseline_doc = None
+        if isinstance(baseline_doc, dict):
+            snap = baseline_doc.get("snapshot") if isinstance(baseline_doc.get("snapshot"), dict) else {}
+            b_sha = str(snap.get("manifest_sha256") or "")
+            if not nonempty(b_sha):
+                problems.append("conformance baseline snapshot.manifest_sha256 is missing")
+            elif pin_sha and b_sha.lower() != pin_sha.lower():
                 problems.append(
-                    f"{BLOCKER} recorded_from.manifest_sha256 {rec_sha} != pin bundle_manifest_sha256 {pin_sha}"
+                    f"conformance baseline snapshot.manifest_sha256 {b_sha} != pin bundle_manifest_sha256 {pin_sha}"
                 )
-            if recorded.get("outputs") is not None and recorded.get("outputs") != count:
-                problems.append(f"{BLOCKER} recorded_from.outputs {recorded.get('outputs')!r} != output count {count}")
-            if installed and isinstance(manifest, dict):
-                if recorded.get("manifest_git_sha") and manifest.get("git_sha") and recorded.get("manifest_git_sha") != manifest.get("git_sha"):
-                    problems.append(
-                        f"{BLOCKER} recorded_from.manifest_git_sha {recorded.get('manifest_git_sha')!r} "
-                        f"!= installed manifest git_sha {manifest.get('git_sha')!r}"
-                    )
-        elif blocker is not None:
-            problems.append(f"{BLOCKER} is not an object")
+            if snap.get("outputs") is not None and snap.get("outputs") != count:
+                problems.append(
+                    f"conformance baseline snapshot.outputs {snap.get('outputs')!r} != output count {count}"
+                )
+            if pin and pin.get("generated_at") and snap.get("generated_at") != pin.get("generated_at"):
+                problems.append(
+                    f"conformance baseline snapshot.generated_at {snap.get('generated_at')!r} != pin generated_at {pin.get('generated_at')!r}"
+                )
+        elif baseline_doc is not None:
+            problems.append("conformance baseline is not an object")
     return problems
 
 
@@ -1965,7 +1937,7 @@ def check_derived_records(key: str) -> str:
         f"{key} {receipt_state}, "
         f"project:{key} {verdict} with receipt sha match, "
         f"study snapshot 2026-12-25 / page §5 / "
-        f"PROGRAMME-PROGRESS / shortcut register / snapshot pin / blocker / claims27 agree ({source}); "
+        f"PROGRAMME-PROGRESS / shortcut register / snapshot pin / baseline / claims27 agree ({source}); "
         "negatives refused: wrong project verdict, non-passing receipt check"
     )
 

@@ -396,7 +396,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def _cases() -> list[tuple[str, list[str], bool]]:
     return [
-        ("design", ["docs/design/data/issues.json"], True),
+        ("design", ["docs/design/data/standards.json"], True),
         ("design", ["docs/design/architecture/a.mmd"], True),
         ("design", ["scripts/ci/design-pack.sh"], True),
         ("design", ["scripts/ci/board.py"], True),
@@ -413,7 +413,7 @@ def _cases() -> list[tuple[str, list[str], bool]]:
         ("surfaces", ["docs/design/v2.js"], True),
         ("surfaces", ["docs/design/assets/conveyor.svg"], True),
         ("surfaces", [".github/workflows/ci-public.yml"], True),
-        ("surfaces", ["docs/design/data/issues.json"], False),
+        ("surfaces", ["docs/design/data/standards.json"], False),
         ("surfaces", ["docs/design/data/actions.json"], False),
         ("surfaces", ["docs/decisions/0001-adr.md"], False),
         ("surfaces", ["seed/programme.json"], False),

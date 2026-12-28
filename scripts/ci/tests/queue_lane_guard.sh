@@ -15,7 +15,6 @@ ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
 python3 scripts/ci/tests/queue-alarm.py
-bash scripts/ci/tests/queue_alarm_test.sh
 echo "ok: queue-lane-guard.1 replay re-enqueues a green infra-flake lane whose branch number differs from its PR number"
 echo "ok: queue-lane-guard.2 a non-issue branch is still refused by the replay guard"
 python3 scripts/ci/tests/queue-heal.py

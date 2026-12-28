@@ -16,7 +16,7 @@ What is measured:
   * claimed branches (`refs/heads/issue/<n>-*`) and their heads;
   * active lanes against the WIP cap (`wip.py`'s `LANE_CAP`), so the page shows a breach;
   * the declared standards categories, and whether any in-scope category lost its population
-    (`standards_coverage.py`; exempt zeros are reported with their reason and owning issue);
+    (exempt zeros are reported with their reason and owning issue);
   * whether the canonical record route leads or trails its static export
     (`check-record-agreement.sh --json`), with both counts, the lag and the id deltas;
   * merge-queue entries with their wait at measurement time, and merge latency (opened → merged)

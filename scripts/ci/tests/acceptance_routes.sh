@@ -592,8 +592,7 @@ assert.match(refused, /inline code/);
 const open = row({ id: "X.1", route: "test:rust" }, { scenario: "X.1", evidenced: false });
 assert.match(open, /data-proof="open"/);
 assert.doesNotMatch(open, /evidenced/);
-' && grep -q 'window.v2ScenarioRow' docs/design/v2.js &&
-     grep -q 'readiness_detail' scripts/fetch-issues.sh; then
+' && grep -q 'window.v2ScenarioRow' docs/design/v2.js; then
     ok "AROUTE.12a the unit panel renders the route and the proof state"
   else
     bad "AROUTE.12a the panel does not render the route and the proof state"

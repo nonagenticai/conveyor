@@ -163,7 +163,7 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
 
 - **One PR per project (owner direction 2026-12-28):** a work package branch merges into
   `project/<KEY>` (fetch, merge, push — no PR of its own) and the project's one PR
-  (`project/<KEY>` → `tranche/<n>-<slug>`) carries its work packages as commits (or nested
+  (its single integration branch `project/<KEY>` → `tranche/<n>-<slug>`) carries its work packages as commits (or nested
   `task` issues). The existing hooks still read a `wp/<project-key>-<wp8>-<slug>` head as a
   work-package PR into `project/<KEY>` until they are re-wired; a task is a commit or nested
   sub-issue, never a branch or PR.

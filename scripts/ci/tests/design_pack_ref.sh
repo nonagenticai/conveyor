@@ -32,8 +32,19 @@ trap cleanup EXIT
 
 git worktree add -q --detach "$wt" HEAD
 
-# Carry the build output the gate regenerated in the parent tree. The tracked inputs
-# (actions.json, issues.json) already come from the worktree's checkout.
+# Mirror the tested tree's tracked changes over the detached HEAD checkout: a local gate can
+# run while the branch's changes are still uncommitted, and HEAD alone would test the old
+# commit instead of the tree being validated. In CI (clean checkout) the diff is empty.
+while IFS= read -r -d '' path; do
+  mkdir -p "$wt/$(dirname "$path")"
+  cp "$root/$path" "$wt/$path"
+done < <(git diff --no-renames --name-only --diff-filter=ACMR -z HEAD)
+while IFS= read -r -d '' path; do
+  rm -f "$wt/$path"
+done < <(git diff --no-renames --name-only --diff-filter=D -z HEAD)
+
+# Carry the build output the gate regenerated in the parent tree. The tracked input
+# actions.json already comes from the worktree's checkout.
 mkdir -p "$wt/docs/design/data" "$wt/docs/design/docs" "$wt/docs/evidence"
 rsync -a --delete "$root/docs/design/data/" "$wt/docs/design/data/"
 rsync -a --delete "$root/docs/design/docs/" "$wt/docs/design/docs/"

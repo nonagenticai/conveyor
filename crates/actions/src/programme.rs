@@ -946,7 +946,7 @@ async fn assert_mandatory_artefacts(
 ///
 /// `close_gate.bpmn` reads the four running registers. A row that is archived, closed,
 /// cancelled or retired is history and does not close its kind; a risk stays live while it is
-/// open, assessed, mitigating or accepted (the vocabulary `scripts/check-registers.py` uses),
+/// open, assessed, mitigating or accepted (the programme register vocabulary),
 /// and an issue is live only while it is open.
 fn register_row_is_live(row: &spine_store::RegisterRecord) -> bool {
     let status = row.status.trim().to_ascii_lowercase();

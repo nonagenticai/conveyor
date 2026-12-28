@@ -248,14 +248,11 @@ python3 - <<'PY' && ok "DORGATE.10 the studio panel renders the verdict and the 
 import sys
 
 v2 = open("docs/design/v2.js", encoding="utf-8").read()
-fetch = open("scripts/fetch-issues.sh", encoding="utf-8").read()
 missing = []
 if "verdictCell" not in v2:
     missing.append("v2.js does not render the verdict")
 if "readiness-gaps" not in v2:
     missing.append("v2.js does not render the gap list")
-if 'row["verdict"]' not in fetch:
-    missing.append("fetch-issues.sh does not publish the verdict")
 if missing:
     sys.exit("; ".join(missing))
 PY

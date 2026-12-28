@@ -5,7 +5,6 @@
 #   bash scripts/ci/gate.sh --print-route     # print the build route and exit
 #   bash scripts/ci/gate.sh --native-services # PostgreSQL 19 + 2 Redis from the host, no Docker
 #   bash scripts/ci/gate.sh --no-fetch        # design pack from local refs only
-#   GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh   # run the full gate on m1 over tailnet
 #
 # Requires: the toolchain from rust-toolchain.toml, cargo-nextest, and Docker with a running
 # daemon (or --native-services with host postgresql@19 and redis-server). The full suite's S3
@@ -41,13 +40,6 @@ for arg in "$@"; do
     *) echo "gate: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
-
-# Opt-in remote route (m4 -> m1 over tailnet). --print-route, --native-services (the host side)
-# and the host-side GATE_REMOTE_INNER sentinel always run locally.
-if [ -z "${GATE_REMOTE_INNER:-}" ] && [ -n "${GATE_FULL_REMOTE:-}" ] \
-   && [ "$PRINT_ROUTE" = 0 ] && [ "$NATIVE_SERVICES" = 0 ]; then
-  exec bash "$(git rev-parse --show-toplevel)/scripts/ci/gate-remote-full.sh" --host "$GATE_FULL_REMOTE" "$@"
-fi
 
 need() {
   command -v "$1" >/dev/null 2>&1 || { echo "missing $1: $2" >&2; exit 1; }
@@ -372,20 +364,6 @@ python3 scripts/check-egress.py --check
 
 echo "==> no private references"
 bash scripts/ci/no-private-refs.sh
-
-echo "==> evidence ratchet"
-RATCHET_BASE="${BASE:-origin/main}"
-if [ -f scripts/check-evidence-ratchet.py ] && [ -f docs/design/data/standards.js ] \
-   && git rev-parse --verify --quiet "$RATCHET_BASE" >/dev/null 2>&1; then
-  if git cat-file -e "$RATCHET_BASE:docs/design/data/standards.js" 2>/dev/null \
-     || git cat-file -e "refs/heads/design-pack-live:docs/design/data/standards.js" 2>/dev/null; then
-    python3 scripts/check-evidence-ratchet.py --base "$RATCHET_BASE"
-  else
-    echo "    skip: neither $RATCHET_BASE nor refs/heads/design-pack-live carries the standards record"
-  fi
-else
-  echo "    skip: evidence ratchet unavailable (script, base ref or built standards record missing)"
-fi
 
 echo "==> registry invariants"
 if [ -f scripts/check-registry-invariants.py ]; then

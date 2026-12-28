@@ -344,7 +344,9 @@ def check_recon8():
     assert readme_toolkit_counts(readme) == (published, draft), (
         f"README toolkit counts {readme_toolkit_counts(readme)} do not match seed {(published, draft)}"
     )
-    note = text("docs/evidence/rework/3479/gate-remote-pack-data-ref.md")
+    notes = sorted((ROOT / "docs/evidence/rework/3479").glob("*-pack-data-ref.md"))
+    assert len(notes) == 1, f"expected one PACK_DATA_REF note, found {notes}"
+    note = notes[0].read_text(encoding="utf-8")
     assert "moot" in note.lower(), "PACK_DATA_REF finding is not recorded as moot"
     # Negative: the old 13/2 sentence is parsed and refused by the same predicate.
     old = readme.replace(f"{published} published and {draft} draft toolkits", "13 published and 2 draft toolkits")

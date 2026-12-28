@@ -80,7 +80,6 @@ for pair in \
   "scripts/generate-standards.py:subjects[\"capability\"]" \
   "scripts/compose-artefact-bodies.py:def pick_subject" \
   "scripts/compose-artefact-bodies.py:UNKNOWN_SUBJECT" \
-  "scripts/audit-programme-conformance.py:--rework-out" \
   "scripts/publish-record.py:--self-test" \
   "docs/design/scripts/publish-standards.sh:--check" \
   "docs/design/scripts/build-docs.py:build-docs.py"

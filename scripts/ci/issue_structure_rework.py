@@ -9,7 +9,7 @@ another agent), task issues nested under an anchor (native sub-issue link), proj
 and titles in the structure convention (`WP <wp8> <PROJECT> — <description>` for anchors;
 `Task #<anchor> <PROJECT> — <description>` for tasks). This tool computes that rework
 deterministically from the A3 remediation plan (`docs/plans/architecture/a3-remediation-plan.json`),
-the committed issue registry (`docs/design/data/issues.json`) and live GitHub issues, reports both
+the snapshot programme's embedded issue registry (`docs/design/data/programme.json`) and live GitHub issues, reports both
 the matched and the ambiguous/unmatched remainder without guessing, and applies only the planned
 mutations with `--apply`.
 
@@ -71,7 +71,7 @@ from typing import Any, Callable, Iterable
 
 SCHEMA = "issue-structure-rework/v1"
 DEFAULT_PLAN = "docs/plans/architecture/a3-remediation-plan.json"
-DEFAULT_REGISTRY = "docs/design/data/issues.json"
+DEFAULT_REGISTRY = "docs/design/data/programme.json"
 DEFAULT_REPO = "nonagenticai/conveyor"
 WP_LABEL_PREFIX = "wp:"
 PROJECT_LABEL_PREFIX = "project:"
@@ -1213,6 +1213,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         plan = _load_json(args.plan)
         registry = _load_json(args.registry)
+        if isinstance(registry, dict) and not isinstance(registry.get("issues"), list):
+            embedded = registry.get("issue_registry")
+            if isinstance(embedded, dict):
+                registry = embedded
         if not isinstance(plan, dict):
             raise ValueError(f"{args.plan}: expected a JSON object")
         if not isinstance(registry, dict) or not isinstance(registry.get("issues"), list):

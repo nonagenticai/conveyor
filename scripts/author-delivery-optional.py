@@ -120,11 +120,8 @@ def plan(snapshot: Path, out: Path) -> dict:
         raise SystemExit("--plan needs the generated standards.json in --out (run generate-standards first)")
     programme = load(snapshot / "programme.json")
     artefacts = load(snapshot / "artefacts.json")
-    issues_path = snapshot / "issues.json"
-    if not issues_path.is_file():
-        issues_path = ROOT / "docs/design/data/issues.json"
-    issues_doc = load(issues_path)
-    issues = issues_doc.get("issues") or []
+    registry_doc = programme.get("issue_registry") if isinstance(programme.get("issue_registry"), dict) else {}
+    issues = registry_doc.get("issues") or []
     key2id = {str(p.get("key")): p for p in programme.get("projects") or []}
     docs = {}
     for doc in artefacts.get("documents") or []:

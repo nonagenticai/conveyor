@@ -566,19 +566,28 @@ if (typeof P.programmeHierarchy !== "function") {
 // name A3 work packages. The live snapshot (msp.json) carries the record before the A4
 // re-baseline, so a label's node may be in the snapshot OR in the tracked A3 plan. An id in
 // neither is still invented and fails closed.
-const committed = JSON.parse(fs.readFileSync(path.join(DESIGN, "data", "issues.json"), "utf8")).issues;
+// The standalone issue registry was retired in conveyor#4369; when the published snapshot is
+// present its embedded issue_registry is the retained check, otherwise only the negative
+// unknown-node assertion below runs.
 const dataNodes = JSON.parse(fs.readFileSync(path.join(DESIGN, "data", "msp.json"), "utf8")).wbs_nodes;
-const dataProjects = JSON.parse(fs.readFileSync(path.join(DESIGN, "data", "programme.json"), "utf8")).projects;
+const programmeDoc = JSON.parse(fs.readFileSync(path.join(DESIGN, "data", "programme.json"), "utf8"));
+const dataProjects = programmeDoc.projects;
+const committedRegistry = programmeDoc.issue_registry;
+const committed = committedRegistry && Array.isArray(committedRegistry.issues)
+  ? committedRegistry.issues
+  : null;
 const a3Plan = JSON.parse(
   fs.readFileSync(path.join(ROOT, "docs", "plans", "architecture", "a3-remediation-plan.json"), "utf8"),
 );
 const knownNodes = [...dataNodes, ...(a3Plan.wbs_nodes || [])];
 const knownProjects = [...dataProjects, ...(a3Plan.projects || [])];
-eq(
-  P.wpLabelProblems(knownNodes, committed, knownProjects),
-  [],
-  "P1.4 the committed registry carries no invented wp label",
-);
+if (committed !== null) {
+  eq(
+    P.wpLabelProblems(knownNodes, committed, knownProjects),
+    [],
+    "P1.4 the committed registry carries no invented wp label",
+  );
+}
 // The union is not a blanket acceptance: an id in neither source is still an unknown node.
 eq(
   P.wpLabelProblems(knownNodes, [{ number: 0, state: "OPEN", labels: [{ name: `wp:${uuid(9)}` }] }], knownProjects).map(

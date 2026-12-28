@@ -1,9 +1,6 @@
 //! `GET /api/issues` — the live issue registry (U1, conveyor#998; tenant repository scope #3180).
 //!
-//! The pack's `/design/data/issues.json` is a commit-time copy: a GitHub change reaches it only
-//! after the registry PR merges and the image rebuilds (measured 2026-11-29: GitHub 29 open /
-//! 416 closed while the served file carried 29 / 411, and its provenance had no timestamp). This
-//! module reads GitHub for the caller tenant's registered repository — never a hardcoded
+//! This module reads GitHub for the caller tenant's registered repository — never a hardcoded
 //! `nonagenticai/conveyor` or a platform token — with the repository's sealed credential, caches
 //! each repository's answer for [`TTL`], and answers both doors:
 //!
@@ -12,7 +9,8 @@
 //!   unregistered repository or missing sealed credential is a named
 //!   `issue-registry-unconfigured` refusal, never the conveyor repository's issues;
 //! - `/design/data/issues.json` (signed out) is served from the public tenant's binding when one
-//!   is configured, and otherwise from the committed file marked stale.
+//!   is configured, and otherwise names the registry unconfigured — the committed `issues.json`
+//!   was retired in conveyor#4369.
 //!
 //! Failure is explicit, never invented. Every issue row carries `prs` — the pull requests that
 //! name it, with their state and merge fact; an issue with no linked PR carries an empty list,
@@ -43,7 +41,7 @@ use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use axum::Json;
 use axum::extract::{Query, State};
@@ -148,43 +146,34 @@ impl std::fmt::Debug for IssuesCache {
 #[derive(Clone)]
 struct Cached {
     rows: Arc<Vec<Value>>,
-    /// GitHub's page-1 ETag; `None` for the committed-file fallback.
+    /// GitHub's page-1 ETag.
     etag: Option<String>,
     generated_at: DateTime<Utc>,
-    /// `"github"` or `"file"`.
+    /// `"github"`.
     source: &'static str,
     stale: bool,
     /// The tenant slug the snapshot was read for (provenance).
     tenant: String,
-    /// The repository slug `owner/name` the snapshot was read from (`""` for a file fallback).
+    /// The repository slug `owner/name` the snapshot was read from.
     repo: String,
-    /// An explicit diagnostic carried by the fallback (for example an ambiguous public binding),
-    /// surfaced in the payload instead of silently swallowed.
+    /// An explicit diagnostic surfaced in the payload instead of silently swallowed.
     warning: Option<String>,
     /// When GitHub was last consulted. Gates the TTL independently of `built`: a failed refresh
     /// backs off for one TTL without resetting the snapshot's age.
     last_attempt: Instant,
     built: Instant,
-    /// The committed file's mtime, when this snapshot came from it.
-    file_mtime: Option<SystemTime>,
 }
 
 impl Cached {
     fn age_seconds(&self) -> u64 {
-        match self.file_mtime {
-            Some(mtime) => SystemTime::now()
-                .duration_since(mtime)
-                .map(|age| age.as_secs())
-                .unwrap_or(0),
-            None => self.built.elapsed().as_secs(),
-        }
+        self.built.elapsed().as_secs()
     }
 
     fn body(&self) -> Value {
         let source = if self.source == "github" {
             format!("github:{}", self.repo)
         } else {
-            "committed-file".to_owned()
+            self.source.to_owned()
         };
         let mut body = json!({
             "schema": "issue-registry/v1",
@@ -355,7 +344,27 @@ async fn resolve_scope(
 /// The public tenant's registered repository supplies it when configured; `CONVEYOR_PUBLIC_REPOSITORY`
 /// names the repository explicitly when the tenant has more than one. An ambiguous binding is
 /// logged and surfaced as a payload `warning`, and an unregistered or unresolvable public tenant
-/// falls back to the committed file marked stale (never another tenant's repository).
+/// names the registry unconfigured (never a committed copy, never another tenant's repository).
+fn unavailable(slug: &str, error: &str, warning: Option<String>) -> (Value, bool, u64) {
+    let mut body = json!({
+        "schema": "issue-registry/v1",
+        "provenance": {
+            "tenant": slug,
+            "source": "github",
+            "generated_at": Utc::now().to_rfc3339(),
+        },
+        "issues": [],
+        "source": "github",
+        "stale": true,
+        "age_seconds": 0,
+        "error": error,
+    });
+    if let Some(warning) = warning {
+        body["warning"] = Value::String(warning);
+    }
+    (body, true, 0)
+}
+
 pub async fn registry(state: &AppState) -> (Value, bool, u64) {
     let slug = state.config.public_tenant.clone().unwrap_or_default();
     let scope: Option<Scope> = match store::tenants::id_by_slug(&state.pool, &slug).await {
@@ -388,9 +397,11 @@ pub async fn registry(state: &AppState) -> (Value, bool, u64) {
                         reason = %error.reason(),
                         "the public issue registry could not resolve its repository binding"
                     );
-                    let mut cached = file_cached(state, &slug);
-                    cached.warning = Some(warning);
-                    return (cached.body(), true, cached.age_seconds());
+                    let code = match &error {
+                        ScopeError::Ambiguous { .. } => "issue-registry-repository-ambiguous",
+                        _ => "issue-registry-unconfigured",
+                    };
+                    return unavailable(&slug, code, Some(warning));
                 }
             }
         }
@@ -401,15 +412,13 @@ pub async fn registry(state: &AppState) -> (Value, bool, u64) {
         }
     };
     let Some(scope) = scope else {
-        let cached = file_cached(state, &slug);
-        return (cached.body(), true, cached.age_seconds());
+        return unavailable(&slug, "issue-registry-unconfigured", None);
     };
     match registry_for_scope(state, &scope).await {
         Ok(out) => out,
         Err(error) => {
             tracing::warn!(repo = %scope.slug, %error, "the public issue registry could not be refreshed");
-            let cached = file_cached(state, &slug);
-            (cached.body(), true, cached.age_seconds())
+            unavailable(&slug, "issue-registry-unavailable", None)
         }
     }
 }
@@ -417,9 +426,8 @@ pub async fn registry(state: &AppState) -> (Value, bool, u64) {
 /// One repository's registry, its `stale` flag and its age in seconds.
 ///
 /// The snapshot is resolved through [`snapshot_for_scope`], whose single-flight gate refreshes
-/// at most once per scope while concurrent readers answer immediately from the previous snapshot
-/// or the committed-file fallback. The registry cache lock is never held across the GitHub
-/// sweep.
+/// at most once per scope while concurrent readers answer immediately from the previous
+/// snapshot. The registry cache lock is never held across the GitHub sweep.
 async fn registry_for_scope(state: &AppState, scope: &Scope) -> Result<(Value, bool, u64), String> {
     let cached = snapshot_for_scope(&state.issues, &scope.key, |previous| async move {
         refresh(state, scope, previous).await
@@ -469,7 +477,7 @@ fn try_claim_refresh<'a>(
 /// A snapshot whose `last_attempt` is within [`TTL`] is returned directly. Otherwise exactly one
 /// caller claims the scope's refresh slot and runs `refresh` with the cache lock released;
 /// every other caller returns immediately: the previous snapshot marked `stale: true`, or the
-/// error when no snapshot exists yet (the public route then falls back to the committed file).
+/// error when no snapshot exists yet.
 /// The refresh slot is released on completion, failure, timeout and cancellation, so a slow
 /// GitHub sweep cannot wedge the scope.
 async fn snapshot_for_scope<F, Fut>(
@@ -960,7 +968,6 @@ async fn fetch_github(
         warning: None,
         built: Instant::now(),
         last_attempt: Instant::now(),
-        file_mtime: None,
     })
 }
 
@@ -983,69 +990,6 @@ fn referenced_issues(pull: &Value) -> Vec<u64> {
         }
     }
     numbers
-}
-
-/// The committed registry beside the pack, stamped `file` and `stale` with its age.
-fn file_cached(state: &AppState, tenant_slug: &str) -> Cached {
-    let path = committed_path(state);
-    let (rows, generated_at) = match path
-        .as_ref()
-        .and_then(|path| std::fs::read_to_string(path).ok())
-    {
-        Some(text) => match serde_json::from_str::<Value>(&text) {
-            Ok(value) => {
-                let issues = value["issues"].as_array().cloned().unwrap_or_default();
-                (issues, Utc::now())
-            }
-            Err(_) => (Vec::new(), Utc::now()),
-        },
-        None => (Vec::new(), Utc::now()),
-    };
-    let file_mtime = path
-        .as_ref()
-        .and_then(|path| std::fs::metadata(path).ok())
-        .and_then(|metadata| metadata.modified().ok());
-    Cached {
-        rows: Arc::new(rows),
-        etag: None,
-        generated_at,
-        source: "file",
-        stale: true,
-        tenant: tenant_slug.to_owned(),
-        repo: String::new(),
-        warning: None,
-        built: Instant::now(),
-        last_attempt: Instant::now(),
-        file_mtime,
-    }
-}
-
-/// The committed issue registry file: the git-synced design-pack root wins over the image root.
-///
-/// The live pack root (`CONVEYOR_DESIGN_PACK_ROOT`, e.g. `/pack/current/docs`) carries the
-/// git-synced pack and is preferred when it carries `design/data/issues.json`; the image site
-/// root (`CONVEYOR_WEB_ROOT`, else `/srv/site`) answers only when the design-pack root is unset
-/// or the file is absent there.
-pub(crate) fn committed_path(state: &AppState) -> Option<std::path::PathBuf> {
-    let relative = std::path::Path::new("design/data/issues.json");
-    let live = state
-        .config
-        .design_pack_root
-        .as_deref()
-        .map(std::path::PathBuf::from)
-        .or_else(crate::web::design_pack_root)
-        .map(|root| root.join(relative))
-        .filter(|path| path.is_file());
-    live.or_else(|| {
-        state
-            .config
-            .web_root
-            .as_deref()
-            .map(std::path::PathBuf::from)
-            .or_else(crate::web::web_root)
-            .map(|root| root.join(relative))
-            .filter(|path| path.is_file())
-    })
 }
 
 /// The same redaction the title carries, applied to every string of a published readiness detail.

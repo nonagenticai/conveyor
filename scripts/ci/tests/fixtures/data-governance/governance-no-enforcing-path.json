@@ -1,6 +1,6 @@
 {
   "schema_version": "data-governance/v1",
-  "source": "fixture for scripts/ci/tests/data_governance.sh (DATA-GOV.1/2/5)",
+  "source": "fixture for the data-governance scenarios (DATA-GOV.1/2/5)",
   "classifications": [
     {
       "code": "public",

@@ -32,9 +32,9 @@ evidence paths cited by this re-measurement: `docs/design/architecture/data-enti
 `docs/design/architecture/master-data.json`, `docs/design/architecture/data-lineage-gaps.json`,
 `docs/design/architecture/diagrams/er-canonical.mmd`, `docs/design/architecture.js`,
 `scripts/check-data-architecture.py`, `scripts/build-coverage.py`,
-`scripts/audit-programme-conformance.py`, `scripts/ci/tests/data_architecture_review.sh`.
+`scripts/ci/tests/data_architecture_review.sh`.
 `docs/design/data/coverage.json` is a gitignored build output (`.gitignore` ignores
-`/docs/design/data/*` except `actions.json` and `issues.json`), regenerated and verified by
+`/docs/design/data/*` except `actions.json`), regenerated and verified by
 `python3 scripts/build-coverage.py --check`, not a missing committed snapshot.
 
 | Measurement | Command | Result |
@@ -118,7 +118,7 @@ The served record is written from record rows by a worker and stored in four tab
 - `record_snapshot` (`tenant_id`, `version`, `source_sha`, `generated_at`, `json`, `created_at`), `record_state` (current snapshot pointer, version) and `record_refresh` (durable outbox) — `0126_record_snapshot.sql`.
 - `record_page` (`tenant_id`, `version`, `path`, `content bytea`, `sha256`, `created_at`) — `0133_record_page.sql`. The path is `docs/standards/<artefact-id>.html`.
 
-The worker (`crates/store/src/record.rs::run_once`, generator `apps/server/src/record_worker.rs`) claims a refresh, runs `conveyor snapshot` and `publish-record.py`, inserts the snapshot and all pages in one transaction, then prunes old snapshots keeping the newest two and moves the pointer. The live API routes read `record_snapshot` and `record_page` (`crates/api/src/record.rs`, `crates/api/src/design.rs`); output pages `/design/docs/output-<uuid>.html` are rendered live from `document` rows (`crates/pack/src/live.rs`). The static design pack (`docs/design/data/*.json` and `docs/design/docs/output-*.html`) is a generated build product; only `docs/design/data/actions.json` and `issues.json` are tracked in git. `docs/design/data/coverage.json` is a gitignored build output verified by `python3 scripts/build-coverage.py --check`, not a missing committed snapshot. The publish scripts are `docs/design/scripts/publish-data.sh` (live half, read-only DB), `publish-standards.sh` (committed-pack half) and `scripts/ci/build-design-pack*.sh` (source-derived half).
+The worker (`crates/store/src/record.rs::run_once`, generator `apps/server/src/record_worker.rs`) claims a refresh, runs `conveyor snapshot` and `publish-record.py`, inserts the snapshot and all pages in one transaction, then prunes old snapshots keeping the newest two and moves the pointer. The live API routes read `record_snapshot` and `record_page` (`crates/api/src/record.rs`, `crates/api/src/design.rs`); output pages `/design/docs/output-<uuid>.html` are rendered live from `document` rows (`crates/pack/src/live.rs`). The static design pack (`docs/design/data/*.json` and `docs/design/docs/output-*.html`) is a generated build product; only `docs/design/data/actions.json` is tracked in git. `docs/design/data/coverage.json` is a gitignored build output verified by `python3 scripts/build-coverage.py --check`, not a missing committed snapshot. The publish scripts are `docs/design/scripts/publish-data.sh` (live half, read-only DB), `publish-standards.sh` (committed-pack half) and `scripts/ci/build-design-pack*.sh` (source-derived half).
 
 Provenance at the boundary is **indirect**:
 

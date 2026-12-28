@@ -328,8 +328,8 @@ class ServiceImageGateTests(unittest.TestCase):
         self.assertFalse(cp.needed("design", ["docker/Dockerfile.service"]))
         self.assertFalse(cp.needed("lean", ["Cargo.lock"]))
         self.assertTrue(cp.needed("service-image", ["Cargo.lock"]))
-        self.assertTrue(cp.needed("design", ["docs/design/data/issues.json"]))
-        self.assertFalse(cp.needed("service-image", ["docs/design/data/issues.json"]))
+        self.assertTrue(cp.needed("design", ["docs/design/data/standards.json"]))
+        self.assertFalse(cp.needed("service-image", ["docs/design/data/standards.json"]))
 
 
 class ServiceImageFailSafeTests(unittest.TestCase):
@@ -390,7 +390,7 @@ class SurfacesGateTests(unittest.TestCase):
         "scripts/ci/design-pack.sh",
     )
     SURFACES_FALSE = (
-        "docs/design/data/issues.json",
+        "docs/design/data/standards.json",
         "docs/design/data/actions.json",
         "docs/decisions/0001-adr.md",
         "seed/programme.json",
@@ -405,7 +405,7 @@ class SurfacesGateTests(unittest.TestCase):
                 code, out = run_cli(["surfaces"], path + "\n")
                 self.assertEqual((code, out), (0, "false"), path)
         for data_path in (
-            "docs/design/data/issues.json",
+            "docs/design/data/standards.json",
             "docs/design/data/claims.json",
             "docs/decisions/0001-adr.md",
             "seed/programme.json",

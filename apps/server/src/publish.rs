@@ -123,13 +123,10 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
             pack_root.display()
         )));
     }
+    // The issue registry is optional like the rework register: a pack that carries one
+    // re-publishes it, a pack without one publishes an empty registry. The committed
+    // committed issue registry was retired in conveyor#4369 (the app reads GitHub live).
     let issues = pack_root.join("data/issues.json");
-    if !issues.is_file() {
-        return Err(JobFailure::permanent(format!(
-            "the issue registry {} is not present; publish once with the manual path",
-            issues.display()
-        )));
-    }
     // The rework register is optional: a pack that carries one re-publishes it unchanged, a pack
     // that does not publishes none. Its absence is honest, never a job failure.
     let conformance = pack_root.join("data/rework.json");
@@ -602,7 +599,6 @@ mod tests {
             entry("docs/design/data/rework.json"),
             entry("docs/design/data/conformance.json"),
             entry("docs/design/data/conformance.md"),
-            entry("docs/design/data/issues.json"),
             entry("docs/design/data/coverage.json"),
             entry("docs/design/docs/documents.js"),
             entry("docs/design/README.md"),
@@ -631,7 +627,6 @@ mod tests {
         for keep in [
             "docs/design/data/conformance.json",
             "docs/design/data/conformance.md",
-            "docs/design/data/issues.json",
             "docs/design/data/coverage.json",
             "docs/design/docs/documents.js",
             "docs/design/README.md",

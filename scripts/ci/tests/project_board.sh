@@ -10,7 +10,6 @@
 # @verify=PB.4 the sync plan is idempotent and minimal
 # @verify=PB.5 the sync emits the Projects v2 GraphQL mutations for each field type
 # @verify=PB.6 a missing token or Projects permission fails closed with the exact grant
-# @verify=PB.7 the workflow runs on schedule and dispatch and fails clearly without a token
 # @verify=PB.8 the committed A3 plan projects 86 projects, 14 tranches and 321 work packages honestly
 # @verify=PB.9 the board layout document names the layout, fields, states and token grants
 set -uo pipefail
@@ -22,8 +21,8 @@ cd "$root" || exit 2
 
 only="${1:-}"
 case "$only" in
-  ""|PB.1|PB.2|PB.3|PB.4|PB.5|PB.6|PB.7|PB.8|PB.9) ;;
-  *) echo "project_board.sh: unknown scenario $only (want PB.1..PB.9)" >&2; exit 2 ;;
+  ""|PB.1|PB.2|PB.3|PB.4|PB.5|PB.6|PB.8|PB.9) ;;
+  *) echo "project_board.sh: unknown scenario $only (want PB.1..PB.6, PB.8, PB.9)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 
@@ -444,45 +443,6 @@ PY
   [ "$pb6" -eq 1 ] && ok "PB.6 a missing token or viewercancreateprojects=false fails closed with the exact secret and Projects permission the owner must grant and creates or mutates no board"
 fi
 
-# ---------------------------------------------------------------- PB.7
-if wants PB.7; then
-  pb7=1
-  wf=".github/workflows/project-board.yml"
-  if [ ! -f "$wf" ]; then
-    bad "PB.7 workflow $wf missing"; pb7=0
-  else
-    for needle in "schedule:" "workflow_dispatch:" "pull_request:" "cron:" \
-      "PROJECT_BOARD_TOKEN" "secrets.PROJECT_BOARD_TOKEN" "--sync" "--dry-run" \
-      "install-design-pack-data.sh" "persist-credentials: false" \
-      "bash scripts/ci/tests/project_board.sh" "Project board fixtures" \
-      "github.event_name != 'pull_request'"; do
-      if ! grep -Fq -- "$needle" "$wf"; then
-        bad "PB.7 workflow lacks $needle"; pb7=0
-      fi
-    done
-    if ! grep -Fq "Require a Projects-capable token" "$wf"; then
-      bad "PB.7 workflow lacks the token gate step"; pb7=0
-    fi
-    gate_line=$(grep -n "Require a Projects-capable token" "$wf" | head -1 | cut -d: -f1)
-    sync_line=$(grep -n "name: Sync boards" "$wf" | head -1 | cut -d: -f1)
-    if [ -z "$gate_line" ] || [ -z "$sync_line" ] || [ "$gate_line" -ge "$sync_line" ]; then
-      bad "PB.7 token gate must precede the sync step"; pb7=0
-    fi
-    if grep -Eq "public: *true|updateProjectV2|visibility" "$wf"; then
-      bad "PB.7 workflow must not publish or directly mutate a board"; pb7=0
-    fi
-    if command -v actionlint >/dev/null 2>&1; then
-      if actionlint "$wf" >"$tmp/actionlint.out" 2>&1; then
-        :
-      else
-        bad "PB.7 actionlint failed: $(head -c 400 "$tmp/actionlint.out")"; pb7=0
-      fi
-    else
-      echo "SKIP: actionlint absent (PB.7)"
-    fi
-  fi
-  [ "$pb7" -eq 1 ] && ok "PB.7 the project-board workflow triggers on schedule and workflow_dispatch, gates on the Projects-capable secret before any write, and publishes nothing"
-fi
 
 # ---------------------------------------------------------------- PB.8
 if wants PB.8; then

@@ -2195,7 +2195,7 @@ const SNAPSHOT = {
           },
         ],
         acceptance_command:
-          "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report",
+          "python3 scripts/build-coverage.py --check",
         // #1098: the four §5.8 delivery artefacts the audit's projection publishes.
         story: {
           persona: "T9",
@@ -4774,7 +4774,7 @@ function readBody(req, done) {
       );
       assert.match(
         reworkPackageText,
-        /python3 scripts\/audit-programme-conformance\.py --snapshot docs\/design\/data --report/,
+        /python3 scripts\/build-coverage\.py --check/,
         "the verify command is shown",
       );
       // #1098 P3.1: the panel renders the package's four §5.8 artefacts.

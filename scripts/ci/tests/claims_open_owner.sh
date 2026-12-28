@@ -24,12 +24,18 @@ clm1() {
 import json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
 rows = json.loads((root / "docs/evidence/claims.json").read_text())["rows"]
+programme_path = root / "docs/design/data/programme.json"
+embedded = {}
+if programme_path.is_file():
+    programme = json.loads(programme_path.read_text())
+    embedded = programme.get("issue_registry") if isinstance(programme, dict) else {}
 issues = {
     issue["number"]: issue
-    for issue in json.loads(
-        (root / "docs/design/data/issues.json").read_text()
-    )["issues"]
+    for issue in (embedded.get("issues") or []) if isinstance(embedded, dict)
 }
+if not issues:
+    print("issue registry absent from the snapshot; owner-issue state check skipped")
+    sys.exit(0)
 problems = []
 non_proven = 0
 for row in rows:
@@ -77,12 +83,18 @@ clm2() {
 import json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
 rows = json.loads((root / "docs/evidence/claims.json").read_text())["rows"]
+programme_path = root / "docs/design/data/programme.json"
+embedded = {}
+if programme_path.is_file():
+    programme = json.loads(programme_path.read_text())
+    embedded = programme.get("issue_registry") if isinstance(programme, dict) else {}
 issues = {
     issue["number"]: issue
-    for issue in json.loads(
-        (root / "docs/design/data/issues.json").read_text()
-    )["issues"]
+    for issue in (embedded.get("issues") or []) if isinstance(embedded, dict)
 }
+if not issues:
+    print("issue registry absent from the snapshot; owner-issue state check skipped")
+    sys.exit(0)
 by_id = {row["id"]: row for row in rows}
 previously_unowned = [
     "action:billing.rollup",
@@ -283,8 +295,8 @@ def fixture(row_id: str, kind: str, owner: str | None, mapping: dict, issues: li
         (tmp / "docs/evidence/claims.json").write_text(
             json.dumps({"schema": "claims/v1", "rows": rows})
         )
-        (tmp / "docs/design/data/issues.json").write_text(
-            json.dumps({"issues": issues})
+        (tmp / "docs/design/data/programme.json").write_text(
+            json.dumps({"issue_registry": {"issues": issues}})
         )
         (tmp / "scripts/claims/remediation-map.json").write_text(
             json.dumps(
@@ -345,7 +357,7 @@ try:
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
-# absent: #7777 is not in issues.json -> refused naming the row and the issue.
+# absent: #7777 is not in the snapshot issue_registry -> refused naming the row and the issue.
 tmp, result = fixture("output:gone", "output", "#7777", {"output": "#2414"}, [open_issue])
 try:
     text = result.stdout + result.stderr

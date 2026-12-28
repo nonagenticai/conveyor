@@ -24,7 +24,7 @@
 # WHY PUSH IS A TRIGGER, NOT ONLY THE CRON
 # ----------------------------------------
 # GitHub's `schedule` event is best-effort and this repository drops most of its fires (measured
-# 2026-11-17: no scheduled run on any workflow after 19:00Z; see delivery.yml). A merge to main is
+# 2026-11-17: no scheduled run on any workflow after 19:00Z). A merge to main is
 # also exactly when the queue and open PRs change, so `push: [main]` is the backstop that makes
 # the sweep actually run; the cron stays as the second net.
 
@@ -60,7 +60,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       # contents: write — the merge-queue enqueue call (`enqueuePullRequest` in
-      # scripts/ci/merge_flow.py), same requirement queue-alarm.yml records for the same call.
+      # scripts/ci/merge_flow.py), same requirement the queue-alarm job records for the same call.
       contents: write
       # checks: write — the non-required `merge-conflict` check run on the PR head.
       checks: write

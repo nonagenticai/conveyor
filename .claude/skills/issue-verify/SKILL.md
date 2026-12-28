@@ -55,10 +55,8 @@ enters this context. Run it inline when the answer is already known to be short.
   lock no longer costs the 3h45m test suite (measured 2026-12-20: #3149 failed check 1c after
   15235 s because it kept going). Check 2 ignores an array-literal growth whose old numbers are
   still present and runs only the matched test targets, not the reverse-dependency closure.
-- `gate.sh` is the full gate; on m4, `GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh` (or
-  `bash scripts/ci/gate-remote-full.sh --host m1`) runs it on m1 over tailnet with host
-  PostgreSQL 19 + two Redis instances, bounded concurrency, required betterleaks 1.10.1 and one
-  gate at a time, returning its exact exit code (the local Docker path stays the default). The
+- `gate.sh` is the full gate, run locally (the remote gate wrappers were removed in
+  conveyor#4369). The
   browser surfaces are `bash scripts/ci/design-pack.sh --surfaces` (needs the pinned
   `playwright@1.62.1` in the checkout). They are path-gated on `design_needed`, not always:
   `classify` sets `design_needed` for design/documented paths, `design-precheck` is the fast
@@ -93,15 +91,14 @@ enters this context. Run it inline when the answer is already known to be short.
 - the six INVEST rows still hold: no new `blocked-by`, the diff stays inside the unit's files,
   every scenario ran, none skipped;
 - a PR touching `migrations/**` regenerated `docs/design/architecture/data-entities.json` and the
-  ERD (`python3 scripts/check-data-architecture.py --write`); an architecture change links its ADM
-  artefact; the `delivery-governance` context is green;
+  ERD; an architecture change links its ADM artefact; the `delivery-governance` context is green;
 - a unit delivering a WBS work package keeps its `wp:<node-uuid>` label through the merge;
 - every CARRIED-BY-#9 part was re-checked on merged main;
 - a deployment-gated/live or end-to-end part carries an independent verdict (`quality-manager` →
   `validator-deep` or `aa-pr-auditor`) — never the builder's own evidence.
 
 A green CI check is not the DoD. If an item cannot be met, do not merge: hand off naming the gap.
-The closure gate (`scripts/ci/issue_integrity.py`, `.github/workflows/issue-integrity.yml`) reads
+The closure gate (`scripts/ci/issue_integrity.py`) reads
 the same evidence after merge and reopens a post-2026-11-28 `unit` whose DoD/scenario contract
 gaps remain; a `NOT_PLANNED` closure needs an explicit recorded disposition (`03-DELIVERY.md`
 § Closure rule).

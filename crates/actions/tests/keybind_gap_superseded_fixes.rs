@@ -918,8 +918,7 @@ fn find_projects(node: &Value) -> Option<&Vec<Value>> {
 }
 
 /// seed-status.1 (#1954): the live record shows GEMBA-WALK, PLATFORM and S18 closed, and the
-/// seed carries each with status `closed`; the conformance audit's self-test control still
-/// refuses a lagging seed row.
+/// seed carries each with status `closed`.
 ///
 /// @verify=seed-status.1
 #[test]
@@ -939,23 +938,4 @@ fn seed_status_1_closed_projects_carry_closed_status_in_the_seed() {
             "{key} must carry status closed in seed/programme.json"
         );
     }
-
-    let audit = run_command(
-        "python3",
-        &[
-            "-I",
-            "scripts/audit-programme-conformance.py",
-            "--self-test",
-        ],
-    );
-    assert!(
-        audit.0,
-        "audit-programme-conformance.py --self-test failed:\n{}\n{}",
-        audit.1, audit.2
-    );
-    assert!(
-        audit.1.contains("self-test OK"),
-        "the conformance audit's drift control answered: {}",
-        audit.1
-    );
 }

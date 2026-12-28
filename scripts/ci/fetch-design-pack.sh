@@ -19,8 +19,8 @@
 #   --check    print the source that would be used; write nothing
 #
 # What it replaces: docs/design/docs wholesale, every generated docs/design/data file, and the
-# four published evidence files. The tracked inputs actions.json and issues.json are never
-# touched — they are the branch's, and build-design-pack.sh rehashes the manifest over them.
+# four published evidence files. The tracked input actions.json is never touched — it is the
+# branch's, and build-design-pack.sh rehashes the manifest over it.
 set -euo pipefail
 
 root="$(git rev-parse --show-toplevel)"
@@ -96,7 +96,7 @@ fi
 
 # Replace only the build output; the tracked inputs are the branch's.
 rm -rf docs/design/docs
-find docs/design/data -maxdepth 1 -type f ! -name actions.json ! -name issues.json -delete
+find docs/design/data -maxdepth 1 -type f ! -name actions.json -delete
 for f in \
   docs/evidence/conformance-gap-register.json \
   docs/evidence/conformance-gap-register.md \
@@ -117,7 +117,27 @@ done
 
 git archive --format=tar "$source" -- "${paths[@]}" \
   ':(exclude)docs/design/data/actions.json' \
-  ':(exclude)docs/design/data/issues.json' \
+  ':(exclude)*/issues.json' \
   | tar -x -C "$root"
+
+# The standalone issue registry is retired (conveyor#4369); an older ref's manifest still lists
+# it, and check-data/repin-manifest refuse a listed file that is absent. Drop that one entry.
+python3 -I - "$root/docs/design/data/manifest.json" <<'PY'
+import json
+import os
+import sys
+
+path = sys.argv[1]
+if os.path.exists(path):
+    with open(path, encoding="utf-8") as handle:
+        manifest = json.load(handle)
+    files = manifest.get("files") or []
+    kept = [entry for entry in files if entry.get("path") != "issues.json"]
+    if len(kept) != len(files):
+        manifest["files"] = kept
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+        print(f"fetch-design-pack: dropped retired registry manifest entry ({len(files) - len(kept)})")
+PY
 
 echo "fetch-design-pack: pack from $source ($(git rev-parse "$source^{commit}"))"
