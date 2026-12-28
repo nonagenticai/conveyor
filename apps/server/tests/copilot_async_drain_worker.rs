@@ -38,9 +38,11 @@ fn completion_stub() -> (String, std::thread::JoinHandle<()>) {
                     let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
                     let mut buffer = [0u8; 16 * 1024];
                     let _ = stream.read(&mut buffer);
+                    // #3767 refuses an empty reply as `assistant_empty`; the stub answers a
+                    // visible reply so the drained turn completes.
                     let body = json!({
                         "model": "stub-model",
-                        "choices": [{"message": {"role": "assistant", "content": ""}}],
+                        "choices": [{"message": {"role": "assistant", "content": "stub answer"}}],
                     })
                     .to_string();
                     let response = format!(
