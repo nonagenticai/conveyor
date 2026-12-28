@@ -691,20 +691,25 @@ from pathlib import Path
 lines = Path(sys.argv[1]).read_text().splitlines()
 step_id, out = sys.argv[2], sys.argv[3]
 starts = [i for i, l in enumerate(lines) if l.strip() == f"- id: {step_id}"]
-if len(starts) != 1:
-    raise SystemExit(f"expected one step - id: {step_id}, found {len(starts)}")
-j = starts[0]
-while j < len(lines) and lines[j].strip() != "run: |":
-    j += 1
-if j >= len(lines):
-    raise SystemExit("step has no run: | block")
-indent = len(lines[j]) - len(lines[j].lstrip())
-k = j + 1
-body = []
-while k < len(lines) and (lines[k].strip() == "" or len(lines[k]) - len(lines[k].lstrip()) > indent):
-    body.append(lines[k][indent + 2 :] if lines[k].strip() else "")
-    k += 1
-Path(out).write_text("\n".join(body) + "\n")
+if not starts:
+    raise SystemExit(f"expected a step - id: {step_id}, found 0")
+bodies = []
+for start in starts:
+    j = start
+    while j < len(lines) and lines[j].strip() != "run: |":
+        j += 1
+    if j >= len(lines):
+        raise SystemExit("step has no run: | block")
+    indent = len(lines[j]) - len(lines[j].lstrip())
+    k = j + 1
+    body = []
+    while k < len(lines) and (lines[k].strip() == "" or len(lines[k]) - len(lines[k].lstrip()) > indent):
+        body.append(lines[k][indent + 2 :] if lines[k].strip() else "")
+        k += 1
+    bodies.append("\n".join(body) + "\n")
+if any(body != bodies[0] for body in bodies[1:]):
+    raise SystemExit(f"the {step_id} step copies differ across jobs")
+Path(out).write_text(bodies[0])
 PYSTEP
 }
 
@@ -751,7 +756,7 @@ text = Path(sys.argv[1]).read_text()
 old = 'mb="$(git merge-base "origin/$mq_base" "$MQ_HEAD" 2>/dev/null)"'
 if old not in text:
     raise SystemExit("mutation anchor not found")
-Path(sys.argv[2]).write_text(text.replace(old, 'mb="$MQ_BASE"', 1))
+Path(sys.argv[2]).write_text(text.replace(old, 'mb="$MQ_BASE"'))
 PYMUT
   g_mut="$(gate_fixture "$tmpd/old-$key.yml" "$tmpd/gate-mut-$key" "$code" "$key")" \
     || { echo "FAIL: $wname mutant fixture did not run"; fail=1; }
