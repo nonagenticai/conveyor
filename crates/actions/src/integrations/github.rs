@@ -1478,6 +1478,27 @@ impl GitHub {
             .collect())
     }
 
+    /// The id of the Actions workflow run a check run belongs to. An Actions job and its check run
+    /// share one id; a check another App created has no job and is [`GitHubError::NotFound`].
+    pub async fn check_workflow_run_id(
+        &self,
+        repo: &RepoRef,
+        check_run_id: i64,
+    ) -> Result<u64, GitHubError> {
+        self.send(
+            Method::GET,
+            &format!(
+                "/repos/{}/{}/actions/jobs/{check_run_id}",
+                repo.owner, repo.name
+            ),
+            "workflow job",
+        )
+        .await?
+        .get("run_id")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| GitHubError::Protocol("the workflow job has no run_id".to_owned()))
+    }
+
     /// One workflow run by id (#1480). A run that does not exist is [`GitHubError::NotFound`].
     pub async fn run(&self, repo: &RepoRef, run_id: &str) -> Result<RunInfo, GitHubError> {
         if run_id.is_empty() || run_id.contains('/') {

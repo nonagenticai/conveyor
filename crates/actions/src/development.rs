@@ -1595,7 +1595,7 @@ async fn development_projects_charter(
 ///
 /// The repository row is what carries the sealed credential and the id the fact rows are keyed
 /// by. A project whose `repo` has no registered repository keeps the pre-channel behaviour.
-async fn resolve_repository_by_slug(
+pub(crate) async fn resolve_repository_by_slug(
     tx: &mut PgConnection,
     tenant: conveyor_domain::TenantId,
     slug: &str,
@@ -1669,7 +1669,9 @@ const PASSING_CHECK_CONCLUSIONS: [&str; 3] = ["success", "neutral", "skipped"];
 
 /// Derive a commit's CI verdict from its synced check runs: `Red` when any concluded failing,
 /// `Green` when every check is completed with a passing conclusion, `None` while incomplete.
-fn synced_ci_verdict(runs: &[store::github_channel::GithubCheckRunFact]) -> Option<CiVerdict> {
+pub(crate) fn synced_ci_verdict(
+    runs: &[store::github_channel::GithubCheckRunFact],
+) -> Option<CiVerdict> {
     if runs.is_empty() {
         return None;
     }
