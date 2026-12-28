@@ -396,10 +396,10 @@ impl EditorCtx {
                     InvokeOptions::default(),
                 )
                 .await;
-            if let Ok(invocation) = invocation {
-                if let Some(items) = invocation.output.get("revisions").and_then(Value::as_array) {
-                    self.revisions.set(items.clone());
-                }
+            if let Ok(invocation) = invocation
+                && let Some(items) = invocation.output.get("revisions").and_then(Value::as_array)
+            {
+                self.revisions.set(items.clone());
             }
         });
     }
@@ -709,14 +709,13 @@ impl EditorCtx {
         }
         self.pending.update(|pending| {
             let coalescable = operation.op == "add" || operation.op == "replace";
-            if coalescable {
-                if let Some(existing) = pending
+            if coalescable
+                && let Some(existing) = pending
                     .iter_mut()
                     .find(|queued| queued.op == operation.op && queued.path == operation.path)
-                {
-                    existing.value = operation.value.clone();
-                    return;
-                }
+            {
+                existing.value = operation.value.clone();
+                return;
             }
             pending.push(operation);
         });
@@ -821,6 +820,7 @@ impl EditorCtx {
         }
     }
 
+    #[allow(clippy::result_large_err)]
     async fn apply_patch(
         self,
         operations: Vec<PatchOp>,
@@ -1735,12 +1735,11 @@ fn is_text_target(event: &web_sys::KeyboardEvent) -> bool {
 }
 
 fn focus_name_version() {
-    if let Some(document) = web_sys::window().and_then(|window| window.document()) {
-        if let Some(element) = document.get_element_by_id("studio-version-name") {
-            if let Ok(input) = element.dyn_into::<web_sys::HtmlElement>() {
-                let _ = input.focus();
-            }
-        }
+    if let Some(document) = web_sys::window().and_then(|window| window.document())
+        && let Some(element) = document.get_element_by_id("studio-version-name")
+        && let Ok(input) = element.dyn_into::<web_sys::HtmlElement>()
+    {
+        let _ = input.focus();
     }
 }
 

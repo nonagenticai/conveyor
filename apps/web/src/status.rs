@@ -767,73 +767,65 @@ pub fn StatusRail() -> impl IntoView {
         let read_review = ctx.has_action("review.inbox");
         let read_publish = ctx.has_action("documents.list");
         leptos::task::spawn_local(async move {
-            if read_andon {
-                if let Ok(invocation) = client
+            if read_andon
+                && let Ok(invocation) = client
                     .invoke("andon.state", json!({}), InvokeOptions::default())
                     .await
-                {
-                    andon.set(Some(parse_andon(&invocation.output)));
-                }
+            {
+                andon.set(Some(parse_andon(&invocation.output)));
             }
             let mut next = Counts::default();
-            if read_approvals {
-                if let Ok(invocation) = client
+            if read_approvals
+                && let Ok(invocation) = client
                     .invoke(
                         "approvals.list",
                         json!({ "status": "pending", "limit": 50 }),
                         InvokeOptions::default(),
                     )
                     .await
-                {
-                    if let Some((count, more)) = page_count(&invocation.output) {
-                        next.approvals = Some(count);
-                        next.approvals_more = more;
-                    }
-                }
+                && let Some((count, more)) = page_count(&invocation.output)
+            {
+                next.approvals = Some(count);
+                next.approvals_more = more;
             }
-            if read_meetings {
-                if let Ok(invocation) = client
+            if read_meetings
+                && let Ok(invocation) = client
                     .invoke(
                         "meetings.list",
                         json!({ "status": "scheduled", "limit": 50 }),
                         InvokeOptions::default(),
                     )
                     .await
-                {
-                    if let Some((count, more)) = page_count(&invocation.output) {
-                        next.meetings = Some(count);
-                        next.meetings_more = more;
-                    }
-                }
+                && let Some((count, more)) = page_count(&invocation.output)
+            {
+                next.meetings = Some(count);
+                next.meetings_more = more;
             }
-            if read_publish {
-                if let Ok(invocation) = client
+            if read_publish
+                && let Ok(invocation) = client
                     .invoke(
                         "documents.list",
                         json!({ "publish_requested": true, "limit": 50 }),
                         InvokeOptions::default(),
                     )
                     .await
-                {
-                    if let Some((count, _)) = page_count(&invocation.output) {
-                        next.publish_requests = Some(count);
-                    }
-                }
+                && let Some((count, _)) = page_count(&invocation.output)
+            {
+                next.publish_requests = Some(count);
             }
-            if read_review {
-                if let Ok(invocation) = client
+            if read_review
+                && let Ok(invocation) = client
                     .invoke("review.inbox", json!({}), InvokeOptions::default())
                     .await
-                {
-                    next.review = Some(
-                        invocation
-                            .output
-                            .get("items")
-                            .and_then(Value::as_array)
-                            .map(Vec::len)
-                            .unwrap_or(0),
-                    );
-                }
+            {
+                next.review = Some(
+                    invocation
+                        .output
+                        .get("items")
+                        .and_then(Value::as_array)
+                        .map(Vec::len)
+                        .unwrap_or(0),
+                );
             }
             counts.set(next);
         });
@@ -955,9 +947,6 @@ pub fn StatusRail() -> impl IntoView {
                 (ctx.has_action("andon.engage")
                     && !andon.get().map(|state| state.engaged).unwrap_or(true))
                     .then(|| {
-                        let ctx = ctx;
-                        let refusal = refusal;
-                        let refresh_andon = refresh_andon;
                         view! {
                             <button
                                 class="rail-act"
@@ -989,9 +978,6 @@ pub fn StatusRail() -> impl IntoView {
                 (ctx.has_action("andon.release")
                     && andon.get().map(|state| state.engaged).unwrap_or(false))
                     .then(|| {
-                        let ctx = ctx;
-                        let refusal = refusal;
-                        let refresh_andon = refresh_andon;
                         view! {
                             <button
                                 class="rail-act"

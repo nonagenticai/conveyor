@@ -1807,10 +1807,11 @@ async fn load_l2_activity(
                             card.list_changed_at,
                             card.updated_at,
                             card.archived_at,
-                        ] {
-                            if let Some(at) = at {
-                                times.push(at);
-                            }
+                        ]
+                        .into_iter()
+                        .flatten()
+                        {
+                            times.push(at);
                         }
                     }
                 }
@@ -3606,7 +3607,7 @@ fn DeliveryLevels(detail: DeliveryDetail, progress: Option<WorkProgress>) -> imp
             }
         })
         .collect();
-    l3_rows.sort_by(|left, right| left.start.cmp(&right.start));
+    l3_rows.sort_by_key(|left| left.start);
     let project_progress = progress
         .as_ref()
         .and_then(|work| work.project.get(&detail.project.id).cloned());
@@ -3872,19 +3873,6 @@ fn num_dash(row: &Value, key: &str) -> String {
 
 fn version_of(row: &Value) -> Option<i64> {
     row.get("version").and_then(Value::as_i64)
-}
-
-/// The record binding for a row: the `id` field and the action family's own id alias.
-fn row_binding(row: &Value, alias: &str) -> Option<RecordBinding> {
-    let id = dash(row, "id");
-    if id == "—" {
-        return None;
-    }
-    let version = version_of(row);
-    Some(RecordBinding {
-        fields: vec![("id".to_owned(), id.clone()), (alias.to_owned(), id)],
-        version: Signal::derive(move || version),
-    })
 }
 
 // ── the programme workspace ────────────────────────────────────────────────────────────────
@@ -5264,6 +5252,9 @@ fn publishable_label(row: &Value) -> String {
 
 /// What `/projects/:project_id/wp/:card_id` renders: the L4 board from the tenant's own reads,
 /// or the honest missing / refusal / non-work-package state. No fixture, ever.
+// The loaded Board variant carries the whole board; it is constructed once per route load and
+// matched by reference, so boxing the payload would only add indirection at every use site.
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug)]
 enum BoardState {
     Missing(String),

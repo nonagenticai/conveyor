@@ -709,10 +709,9 @@ fn ScopeBar(data: Signal<Register>, filters: Filters, go: Callback<()>) -> impl 
         let value = event_target_value(&event);
         if let Some(row) = data.get().rows.iter().find(|row| {
             row.kind == OutputKind::Bdd && row.card_id.as_deref() == Some(value.as_str())
-        }) {
-            if let Some(project) = row.project_id.clone() {
-                filters.project.set(project);
-            }
+        }) && let Some(project) = row.project_id.clone()
+        {
+            filters.project.set(project);
         }
         filters.wp.set(value);
         filters.doc.set(String::new());

@@ -40,6 +40,7 @@ fn string(value: &Value, key: &str) -> String {
 #[derive(Clone, Debug, Default, Deserialize)]
 struct WbsRow {
     #[serde(default)]
+    #[allow(dead_code)]
     id: String,
     #[serde(default)]
     kind: String,
@@ -50,6 +51,7 @@ struct WbsRow {
     #[serde(default)]
     card_id: Option<String>,
     #[serde(default)]
+    #[allow(dead_code)]
     updated_at: Option<String>,
 }
 

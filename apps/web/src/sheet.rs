@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use leptos::prelude::*;
 use serde::Deserialize;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, FieldError, InvokeOptions};
@@ -137,6 +137,7 @@ fn focus_into_sheet(dialog: &web_sys::Element) {
 #[derive(Clone, Debug, Deserialize)]
 struct ApprovalPolicy {
     #[serde(default)]
+    #[allow(dead_code)]
     action: String,
     #[serde(default)]
     approval: String,
@@ -145,6 +146,7 @@ struct ApprovalPolicy {
     #[serde(default)]
     approver_kind: String,
     #[serde(default)]
+    #[allow(dead_code)]
     required_decisions: u16,
 }
 

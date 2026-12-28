@@ -72,13 +72,13 @@ async fn read_nested_page_rows(
         body["page"] = json!({});
     }
     for _ in 0..50 {
-        if let Some(next) = cursor.as_deref() {
-            if !next.is_empty() {
-                if !seen.insert(next.to_owned()) {
-                    break;
-                }
-                body["page"]["cursor"] = Value::String(next.to_owned());
+        if let Some(next) = cursor.as_deref()
+            && !next.is_empty()
+        {
+            if !seen.insert(next.to_owned()) {
+                break;
             }
+            body["page"]["cursor"] = Value::String(next.to_owned());
         }
         let invocation = client
             .invoke(name, body.clone(), InvokeOptions::default())
@@ -153,16 +153,13 @@ fn scalar_fields(row: &Value) -> Vec<(String, String)> {
 /// A `*_id` field whose singular resolves to another kind the principal can read.
 fn related_kind(field: &str, kinds: &[String]) -> Option<String> {
     let prefix = field.strip_suffix("_id")?;
-    for candidate in [
+    [
         format!("{prefix}s"),
         format!("{prefix}es"),
         prefix.to_owned(),
-    ] {
-        if kinds.iter().any(|kind| kind == &candidate) {
-            return Some(candidate);
-        }
-    }
-    None
+    ]
+    .into_iter()
+    .find(|candidate| kinds.iter().any(|kind| kind == candidate))
 }
 
 fn singular(kind: &str) -> &str {
@@ -217,7 +214,7 @@ pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
                             selected.set(String::new());
                         }
                     >
-                        {kinds.iter().cloned().map(|value| view! {
+                        {kinds.iter().map(|value| view! {
                             <option value=value.clone()>{value.clone()}</option>
                         }).collect_view()}
                     </select>
