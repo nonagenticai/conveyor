@@ -1541,7 +1541,9 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
         "CITATION FIX RULE: when the failing evidence is a citation finding — Failure source is `check_finding` with a message like `lists '<source-id>' in sources: but never cites it (a book list is not a citation)` or rule `sources.declared_not_cited`, `sources.cited_not_declared`, `sources.citation_outside_span`",
         "you MUST put a proper citation marker for that exact source id in the `replacement` text; do not merely reword prose and never drop the source.",
         "Do not copy the file path into the marker",
-        "write \\{{cite:imai-gemba-kaizen, §2 The stream}}",
+        "Copy the exact source id and locator from the Dossier slice's declared [[source]] claim for that source",
+        "never hard-code or reuse a source id, URL or section example from these instructions or from memory",
+        "WORD BAND RULE",
         "Before returning, check that each [[source]] id in the Dossier slice appears at least once as a \\{{cite:...}} marker in the replacement.",
         "A \\{{claim:...}} marker is NOT a citation.",
         "NEVER derive a section citation from a repository-path claim",
@@ -1628,10 +1630,12 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
             "{id} user prompt binds attempt {attempt}/{loop_id}: {user}"
         );
         for marker in [
-            "If Failure source is check_finding or the Failing evidence names a declared source that is never cited, your replacement MUST include that source's \\{{cite:<source-id>, <locator>}} marker from the Dossier slice (e.g. \\{{cite:imai-gemba-kaizen, §2 The stream}}); rewording prose without a cite marker does not fix the finding.",
+            "If Failure source is check_finding or the Failing evidence names a declared source that is never cited, your replacement MUST include that source's \\{{cite:<source-id>, <locator>}} marker copied verbatim from the Dossier slice's declared claim for that source; rewording prose without a cite marker does not fix the finding.",
+            "Never hard-code or reuse a source id, URL or section example from these instructions or from memory",
             "Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Every source declared there must be cited.",
             "never write a § citation derived from that path",
-            "\\{{cite:imai-gemba-kaizen, https://www.lean.org/lexicon-terms/visual-management/}}",
+            "with the exact URL string copied verbatim from the slice's declared claim when present",
+            "WORD BAND RULE: do not reduce the article below the series minimum word count",
         ] {
             assert!(
                 user.contains(marker),
@@ -1741,7 +1745,10 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
             .expect("seeded fixer system content");
         assert!(
             system.contains("CITATION FIX RULE")
-                && system.contains("write \\{{cite:imai-gemba-kaizen, §2 The stream}}"),
+                && system.contains(
+                    "Copy the exact source id and locator from the Dossier slice's declared [[source]] claim for that source"
+                )
+                && system.contains("WORD BAND RULE"),
             "the seeded {id} carries the citation fix rule: {system}"
         );
     }
