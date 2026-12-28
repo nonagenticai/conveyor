@@ -14,6 +14,7 @@
 //! transport failure is retryable, under the same idempotency prefix.
 
 pub mod delivery;
+pub mod evidence_bridge;
 pub mod internal_agent;
 pub mod procedure;
 mod resume;
