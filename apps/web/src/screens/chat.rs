@@ -1209,9 +1209,7 @@ pub fn ChatRail() -> impl IntoView {
                     _ => None,
                 }
             };
-            if picked.is_empty() {
-                None
-            } else if seat.as_deref() == Some(picked.as_str()) {
+            if picked.is_empty() || seat.as_deref() == Some(picked.as_str()) {
                 None
             } else if seat.is_none() || recipient_touched.get_untracked() {
                 Some(picked)

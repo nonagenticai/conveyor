@@ -167,6 +167,7 @@ struct WorkersView {
 /// The latest runner attempt dispatched for a leased job (`workers.leases`).
 #[derive(Clone, Debug, Deserialize)]
 struct RunnerAttemptRow {
+    #[allow(dead_code)]
     attempt: i32,
     image: String,
     job_name: String,
@@ -246,13 +247,13 @@ async fn load_leases(client: &Client) -> Result<WorkersLeasesView, ApiError> {
     let mut seen = std::collections::HashSet::new();
     for _ in 0..50 {
         let mut input = json!({ "limit": 50 });
-        if let Some(next) = cursor.as_deref() {
-            if !next.is_empty() {
-                if !seen.insert(next.to_owned()) {
-                    break;
-                }
-                input["cursor"] = json!(next);
+        if let Some(next) = cursor.as_deref()
+            && !next.is_empty()
+        {
+            if !seen.insert(next.to_owned()) {
+                break;
             }
+            input["cursor"] = json!(next);
         }
         let invocation = client
             .invoke("workers.leases", input, InvokeOptions::default())

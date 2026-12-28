@@ -12,6 +12,7 @@
 //!   query is empty;
 //! - baseline: `baselines.list` (a project's approved baselines) — no tenant-wide read exists;
 //! - Lean proof: `proofs.catalogue` (proven certificates).
+//!
 //! Every kind also accepts a direct row id, for a caller who already holds the reference.
 //!
 //! [`EvidenceDialog`] wraps the same picker in the console's modal sheet; [`EvidencePanel`]

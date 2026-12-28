@@ -297,12 +297,11 @@ pub fn BoardIndex() -> impl IntoView {
         async move { load_project_types(ctx.client()).await }
     });
     Effect::new(move |_| {
-        if let Some(Ok(types)) = project_types.get() {
-            if project_type.get_untracked().is_empty() {
-                if let Some(first) = types.first() {
-                    project_type.set(first.code.clone());
-                }
-            }
+        if let Some(Ok(types)) = project_types.get()
+            && project_type.get_untracked().is_empty()
+            && let Some(first) = types.first()
+        {
+            project_type.set(first.code.clone());
         }
     });
 

@@ -275,7 +275,7 @@ pub fn VideoPane() -> impl IntoView {
                         .into_any()
                     }
                 }}
-                {move || result.get().filter(|value| result_is_json(value)).map(|value| view! {
+                {move || result.get().filter(result_is_json).map(|value| view! {
                     <pre class="log" data-testid="studio-video-result">
                         {serde_json::to_string_pretty(&value).unwrap_or_default()}
                     </pre>

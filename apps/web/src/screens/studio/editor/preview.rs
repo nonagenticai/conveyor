@@ -289,7 +289,7 @@ pub fn Preview() -> impl IntoView {
     view! {
         <section class="panel" data-testid="editor-preview" aria-labelledby="editor-preview-title">
             <h2 id="editor-preview-title">"Preview"</h2>
-            <div class="editor-preview-frame" role="img" aria-label=move || state_text()>
+            <div class="editor-preview-frame" role="img" aria-label=state_text>
                 {move || artifact.get().map(|frame| {
                     let job_id = job.get().unwrap_or_default();
                     view! { <Artifact job_id=job_id artifact=frame/> }

@@ -170,7 +170,6 @@ pub struct SourceStatus {
     pub action: &'static str,
     pub state: SourceState,
     pub detail: String,
-    pub rows: usize,
 }
 
 impl SourceStatus {
@@ -180,7 +179,6 @@ impl SourceStatus {
             action,
             state: SourceState::Absent,
             detail: format!("{action} is not in this role's manifest"),
-            rows: 0,
         }
     }
 
@@ -190,7 +188,6 @@ impl SourceStatus {
             action,
             state: SourceState::Failed,
             detail: error.to_string(),
-            rows: 0,
         }
     }
 
@@ -200,7 +197,6 @@ impl SourceStatus {
             action,
             state: SourceState::Loaded,
             detail: format!("{rows} row(s)"),
-            rows,
         }
     }
 }
@@ -511,12 +507,11 @@ pub async fn load_register(
         ..Register::default()
     };
 
-    if caps.programmes {
-        if let Ok(programmes) =
+    if caps.programmes
+        && let Ok(programmes) =
             read_all_items::<ProgrammeOut>(client, "programmes.list", json!({ "limit": 200 })).await
-        {
-            register.programmes = programmes;
-        }
+    {
+        register.programmes = programmes;
     }
 
     // The three tenant-wide streams, concurrent.
@@ -666,7 +661,6 @@ pub async fn load_register(
                 SourceState::Loaded
             },
             detail,
-            rows: register.wbs_loaded.len(),
         });
     } else if !caps.wbs {
         register

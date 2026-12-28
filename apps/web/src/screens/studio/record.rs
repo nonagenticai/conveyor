@@ -75,6 +75,7 @@ fn follow_job(
     });
 }
 
+#[allow(clippy::too_many_arguments)]
 fn send(
     ctx: AppCtx,
     action: &'static str,

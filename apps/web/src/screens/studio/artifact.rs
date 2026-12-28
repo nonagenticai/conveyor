@@ -88,8 +88,10 @@ pub struct RunArtifact {
     #[serde(default)]
     pub content_type: String,
     #[serde(default)]
+    #[allow(dead_code)]
     pub bytes: i64,
     #[serde(default)]
+    #[allow(dead_code)]
     pub sha256: String,
 }
 
@@ -272,7 +274,7 @@ pub fn Artifact(job_id: String, artifact: RunArtifact) -> impl IntoView {
         {move || notice.get().map(|message| view! {
             <p class="notice" role="alert" data-testid="artifact-notice">{message}</p>
         })}
-        {move || src.get().map(|url| render(url))}
+        {move || src.get().map(&render)}
     }
 }
 

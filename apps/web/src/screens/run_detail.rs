@@ -750,7 +750,7 @@ fn RunBody(
                                             <button
                                                 class="btn small"
                                                 data-testid="run-review-request"
-                                                disabled=move || review_busy()
+                                                disabled=review_busy
                                                 on:click=on_request
                                             >
                                                 "Request review"
@@ -853,7 +853,7 @@ fn RunBody(
                                                         aria-label="Dismissal reason"
                                                         placeholder="Why is this review dismissed?"
                                                         data-testid="run-review-reason"
-                                                        prop:value=move || review_reason()
+                                                        prop:value=review_reason
                                                         on:input=move |event| {
                                                             let id = state_run.get_value();
                                                             let value = event_target_value(&event);
@@ -866,7 +866,7 @@ fn RunBody(
                                                     <button
                                                         class="btn small"
                                                         data-testid="run-review-dismiss"
-                                                        disabled=move || review_busy()
+                                                        disabled=review_busy
                                                         on:click=on_dismiss
                                                     >
                                                         "Dismiss"
@@ -905,7 +905,7 @@ fn RunBody(
                         <textarea
                             rows="2"
                             placeholder="One message, up to 2,000 characters; applied at the next step or tool boundary"
-                            prop:value=move || nudge_message()
+                            prop:value=nudge_message
                             on:input=move |event| {
                                 let id = state_run.get_value();
                                 let value = event_target_value(&event);
@@ -922,7 +922,7 @@ fn RunBody(
                     </p>
                     <button
                         class="btn small"
-                        disabled=move || nudge_busy()
+                        disabled=nudge_busy
                         on:click=on_nudge
                     >
                         {move || if nudge_busy() { "Sending…" } else { "Nudge run" }}

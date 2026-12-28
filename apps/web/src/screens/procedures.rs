@@ -966,6 +966,7 @@ fn validate_panel(result: RwSignal<Option<Result<Value, String>>>) -> AnyView {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn pairing_panel(
     procedures: Vec<Value>,
     selected_process: RwSignal<Option<String>>,
@@ -1070,6 +1071,7 @@ fn map_panel(
     .into_any()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn publish_panel(
     data: ProceduresData,
     selected_process: RwSignal<Option<String>>,

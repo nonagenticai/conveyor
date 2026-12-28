@@ -39,9 +39,6 @@ const SOURCE_KINDS: [(&str, &str); 7] = [
     ("project_card", "Project card (context)"),
 ];
 
-/// The version statuses the list can be filtered by.
-const STATUSES: [&str; 3] = ["draft", "active", "retired"];
-
 /// `prompt_recipes.diff` — one section's state in a compared version.
 #[derive(Clone, Debug, serde::Deserialize)]
 struct PromptSectionSnapshotView {

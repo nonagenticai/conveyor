@@ -553,12 +553,12 @@ fn runbooks_tab_panel(ctx: AppCtx) -> AnyView {
         if selected.get_untracked().is_some() {
             return;
         }
-        if let Some(Ok(items)) = runbooks.get() {
-            if let Some(first) = items.first() {
-                let id = text(first, "id");
-                if id != "—" {
-                    selected.set(Some(id));
-                }
+        if let Some(Ok(items)) = runbooks.get()
+            && let Some(first) = items.first()
+        {
+            let id = text(first, "id");
+            if id != "—" {
+                selected.set(Some(id));
             }
         }
     });
@@ -1058,6 +1058,8 @@ fn dependency_view(value: &Value) -> AnyView {
     .into_any()
 }
 
+// The panel reads the cluster screen's shared signals directly rather than threading a bundle.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn cluster_panel(
     form: Form,
     ctx: AppCtx,

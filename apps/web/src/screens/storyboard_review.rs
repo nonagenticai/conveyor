@@ -65,6 +65,7 @@ struct AssetRef {
     #[serde(default)]
     kind: String,
     #[serde(default)]
+    #[allow(dead_code)]
     key: String,
     #[serde(default)]
     name: String,
@@ -101,6 +102,7 @@ struct PanelView {
     #[serde(default)]
     approved_by: Option<String>,
     #[serde(default)]
+    #[allow(dead_code)]
     approved_at: Option<Value>,
     #[serde(default)]
     action_description: String,
@@ -459,10 +461,10 @@ fn move_panel(
 
 fn line_to_value(line: &VoLine) -> Value {
     let mut value = json!({ "text": line.text.clone(), "seconds": line.seconds });
-    if let Some(voice) = &line.voice_pack {
-        if !voice.is_empty() {
-            value["voice_pack"] = json!(voice);
-        }
+    if let Some(voice) = &line.voice_pack
+        && !voice.is_empty()
+    {
+        value["voice_pack"] = json!(voice);
     }
     if let Some(speed) = line.speed {
         value["speed"] = json!(speed.clamp(0.5, 2.0));
@@ -480,10 +482,10 @@ fn line_from_form(text: String, seconds: String, voice: String, speed: String) -
         value["voice_pack"] = json!(voice);
     }
     let speed = speed.trim();
-    if !speed.is_empty() {
-        if let Ok(rate) = speed.parse::<f64>() {
-            value["speed"] = json!(rate.clamp(0.5, 2.0));
-        }
+    if !speed.is_empty()
+        && let Ok(rate) = speed.parse::<f64>()
+    {
+        value["speed"] = json!(rate.clamp(0.5, 2.0));
     }
     value
 }
@@ -500,10 +502,10 @@ fn audition_saved(ctx: AppCtx, line: &VoLine, out: RwSignal<Option<String>>) {
     let preview: String = line.text.chars().take(AUDITION_PREVIEW_CHARS).collect();
     let bounded = preview != line.text;
     let mut input = json!({ "text": preview });
-    if let Some(voice) = &line.voice_pack {
-        if !voice.is_empty() {
-            input["voice"] = json!(voice);
-        }
+    if let Some(voice) = &line.voice_pack
+        && !voice.is_empty()
+    {
+        input["voice"] = json!(voice);
     }
     if let Some(speed) = line.speed {
         input["speed"] = json!(speed.clamp(0.5, 2.0));

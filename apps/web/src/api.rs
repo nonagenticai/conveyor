@@ -251,6 +251,9 @@ impl Client {
     /// `post` classifies a 422 as [`ApiError::Invalid`] and drops the problem's machine `type`
     /// (the surface action codes `surface_mismatch`, `invalid_context`, `unknown_surface_action`
     /// live there); the canvas host needs the code beside the server's sentence (§10.5.3).
+    // The (ApiError, Problem) pair is the public wire error the canvas host reads the problem
+    // `type` from; boxing it would change every call site for no behaviour.
+    #[allow(clippy::result_large_err)]
     pub async fn post_problem(
         &self,
         path: &str,
@@ -355,6 +358,7 @@ impl Client {
     /// `409 version_mismatch` with the `studio.conflict/1` body (base/head versions and the
     /// per-path diff) in `current` (M5V design §4.7). Every other refusal is the same
     /// [`ApiError`] the shared classifier returns, shown verbatim.
+    #[allow(clippy::result_large_err)]
     pub async fn invoke_problem(
         &self,
         name: &str,

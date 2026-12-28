@@ -1263,7 +1263,7 @@ fn six_gets_panel(
         let targets: Vec<String> = form
             .stretch_targets
             .get()
-            .split(|ch: char| ch == '\n' || ch == ',')
+            .split(['\n', ','])
             .map(str::trim)
             .filter(|target| !target.is_empty())
             .map(str::to_owned)

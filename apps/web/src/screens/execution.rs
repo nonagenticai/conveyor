@@ -40,13 +40,13 @@ async fn load_tool_calls(ctx: AppCtx, run_id: &str) -> Result<Vec<ToolCallOut>, 
     let mut seen = std::collections::HashSet::new();
     for _ in 0..50 {
         let mut page_input = json!({ "limit": 50 });
-        if let Some(next) = cursor.as_deref() {
-            if !next.is_empty() {
-                if !seen.insert(next.to_owned()) {
-                    break;
-                }
-                page_input["cursor"] = json!(next);
+        if let Some(next) = cursor.as_deref()
+            && !next.is_empty()
+        {
+            if !seen.insert(next.to_owned()) {
+                break;
             }
+            page_input["cursor"] = json!(next);
         }
         let value = client
             .invoke(

@@ -7,7 +7,6 @@
 use std::collections::BTreeMap;
 
 use leptos::prelude::*;
-use leptos_router::components::A;
 use leptos_router::hooks::use_params_map;
 use serde_json::json;
 
@@ -332,10 +331,10 @@ fn CockpitBody(
                     let card = data.get().card.card;
                     let mine = card.assignee_id.is_some() && card.assignee_id == me;
                     if mine {
-                        view! { <button class="btn" on:click=release.clone()>"Release"</button> }
+                        view! { <button class="btn" on:click=release>"Release"</button> }
                             .into_any()
                     } else {
-                        view! { <button class="btn" on:click=claim.clone()>"Claim"</button> }
+                        view! { <button class="btn" on:click=claim>"Claim"</button> }
                             .into_any()
                     }
                 }}
@@ -375,7 +374,7 @@ fn CockpitBody(
                                     on:input=move |event| description_draft.set(event_target_value(&event))
                                 ></textarea>
                             </label>
-                            <button class="btn primary" on:click=save_edit.clone()>"Save"</button>
+                            <button class="btn primary" on:click=save_edit>"Save"</button>
                         </div>
                     </Show>
                     <div class="labels">
