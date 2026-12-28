@@ -193,7 +193,7 @@ pub(crate) enum StartProjectMode {
 }
 
 /// What one call of the project-start seam did.
-pub(crate) enum StartOutcome {
+pub enum StartOutcome {
     /// A new start-process run was created and started.
     Started { run: RunOut, etag: Option<String> },
     /// A live start-process run already existed and was returned.
@@ -1005,33 +1005,34 @@ pub(crate) async fn start_project_for_handoff_tx(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
     project_id: Uuid,
-) -> Result<(), ActionError> {
-    start_project_tx(tx, ctx, project_id, StartProjectMode::Handoff)
-        .await
-        .map(|_| ())
+) -> Result<StartOutcome, ActionError> {
+    start_project_tx(tx, ctx, project_id, StartProjectMode::Handoff).await
 }
 
-/// Handoff entry point for a server-side caller that owns only the pool (the cadence tick).
+/// Handoff entry point for a server-side caller that owns only the pool (the cadence tick,
+/// the tranche driver).
 ///
 /// Opens its own scoped transaction and runs the same seam `wip.pull` and `projects.execute`
-/// call. A pending prerequisite is recorded on the project and is not an error.
+/// call. A pending prerequisite is recorded on the project and is not an error; the outcome
+/// says which of the four seam results the call produced so the caller can report it without
+/// re-reading the project row.
 pub async fn handoff_project_start(
     pool: &PgPool,
     app_key: &str,
     tenant: conveyor_store::TenantId,
     project_id: Uuid,
-) -> Result<(), ActionError> {
+) -> Result<StartOutcome, ActionError> {
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
         tracing::error!(%error, "projects.start: open the handoff transaction");
         ActionError::internal()
     })?;
     let ctx = crate::executor::service_ctx(tenant, None, app_key, "projects.start");
-    start_project_for_handoff_tx(&mut tx, ctx, project_id).await?;
+    let outcome = start_project_for_handoff_tx(&mut tx, ctx, project_id).await?;
     tx.commit().await.map_err(|error| {
         tracing::error!(%error, "projects.start: commit the handoff");
         ActionError::internal()
     })?;
-    Ok(())
+    Ok(outcome)
 }
 
 /// Retry every active project in `tenant` whose start is still pending (#2654 P9, UF9.1).
