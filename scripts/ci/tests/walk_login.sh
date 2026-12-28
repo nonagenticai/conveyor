@@ -33,11 +33,16 @@ session() {
 }
 
 corpus() {
-  local out routes waits
+  local out routes waits hud
   routes=$(python3 -I -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["routes"]))' docs/evidence/walk-census.json)
   waits=$(grep -h -F 'And I wait for "h1" within 20000 ms' apps/walk/features/*.feature | wc -l | tr -d ' ' || true)
   if [ "$waits" -lt "$routes" ]; then
     bad "walklogin.3: $waits wait steps for $routes census routes"
+    return
+  fi
+  hud=$(grep -h -F 'I expect the page to have a ".hud-actions" element' apps/walk/features/*.feature | wc -l | tr -d ' ' || true)
+  if [ "$hud" -lt "$routes" ]; then
+    bad "walklogin.3: $hud signed-in shell assertions for $routes census routes"
     return
   fi
   if ! out=$(python3 -I scripts/ci/walk-grounding-check.py --routes --record docs/evidence/walk-census.json 2>&1); then
