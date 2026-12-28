@@ -741,6 +741,8 @@ mod programme_close;
 mod programme_refresh;
 #[path = "programme_streams.rs"]
 mod programme_streams;
+#[path = "project_archive.rs"]
+mod project_archive;
 #[path = "project_lifecycle.rs"]
 mod project_lifecycle;
 #[path = "project_promote.rs"]
