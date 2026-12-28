@@ -1,0 +1,114 @@
+---
+document: CONTENT/acceptance-criteria
+version: 1
+status: draft
+project: CONTENT
+category: acceptance-criteria
+owner: business-analyst
+reviewer: Board
+review_date: 2027-01-15
+artifact_kind: acceptance-criteria
+phase: a
+plateau: psa
+---
+
+# CONTENT — Content production — Acceptance criteria
+
+The behavioural acceptance bound by `acceptance/programme/CONTENT.toml`. Each scenario has one unique
+`@verify` id and runs `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh <id>`.
+
+```gherkin
+Feature: a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter
+
+  @verify=CONTENT.1
+  Scenario: a content spec is valid at /2 and legacy /1 stays accepted
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.1` runs
+    Then it exits 0 and prints `ok: CONTENT.1`
+
+  @verify=CONTENT.2
+  Scenario: claims trace to pinned evidence and corrections supersede
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.2` runs
+    Then it exits 0 and prints `ok: CONTENT.2`
+
+  @verify=CONTENT.3
+  Scenario: benchmarks and leaderboards carry caveats and never an official rank
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.3` runs
+    Then it exits 0 and prints `ok: CONTENT.3`
+
+  @verify=CONTENT.4
+  Scenario: figures carry source-to-render provenance and freshness
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.4` runs
+    Then it exits 0 and prints `ok: CONTENT.4`
+
+  @verify=CONTENT.5
+  Scenario: deterministic checks gate copy, evidence, SEO/a11y and links
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.5` runs
+    Then it exits 0 and prints `ok: CONTENT.5`
+
+  @verify=CONTENT.6
+  Scenario: browser QA produces a report that gates delivery
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.6` runs
+    Then it exits 0 and prints `ok: CONTENT.6`
+
+  @verify=CONTENT.7
+  Scenario: build/verify runs in a sandbox and delivery opens exactly one PR and never merges
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.7` runs
+    Then it exits 0 and prints `ok: CONTENT.7`
+
+  @verify=CONTENT.8
+  Scenario: the website adapter emits the renderer contract and keeps the W1 seam
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.8` runs
+    Then it exits 0 and prints `ok: CONTENT.8`
+
+  @verify=CONTENT.9
+  Scenario: a newsletter issue sends only behind a distinct approval and suppression
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.9` runs
+    Then it exits 0 and prints `ok: CONTENT.9`
+
+  @verify=CONTENT.10
+  Scenario: a video-input pack hands off to the video studio without rendering
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.10` runs
+    Then it exits 0 and prints `ok: CONTENT.10`
+
+  @verify=CONTENT.11
+  Scenario: the blog programme is reused unchanged and other multimedia shares the asset plan
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.11` runs
+    Then it exits 0 and prints `ok: CONTENT.11`
+
+  @verify=CONTENT.12
+  Scenario: the CONTENT row is registered without duplicating a row or unit
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.12` runs
+    Then it exits 0 and prints `ok: CONTENT.12`
+
+  @verify=CONTENT.13
+  Scenario: a deterministic vertical slice proves the pipeline end to end
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.13` runs
+    Then it exits 0 and prints `ok: CONTENT.13`
+```
+
+## Gate checks (29, from the manifest)
+
+`CONTENT-project`, `CONTENT-plan`, `CONTENT.1`–`CONTENT.13` (CONTENT.1–3 on the CI-evidence-pin path; CONTENT.4–13
+bound to the offline harnesses), `PIN.1`, `PIN.2`, `CONTENT-baseline` (P0, approved baseline
+required), `CONTENT-contract`, `CONTENT-review`, `CONTENT-waivers`, `CONTENT-pi-cadence`, `CONTENT-wsjf`,
+`CONTENT-demo-credits`, `CONTENT-product`, `CONTENT-artefact-standard` (P1), `CONTENT-rework`,
+`CONTENT-scope-coverage` (P0).
+
+## Scope map
+
+Requirements CON-01, RQ-08, the deliverable node `724327ce-b3e2-56ed-83fc-be2c8f937d8f` and each of the 18
+declared outputs map to all thirteen scenarios in the manifest's `[[scope]]` entries (21 rows).
+The A3 plan scenario inventory names exactly these thirteen ids; no prior id was dropped.

@@ -1,0 +1,139 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "CONTENT",
+  "snapshot": {
+    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+  },
+  "runs": [
+    {
+      "id": "CONTENT.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.1",
+      "scenario_keys": [
+        "CONTENT.1"
+      ]
+    },
+    {
+      "id": "CONTENT.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.2",
+      "scenario_keys": [
+        "CONTENT.2"
+      ]
+    },
+    {
+      "id": "CONTENT.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.3",
+      "scenario_keys": [
+        "CONTENT.3"
+      ]
+    },
+    {
+      "id": "CONTENT.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.4",
+      "scenario_keys": [
+        "CONTENT.4"
+      ]
+    },
+    {
+      "id": "CONTENT.5",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.5",
+      "scenario_keys": [
+        "CONTENT.5"
+      ]
+    },
+    {
+      "id": "CONTENT.6",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.6",
+      "scenario_keys": [
+        "CONTENT.6"
+      ]
+    },
+    {
+      "id": "CONTENT.7",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.7",
+      "scenario_keys": [
+        "CONTENT.7"
+      ]
+    },
+    {
+      "id": "CONTENT.8",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.8",
+      "scenario_keys": [
+        "CONTENT.8"
+      ]
+    },
+    {
+      "id": "CONTENT.9",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.9",
+      "scenario_keys": [
+        "CONTENT.9"
+      ]
+    },
+    {
+      "id": "CONTENT.10",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.10",
+      "scenario_keys": [
+        "CONTENT.10"
+      ]
+    },
+    {
+      "id": "CONTENT.11",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.11",
+      "scenario_keys": [
+        "CONTENT.11"
+      ]
+    },
+    {
+      "id": "CONTENT.12",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.12",
+      "scenario_keys": [
+        "CONTENT.12"
+      ]
+    },
+    {
+      "id": "CONTENT.13",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.13",
+      "scenario_keys": [
+        "CONTENT.13"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-28T09:11:20Z",
+  "source_sha": "612151523bb9bb60b037400aaf3b44d780856d80",
+  "scenario_files": {
+    "acceptance/programme/CONTENT.toml": "sha256:5e699f26ee10609ad765400bbb25042b7fdf7912709a9c6588444c7f3ba66102",
+    "scripts/ci/check-content-plan.py": "sha256:1c8a25073d81e14acc1dbe7c2f6fa5e0ead879f33406d6590c481c55a56cdbbc",
+    "scripts/verify-project.py": "sha256:aaadbe96b6acf1aa1a5768ba4fecffc840f08baa5a17e8355bc6c3297eca3e24",
+    "scripts/ci/tests/content_wp2.sh": "sha256:d7c45a67357e5cd03e8dc8637dabe9aaa4b0ba423366bab15369437aae096c78",
+    "scripts/ci/tests/content_wp3.sh": "sha256:3f262e96b09657d620ff7af8c5983e8545f56b7161b8269ce9863e7ced37ef60",
+    "scripts/ci/tests/content_wp4.sh": "sha256:9e74b5dab544b6ddc6a39b7eccd0f5237a0c1f2c87f42e8f9d99ea33c197e426",
+    "scripts/ci/tests/content_wp5.sh": "sha256:3de12f6052d6a9abbb79344f372b4ac19f305e8e0741251cca658e9a41a7a03f",
+    "scripts/ci/tests/merqi_ci_evidence_pin.sh": "sha256:c56b37fc973fe59fc446dd61f03218ab7e49453b5730bf466b923098b345798b",
+    "scripts/ci/tests/blog_content_projects_acceptance_proof.sh": "sha256:91a0a3443fa09696e34cc63acda6333c216671ec5c13cfa5f2270c05d4da6a5d"
+  }
+}
