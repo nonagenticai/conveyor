@@ -488,7 +488,8 @@ PY
 expect_pass "a failed scenario carries its report and trace" "1 failed with their artefacts" \
   run_evidence "$d"
 
-# 26. A report that names a trace the record does not carry is not evidence.
+# 26. A report-named trace the job did not publish is not demanded from the record; a trace the
+# record does carry must exist under the evidence directory.
 d="$base/evidence-notrace"
 evidence_fixture "$d"
 python3 - "$d/evidence/report.json" <<'PY'
@@ -506,7 +507,17 @@ record = json.load(open(p))
 record["scenarios"][0]["result"] = "failed"
 json.dump(record, open(p, "w"))
 PY
-expect_fail "a named trace with no artefact is named" "carries no trace artefact" \
+expect_pass "a report-named trace absent from the record is accepted when not published" \
+  "1 failed with their artefacts" \
+  run_evidence "$d"
+python3 - "$d/evidence/walk-evidence.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+record = json.load(open(p))
+record["scenarios"][0]["trace"] = "the-entrance-opens.json"
+json.dump(record, open(p, "w"))
+PY
+expect_fail "a recorded trace whose file is missing is named" "does not exist" \
   run_evidence "$d"
 
 # 27. A failed step with no observed state is not a failure a reader can act on.

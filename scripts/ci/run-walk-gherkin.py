@@ -8,7 +8,8 @@ writes `walk-evidence.json` into the evidence directory, one entry per scenario:
 
     {"scenario": "<feature path>::<scenario name>", "run_id": "<job id>",
      "result": "passed" | "failed" | "unavailable", "report": "<artefact path>",
-     "trace": "<artefact path>", "detail": "<failed step's observed state>",
+     "trace": "<downloaded artefact path, only when the report names one and it was retrieved>",
+     "detail": "<failed step's observed state>",
      "reason": "<why an unavailable scenario did not run>"}
 
 The record also carries the run's `baseline.git_sha` (the commit the run executed at;
@@ -337,8 +338,12 @@ def report_scenarios(report_path: Path, key_scenarios: list[dict]) -> tuple[list
             "result": "passed" if status == "passed" else "failed",
             "report": scenario["report"],
         }
-        if isinstance(row.get("trace"), str) and row["trace"]:
-            entry["trace"] = scenario["traces"].get(row["trace"], row["trace"])
+        # Record an artefact path only when the report's named file was actually downloaded:
+        # the report is written inside the job's output directory, and a file the job did not
+        # publish is not in the evidence directory. A raw filename here is a dangling path.
+        trace_name = row.get("trace")
+        if isinstance(trace_name, str) and trace_name and trace_name in scenario["traces"]:
+            entry["trace"] = scenario["traces"][trace_name]
         if entry["result"] == "failed":
             failed = [
                 step
@@ -563,6 +568,9 @@ def self_test() -> int:
                 {"name": "a failed route", "status": "failed",
                  "steps": [{"text": "Then", "status": "failed", "detail": "net::ERR_CONNECTION_REFUSED"}],
                  "trace": "a-failed-route.json"},
+                {"name": "a failed route without its trace", "status": "failed",
+                 "steps": [{"text": "Then", "status": "failed", "detail": "no element matches h1"}],
+                 "trace": "never-downloaded.json"},
             ]
         }), encoding="utf-8")
         scenarios = [
@@ -571,6 +579,9 @@ def self_test() -> int:
             {"name": "a failed route", "key": "features/one.feature::a failed route",
              "run_id": "job-1", "report": "report.json",
              "traces": {"a-failed-route.json": "artefacts/a-failed-route.json"}},
+            {"name": "a failed route without its trace",
+             "key": "features/one.feature::a failed route without its trace",
+             "run_id": "job-1", "report": "report.json", "traces": {}},
             {"name": "missing", "key": "features/one.feature::missing",
              "run_id": "job-1", "report": "report.json", "traces": {}},
         ]
@@ -582,6 +593,13 @@ def self_test() -> int:
         failed = by_key["features/one.feature::a failed route"]
         ok(failed["result"] == "failed" and failed.get("detail") == "net::ERR_CONNECTION_REFUSED",
            "report: a failed scenario records its observed state")
+        ok(failed.get("trace") == "artefacts/a-failed-route.json",
+           "report: a downloaded trace keeps its evidence path")
+        untraceable = by_key["features/one.feature::a failed route without its trace"]
+        ok(untraceable["result"] == "failed" and untraceable.get("detail") == "no element matches h1",
+           "report: a failed scenario without its trace still records its observed state")
+        ok("trace" not in untraceable,
+           "report: a trace that was not downloaded is omitted, not a dangling filename")
         ok(by_key["features/one.feature::missing"]["result"] == "unavailable",
            "report: a scenario absent from the report is unavailable, not passed")
 

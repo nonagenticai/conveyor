@@ -31,7 +31,8 @@ app-only: the checker names it and exits 1.
 
 The executed-evidence contract (conveyor#1923 P2.2): every scenario in the committed corpus is
 recorded in `walk-evidence.json` with its run id and result. A failed scenario carries the
-report that shows it (and the trace when the executor wrote one); a scenario that could not be
+report that shows it, and the trace artefact when the job published and the record retrieved one
+(the job may not upload the trace its report names); a scenario that could not be
 dispatched carries the exact reason and, under `--require-run`, counts as a scenario without a
 run. The record is written by `scripts/ci/run-walk-gherkin.py`, which executes the corpus
 through `media.run_gherkin`; this checker never runs a browser.
@@ -680,13 +681,15 @@ def check_evidence(args: argparse.Namespace) -> int:
             findings.append(
                 f"{key}: a failed scenario must name its failing step and the observed state"
             )
-        trace = entry.get("trace")
-        if isinstance(trace, str) and trace:
-            trace_spec = row.get("trace")
+        # The report names the trace the executor wrote in its output directory, which the job
+        # may not publish (media.run_gherkin declares report.json only). The record carries a
+        # trace only when that artefact was downloaded; validate it when it is carried.
+        trace_spec = row.get("trace")
+        if trace_spec is not None:
             trace_path = inside(trace_spec)
             if trace_path is None:
                 findings.append(
-                    f"{key}: the report names the trace {trace!r} but the record carries no trace artefact"
+                    f"{key}: the record carries trace {trace_spec!r} but it is not an artefact under the evidence directory"
                 )
             elif not trace_path.is_file():
                 findings.append(f"{key}: the trace {trace_spec} does not exist")
