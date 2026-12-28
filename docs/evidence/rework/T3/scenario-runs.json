@@ -69,12 +69,13 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-28T09:30:13Z",
-  "source_sha": "19a48592e5cc9694c649dc035a0ab4d2255c2cd3",
+  "recorded_at": "2026-12-28T10:58:02Z",
+  "source_sha": "1ccea5448e0d5a7d1ed8a4466511d02ec3b17b67",
   "scenario_files": {
-    "acceptance/programme/T3.toml": "sha256:a853d9aa4061a879bb109b515bbe11f2a0aa3352ddc9aecd39fe8ff53889f321",
+    "acceptance/programme/T3.toml": "sha256:8535881991d7c73059575d5257c389d490fbccfceb07375d711cdab452466b02",
     "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
-    "scripts/check-t3-pm-gate.py": "sha256:c7112f24810feb3bc484e7a36d99bdf333face36b7459d8078fb239811b57a0c",
-    "scripts/ci/tests/t3_pm_job_proof.sh": "sha256:efc8b9c254b855433ce811749c10dd9897e2b7f02701bf8957493f0cf6f7f172"
+    "scripts/check-t3-pm-gate.py": "sha256:3fd9a08f9d9d12c5184d0abd4eb0893d4fef7a66d01dfa8f0e7747d46be7fd98",
+    "scripts/ci/tests/t3_pm_job_proof.sh": "sha256:efc8b9c254b855433ce811749c10dd9897e2b7f02701bf8957493f0cf6f7f172",
+    "scripts/verify-project.py": "sha256:d7c131fdafe21348ef8a351a1077228cdb87d5f5865ccb4d46d6c7eb81864842"
   }
 }
