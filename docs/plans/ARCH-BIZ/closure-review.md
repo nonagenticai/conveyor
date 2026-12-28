@@ -1,0 +1,80 @@
+---
+document: ARCH-BIZ/closure-review
+version: 1
+status: draft
+project: ARCH-BIZ
+category: closure-review
+owner: programme-manager
+reviewer: Board
+review_date: 2027-01-15
+artifact_kind: closure-review
+phase: G
+plateau: hld
+---
+
+# ARCH-BIZ — Closure review
+
+Completed from the live record read on 2026-12-28 and the committed acceptance receipt. No gate,
+approval or verdict is asserted that the record does not carry.
+
+## Project state
+
+| Fact | Value |
+|---|---|
+| Live project record | `development_projects` `01a29282-a9f9-7212-8798-0311e8be4fc7` — key `ARCH-BIZ`, status `active`, version 4, ADM phase b, tranche 0, `measured_status` proposed |
+| Plan | `docs/conveyor-strategy-architecture-2026-12-19/UNITS.md`; re-baseline `docs/plans/architecture/a3-remediation-plan.json` |
+| Architecture contract | draft `statement_of_architecture_work` `01a2b65a-76f8-77e2-9f3b-baf83ce988de`, phase b, v1, unapproved |
+| Typed artefacts | 5 approved (business_capability_map `01a2ac6a-f663-793b-9315-e2577f130dbf` and four others), all `model_binding: unbacked` |
+| Compliance reviews | 0 (`architecture.reviews_list`) |
+| Baselines | 0 (`baselines.list`; `pm.get` `baselines: []`) |
+| WBS | 18 nodes (9 phase, 7 work_package, 2 milestone), all open, acceptance `met: false` |
+| Gate | `python3 scripts/verify-project.py --project ARCH-BIZ`: 13 checks, 9 failures |
+
+## Gates met and not met
+
+| Gate | State | Evidence |
+|---|---|---|
+| Project row active | **met** | `ARCH-BIZ-project` PASS |
+| Acceptance scenarios | **met (receipt)** | ARCHBIZ.1–4 passed, exit 0, `docs/evidence/rework/ARCH-BIZ/scenario-runs.json`; re-run at HEAD 2026-12-28 4/4 ok |
+| Acceptance manifest | **met** | `acceptance/programme/ARCH-BIZ.toml` (12 checks, 4 scenarios, scope map) |
+| Waivers, PI cadence, product findings | **met** | `ARCH-BIZ-waivers`, `ARCH-BIZ-pi-cadence`, `ARCH-BIZ-product` PASS |
+| Approved scope baseline | **NOT met** | `ARCH-BIZ-baseline` FAIL — no project baseline |
+| Approved delivery contract | **NOT met** | `ARCH-BIZ-contract` FAIL — only the draft SoAW exists |
+| Phase-G compliance review | **NOT met** | `ARCH-BIZ-review` FAIL — 0 reviews |
+| WBS accepted | **NOT met** | 18 open nodes; every acceptance criterion `met: false` |
+| Closure gate | **NOT met** | `pm.get` `gates: []`; no close gate recorded |
+| WSJF inputs | **NOT met** | `ARCH-BIZ-wsjf` FAIL — 9 nodes with zero value inputs |
+| Artefact standard | **NOT met** | `ARCH-BIZ-artefact-standard` FAIL — 8 mandatory artefact packages open |
+| Rework resolved | **NOT met** | `ARCH-BIZ-rework` FAIL — 8 unresolved P0/P1 packages |
+| Scope coverage | **NOT met** | `ARCH-BIZ-scope-coverage` FAIL — no approved baseline; receipt stale against snapshot `3d38a377cf71c0afb8c06846e83e67f083e7143f` |
+| Demo credit | **NOT met** | `ARCH-BIZ-demo-credits` FAIL — no accepted deliverable |
+
+## Open items
+
+- **#3861** — WP0 architecture contract and scope baseline (`wp:b9e20b7d-9223-5649-b4a8-8c8900d7ae4c`), OPEN.
+- **#3862** — WP1 Typed ADM artefacts and phase gates (D63) (`wp:e2e77d57-d61a-5f8a-be49-a5b4089644d4`), OPEN.
+- Live WBS work packages still open: P5.M1.1 (#3111), P5.M1.2 (#3115), P5.M1.3 (#3116), P5.M1.4
+  (#3119), P5.M1.5 (#3121), P5.M2.1 (#3137), P5.M2.2 (#3067).
+
+## Recommendation
+
+**Do not close.** The live project row stays `active`. The first acts are #3861 (approve the
+scope baseline and the architecture contract) and #3862 (deliver the typed ADM artefacts and the
+phase gate), then the Phase-G compliance review and a fresh scenario-run receipt.
+
+## Sign-off
+
+Roles only; no signature is manufactured here.
+
+| Role | Decision | Date | Reference |
+|---|---|---|---|
+| programme-manager (preparer) | prepared this review; does not approve | 2026-12-28 | this document |
+| Architecture Board (reviewer) | not recorded | — | board `01a29282-aab7-7f01-a613-44711e60bc69` |
+| SRO | not recorded | — | — |
+
+## Links
+
+- Artefact register: `docs/plans/ARCH-BIZ/artifact-register.md`
+- Evidence: `docs/plans/ARCH-BIZ/evidence.md`; receipt `docs/evidence/rework/ARCH-BIZ/scenario-runs.json`
+- Acceptance manifest: `acceptance/programme/ARCH-BIZ.toml`
+- Plan: `docs/plans/architecture/a3-remediation-plan.json`

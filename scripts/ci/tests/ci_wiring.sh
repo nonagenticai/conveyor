@@ -96,6 +96,8 @@ bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
 # conveyor (close plan P1.3 / B2): the five ARCH-* acceptance-manifest backfill — the manifests,
 # their offline proof harness and the scope_coverage pass on a fixture snapshot.
 bash scripts/ci/tests/arch_manifest_coverage.sh || fail=1
+# the five ARCH-* closure packages (declared outputs + closure review + scenario-run receipts).
+bash scripts/ci/tests/arch_projects_closure_package.sh || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 
