@@ -3,7 +3,7 @@ key = "S17"
 name = "Native benchmark harness"
 evidence_class = "behavioural"
 gate ="`conveyor-bench` is absorbed: the conveyor becomes the whole measurement loop — seed the SWE-bench subset, produce a patch per instance for an arm, run the graded test in a sandbox, parse the log with a ported swebench parser, resolve it, store the verdict, and compare runs."
-gate_checks = ["S17-project", "S17-baseline", "S17-charter", "S17-contract", "S17-review", "S17-waivers", "S17-pi-cadence", "S17-pi-plan", "S17-pi-objectives", "S17-wsjf", "S17-demo-credits", "S17-lessons", "S17-product", "S17-artefact-standard", "S17-rework", "S17-benchmark-gate", "S17-scope-coverage", "S17-scenario-svc-21.1", "S17-scenario-svc-21.2", "S17-scenario-svc-21.3", "S17-scenario-svc-21.4"]
+gate_checks = ["S17-project", "S17-baseline", "S17-charter", "S17-contract", "S17-review", "S17-waivers", "S17-pi-cadence", "S17-pi-plan", "S17-pi-objectives", "S17-wsjf", "S17-demo-credits", "S17-lessons", "S17-product", "S17-artefact-standard", "S17-rework", "S17-scenario-svc-21.1", "S17-scenario-svc-21.2", "S17-scenario-svc-21.3", "S17-scenario-svc-21.4", "S17-scope-coverage", "S17-benchmark-gate"]
 [[check]]
 id = "S17-project"
 check = "project"

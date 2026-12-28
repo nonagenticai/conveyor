@@ -3,7 +3,7 @@ key = "T4"
 name = "Kanban coach"
 evidence_class = "behavioural"
 gate = "an injected failure yields exactly one coach card and one remedy; a repeat signature escalates; no coach card about a coach card; a systemic class opens a kata"
-gate_checks = ["T4-project", "T4-baseline", "T4-charter", "T4-closure-outputs", "T4-contract", "T4-review", "T4-closure-gate", "T4-waivers", "T4-pi-cadence", "T4-pi-plan", "T4-pi-objectives", "T4-wsjf", "T4-demo-credits", "T4-lessons", "T4-product", "T4-artefact-standard", "T4-rework", "T4-scope-coverage", "T4-coach-gate", "T4-scenario-svc-22.1", "T4-scenario-svc-22.2", "T4-scenario-svc-22.3", "T4-scenario-svc-22.4"]
+gate_checks = ["T4-project", "T4-baseline", "T4-charter", "T4-closure-outputs", "T4-contract", "T4-review", "T4-closure-gate", "T4-waivers", "T4-pi-cadence", "T4-pi-plan", "T4-pi-objectives", "T4-wsjf", "T4-demo-credits", "T4-lessons", "T4-product", "T4-artefact-standard", "T4-rework", "T4-scope-coverage", "T4-scenario-svc-22.1", "T4-scenario-svc-22.2", "T4-scenario-svc-22.3", "T4-scenario-svc-22.4", "T4-coach-gate"]
 [[check]]
 id = "T4-project"
 check = "project"

@@ -3,7 +3,7 @@ key = "T19"
 name = "Decision forums (meetings)"
 evidence_class = "behavioural"
 gate ="the meeting is a card plus a typed record: an agenda item that decides names one approval, each qualifying seat records one position, close_item derives the item's outcome by arithmetic over the positions and the linked approval's stricter policy (quorum, required departments, dual control, evidence, conflict exclusion), an observer never counts, a human who requested the gate is always excluded (P4), a quorum miss defers with reason inquorate, an item with no outcome cannot close, and no transcript or chat is a decision; the eight meetings suites and the web room spec pass"
-gate_checks = ["T19-project", "T19-baseline", "T19-charter", "T19-contract", "T19-review", "T19-waivers", "T19-pi-cadence", "T19-pi-plan", "T19-pi-objectives", "T19-wsjf", "T19-demo-credits", "T19-lessons", "T19-product", "T19-artefact-standard", "T19-rework", "T19-meeting-gate", "T19-scope-coverage", "T19-scenario-svc-14.1", "T19-scenario-svc-14.2", "T19-scenario-svc-14.3", "T19-scenario-svc-14.4"]
+gate_checks = ["T19-project", "T19-baseline", "T19-charter", "T19-contract", "T19-review", "T19-waivers", "T19-pi-cadence", "T19-pi-plan", "T19-pi-objectives", "T19-wsjf", "T19-demo-credits", "T19-lessons", "T19-product", "T19-artefact-standard", "T19-rework", "T19-scenario-svc-14.1", "T19-scenario-svc-14.2", "T19-scenario-svc-14.3", "T19-scenario-svc-14.4", "T19-scope-coverage", "T19-meeting-gate"]
 
 [[check]]
 id = "T19-project"

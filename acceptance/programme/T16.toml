@@ -3,7 +3,7 @@ key = "T16"
 name = "SOP, RDF/OWL and process-document ingestion"
 evidence_class = "behavioural"
 gate ="a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds"
-gate_checks = ["T16-project", "T16-baseline", "T16-charter", "T16-contract", "T16-review", "T16-waivers", "T16-pi-cadence", "T16-pi-plan", "T16-pi-objectives", "T16-wsjf", "T16-demo-credits", "T16-lessons", "T16-product", "T16-artefact-standard", "T16-rework", "T16-scope-coverage", "T16-sop-gate", "T16-scenario-T16P1.1", "T16-scenario-T16P1.2", "T16-scenario-T16P1.3", "T16-scenario-T16P1.4", "T16-scenario-T16P1.5", "T16-scenario-T16P1.6", "T16-scenario-T16P1.7", "T16-scenario-T16P1.8"]
+gate_checks = ["T16-project", "T16-baseline", "T16-charter", "T16-contract", "T16-review", "T16-waivers", "T16-pi-cadence", "T16-pi-plan", "T16-pi-objectives", "T16-wsjf", "T16-demo-credits", "T16-lessons", "T16-product", "T16-artefact-standard", "T16-rework", "T16-scope-coverage", "T16-scenario-T16P1.1", "T16-scenario-T16P1.2", "T16-scenario-T16P1.3", "T16-scenario-T16P1.4", "T16-scenario-T16P1.5", "T16-scenario-T16P1.6", "T16-scenario-T16P1.7", "T16-scenario-T16P1.8", "T16-sop-gate"]
 [[check]]
 id = "T16-project"
 check = "project"

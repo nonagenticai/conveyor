@@ -3,7 +3,7 @@ key = "T6"
 name = "Development project"
 evidence_class = "behavioural"
 gate = "T6 is accepted when `SPEC_V2` §12's T6 acceptance is met: a real feature lands: lane → PR → CI → review → merge → deploy → live verify; the project cannot change its own gates; rollback tested."
-gate_checks = ["T6-project", "T6-baseline", "T6-charter", "T6-contract", "T6-review", "T6-waivers", "T6-pi-cadence", "T6-pi-plan", "T6-pi-objectives", "T6-wsjf", "T6-demo-credits", "T6-lessons", "T6-product", "T6-artefact-standard", "T6-rework", "T6-scope-coverage", "T6-dev-gate", "T6-scenario-svc-09.1", "T6-scenario-svc-09.2", "T6-scenario-svc-09.3", "T6-scenario-svc-09.4", "T6-scenario-svc-29.1", "T6-scenario-svc-29.2", "T6-scenario-svc-29.3", "T6-scenario-svc-29.4"]
+gate_checks = ["T6-project", "T6-baseline", "T6-charter", "T6-contract", "T6-review", "T6-waivers", "T6-pi-cadence", "T6-pi-plan", "T6-pi-objectives", "T6-wsjf", "T6-demo-credits", "T6-lessons", "T6-product", "T6-artefact-standard", "T6-rework", "T6-scope-coverage", "T6-scenario-svc-09.1", "T6-scenario-svc-09.2", "T6-scenario-svc-09.3", "T6-scenario-svc-09.4", "T6-scenario-svc-29.1", "T6-scenario-svc-29.2", "T6-scenario-svc-29.3", "T6-scenario-svc-29.4", "T6-dev-gate"]
 [[check]]
 id = "T6-project"
 check = "project"

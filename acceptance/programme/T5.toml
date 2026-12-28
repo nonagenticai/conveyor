@@ -3,7 +3,7 @@ key = "T5"
 name = "Kata"
 evidence_class = "behavioural"
 gate = "T5 is accepted when `SPEC_V2` §12's T5 acceptance is met: a procedure change is measured on a held-out instrument; a regression is reverted; self-approval is refused; an unmeasurable kata is not opened."
-gate_checks = ["T5-project", "T5-baseline", "T5-charter", "T5-contract", "T5-review", "T5-waivers", "T5-pi-cadence", "T5-pi-plan", "T5-pi-objectives", "T5-wsjf", "T5-demo-credits", "T5-lessons", "T5-product", "T5-artefact-standard", "T5-rework", "T5-scope-coverage", "T5-kata-gate", "T5-scenario-svc-23.1", "T5-scenario-svc-23.2", "T5-scenario-svc-23.3", "T5-scenario-svc-23.4"]
+gate_checks = ["T5-project", "T5-baseline", "T5-charter", "T5-contract", "T5-review", "T5-waivers", "T5-pi-cadence", "T5-pi-plan", "T5-pi-objectives", "T5-wsjf", "T5-demo-credits", "T5-lessons", "T5-product", "T5-artefact-standard", "T5-rework", "T5-scope-coverage", "T5-scenario-svc-23.1", "T5-scenario-svc-23.2", "T5-scenario-svc-23.3", "T5-scenario-svc-23.4", "T5-kata-gate"]
 [[check]]
 id = "T5-project"
 check = "project"

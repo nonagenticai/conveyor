@@ -3,7 +3,7 @@ key = "T8"
 name = "Organisational memory"
 evidence_class = "behavioural"
 gate = "a lesson with one evidence ref is refused; two independent refs + review promotes a source draft; a bad run never becomes doctrine"
-gate_checks = ["T8-project", "T8-baseline", "T8-charter", "T8-contract", "T8-review", "T8-waivers", "T8-pi-cadence", "T8-pi-plan", "T8-pi-objectives", "T8-wsjf", "T8-demo-credits", "T8-lessons", "T8-product", "T8-artefact-standard", "T8-rework", "T8-scope-coverage", "T8-memory-gate", "T8-scenario-svc-24.1", "T8-scenario-svc-24.2", "T8-scenario-svc-24.3", "T8-scenario-svc-24.4", "T8-scenario-svc-41.1", "T8-scenario-svc-41.2", "T8-scenario-svc-41.3", "T8-scenario-svc-41.4", "T8-scenario-svc-42.1", "T8-scenario-svc-42.2", "T8-scenario-svc-42.3", "T8-scenario-svc-42.4"]
+gate_checks = ["T8-project", "T8-baseline", "T8-charter", "T8-contract", "T8-review", "T8-waivers", "T8-pi-cadence", "T8-pi-plan", "T8-pi-objectives", "T8-wsjf", "T8-demo-credits", "T8-lessons", "T8-product", "T8-artefact-standard", "T8-rework", "T8-scope-coverage", "T8-scenario-svc-24.1", "T8-scenario-svc-24.2", "T8-scenario-svc-24.3", "T8-scenario-svc-24.4", "T8-scenario-svc-41.1", "T8-scenario-svc-41.2", "T8-scenario-svc-41.3", "T8-scenario-svc-41.4", "T8-scenario-svc-42.1", "T8-scenario-svc-42.2", "T8-scenario-svc-42.3", "T8-scenario-svc-42.4", "T8-memory-gate"]
 [[check]]
 id = "T8-project"
 check = "project"
