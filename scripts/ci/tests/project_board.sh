@@ -496,8 +496,8 @@ if wants PB.8; then
       "len(p['boards']) == 85 and sum(len(b['items']) for b in p['boards']) == 310" \
       "PB.8 85 boards carry the 310 items" || pb8=0
     expect_field "$tmp/a3.json" \
-      "p['counts']['states'] == {'Accepted': 3, 'Blocked': 228, 'Ready': 79} and 'In delivery' not in p['counts']['states'] and 'Cancelled' not in p['counts']['states']" \
-      "PB.8 states are the lineage derivation only (Accepted for the three accepted P0 work packages, Ready, or Blocked by open needs prerequisites)" || pb8=0
+      "p['counts']['states'] == {'Accepted': 8, 'Blocked': 228, 'Ready': 74} and 'In delivery' not in p['counts']['states'] and 'Cancelled' not in p['counts']['states']" \
+      "PB.8 states are the lineage derivation only (Accepted for the three accepted P0 and five accepted T0 work packages, Ready, or Blocked by open needs prerequisites)" || pb8=0
     expect_field "$tmp/a3.json" \
       "all(set(i['fields']) == set(p['fields']) for b in p['boards'] for i in b['items'])" \
       "PB.8 every item carries every board field" || pb8=0
@@ -521,7 +521,7 @@ if wants PB.8; then
   else
     bad "PB.8 A3 programme mode failed (rc=$RC)"; pb8=0
   fi
-  [ "$pb8" -eq 1 ] && ok "PB.8 the committed A3 plan projects 85 projects, 14 tranches and 310 work packages honestly (3 Accepted for the delivered P0 work packages, 79 Ready, 228 Blocked by open needs prerequisites, no invented owner, PR link or merge SHA)"
+  [ "$pb8" -eq 1 ] && ok "PB.8 the committed A3 plan projects 85 projects, 14 tranches and 310 work packages honestly (8 Accepted for the delivered P0 and T0 work packages, 74 Ready, 228 Blocked by open needs prerequisites, no invented owner, PR link or merge SHA)"
 fi
 
 # ---------------------------------------------------------------- PB.9

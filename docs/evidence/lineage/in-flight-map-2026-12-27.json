@@ -894,7 +894,7 @@
     "DESIGN-PUBLISH:project-brief"
    ],
    "project_key": "DESIGN-PUBLISH",
-   "status": "open",
+   "status": "accepted",
    "title": "DESIGN-PUBLISH \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
    "tranche": 0
   },
@@ -909,7 +909,7 @@
     "DESIGN-PUBLISH:architecture-design"
    ],
    "project_key": "DESIGN-PUBLISH",
-   "status": "open",
+   "status": "accepted",
    "title": "DESIGN-PUBLISH \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -3309,7 +3309,7 @@
     "SPEC-V2:project-brief"
    ],
    "project_key": "SPEC-V2",
-   "status": "open",
+   "status": "accepted",
    "title": "SPEC-V2 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
    "tranche": 0
   },
@@ -3324,7 +3324,7 @@
     "SPEC-V2:spec"
    ],
    "project_key": "SPEC-V2",
-   "status": "open",
+   "status": "accepted",
    "title": "SPEC-V2 \u2014 SAFe Large Solution excluded (CON-06)",
    "tranche": 0
   },
@@ -3339,7 +3339,7 @@
     "SPEC-V2:architecture-design"
    ],
    "project_key": "SPEC-V2",
-   "status": "open",
+   "status": "accepted",
    "title": "SPEC-V2 \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -4849,7 +4849,7 @@
    "owner_decisions_pending": 0,
    "path": "docs/plans/architecture/a3-remediation-plan.json",
    "projects": 85,
-   "sha256": "8be6fa654814579f1ef2f4e843619e5d8260a204d9b67c64e20bf9dc7ad70d97",
+   "sha256": "4f2796512ff1193818f704f320c3938c9d59b4c28a7b1994377f19d191c75691",
    "tranches": 14,
    "typed_project_needs_edges": 203,
    "typed_wbs_needs_edges": 3155,
