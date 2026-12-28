@@ -14,6 +14,8 @@ plateau: capability
 
 # ARCH-DATA — Closure review
 
+> **Update 2026-12-28 (live acts completed after this review was prepared).** The live record now carries the approved charter (asset `01a2bbb4-cb86-7d8a-b0c0-78854340dc06`, gate `01a2bbb4-cca0-7cc7-bd83-a88b28cb8b97`), the approved scope, schedule and cost baselines (`01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2`, `01a2bbb5-24e4-764a-a875-81902e24433f`, `01a2bbb5-388a-7802-b4f5-0a801d5c84bd`), the Architecture Board decision `01a2bdce-948c-74ac-b72a-ee6975a8f48f` on the live delivery contract `01a2bdce-8687-7886-86ef-08d6220d688d` (v2, declaring `architecture.*` enacting actions) and its Phase-G compliance review `01a2bdce-bfbb-7091-8a3b-33a792a6b840` (level consistent). The rows below record the earlier read and are superseded by this update. Still **not met**: the WBS work packages are open (acceptance needs the merged PR #4338 and its merge SHA), no deliverable is accepted, the mandatory artefact packages are open, and the closure gate cannot open: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: `docs/evidence/architecture-buildout/arch-closure-2026-12-28/`.
+
 Prepared from the live record read through `conveyor-ctl` on 2026-12-28 and the committed
 acceptance receipt. This review is **honest about what is not met**: ARCH-DATA is not closeable.
 

@@ -13,6 +13,8 @@ review_date: 2027-01-15
 
 # ARCH-MODEL — Closure review (prepared; closure gate NOT met)
 
+> **Update 2026-12-28 (live acts completed after this review was prepared).** The live record now carries the approved charter (asset `01a2bbb5-b11d-7c4f-b062-f7bb9ec28667`, gate `01a2bbb5-b233-71f4-9c2a-7edf9caa4ac6`), the approved scope, schedule and cost baselines (`01a2bbb5-e770-776e-acc0-33ba7eff8c23`, `01a2bbb5-fc48-796c-8353-45a651b88e70`, `01a2bbb6-1051-7ef1-84ae-46d1d2779f4e`), the Architecture Board decision `01a2bdce-e4ac-77cd-b6d3-e533754150fb` on the live delivery contract `01a2bdce-d5a1-78f8-9833-0d2bd545c344` (v2, declaring `architecture.*` enacting actions) and its Phase-G compliance review `01a2bdcf-0dff-7726-a3ec-945f831d1cb5` (level consistent). The rows below record the earlier read and are superseded by this update. Still **not met**: the WBS work packages are open (acceptance needs the merged PR #4338 and its merge SHA), no deliverable is accepted, the mandatory artefact packages are open, and the closure gate cannot open: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: `docs/evidence/architecture-buildout/arch-closure-2026-12-28/`.
+
 Prepared 2026-12-28 from the live record read back with `conveyor-ctl` and from the committed
 acceptance manifest, proof harness and scenario receipt. Every id below is read back from the
 live record or from a committed file; nothing is inferred. This review records the honest state:

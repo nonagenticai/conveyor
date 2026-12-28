@@ -14,6 +14,8 @@ review_date: 2027-01-15
 
 # ARCH-PRINCIPLES — Closure review (prepared, project held open)
 
+> **Update 2026-12-28 (live acts completed after this review was prepared).** The live record now carries the approved charter (asset `01a2bbb7-c28a-7424-8506-02f34b1adbff`, gate `01a2bbb7-c3a5-7f68-8047-374f7adbca5f`), the approved scope, schedule and cost baselines (`01a2bbb7-fc26-7930-a601-bf5c3e547851`, `01a2bbb8-100b-7bf0-a9d0-9c427a59b3cf`, `01a2bbb8-2512-7cf4-a91c-627c2bb6b697`), the Architecture Board decision `01a2bdcf-30ed-7617-aebc-db19fd78ed1f` on the live delivery contract `01a2bdcf-21a3-783b-9ab5-6234bb79332d` (v2, declaring `architecture.*` enacting actions) and its Phase-G compliance review `01a2bdcf-5e1f-7d6f-aee4-50588f4698ad` (level consistent). The rows below record the earlier read and are superseded by this update. Still **not met**: the WBS work packages are open (acceptance needs the merged PR #4338 and its merge SHA), no deliverable is accepted, the mandatory artefact packages are open, and the closure gate cannot open: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: `docs/evidence/architecture-buildout/arch-closure-2026-12-28/`.
+
 Prepared from the live record read through `conveyor-ctl` and the committed files named below. The
 live project row stays `active`; this review does not close the project and claims no approval.
 
