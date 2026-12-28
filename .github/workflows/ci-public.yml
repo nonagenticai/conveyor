@@ -1102,6 +1102,13 @@ jobs:
           # the local pre-commit/pre-push hooks, which have always used it.
           "$RUNNER_TEMP/betterleaks" filesystem . --redact --exit-code 1 --no-banner \
             --config=.betterleaks.toml --ignore-file .betterleaksignore
+      - name: betterleaks v2 acceptance
+        run: |
+          set -euo pipefail
+          export BETTERLEAKS_BIN="$RUNNER_TEMP/betterleaks"
+          bash scripts/ci/tests/betterleaks_v2.sh blv2.1
+          bash scripts/ci/tests/betterleaks_v2.sh blv2.2
+          bash scripts/ci/tests/betterleaks_v2.sh blv2.3
 
   # ONE POLICY JOB (#2470): `lint`, `dco`, `evidence-ratchet` and `delivery-governance` were
   # four jobs, each paying its own checkout and runner slot. They are now named steps of one job,
