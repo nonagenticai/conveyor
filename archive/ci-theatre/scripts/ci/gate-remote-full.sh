@@ -31,7 +31,7 @@ COMMON="$(git rev-parse --path-format=absolute --git-common-dir)"
 REPO_NAME="$(basename "$(dirname "$COMMON")")"
 RUNNER="$ROOT/scripts/ci/gate-remote-full-runner.sh"
 SSH_BIN="${GATE_REMOTE_SSH:-ssh}"
-BETTERLEAKS_VERSION="1.10.1"
+BETTERLEAKS_VERSION="2.0.3"
 
 HOSTS_RAW="${GATE_REMOTE_HOST:-m1}"
 WAIT="${GATE_REMOTE_QUEUE:-600}"
