@@ -1089,6 +1089,20 @@ async fn cards_move(
                 card_json(&current),
             )
             .await?;
+            // C2: a card moved into Active starts the seeded development process its type
+            // selects (`<card_type_code>.DOING`) in this same transaction, through the one
+            // `process_runs_start` seam. A card whose type names no published development
+            // process, and a card that already holds a live root run, start nothing.
+            if from.list.kind != to.list.kind {
+                super::delivery::start_development_process_tx(
+                    &mut *tx,
+                    &ctx,
+                    &record,
+                    to.list.kind,
+                    "cards.move",
+                )
+                .await?;
+            }
             // §6.2: a move is itself a flow observation — unless the engine is moving the card
             // while handling an interruption that already exists (`err.card`, the coach's
             // `move` remedy). A move inside one lane is a reorder, not a flow event (v1-p6-5).

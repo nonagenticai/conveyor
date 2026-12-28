@@ -93,9 +93,30 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # #3332 (same guard as walk.yml): a push that superseded an in-flight pull_request run is
+      # cancelled by the workflow concurrency above; this guard also skips the expensive suite
+      # when the runner starts after the PR head has already moved (fail-open: any lookup error
+      # is fresh). A superseded run sets ui=false so the gate passes without the browser suite.
+      - name: superseded pull_request head guard
+        id: freshness
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$(bash scripts/ci/head-freshness.sh)" = "superseded" ]; then
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+            echo "web: pull_request head moved past ${HEAD_SHA}; this run is superseded"
+          else
+            echo "superseded=false" >> "$GITHUB_OUTPUT"
+          fi
       - id: changed
         env:
           EVENT_NAME: ${{ github.event_name }}
+          SUPERSEDED: ${{ steps.freshness.outputs.superseded }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
@@ -106,6 +127,10 @@ jobs:
         run: |
           set -euo pipefail
           echo "ui=false" >> "$GITHUB_OUTPUT"
+          if [ "${SUPERSEDED:-}" = "true" ]; then
+            echo "superseded by a newer pull_request head; ui=false for this old commit"
+            exit 0
+          fi
           case "$EVENT_NAME" in
             pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
             push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;

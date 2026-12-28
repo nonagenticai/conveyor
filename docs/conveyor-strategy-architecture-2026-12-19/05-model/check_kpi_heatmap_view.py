@@ -7,7 +7,7 @@ Usage: python3 05-model/check_kpi_heatmap_view.py [KPI-HEATMAP-VIEW.md]
 Checks the authored page (05-model/KPI-HEATMAP-VIEW.md):
   * the three parts KPI.1..KPI.3 and the exact counts (1 objective; 8 critical success factors;
     7 example indicators KPI-01..KPI-07; 5 grounded measures; 3 heat-map criteria; 7 assessment
-    criteria; 9 required-data items; 12 goals; 21 active business services; 37 derived
+    criteria; 9 required-data items; 12 goals; 24 active business services; 41 derived
     goal<->service links; 8 KPI-GAP rows);
   * the slide 49 objective and critical success factors and the articles §4/§5 heat-map wording;
   * the no-invented-target rule: every frequency, method and target cell without a source is an
@@ -15,7 +15,7 @@ Checks the authored page (05-model/KPI-HEATMAP-VIEW.md):
   * the Goal/Objective/Service matrix is recomputed from the two model files
     (business_service -[realization]-> capability and capability meta.goals) and compared row by
     row, so an invented goal<->service link is refused;
-  * the source citations resolve, the model counts are in line (143/270/4 and 164/318/5 minimums), and
+  * the source citations resolve, the model counts are in line (143/270/4 and 173/336/5 minimums), and
     no legacy principle id appears in the page.
 
 Scope: package-content structure and source grounding only; not a live publish, render, hash or
@@ -163,8 +163,8 @@ def main() -> int:
         "5 grounded measures; 0 targets filled (all GAP)",
         "3 heat-map criteria (cost, strategic importance, maturity); 7 assessment criteria; "
         "9 required-data items; 5-step method referenced",
-        "1 objective statement; 12 goals `GO-01…GO-12`; 21 active business services "
-        "`BS-01…BS-22` (`BS-11` deferred); 37 derived goal↔service links; service metric per "
+        "1 objective statement; 12 goals `GO-01…GO-12`; 24 active business services "
+        "`BS-01…BS-24`; 41 derived goal↔service links; service metric per "
         "goal GAP",
         "KPI-GAP-01…KPI-GAP-08",
     ):
@@ -298,10 +298,10 @@ def main() -> int:
 
     if len(model.get("elements", [])) != 143 or len(model.get("relationships", [])) != 270 or len(model.get("views", [])) != 4:
         err("the Motivation/Strategy model is not 143 elements / 270 relationships / 4 views")
-    if len(biz.get("elements", [])) < 164 or len(biz.get("relationships", [])) < 318 or len(biz.get("views", [])) < 5:
-        err("the Phase B business model is below 164 elements / 318 relationships / 5 views")
+    if len(biz.get("elements", [])) < 173 or len(biz.get("relationships", [])) < 336 or len(biz.get("views", [])) < 5:
+        err("the Phase B business model is below 173 elements / 336 relationships / 5 views")
     flat_text = " ".join(text.split())
-    for needle in ("143 elements / 270 relationships / 4 views", "164 elements / 318 relationships / 5 views"):
+    for needle in ("143 elements / 270 relationships / 4 views", "173 elements / 336 relationships / 5 views"):
         if needle not in flat_text:
             err(f"the page does not state the unchanged model counts {needle!r}")
 
@@ -313,23 +313,23 @@ def main() -> int:
         err(f"model has {len(goals)} goal elements, expected 12")
     cap_goals = {
         e["key"]: sorted(e.get("meta", {}).get("goals", []))
-        for e in model.get("elements", []) if e.get("kind") == "capability"
+        for e in biz.get("elements", []) if e.get("kind") == "capability"
     }
-    if len(cap_goals) != 21:
-        err(f"model has {len(cap_goals)} capability elements, expected 21 active")
+    if len(cap_goals) != 24:
+        err(f"business model has {len(cap_goals)} capability elements, expected 24 active")
     biz_svcs = {
         e["key"]: e.get("name", "")
         for e in biz.get("elements", []) if e.get("kind") == "business_service"
     }
-    if len(biz_svcs) != 21 or "bs-11" in biz_svcs:
-        err(f"business model has {len(biz_svcs)} business_service elements (expected 21 active, BS-11 absent)")
+    if len(biz_svcs) != 24:
+        err(f"business model has {len(biz_svcs)} business_service elements (expected 24 active)")
     bs_rel = {
         r["source"]: r["target"]
         for r in biz.get("relationships", [])
         if r.get("kind") == "realization" and str(r.get("source", "")).startswith("bs-")
     }
-    if len(bs_rel) != 21:
-        err(f"business model has {len(bs_rel)} business_service -> capability realization edges, expected 21")
+    if len(bs_rel) != 24:
+        err(f"business model has {len(bs_rel)} business_service -> capability realization edges, expected 24")
 
     # Parse BUSINESS-ARCHITECTURE.md §6 to cross-check the business model and the page names.
     sec6 = ba_text.split("## 6. Business services", 1)[1].split("## 7.", 1)[0] if "## 6. Business services" in ba_text else ""
@@ -338,9 +338,9 @@ def main() -> int:
         m = re.match(r"\|\s*\*\*(BS-\d\d)\*\*\s*([^|]+?)\s*\|\s*(C-\d\d)\s*\|", line)
         if m:
             ba_svcs[m.group(1)] = (m.group(2).strip(), m.group(3))
-    if len(ba_svcs) != 22:
-        err(f"BUSINESS-ARCHITECTURE.md §6 parsed {len(ba_svcs)} business services, expected 22 (21 active + BS-11)")
-    active_svcs = sorted(k for k in ba_svcs if k != "BS-11")
+    if len(ba_svcs) != 24:
+        err(f"BUSINESS-ARCHITECTURE.md §6 parsed {len(ba_svcs)} business services, expected 24 active")
+    active_svcs = sorted(ba_svcs)
     for bs in active_svcs:
         name, cid = ba_svcs[bs]
         if bs_rel.get(bs.lower()) != cid.lower():
@@ -349,8 +349,6 @@ def main() -> int:
             err(f"{bs} is absent from the business model")
         elif not biz_svcs[bs.lower()].startswith(bs) or name not in biz_svcs[bs.lower()]:
             err(f"{bs} business-model name {biz_svcs[bs.lower()]!r} does not match §6 {name!r}")
-    if "bs-11" in biz_svcs or bs_rel.get("bs-11") is not None:
-        err("deferred BS-11 must be absent from the business model and its edges")
 
     expected_goal_bs: dict[str, set[str]] = {gid: set() for gid, _ in goals.values()}
     expected_goal_caps: dict[str, set[str]] = {gid: set() for gid, _ in goals.values()}
@@ -385,8 +383,8 @@ def main() -> int:
             err(f"§3.3 {gid} service metric per goal is filled without a source (must stay GAP)")
 
     svc_rows_doc = [r for r in table_rows(s3) if len(r) == 5 and re.fullmatch(r"BS-\d\d", bare(r[0]))]
-    if len(svc_rows_doc) != 21:
-        err(f"§3.4 has {len(svc_rows_doc)} service rows, expected 21 active")
+    if len(svc_rows_doc) != 24:
+        err(f"§3.4 has {len(svc_rows_doc)} service rows, expected 24 active")
     doc_svc_ids = sorted(bare(r[0]) for r in svc_rows_doc)
     if doc_svc_ids != active_svcs:
         err(f"§3.4 service ids are {doc_svc_ids}, expected {active_svcs}")
@@ -396,8 +394,6 @@ def main() -> int:
             err(f"§3.4 unknown service {bs}")
             continue
         name, cid = ba_svcs[bs]
-        if bs == "BS-11":
-            err("§3.4 must not carry the deferred BS-11")
         if name not in row[1]:
             err(f"§3.4 {bs} name does not carry {name!r}")
         if bare(row[2]) != cid:
@@ -410,17 +406,15 @@ def main() -> int:
             err(f"§3.4 {bs} source cell is empty")
 
     total_links = sum(len(v) for v in expected_goal_bs.values())
-    if total_links != 37:
-        err(f"derived goal<->service links are {total_links}, expected 37")
+    if total_links != 41:
+        err(f"derived goal<->service links are {total_links}, expected 41")
     for gid, svcs in expected_goal_bs.items():
         if not svcs:
             err(f"goal {gid} has no serving business service")
     for bs in active_svcs:
         if not any(bs in svcs for svcs in expected_goal_bs.values()):
             err(f"service {bs} serves no goal")
-    if "BS-11" not in s3:
-        err("§3 does not record BS-11 as deferred/excluded")
-    for needle in ("37 goal↔service links", "service metric per goal", "not yet authored",
+    for needle in ("41 goal↔service links", "24 active business services", "service metric per goal", "not yet authored",
                    "no direct", "none is invented", "KPI-GAP-07", "KPI-GAP-08",
                    "slide 49", "P-BA-05", "00-decisions/02", "BUSINESS-ARCHITECTURE.md` §6",
                    "business_hld.archimate.json", "conveyor-target.archimate.json",
@@ -475,8 +469,8 @@ def main() -> int:
         "8 critical success factors, 7 example indicators, 5 grounded measures, all targets "
         "GAP), the capability heat-map criteria (KPI.2: cost / strategic importance / maturity "
         "+ 4 articles §5 criteria, 9 required-data items) and the Goal/Objective/Service view "
-        "(KPI.3: 12 goals, 21 active services, 37 derived links, service metric per goal GAP); "
-        "8 KPI-GAP rows; model counts at or above 143/270/4 and 164/318/5"
+        "(KPI.3: 12 goals, 24 active services, 41 derived links, service metric per goal GAP); "
+        "8 KPI-GAP rows; model counts at or above 143/270/4 and 173/336/5"
     )
     return 0
 

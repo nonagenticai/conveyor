@@ -362,11 +362,26 @@ class GembaWalkAcceptance(unittest.TestCase):
         bad_p2 = dict(p2, missing_commit=1)
         self.assertFalse(p2_passes(bad_p2))
 
-        # The committed acceptance receipt agrees with the measured P1 verdict.
+        # After the 2026-12-26 programme record reset GEMBA-WALK is reopened (active, its
+        # manifest pin still reads closed) and the receipt re-run at the post-reset snapshot is
+        # honestly red: GEMBA-WALK-project names the reopened status drift and
+        # scope-coverage-missing the U3.3 rule; the walk/gate checks still pass. The historical
+        # readback (2026-12-16) keeps the closed status it measured; on the current red receipt
+        # P1 is no longer green, so the honest status is open.
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
-        self.assertEqual(receipt["verdict"], "green")
-        self.assertTrue(all(check.get("result") == "pass" for check in receipt["checks"]))
-        self.assertIn("GEMBA-WALK-gate", {check["id"] for check in receipt["checks"]})
+        self.assertEqual(receipt["verdict"], "red")
+        failures = " ".join(receipt.get("failures") or [])
+        self.assertIn("GEMBA-WALK-project", failures)
+        self.assertIn("scope-coverage-missing", failures)
+        self.assertEqual(
+            receipt.get("snapshot", {}).get("git_sha"),
+            "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+        )
+        by_id = {check["id"]: check for check in receipt["checks"]}
+        self.assertIn("GEMBA-WALK-gate", by_id)
+        self.assertEqual(by_id["GEMBA-WALK-walk-gate"].get("result"), "pass")
+        self.assertFalse(p1_passes({"exit": 0, "verdict": receipt["verdict"], "checks": receipt["checks"]}))
+        self.assertEqual(honest_status(False, True), "open")
 
 
 if __name__ == "__main__":

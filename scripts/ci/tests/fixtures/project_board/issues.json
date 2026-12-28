@@ -31,5 +31,16 @@
       "T0"
     ],
     "body": ""
+  },
+  {
+    "number": 5003,
+    "title": "Anchor-linked anchor",
+    "state": "OPEN",
+    "labels": [
+      "work-package",
+      "wp:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "T1"
+    ],
+    "body": ""
   }
 ]

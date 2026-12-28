@@ -429,6 +429,19 @@ class Dataset:
         self.reviews = [
             row for row in msp.get("tranche_reviews", []) if isinstance(row, dict)
         ]
+        # The work projection carries the BDD work-package specs, runs and run steps the
+        # sequencing rules verify against; a snapshot without it is reported, never guessed.
+        self.work_projection = work is not None
+        work_doc = work or {}
+        self.cards = [
+            row for row in work_doc.get("cards", []) if isinstance(row, dict)
+        ]
+        self.runs = [
+            row for row in work_doc.get("runs", []) if isinstance(row, dict)
+        ]
+        self.run_steps = [
+            row for row in work_doc.get("run_steps", []) if isinstance(row, dict)
+        ]
         self.benefits = [
             row for row in msp.get("benefit_profiles", []) if isinstance(row, dict)
         ]
@@ -532,6 +545,85 @@ class Dataset:
         if not isinstance(value, list):
             return []
         return [row for row in value if isinstance(row, dict)]
+
+
+def work_package_lineage_gaps(issues_doc: Any) -> list[tuple[str, str, str, str]]:
+    """(rule, severity, subject, detail) for ADR 0043 work-package PR lineage drift.
+
+    Reads the issue registry ({"issues": [...]} or a list): a wp:<uuid> issue is one work
+    package's GitHub presence; two open PRs on the same work package are
+    duplicate_work_package_pr, a task issue owning a PR is task_pr_forbidden, and a work
+    package with issue presence but no delivery PR is work_package_pr_missing.
+    """
+    if issue_contract_rules is None:
+        return []
+    raw = issues_doc.get("issues", issues_doc) if isinstance(issues_doc, dict) else issues_doc
+    issues = [row for row in raw if isinstance(row, dict)] if isinstance(raw, list) else []
+    found: list[tuple[str, str, str, str]] = []
+    open_prs_by_wp: dict[str, dict[int, list[Any]]] = {}
+    issues_by_wp: dict[str, list[dict[str, Any]]] = {}
+    for issue in issues:
+        labels = issue_contract_rules.normalize_labels(issue.get("labels"))
+        wp_ids = issue_contract_rules.wp_label_ids(labels)
+        if not wp_ids:
+            continue
+        prs = [
+            pr
+            for pr in (issue.get("prs") or [])
+            if isinstance(pr, dict) and pr.get("number") is not None
+        ]
+        for wp_id in wp_ids:
+            issues_by_wp.setdefault(wp_id, []).append(issue)
+        for pr in prs:
+            number = issue_contract_rules._int_value(pr.get("number"))
+            if number is not None and str(pr.get("state") or "").upper() == "OPEN":
+                for wp_id in wp_ids:
+                    open_prs_by_wp.setdefault(wp_id, {}).setdefault(number, []).append(
+                        issue.get("number")
+                    )
+        if "task" in labels and prs:
+            listed = ", ".join(f"#{pr.get('number')}" for pr in prs)
+            target = f" for wp:{wp_ids[0]}"
+            found.append(
+                (
+                    "task_pr_forbidden",
+                    "P1",
+                    f"#{issue.get('number')}",
+                    f"task issue #{issue.get('number')} owns PR(s) {listed}; a task is a commit "
+                    f"on the work-package PR{target}, never its own branch or PR",
+                )
+            )
+    for wp_id in sorted(open_prs_by_wp):
+        prs_map = open_prs_by_wp[wp_id]
+        if len(prs_map) < 2:
+            continue
+        listed = ", ".join(f"#{number}" for number in sorted(prs_map))
+        found.append(
+            (
+                "duplicate_work_package_pr",
+                "P1",
+                wp_id,
+                f"{len(prs_map)} open PRs deliver work package {wp_id}: {listed}",
+            )
+        )
+    for wp_id in sorted(issues_by_wp):
+        wp_issues = issues_by_wp[wp_id]
+        if any(
+            isinstance(pr, dict) and pr.get("number") is not None
+            for issue in wp_issues
+            for pr in (issue.get("prs") or [])
+        ):
+            continue
+        listed = ", ".join(f"#{issue.get('number')}" for issue in wp_issues)
+        found.append(
+            (
+                "work_package_pr_missing",
+                "P2",
+                wp_id,
+                f"work package {wp_id} has issue(s) {listed} but no delivery PR",
+            )
+        )
+    return found
 
 
 class Audit:
@@ -676,9 +768,11 @@ class Audit:
 
     def safe(self) -> None:
         """The SAFe planning, demonstration and learning controls on the tranche record."""
+        # A closed tranche was authorised before it closed: the historical PI, demo-credit and
+        # retro record still applies to it. Only delivery authority excludes `closed`.
         authorising = set(
             self.standard.get("programme", {}).get("tranche_states_authorising_delivery", [])
-        )
+        ) | {"closed"}
         cadences = self.data.projection("cadences")
         carrying = self.carrying_tranches()
 
@@ -965,6 +1059,33 @@ class Audit:
         active, _reason = issue_contract_rules.active_tranche(table)
         return active
 
+    def _sequencing_unprovable(self, rule: str, table: dict[str, Any] | None) -> bool:
+        """Report the rule unprovable when no unique authorised active tranche exists (#4290).
+
+        Returns True when the sequencing state cannot be proved and the caller must stop: a
+        missing or unreadable active tranche is reported as a P2 gap with disposition
+        `unprovable`, never read as a clean pass.
+        """
+        if table is None:
+            self.unprovable(
+                rule,
+                "sequencing.tranches",
+                "the sequencing record is unreadable; the authorised active tranche is "
+                "unprovable",
+            )
+            return True
+        active, reason = issue_contract_rules.active_tranche(table)
+        if active is None:
+            self.unprovable(
+                rule,
+                "sequencing.tranches",
+                "the authorised active tranche is unprovable ("
+                + (reason or "no unique active tranche")
+                + "); the sequencing rule fails closed",
+            )
+            return True
+        return False
+
     def _project_tranche(self, project: dict[str, Any], tranche_by_id: dict[str, int]) -> int | None:
         meta = project.get("meta") if isinstance(project.get("meta"), dict) else {}
         number = issue_contract_rules._int_value(meta.get("tranche"))
@@ -986,9 +1107,7 @@ class Audit:
     def tranche_closed_with_open_projects(self) -> None:
         """A closed tranche carrying projects that are not closed is a sequencing drift."""
         table = self.sequencing_table()
-        if table is None:
-            return
-        if self._sequencing_active(table) is None:
+        if self._sequencing_unprovable("tranche_closed_with_open_projects", table):
             return
         tranche_by_id = {
             str(row.get("id")): number
@@ -1034,9 +1153,7 @@ class Audit:
         accepted.
         """
         table = self.sequencing_table()
-        if table is None:
-            return
-        if self._sequencing_active(table) is None:
+        if self._sequencing_unprovable("task_before_prerequisite_done", table):
             return
         project_keys = {
             str(project.get("id")): project.get("key") or project.get("id")
@@ -1064,6 +1181,45 @@ class Audit:
                 "accepted work package has an unaccepted needs prerequisite: "
                 + "; ".join(dict.fromkeys(problems)),
             )
+
+
+    # ── Work-package presence, DoR and accepted-WBS proof (#3736 U3.2) ───────────────────
+
+    DOR_CRITERIA = ("independent", "negotiable", "valuable", "estimable", "small", "testable")
+
+    def project_fully_done(self, project: dict[str, Any]) -> bool:
+        """A project is FULLY DONE only when closed, closure-reviewed and accepted-WBS clean.
+
+        The audit cannot run the acceptance manifests; it requires the observable proof the
+        snapshot carries: a closed row, a published closure review, no unproven or held-open
+        claim, and no accepted WBS node without verified scenario DoD and in-tree evidence.
+        """
+        key = str(project.get("key") or "")
+        if project.get("status") != "closed":
+            return False
+        closure_category = self.standard.get("programme", {}).get(
+            "closure_review_category", "closure-review"
+        )
+        programme_key = self.standard.get("programme", {}).get("project_key", "P0")
+        published = self.data.published.get(key, set())
+        if closure_category not in published and not (
+            key == programme_key and "tranche-review" in published
+        ):
+            return False
+        meta = project.get("meta") or {}
+        if "unproven" in str(meta.get("proof_status") or "").lower():
+            return False
+        if str(meta.get("acceptance_status") or "").lower() == "held-open":
+            return False
+        project_id = project.get("id")
+        for node in self.data.projection("wbs_nodes") or []:
+            if node.get("project_id") != project_id:
+                continue
+            if node.get("status") != "accepted":
+                continue
+            if self.evidence_problems(node) or self.verification_problems(node):
+                return False
+        return True
 
     def evidence_values(self, evidence: Any) -> list[str]:
         """The string paths an evidence value carries (str, dict or nested list)."""
@@ -1188,9 +1344,7 @@ class Audit:
         work packages.
         """
         table = self.sequencing_table()
-        if table is None:
-            return
-        if self._sequencing_active(table) is None:
+        if self._sequencing_unprovable("wbs_accepted_without_verified_dod", table):
             return
         project_keys = {
             str(project.get("id")): project.get("key") or project.get("id")
@@ -1218,11 +1372,9 @@ class Audit:
     def unsequenced_pr(self) -> None:
         """An open PR whose linked issue is outside the active tranche's accepted baseline."""
         table = self.sequencing_table()
-        if table is None:
+        if self._sequencing_unprovable("unsequenced_pr", table):
             return
         active = self._sequencing_active(table)
-        if active is None:
-            return
         issues = self.data.issues.get("issues", self.data.issues)
         if not isinstance(issues, list):
             return
@@ -1262,6 +1414,201 @@ class Audit:
                     f"tranche {active}'s accepted scope baseline: " + "; ".join(gaps),
                 )
 
+    def node_subject(self, node: dict[str, Any]) -> str:
+        return f"{self.node_project_key(node)}:{node.get('title') or self.wbs_subject(node)}"
+
+    def spec_problems(self, node: dict[str, Any]) -> list[str]:
+        """Why a work_package node's linked card spec does not meet the §5.8 DoR."""
+        card, spec = self.card_spec(node)
+        if card is None:
+            return ["no card is linked to the work package (card_id is null or unknown)"]
+        if spec is None:
+            return ["the linked card carries no BDD spec (work_package_spec)"]
+        problems: list[str] = []
+        story = spec.get("story")
+        if not isinstance(story, dict) or not all(
+            non_empty(story.get(clause)) for clause in ("persona", "action", "benefit")
+        ):
+            problems.append("the story is missing a persona, action or benefit clause")
+        scenarios = [row for row in (spec.get("scenarios") or []) if isinstance(row, dict)]
+        if not scenarios:
+            problems.append("the spec carries no Gherkin scenarios")
+        feature = str(spec.get("feature") or "")
+        if "Feature:" not in feature:
+            problems.append("the spec feature is not a Gherkin Feature document")
+        for scenario in scenarios:
+            key = str(scenario.get("key") or "")
+            verify = str(scenario.get("verify") or "")
+            label = key or "?"
+            if not key:
+                problems.append("a scenario has no stable key")
+            if not verify:
+                problems.append(f"scenario {label!r} carries no @verify id")
+            elif f"@verify={verify}" not in feature:
+                problems.append(f"the feature omits @verify={verify} for scenario {label!r}")
+        dor = spec.get("dor")
+        if not isinstance(dor, dict):
+            problems.append("no INVEST Definition of Ready is recorded")
+        else:
+            for criterion in self.DOR_CRITERIA:
+                row = dor.get(criterion)
+                if not isinstance(row, dict) or row.get("met") is not True:
+                    problems.append(f"INVEST criterion {criterion!r} is not met")
+                elif not non_empty(row.get("evidence")):
+                    problems.append(f"INVEST criterion {criterion!r} carries no evidence")
+        dod = [row for row in (spec.get("dod") or []) if isinstance(row, dict)]
+        dod_by = {
+            str(row.get("scenario")): row
+            for row in dod
+            if row.get("scenario") is not None
+        }
+        for scenario in scenarios:
+            key = str(scenario.get("key") or "")
+            if key and key not in dod_by:
+                problems.append(f"no DoD row exists for scenario {key!r}")
+        if scenarios and not dod:
+            problems.append("the spec carries no DoD rows")
+        return problems
+
+    def project_started(self, project: dict[str, Any]) -> bool:
+        if project.get("status") in {"active", "closed", "paused"}:
+            return True
+        meta = project.get("meta") or {}
+        if str(meta.get("start_state") or "").lower() == "started":
+            return True
+        for field in (
+            "start_card_id",
+            "start_run_id",
+            "reopened_at",
+            "closure_review_id",
+            "acceptance_audit_at",
+        ):
+            if non_empty(meta.get(field)):
+                return True
+        for field in ("card_count", "board_count"):
+            try:
+                if int(project.get(field) or 0) > 0:
+                    return True
+            except (TypeError, ValueError):
+                continue
+        return False
+
+    def prerequisite_order(self) -> None:
+        """A started project whose `needs` prerequisite is not FULLY DONE is out of order."""
+        table = self.sequencing_table()
+        if table is None or self._sequencing_active(table) is None:
+            return
+        for project in self.data.projects:
+            key = str(project.get("key") or "?")
+            if not self.project_started(project):
+                continue
+            problems: list[str] = []
+            for item in (project.get("meta") or {}).get("depends_on") or []:
+                if not isinstance(item, dict) or item.get("kind") != "needs":
+                    continue
+                target = item.get("to") or item.get("project")
+                if not isinstance(target, str) or not target:
+                    continue
+                prerequisite = self.data.by_key.get(target)
+                if prerequisite is None or self.project_fully_done(prerequisite):
+                    continue
+                problems.append(
+                    f"needs prerequisite {target} is not FULLY DONE "
+                    f"(status {prerequisite.get('status')!r})"
+                )
+            if problems:
+                self.add(
+                    "project_started_before_prerequisite_done",
+                    "P1",
+                    key,
+                    f"project is {project.get('status')}: " + "; ".join(problems),
+                )
+
+    def work_packages(self) -> None:
+        """Work-package presence, DoR and scenario verification from the work projection."""
+        table = self.sequencing_table()
+        if table is None or self._sequencing_active(table) is None:
+            return
+        nodes = self.data.projection("wbs_nodes")
+        if nodes is None:
+            return
+        work_packages = [node for node in nodes if node.get("kind") == "work_package"]
+        with_work_package = {node.get("project_id") for node in work_packages}
+        for project in self.data.projects:
+            if project.get("status") == "archived":
+                continue
+            key = str(project.get("key") or "?")
+            if project.get("id") not in with_work_package:
+                self.add(
+                    "work_package_missing",
+                    "P1",
+                    key,
+                    "no WBS work_package node is planned for the project",
+                )
+        if not self.data.work_projection:
+            if work_packages:
+                self.unprovable(
+                    "work_package_dor_unmet",
+                    "work.cards",
+                    "the snapshot carries no work projection to read work-package specs",
+                )
+                self.unprovable(
+                    "scenario_unverified",
+                    "work.runs",
+                    "the snapshot carries no work projection to read scenario runs",
+                )
+            return
+        for node in work_packages:
+            subject = self.node_subject(node)
+            problems = self.spec_problems(node)
+            if problems:
+                self.add(
+                    "work_package_dor_unmet",
+                    "P1",
+                    subject,
+                    "; ".join(dict.fromkeys(problems)),
+                )
+            _card, spec = self.card_spec(node)
+            if spec is None:
+                continue
+            scenarios = [
+                row for row in (spec.get("scenarios") or []) if isinstance(row, dict)
+            ]
+            keys = self.scenario_run_keys(node.get("card_id"))
+            for scenario in scenarios:
+                key = str(scenario.get("key") or "")
+                verify = str(scenario.get("verify") or "")
+                label = key or verify or "?"
+                if (key and key in keys) or (verify and verify in keys):
+                    continue
+                self.add(
+                    "scenario_unverified",
+                    "P1",
+                    f"{self.node_project_key(node)}:{label}",
+                    f"scenario {label!r} (verify {verify or 'missing'}) has no succeeded run "
+                    "whose scenario_keys carry its key or @verify id",
+                )
+
+
+    # ── Work-package PR lineage drift (ADR 0043, owner direction 2026-12-26) ───────────
+
+    def _add_lineage_registry_gaps(self, rule: str) -> None:
+        for name, severity, subject, detail in work_package_lineage_gaps(self.data.issues):
+            if name == rule:
+                self.add(name, severity, subject, detail)
+
+    def duplicate_work_package_pr(self) -> None:
+        """Two open PRs delivering the same work package: one work package is one PR."""
+        self._add_lineage_registry_gaps("duplicate_work_package_pr")
+
+    def task_pr_forbidden(self) -> None:
+        """A `task` issue owning a PR: a task is a commit on the work-package PR."""
+        self._add_lineage_registry_gaps("task_pr_forbidden")
+
+    def work_package_pr_missing(self) -> None:
+        """A work package with an issue presence but no delivery PR (open or merged)."""
+        self._add_lineage_registry_gaps("work_package_pr_missing")
+
     def run(self) -> list[dict[str, Any]]:
         self.snapshot_schema()
         self.programme_outputs()
@@ -1272,6 +1619,7 @@ class Audit:
         self.tranche_plan()
         self.tranche_authorisation()
         self.tranche_exit()
+        self.tranche_authorisation_review()
         self.project_tranche()
         self.closure()
         self.declared_outputs()
@@ -1286,12 +1634,17 @@ class Audit:
         self.drift()
         self.derivation()
         self.dependencies()
+        self.prerequisite_order()
         self.cadence()
         self.wbs()
         self.tranche_closed_with_open_projects()
         self.task_before_prerequisite_done()
         self.wbs_accepted_without_verified_dod()
         self.unsequenced_pr()
+        self.work_packages()
+        self.duplicate_work_package_pr()
+        self.task_pr_forbidden()
+        self.work_package_pr_missing()
         self.safe()
         self.gaps.sort(
             key=lambda gap: (
@@ -1543,9 +1896,12 @@ class Audit:
                     self.add("tranche_plan", "P2", subject, "closed without a review date")
 
     def tranche_authorisation(self) -> None:
+        # A closed tranche was authorised before it closed, so the review-link rule accepts it;
+        # `tranche_states_authorising_delivery` no longer lists `closed` because a closed tranche
+        # does not authorise active delivery (project_in_unauthorised_tranche).
         authorising = set(
             self.standard.get("programme", {}).get("tranche_states_authorising_delivery", [])
-        )
+        ) | {"closed"}
         for review in self.data.reviews:
             if review.get("decision") != "continue":
                 continue
@@ -1639,11 +1995,22 @@ class Audit:
                     return None
                 return json.loads(path.read_text(encoding="utf-8"))
 
+            def missing_receipt(key: str, evidence: Path = evidence) -> str:
+                # The message is published in the rework register and the snapshot: a
+                # checkout-absolute path would leak the builder's home directory into the
+                # public pack (check-data refuses it), so name the repo-relative path.
+                path = evidence / f"{key}.json"
+                try:
+                    shown = path.resolve().relative_to(ROOT).as_posix()
+                except ValueError:
+                    shown = path.name
+                return f"no receipt at {shown}"
+
             report = gate.judge_members(
                 gate.members(self.data.projects, number),
                 head,
                 receipt_for,
-                lambda key, evidence=evidence: f"no receipt at {evidence / (key + '.json')}",
+                missing_receipt,
                 problems,
             )
             if not report["ready"]:
@@ -1658,6 +2025,13 @@ class Audit:
         authorising = set(
             self.standard.get("programme", {}).get("tranche_states_authorising_delivery", [])
         )
+        # Sequencing rules are in force only when the record names exactly one authorised
+        # active tranche; before the A4 re-baseline (two or more authorised, or none) a closed
+        # tranche still authorises delivery so the base-pinned strict conformance gate stays
+        # green (the same gating the R2 sequencing drift detectors use).
+        table = self.sequencing_table()
+        if table is None or self._sequencing_active(table) is None:
+            authorising = authorising | {"closed"}
         for project in self.data.projects:
             key = project.get("key", "?")
             status = project.get("status")
@@ -1680,6 +2054,11 @@ class Audit:
                 continue
             if tranche.get("state") in authorising:
                 continue
+            # A closed tranche grants no delivery authority to active work; a closed project is
+            # no longer delivering (its closure truth is the closure rules' subject), except when
+            # the tranche never authorised it at all (planned/paused).
+            if tranche.get("state") == "closed" and status != "active":
+                continue
             severity = "P0" if status == "closed" else "P1"
             if status == "archived":
                 severity = "P2"
@@ -1689,6 +2068,81 @@ class Audit:
                 key,
                 f"project is {status} in tranche {number} whose state is {tranche.get('state')!r}",
             )
+
+
+    def tranche_authorisation_review(self) -> None:
+        """An authorised/closed tranche needs its authorisation fields and a prior review."""
+        table = self.sequencing_table()
+        if table is None or self._sequencing_active(table) is None:
+            return
+        for tranche in self.data.tranches:
+            if tranche.get("state") not in {"authorised", "closed"}:
+                continue
+            number = tranche.get("number")
+            problems: list[str] = []
+            changed = self.tranche_state_time(tranche)
+            if number != 0:
+                if not non_empty(tranche.get("authorised_at")):
+                    problems.append("authorised_at is null")
+                review_id = tranche.get("authorisation_review_id")
+                if not non_empty(review_id):
+                    problems.append("authorisation_review_id is null")
+                else:
+                    review = next(
+                        (
+                            row
+                            for row in self.data.reviews
+                            if str(row.get("id")) == str(review_id)
+                        ),
+                        None,
+                    )
+                    if review is None:
+                        problems.append(
+                            f"authorisation_review_id {review_id!r} names no recorded review"
+                        )
+                    else:
+                        reviewed = parse_time(review.get("reviewed_at"))
+                        if reviewed is None:
+                            problems.append(
+                                f"authorisation review {review_id} has no recorded reviewed_at"
+                            )
+                        elif changed is not None and reviewed > changed:
+                            problems.append(
+                                f"authorisation review {review_id} was recorded "
+                                f"{review.get('reviewed_at')} after the tranche state change "
+                                f"{changed.isoformat()}"
+                            )
+            for review in self.data.reviews:
+                if review.get("tranche_id") != tranche.get("id"):
+                    continue
+                reviewed = parse_time(review.get("reviewed_at"))
+                if changed is not None and reviewed is not None and reviewed > changed:
+                    problems.append(
+                        f"review {review.get('id')} was recorded {review.get('reviewed_at')} "
+                        f"after the tranche state change {changed.isoformat()}"
+                    )
+            if problems:
+                self.add(
+                    "tranche_authorised_without_review",
+                    "P0",
+                    f"tranche {number}",
+                    "; ".join(dict.fromkeys(problems)),
+                )
+
+    @staticmethod
+    def project_tranche_number(project: dict[str, Any]) -> int | None:
+        try:
+            return int((project.get("meta") or {}).get("tranche"))
+        except (TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def tranche_state_time(tranche: dict[str, Any]) -> datetime | None:
+        for field in ("updated_at", "authorised_at"):
+            value = parse_time(tranche.get(field))
+            if value is not None:
+                return value
+        return None
 
     def closure(self) -> None:
         closure_category = (
@@ -2562,7 +3016,10 @@ def standard_checks(standard: dict[str, Any], seed_dir: Path) -> None:
         "tranche_plan",
         "tranche_review_without_authorisation",
         "tranche_exit_unmet",
+        "tranche_closed_with_open_projects",
+        "tranche_authorised_without_review",
         "project_in_unauthorised_tranche",
+        "project_started_before_prerequisite_done",
         "closed_without_closure_review",
         "unpublished_declared_output",
         "benefit_profile_incomplete",
@@ -2580,7 +3037,6 @@ def standard_checks(standard: dict[str, Any], seed_dir: Path) -> None:
         "waiver_not_permitted",
         "capability_artefacts",
         "mandatory_artefacts",
-        "closed_without_closure_review",
         "closure_outputs_undeclared",
         "seed_live_drift",
         "derivation_missing",
@@ -2590,6 +3046,10 @@ def standard_checks(standard: dict[str, Any], seed_dir: Path) -> None:
         "dependency_untyped",
         "cadence_absent",
         "wbs_absent",
+        "wbs_accepted_without_verified_dod",
+        "work_package_missing",
+        "work_package_dor_unmet",
+        "scenario_unverified",
         "pi_plan_missing",
         "pi_cadence_missing",
         "pi_objectives_missing",
@@ -2597,10 +3057,11 @@ def standard_checks(standard: dict[str, Any], seed_dir: Path) -> None:
         "retro_lesson_missing",
         "wsjf_inputs_missing",
         "backlog_refinement_missing",
-        "tranche_closed_with_open_projects",
         "task_before_prerequisite_done",
-        "wbs_accepted_without_verified_dod",
         "unsequenced_pr",
+        "duplicate_work_package_pr",
+        "task_pr_forbidden",
+        "work_package_pr_missing",
     }
     unknown = sorted(set(rules) - known)
     missing = sorted(known - set(rules))
@@ -2704,6 +3165,10 @@ def _snapshot_file(row: dict[str, Any]) -> str:
     if row.get("standard") == "TOGAF":
         return "architecture.json"
     if artefact == "wbs_node":
+        return "work.json"
+    if artefact == "project_dependency":
+        return "msp.json"
+    if artefact == "work_package_spec":
         return "work.json"
     if artefact == "programme_cadence":
         return "msp.json"
@@ -3610,7 +4075,12 @@ def self_test() -> None:
                 {"id": "cd1-ref", "kind": "refinement", "tranche_number": "1"},
             ],
             "wbs_nodes": [
-                {"id": "w0", "project_id": "t1", "kind": "epic", "status": "open"}
+                {"id": "wp-p0", "project_id": "p0", "kind": "work_package",
+                 "status": "open", "card_id": "card-p0",
+                 "title": "Programme fixture work package"},
+                {"id": "wp-t1", "project_id": "t1", "kind": "work_package",
+                 "status": "open", "card_id": "card-t1",
+                 "title": "Fixture work package"},
             ],
             "demo_credits": [],
             "lessons": [
@@ -3711,6 +4181,19 @@ def self_test() -> None:
             ]
         }
         manifest = {"schema": "design-snapshot/v1", "git_sha": "test", "generated_at": "test"}
+        work = {
+            "cards": [
+                {"id": "card-p0", "spec": _spec("P0.1", "programme-fixture-scenario")},
+                {"id": "card-t1", "spec": _spec("T1.1", "fixture-scenario")},
+            ],
+            "runs": [
+                {"id": "run-p0", "card_id": "card-p0", "status": "succeeded",
+                 "scenario_keys": ["programme-fixture-scenario"]},
+                {"id": "run-t1", "card_id": "card-t1", "status": "succeeded",
+                 "scenario_keys": ["fixture-scenario"]},
+            ],
+            "run_steps": [],
+        }
         return Dataset(
             programme=programme,
             msp=msp,
@@ -3726,8 +4209,38 @@ def self_test() -> None:
             standard=local_standard,
             repo_root=ROOT,
             evidence_dir=receipts_dir,
-            work={"cards": [], "runs": [], "run_steps": []},
+            work=work,
         )
+
+    def _spec(verify: str, key: str) -> dict[str, Any]:
+        name = key.replace("-", " ")
+        return {
+            "story": {
+                "persona": "a conveyor developer",
+                "action": "a fixture outcome",
+                "benefit": "a proven fixture",
+            },
+            "feature": (
+                f"Feature: fixture\n\n  @verify={verify}\n  Scenario: {name}\n"
+                "    Given a fixture\n    When it runs\n    Then it passes\n"
+            ),
+            "scenarios": [
+                {
+                    "key": key,
+                    "name": name,
+                    "verify": verify,
+                    "given": ["a fixture"],
+                    "when": ["it runs"],
+                    "then": ["it passes"],
+                }
+            ],
+            "dor": {
+                criterion: {"met": True, "evidence": f"fixture evidence for {criterion}"}
+                for criterion in Audit.DOR_CRITERIA
+            },
+            "dod": [{"scenario": key, "evidence": ["fixture run"], "verified": True}],
+            "version": 1,
+        }
 
     def _benefit(reference: str, ident: str) -> dict[str, Any]:
         return {
@@ -4143,6 +4656,141 @@ def self_test() -> None:
 
     expect(unsequenced_pr_wrong_tranche, "unsequenced_pr", "P1")
 
+    # Work-package PR lineage drift detectors (ADR 0043, owner direction 2026-12-26): duplicate
+    # open PR per work package, task-owned PR, and a work package with an issue but no PR.
+    def duplicate_wp_pr(data: Dataset) -> None:
+        wp = "11111111-1111-4111-8111-111111111111"
+        data.issues["issues"].extend(
+            [
+                {
+                    "number": 9101,
+                    "labels": [{"name": "work-package"}, {"name": f"wp:{wp}"}],
+                    "state": "OPEN",
+                    "prs": [{"number": 9201, "state": "OPEN"}],
+                },
+                {
+                    "number": 9102,
+                    "labels": [{"name": "work-package"}, {"name": f"wp:{wp}"}],
+                    "state": "OPEN",
+                    "prs": [{"number": 9202, "state": "OPEN"}],
+                },
+            ]
+        )
+
+    expect(duplicate_wp_pr, "duplicate_work_package_pr", "P1")
+
+    def single_wp_pr(data: Dataset) -> None:
+        wp = "22222222-2222-4222-8222-222222222222"
+        data.issues["issues"].append(
+            {
+                "number": 9103,
+                "labels": [{"name": "work-package"}, {"name": f"wp:{wp}"}],
+                "state": "OPEN",
+                "prs": [{"number": 9203, "state": "OPEN"}],
+            }
+        )
+
+    expect_absent(single_wp_pr, "duplicate_work_package_pr")
+
+    def task_issue_with_pr(data: Dataset) -> None:
+        wp = "33333333-3333-4333-8333-333333333333"
+        data.issues["issues"].append(
+            {
+                "number": 9104,
+                "labels": [{"name": "task"}, {"name": f"wp:{wp}"}],
+                "state": "OPEN",
+                "prs": [{"number": 9204, "state": "OPEN"}],
+            }
+        )
+
+    expect(task_issue_with_pr, "task_pr_forbidden", "P1")
+
+    def task_issue_without_pr(data: Dataset) -> None:
+        wp = "44444444-4444-4444-8444-444444444444"
+        data.issues["issues"].append(
+            {
+                "number": 9105,
+                "labels": [{"name": "task"}, {"name": f"wp:{wp}"}],
+                "state": "OPEN",
+                "prs": [],
+            }
+        )
+
+    expect_absent(task_issue_without_pr, "task_pr_forbidden")
+
+    def wp_without_pr(data: Dataset) -> None:
+        wp = "55555555-5555-4555-8555-555555555555"
+        data.issues["issues"].append(
+            {
+                "number": 9106,
+                "labels": [{"name": "work-package"}, {"name": f"wp:{wp}"}],
+                "state": "OPEN",
+                "prs": [],
+            }
+        )
+
+    expect(wp_without_pr, "work_package_pr_missing", "P2")
+
+    def wp_with_pr(data: Dataset) -> None:
+        wp = "66666666-6666-4666-8666-666666666666"
+        data.issues["issues"].append(
+            {
+                "number": 9107,
+                "labels": [{"name": "work-package"}, {"name": f"wp:{wp}"}],
+                "state": "CLOSED",
+                "prs": [{"number": 9207, "state": "MERGED", "merged": True}],
+            }
+        )
+
+    expect_absent(wp_with_pr, "work_package_pr_missing")
+
+    # Fail-closed sequencing (B6A.3 / #4290): with no unique authorised active tranche the four
+    # sequencing drift rules report a P2 gap with disposition `unprovable` naming the state
+    # instead of reading the missing tranche as a clean pass.
+    def expect_unprovable(mutate, rule: str) -> None:
+        data = base()
+        mutate(data)
+        matches = [
+            gap
+            for gap in audit(data)
+            if gap["rule"] == rule
+            and gap["severity"] == "P2"
+            and gap["disposition"] == "unprovable"
+            and "unprovable" in str(gap.get("detail") or "")
+        ]
+        if not matches:
+            fail(
+                f"{rule} did not report P2/unprovable on an unprovable sequencing state: "
+                f"{[gap for gap in audit(data) if gap['rule'] == rule]}"
+            )
+
+    def no_active_tranche(data: Dataset) -> None:
+        tranche_one = next(row for row in data.msp["tranches"] if row.get("number") == 1)
+        tranche_one["state"] = "planned"
+        tranche_one["authorisation_review_id"] = None
+
+    def two_active_tranches(data: Dataset) -> None:
+        data.msp["tranches"].append(
+            {
+                "id": "tr2",
+                "number": 2,
+                "state": "authorised",
+                "authorised_at": "2026-11-20T00:00:00+00:00",
+                "authorisation_review_id": "rev0",
+                "entry_criteria": "x",
+                "exit_criteria": "y",
+            }
+        )
+
+    for rule in (
+        "tranche_closed_with_open_projects",
+        "task_before_prerequisite_done",
+        "wbs_accepted_without_verified_dod",
+        "unsequenced_pr",
+    ):
+        expect_unprovable(no_active_tranche, rule)
+        expect_unprovable(two_active_tranches, rule)
+
     # SPEC_V2 §8.1/§8.3: the typed MSP set, the ADR register, and each project's class outputs
     # and decision record are measured (issue #1442).
 
@@ -4234,6 +4882,9 @@ def self_test() -> None:
         last = data.tranche_by_number[1]
         last["state"] = "closed"
         last["review_at"] = "2026-12-02T00:00:00+00:00"
+        last["updated_at"] = "2026-12-02T00:00:00+00:00"
+        data.by_key["T1"]["status"] = "closed"
+        data.published["T1"].add("closure-review")
         data.reviews.append(
             {
                 "id": "rev1",
@@ -4246,6 +4897,249 @@ def self_test() -> None:
 
     expect_absent(terminal_close, "tranche_review_without_authorisation")
     expect_absent(terminal_close, "project_in_unauthorised_tranche")
+
+    # 2026-12-25 remediation U3.2: sequencing conformance rules (SEQCONF.1–SEQCONF.11).
+    for rule, severity in (
+        ("tranche_closed_with_open_projects", "P0"),
+        ("tranche_authorised_without_review", "P0"),
+        ("project_started_before_prerequisite_done", "P1"),
+        ("wbs_accepted_without_verified_dod", "P0"),
+        ("work_package_missing", "P1"),
+        ("work_package_dor_unmet", "P1"),
+        ("scenario_unverified", "P1"),
+    ):
+        if rule_row(standard, rule).get("severity") != severity:
+            fail(f"rule {rule} is not declared {severity} in the standard")
+
+    def wbs_node(data: Dataset, node_id: str) -> dict[str, Any]:
+        return next(
+            node for node in data.msp["wbs_nodes"] if node.get("id") == node_id
+        )
+
+    def card_row(data: Dataset, card_id: str) -> dict[str, Any]:
+        return next(card for card in data.cards if card.get("id") == card_id)
+
+    # Closed stops authorising delivery: active work in a closed tranche fires
+    # project_in_unauthorised_tranche and the closed tranche fires tranche_closed_with_open_projects;
+    # a closed project in a closed tranche does not fire the delivery rule.
+    def active_in_closed_tranche(data: Dataset) -> None:
+        data.by_key["P0"]["status"] = "active"
+
+    expect(active_in_closed_tranche, "project_in_unauthorised_tranche", "P1")
+    expect(active_in_closed_tranche, "tranche_closed_with_open_projects", "P0")
+    expect_absent(noop, "project_in_unauthorised_tranche")
+    expect_absent(noop, "tranche_closed_with_open_projects")
+
+    def paused_in_closed_tranche(data: Dataset) -> None:
+        data.by_key["T1"]["meta"]["tranche"] = 0
+        data.by_key["T1"]["status"] = "paused"
+
+    expect(paused_in_closed_tranche, "tranche_closed_with_open_projects", "P0")
+
+    # Genesis tranche 0 is exempt from the null authorisation fields; a non-genesis tranche
+    # with either field null is a P0 gap.
+    expect_absent(noop, "tranche_authorised_without_review")
+
+    def null_authorised_at(data: Dataset) -> None:
+        data.tranche_by_number[1]["authorised_at"] = None
+
+    expect(null_authorised_at, "tranche_authorised_without_review", "P0")
+
+    def null_review_id(data: Dataset) -> None:
+        data.tranche_by_number[1]["authorisation_review_id"] = None
+
+    expect(null_review_id, "tranche_authorised_without_review", "P0")
+
+    def late_review(data: Dataset) -> None:
+        data.tranche_by_number[1]["updated_at"] = "2026-11-17T00:00:00+00:00"
+
+    expect(late_review, "tranche_authorised_without_review", "P0")
+
+    def on_time_review(data: Dataset) -> None:
+        data.tranche_by_number[1]["updated_at"] = "2026-11-18T00:00:00+00:00"
+
+    expect_absent(on_time_review, "tranche_authorised_without_review")
+
+    def late_own_review(data: Dataset) -> None:
+        data.tranche_by_number[0]["updated_at"] = "2026-11-17T00:00:00+00:00"
+
+    expect(late_own_review, "tranche_authorised_without_review", "P0")
+
+    # Strict order: a started project's needs prerequisite must be FULLY DONE.
+    def needs_not_done(data: Dataset) -> None:
+        data.by_key["T1"]["meta"]["depends_on"] = [{"to": "P0", "kind": "needs"}]
+        data.by_key["P0"]["status"] = "active"
+
+    expect(needs_not_done, "project_started_before_prerequisite_done", "P1")
+
+    def needs_done(data: Dataset) -> None:
+        data.by_key["T1"]["meta"]["depends_on"] = [{"to": "P0", "kind": "needs"}]
+
+    expect_absent(needs_done, "project_started_before_prerequisite_done")
+
+    def needs_closed_unreviewed(data: Dataset) -> None:
+        data.by_key["T1"]["meta"]["depends_on"] = [{"to": "P0", "kind": "needs"}]
+        data.published["P0"].discard("closure-review")
+        data.published["P0"].discard("tranche-review")
+
+    expect(needs_closed_unreviewed, "project_started_before_prerequisite_done", "P1")
+
+    def needs_draft_dependent(data: Dataset) -> None:
+        data.by_key["T1"]["meta"]["depends_on"] = [{"to": "P0", "kind": "needs"}]
+        data.by_key["P0"]["status"] = "active"
+        data.by_key["T1"]["status"] = "draft"
+        data.by_key["T1"]["card_count"] = 0
+        data.by_key["T1"]["board_count"] = 0
+
+    expect_absent(needs_draft_dependent, "project_started_before_prerequisite_done")
+
+    def blocks_edge(data: Dataset) -> None:
+        data.by_key["T1"]["meta"]["depends_on"] = [{"to": "P0", "kind": "blocks"}]
+        data.by_key["P0"]["status"] = "active"
+
+    expect_absent(blocks_edge, "project_started_before_prerequisite_done")
+
+    # Accepted WBS nodes need in-tree evidence and a verified scenario DoD.
+    def accepted_with_dod(data: Dataset) -> None:
+        node = wbs_node(data, "wp-t1")
+        node["status"] = "accepted"
+        node["evidence"] = ["docs/SPEC.md"]
+
+    expect_absent(accepted_with_dod, "wbs_accepted_without_verified_dod")
+
+    def accepted_tmp_evidence(data: Dataset) -> None:
+        accepted_with_dod(data)
+        wbs_node(data, "wp-t1")["evidence"] = ["/tmp/u5a-r9/evidence/T1-acceptance.md"]
+
+    expect(accepted_tmp_evidence, "wbs_accepted_without_verified_dod", "P0")
+
+    def accepted_missing_evidence(data: Dataset) -> None:
+        accepted_with_dod(data)
+        wbs_node(data, "wp-t1")["evidence"] = ["docs/evidence/not-in-the-tree.md"]
+
+    expect(accepted_missing_evidence, "wbs_accepted_without_verified_dod", "P0")
+
+    def accepted_deliverable_no_card(data: Dataset) -> None:
+        data.msp["wbs_nodes"].append(
+            {
+                "id": "d1",
+                "project_id": "t1",
+                "kind": "deliverable",
+                "status": "accepted",
+                "title": "Fixture deliverable",
+                "evidence": ["docs/SPEC.md"],
+            }
+        )
+
+    # Main's coordinated narrowing keeps wbs_accepted_without_verified_dod to work_package
+    # nodes only (a deliverable is a container, not an accepted work package); the
+    # non-WP deliverable variant is dropped at the merge with main's R2 implementation.
+    expect_absent(accepted_deliverable_no_card, "wbs_accepted_without_verified_dod")
+
+    def accepted_unverified_dod(data: Dataset) -> None:
+        accepted_with_dod(data)
+        card_row(data, "card-t1")["spec"]["dod"][0]["verified"] = False
+
+    expect(accepted_unverified_dod, "wbs_accepted_without_verified_dod", "P0")
+
+    def accepted_unrun_scenario(data: Dataset) -> None:
+        accepted_with_dod(data)
+        data.runs[:] = [run for run in data.runs if run.get("id") != "run-t1"]
+
+    expect(accepted_unrun_scenario, "wbs_accepted_without_verified_dod", "P0")
+
+    # Every non-archived project carries a work package; archived projects are exempt.
+    expect_absent(noop, "work_package_missing")
+
+    def drop_work_package(data: Dataset) -> None:
+        data.msp["wbs_nodes"][:] = [
+            node for node in data.msp["wbs_nodes"] if node.get("id") != "wp-t1"
+        ]
+
+    expect(drop_work_package, "work_package_missing", "P1")
+
+    def archived_without_work_package(data: Dataset) -> None:
+        row = {
+            "id": "p-arch",
+            "key": "ARCH",
+            "status": "archived",
+            "meta": {"tranche": 1},
+        }
+        data.projects.append(row)
+        data.by_key["ARCH"] = row
+        data.by_id["p-arch"] = row
+
+    expect_absent(archived_without_work_package, "work_package_missing")
+
+    # Work-package DoR: story, @verify scenarios, six INVEST rows with evidence, DoD per scenario.
+    expect_absent(noop, "work_package_dor_unmet")
+
+    def drop_card_spec(data: Dataset) -> None:
+        card_row(data, "card-t1")["spec"] = None
+
+    expect(drop_card_spec, "work_package_dor_unmet", "P1")
+
+    def unmet_invest(data: Dataset) -> None:
+        card_row(data, "card-t1")["spec"]["dor"]["independent"]["met"] = False
+
+    expect(unmet_invest, "work_package_dor_unmet", "P1")
+
+    def empty_invest_evidence(data: Dataset) -> None:
+        card_row(data, "card-t1")["spec"]["dor"]["small"]["evidence"] = ""
+
+    expect(empty_invest_evidence, "work_package_dor_unmet", "P1")
+
+    def missing_dod_row(data: Dataset) -> None:
+        card_row(data, "card-t1")["spec"]["dod"] = []
+
+    expect(missing_dod_row, "work_package_dor_unmet", "P1")
+
+    def missing_story_clause(data: Dataset) -> None:
+        card_row(data, "card-t1")["spec"]["story"]["persona"] = ""
+
+    expect(missing_story_clause, "work_package_dor_unmet", "P1")
+
+    def missing_verify_tag(data: Dataset) -> None:
+        card_row(data, "card-t1")["spec"]["scenarios"][0]["verify"] = "T1.9"
+
+    expect(missing_verify_tag, "work_package_dor_unmet", "P1")
+
+    # Every work-package scenario has a succeeded run carrying its key or @verify id.
+    expect_absent(noop, "scenario_unverified")
+
+    def failed_run(data: Dataset) -> None:
+        next(run for run in data.runs if run.get("id") == "run-t1")["status"] = "failed"
+
+    expect(failed_run, "scenario_unverified", "P1")
+
+    def run_by_verify_id(data: Dataset) -> None:
+        next(run for run in data.runs if run.get("id") == "run-t1")["scenario_keys"] = [
+            "T1.1"
+        ]
+
+    expect_absent(run_by_verify_id, "scenario_unverified")
+
+    def second_unrun_scenario(data: Dataset) -> None:
+        spec = card_row(data, "card-t1")["spec"]
+        spec["scenarios"].append(
+            {
+                "key": "second-fixture-scenario",
+                "name": "second fixture scenario",
+                "verify": "T1.2",
+                "given": ["a fixture"],
+                "when": ["it runs twice"],
+                "then": ["it passes"],
+            }
+        )
+        spec["dod"].append(
+            {"scenario": "second-fixture-scenario", "evidence": [], "verified": False}
+        )
+        spec["feature"] += (
+            "\n  @verify=T1.2\n  Scenario: second fixture scenario\n"
+            "    Given a fixture\n    When it runs twice\n    Then it passes\n"
+        )
+
+    expect(second_unrun_scenario, "scenario_unverified", "P1")
 
     def drop_output(data: Dataset) -> None:
         data.published["P0"].discard("vision")

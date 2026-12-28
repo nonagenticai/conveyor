@@ -72,6 +72,7 @@ BOARD_FIELDS = (
     "Tranche",
     "Work package",
     "State",
+    "Status",
     "Delivery PR",
     "Merge SHA",
     "Scenarios",
@@ -961,8 +962,36 @@ def sequencing_gaps(record: dict[str, Any], resolved: dict[str, Any]) -> list[Ga
     return gaps
 
 
-def _wp_ids_of_pr(pr: dict[str, Any]) -> list[str]:
-    """Every work-package UUID a PR declares through wp: labels or its Programme row."""
+def _issue_wp_index(issues: Any) -> dict[int, list[str]]:
+    """Index issues by number to their `wp:<uuid>` label ids, once per projection."""
+    index: dict[int, list[str]] = {}
+    for issue in issues or []:
+        if not isinstance(issue, dict):
+            continue
+        number = _int_value(issue.get("number"))
+        if number is None:
+            continue
+        ids: list[str] = []
+        for raw in _wp_ids_from_labels(_labels(issue)):
+            value = _uuid_in(raw) or raw.strip()
+            if value and value not in ids:
+                ids.append(value)
+        if ids:
+            index[number] = ids
+    return index
+
+
+def _wp_ids_of_pr(
+    pr: dict[str, Any], issue_index: dict[int, list[str]] | None = None
+) -> list[str]:
+    """Every work-package UUID a PR names.
+
+    Sources, in order: `wp:<uuid>` labels on the PR, the Programme `Work package` row of the
+    PR body, and — when an issue index is supplied — the anchor issue each `Closes #<n>` line
+    names that carries a `wp:<uuid>` label (the transitional `issue/<anchor>-<slug>` lane).
+    The lineage identity contract (`_extract_wp_identity`) still requires the PR's own label
+    or Programme row; this best-effort set is for multiplicity and board projection only.
+    """
     ids: list[str] = []
     for raw in _wp_ids_from_labels(_labels(pr)):
         value = _uuid_in(raw) or raw.strip()
@@ -975,6 +1004,11 @@ def _wp_ids_of_pr(pr: dict[str, Any]) -> list[str]:
         for match in UUID_IN_RE.findall(raw_row):
             if match not in ids:
                 ids.append(match)
+    if issue_index:
+        for number in CLOSES_RE.findall(_string(pr.get("body"))):
+            for value in issue_index.get(int(number), ()):
+                if value not in ids:
+                    ids.append(value)
     return ids
 
 
@@ -985,21 +1019,36 @@ def _branch_wp8(pr: dict[str, Any]) -> str | None:
     return None
 
 
-def _pr_matches_wp(pr: dict[str, Any], wp_id: str) -> bool:
-    """Whether any identity on the PR (every wp: label, body UUID, branch wp8) names wp_id."""
+def _pr_matches_wp(
+    pr: dict[str, Any], wp_id: str, issue_index: dict[int, list[str]] | None = None
+) -> bool:
+    """Whether any identity on the PR (wp: label, body UUID, closing anchor, branch wp8) names wp_id."""
     target = str(wp_id).strip().lower()
-    if any(identity.strip().lower() == target for identity in _wp_ids_of_pr(pr)):
+    if any(identity.strip().lower() == target for identity in _wp_ids_of_pr(pr, issue_index)):
         return True
     wp8 = _branch_wp8(pr)
     return bool(wp8 and target.startswith(wp8))
 
 
-def _wp_id_of_pr(pr: dict[str, Any], candidates: Any = ()) -> str | None:
-    """Best-effort work-package identity of a PR for multiplicity and board projection."""
+def _wp_id_of_pr(
+    pr: dict[str, Any],
+    candidates: Any = (),
+    issue_index: dict[int, list[str]] | None = None,
+) -> str | None:
+    """Best-effort work-package identity of a PR for multiplicity and board projection.
+
+    When candidate work-package ids are supplied (the board projection passes every WBS
+    `work_package` id of the project) a branch `wp/<project-key>-<wp8>-<slug>` resolves by
+    its wp8 prefix even without a label, Programme row or closing anchor. The PR's own
+    identities are computed once, not per candidate.
+    """
+    ids = _wp_ids_of_pr(pr, issue_index)
+    lowered = {identity.strip().lower() for identity in ids}
+    wp8 = _branch_wp8(pr)
     for candidate in sorted(str(value) for value in (candidates or ())):
-        if _pr_matches_wp(pr, candidate):
+        target = candidate.strip().lower()
+        if target in lowered or (wp8 and target.startswith(wp8)):
             return candidate
-    ids = _wp_ids_of_pr(pr)
     if ids:
         return ids[0]
     return None
@@ -1487,6 +1536,43 @@ def _board_state(
     return "In delivery"
 
 
+def _project_board_name(key: str, name: Any) -> str:
+    """The board title `<project key> — <project name>` without repeating the key.
+
+    Some project names already carry the key prefix (for example `ARCH-BIZ — Phase B …`); the
+    convention names the board `<key> — <name>`, so a name that already starts with the key
+    (case-insensitively, followed by a separator) keeps the key once.
+    """
+    clean = _string(name).strip()
+    if not clean:
+        return key
+    for separator in (" — ", " - ", ": "):
+        prefix = f"{key}{separator}"
+        if clean[: len(prefix)].lower() == prefix.lower():
+            clean = clean[len(prefix) :].strip()
+            break
+    return f"{key} — {clean}".strip() if clean else key
+
+
+def _board_status(state: str, merged: bool) -> str:
+    """The native GitHub Projects `Status` lane derived from the lineage `State`.
+
+    One derivation, no second source: Ready -> Ready (ready to start); In delivery ->
+    In Progress (an open delivery PR); Blocked with a merged delivery PR (delivered, WBS row
+    not yet accepted) -> QA; Accepted -> Done; Blocked by an unaccepted prerequisite and
+    Cancelled -> Todo. `State` keeps its vocabulary so existing consumers do not change.
+    """
+    if state == "Accepted":
+        return "Done"
+    if state == "Ready":
+        return "Ready"
+    if state == "In delivery":
+        return "In Progress"
+    if state == "Blocked" and merged:
+        return "QA"
+    return "Todo"
+
+
 def project_board(
     record: dict[str, Any], project_key: str, issues: Any = (), pull_requests: Any = ()
 ) -> dict[str, Any]:
@@ -1532,6 +1618,7 @@ def project_board(
         issue for issue in issues or [] if isinstance(issue, dict) and issue_is_project(issue)
     ]
     best_pr: dict[str, dict[str, Any]] = {}
+    issue_wp_index = _issue_wp_index(issues)
 
     def rank(pr: dict[str, Any]) -> tuple[int, int]:
         merged = (
@@ -1544,7 +1631,7 @@ def project_board(
     for pr in pull_requests or []:
         if not isinstance(pr, dict):
             continue
-        wp_id = _wp_id_of_pr(pr, wp_ids)
+        wp_id = _wp_id_of_pr(pr, wp_ids, issue_index=issue_wp_index)
         if wp_id is None or wp_id not in wp_ids:
             continue
         current = best_pr.get(wp_id)
@@ -1605,6 +1692,7 @@ def project_board(
             "Tranche": tranche,
             "Work package": wp_id,
             "State": state,
+            "Status": _board_status(state, merged),
             "Delivery PR": _int_value((pr or {}).get("number")),
             "Merge SHA": merge_sha or None,
             "Scenarios": f"{evidenced}/{len(scenario_ids)}",
@@ -1644,7 +1732,7 @@ def project_board(
         )
     return {
         "schema": BOARD_SCHEMA,
-        "name": f"{key} — {_string(project.get('name'))}".strip(),
+        "name": _project_board_name(key, project.get("name")),
         "project_key": key,
         "project_id": project.get("id"),
         "tranche": tranche,

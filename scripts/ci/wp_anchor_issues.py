@@ -49,6 +49,9 @@ import time
 import unicodedata
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import wp_titles  # noqa: E402  (the one readable title model)
+
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PLAN = "docs/plans/architecture/a3-remediation-plan.json"
 DEFAULT_SEED = "seed/programme.json"
@@ -288,7 +291,7 @@ def render_anchor(wp: dict, model: dict, seed: dict[str, dict]) -> dict:
     uuid = str(wp["id"])
     wp8 = uuid[:8]
     name = _wp_name(project_key, str(wp.get("title") or ""))
-    title = f"WP {wp8} {project_key} — {name}"
+    title = model["titles"].anchor_title(uuid)
     slug = _slugify(name)
     branch = f"wp/{project_key}-{wp8}-{slug}"
     if not WP_BRANCH_RE.match(branch):
@@ -307,7 +310,7 @@ def render_anchor(wp: dict, model: dict, seed: dict[str, dict]) -> dict:
                 "wp_uuid": target,
                 "wp8": target[:8],
                 "project_key": target_key,
-                "title": _wp_name(target_key, str(target_node.get("title") or target)),
+                "title": model["titles"].anchor_title(target),
             }
         )
     needs.sort(key=lambda row: (row["project_key"], row["wp8"]))
@@ -465,8 +468,7 @@ def render_body(wp: dict, project: dict, geometry: dict, model: dict) -> str:
         lines.append("")
         for prerequisite in geometry["needs"]:
             lines.append(
-                f"- `wp:{prerequisite['wp_uuid']}` — WP {prerequisite['wp8']} "
-                f"{prerequisite['project_key']} — {prerequisite['title']}"
+                f"- `wp:{prerequisite['wp_uuid']}` — {prerequisite['title']}"
             )
     else:
         lines.append("None — this work package has no `needs` prerequisite in the A3 plan.")
@@ -491,6 +493,7 @@ def render_body(wp: dict, project: dict, geometry: dict, model: dict) -> str:
 def build_anchors(plan: dict, seed: dict[str, dict]) -> dict:
     """Render every work package and partition active vs retired-excluded."""
     model = validate_plan(plan)
+    model["titles"] = wp_titles.build_title_model(plan)
     model["benefit_schedule"] = plan.get("benefit_schedule") or []
     model["measured_at"] = plan.get("measured_at")
     active: list[dict] = []
@@ -547,9 +550,7 @@ def label_plan(active: list[dict], existing_labels: set[str]) -> list[dict]:
                 {
                     "name": name,
                     "color": WP_LABEL_COLOR,
-                    "description": (
-                        f"WP {anchor['wp8']} {anchor['project_key']} — {anchor['name']}"[:100]
-                    ),
+                    "description": anchor["title"][:100],
                     "kind": "work_package",
                 }
             )
@@ -779,7 +780,7 @@ def plan_work(plan: dict, seed: dict[str, dict], existing: dict[str, dict], labe
         if anchor["milestone"] not in milestones:
             warnings.append(
                 f"milestone {anchor['milestone']} not found in {DEFAULT_REPO}; "
-                f"WP {anchor['wp8']} would be created without a milestone"
+                f"{anchor['title']} would be created without a milestone"
             )
     matched_boards = {
         anchor["project_key"]: match_board(boards, anchor, anchor.get("project_name") or "")
@@ -1086,8 +1087,7 @@ def dry_run(plan: dict, seed: dict[str, dict], repo: str, gh: Gh, json_out: bool
             )
         for anchor in planned["existing"]:
             print(
-                f"EXISTING WP {anchor['wp8']} {anchor['project_key']} "
-                f"-> issue #{anchor['issue_number']}"
+                f"EXISTING {anchor['title']} -> issue #{anchor['issue_number']}"
             )
         for warning in planned["warnings"]:
             print(f"WARN {warning}")

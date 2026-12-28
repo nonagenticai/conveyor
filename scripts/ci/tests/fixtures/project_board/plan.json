@@ -116,6 +116,28 @@
       "title": "Cancelled work package",
       "status": "cancelled",
       "scenarios": []
+    },
+    {
+      "id": "99999999-9999-4999-8999-999999999999",
+      "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+      "project_key": "T1",
+      "kind": "work_package",
+      "title": "Branch-linked work package",
+      "status": "open",
+      "scenarios": [
+        "BRANCH.1"
+      ]
+    },
+    {
+      "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+      "project_key": "T1",
+      "kind": "work_package",
+      "title": "Anchor-linked work package",
+      "status": "open",
+      "scenarios": [
+        "ANCHOR.1"
+      ]
     }
   ],
   "wbs_dependencies": [

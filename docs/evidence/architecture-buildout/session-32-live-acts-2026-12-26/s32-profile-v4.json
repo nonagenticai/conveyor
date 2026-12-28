@@ -1,0 +1,835 @@
+{
+  "task": "ADM-P-GAP-06 tailored profile adoption (conveyor-software-delivery-v4)",
+  "executed_at": "2026-12-26T08:23:07.816033+00:00",
+  "tenant": "nonagentic",
+  "endpoint": "https://conveyor.nonagentic.ai (operator CLI via conveyor-ctl)",
+  "status": "COMPLETE",
+  "refusal": null,
+  "payload_files": {
+    "01": "/tmp/s32-agent-prep/adm/P-GAP-06-profile/01-profile_tailor-draft.json",
+    "02": "/tmp/s32-agent-prep/adm/P-GAP-06-profile/02-board_decide-adm_profile.json",
+    "03": "/tmp/s32-agent-prep/adm/P-GAP-06-profile/03-profile_tailor-adopt.json"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "action": "read live profiles before work (architecture.profile_get)",
+      "calls": [
+        {
+          "name": "architecture.profile_get",
+          "input": {
+            "key": "conveyor-software-delivery-v4"
+          },
+          "output_file": "/tmp/s32-agent-results/step1a-profile_get-v4.json",
+          "result": {
+            "profile": null,
+            "standard_count": 64,
+            "conclusion": "conveyor-software-delivery-v4 does not exist"
+          }
+        },
+        {
+          "name": "architecture.profile_get",
+          "input": {},
+          "output_file": "/tmp/s32-agent-results/step1b-profile_get-default.json",
+          "result": {
+            "profile": {
+              "adopted_at": "2026-11-19T07:50:26.220655Z",
+              "artifact_requirements": {
+                "a": {
+                  "psa": [
+                    "stakeholder_map",
+                    "driver_goal_objective",
+                    "requirements_catalog",
+                    "solution_concept"
+                  ]
+                },
+                "b": {
+                  "hld": [
+                    "business_capability_map"
+                  ]
+                },
+                "c": {
+                  "hld": [
+                    "data_entity_catalog"
+                  ]
+                },
+                "d": {
+                  "hld": [
+                    "technology_standards"
+                  ]
+                },
+                "preliminary": {
+                  "psa": [
+                    "principles_catalog",
+                    "principle_derivation",
+                    "principle_realization"
+                  ]
+                }
+              },
+              "board_decision_id": "01a1f2c8-e26f-79ce-a082-5526648a47c5",
+              "contract_kinds": {
+                "a": "statement_of_architecture_work",
+                "f": "delivery_contract",
+                "g": "statement_of_intent",
+                "h": "request_for_architecture"
+              },
+              "id": "01a1f2c1-14c1-74c5-a078-eef117c4f82c",
+              "key": "conveyor-software-delivery",
+              "name": "Conveyor software delivery \u2014 tailored ADM",
+              "phase_set": [
+                "preliminary",
+                "a",
+                "b",
+                "c",
+                "d",
+                "e",
+                "f",
+                "g",
+                "h"
+              ],
+              "status": "adopted",
+              "version": 3
+            },
+            "standard_count": 64,
+            "conclusion": "current adopted default is conveyor-software-delivery v3"
+          }
+        },
+        {
+          "name": "architecture.board_list",
+          "input": {},
+          "result": {
+            "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+            "key": "conveyor-architecture-board",
+            "kind": "architecture_board",
+            "status": "active",
+            "stub": false
+          }
+        },
+        {
+          "name": "documents.get",
+          "input": {
+            "id": "01a2757e-5905-778d-bf46-25155d50a106"
+          },
+          "result": {
+            "title": "Owner decision - the assistant provides the conveyor build's approvals (2026-11-22)",
+            "published_at": "2026-12-14T17:04:44.057570Z",
+            "status": "active",
+            "conclusion": "delegation document is published"
+          }
+        },
+        {
+          "name": "payload validation",
+          "result": {
+            "standard_rows": 64,
+            "mandatory_rows": 18,
+            "mandatory_missing_from_payload": {},
+            "unknown_keys": [],
+            "conclusion": "01/03 payload satisfies every mandatory seeded type for all 9 declared phases"
+          }
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "action": "architecture.profile_tailor (draft new key)",
+      "request_file": "/tmp/s32-agent-prep/adm/P-GAP-06-profile/01-profile_tailor-draft.json",
+      "request": {
+        "key": "conveyor-software-delivery-v4",
+        "name": "Conveyor software delivery \u2014 tailored ADM (v4, phases e\u2013h requirements)",
+        "phase_set": [
+          "preliminary",
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f",
+          "g",
+          "h"
+        ],
+        "artifact_requirements": {
+          "preliminary": {
+            "psa": [
+              "principles_catalog",
+              "principle_derivation",
+              "principle_realization"
+            ]
+          },
+          "a": {
+            "psa": [
+              "stakeholder_map",
+              "driver_goal_objective",
+              "requirements_catalog",
+              "solution_concept"
+            ]
+          },
+          "b": {
+            "hld": [
+              "business_capability_map"
+            ]
+          },
+          "c": {
+            "hld": [
+              "data_entity_catalog"
+            ]
+          },
+          "d": {
+            "hld": [
+              "technology_standards"
+            ]
+          },
+          "e": {
+            "hld": [
+              "gap_analysis",
+              "candidate_solutions",
+              "project_context_diagram",
+              "benefits_diagram"
+            ]
+          },
+          "f": {
+            "hld": [
+              "implementation_migration_plan"
+            ]
+          },
+          "g": {
+            "hld": [
+              "compliance_review"
+            ]
+          },
+          "h": {
+            "hld": [
+              "architecture_change_request",
+              "architecture_requirement"
+            ]
+          }
+        },
+        "contract_kinds": {
+          "a": "statement_of_architecture_work",
+          "f": "delivery_contract",
+          "g": "statement_of_intent",
+          "h": "request_for_architecture"
+        }
+      },
+      "http_equivalent_status": 200,
+      "response": {
+        "adopted_at": null,
+        "artifact_requirements": {
+          "a": {
+            "psa": [
+              "stakeholder_map",
+              "driver_goal_objective",
+              "requirements_catalog",
+              "solution_concept"
+            ]
+          },
+          "b": {
+            "hld": [
+              "business_capability_map"
+            ]
+          },
+          "c": {
+            "hld": [
+              "data_entity_catalog"
+            ]
+          },
+          "d": {
+            "hld": [
+              "technology_standards"
+            ]
+          },
+          "e": {
+            "hld": [
+              "gap_analysis",
+              "candidate_solutions",
+              "project_context_diagram",
+              "benefits_diagram"
+            ]
+          },
+          "f": {
+            "hld": [
+              "implementation_migration_plan"
+            ]
+          },
+          "g": {
+            "hld": [
+              "compliance_review"
+            ]
+          },
+          "h": {
+            "hld": [
+              "architecture_change_request",
+              "architecture_requirement"
+            ]
+          },
+          "preliminary": {
+            "psa": [
+              "principles_catalog",
+              "principle_derivation",
+              "principle_realization"
+            ]
+          }
+        },
+        "board_decision_id": null,
+        "contract_kinds": {
+          "a": "statement_of_architecture_work",
+          "f": "delivery_contract",
+          "g": "statement_of_intent",
+          "h": "request_for_architecture"
+        },
+        "id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+        "key": "conveyor-software-delivery-v4",
+        "name": "Conveyor software delivery \u2014 tailored ADM (v4, phases e\u2013h requirements)",
+        "phase_set": [
+          "preliminary",
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f",
+          "g",
+          "h"
+        ],
+        "status": "draft",
+        "version": 1
+      },
+      "response_file": "/tmp/s32-agent-results/step2-profile_tailor-draft.response.json",
+      "extracted": {
+        "id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+        "key": "conveyor-software-delivery-v4",
+        "status": "draft",
+        "version": 1,
+        "adopted_at": null,
+        "board_decision_id": null
+      }
+    },
+    {
+      "step": 3,
+      "action": "architecture.board_decide (subject_kind adm_profile)",
+      "request_template_file": "/tmp/s32-agent-prep/adm/P-GAP-06-profile/02-board_decide-adm_profile.json",
+      "resolved_input_file": "/tmp/s32-agent-results/step3-board_decide.resolved-input.json",
+      "request": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "decision": "approved",
+        "subject_kind": "adm_profile",
+        "subject_id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+        "evidence": {
+          "profile_key": "conveyor-software-delivery-v4",
+          "phase_set": [
+            "preliminary",
+            "a",
+            "b",
+            "c",
+            "d",
+            "e",
+            "f",
+            "g",
+            "h"
+          ],
+          "gap": "ADM-P-GAP-06",
+          "note": "tailored profile adds the e/f/g/h mandatory requirement sets from the seeded standard; replaces adopted conveyor-software-delivery v3 for future gates (get_adopted_profile_tx orders adopted_at DESC)"
+        },
+        "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+      },
+      "http_equivalent_status": 201,
+      "response": {
+        "approval_id": "01a2b171-e9cc-7998-b015-c817a29cbc9f"
+      },
+      "response_file": "/tmp/s32-agent-results/step3-board_decide.response.json",
+      "extracted": {
+        "approval_id": "01a2b171-e9cc-7998-b015-c817a29cbc9f",
+        "decision": "approved",
+        "subject_kind": "adm_profile",
+        "subject_id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+      }
+    },
+    {
+      "step": 4,
+      "action": "architecture.profile_tailor (adopt_with_decision_id)",
+      "request_template_file": "/tmp/s32-agent-prep/adm/P-GAP-06-profile/03-profile_tailor-adopt.json",
+      "resolved_input_file": "/tmp/s32-agent-results/step4-profile_tailor-adopt.resolved-input.json",
+      "request": {
+        "key": "conveyor-software-delivery-v4",
+        "name": "Conveyor software delivery \u2014 tailored ADM (v4, phases e\u2013h requirements)",
+        "phase_set": [
+          "preliminary",
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f",
+          "g",
+          "h"
+        ],
+        "artifact_requirements": {
+          "preliminary": {
+            "psa": [
+              "principles_catalog",
+              "principle_derivation",
+              "principle_realization"
+            ]
+          },
+          "a": {
+            "psa": [
+              "stakeholder_map",
+              "driver_goal_objective",
+              "requirements_catalog",
+              "solution_concept"
+            ]
+          },
+          "b": {
+            "hld": [
+              "business_capability_map"
+            ]
+          },
+          "c": {
+            "hld": [
+              "data_entity_catalog"
+            ]
+          },
+          "d": {
+            "hld": [
+              "technology_standards"
+            ]
+          },
+          "e": {
+            "hld": [
+              "gap_analysis",
+              "candidate_solutions",
+              "project_context_diagram",
+              "benefits_diagram"
+            ]
+          },
+          "f": {
+            "hld": [
+              "implementation_migration_plan"
+            ]
+          },
+          "g": {
+            "hld": [
+              "compliance_review"
+            ]
+          },
+          "h": {
+            "hld": [
+              "architecture_change_request",
+              "architecture_requirement"
+            ]
+          }
+        },
+        "contract_kinds": {
+          "a": "statement_of_architecture_work",
+          "f": "delivery_contract",
+          "g": "statement_of_intent",
+          "h": "request_for_architecture"
+        },
+        "adopt_with_decision_id": "01a2b171-e9cc-7998-b015-c817a29cbc9f"
+      },
+      "http_equivalent_status": 200,
+      "response": {
+        "adopted_at": "2026-12-26T08:22:46.279822Z",
+        "artifact_requirements": {
+          "a": {
+            "psa": [
+              "stakeholder_map",
+              "driver_goal_objective",
+              "requirements_catalog",
+              "solution_concept"
+            ]
+          },
+          "b": {
+            "hld": [
+              "business_capability_map"
+            ]
+          },
+          "c": {
+            "hld": [
+              "data_entity_catalog"
+            ]
+          },
+          "d": {
+            "hld": [
+              "technology_standards"
+            ]
+          },
+          "e": {
+            "hld": [
+              "gap_analysis",
+              "candidate_solutions",
+              "project_context_diagram",
+              "benefits_diagram"
+            ]
+          },
+          "f": {
+            "hld": [
+              "implementation_migration_plan"
+            ]
+          },
+          "g": {
+            "hld": [
+              "compliance_review"
+            ]
+          },
+          "h": {
+            "hld": [
+              "architecture_change_request",
+              "architecture_requirement"
+            ]
+          },
+          "preliminary": {
+            "psa": [
+              "principles_catalog",
+              "principle_derivation",
+              "principle_realization"
+            ]
+          }
+        },
+        "board_decision_id": "01a2b171-e9cc-7998-b015-c817a29cbc9f",
+        "contract_kinds": {
+          "a": "statement_of_architecture_work",
+          "f": "delivery_contract",
+          "g": "statement_of_intent",
+          "h": "request_for_architecture"
+        },
+        "id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+        "key": "conveyor-software-delivery-v4",
+        "name": "Conveyor software delivery \u2014 tailored ADM (v4, phases e\u2013h requirements)",
+        "phase_set": [
+          "preliminary",
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f",
+          "g",
+          "h"
+        ],
+        "status": "adopted",
+        "version": 3
+      },
+      "response_file": "/tmp/s32-agent-results/step4-profile_tailor-adopt.response.json",
+      "extracted": {
+        "id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+        "key": "conveyor-software-delivery-v4",
+        "status": "adopted",
+        "version": 3,
+        "adopted_at": "2026-12-26T08:22:46.279822Z",
+        "board_decision_id": "01a2b171-e9cc-7998-b015-c817a29cbc9f"
+      }
+    },
+    {
+      "step": 5,
+      "action": "read back via architecture.profile_get",
+      "readbacks": [
+        {
+          "input": {
+            "key": "conveyor-software-delivery-v4"
+          },
+          "output_file": "/tmp/s32-agent-results/step5-get-v4.json",
+          "profile": {
+            "adopted_at": "2026-12-26T08:22:46.279822Z",
+            "artifact_requirements": {
+              "a": {
+                "psa": [
+                  "stakeholder_map",
+                  "driver_goal_objective",
+                  "requirements_catalog",
+                  "solution_concept"
+                ]
+              },
+              "b": {
+                "hld": [
+                  "business_capability_map"
+                ]
+              },
+              "c": {
+                "hld": [
+                  "data_entity_catalog"
+                ]
+              },
+              "d": {
+                "hld": [
+                  "technology_standards"
+                ]
+              },
+              "e": {
+                "hld": [
+                  "gap_analysis",
+                  "candidate_solutions",
+                  "project_context_diagram",
+                  "benefits_diagram"
+                ]
+              },
+              "f": {
+                "hld": [
+                  "implementation_migration_plan"
+                ]
+              },
+              "g": {
+                "hld": [
+                  "compliance_review"
+                ]
+              },
+              "h": {
+                "hld": [
+                  "architecture_change_request",
+                  "architecture_requirement"
+                ]
+              },
+              "preliminary": {
+                "psa": [
+                  "principles_catalog",
+                  "principle_derivation",
+                  "principle_realization"
+                ]
+              }
+            },
+            "board_decision_id": "01a2b171-e9cc-7998-b015-c817a29cbc9f",
+            "contract_kinds": {
+              "a": "statement_of_architecture_work",
+              "f": "delivery_contract",
+              "g": "statement_of_intent",
+              "h": "request_for_architecture"
+            },
+            "id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+            "key": "conveyor-software-delivery-v4",
+            "name": "Conveyor software delivery \u2014 tailored ADM (v4, phases e\u2013h requirements)",
+            "phase_set": [
+              "preliminary",
+              "a",
+              "b",
+              "c",
+              "d",
+              "e",
+              "f",
+              "g",
+              "h"
+            ],
+            "status": "adopted",
+            "version": 3
+          },
+          "standard_count": 64
+        },
+        {
+          "input": {},
+          "output_file": "/tmp/s32-agent-results/step5-get-default.json",
+          "profile": {
+            "adopted_at": "2026-12-26T08:22:46.279822Z",
+            "artifact_requirements": {
+              "a": {
+                "psa": [
+                  "stakeholder_map",
+                  "driver_goal_objective",
+                  "requirements_catalog",
+                  "solution_concept"
+                ]
+              },
+              "b": {
+                "hld": [
+                  "business_capability_map"
+                ]
+              },
+              "c": {
+                "hld": [
+                  "data_entity_catalog"
+                ]
+              },
+              "d": {
+                "hld": [
+                  "technology_standards"
+                ]
+              },
+              "e": {
+                "hld": [
+                  "gap_analysis",
+                  "candidate_solutions",
+                  "project_context_diagram",
+                  "benefits_diagram"
+                ]
+              },
+              "f": {
+                "hld": [
+                  "implementation_migration_plan"
+                ]
+              },
+              "g": {
+                "hld": [
+                  "compliance_review"
+                ]
+              },
+              "h": {
+                "hld": [
+                  "architecture_change_request",
+                  "architecture_requirement"
+                ]
+              },
+              "preliminary": {
+                "psa": [
+                  "principles_catalog",
+                  "principle_derivation",
+                  "principle_realization"
+                ]
+              }
+            },
+            "board_decision_id": "01a2b171-e9cc-7998-b015-c817a29cbc9f",
+            "contract_kinds": {
+              "a": "statement_of_architecture_work",
+              "f": "delivery_contract",
+              "g": "statement_of_intent",
+              "h": "request_for_architecture"
+            },
+            "id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+            "key": "conveyor-software-delivery-v4",
+            "name": "Conveyor software delivery \u2014 tailored ADM (v4, phases e\u2013h requirements)",
+            "phase_set": [
+              "preliminary",
+              "a",
+              "b",
+              "c",
+              "d",
+              "e",
+              "f",
+              "g",
+              "h"
+            ],
+            "status": "adopted",
+            "version": 3
+          },
+          "standard_count": 64
+        },
+        {
+          "input": {
+            "key": "conveyor-software-delivery"
+          },
+          "output_file": "/tmp/s32-agent-results/step5-get-old.json",
+          "profile": {
+            "adopted_at": "2026-11-19T07:50:26.220655Z",
+            "artifact_requirements": {
+              "a": {
+                "psa": [
+                  "stakeholder_map",
+                  "driver_goal_objective",
+                  "requirements_catalog",
+                  "solution_concept"
+                ]
+              },
+              "b": {
+                "hld": [
+                  "business_capability_map"
+                ]
+              },
+              "c": {
+                "hld": [
+                  "data_entity_catalog"
+                ]
+              },
+              "d": {
+                "hld": [
+                  "technology_standards"
+                ]
+              },
+              "preliminary": {
+                "psa": [
+                  "principles_catalog",
+                  "principle_derivation",
+                  "principle_realization"
+                ]
+              }
+            },
+            "board_decision_id": "01a1f2c8-e26f-79ce-a082-5526648a47c5",
+            "contract_kinds": {
+              "a": "statement_of_architecture_work",
+              "f": "delivery_contract",
+              "g": "statement_of_intent",
+              "h": "request_for_architecture"
+            },
+            "id": "01a1f2c1-14c1-74c5-a078-eef117c4f82c",
+            "key": "conveyor-software-delivery",
+            "name": "Conveyor software delivery \u2014 tailored ADM",
+            "phase_set": [
+              "preliminary",
+              "a",
+              "b",
+              "c",
+              "d",
+              "e",
+              "f",
+              "g",
+              "h"
+            ],
+            "status": "adopted",
+            "version": 3
+          },
+          "standard_count": 64
+        }
+      ],
+      "approval_read": {
+        "attempted_action": "approvals.get",
+        "result": "not registered (404 no action approvals.get); approval_id is recorded on the profile as board_decision_id",
+        "stderr": "Defaulted container \"conveyor\" out of: conveyor, design-pack-sync, ca-bundle (init), migrate (init), design-pack-seed (init)\nerror: no action \"approvals.get\"\ncommand terminated with exit code 1"
+      }
+    }
+  ],
+  "summary": {
+    "new_profile": {
+      "id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+      "key": "conveyor-software-delivery-v4",
+      "name": "Conveyor software delivery \u2014 tailored ADM (v4, phases e\u2013h requirements)",
+      "status": "adopted",
+      "version": 3,
+      "adopted_at": "2026-12-26T08:22:46.279822Z",
+      "board_decision_id": "01a2b171-e9cc-7998-b015-c817a29cbc9f"
+    },
+    "board_approval_id": "01a2b171-e9cc-7998-b015-c817a29cbc9f",
+    "old_profile": {
+      "id": "01a1f2c1-14c1-74c5-a078-eef117c4f82c",
+      "key": "conveyor-software-delivery",
+      "status": "adopted",
+      "version": 3,
+      "adopted_at": "2026-11-19T07:50:26.220655Z",
+      "board_decision_id": "01a1f2c8-e26f-79ce-a082-5526648a47c5",
+      "unchanged": true
+    },
+    "current_default_adopted_profile": {
+      "key": "conveyor-software-delivery-v4",
+      "id": "01a2b171-d8af-7965-a4a1-f84aa26de4c2",
+      "conclusion": "newest adopted_at wins; profile_get with no key returns v4"
+    },
+    "phase_count": 9,
+    "phases": [
+      "preliminary",
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h"
+    ],
+    "artifact_requirement_counts_by_phase": {
+      "preliminary": 3,
+      "a": 4,
+      "b": 1,
+      "c": 1,
+      "d": 1,
+      "e": 4,
+      "f": 1,
+      "g": 1,
+      "h": 2
+    },
+    "total_artifact_requirements": 18,
+    "contract_kinds": {
+      "a": "statement_of_architecture_work",
+      "f": "delivery_contract",
+      "g": "statement_of_intent",
+      "h": "request_for_architecture"
+    },
+    "standard_rows": 64,
+    "refusal": null
+  }
+}
