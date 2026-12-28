@@ -698,6 +698,12 @@ fixture_runs() {
         'docs/plans/architecture/a3-remediation-plan.json' \
         'scripts/ci/early-gate.sh' \
         '.github/workflows/ci-public.yml' ;;
+    architecture_capability_practice)
+      any_changed \
+        'scripts/ci/tests/architecture_capability_practice.sh' \
+        'scripts/ci/early-gate.sh' \
+        'docs/evidence/architecture-buildout/source-decks-2026-12-26/*' \
+        'docs/plans/architecture/preliminary/architecture-capability-practice.md' ;;
     *)
       return 0 ;;
   esac
@@ -731,6 +737,7 @@ run_job() {
     19) job_fixture sequencing_enforcement scripts/ci/tests/sequencing_enforcement.sh ;;
     20) job_fixture programme_rebaseline_record scripts/ci/tests/programme_rebaseline_record.sh ;;
     21) job_fixture wp_backfill scripts/ci/tests/wp_backfill.sh ;;
+    22) job_fixture architecture_capability_practice scripts/ci/tests/architecture_capability_practice.sh ;;
   esac
 }
 
@@ -801,10 +808,11 @@ set_fixture_run 18 architecture_trace
 set_fixture_run 19 sequencing_enforcement
 set_fixture_run 20 programme_rebaseline_record
 set_fixture_run 21 wp_backfill
+set_fixture_run 22 architecture_capability_practice
 
 # Launch slowest first so the oldest-pid wait does not stall idle slots; output order is fixed
 # by the canonical index below, not by completion order.
-for idx in 8 14 4 11 15 16 17 18 19 20 21 7 9 10 5 6 12 13 0 1 2 3; do
+for idx in 8 14 4 11 15 16 17 18 19 20 21 22 7 9 10 5 6 12 13 0 1 2 3; do
   [ "${is_run[$idx]:-0}" = "1" ] || continue
   while [ "$active" -ge "$MAX_JOBS" ]; do
     wait_one
@@ -822,7 +830,7 @@ done
 # Print in canonical order: shell syntax, python syntax, workflow lint, workflow pin, fixtures.
 fail=0
 idx=0
-while [ "$idx" -le 21 ]; do
+while [ "$idx" -le 22 ]; do
   if [ -f "$TMP_WORK/rc.$idx" ]; then
     rc="$(cat "$TMP_WORK/rc.$idx")"
     if [ "$rc" != "0" ]; then
