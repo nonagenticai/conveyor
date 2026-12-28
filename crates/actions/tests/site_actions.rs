@@ -54,6 +54,15 @@ fn publish_input(repository_id: Uuid, snapshot: Value) -> Value {
 }
 
 async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
+    repository_with_credential(pg, seeded, b"test-github-write-token", None).await
+}
+
+async fn repository_with_credential(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    credential: &[u8],
+    installation_ref: Option<&str>,
+) -> Uuid {
     let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scoped tx");
@@ -61,7 +70,7 @@ async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
         &mut tx,
         seeded.tenant,
         "github.write",
-        b"test-github-write-token",
+        credential,
         "tenant",
     )
     .await
@@ -73,7 +82,7 @@ async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
             provider: "github".to_owned(),
             url: "https://github.com/o/r".to_owned(),
             default_branch: "main".to_owned(),
-            installation_ref: None,
+            installation_ref: installation_ref.map(str::to_owned),
             credential_secret_id: Some(secret.id),
         },
     )
@@ -98,6 +107,51 @@ async fn publish(
         github.sources(),
     )
     .await
+}
+
+/// A sealed GitHub App credential publishes with a minted installation token, never the JSON.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn publish_with_an_app_credential_mints_an_installation_token() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let credential = blog_support::app_credential_json();
+    let repository_id =
+        repository_with_credential(&pg, &seeded, credential.as_bytes(), Some("131797507")).await;
+    let github = blog_support::GitHubStub::start().await;
+    publish(
+        &pg,
+        &seeded,
+        &github,
+        publish_input(repository_id, snapshot()),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("site.publish refused: {} — {}", error.code, error.detail));
+
+    let calls = github.calls();
+    let mints = calls
+        .iter()
+        .filter(|call| call.path == "/app/installations/131797507/access_tokens")
+        .count();
+    assert_eq!(mints, 1, "one installation token mint");
+    for call in &calls {
+        if call.path.starts_with("/repos/") {
+            assert_eq!(
+                call.header("authorization"),
+                Some("Bearer ghs_installation_token"),
+                "{} {}",
+                call.method,
+                call.path
+            );
+        }
+        assert!(
+            call.headers
+                .iter()
+                .all(|(_, value)| !value.contains("private_key_pem")),
+            "{} {} carried the App credential",
+            call.method,
+            call.path
+        );
+    }
 }
 
 /// @verify=SITE-PUBLISH-ONE-PR — one plan, one branch, one commit, one PR, never a merge.
