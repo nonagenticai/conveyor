@@ -42,6 +42,27 @@ use crate::surface::validate::validate;
 /// The locale every emitted surface declares.
 pub const DEFAULT_LOCALE: &str = "en";
 
+/// Validate one emitted A2UI document and return it only when it validates.
+///
+/// A validation failure is logged with the kind, surface id and error and returns `None`: an
+/// invalid document is dropped, never pushed and never able to fail a turn. Every emitted
+/// document kind (`createSurface`, `updateComponents`, `updateDataModel`) goes through this
+/// one gate, so the caps in [`crate::surface::validate`] hold at emission time.
+pub fn finish_document(kind: &'static str, surface_id: &str, document: Value) -> Option<Value> {
+    match validate(&document) {
+        Ok(()) => Some(document),
+        Err(error) => {
+            tracing::warn!(
+                surface_kind = kind,
+                surface_id,
+                %error,
+                "dropping an invalid A2UI surface"
+            );
+            None
+        }
+    }
+}
+
 /// Build the `createSurface` document and return it only when it validates.
 ///
 /// A validation failure is logged with the kind, surface id and error and returns `None`: an
@@ -60,18 +81,7 @@ pub(crate) fn finish(
         components,
         data_model,
     );
-    match validate(&document) {
-        Ok(()) => Some(document),
-        Err(error) => {
-            tracing::warn!(
-                surface_kind = kind,
-                surface_id,
-                %error,
-                "dropping an invalid A2UI surface"
-            );
-            None
-        }
-    }
+    finish_document(kind, surface_id, document)
 }
 
 /// Append a Button and its Text label; the label component id is `<id>-label`.

@@ -84,13 +84,13 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | `03-sources/04-gemini-model-ideas.md` | 9976 | `3b614cb7bb1f373e…` |
 | `03-sources/05-repo-evidence.md` | 24906 | `b88fa42179ec8e83…` |
 | `03-sources/06-framework-application.md` | 13300 | `77f2c2a58a840e88…` |
-| `05-model/ADM-PHASES.md` | 214046 | `0481e0aa70b93963…` |
+| `05-model/ADM-PHASES.md` | 214819 | `314f156ab5cefe7a…` |
 | `05-model/BUSINESS-VIEWPOINTS.md` | 30763 | `f7eeec194b6a2495…` |
 | `05-model/KPI-HEATMAP-VIEW.md` | 31727 | `fca602a1cc7002ca…` |
 | `05-model/OUT-CATALOGUE.md` | 6196 | `9db50d39aa7d12e8…` |
-| `05-model/README.md` | 41797 | `63296074cc7644cf…` |
+| `05-model/README.md` | 41797 | `e6336174e04aebb3…` |
 | `05-model/STRATEGY-ARTEFACTS.md` | 27619 | `99bd5c24d15f8cdc…` |
 | `05-model/VIEWPOINTS.md` | 38866 | `5fd2c28db1b13a47…` |
-| `05-model/ADM-PHASE-ARTEFACTS.json` | 581980 | `bbc3762b427ace09…` |
+| `05-model/ADM-PHASE-ARTEFACTS.json` | 584078 | `7cb1c3a90c915b3c…` |
 | `05-model/conveyor-target.archimate.json` | 220199 | `a94f563b91c11174…` |
 <!-- END GENERATED MANIFEST -->
