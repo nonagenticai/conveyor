@@ -132,6 +132,8 @@ mod upstream_token_refresh;
 mod upstream_tokens;
 #[path = "worker_concurrency.rs"]
 mod worker_concurrency;
+#[path = "worker_ready.rs"]
+mod worker_ready;
 #[path = "youtube_upload.rs"]
 mod youtube_upload;
 
