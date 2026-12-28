@@ -226,16 +226,16 @@
     {
       "check": "scope_coverage",
       "description": "every P0 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "scenario run failed or did not pass for @verify id(s): P0.1; no passing scenario_keys run for @verify id(s): P0.1",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 7e7518c86e10929d5fa09d0c72fd1ba290de3bd9 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for P0.1, P0.2, P0.3",
       "id": "P0-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'P0-charter' did not pass; the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass; the gate check 'P0-scope-coverage' did not pass",
+      "detail": "the gate check 'P0-charter' did not pass; the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -248,11 +248,10 @@
     "P0-demo-credits (P0): no accepted deliverable to demo",
     "P0-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:P0",
     "P0-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:P0 (P1)",
-    "P0-scope-coverage (P0): scenario run failed or did not pass for @verify id(s): P0.1; no passing scenario_keys run for @verify id(s): P0.1",
-    "gate (P0): the gate check 'P0-charter' did not pass; the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass; the gate check 'P0-scope-coverage' did not pass"
+    "gate (P0): the gate check 'P0-charter' did not pass; the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass"
   ],
   "gate": "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded.",
-  "generated_at": "2026-12-28T08:29:16.455276+00:00",
+  "generated_at": "2026-12-28T08:59:14.145388+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/P0.toml",
   "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",

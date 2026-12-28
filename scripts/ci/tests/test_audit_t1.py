@@ -415,8 +415,13 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(meta.get("reopen_decision_ref"))
             failures = " ".join(receipt.get("failures") or [])
             self.assertNotIn("T1-review", failures)
-            self.assertIn("std-safe-epic-t1:T1", failures)
-            self.assertIn("seed_live_drift:T1", failures)
+            # At the fresh snapshot 0233ef455d the honest reds are the fresh data's WSJF gap,
+            # the open project_in_unauthorised_tranche:T1 package (artefact-standard and rework)
+            # and the missing svc-05.4 scenario run (the served-spec lock needs the CI rebuild
+            # for the new actions); the earlier std-safe-epic-t1 and seed_live_drift packages
+            # are no longer recorded.
+            self.assertIn("project_in_unauthorised_tranche:T1", failures)
+            self.assertIn("svc-05.4", failures)
 
 
 if __name__ == "__main__":

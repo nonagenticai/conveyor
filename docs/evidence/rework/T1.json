@@ -297,7 +297,7 @@
     "gate (P0): the gate check 'T1-charter' did not pass; the gate check 'T1-wsjf' did not pass; the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass; the gate check 'T1-scope-coverage' did not pass"
   ],
   "gate": "one project with a baseline, a change request and a refused self-approval; WSJF recomputes from inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names its five levels",
-  "generated_at": "2026-12-28T08:29:27.773429+00:00",
+  "generated_at": "2026-12-28T08:59:34.231204+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T1.toml",
   "name": "Plan spine \u2014 WBS, baselines, registers, cadence, tranches, benefits",
