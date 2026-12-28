@@ -660,6 +660,18 @@ jobs:
       - name: sequencing enforcement fixtures
         run: bash scripts/ci/tests/sequencing_enforcement.sh
 
+      # ADR 0044: the hierarchical branch/merge model resolver (BM.1-BM.8) and its wiring into
+      # ci-public, merge-flow, pr_contract, the claim gate and sequencing (hbranch.1-hbranch.5).
+      - name: hierarchical branch/merge model fixtures
+        run: |
+          bash scripts/ci/tests/branch_model.sh
+          bash scripts/ci/tests/branch_model_wiring.sh
+
+      # The work-package claim path (ADR 0043): the wp/ branch claim instrument, the three repo
+      # hooks that accept wp/ branches and PRs, the board create-event condition and the docs.
+      - name: work-package claim fixtures
+        run: bash scripts/ci/tests/work_package_claim.sh
+
       - name: issue-dor dispatchable trigger fixture
         run: bash scripts/ci/tests/issue_dor_dispatch.sh
 
@@ -2942,6 +2954,63 @@ jobs:
           fi
           echo "merge queue: the archive build, eight shards and doctests passed on the merged diff"
 
+  # THE HIERARCHICAL BRANCH/MERGE CONTRACT (ADR 0044, issue #4197). A work-package PR targets
+  # its project branch (project/<KEY>), a project roll-up targets its tranche branch
+  # (tranche/<n>-<slug>) and a tranche roll-up targets main. This job runs
+  # `scripts/ci/branch_model.py` for every PR that touches the hierarchy — base project/** or
+  # tranche/**, or head wp/**, project/** or tranche/** — and emits the `branch-model` context:
+  # `target` for a work-package (or wrong-target) PR and `rollup` (completeness + the
+  # `Rolls-up:` marker) for a project or tranche roll-up. `classify` and the shard plan are
+  # unchanged; the per-level CI plan is `branch_model.ci_plan` (design §5). The main branch's
+  # nine required contexts are unchanged; the project/** and tranche/** rulesets add this one.
+  branch-model:
+    # #3561: a PR body edit run skips every job except classify, pr-contract and checks.
+    if: ${{ !github.event.repository.private && github.event_name == 'pull_request' && github.event.action != 'edited' && (startsWith(github.event.pull_request.base.ref, 'project/') || startsWith(github.event.pull_request.base.ref, 'tranche/') || startsWith(github.event.pull_request.head.ref, 'wp/') || startsWith(github.event.pull_request.head.ref, 'project/') || startsWith(github.event.pull_request.head.ref, 'tranche/')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Materialise the programme snapshot
+        # The target and roll-up checks read the programme record (tranches, projects, WBS
+        # nodes, baselines, needs edges) from the base-pinned snapshot, the same pin pr-contract
+        # installs (#3463).
+        env:
+          PACK_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/fetch-design-pack.sh
+          bash scripts/ci/install-design-pack-pin.sh
+      - name: branch-model target and roll-up check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/branch-model"
+          mkdir -p "$work"
+          # Read the live PR body (a rerun replays the event payload, #1434): a roll-up PR
+          # carries the `Rolls-up: project <KEY>` / `Rolls-up: tranche <n>` marker.
+          gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body > "$work/pr.md"
+          case "$HEAD_REF" in
+            project/*|tranche/*)
+              # A roll-up PR: target + project/tranche completeness + the Rolls-up: marker.
+              python3 scripts/ci/branch_model.py rollup --record docs/design/data \
+                --head "$HEAD_REF" --base "$BASE_REF" --body "$work/pr.md" ;;
+            *)
+              # A work-package PR (or a wrong-target PR): the target check (wp/ -> project/<KEY>).
+              python3 scripts/ci/branch_model.py target --record docs/design/data \
+                --head "$HEAD_REF" --base "$BASE_REF" ;;
+          esac
+
   # The PR body carries the linked issue's four delivery artefacts (#1233 P2). `issue-dor.yml`
   # proves the brief; this job proves the pull request used it — the story, the Gherkin
   # scenarios, the six INVEST rows and one evidenced DoD row per issue `@verify` id. The body
@@ -2984,6 +3053,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          # ADR 0044: the hierarchy target / roll-up check reads the PR's own head and base refs
+          # through env (never interpolated into the script: untrusted input).
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/pr-contract"
@@ -3032,7 +3105,10 @@ jobs:
             --tree "$GITHUB_WORKSPACE" \
             --changed-files "$work/changed.txt" \
             --head-sha "${{ github.event.pull_request.head.sha }}" \
-            --commit-shas "$work/commits.txt" 2>&1)
+            --commit-shas "$work/commits.txt" \
+            --head-ref "$PR_HEAD_REF" \
+            --base-ref "$PR_BASE_REF" \
+            --record docs/design/data 2>&1)
           rc=$?
           set -e
           printf '%s\n' "$out"

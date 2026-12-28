@@ -70,8 +70,8 @@ automatically on a push to `issue/**`, `lane/**`, `slice/**` (the free GitHub-ho
 loop; it writes no required status and runs fmt + clippy only, no tests and no service images
 — docs/scripts-only diffs exit 0 without compiling; #3332), or `gh workflow run preflight.yml
 --ref <branch>`. `wp/**` is the target trigger for work-package branches (owner direction
-2026-12-27, ADR 0043) and lands with the gate-wiring/CI-budget lane (#3832); until then a
-work-package anchor push uses the transitional `issue/<anchor>-<slug>` branch or the dispatch. Read one
+2026-12-27, ADR 0043) and lands with the CI-budget lane (#3832/#3837); until then push the `wp/`
+branch and `gh workflow run preflight.yml --ref <branch>` for the compile loop. Read one
 bounded conclusion (≤10 min). `~/.claude/scripts/cargo-guard.py` is
 interactive-only on m4 and never a gate route. `scripts/ci/gate-affected.sh` stays the repo's
 diff-scoped pre-PR gate. Install the checked-in hooks once per clone with
