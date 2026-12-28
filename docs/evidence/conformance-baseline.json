@@ -1209,51 +1209,6 @@
       "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
     },
     {
-      "rule": "seed_live_drift",
-      "subject": "S00",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
-    },
-    {
-      "rule": "seed_live_drift",
-      "subject": "S01",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
-    },
-    {
-      "rule": "seed_live_drift",
-      "subject": "T4",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
-    },
-    {
-      "rule": "seed_live_drift",
-      "subject": "T6",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
-    },
-    {
-      "rule": "seed_live_drift",
-      "subject": "T8",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
-    },
-    {
       "rule": "unpublished_declared_output",
       "subject": "A1",
       "severity": "P1",
@@ -1389,11 +1344,11 @@
       "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
     }
   ],
-  "accepted_at": "2026-12-28T06:58:16.140158+00:00",
+  "accepted_at": "2026-12-28T08:36:39.979974+00:00",
   "accepted_by": "the owner's proxy session (Claude Code, conveyor#4325 live-record snapshot refresh lane)",
   "approver": "the programme owner",
-  "acceptance_ref": "#3721 / #3726 \u2014 docs/plans/programme-remediation-2026-12-25.md (2026-12-25 remediation decision R2/R8); owner direction 2026-12-25 (session record) executing the pending owner acts; re-accepted for the live 2026-12-27 record under owner direction 2026-12-27 (session record)",
-  "delegation_ref": "owner direction 2026-12-25 (session record), docs/plans/programme-remediation-2026-12-25.md \u00a7 Pending operator acts; owner direction 2026-12-27 (session record)",
+  "acceptance_ref": "owner direction 2026-12-25 (conformance baseline acceptance; see docs/evidence/conformance-baseline.json)",
+  "delegation_ref": "owner direction 2026-12-25; proxy session delegation recorded in conveyor#4325",
   "snapshot": {
     "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "generated_at": "2026-12-27T08:55:44.640130+00:00",
