@@ -483,8 +483,8 @@ impl Drop for WorkerChild {
 /// How long a spawned `conveyor worker` child may take to reach its first poll tick.
 ///
 /// The child builds the whole action registry (`assert_registry_consistent`), connects and
-/// ticks once; on a loaded gate host that can outlast a test's functional timeout (measured
-/// 2026-12-27 on `mini1`: four gate runs failed on `conveyor-server::integration` timing tests
+/// ticks once; on a loaded remote gate host that can outlast a test's functional timeout
+/// (measured 2026-12-27: four gate runs failed on `conveyor-server::integration` timing tests
 /// that started a 10–15 s wait at process spawn), so the functional wait starts after this
 /// readiness wait rather than at spawn.
 pub const WORKER_READY_TIMEOUT: Duration = Duration::from_secs(60);
