@@ -162,23 +162,30 @@ jobs:
           WALK_API_TOKEN: ${{ secrets.WALK_API_TOKEN }}
           # zizmor: ignore[secrets-outside-env] — same operator transport, same reason.
           WALK_LOGIN_JSON: ${{ secrets.WALK_LOGIN_JSON }}
-          WALK_API_TOKEN_FILE: ${{ vars.WALK_API_TOKEN_FILE }}
-          WALK_LOGIN_FILE: ${{ vars.WALK_LOGIN_FILE }}
           # zizmor: ignore[secrets-outside-env] — same operator transport, same reason.
           CONVEYOR_SSH_KEY: ${{ secrets.CONVEYOR_SSH_KEY }}
         run: |
           set -euo pipefail
+          # Write under the runner's own temp dir: the repository variables carry the
+          # GitHub-hosted path (/home/runner/work/_temp), which does not exist on the
+          # in-cluster ARC runner (RUNNER_TEMP=/home/runner/_work/_temp).
           key="$RUNNER_TEMP/walk-ssh-key"
+          api_token_file="$RUNNER_TEMP/walk-api-token"
+          login_file="$RUNNER_TEMP/walk-login.json"
           (umask 077; printf '%s\n' "$CONVEYOR_SSH_KEY" > "$key")
           chmod 600 "$key"
-          echo "ssh_key_path=$key" >> "$GITHUB_OUTPUT"
-          if [ -n "$WALK_API_TOKEN_FILE" ] && [ -n "$WALK_API_TOKEN" ]; then
-            (umask 077; printf '%s' "$WALK_API_TOKEN" > "$WALK_API_TOKEN_FILE")
-            chmod 600 "$WALK_API_TOKEN_FILE"
+          {
+            echo "ssh_key_path=$key"
+            echo "api_token_file=$api_token_file"
+            echo "login_file=$login_file"
+          } >> "$GITHUB_OUTPUT"
+          if [ -n "$WALK_API_TOKEN" ]; then
+            (umask 077; printf '%s' "$WALK_API_TOKEN" > "$api_token_file")
+            chmod 600 "$api_token_file"
           fi
-          if [ -n "$WALK_LOGIN_FILE" ] && [ -n "$WALK_LOGIN_JSON" ]; then
-            (umask 077; printf '%s' "$WALK_LOGIN_JSON" > "$WALK_LOGIN_FILE")
-            chmod 600 "$WALK_LOGIN_FILE"
+          if [ -n "$WALK_LOGIN_JSON" ]; then
+            (umask 077; printf '%s' "$WALK_LOGIN_JSON" > "$login_file")
+            chmod 600 "$login_file"
           fi
       - name: mark the executed corpus as running
         id: corpus_ran
@@ -193,8 +200,8 @@ jobs:
         env:
           WALK_ORIGIN: ${{ vars.WALK_ORIGIN }}
           WALK_API_BASE: ${{ vars.WALK_API_BASE }}
-          WALK_API_TOKEN_FILE: ${{ vars.WALK_API_TOKEN_FILE }}
-          WALK_LOGIN_FILE: ${{ vars.WALK_LOGIN_FILE }}
+          WALK_API_TOKEN_FILE: ${{ steps.walk_credentials.outputs.api_token_file }}
+          WALK_LOGIN_FILE: ${{ steps.walk_credentials.outputs.login_file }}
           # The transport reads the SSH key as a PATH: the materialised file, never the secret.
           CONVEYOR_SSH_KEY: ${{ steps.walk_credentials.outputs.ssh_key_path }}
           # zizmor: ignore[secrets-outside-env] — same operator transport, same reason.
