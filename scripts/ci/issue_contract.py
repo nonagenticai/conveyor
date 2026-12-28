@@ -1671,12 +1671,34 @@ def _tranche_rows(sequencing_table) -> list[dict]:
     return [row for row in rows or [] if isinstance(row, dict)]
 
 
+def post_reset_freeze(sequencing_table) -> bool:
+    """Whether the record is the documented post-reset freeze: no tranche is accepted at all.
+
+    The 2026-12-25 remediation reset left every tranche `planned` (or `retired` where it left
+    the plan) and froze the record until the A4 re-baseline authorises tranche 0
+    (docs/plans/procedures/programme-record-reset.md). With no tranche in an accepted state
+    (`authorised` or `closed`) the sequencing gate is NOT in force -- the same rule
+    `_tranche_gaps` and `programme_gaps` already apply. A record that has at least one accepted
+    tranche but no unique authorised active tranche (several authorised, or closed/planned with
+    none active) is NOT the freeze: its state is genuinely unprovable and the gate fails closed
+    (#4290). An empty or non-table record is never the freeze.
+    """
+    rows = _tranche_rows(sequencing_table)
+    if not rows:
+        return False
+    return not any(
+        str(row.get("state") or "").strip().lower() in TRANCHE_ACCEPTED_STATES
+        for row in rows
+    )
+
+
 def active_tranche(sequencing_table) -> tuple[int | None, str]:
     """The unique active programme tranche number, or (None, reason).
 
     The active tranches are the rows in state `authorised` or `in_review`; MSP allows one active
-    tranche at a time. Zero or several leaves the sequencing gate not in force, and the reason
-    names the measured state.
+    tranche at a time. Zero or several leaves the state unprovable and the reason names the
+    measured state; `sequencing_gaps` fails closed on it unless the record is the documented
+    post-reset freeze (`post_reset_freeze`), where the gate is not in force.
     """
     active: list[int] = []
     for row in _tranche_rows(sequencing_table):
@@ -1699,8 +1721,21 @@ def active_tranche(sequencing_table) -> tuple[int | None, str]:
 
 
 def sequencing_state(sequencing_table) -> dict:
-    """The sequencing gate's activation state for a programme record."""
+    """The sequencing gate's activation state for a programme record.
+
+    The gate is in force only with exactly one authorised active tranche. The documented
+    post-reset freeze (no accepted tranche at all) reports not-in-force; any other record
+    without a unique active tranche is unprovable and fails closed in `sequencing_gaps`.
+    """
     active, reason = active_tranche(sequencing_table)
+    if active is None and post_reset_freeze(sequencing_table):
+        return {
+            "in_force": False,
+            "active_tranche": None,
+            "reason": "the post-reset freeze: no tranche is authorised or closed "
+            "(awaiting the A4 re-baseline)",
+            "frozen": True,
+        }
     return {"in_force": active is not None, "active_tranche": active, "reason": reason}
 
 
@@ -2190,10 +2225,12 @@ def sequencing_gaps(
     `PHASE_R_GATE_REPAIR_UNITS`) is exempt — a brief that merely mentions the remediation plan
     is not. With no unique authorised active tranche the state is unprovable and the gate fails
     closed: it returns a gap naming the measured tranche state rather than an empty list
-    (#4290). Otherwise the Programme Tranche must be the active tranche and every `wp:<uuid>`
-    work package must belong to the active tranche's accepted scope baseline with accepted
-    `needs` prerequisites (direct work-package edges and the real project-key
-    `dependencies.edges`).
+    (#4290). The one exception is the documented post-reset freeze (`post_reset_freeze`: no
+    tranche is authorised or closed at all), where the gate is not in force and returns no gap
+    (docs/plans/procedures/programme-record-reset.md). Otherwise the Programme Tranche must be
+    the active tranche and every `wp:<uuid>` work package must belong to the active tranche's
+    accepted scope baseline with accepted `needs` prerequisites (direct work-package edges and
+    the real project-key `dependencies.edges`).
     """
     if sequencing_table is None and sequencing_source is None:
         return []
@@ -2209,6 +2246,9 @@ def sequencing_gaps(
         return []
     active, reason = active_tranche(sequencing_table)
     if active is None:
+        if post_reset_freeze(sequencing_table):
+            # Documented post-reset freeze: every tranche planned/retired, awaiting A4.
+            return []
         return [
             "the programme sequencing state is unprovable: "
             + (reason or "no unique authorised active tranche")

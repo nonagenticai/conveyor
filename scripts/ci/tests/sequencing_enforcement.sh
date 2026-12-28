@@ -36,6 +36,7 @@ FIX="scripts/ci/tests/fixtures/sequencing"
 SEQ_JSON="$FIX/in_sequence.json"
 MULTI_JSON="$FIX/multi_authorised.json"
 NONE_JSON="$FIX/no_authorised.json"
+POST_JSON="$FIX/post_reset_freeze.json"
 
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
@@ -601,7 +602,17 @@ if runs SEQ.8; then
       bad "SEQ.8 a record without a unique active tranche ($table) was not refused as unprovable (rc=$rc): $out"
     fi
   done
-  if ! python3 -I - "$SEQ_JSON" "$MULTI_JSON" "$NONE_JSON" <<'PY'
+  # The documented post-reset freeze (every tranche planned/retired: no accepted tranche at
+  # all, awaiting the A4 re-baseline) leaves the sequencing gate NOT in force: the claim is
+  # not refused as unprovable.
+  rc=0
+  out=$($B --contract-body "$body" --tranche-table "$POST_JSON" \
+    --sequencing-table "$POST_JSON" --labels "$tmp/labels.json" --json 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+    ok8=0
+    bad "SEQ.8 the post-reset freeze ($POST_JSON) was not accepted as not-in-force (rc=$rc): $out"
+  fi
+  if ! python3 -I - "$SEQ_JSON" "$MULTI_JSON" "$NONE_JSON" "$POST_JSON" <<'PY'
 import json
 import sys
 
@@ -617,7 +628,12 @@ for path in sys.argv[1:]:
     assert state["in_force"] is expect_in_force, (path, state)
     if expect_in_force:
         assert state["active_tranche"] == 2, state
+    elif path.endswith("post_reset_freeze.json"):
+        assert issue_contract.post_reset_freeze(table), path
+        assert state.get("frozen") is True, (path, state)
+        assert issue_contract.sequencing_gaps("| Tranche | 0 |", [], table) == [], path
     else:
+        assert not issue_contract.post_reset_freeze(table), path
         gaps = issue_contract.sequencing_gaps("| Tranche | 0 |", [], table)
         assert gaps and "unprovable" in gaps[0], (path, gaps)
 
