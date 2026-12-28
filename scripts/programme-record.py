@@ -288,7 +288,17 @@ class Transport:
         # first `rework:` line then carries that notice instead of the real refusal — which hid
         # `closure_mandatory_artefacts_missing` from rework-batch's resumable path (2026-11-29).
         container = os.environ.get("CONVEYOR_CONTAINER") or DEFAULT_CONTAINER
-        options = ["-i", key, "-o", "ConnectTimeout=10"]
+        # accept-new trusts the host key on first contact (the ephemeral CI runner has no
+        # known_hosts entry for the tailnet host) and still refuses a changed key later;
+        # operator machines already carry the host key so this is a no-op there.
+        options = [
+            "-i",
+            key,
+            "-o",
+            "ConnectTimeout=10",
+            "-o",
+            "StrictHostKeyChecking=accept-new",
+        ]
         if os.environ.get("CONVEYOR_SSH_NO_MUX"):
             # A run that opens many channels concurrently must not saturate one shared
             # ControlMaster connection (sshd MaxSessions 10): each call opens its own
