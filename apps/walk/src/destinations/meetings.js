@@ -2,6 +2,10 @@
 // its agenda, participants, positions and the five gated writes — as `apps/web` reads them.
 
 import { el } from "../dom.js";
+import { detailUnavailable, notGranted } from "./unavailable.js";
+
+/** The way back from a detail. */
+const BACK = { href: "/meetings", text: "← All meetings" };
 
 /** @param {any} value @returns {any[]} */
 function rows(value) {
@@ -108,20 +112,22 @@ async function list(ctx) {
 async function room(ctx, id) {
   // #1049: the detail read is gated like its list.
   if (!ctx.hasAction("meetings.get")) {
-    return {
-      element: el(
-        "section",
-        { class: "destination" },
-        el("p", { class: "eyebrow" }, el("a", { href: "/meetings", text: "← All meetings" })),
-        el("div", { class: "panel" },
-          el("h2", { text: "Not yet live" }),
-          el("p", { class: "field-hint", text: "meetings.get is not in this principal's manifest" }),
-        ),
-      ),
+    return detailUnavailable(el("section", { class: "destination" }), {
+      back: BACK,
       title: "Meeting",
-    };
+      reason: notGranted("meetings.get"),
+    });
   }
-  const result = await ctx.api.invoke("meetings.get", { meeting_id: id });
+  let result;
+  try {
+    result = await ctx.api.invoke("meetings.get", { meeting_id: id });
+  } catch (error) {
+    return detailUnavailable(el("section", { class: "destination" }), {
+      back: BACK,
+      title: "Meeting",
+      reason: ctx.shell.problemPanel(error),
+    });
+  }
   const detail = result.output ?? {};
   const meeting = detail.meeting ?? {};
   const agenda = rows(detail.agenda);
