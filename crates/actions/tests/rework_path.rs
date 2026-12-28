@@ -473,37 +473,11 @@ async fn an_unpublished_closure_output_refuses_archive_until_it_is_published() {
     assert!(refused.to_string().contains("evidence"), "{refused}");
     assert_eq!(project_status(&running, &project).await, "active");
 
-    let (status, composed) = running
-        .invoke(
-            "documents.compose",
-            TOKEN,
-            json!({
-                "title": "Closure evidence of the untranched project",
-                "project_id": project,
-                "body": "# Evidence\n\nwritten by the archive gate test",
-                "category": "evidence",
-            }),
-            None,
-            None,
-            None,
-        )
+    // The closure output is composed from the output standard's `evidence` template so
+    // `documents.publish` passes its required-sections check (Claim, Evidence, Verification,
+    // Links, Gap); a hand-written body is refused 409 output_incomplete.
+    support::close::publish_output_as(&pg, seeded.tenant, &running, &project, "evidence", TOKEN)
         .await;
-    assert_eq!(status, 201, "{composed}");
-    let out = output(&composed);
-    let document = text(out, "id");
-    let version = out["version"].as_i64().expect("a version");
-    support::publish_gate(&pg, seeded.tenant, &document).await;
-    let (status, published) = running
-        .invoke(
-            "documents.publish",
-            TOKEN,
-            json!({"id": document, "publish": true}),
-            Some(&format!("\"{version}\"")),
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "{published}");
 
     let (status, body) = archive(&running, &project).await;
     assert_eq!(status, 200, "{body}");
