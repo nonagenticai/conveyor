@@ -3,9 +3,166 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-28T00:09:52Z"
+    "generated_at": "2026-12-28T01:58:13Z"
   },
   "issues": [
+    {
+      "number": 4316,
+      "title": "fix: live issue registry holds the cache lock across GitHub \u2014 public /design/data/issues.json hangs",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/4316",
+      "createdAt": "2026-12-28T01:46:46Z",
+      "updatedAt": "2026-12-28T01:57:19Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a visitor or signed-in reader of the conveyor issue registry, I want a slow or failing GitHub refresh to never hold the registry cache lock across the sweep, so that `/design/data/issues.json` and `/api/issues` answer immediately with the previous snapshot or the committed-file fallback instead of hanging with zero bytes.",
+        "scenarios": [
+          {
+            "key": "REGLOCK.1",
+            "name": "a concurrent public reader answers immediately while a slow refresh is in flight",
+            "part": "P1",
+            "given": [
+              "a public tenant with a registered repository and a committed registry file",
+              "a stub GitHub that holds the first issues page request open"
+            ],
+            "when": [
+              "one reader starts a refresh and a second reader requests /design/data/issues.json while it is in flight"
+            ],
+            "then": [
+              "the second reader answers 200 with the committed file marked stale within a bounded wait",
+              "it does not wait for the slow refresh to finish"
+            ]
+          },
+          {
+            "key": "REGLOCK.2",
+            "name": "concurrent readers do not fan out to GitHub",
+            "part": "P1",
+            "given": [
+              "a slow refresh is already in flight for the repository"
+            ],
+            "when": [
+              "several readers request /design/data/issues.json concurrently"
+            ],
+            "then": [
+              "every reader answers 200 from the committed file marked stale",
+              "the stub sees only the one issues request the in-flight refresh started"
+            ]
+          },
+          {
+            "key": "REGLOCK.3",
+            "name": "a timed-out refresh keeps the previous snapshot stale and backs off for one TTL",
+            "part": "P2",
+            "given": [
+              "a previous registry snapshot older than the TTL",
+              "a GitHub sweep that does not finish inside the overall timeout"
+            ],
+            "when": [
+              "the refresh timeout elapses"
+            ],
+            "then": [
+              "the refresh is treated as a failed refresh",
+              "the previous snapshot is served marked stale with last_attempt reset inside the TTL"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; the diff stays inside `crates/api/src/issues.rs`, `crates/api/src/issues/tests/mod.rs` and `crates/api/tests/issues.rs`; no open unit lists those files in scope (verified 2026-12-28).",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (a slow refresh never blocks a concurrent reader and is bounded by an overall timeout) is fixed by the live incident; the exact gate structure and timeout constant placement are delivery choices.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "the measured 2026-12-28 incident: `/design/data/issues.json` timed out with 0 bytes because `registry_for_scope` held `state.issues.inner` across `refresh`; this removes the hang.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@a8e5aafd8c`, measured 2026-12-28; `registry_for_scope` lines 401-421, `refresh` lines 423-447, `fetch_github` lines 632-818, and the existing `crates/api/tests/issues.rs` stub harness.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch `issue/<n>-<slug>`, one PR: gate + timeout in `crates/api/src/issues.rs`, unit tests in `crates/api/src/issues/tests/mod.rs`, integration tests in `crates/api/tests/issues.rs`.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "REGLOCK.1 and REGLOCK.2 carry `@verify` tags in `crates/api/tests/issues.rs`; REGLOCK.3 carries its tag in `crates/api/src/issues/tests/mod.rs`; each `Verify:` names its executed test node.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "REGLOCK.1",
+            "evidence": "pending \u2014 executed at the PR head (checks-shard JUnit + scenario-attest)",
+            "evidenced": true,
+            "verify": "crates/api/tests/issues.rs::a_slow_refresh_does_not_block_a_concurrent_reader",
+            "verify_column": true
+          },
+          {
+            "scenario": "REGLOCK.2",
+            "evidence": "pending \u2014 executed at the PR head (checks-shard JUnit + scenario-attest)",
+            "evidenced": true,
+            "verify": "crates/api/tests/issues.rs::concurrent_readers_do_not_fan_out_to_github_while_a_refresh_is_in_flight",
+            "verify_column": true
+          },
+          {
+            "scenario": "REGLOCK.3",
+            "evidence": "pending \u2014 executed at the PR head (checks-shard JUnit + scenario-attest)",
+            "evidenced": true,
+            "verify": "crates/api/src/issues.rs::a_timed_out_refresh_keeps_the_previous_snapshot_stale_and_backs_off",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "REGLOCK.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "REGLOCK.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "REGLOCK.3",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
     {
       "number": 4313,
       "title": "feat: A3 archive an active or unstarted non-programme project (surface-archive-active-row)",
@@ -14,7 +171,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4313",
       "createdAt": "2026-12-27T23:02:25Z",
-      "updatedAt": "2026-12-28T00:02:16Z",
+      "updatedAt": "2026-12-28T00:48:39Z",
       "labels": [
         {
           "name": "unit",
@@ -255,7 +412,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4312",
       "createdAt": "2026-12-27T22:41:39Z",
-      "updatedAt": "2026-12-28T00:08:46Z",
+      "updatedAt": "2026-12-28T00:09:24Z",
       "labels": [
         {
           "name": "unit",
@@ -272,6 +429,10 @@
         {
           "name": "T3",
           "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
         }
       ],
       "merged": false,
@@ -487,7 +648,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4310",
       "createdAt": "2026-12-27T22:25:26Z",
-      "updatedAt": "2026-12-27T23:22:55Z",
+      "updatedAt": "2026-12-28T01:28:18Z",
       "labels": [
         {
           "name": "unit",
@@ -508,7 +669,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4315,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4315",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-28T01:28:16Z",
+          "updatedAt": "2026-12-28T01:57:49Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As a conveyor operator who moves a development card into the active lane, I want the move to start the seeded development process selected by the card's type, so that the card runs through its governed process instead of sitting in Active with no run.",
@@ -596,22 +767,22 @@
         "dod": [
           {
             "scenario": "CARDSTART.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh` at this head: gate-affected: OK (3808 s), conveyor-actions::integration 3451/3451 passed, 0 failed (m1 log `conveyor-6c794a383881-1798414741.log`)",
+            "evidenced": true,
             "verify": "crates/actions/tests/card_process_start.rs::a_card_moved_into_active_starts_its_seeded_development_process",
             "verify_column": true
           },
           {
             "scenario": "CARDSTART.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh` at this head: gate-affected: OK (3808 s), conveyor-actions::integration 3451/3451 passed, 0 failed (m1 log `conveyor-6c794a383881-1798414741.log`)",
+            "evidenced": true,
             "verify": "crates/actions/tests/card_process_start.rs::a_card_type_with_no_seeded_process_moves_unchanged",
             "verify_column": true
           },
           {
             "scenario": "CARDSTART.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "pass \u2014 `GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh` at this head: gate-affected: OK (3808 s), conveyor-actions::integration 3451/3451 passed, 0 failed (m1 log `conveyor-6c794a383881-1798414741.log`)",
+            "evidenced": true,
             "verify": "crates/actions/tests/card_process_start.rs::a_delivery_card_without_a_binding_is_refused_card_unassigned",
             "verify_column": true
           }
@@ -632,12 +803,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `CARDSTART.1` has no evidence",
-          "the DoD row for `CARDSTART.2` has no evidence",
-          "the DoD row for `CARDSTART.3` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -648,7 +815,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4305",
       "createdAt": "2026-12-27T21:51:12Z",
-      "updatedAt": "2026-12-27T23:59:48Z",
+      "updatedAt": "2026-12-28T01:00:40Z",
       "labels": [
         {
           "name": "unit",
@@ -677,7 +844,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T22:01:04Z",
-          "updatedAt": "2026-12-27T23:59:47Z"
+          "updatedAt": "2026-12-28T01:46:49Z"
         }
       ],
       "readiness": {
@@ -1170,7 +1337,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4299",
       "createdAt": "2026-12-27T21:21:44Z",
-      "updatedAt": "2026-12-27T23:59:51Z",
+      "updatedAt": "2026-12-28T01:17:46Z",
       "labels": [
         {
           "name": "unit",
@@ -1199,7 +1366,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T21:29:16Z",
-          "updatedAt": "2026-12-27T23:59:50Z"
+          "updatedAt": "2026-12-28T01:53:47Z"
         }
       ],
       "readiness": {
@@ -1340,7 +1507,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4295",
       "createdAt": "2026-12-27T20:28:05Z",
-      "updatedAt": "2026-12-27T22:35:26Z",
+      "updatedAt": "2026-12-28T01:56:32Z",
       "labels": [
         {
           "name": "unit",
@@ -1369,7 +1536,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T22:24:07Z",
-          "updatedAt": "2026-12-28T00:02:25Z"
+          "updatedAt": "2026-12-28T01:56:30Z"
         }
       ],
       "readiness": {
@@ -1565,7 +1732,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4290",
       "createdAt": "2026-12-27T19:58:36Z",
-      "updatedAt": "2026-12-27T22:45:13Z",
+      "updatedAt": "2026-12-28T01:48:56Z",
       "labels": [
         {
           "name": "unit",
@@ -1594,7 +1761,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T22:34:32Z",
-          "updatedAt": "2026-12-27T22:34:33Z"
+          "updatedAt": "2026-12-28T01:48:54Z"
         }
       ],
       "readiness": {
@@ -1758,7 +1925,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4289",
       "createdAt": "2026-12-27T19:57:31Z",
-      "updatedAt": "2026-12-27T23:59:45Z",
+      "updatedAt": "2026-12-28T00:46:24Z",
       "labels": [
         {
           "name": "unit",
@@ -1783,7 +1950,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T20:10:52Z",
-          "updatedAt": "2026-12-27T23:59:44Z"
+          "updatedAt": "2026-12-28T01:29:10Z"
         }
       ],
       "readiness": {
@@ -1975,7 +2142,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4288",
       "createdAt": "2026-12-27T19:57:04Z",
-      "updatedAt": "2026-12-27T23:59:54Z",
+      "updatedAt": "2026-12-28T01:32:01Z",
       "labels": [
         {
           "name": "unit",
@@ -2004,7 +2171,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T22:06:17Z",
-          "updatedAt": "2026-12-27T23:59:52Z"
+          "updatedAt": "2026-12-28T01:31:58Z"
         }
       ],
       "readiness": {
@@ -2191,7 +2358,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4282",
       "createdAt": "2026-12-27T19:15:32Z",
-      "updatedAt": "2026-12-27T19:43:56Z",
+      "updatedAt": "2026-12-28T00:24:13Z",
       "labels": [
         {
           "name": "unit",
@@ -2890,7 +3057,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4258",
       "createdAt": "2026-12-27T16:36:19Z",
-      "updatedAt": "2026-12-27T20:28:21Z",
+      "updatedAt": "2026-12-28T01:48:50Z",
       "labels": [
         {
           "name": "unit",
@@ -2915,7 +3082,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T16:48:13Z",
-          "updatedAt": "2026-12-28T00:02:31Z"
+          "updatedAt": "2026-12-28T01:48:48Z"
         }
       ],
       "readiness": {
@@ -4128,7 +4295,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4218",
       "createdAt": "2026-12-27T12:33:17Z",
-      "updatedAt": "2026-12-27T23:40:17Z",
+      "updatedAt": "2026-12-28T01:48:59Z",
       "labels": [
         {
           "name": "unit",
@@ -4157,7 +4324,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T12:55:57Z",
-          "updatedAt": "2026-12-27T23:40:15Z"
+          "updatedAt": "2026-12-28T01:48:57Z"
         }
       ],
       "readiness": {
@@ -4315,7 +4482,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T00:02:34Z"
+          "updatedAt": "2026-12-28T00:44:40Z"
         }
       ],
       "readiness": {
@@ -5282,7 +5449,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T12:55:57Z",
-          "updatedAt": "2026-12-27T23:40:15Z"
+          "updatedAt": "2026-12-28T01:48:57Z"
         }
       ],
       "readiness": {
@@ -6012,7 +6179,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T12:55:57Z",
-          "updatedAt": "2026-12-27T23:40:15Z"
+          "updatedAt": "2026-12-28T01:48:57Z"
         }
       ],
       "readiness": {
@@ -6346,7 +6513,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T00:02:34Z"
+          "updatedAt": "2026-12-28T00:44:40Z"
         }
       ],
       "readiness": {
@@ -6537,7 +6704,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T00:02:34Z"
+          "updatedAt": "2026-12-28T00:44:40Z"
         }
       ],
       "readiness": {
@@ -6725,7 +6892,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T00:02:34Z"
+          "updatedAt": "2026-12-28T00:44:40Z"
         }
       ],
       "readiness": {
@@ -6900,7 +7067,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T12:55:57Z",
-          "updatedAt": "2026-12-27T23:40:15Z"
+          "updatedAt": "2026-12-28T01:48:57Z"
         }
       ],
       "readiness": {
@@ -7163,7 +7330,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T00:02:34Z"
+          "updatedAt": "2026-12-28T00:44:40Z"
         }
       ],
       "readiness": {
@@ -7539,7 +7706,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T00:02:34Z"
+          "updatedAt": "2026-12-28T00:44:40Z"
         }
       ],
       "readiness": {
@@ -7911,7 +8078,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T00:02:34Z"
+          "updatedAt": "2026-12-28T00:44:40Z"
         }
       ],
       "readiness": {
@@ -18235,7 +18402,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T00:02:34Z"
+          "updatedAt": "2026-12-28T00:44:40Z"
         }
       ],
       "readiness": {
@@ -29195,7 +29362,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T16:48:13Z",
-          "updatedAt": "2026-12-28T00:02:31Z"
+          "updatedAt": "2026-12-28T01:48:48Z"
         }
       ],
       "readiness": {
@@ -113301,7 +113468,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-27T13:30:39Z",
-          "updatedAt": "2026-12-28T00:02:34Z"
+          "updatedAt": "2026-12-28T00:44:40Z"
         }
       ],
       "readiness": {
