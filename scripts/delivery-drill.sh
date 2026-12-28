@@ -2,26 +2,37 @@
 # C1 live delivery drill — the first live run of the `delivery` run executor on the deployed
 # conveyor (ADR 0043 / ADR 0044; status overview 2026-12-27 §2.1 C1).
 #
-# The executor (crates/actions/src/executor/delivery.rs) drives one bound work-package run through
-# the external `coding` service and the GitHub gateway, every call through the action registry:
-#   1 coding_workspaces.create   workspace seeded from project/<KEY>
+# The executor (crates/actions/src/executor/delivery.rs) CHECKS, REVIEWS and MERGES a prepared
+# change: the operator pushes the lane branch before the run (the conveyor has no path that
+# writes/develops the work-package change). One bound work-package run goes through the external
+# `coding` service and the GitHub gateway, every call through the action registry:
+#   1 coding_workspaces.create   workspace seeded from the development lane (ctx.lane); records
+#                                base_commit; 404 for the lane -> delivery_lane_missing at step 1
 #   2 coding_jobs.create (check) 3 coding_jobs.get
-#   4 coding_jobs.create (test)  5 coding_jobs.get   (carries the run's scenario_keys plan)
-#   6 github.pulls_create         PR from the development lane to project/<KEY>
+#   4 coding_jobs.create (test)  5 coding_jobs.get   (carries the scenario_keys plan; a failed
+#                                test job -> delivery_test_failed at step 5, no PR)
+#   6 github.pulls_create         PR from the development lane to project/<KEY>; the head must
+#                                equal base_commit (else delivery_head_moved, no gate, no merge)
 #   7 development_projects.record_step (branch)
 #   8 development_projects.record_step (pull_request, verified against synced GitHub facts)
-#   9 development_projects.record_step (ci — GitHub's check runs at the PR head, required checks)
+#   9 development_projects.record_step (ci — GitHub's check runs at the PR head, required checks;
+#                                a red required check -> delivery_ci_red at step 9, PR unmerged)
 #  10 development_projects.review      human gate: run parks waiting_approval
 #  11 development_projects.merge_gate  human gate: run parks again
 #  12 github.pulls_merge               squash, pinned to the head sha
 #  13 development_projects.record_step (merge)
 #  14 delivery.receipt                  then the run finishes succeeded
 #
-# Two scratch projects carry two work packages (development_project is 1:1 with project and
+# Three scratch projects carry three work packages (development_project is 1:1 with project and
 # development_step is one row per step, so one chartered project carries one work package):
-#   WP-pass  key DELIVERY-DRILL-PASS  -> run succeeds through both human gates
-#   WP-fail  key DELIVERY-DRILL-FAIL  -> the lane head carries a failing test; the run fails at
-#                                        step 9 `delivery_ci_red` and never reaches a merge
+#   WP-pass       key DELIVERY-DRILL-PASS       -> run succeeds through both human gates
+#   WP-fail-test  key DELIVERY-DRILL-FAIL-TEST  -> the lane adds a failing test; the coding test
+#                                                 job fails -> delivery_test_failed at step 5,
+#                                                 no pull request is created
+#   WP-fail-ci    key DELIVERY-DRILL-FAIL-CI    -> the lane keeps the tests green and breaks the
+#                                                 required check's lint/marker step; the PR
+#                                                 opens -> delivery_ci_red at step 9, PR open and
+#                                                 not merged
 #
 # Every step is one action through the operator transport (the worker pod: `run.execute` is
 # driven by deploy/conveyor-worker). Nothing here writes SQL. The two human decisions
@@ -36,10 +47,11 @@
 #   scripts/delivery-drill.sh gates         # human-decide the setup gates; charter, cards, specs, binding
 #   scripts/delivery-drill.sh lanes         # print the scratch repository's branch commands (operator git)
 #   scripts/delivery-drill.sh pass-start    # runs.create for the WP-pass card
-#   scripts/delivery-drill.sh wait [pass|fail]   # bounded poll of runs.get until parked/terminal
-#   scripts/delivery-drill.sh approve [pass|fail] # decide the pending development gate (HTTP, human)
-#   scripts/delivery-drill.sh fail-start    # runs.create for the WP-fail card
-#   scripts/delivery-drill.sh assert        # read both runs back and assert the postconditions
+#   scripts/delivery-drill.sh wait [pass|fail-test|fail-ci]   # bounded poll until parked/terminal
+#   scripts/delivery-drill.sh approve [pass]    # decide the pending development gate (HTTP, human)
+#   scripts/delivery-drill.sh fail-test-start   # runs.create for the WP-fail-test card
+#   scripts/delivery-drill.sh fail-ci-start     # runs.create for the WP-fail-ci card
+#   scripts/delivery-drill.sh assert        # read all three runs back and assert the postconditions
 #   scripts/delivery-drill.sh cleanup       # retire binding, delete secret/repository, mark projects, rm state
 #   scripts/delivery-drill.sh --self-test   # offline fixtures: state machine, refusals, postconditions
 #
@@ -51,10 +63,14 @@
 #   CONVEYOR_API (https://conveyor.nonagentic.ai)
 #   DRILL_REPO (owner/name)               the GitHub repository (a NEW repo needs the owner's yes)
 #   DRILL_CHECK                           the required check name in the repository's dev.gate_set
+#                                         (e.g. `checks`: a job with a test step and a separate
+#                                         lint/marker step so WP-fail-ci can go red while tests pass)
 #   DRILL_IMPLEMENTER_ID                  a tenant member uuid: the development project's implementer
 #   DRILL_GITHUB_CREDENTIAL_FILE          path to the GitHub credential (a PAT or the App JSON)
-#   DRILL_KEY_PASS / DRILL_KEY_FAIL       project keys (DELIVERY-DRILL-PASS / DELIVERY-DRILL-FAIL)
-#   DRILL_LANE_PASS / DRILL_LANE_FAIL     development lanes (wp/<KEY>-1d8b9fcb-delivery)
+#   DRILL_KEY_PASS / DRILL_KEY_FAIL_TEST / DRILL_KEY_FAIL_CI   project keys
+#                                         (DELIVERY-DRILL-PASS / -FAIL-TEST / -FAIL-CI)
+#   DRILL_LANE_PASS / DRILL_LANE_FAIL_TEST / DRILL_LANE_FAIL_CI  development lanes
+#                                         (wp/<KEY>-1d8b9fcb-delivery)
 #   DRILL_BINDING_JOB (backend_engineer)  the seeded delivery job whose release is bound
 #   DRILL_CARD_TYPE (development_feature_new)  a seeded card type; the WBS link makes it a work package
 #   DRILL_CAPABILITY (development)        capability code for the binding
@@ -68,9 +84,11 @@ CONVEYOR_DEPLOY=${CONVEYOR_DEPLOY:-deploy/conveyor-worker}
 CONVEYOR_API=${CONVEYOR_API:-https://conveyor.nonagentic.ai}
 STATE=${STATE:-/tmp/delivery-drill.state}
 DRILL_KEY_PASS=${DRILL_KEY_PASS:-DELIVERY-DRILL-PASS}
-DRILL_KEY_FAIL=${DRILL_KEY_FAIL:-DELIVERY-DRILL-FAIL}
+DRILL_KEY_FAIL_TEST=${DRILL_KEY_FAIL_TEST:-DELIVERY-DRILL-FAIL-TEST}
+DRILL_KEY_FAIL_CI=${DRILL_KEY_FAIL_CI:-DELIVERY-DRILL-FAIL-CI}
 DRILL_LANE_PASS=${DRILL_LANE_PASS:-wp/DELIVERY-DRILL-PASS-1d8b9fcb-delivery}
-DRILL_LANE_FAIL=${DRILL_LANE_FAIL:-wp/DELIVERY-DRILL-FAIL-1d8b9fcb-delivery}
+DRILL_LANE_FAIL_TEST=${DRILL_LANE_FAIL_TEST:-wp/DELIVERY-DRILL-FAIL-TEST-1d8b9fcb-delivery}
+DRILL_LANE_FAIL_CI=${DRILL_LANE_FAIL_CI:-wp/DELIVERY-DRILL-FAIL-CI-1d8b9fcb-delivery}
 DRILL_BINDING_JOB=${DRILL_BINDING_JOB:-backend_engineer}
 DRILL_CARD_TYPE=${DRILL_CARD_TYPE:-development_feature_new}
 DRILL_CAPABILITY=${DRILL_CAPABILITY:-development}
@@ -414,7 +432,7 @@ sys.exit(0 if sys.argv[1] in checks else 1)
     fi
   fi
 
-  say "INFO scratch project keys: $DRILL_KEY_PASS, $DRILL_KEY_FAIL (a replay of development_projects.charter with the same key and charter returns the existing row; a mismatched charter answers 409 charter_mismatch)"
+  say "INFO scratch project keys: $DRILL_KEY_PASS, $DRILL_KEY_FAIL_TEST, $DRILL_KEY_FAIL_CI (a replay of development_projects.charter with the same key and charter returns the existing row; a mismatched charter answers 409 charter_mismatch)"
 
   if [ "$fails" -ne 0 ]; then say "preflight: $fails FAIL(s)"; return 1; fi
   say "preflight: PASS"
@@ -526,7 +544,7 @@ d = json.load(sys.stdin)
 print(len(d.get("boards") or []))
 ')
   if [ -z "$board_id" ]; then
-    die "project $key has no board (boards: []) — development_projects.charter does not create one; see docs/plans/delivery-drill-c1.md §0.6 (the delivery card must sit on a board of the chartered project)"
+    die "project $key has no board (boards: []) — development_projects.charter creates the board in the same transaction since the Batch A fix (e4cfc7bb83); a board-less charter means the deployed image lacks that fix; see docs/plans/delivery-drill-c1.md §0.6"
   fi
   state_set "BOARD_$label" "$board_id"
   local board_view intake
@@ -621,24 +639,33 @@ if not d.get("configured") or sys.argv[1] not in checks:
   say "== gate set configured: required_checks includes $DRILL_CHECK"
 
   charter_project "$DRILL_KEY_PASS" "$DRILL_LANE_PASS" PASS
-  charter_project "$DRILL_KEY_FAIL" "$DRILL_LANE_FAIL" FAIL
+  charter_project "$DRILL_KEY_FAIL_TEST" "$DRILL_LANE_FAIL_TEST" FAIL_TEST
+  charter_project "$DRILL_KEY_FAIL_CI" "$DRILL_LANE_FAIL_CI" FAIL_CI
 
   card_and_spec PASS "Delivery drill C1 — WP-pass" \
 "Feature: the delivery drill work package
   @verify=C1-PASS
   Scenario: the delivery chain delivers a passing work package
     Given a work package card with an INVEST spec
-    When the delivery executor runs the chain
+    When the delivery executor runs the chain over the prepared lane
     Then the pull request is merged and the receipt is written
 " C1-PASS
-  card_and_spec FAIL "Delivery drill C1 — WP-fail" \
+  card_and_spec FAIL_TEST "Delivery drill C1 — WP-fail-test" \
 "Feature: the delivery drill failing-test work package
-  @verify=C1-FAIL
-  Scenario: a failing test on the lane stops the merge
-    Given a work package card whose lane carries a failing test
-    When the delivery executor runs the chain
-    Then the run fails delivery_ci_red and the pull request stays open
-" C1-FAIL
+  @verify=C1-FAIL-TEST
+  Scenario: a failing test on the lane stops the pull request
+    Given a work package card whose lane carries a change that fails the coding test job
+    When the delivery executor runs the chain over the prepared lane
+    Then the run fails delivery_test_failed at the test step and no pull request is opened
+" C1-FAIL-TEST
+  card_and_spec FAIL_CI "Delivery drill C1 — WP-fail-ci" \
+"Feature: the delivery drill red-check work package
+  @verify=C1-FAIL-CI
+  Scenario: a red required check at the pull request head stops the merge
+    Given a work package card whose lane keeps the tests green but breaks the required check
+    When the delivery executor runs the chain over the prepared lane
+    Then the run fails delivery_ci_red and the pull request stays open and unmerged
+" C1-FAIL-CI
 
   # The seeded delivery release: find the job, its newest published release, the capability agent.
   local jobs job_id releases release_id release_hash cap_id agent_id binding_out binding_id binding_version
@@ -733,46 +760,64 @@ cmd_lanes() {
   say "== operator git for the scratch repository $DRILL_REPO (clone at $clone; nothing is executed here)"
   say "git clone https://github.com/$DRILL_REPO $clone  # or: cd $clone && git fetch origin"
   say "cd $clone && git checkout main && git pull --ff-only"
-  say "# base branches (workspace seed and PR base: the executor uses project/<KEY>):"
+  say "# The operator prepares and pushes every lane BEFORE the run: the delivery executor checks,"
+  say "# reviews and merges a prepared change; no conveyor path writes the change."
+  say "# base branches (the PR base; the workspace is seeded from the LANE, not the base):"
   say "git branch -f project/$DRILL_KEY_PASS main && git push origin project/$DRILL_KEY_PASS"
-  say "git branch -f project/$DRILL_KEY_FAIL main && git push origin project/$DRILL_KEY_FAIL"
-  say "# WP-pass lane: one green commit ahead of project/$DRILL_KEY_PASS (keeps the required check green):"
+  say "git branch -f project/$DRILL_KEY_FAIL_TEST main && git push origin project/$DRILL_KEY_FAIL_TEST"
+  say "git branch -f project/$DRILL_KEY_FAIL_CI main && git push origin project/$DRILL_KEY_FAIL_CI"
+  say "# WP-pass lane: one green commit ahead of project/$DRILL_KEY_PASS (tests and the required check stay green):"
   say "git checkout -B $DRILL_LANE_PASS project/$DRILL_KEY_PASS"
   say "printf 'delivery drill C1 pass\\n' > DELIVERY_DRILL_PASS.txt && git add DELIVERY_DRILL_PASS.txt && git commit -m 'delivery drill C1: WP-pass'"
   say "git push -f origin $DRILL_LANE_PASS"
-  say "# WP-fail lane: one commit ahead of project/$DRILL_KEY_FAIL that adds a failing test (the required check goes red at this head):"
-  say "git checkout -B $DRILL_LANE_FAIL project/$DRILL_KEY_FAIL"
-  say "printf 'delivery drill C1 fail\\n' > DELIVERY_DRILL_FAIL.txt && printf '#!/usr/bin/env bash\\nexit 1\\n' > delivery_drill_fail_test.sh && git add . && git commit -m 'delivery drill C1: WP-fail (failing test)'"
-  say "git push -f origin $DRILL_LANE_FAIL"
-  say "# the required check '$DRILL_CHECK' must run on pull requests to both base branches"
+  say "# WP-fail-test lane: one commit ahead of project/$DRILL_KEY_FAIL_TEST that adds a FAILING TEST;"
+  say "# the coding service's test job over the lane fails -> delivery_test_failed at step 5, no PR:"
+  say "git checkout -B $DRILL_LANE_FAIL_TEST project/$DRILL_KEY_FAIL_TEST"
+  say "printf '#!/usr/bin/env bash\\nexit 1\\n' > delivery_drill_fail_test.sh && git add delivery_drill_fail_test.sh && git commit -m 'delivery drill C1: WP-fail-test (failing test)'"
+  say "git push -f origin $DRILL_LANE_FAIL_TEST"
+  say "# WP-fail-ci lane: one commit ahead of project/$DRILL_KEY_FAIL_CI that KEEPS THE TESTS GREEN and"
+  say "# breaks the lint/marker step of the required check '$DRILL_CHECK' (the PR opens, GitHub's check"
+  say "# at the PR head goes red -> delivery_ci_red at step 9, PR open and not merged):"
+  say "git checkout -B $DRILL_LANE_FAIL_CI project/$DRILL_KEY_FAIL_CI"
+  say "printf 'delivery drill C1 fail-ci\\n' > DELIVERY_DRILL_FAIL_CI.txt && git add DELIVERY_DRILL_FAIL_CI.txt && git commit -m 'delivery drill C1: WP-fail-ci (breaks the lint/marker step)'"
+  say "git push -f origin $DRILL_LANE_FAIL_CI"
+  say "# The scratch repo's CI workflow must have one required check '$DRILL_CHECK' whose job has a"
+  say "# test step and a SEPARATE lint/marker step, so the WP-fail-ci lane can go red while the tests pass."
+  say "# The required check '$DRILL_CHECK' must run on pull requests to all three base branches."
 }
 
 # --------------------------------------------------------------------------- runs
 
-cmd_start() { # pass|fail
+run_label() { # pass|fail-test|fail-ci -> PASS|FAIL_TEST|FAIL_CI
+  case "$1" in
+    pass) printf 'PASS' ;;
+    fail-test) printf 'FAIL_TEST' ;;
+    fail-ci) printf 'FAIL_CI' ;;
+    *) return 1 ;;
+  esac
+}
+
+cmd_start() { # pass|fail-test|fail-ci
   require_transport
-  local which="$1" card binding scenario out run_id
-  if [ "$which" = "pass" ]; then
-    card=$(need CARD_PASS) || exit 1
-    scenario=$(need SCENARIO_PASS) || exit 1
-  else
-    card=$(need CARD_FAIL) || exit 1
-    scenario=$(need SCENARIO_FAIL) || exit 1
-  fi
+  local which="$1" label card binding scenario out run_id
+  label=$(run_label "$which") || die "start: unknown run '$which' (pass, fail-test or fail-ci)"
+  card=$(need "CARD_$label") || exit 1
+  scenario=$(need "SCENARIO_$label") || exit 1
   binding=$(need BINDING_ID) || exit 1
   say "== runs.create (card $card, binding $binding, scenario_keys [$scenario])"
   out=$(json_doc "card_id=\"$card\"" "job_binding_id=\"$binding\"" "scenario_keys=[\"$scenario\"]" | ctl runs.create) \
     || die "runs.create refused for card $card"
   run_id=$(printf '%s' "$out" | jfield id)
   [ -n "$run_id" ] || die "runs.create answered without an id"
-  if [ "$which" = "pass" ]; then state_set RUN_PASS "$run_id"; else state_set RUN_FAIL "$run_id"; fi
+  state_set "RUN_$label" "$run_id"
   say "== run $run_id created ($(printf '%s' "$out" | jfield status)); the worker drives run.execute"
 }
 
-cmd_wait() { # [pass|fail]
+cmd_wait() { # [pass|fail-test|fail-ci]
   require_transport
-  local which="${1:-pass}" run_id out status deadline
-  if [ "$which" = "fail" ]; then run_id=$(need RUN_FAIL) || exit 1; else run_id=$(need RUN_PASS) || exit 1; fi
+  local which="${1:-pass}" label run_id out status deadline
+  label=$(run_label "$which") || die "wait: unknown run '$which' (pass, fail-test or fail-ci)"
+  run_id=$(need "RUN_$label") || exit 1
   deadline=$(( $(date +%s) + DRILL_WAIT_SECONDS ))
   while :; do
     out=$(printf '{"id":"%s"}' "$run_id" | ctl runs.get) || die "runs.get failed for run $run_id"
@@ -802,10 +847,11 @@ for s in steps:
   done
 }
 
-cmd_approve() { # [pass|fail]
+cmd_approve() { # [pass|fail-test|fail-ci]
   require_transport
-  local which="${1:-pass}" run_id out gate approval_id
-  if [ "$which" = "fail" ]; then run_id=$(need RUN_FAIL) || exit 1; else run_id=$(need RUN_PASS) || exit 1; fi
+  local which="${1:-pass}" label run_id out gate approval_id
+  label=$(run_label "$which") || die "approve: unknown run '$which' (pass, fail-test or fail-ci)"
+  run_id=$(need "RUN_$label") || exit 1
   if [ -z "$APPROVER_TOKEN" ] && [ -z "$DRILL_STUB_DIR" ]; then
     die "APPROVER_TOKEN is unset (a human user token for the approver; the admin CLI records actor_kind=service and is refused human_only_gate)"
   fi
@@ -944,6 +990,12 @@ o14 = step(14).get("output") or {}
 o1 = step(1).get("output") or {}
 o2 = step(2).get("output") or {}
 o4 = step(4).get("output") or {}
+i1 = step(1).get("input") or {}
+from1 = i1.get("from") or {}
+if from1.get("ref") == lane and o1.get("base_commit") == head_sha:
+    emit("PASS", "workspace from the lane", "step 1 seeded from %s, base_commit = PR head %s" % (lane, head_sha[:12]))
+else:
+    emit("FAIL", "workspace from the lane", "from=%r base_commit=%r want ref %r and head %r" % (from1, o1.get("base_commit"), lane, head_sha))
 checks = [
     ("kind", o14.get("kind"), "delivery_receipt/v1"),
     ("run_id", o14.get("run_id"), r.get("id")),
@@ -1013,7 +1065,139 @@ sys.exit(0 if all(row == "PASS" for row in rows) else 1)
 PY
 }
 
-judge_fail() { # run_json dev_json approvals_json key lane repo dev_id card scenario
+judge_fail_test() { # run_json dev_json approvals_json key lane repo dev_id card scenario
+  python3 -I - "$@" <<'PY'
+import json, sys
+
+run_p, dev_p, appr_p, key, lane, repo, dev_id, card, scenario = sys.argv[1:10]
+rows = []
+def emit(status, name, detail=""):
+    rows.append(status)
+    print("%-10s %s%s" % (status, name, (": " + detail) if detail else ""))
+
+def load(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except Exception as error:
+        return error
+
+ACTIONS = [
+    "coding_workspaces.create", "coding_jobs.create", "coding_jobs.get",
+    "coding_jobs.create", "coding_jobs.get",
+]
+
+run = load(run_p)
+if not isinstance(run, dict):
+    emit("FAIL", "runs.get", "unreadable: %s" % str(run)[:160])
+    print("JUDGE fail-test: FAIL")
+    sys.exit(1)
+r = run.get("run") or {}
+status, error_class = r.get("status"), r.get("error_class")
+if status == "failed" and error_class == "delivery_test_failed":
+    emit("PASS", "run status", "failed, error_class delivery_test_failed")
+elif error_class == "delivery_lane_missing":
+    emit("FAIL", "run status", "error_class delivery_lane_missing: the lane branch %s was not pushed before the run (step 1 refused); push the lane and re-run on a fresh project" % lane)
+elif error_class == "delivery_head_moved":
+    emit("FAIL", "run status", "error_class delivery_head_moved: the lane moved after the workspace was made; do not move the lane during a run")
+elif error_class == "delivery_ci_red":
+    emit("FAIL", "run status", "error_class delivery_ci_red: the coding test job passed and the red check was on GitHub (the WP-fail-ci path, not WP-fail-test)")
+else:
+    emit("FAIL", "run status", "status=%r error_class=%r (want failed / delivery_test_failed at step 5)" % (status, error_class))
+
+steps = [s for s in (run.get("steps") or []) if s.get("attempt") == 1]
+steps.sort(key=lambda s: s.get("position", 0))
+positions = [s.get("position") for s in steps]
+actions = [s.get("action") for s in steps]
+if positions == list(range(1, 6)):
+    emit("PASS", "5 run_step positions", "1..5 at attempt 1 (the test poll is the last step)")
+else:
+    emit("FAIL", "5 run_step positions", "positions=%r" % (positions,))
+if actions == ACTIONS:
+    emit("PASS", "step actions", "steps 1..4 succeeded, step 5 is the test poll")
+else:
+    emit("FAIL", "step actions", "actions=%r" % (actions,))
+
+bad = [(s.get("position"), s.get("status")) for s in steps if s.get("position", 0) <= 4 and s.get("status") != "succeeded"]
+s5 = next((s for s in steps if s.get("position") == 5), {})
+if not bad and s5.get("status") == "failed":
+    emit("PASS", "step statuses", "1..4 succeeded, 5 failed")
+else:
+    emit("FAIL", "step statuses", "early failures=%r step5=%r" % (bad, s5.get("status")))
+
+o5 = s5.get("output") or {}
+if o5.get("error_class") == "delivery_test_failed" and o5.get("detail"):
+    emit("PASS", "step 5 test refusal", "error_class delivery_test_failed, %s" % str(o5.get("detail"))[:80])
+else:
+    emit("FAIL", "step 5 test refusal", "output=%r" % (o5,))
+if s5.get("scenario_keys") == [scenario]:
+    emit("PASS", "step 5 scenario plan", scenario)
+else:
+    emit("FAIL", "step 5 scenario plan", "scenario_keys=%r want [%r]" % (s5.get("scenario_keys"), scenario))
+
+if "github.pulls_create" not in actions and not any(s.get("position", 0) >= 6 for s in steps):
+    emit("PASS", "no pull request", "no github.pulls_create step, no step 6")
+else:
+    emit("FAIL", "no pull request", "actions=%r positions=%r" % (actions, positions))
+if "github.pulls_merge" not in actions and "delivery.receipt" not in actions and not any(s.get("position", 0) >= 6 for s in steps):
+    emit("PASS", "no merge path", "no github.pulls_merge, no delivery.receipt")
+else:
+    emit("FAIL", "no merge path", "actions=%r" % (actions,))
+
+def step(pos):
+    return next((s for s in steps if s.get("position") == pos), {})
+i1 = step(1).get("input") or {}
+from1 = i1.get("from") or {}
+o1 = step(1).get("output") or {}
+if from1.get("ref") == lane and o1.get("base_commit"):
+    emit("PASS", "workspace from the lane", "step 1 seeded from %s, base_commit %s" % (lane, str(o1.get("base_commit"))[:12]))
+else:
+    emit("FAIL", "workspace from the lane", "from=%r base_commit=%r want ref %r" % (from1, o1.get("base_commit"), lane))
+
+merge_shas = []
+for s in steps:
+    out = s.get("output") or {}
+    if isinstance(out, dict):
+        if out.get("merge_sha"):
+            merge_shas.append((s.get("position"), out.get("merge_sha")))
+        if isinstance(out.get("pull_request"), dict) and out["pull_request"].get("merge_sha"):
+            merge_shas.append((s.get("position"), out["pull_request"]["merge_sha"]))
+if not merge_shas:
+    emit("PASS", "no merge sha", "no step output carries a merge sha")
+else:
+    emit("FAIL", "no merge sha", "merge sha found at %r" % (merge_shas,))
+
+dev = load(dev_p)
+if not isinstance(dev, dict):
+    emit("FAIL", "development_projects.get", "unreadable: %s" % str(dev)[:160])
+else:
+    dsteps = [s.get("step") for s in (dev.get("steps") or [])]
+    if dsteps == []:
+        emit("PASS", "development steps", "none recorded (the run stopped before the branch record)")
+    else:
+        emit("FAIL", "development steps", "steps=%r want []" % (dsteps,))
+    if dev.get("closure") is None:
+        emit("PASS", "development project not closed", "no closure record")
+    else:
+        emit("FAIL", "development project not closed", "closure=%r" % (dev.get("closure"),))
+
+appr = load(appr_p)
+if not isinstance(appr, dict):
+    emit("FAIL", "approvals.list", "unreadable: %s" % str(appr)[:160])
+else:
+    items = appr.get("items") or []
+    gates = [a for a in items if a.get("kind") == "development"]
+    if not gates:
+        emit("PASS", "no review or merge gate opened", "approvals.list is empty of development gates")
+    else:
+        emit("FAIL", "no review or merge gate opened", "gates=%r" % ([g.get("gate") for g in gates],))
+
+print("JUDGE fail-test: %s" % ("PASS" if all(row == "PASS" for row in rows) else "FAIL"))
+sys.exit(0 if all(row == "PASS" for row in rows) else 1)
+PY
+}
+
+judge_fail_ci() { # run_json dev_json approvals_json key lane repo dev_id card scenario
   python3 -I - "$@" <<'PY'
 import json, sys
 
@@ -1040,14 +1224,18 @@ ACTIONS = [
 run = load(run_p)
 if not isinstance(run, dict):
     emit("FAIL", "runs.get", "unreadable: %s" % str(run)[:160])
-    print("JUDGE fail: FAIL")
+    print("JUDGE fail-ci: FAIL")
     sys.exit(1)
 r = run.get("run") or {}
 status, error_class = r.get("status"), r.get("error_class")
 if status == "failed" and error_class == "delivery_ci_red":
     emit("PASS", "run status", "failed, error_class delivery_ci_red")
-elif status == "failed" and error_class == "delivery_test_failed":
-    emit("FAIL", "run status", "error_class delivery_test_failed: the failing test was on the base branch, not the lane (a lane red reaches delivery_ci_red at step 9)")
+elif error_class == "delivery_test_failed":
+    emit("FAIL", "run status", "error_class delivery_test_failed: the change broke the coding test job before any PR (the WP-fail-test path, not WP-fail-ci)")
+elif error_class == "delivery_lane_missing":
+    emit("FAIL", "run status", "error_class delivery_lane_missing: the lane branch %s was not pushed before the run (step 1 refused); push the lane and re-run on a fresh project" % lane)
+elif error_class == "delivery_head_moved":
+    emit("FAIL", "run status", "error_class delivery_head_moved: the lane moved after the workspace was made; do not move the lane during a run")
 else:
     emit("FAIL", "run status", "status=%r error_class=%r (want failed / delivery_ci_red)" % (status, error_class))
 
@@ -1090,6 +1278,9 @@ if s5.get("scenario_keys") == [scenario]:
 else:
     emit("FAIL", "step 5 scenario plan", "scenario_keys=%r want [%r]" % (s5.get("scenario_keys"), scenario))
 
+i1 = step(1).get("input") or {}
+from1 = i1.get("from") or {}
+o1 = step(1).get("output") or {}
 o6 = step(6).get("output") or {}
 number = o6.get("number")
 head_sha = ((o6.get("head") or {}).get("sha") or "")
@@ -1097,6 +1288,10 @@ if isinstance(number, int) and head_sha:
     emit("PASS", "step 6 pull request", "#%s head %s" % (number, head_sha[:12]))
 else:
     emit("FAIL", "step 6 pull request", "output=%r" % (o6,))
+if from1.get("ref") == lane and head_sha and o1.get("base_commit") == head_sha:
+    emit("PASS", "workspace from the lane", "step 1 seeded from %s, base_commit = PR head %s" % (lane, head_sha[:12]))
+else:
+    emit("FAIL", "workspace from the lane", "from=%r base_commit=%r head=%r want ref %r" % (from1, o1.get("base_commit"), head_sha, lane))
 
 merge_shas = []
 for s in steps:
@@ -1145,7 +1340,7 @@ else:
     else:
         emit("FAIL", "no review or merge gate opened", "gates=%r" % ([g.get("gate") for g in gates],))
 
-print("JUDGE fail: %s" % ("PASS" if all(row == "PASS" for row in rows) else "FAIL"))
+print("JUDGE fail-ci: %s" % ("PASS" if all(row == "PASS" for row in rows) else "FAIL"))
 sys.exit(0 if all(row == "PASS" for row in rows) else 1)
 PY
 }
@@ -1154,23 +1349,31 @@ PY
 
 cmd_assert() {
   require_transport
-  local run_pass run_fail dev_pass dev_fail key_pass key_fail lane_pass lane_fail repo dev_id_pass dev_id_fail card_pass card_fail scen_pass scen_fail spec_pass spec_fail
+  local run_pass run_fail_test run_fail_ci dev_pass dev_fail_test dev_fail_ci
+  local key_pass key_fail_test key_fail_ci lane_pass lane_fail_test lane_fail_ci
+  local repo card_pass card_fail_test card_fail_ci scen_pass scen_fail_test scen_fail_ci spec_pass spec_fail_test spec_fail_ci
   run_pass=$(need RUN_PASS) || exit 1
-  run_fail=$(need RUN_FAIL) || exit 1
+  run_fail_test=$(need RUN_FAIL_TEST) || exit 1
+  run_fail_ci=$(need RUN_FAIL_CI) || exit 1
   dev_pass=$(need DEV_PASS) || exit 1
-  dev_fail=$(need DEV_FAIL) || exit 1
+  dev_fail_test=$(need DEV_FAIL_TEST) || exit 1
+  dev_fail_ci=$(need DEV_FAIL_CI) || exit 1
   key_pass=$(need KEY_PASS) || exit 1
-  key_fail=$(need KEY_FAIL) || exit 1
+  key_fail_test=$(need KEY_FAIL_TEST) || exit 1
+  key_fail_ci=$(need KEY_FAIL_CI) || exit 1
   lane_pass=$(need LANE_PASS) || exit 1
-  lane_fail=$(need LANE_FAIL) || exit 1
+  lane_fail_test=$(need LANE_FAIL_TEST) || exit 1
+  lane_fail_ci=$(need LANE_FAIL_CI) || exit 1
   repo=$(need REPO) || exit 1
-  dev_id_pass="$dev_pass"; dev_id_fail="$dev_fail"
   card_pass=$(need CARD_PASS) || exit 1
-  card_fail=$(need CARD_FAIL) || exit 1
+  card_fail_test=$(need CARD_FAIL_TEST) || exit 1
+  card_fail_ci=$(need CARD_FAIL_CI) || exit 1
   scen_pass=$(need SCENARIO_PASS) || exit 1
-  scen_fail=$(need SCENARIO_FAIL) || exit 1
+  scen_fail_test=$(need SCENARIO_FAIL_TEST) || exit 1
+  scen_fail_ci=$(need SCENARIO_FAIL_CI) || exit 1
   spec_pass=$(need SPEC_PASS) || exit 1
-  spec_fail=$(need SPEC_FAIL) || exit 1
+  spec_fail_test=$(need SPEC_FAIL_TEST) || exit 1
+  spec_fail_ci=$(need SPEC_FAIL_CI) || exit 1
 
   local tmp; tmp=$(mktemp -d)
   local fails=0
@@ -1178,16 +1381,25 @@ cmd_assert() {
   printf '{"id":"%s"}' "$run_pass" | ctl runs.get > "$tmp/pass-run.json" || die "runs.get failed for $run_pass"
   printf '{"development_project_id":"%s"}' "$dev_pass" | ctl development_projects.get > "$tmp/pass-dev.json" \
     || die "development_projects.get failed for $dev_pass"
-  printf '{"id":"%s"}' "$run_fail" | ctl runs.get > "$tmp/fail-run.json" || die "runs.get failed for $run_fail"
-  printf '{"development_project_id":"%s"}' "$dev_fail" | ctl development_projects.get > "$tmp/fail-dev.json" \
-    || die "development_projects.get failed for $dev_fail"
-  printf '{"run_id":"%s","limit":50}' "$run_fail" | ctl approvals.list > "$tmp/fail-approvals.json" \
-    || die "approvals.list failed for $run_fail"
+  printf '{"id":"%s"}' "$run_fail_test" | ctl runs.get > "$tmp/fail-test-run.json" || die "runs.get failed for $run_fail_test"
+  printf '{"development_project_id":"%s"}' "$dev_fail_test" | ctl development_projects.get > "$tmp/fail-test-dev.json" \
+    || die "development_projects.get failed for $dev_fail_test"
+  printf '{"run_id":"%s","limit":50}' "$run_fail_test" | ctl approvals.list > "$tmp/fail-test-approvals.json" \
+    || die "approvals.list failed for $run_fail_test"
+  printf '{"id":"%s"}' "$run_fail_ci" | ctl runs.get > "$tmp/fail-ci-run.json" || die "runs.get failed for $run_fail_ci"
+  printf '{"development_project_id":"%s"}' "$dev_fail_ci" | ctl development_projects.get > "$tmp/fail-ci-dev.json" \
+    || die "development_projects.get failed for $dev_fail_ci"
+  printf '{"run_id":"%s","limit":50}' "$run_fail_ci" | ctl approvals.list > "$tmp/fail-ci-approvals.json" \
+    || die "approvals.list failed for $run_fail_ci"
 
   say "== WP-pass ($key_pass)"
-  judge_pass "$tmp/pass-run.json" "$tmp/pass-dev.json" "$key_pass" "$lane_pass" "$repo" "$dev_id_pass" "$card_pass" "$scen_pass" "$spec_pass" || fails=$((fails + 1))
-  say "== WP-fail ($key_fail)"
-  judge_fail "$tmp/fail-run.json" "$tmp/fail-dev.json" "$tmp/fail-approvals.json" "$key_fail" "$lane_fail" "$repo" "$dev_id_fail" "$card_fail" "$scen_fail" || fails=$((fails + 1))
+  judge_pass "$tmp/pass-run.json" "$tmp/pass-dev.json" "$key_pass" "$lane_pass" "$repo" "$dev_pass" "$card_pass" "$scen_pass" "$spec_pass" || fails=$((fails + 1))
+  say "== WP-fail-test ($key_fail_test)"
+  judge_fail_test "$tmp/fail-test-run.json" "$tmp/fail-test-dev.json" "$tmp/fail-test-approvals.json" \
+    "$key_fail_test" "$lane_fail_test" "$repo" "$dev_fail_test" "$card_fail_test" "$scen_fail_test" || fails=$((fails + 1))
+  say "== WP-fail-ci ($key_fail_ci)"
+  judge_fail_ci "$tmp/fail-ci-run.json" "$tmp/fail-ci-dev.json" "$tmp/fail-ci-approvals.json" \
+    "$key_fail_ci" "$lane_fail_ci" "$repo" "$dev_fail_ci" "$card_fail_ci" "$scen_fail_ci" || fails=$((fails + 1))
   rm -rf "$tmp"
   if [ "$fails" -ne 0 ]; then say "assert: FAIL ($fails judge(s) failed)"; return 1; fi
   say "assert: PASS"
@@ -1263,7 +1475,7 @@ for item in d.get("items", []):
   fi
 
   local label key project_id view version
-  for label in PASS FAIL; do
+  for label in PASS FAIL_TEST FAIL_CI; do
     project_id=$(state_get "PROJECT_$label")
     key=$(state_get "KEY_$label")
     [ -n "$project_id" ] || continue
@@ -1304,9 +1516,9 @@ sys.exit(1 if any(i.get("id") == sys.argv[1] for i in d.get("items", [])) else 0
 
   rm -f "$STATE"
   say "== state file removed: $STATE"
-  say "== operator git: close the open WP-fail pull request and delete the scratch branches:"
-  say "   gh pr close <number> --repo $DRILL_REPO"
-  say "   git push origin --delete project/$DRILL_KEY_PASS project/$DRILL_KEY_FAIL $DRILL_LANE_PASS $DRILL_LANE_FAIL"
+  say "== operator git: close the open WP-fail-ci pull request and delete the scratch branches:"
+  say "   gh pr close <number> --repo $DRILL_REPO   # the WP-fail-ci PR; WP-fail-test opened none"
+  say "   git push origin --delete project/$DRILL_KEY_PASS project/$DRILL_KEY_FAIL_TEST project/$DRILL_KEY_FAIL_CI $DRILL_LANE_PASS $DRILL_LANE_FAIL_TEST $DRILL_LANE_FAIL_CI"
 }
 
 # --------------------------------------------------------------------------- --self-test
@@ -1348,29 +1560,44 @@ w("dev_gate_set_get_repo-1.json", {"repository_id": "repo-1", "configured": True
 w("development_projects_charter.1.json", {"id": "dev-pass", "project_id": "proj-pass", "repo": "acme/drill",
     "lane": "wp/DELIVERY-DRILL-PASS-1d8b9fcb-delivery", "implementer_id": "user-impl",
     "gate_set": ["review", "merge", "deploy"], "status": "chartered", "version": 1})
-w("development_projects_charter.2.json", {"id": "dev-fail", "project_id": "proj-fail", "repo": "acme/drill",
-    "lane": "wp/DELIVERY-DRILL-FAIL-1d8b9fcb-delivery", "implementer_id": "user-impl",
+w("development_projects_charter.2.json", {"id": "dev-fail-test", "project_id": "proj-fail-test", "repo": "acme/drill",
+    "lane": "wp/DELIVERY-DRILL-FAIL-TEST-1d8b9fcb-delivery", "implementer_id": "user-impl",
+    "gate_set": ["review", "merge", "deploy"], "status": "chartered", "version": 1})
+w("development_projects_charter.3.json", {"id": "dev-fail-ci", "project_id": "proj-fail-ci", "repo": "acme/drill",
+    "lane": "wp/DELIVERY-DRILL-FAIL-CI-1d8b9fcb-delivery", "implementer_id": "user-impl",
     "gate_set": ["review", "merge", "deploy"], "status": "chartered", "version": 1})
 w("projects_get_proj-pass.1.json", {"project": {"id": "proj-pass", "key": "DELIVERY-DRILL-PASS", "status": "active",
                                                  "version": 1, "meta": {}}, "boards": [{"id": "board-pass"}]})
-w("projects_get_proj-fail.1.json", {"project": {"id": "proj-fail", "key": "DELIVERY-DRILL-FAIL", "status": "active",
-                                                 "version": 1, "meta": {}}, "boards": [{"id": "board-fail"}]})
+w("projects_get_proj-fail-test.1.json", {"project": {"id": "proj-fail-test", "key": "DELIVERY-DRILL-FAIL-TEST",
+                                                       "status": "active", "version": 1, "meta": {}},
+                                          "boards": [{"id": "board-fail-test"}]})
+w("projects_get_proj-fail-ci.1.json", {"project": {"id": "proj-fail-ci", "key": "DELIVERY-DRILL-FAIL-CI",
+                                                    "status": "active", "version": 1, "meta": {}},
+                                        "boards": [{"id": "board-fail-ci"}]})
 w("boards_get_board-pass.json", {"board": {"id": "board-pass", "project_id": "proj-pass"},
                                  "lists": [{"list": {"id": "list-pass-intake", "kind": "intake"}, "card_count": 0}]})
-w("boards_get_board-fail.json", {"board": {"id": "board-fail", "project_id": "proj-fail"},
-                                 "lists": [{"list": {"id": "list-fail-intake", "kind": "intake"}, "card_count": 0}]})
+w("boards_get_board-fail-test.json", {"board": {"id": "board-fail-test", "project_id": "proj-fail-test"},
+    "lists": [{"list": {"id": "list-fail-test-intake", "kind": "intake"}, "card_count": 0}]})
+w("boards_get_board-fail-ci.json", {"board": {"id": "board-fail-ci", "project_id": "proj-fail-ci"},
+    "lists": [{"list": {"id": "list-fail-ci-intake", "kind": "intake"}, "card_count": 0}]})
 w("cards_create.1.json", {"id": "card-pass", "version": 1})
-w("cards_create.2.json", {"id": "card-fail", "version": 1})
+w("cards_create.2.json", {"id": "card-fail-test", "version": 1})
+w("cards_create.3.json", {"id": "card-fail-ci", "version": 1})
 w("wbs_create_card-pass.json", {"id": "wbs-pass"})
-w("wbs_create_card-fail.json", {"id": "wbs-fail"})
+w("wbs_create_card-fail-test.json", {"id": "wbs-fail-test"})
+w("wbs_create_card-fail-ci.json", {"id": "wbs-fail-ci"})
 w("cards_spec_put_card-pass.json", {"spec": {"card_id": "card-pass", "version": 1}, "scenarios": [], "dod": []})
-w("cards_spec_put_card-fail.json", {"spec": {"card_id": "card-fail", "version": 1}, "scenarios": [], "dod": []})
+w("cards_spec_put_card-fail-test.json", {"spec": {"card_id": "card-fail-test", "version": 1}, "scenarios": [], "dod": []})
+w("cards_spec_put_card-fail-ci.json", {"spec": {"card_id": "card-fail-ci", "version": 1}, "scenarios": [], "dod": []})
 PASS_SCEN = "the-delivery-chain-delivers-a-passing-work-package"
-FAIL_SCEN = "a-failing-test-on-the-lane-stops-the-merge"
+FAIL_TEST_SCEN = "a-failing-test-on-the-lane-stops-the-pull-request"
+FAIL_CI_SCEN = "a-red-required-check-at-the-pull-request-head-stops-the-merge"
 w("cards_spec_get_card-pass.json", {"spec": {"card_id": "card-pass", "version": 1},
     "scenarios": [{"key": PASS_SCEN, "verify": "C1-PASS"}], "dod": []})
-w("cards_spec_get_card-fail.json", {"spec": {"card_id": "card-fail", "version": 1},
-    "scenarios": [{"key": FAIL_SCEN, "verify": "C1-FAIL"}], "dod": []})
+w("cards_spec_get_card-fail-test.json", {"spec": {"card_id": "card-fail-test", "version": 1},
+    "scenarios": [{"key": FAIL_TEST_SCEN, "verify": "C1-FAIL-TEST"}], "dod": []})
+w("cards_spec_get_card-fail-ci.json", {"spec": {"card_id": "card-fail-ci", "version": 1},
+    "scenarios": [{"key": FAIL_CI_SCEN, "verify": "C1-FAIL-CI"}], "dod": []})
 w("job_catalogue_list.json", {"items": [{"id": "job-be", "key": "backend_engineer", "status": "active",
     "definition": {"executor_kind": "delivery", "grants": GRANTS}}], "next_cursor": None})
 w("job_releases_list_job-be.json", [{"id": "rel-1", "job_id": "job-be", "release_hash": "hash-1",
@@ -1393,8 +1620,10 @@ w("job_bindings_get_bind-1.2.json", {"id": "bind-1", "status": "retired", "versi
 w("job_bindings_retire_bind-1.json", {"id": "bind-1", "status": "retired", "version": 3})
 w("runs_create_card-pass.json", {"id": "run-pass-1", "status": "queued", "card_id": "card-pass",
                                  "project_id": "proj-pass", "attempt": 1})
-w("runs_create_card-fail.json", {"id": "run-fail-1", "status": "queued", "card_id": "card-fail",
-                                 "project_id": "proj-fail", "attempt": 1})
+w("runs_create_card-fail-test.json", {"id": "run-fail-test-1", "status": "queued", "card_id": "card-fail-test",
+                                      "project_id": "proj-fail-test", "attempt": 1})
+w("runs_create_card-fail-ci.json", {"id": "run-fail-ci-1", "status": "queued", "card_id": "card-fail-ci",
+                                    "project_id": "proj-fail-ci", "attempt": 1})
 
 ACTIONS = ["coding_workspaces.create", "coding_jobs.create", "coding_jobs.get",
            "coding_jobs.create", "coding_jobs.get", "github.pulls_create",
@@ -1403,16 +1632,23 @@ ACTIONS = ["coding_workspaces.create", "coding_jobs.create", "coding_jobs.get",
            "development_projects.merge_gate", "github.pulls_merge",
            "development_projects.record_step", "delivery.receipt"]
 HEAD = "0123456789abcdef0123456789abcdef01234567"
+OTHER = "fedcba9876543210fedcba9876543210fedcba98"
 MERGE = "89abcdef0123456789abcdef0123456789abcdef"
+PASS_LANE = "wp/DELIVERY-DRILL-PASS-1d8b9fcb-delivery"
+FAIL_TEST_LANE = "wp/DELIVERY-DRILL-FAIL-TEST-1d8b9fcb-delivery"
+FAIL_CI_LANE = "wp/DELIVERY-DRILL-FAIL-CI-1d8b9fcb-delivery"
 
-def step(pos, action, status, output=None, scenario_keys=None):
+def ws_input(lane):
+    return {"name": "wp-test", "from": {"kind": "git", "repo": "acme/drill", "ref": lane}}
+
+def step(pos, action, status, output=None, scenario_keys=None, input=None):
     return {"id": "s-%d" % pos, "position": pos, "attempt": 1, "action": action, "status": status,
-            "input": {}, "output": output or {}, "scenario_keys": scenario_keys or []}
+            "input": input or {}, "output": output or {}, "scenario_keys": scenario_keys or []}
 
 def pass_steps(upto):
     """The first `upto` steps of the pass chain, with the outputs the receipt reads."""
     outs = {
-        1: {"id": "ws-1"}, 2: {"id": "job-impl"}, 4: {"id": "job-test"},
+        1: {"id": "ws-1", "base_commit": HEAD}, 2: {"id": "job-impl"}, 4: {"id": "job-test"},
         6: {"number": 42, "html_url": "https://github.com/acme/drill/pull/42", "head": {"sha": HEAD}},
         9: {"run_id": "9001", "sha": HEAD, "verdict": "green"},
         10: {"approval_id": "appr-review", "gate": "development_projects.review", "status": "approved"},
@@ -1421,7 +1657,7 @@ def pass_steps(upto):
         14: {"kind": "delivery_receipt/v1", "run_id": "run-pass-1", "card_id": "card-pass",
              "project_key": "DELIVERY-DRILL-PASS", "development_project_id": "dev-pass",
              "repo": "acme/drill", "base": "project/DELIVERY-DRILL-PASS",
-             "lane": "wp/DELIVERY-DRILL-PASS-1d8b9fcb-delivery", "workspace_id": "ws-1",
+             "lane": PASS_LANE, "workspace_id": "ws-1",
              "implement_job_id": "job-impl", "test_job_id": "job-test",
              "pull_request": {"number": 42, "url": "https://github.com/acme/drill/pull/42", "head_sha": HEAD},
              "review_approval_id": "appr-review", "merge_approval_id": "appr-merge",
@@ -1438,7 +1674,8 @@ def pass_steps(upto):
         else:
             status = "running"
         keys = [PASS_SCEN] if pos == 5 else []
-        steps.append(step(pos, action, status, outs.get(pos), keys))
+        inp = ws_input(PASS_LANE) if pos == 1 else None
+        steps.append(step(pos, action, status, outs.get(pos), keys, inp))
     return steps
 
 PASS_APPROVALS = [
@@ -1462,7 +1699,7 @@ w("approvals_list_run_run-pass-1.2.json", {"items": [
 w("approvals_decide_appr-review.json", {"id": "appr-review", "status": "approved"})
 w("approvals_decide_appr-merge.json", {"id": "appr-merge", "status": "approved"})
 w("development_projects_get_dev-pass.json", {"id": "dev-pass", "project_id": "proj-pass", "steps": [
-    {"step": "branch", "evidence": {"name": "wp/DELIVERY-DRILL-PASS-1d8b9fcb-delivery", "base": "project/DELIVERY-DRILL-PASS"}},
+    {"step": "branch", "evidence": {"name": PASS_LANE, "base": "project/DELIVERY-DRILL-PASS"}},
     {"step": "pull_request", "evidence": {"number": 42, "head_sha": HEAD,
      "github_fact": {"kind": "pull_request", "number": 42, "head_sha": HEAD, "state": "open", "merged": False}}},
     {"step": "ci", "evidence": {"run_id": "9001", "sha": HEAD, "verdict": "green",
@@ -1471,28 +1708,46 @@ w("development_projects_get_dev-pass.json", {"id": "dev-pass", "project_id": "pr
      "github_fact": {"kind": "merge", "merge_sha": MERGE, "head_sha": HEAD}}},
 ], "closure": None})
 
-FAIL_STEPS = [
-    step(1, ACTIONS[0], "succeeded", {"id": "ws-2"}),
-    step(2, ACTIONS[1], "succeeded", {"id": "job-impl-2"}),
-    step(3, ACTIONS[2], "succeeded", {"id": "job-impl-2", "status": "succeeded"}),
-    step(4, ACTIONS[3], "succeeded", {"id": "job-test-2"}),
-    step(5, ACTIONS[4], "succeeded", {"id": "job-test-2", "status": "succeeded"}, [FAIL_SCEN]),
+# WP-fail-test: the coding test job over the lane fails at step 5; no PR is created.
+FAIL_TEST_STEPS = [
+    step(1, ACTIONS[0], "succeeded", {"id": "ws-ft", "base_commit": HEAD}, None, ws_input(FAIL_TEST_LANE)),
+    step(2, ACTIONS[1], "succeeded", {"id": "job-impl-ft"}),
+    step(3, ACTIONS[2], "succeeded", {"id": "job-impl-ft", "status": "succeeded"}),
+    step(4, ACTIONS[3], "succeeded", {"id": "job-test-ft"}),
+    step(5, ACTIONS[4], "failed", {"error_class": "delivery_test_failed",
+         "detail": "the test job job-test-ft ended failed"}, [FAIL_TEST_SCEN]),
+]
+w("runs_get_run-fail-test-1.1.json", {"run": {"id": "run-fail-test-1", "status": "failed", "attempt": 1,
+    "error_class": "delivery_test_failed",
+    "error_message": "the test job job-test-ft ended failed"},
+    "steps": FAIL_TEST_STEPS, "approvals": []})
+w("development_projects_get_dev-fail-test.json", {"id": "dev-fail-test", "project_id": "proj-fail-test",
+    "steps": [], "closure": None})
+w("approvals_list_run_run-fail-test-1.json", {"items": [], "next_cursor": None})
+
+# WP-fail-ci: the tests pass, the PR opens, the required check at the head is red at step 9.
+FAIL_CI_STEPS = [
+    step(1, ACTIONS[0], "succeeded", {"id": "ws-ci", "base_commit": HEAD}, None, ws_input(FAIL_CI_LANE)),
+    step(2, ACTIONS[1], "succeeded", {"id": "job-impl-ci"}),
+    step(3, ACTIONS[2], "succeeded", {"id": "job-impl-ci", "status": "succeeded"}),
+    step(4, ACTIONS[3], "succeeded", {"id": "job-test-ci"}),
+    step(5, ACTIONS[4], "succeeded", {"id": "job-test-ci", "status": "succeeded"}, [FAIL_CI_SCEN]),
     step(6, ACTIONS[5], "succeeded", {"number": 43, "html_url": "https://github.com/acme/drill/pull/43", "head": {"sha": HEAD}}),
     step(7, ACTIONS[6], "succeeded", {"step": "branch"}),
     step(8, ACTIONS[7], "succeeded", {"step": "pull_request"}),
     step(9, ACTIONS[8], "failed", {"error_class": "delivery_ci_red",
-         "detail": "the GitHub checks at %s failed: checks" % HEAD}, {"error": "delivery_ci_red"}),
+         "detail": "the GitHub checks at %s failed: checks" % HEAD}),
 ]
-w("runs_get_run-fail-1.1.json", {"run": {"id": "run-fail-1", "status": "failed", "attempt": 1,
-                                         "error_class": "delivery_ci_red",
-                                         "error_message": "the GitHub checks at %s failed: checks" % HEAD},
-                                 "steps": FAIL_STEPS, "approvals": []})
-w("development_projects_get_dev-fail.json", {"id": "dev-fail", "project_id": "proj-fail", "steps": [
-    {"step": "branch", "evidence": {"name": "wp/DELIVERY-DRILL-FAIL-1d8b9fcb-delivery", "base": "project/DELIVERY-DRILL-FAIL"}},
+w("runs_get_run-fail-ci-1.1.json", {"run": {"id": "run-fail-ci-1", "status": "failed", "attempt": 1,
+    "error_class": "delivery_ci_red",
+    "error_message": "the GitHub checks at %s failed: checks" % HEAD},
+    "steps": FAIL_CI_STEPS, "approvals": []})
+w("development_projects_get_dev-fail-ci.json", {"id": "dev-fail-ci", "project_id": "proj-fail-ci", "steps": [
+    {"step": "branch", "evidence": {"name": FAIL_CI_LANE, "base": "project/DELIVERY-DRILL-FAIL-CI"}},
     {"step": "pull_request", "evidence": {"number": 43, "head_sha": HEAD,
      "github_fact": {"kind": "pull_request", "number": 43, "head_sha": HEAD, "state": "open", "merged": False}}},
 ], "closure": None})
-w("approvals_list_run_run-fail-1.json", {"items": [], "next_cursor": None})
+w("approvals_list_run_run-fail-ci-1.json", {"items": [], "next_cursor": None})
 
 # cleanup fixtures
 w("approvals_request_repositories_delete.json", {"id": "appr-repo-del", "gate": "repositories.delete",
@@ -1511,12 +1766,17 @@ w("projects_get_proj-pass.2.json", {"project": {"id": "proj-pass", "key": "DELIV
     "status": "active", "version": 1, "meta": {}}, "boards": [{"id": "board-pass"}]})
 w("projects_get_proj-pass.3.json", {"project": {"id": "proj-pass", "key": "DELIVERY-DRILL-PASS",
     "status": "active", "version": 2, "meta": {"test_row": True, "delivery_drill": "C1"}}, "boards": [{"id": "board-pass"}]})
-w("projects_get_proj-fail.2.json", {"project": {"id": "proj-fail", "key": "DELIVERY-DRILL-FAIL",
-    "status": "active", "version": 1, "meta": {}}, "boards": [{"id": "board-fail"}]})
-w("projects_get_proj-fail.3.json", {"project": {"id": "proj-fail", "key": "DELIVERY-DRILL-FAIL",
-    "status": "active", "version": 2, "meta": {"test_row": True, "delivery_drill": "C1"}}, "boards": [{"id": "board-fail"}]})
+w("projects_get_proj-fail-test.2.json", {"project": {"id": "proj-fail-test", "key": "DELIVERY-DRILL-FAIL-TEST",
+    "status": "active", "version": 1, "meta": {}}, "boards": [{"id": "board-fail-test"}]})
+w("projects_get_proj-fail-test.3.json", {"project": {"id": "proj-fail-test", "key": "DELIVERY-DRILL-FAIL-TEST",
+    "status": "active", "version": 2, "meta": {"test_row": True, "delivery_drill": "C1"}}, "boards": [{"id": "board-fail-test"}]})
+w("projects_get_proj-fail-ci.2.json", {"project": {"id": "proj-fail-ci", "key": "DELIVERY-DRILL-FAIL-CI",
+    "status": "active", "version": 1, "meta": {}}, "boards": [{"id": "board-fail-ci"}]})
+w("projects_get_proj-fail-ci.3.json", {"project": {"id": "proj-fail-ci", "key": "DELIVERY-DRILL-FAIL-CI",
+    "status": "active", "version": 2, "meta": {"test_row": True, "delivery_drill": "C1"}}, "boards": [{"id": "board-fail-ci"}]})
 w("projects_update_proj-pass.json", {"project": {"id": "proj-pass", "version": 2, "meta": {"test_row": True}}, "boards": []})
-w("projects_update_proj-fail.json", {"project": {"id": "proj-fail", "version": 2, "meta": {"test_row": True}}, "boards": []})
+w("projects_update_proj-fail-test.json", {"project": {"id": "proj-fail-test", "version": 2, "meta": {"test_row": True}}, "boards": []})
+w("projects_update_proj-fail-ci.json", {"project": {"id": "proj-fail-ci", "version": 2, "meta": {"test_row": True}}, "boards": []})
 PY
 
   # The env for every stub invocation of the state machine.
@@ -1524,15 +1784,17 @@ PY
     env DRILL_STUB_DIR="$stub" STATE="$state" \
       DRILL_REPO=acme/drill DRILL_CHECK=checks DRILL_IMPLEMENTER_ID=user-impl \
       DRILL_GITHUB_CREDENTIAL_FILE="$cred" \
-      DRILL_KEY_PASS=DELIVERY-DRILL-PASS DRILL_KEY_FAIL=DELIVERY-DRILL-FAIL \
+      DRILL_KEY_PASS=DELIVERY-DRILL-PASS DRILL_KEY_FAIL_TEST=DELIVERY-DRILL-FAIL-TEST \
+      DRILL_KEY_FAIL_CI=DELIVERY-DRILL-FAIL-CI \
       DRILL_LANE_PASS=wp/DELIVERY-DRILL-PASS-1d8b9fcb-delivery \
-      DRILL_LANE_FAIL=wp/DELIVERY-DRILL-FAIL-1d8b9fcb-delivery \
+      DRILL_LANE_FAIL_TEST=wp/DELIVERY-DRILL-FAIL-TEST-1d8b9fcb-delivery \
+      DRILL_LANE_FAIL_CI=wp/DELIVERY-DRILL-FAIL-CI-1d8b9fcb-delivery \
       DRILL_BINDING_JOB=backend_engineer DRILL_CARD_TYPE=development_feature_new \
       DRILL_CAPABILITY=development \
       bash "$0" "$@"
   }
 
-  # ── 1. the state machine: prepare -> gates -> pass -> wait -> approve -> ... -> assert -> cleanup
+  # ── 1. the state machine: prepare -> gates -> pass -> ... -> fail-test -> fail-ci -> assert -> cleanup
   local step_out rc
   step_out=$(drill prepare 2>&1); rc=$?
   if [ "$rc" -eq 0 ] && grep -q "pending dev.gate_set_set gate appr-gateset" <<<"$step_out" \
@@ -1545,20 +1807,25 @@ PY
 
   step_out=$(drill gates 2>&1); rc=$?
   if [ "$rc" -eq 0 ] \
-     && grep -q '^DEV_PASS=dev-pass$' "$state" && grep -q '^DEV_FAIL=dev-fail$' "$state" \
-     && grep -q '^CARD_PASS=card-pass$' "$state" && grep -q '^CARD_FAIL=card-fail$' "$state" \
+     && grep -q '^DEV_PASS=dev-pass$' "$state" && grep -q '^DEV_FAIL_TEST=dev-fail-test$' "$state" \
+     && grep -q '^DEV_FAIL_CI=dev-fail-ci$' "$state" \
+     && grep -q '^CARD_PASS=card-pass$' "$state" && grep -q '^CARD_FAIL_TEST=card-fail-test$' "$state" \
+     && grep -q '^CARD_FAIL_CI=card-fail-ci$' "$state" \
      && grep -q '^SCENARIO_PASS=the-delivery-chain-delivers-a-passing-work-package$' "$state" \
-     && grep -q '^SCENARIO_FAIL=a-failing-test-on-the-lane-stops-the-merge$' "$state" \
+     && grep -q '^SCENARIO_FAIL_TEST=a-failing-test-on-the-lane-stops-the-pull-request$' "$state" \
+     && grep -q '^SCENARIO_FAIL_CI=a-red-required-check-at-the-pull-request-head-stops-the-merge$' "$state" \
      && grep -q '^BINDING_ID=bind-1$' "$state"; then
-    pass "gates: gate-set change decided and invoked, both projects chartered, cards+specs, binding active"
+    pass "gates: gate-set change decided and invoked, three projects chartered with boards, cards+specs, binding active"
   else
     fail "gates (exit $rc): $(tr '\n' '|' <<<"$step_out")"
   fi
 
   step_out=$(drill lanes 2>&1); rc=$?
   if [ "$rc" -eq 0 ] && grep -q "project/DELIVERY-DRILL-PASS" <<<"$step_out" \
-     && grep -q "wp/DELIVERY-DRILL-FAIL-1d8b9fcb-delivery" <<<"$step_out"; then
-    pass "lanes: prints the operator git commands for both scratch projects"
+     && grep -q "wp/DELIVERY-DRILL-FAIL-TEST-1d8b9fcb-delivery" <<<"$step_out" \
+     && grep -q "wp/DELIVERY-DRILL-FAIL-CI-1d8b9fcb-delivery" <<<"$step_out" \
+     && grep -q "prepares and pushes every lane" <<<"$step_out"; then
+    pass "lanes: prints the operator git commands for all three scratch projects (operator pushes the lanes)"
   else
     fail "lanes (exit $rc)"
   fi
@@ -1606,25 +1873,42 @@ PY
     fail "wait pass #3 (exit $rc): $(tr '\n' '|' <<<"$step_out")"
   fi
 
-  step_out=$(drill fail-start 2>&1); rc=$?
-  if [ "$rc" -eq 0 ] && grep -q '^RUN_FAIL=run-fail-1$' "$state"; then
-    pass "fail-start: runs.create saved RUN_FAIL"
+  step_out=$(drill fail-test-start 2>&1); rc=$?
+  if [ "$rc" -eq 0 ] && grep -q '^RUN_FAIL_TEST=run-fail-test-1$' "$state"; then
+    pass "fail-test-start: runs.create saved RUN_FAIL_TEST"
   else
-    fail "fail-start (exit $rc): $(tr '\n' '|' <<<"$step_out")"
+    fail "fail-test-start (exit $rc): $(tr '\n' '|' <<<"$step_out")"
   fi
 
-  step_out=$(drill wait fail 2>&1); rc=$?
-  if [ "$rc" -eq 0 ] && grep -q "run run-fail-1 is failed" <<<"$step_out" \
-     && grep -q "delivery_ci_red" <<<"$step_out" && grep -q "steps: 9" <<<"$step_out"; then
-    pass "wait (fail): failed with delivery_ci_red and 9 steps"
+  step_out=$(drill wait fail-test 2>&1); rc=$?
+  if [ "$rc" -eq 0 ] && grep -q "run run-fail-test-1 is failed" <<<"$step_out" \
+     && grep -q "delivery_test_failed" <<<"$step_out" && grep -q "steps: 5" <<<"$step_out"; then
+    pass "wait (fail-test): failed with delivery_test_failed at step 5 and 5 steps (no PR)"
   else
-    fail "wait fail (exit $rc): $(tr '\n' '|' <<<"$step_out")"
+    fail "wait fail-test (exit $rc): $(tr '\n' '|' <<<"$step_out")"
+  fi
+
+  step_out=$(drill fail-ci-start 2>&1); rc=$?
+  if [ "$rc" -eq 0 ] && grep -q '^RUN_FAIL_CI=run-fail-ci-1$' "$state"; then
+    pass "fail-ci-start: runs.create saved RUN_FAIL_CI"
+  else
+    fail "fail-ci-start (exit $rc): $(tr '\n' '|' <<<"$step_out")"
+  fi
+
+  step_out=$(drill wait fail-ci 2>&1); rc=$?
+  if [ "$rc" -eq 0 ] && grep -q "run run-fail-ci-1 is failed" <<<"$step_out" \
+     && grep -q "delivery_ci_red" <<<"$step_out" && grep -q "steps: 9" <<<"$step_out"; then
+    pass "wait (fail-ci): failed with delivery_ci_red at step 9 and 9 steps (PR open, unmerged)"
+  else
+    fail "wait fail-ci (exit $rc): $(tr '\n' '|' <<<"$step_out")"
   fi
 
   step_out=$(drill assert 2>&1); rc=$?
   if [ "$rc" -eq 0 ] && grep -q "JUDGE pass: PASS" <<<"$step_out" \
-     && grep -q "JUDGE fail: PASS" <<<"$step_out" && grep -q "assert: PASS" <<<"$step_out"; then
-    pass "assert: both judges PASS on the stub read-backs"
+     && grep -q "JUDGE fail-test: PASS" <<<"$step_out" \
+     && grep -q "JUDGE fail-ci: PASS" <<<"$step_out" \
+     && grep -q "assert: PASS" <<<"$step_out"; then
+    pass "assert: all three judges PASS on the stub read-backs"
   else
     fail "assert (exit $rc): $(tr '\n' '|' <<<"$step_out")"
   fi
@@ -1633,8 +1917,8 @@ PY
   if [ "$rc" -eq 0 ] && [ ! -f "$state" ] && grep -q "binding retired" <<<"$step_out" \
      && grep -q "repository registration deleted" <<<"$step_out" \
      && grep -q "secret deleted" <<<"$step_out" \
-     && grep -q "marked test_row" <<<"$step_out"; then
-    pass "cleanup: binding retired, repository+secret deleted, both projects marked test_row, state removed"
+     && [ "$(grep -c "marked test_row" <<<"$step_out")" -eq 3 ]; then
+    pass "cleanup: binding retired, repository+secret deleted, all three projects marked test_row, state removed"
   else
     fail "cleanup (exit $rc): $(tr '\n' '|' <<<"$step_out")"
   fi
@@ -1651,18 +1935,25 @@ PY
   local jtmp="$tmp/judge"; mkdir -p "$jtmp"
   cp "$stub/runs_get_run-pass-1.3.json" "$jtmp/pass-run.json"
   cp "$stub/development_projects_get_dev-pass.json" "$jtmp/pass-dev.json"
-  cp "$stub/runs_get_run-fail-1.1.json" "$jtmp/fail-run.json"
-  cp "$stub/development_projects_get_dev-fail.json" "$jtmp/fail-dev.json"
-  cp "$stub/approvals_list_run_run-fail-1.json" "$jtmp/fail-approvals.json"
+  cp "$stub/runs_get_run-fail-test-1.1.json" "$jtmp/fail-test-run.json"
+  cp "$stub/development_projects_get_dev-fail-test.json" "$jtmp/fail-test-dev.json"
+  cp "$stub/approvals_list_run_run-fail-test-1.json" "$jtmp/fail-test-approvals.json"
+  cp "$stub/runs_get_run-fail-ci-1.1.json" "$jtmp/fail-ci-run.json"
+  cp "$stub/development_projects_get_dev-fail-ci.json" "$jtmp/fail-ci-dev.json"
+  cp "$stub/approvals_list_run_run-fail-ci-1.json" "$jtmp/fail-ci-approvals.json"
 
-  local pass_key="DELIVERY-DRILL-PASS" fail_key="DELIVERY-DRILL-FAIL"
-  local pass_lane="wp/DELIVERY-DRILL-PASS-1d8b9fcb-delivery" fail_lane="wp/DELIVERY-DRILL-FAIL-1d8b9fcb-delivery"
-  local pass_scen="the-delivery-chain-delivers-a-passing-work-package" fail_scen="a-failing-test-on-the-lane-stops-the-merge"
+  local pass_key="DELIVERY-DRILL-PASS" fail_test_key="DELIVERY-DRILL-FAIL-TEST" fail_ci_key="DELIVERY-DRILL-FAIL-CI"
+  local pass_lane="wp/DELIVERY-DRILL-PASS-1d8b9fcb-delivery"
+  local fail_test_lane="wp/DELIVERY-DRILL-FAIL-TEST-1d8b9fcb-delivery"
+  local fail_ci_lane="wp/DELIVERY-DRILL-FAIL-CI-1d8b9fcb-delivery"
+  local pass_scen="the-delivery-chain-delivers-a-passing-work-package"
+  local fail_test_scen="a-failing-test-on-the-lane-stops-the-pull-request"
+  local fail_ci_scen="a-red-required-check-at-the-pull-request-head-stops-the-merge"
 
   judge_pass "$jtmp/pass-run.json" "$jtmp/pass-dev.json" "$pass_key" "$pass_lane" acme/drill dev-pass card-pass "$pass_scen" 1 > "$jtmp/jp-good" 2>&1
   rc=$?
   if [ "$rc" -eq 0 ] && grep -q "JUDGE pass: PASS" "$jtmp/jp-good"; then
-    pass "judge_pass: the pass fixture PASSes (14 steps, receipt, gates, development steps)"
+    pass "judge_pass: the pass fixture PASSes (14 steps, workspace from the lane, receipt, gates, development steps)"
   else
     fail "judge_pass PASS fixture (exit $rc): $(tr '\n' '|' < "$jtmp/jp-good")"
   fi
@@ -1681,60 +1972,162 @@ PY
     fail "judge_pass short fixture (exit $rc)"
   fi
 
-  judge_fail "$jtmp/fail-run.json" "$jtmp/fail-dev.json" "$jtmp/fail-approvals.json" "$fail_key" "$fail_lane" acme/drill dev-fail card-fail "$fail_scen" > "$jtmp/jf-good" 2>&1
-  rc=$?
-  if [ "$rc" -eq 0 ] && grep -q "JUDGE fail: PASS" "$jtmp/jf-good"; then
-    pass "judge_fail: the fail fixture PASSes (delivery_ci_red at step 9, PR open, no merge path)"
-  else
-    fail "judge_fail PASS fixture (exit $rc): $(tr '\n' '|' < "$jtmp/jf-good")"
-  fi
-
-  python3 -I - "$jtmp/fail-run.json" "$jtmp/fail-run-test.json" <<'PY'
+  python3 -I - "$jtmp/pass-run.json" "$jtmp/pass-run-base.json" <<'PY'
 import json, sys
 doc = json.load(open(sys.argv[1], encoding="utf-8"))
-doc["run"]["error_class"] = "delivery_test_failed"
-doc["steps"][8]["output"] = {"error_class": "delivery_test_failed", "detail": "the test job job-test-2 ended failed"}
+doc["steps"][0]["input"] = {"name": "wp-test", "from": {"kind": "git", "repo": "acme/drill",
+                                                       "ref": "project/DELIVERY-DRILL-PASS"}}
 json.dump(doc, open(sys.argv[2], "w", encoding="utf-8"))
 PY
-  judge_fail "$jtmp/fail-run-test.json" "$jtmp/fail-dev.json" "$jtmp/fail-approvals.json" "$fail_key" "$fail_lane" acme/drill dev-fail card-fail "$fail_scen" > "$jtmp/jf-test" 2>&1
+  judge_pass "$jtmp/pass-run-base.json" "$jtmp/pass-dev.json" "$pass_key" "$pass_lane" acme/drill dev-pass card-pass "$pass_scen" 1 > "$jtmp/jp-base" 2>&1
   rc=$?
-  if [ "$rc" -eq 1 ] && grep -q "delivery_test_failed" "$jtmp/jf-test"; then
-    pass "judge_fail: delivery_test_failed (a base-branch failure) FAILs the drill assertion, exit 1"
+  if [ "$rc" -eq 1 ] && grep -q "workspace from the lane" "$jtmp/jp-base"; then
+    pass "judge_pass: a workspace seeded from the base branch instead of the lane FAILs, exit 1"
   else
-    fail "judge_fail delivery_test_failed fixture (exit $rc)"
+    fail "judge_pass base-seeded fixture (exit $rc)"
   fi
 
-  python3 -I - "$jtmp/fail-run.json" "$jtmp/fail-dev.json" "$jtmp/fail-run-merged.json" "$jtmp/fail-dev-merged.json" <<'PY'
+  judge_fail_test "$jtmp/fail-test-run.json" "$jtmp/fail-test-dev.json" "$jtmp/fail-test-approvals.json" \
+    "$fail_test_key" "$fail_test_lane" acme/drill dev-fail-test card-fail-test "$fail_test_scen" > "$jtmp/jft-good" 2>&1
+  rc=$?
+  if [ "$rc" -eq 0 ] && grep -q "JUDGE fail-test: PASS" "$jtmp/jft-good"; then
+    pass "judge_fail_test: the fail-test fixture PASSes (delivery_test_failed at step 5, no PR created)"
+  else
+    fail "judge_fail_test PASS fixture (exit $rc): $(tr '\n' '|' < "$jtmp/jft-good")"
+  fi
+
+  python3 -I - "$jtmp" <<'PY'
+import json, os, sys
+d = sys.argv[1]
+HEAD = "0123456789abcdef0123456789abcdef01234567"
+OTHER = "fedcba9876543210fedcba9876543210fedcba98"
+lane = "wp/DELIVERY-DRILL-FAIL-TEST-1d8b9fcb-delivery"
+def w(name, obj):
+    json.dump(obj, open(os.path.join(d, name), "w", encoding="utf-8"))
+
+# delivery_lane_missing: step 1 failed, no job, no PR
+w("fail-test-lane-missing.json", {
+    "run": {"id": "run-fail-test-1", "status": "failed", "attempt": 1,
+            "error_class": "delivery_lane_missing",
+            "error_message": "the lane branch %s cannot be resolved in acme/drill" % lane},
+    "steps": [{"id": "s-1", "position": 1, "attempt": 1, "action": "coding_workspaces.create",
+               "status": "failed",
+               "input": {"name": "wp-test", "from": {"kind": "git", "repo": "acme/drill", "ref": lane}},
+               "output": {"error_class": "delivery_lane_missing",
+                          "detail": "the lane branch %s cannot be resolved in acme/drill" % lane},
+               "scenario_keys": []}],
+    "approvals": []})
+
+# delivery_head_moved: PR opened at a head different from the workspace base_commit
+run = json.load(open(os.path.join(d, "fail-ci-run.json"), encoding="utf-8"))
+run["run"]["error_class"] = "delivery_head_moved"
+run["run"]["error_message"] = "the workspace was made from %s@%s but the pull request head is %s" % (lane, OTHER, HEAD)
+run["steps"] = run["steps"][:6]
+run["steps"][0]["output"]["base_commit"] = OTHER
+w("fail-test-head-moved.json", run)
+
+# a fail-test run that opened a pull request (wrong: the test job passed and the PR opened)
+run = json.load(open(os.path.join(d, "fail-test-run.json"), encoding="utf-8"))
+run["steps"].append({"id": "s-6", "position": 6, "attempt": 1, "action": "github.pulls_create",
+                     "status": "succeeded", "input": {},
+                     "output": {"number": 44, "html_url": "https://github.com/acme/drill/pull/44",
+                                "head": {"sha": HEAD}}, "scenario_keys": []})
+w("fail-test-with-pr.json", run)
+PY
+
+  judge_fail_test "$jtmp/fail-test-lane-missing.json" "$jtmp/fail-test-dev.json" "$jtmp/fail-test-approvals.json" \
+    "$fail_test_key" "$fail_test_lane" acme/drill dev-fail-test card-fail-test "$fail_test_scen" > "$jtmp/jft-lane" 2>&1
+  rc=$?
+  if [ "$rc" -eq 1 ] && grep -q "delivery_lane_missing" "$jtmp/jft-lane"; then
+    pass "judge_fail_test: delivery_lane_missing (the lane was not pushed) FAILs the drill assertion naming the class, exit 1"
+  else
+    fail "judge_fail_test delivery_lane_missing fixture (exit $rc)"
+  fi
+
+  judge_fail_test "$jtmp/fail-test-head-moved.json" "$jtmp/fail-test-dev.json" "$jtmp/fail-test-approvals.json" \
+    "$fail_test_key" "$fail_test_lane" acme/drill dev-fail-test card-fail-test "$fail_test_scen" > "$jtmp/jft-moved" 2>&1
+  rc=$?
+  if [ "$rc" -eq 1 ] && grep -q "delivery_head_moved" "$jtmp/jft-moved"; then
+    pass "judge_fail_test: delivery_head_moved (the lane moved after the workspace) FAILs the drill assertion naming the class, exit 1"
+  else
+    fail "judge_fail_test delivery_head_moved fixture (exit $rc)"
+  fi
+
+  judge_fail_test "$jtmp/fail-ci-run.json" "$jtmp/fail-ci-dev.json" "$jtmp/fail-ci-approvals.json" \
+    "$fail_test_key" "$fail_test_lane" acme/drill dev-fail-test card-fail-test "$fail_test_scen" > "$jtmp/jft-ci" 2>&1
+  rc=$?
+  if [ "$rc" -eq 1 ] && grep -q "delivery_ci_red" "$jtmp/jft-ci"; then
+    pass "judge_fail_test: a run that failed delivery_ci_red (the WP-fail-ci path) FAILs the fail-test assertion, exit 1"
+  else
+    fail "judge_fail_test delivery_ci_red fixture (exit $rc)"
+  fi
+
+  judge_fail_test "$jtmp/fail-test-with-pr.json" "$jtmp/fail-test-dev.json" "$jtmp/fail-test-approvals.json" \
+    "$fail_test_key" "$fail_test_lane" acme/drill dev-fail-test card-fail-test "$fail_test_scen" > "$jtmp/jft-pr" 2>&1
+  rc=$?
+  if [ "$rc" -eq 1 ] && grep -q "no pull request" "$jtmp/jft-pr"; then
+    pass "judge_fail_test: a fail-test run that opened a pull request FAILs, exit 1"
+  else
+    fail "judge_fail_test with-PR fixture (exit $rc)"
+  fi
+
+  judge_fail_ci "$jtmp/fail-ci-run.json" "$jtmp/fail-ci-dev.json" "$jtmp/fail-ci-approvals.json" \
+    "$fail_ci_key" "$fail_ci_lane" acme/drill dev-fail-ci card-fail-ci "$fail_ci_scen" > "$jtmp/jfc-good" 2>&1
+  rc=$?
+  if [ "$rc" -eq 0 ] && grep -q "JUDGE fail-ci: PASS" "$jtmp/jfc-good"; then
+    pass "judge_fail_ci: the fail-ci fixture PASSes (delivery_ci_red at step 9, PR open, no merge path)"
+  else
+    fail "judge_fail_ci PASS fixture (exit $rc): $(tr '\n' '|' < "$jtmp/jfc-good")"
+  fi
+
+  judge_fail_ci "$jtmp/fail-test-run.json" "$jtmp/fail-test-dev.json" "$jtmp/fail-test-approvals.json" \
+    "$fail_ci_key" "$fail_ci_lane" acme/drill dev-fail-ci card-fail-ci "$fail_ci_scen" > "$jtmp/jfc-test" 2>&1
+  rc=$?
+  if [ "$rc" -eq 1 ] && grep -q "delivery_test_failed" "$jtmp/jfc-test"; then
+    pass "judge_fail_ci: a run that failed delivery_test_failed (the WP-fail-test path) FAILs the fail-ci assertion, exit 1"
+  else
+    fail "judge_fail_ci delivery_test_failed fixture (exit $rc)"
+  fi
+
+  judge_fail_ci "$jtmp/fail-test-head-moved.json" "$jtmp/fail-ci-dev.json" "$jtmp/fail-ci-approvals.json" \
+    "$fail_ci_key" "$fail_ci_lane" acme/drill dev-fail-ci card-fail-ci "$fail_ci_scen" > "$jtmp/jfc-moved" 2>&1
+  rc=$?
+  if [ "$rc" -eq 1 ] && grep -q "delivery_head_moved" "$jtmp/jfc-moved"; then
+    pass "judge_fail_ci: delivery_head_moved FAILs the fail-ci assertion naming the class, exit 1"
+  else
+    fail "judge_fail_ci delivery_head_moved fixture (exit $rc)"
+  fi
+
+  python3 -I - "$jtmp/fail-ci-run.json" "$jtmp/fail-ci-run-merged.json" <<'PY'
 import json, sys
 run = json.load(open(sys.argv[1], encoding="utf-8"))
 run["steps"].append({"id": "s-10", "position": 10, "attempt": 1,
                      "action": "github.pulls_merge", "status": "succeeded",
                      "input": {}, "output": {"sha": "89abcdef0123456789abcdef0123456789abcdef"}, "scenario_keys": []})
-json.dump(run, open(sys.argv[3], "w", encoding="utf-8"))
-dev = json.load(open(sys.argv[2], encoding="utf-8"))
-dev["steps"].append({"step": "merge", "evidence": {"merge_sha": "89abcdef0123456789abcdef0123456789abcdef"}})
-json.dump(dev, open(sys.argv[4], "w", encoding="utf-8"))
+json.dump(run, open(sys.argv[2], "w", encoding="utf-8"))
 PY
-  judge_fail "$jtmp/fail-run-merged.json" "$jtmp/fail-dev-merged.json" "$jtmp/fail-approvals.json" "$fail_key" "$fail_lane" acme/drill dev-fail card-fail "$fail_scen" > "$jtmp/jf-merged" 2>&1
+  judge_fail_ci "$jtmp/fail-ci-run-merged.json" "$jtmp/fail-ci-dev.json" "$jtmp/fail-ci-approvals.json" \
+    "$fail_ci_key" "$fail_ci_lane" acme/drill dev-fail-ci card-fail-ci "$fail_ci_scen" > "$jtmp/jfc-merged" 2>&1
   rc=$?
-  if [ "$rc" -eq 1 ] && grep -q "no merge path" "$jtmp/jf-merged"; then
-    pass "judge_fail: a fail run that reached a merge step FAILs, exit 1"
+  if [ "$rc" -eq 1 ] && grep -q "no merge path" "$jtmp/jfc-merged"; then
+    pass "judge_fail_ci: a fail-ci run that reached a merge step FAILs, exit 1"
   else
-    fail "judge_fail merged fixture (exit $rc)"
+    fail "judge_fail_ci merged fixture (exit $rc)"
   fi
 
-  python3 -I - "$jtmp/fail-dev.json" "$jtmp/fail-dev-merged-pr.json" <<'PY'
+  python3 -I - "$jtmp/fail-ci-dev.json" "$jtmp/fail-ci-dev-merged-pr.json" <<'PY'
 import json, sys
 dev = json.load(open(sys.argv[1], encoding="utf-8"))
 dev["steps"][1]["evidence"]["github_fact"]["merged"] = True
 json.dump(dev, open(sys.argv[2], "w", encoding="utf-8"))
 PY
-  judge_fail "$jtmp/fail-run.json" "$jtmp/fail-dev-merged-pr.json" "$jtmp/fail-approvals.json" "$fail_key" "$fail_lane" acme/drill dev-fail card-fail "$fail_scen" > "$jtmp/jf-merged-pr" 2>&1
+  judge_fail_ci "$jtmp/fail-ci-run.json" "$jtmp/fail-ci-dev-merged-pr.json" "$jtmp/fail-ci-approvals.json" \
+    "$fail_ci_key" "$fail_ci_lane" acme/drill dev-fail-ci card-fail-ci "$fail_ci_scen" > "$jtmp/jfc-merged-pr" 2>&1
   rc=$?
-  if [ "$rc" -eq 1 ] && grep -q "pull request open, not merged" "$jtmp/jf-merged-pr"; then
-    pass "judge_fail: a pull request recorded merged=true FAILs, exit 1"
+  if [ "$rc" -eq 1 ] && grep -q "pull request open, not merged" "$jtmp/jfc-merged-pr"; then
+    pass "judge_fail_ci: a pull request recorded merged=true FAILs, exit 1"
   else
-    fail "judge_fail merged-PR fixture (exit $rc)"
+    fail "judge_fail_ci merged-PR fixture (exit $rc)"
   fi
 
   # ── 3. refusals: a missing required input, a missing state, a missing approver, bad usage ──
@@ -1767,6 +2160,13 @@ PY
     pass "refusal: wait with no run in state exits 1 naming RUN_PASS"
   else
     fail "refusal: wait with no state (exit $rc): $refuse"
+  fi
+
+  refuse=$(env DRILL_STUB_DIR="$stub" STATE="$tmp/empty.state" bash "$0" wait bogus 2>&1); rc=$?
+  if [ "$rc" -eq 1 ] && grep -q "wait: unknown run 'bogus'" <<<"$refuse"; then
+    pass "refusal: wait with an unknown run name exits 1 naming the valid names"
+  else
+    fail "refusal: wait with an unknown run name (exit $rc): $refuse"
   fi
 
   refuse=$(env DRILL_STUB_DIR="$stub" STATE="$tmp/empty.state" bash "$0" assert 2>&1); rc=$?
@@ -1810,13 +2210,13 @@ PY
     say "self-test: $fails failure(s)"
     return 1
   fi
-  say "self-test: PASS — state machine (prepare, gates, pass, fail, assert, cleanup), 5 postcondition fixtures, 6 refusals, no SQL"
+  say "self-test: PASS — state machine (prepare, gates, lanes, pass, fail-test, fail-ci, assert, cleanup), postcondition fixtures, refusals, no SQL"
 }
 
 # --------------------------------------------------------------------------- dispatch
 
 usage() {
-  say "usage: $0 {preflight|prepare|gates|lanes|pass-start|wait [pass|fail]|approve [pass|fail]|fail-start|assert|cleanup|--self-test}"
+  say "usage: $0 {preflight|prepare|gates|lanes|pass-start|fail-test-start|fail-ci-start|wait [pass|fail-test|fail-ci]|approve [pass|fail-test|fail-ci]}|assert|cleanup|--self-test}"
 }
 
 case "${1:-}" in
@@ -1826,7 +2226,8 @@ case "${1:-}" in
   gates) cmd_gates; exit $?;;
   lanes) cmd_lanes; exit $?;;
   pass-start) cmd_start pass; exit $?;;
-  fail-start) cmd_start fail; exit $?;;
+  fail-test-start) cmd_start fail-test; exit $?;;
+  fail-ci-start) cmd_start fail-ci; exit $?;;
   wait) cmd_wait "${2:-pass}"; exit $?;;
   approve) cmd_approve "${2:-pass}"; exit $?;;
   assert) cmd_assert; exit $?;;
