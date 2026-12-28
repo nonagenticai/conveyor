@@ -1214,6 +1214,8 @@ if 'EVENT_ACTION: ${{ github.event.action }}' not in checks_block:
     problems.append("the checks aggregate does not read github.event.action")
 if "EVENT_ACTION:-" not in checks_block or '"edited"' not in checks_block:
     problems.append("the checks aggregate has no body-edit branch")
+if "scripts/ci/pr_checks_verdict.py --mode" not in checks_block:
+    problems.append("the checks aggregate does not hold a body edit to the real suite (#4353)")
 if "PR_CONTRACT_RESULT" not in checks_block:
     problems.append("the checks aggregate does not read the pr-contract result")
 pr_contract_block = text.split("  pr-contract:\n", 1)[1].split("  checks:\n", 1)[0]

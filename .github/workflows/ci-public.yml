@@ -25,7 +25,8 @@ on:
     # #3561: a PR body edit starts a lightweight pr-contract evaluation on the live body without
     # cancelling the in-flight code suite. An `edited` run gets its own per-run concurrency group
     # (never cancel-in-progress), skips every job except classify, pr-contract and checks, and
-    # the `checks` aggregate reads only the pr-contract result. Evidence for the original
+    # `checks` passes there only when the real suite already passed on the same commit
+    # (`scripts/ci/pr_checks_verdict.py`, #4353). Evidence for the original
     # exclusion (run 48642582206 flipped all seven contexts to cancelled 1s after a body edit at
     # 20:43:38, and run 48629450942 recorded `queue_wait_s=2985` on `checks`): the edited group
     # is separate, so that cancellation cannot recur. Adding `types` replaces the default set,
@@ -444,6 +445,9 @@ jobs:
 
       - name: merge-proven lookup fixtures (#2684)
         run: bash scripts/ci/tests/merge_proven.sh
+
+      - name: a body edit cannot green checks without the suite (#4353)
+        run: bash scripts/ci/tests/pr_checks_verdict.sh
 
       - name: merge verdict fixtures
         run: bash scripts/ci/tests/merge_verdict.sh
@@ -2821,7 +2825,10 @@ jobs:
   checks:
     # #2470 consolidates the retired evidence-ratchet/delivery-governance/lint jobs into `policy`;
     # scenario-attest and policy are both existing jobs in this file. No source conflict lost.
-    needs: [classify, checks-early, checks-fast, verify-key, checks-build, checks-build-cache, checks-shard, checks-doc, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
+    # #4353: `secret-scan`, `image` and `service-image` are required contexts of their own, but an
+    # `edited` run posts a newer `skipped` under those names, which GitHub accepts. `checks` reads
+    # them so a body edit cannot hide their failure. On a pull request they end before the shards.
+    needs: [classify, checks-early, checks-fast, verify-key, checks-build, checks-build-cache, checks-shard, checks-doc, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs, secret-scan, image, service-image]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -2854,6 +2861,8 @@ jobs:
           path: policy-report
 
       - name: the gates for this event passed
+        # A body edit ran no gate; the next step judges it against the real suite (#4353).
+        if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'edited') }}
         env:
           EARLY_RESULT: ${{ needs.checks-early.result }}
           FAST_RESULT: ${{ needs.checks-fast.result }}
@@ -2874,25 +2883,15 @@ jobs:
           NO_PRIVATE_REFS_RESULT: ${{ needs.no-private-refs.result }}
           DESIGN_PRECHECK_RESULT: ${{ needs.design-precheck.result }}
           DESIGN_PACK_RESULT: ${{ needs.design-pack.result }}
+          SECRET_SCAN_RESULT: ${{ needs.secret-scan.result }}
+          IMAGE_RESULT: ${{ needs.image.result }}
+          SERVICE_IMAGE_RESULT: ${{ needs.service-image.result }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
           MERGE_PROVEN: ${{ needs.classify.outputs.merge_proven }}
           EVENT_NAME: ${{ github.event_name }}
-          EVENT_ACTION: ${{ github.event.action }}
         run: |
           set -euo pipefail
-          # #3561: a pull_request `edited` run is the lightweight body-contract pass. Every
-          # other job is skipped by its `github.event.action != 'edited'` guard, so the one
-          # verdict this run carries is pr-contract on the live body. A failed pr-contract reds
-          # `checks`; anything but `success` is named rather than silently accepted.
-          if [ "${EVENT_NAME}" = "pull_request" ] && [ "${EVENT_ACTION:-}" = "edited" ]; then
-            if [ "${PR_CONTRACT_RESULT}" = "success" ]; then
-              echo "body-edit PR run: pr-contract passed on the live body; code gates skipped by action"
-              exit 0
-            fi
-            echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on a PR body edit, not 'success'"
-            exit 1
-          fi
           proven_push=false
           if [ "${EVENT_NAME}" = "push" ] && [ "${MERGE_PROVEN}" = "true" ]; then
             proven_push=true
@@ -2975,11 +2974,15 @@ jobs:
           # docs-only unit PR still carries a body, and that is exactly when the story, the
           # scenarios, the INVEST rows and the DoD evidence must be checked. The job runs on
           # `pull_request` only, so on the queue and on main `skipped` is the expected value.
+          # #4353: on a pull request the next step judges it, so this step's own conclusion is
+          # the suite's verdict and a later body edit can read it apart from the contract's.
           if [ "${EVENT_NAME}" = "pull_request" ]; then
-            if [ "${PR_CONTRACT_RESULT}" != "success" ] && [ "${PR_CONTRACT_RESULT}" != "cancelled" ] && [ "${PR_CONTRACT_RESULT}" != "skipped" ]; then
-              echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on a PR, not 'success'"
-              exit 1
-            fi
+            for required in "secret-scan=${SECRET_SCAN_RESULT}" "image=${IMAGE_RESULT}" "service-image=${SERVICE_IMAGE_RESULT}"; do
+              case "${required#*=}" in
+                success|skipped) ;;
+                *) echo "::error::${required%%=*} finished '${required#*=}' on a PR, not 'success'"; exit 1 ;;
+              esac
+            done
           elif [ "${PR_CONTRACT_RESULT}" != "skipped" ] && [ "${PR_CONTRACT_RESULT}" != "success" ] && [ "${PR_CONTRACT_RESULT}" != "cancelled" ]; then
             echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on ${EVENT_NAME}; expected skipped"
             exit 1
@@ -3172,6 +3175,27 @@ jobs:
             exit 1
           fi
           echo "every gate for ${EVENT_NAME} passed"
+
+      - name: the PR contract holds, and a body edit stands on a passed suite
+        # #4353: `always()` so a red suite still names a contract gap. A body edited while the
+        # suite ran is judged on the edit's verdict; an `edited` run is green only when the real
+        # suite passed on the same commit. Missing, running, failed, cancelled or unreadable: red.
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_ID: ${{ github.run_id }}
+          PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
+          EVENT_ACTION: ${{ github.event.action }}
+        run: |
+          set -euo pipefail
+          mode=suite
+          if [ "${EVENT_ACTION:-}" = "edited" ]; then
+            mode=edited
+          fi
+          python3 -I scripts/ci/pr_checks_verdict.py --mode "$mode" --repo "$REPO" \
+            --sha "$HEAD_SHA" --run-id "$RUN_ID" --contract-result "$PR_CONTRACT_RESULT" --wait 150
 
       # #17 P4: the queue wait and the wall clock are READ from this run's own record — the
       # created_at and the first job start, never `run_started_at`, which equals created_at on
