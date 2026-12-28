@@ -1,0 +1,44 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "P0",
+  "snapshot": {
+    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+  },
+  "runs": [
+    {
+      "id": "P0.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/p0_programme_definition_proof.sh P0.1",
+      "scenario_keys": [
+        "P0.1"
+      ]
+    },
+    {
+      "id": "P0.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/p0_programme_definition_proof.sh P0.2",
+      "scenario_keys": [
+        "P0.2"
+      ]
+    },
+    {
+      "id": "P0.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/p0_programme_definition_proof.sh P0.3",
+      "scenario_keys": [
+        "P0.3"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-28T07:03:48Z",
+  "source_sha": "8d6ac05e57933ac3c75829744cf1d7dda4ea75bb",
+  "scenario_files": {
+    "acceptance/programme/P0.toml": "sha256:f58b6a8a20adc17701075701f416f70821645b81681fa09b97fb5d7722e83345",
+    "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
+    "scripts/check-p0-definition-set-gate.py": "sha256:2dad7d2a0bffc0b14fdce8c760f5fd8ea6834404a5fec76d3df2c7d0c7e013d6",
+    "scripts/ci/tests/p0_programme_definition_proof.sh": "sha256:552def1fcf5bf58c124cc1b9451396c39a01485bab5ca9efb76decbcf7bc1cf6"
+  }
+}

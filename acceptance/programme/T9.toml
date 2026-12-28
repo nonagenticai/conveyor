@@ -3,7 +3,7 @@ key = "T9"
 name = "TOGAF ADM capability"
 evidence_class = "behavioural"
 gate = "an architecture project passes Preliminary and A–F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata"
-gate_checks = ["T9-project", "T9-baseline", "T9-charter", "T9-contract", "T9-review", "T9-waivers", "T9-pi-cadence", "T9-pi-plan", "T9-pi-objectives", "T9-wsjf", "T9-demo-credits", "T9-lessons", "T9-product", "T9-artefact-standard", "T9-rework", "T9-scope-coverage", "T9-adm-gate"]
+gate_checks = ["T9-project", "T9-baseline", "T9-charter", "T9-contract", "T9-review", "T9-waivers", "T9-pi-cadence", "T9-pi-plan", "T9-pi-objectives", "T9-wsjf", "T9-demo-credits", "T9-lessons", "T9-product", "T9-artefact-standard", "T9-rework", "T9-scenario-proof", "T9-scope-coverage", "T9-adm-gate"]
 [[check]]
 id = "T9-project"
 check = "project"
@@ -376,6 +376,13 @@ scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06
 kind = "output"
 id = "01a20280-6f4b-77f0-87af-4e4a98414be5"
 scenarios = ["T9.1", "T9.2", "T9.3", "svc-06.1", "svc-06.2", "svc-06.3", "svc-06.4", "svc-07.1", "svc-07.2", "svc-07.3", "svc-07.4", "svc-15.1", "svc-15.2", "svc-15.3", "svc-15.4"]
+
+[[check]]
+id = "T9-scenario-proof"
+kind = "command"
+severity = "P0"
+description = "the T9 behavioural scenarios execute at HEAD through the offline proof harness (AS-06, AS-07, AS-15 and T9.1-T9.3)"
+command = "bash scripts/ci/tests/t9_adm_proof.sh"
 
 [[check]]
 id = "T9-scope-coverage"

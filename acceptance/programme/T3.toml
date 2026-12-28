@@ -3,7 +3,7 @@ key = "T3"
 name = "PM job"
 evidence_class = "behavioural"
 gate = "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request"
-gate_checks = ["T3-project", "T3-baseline", "T3-charter", "T3-closure-outputs", "T3-contract", "T3-review", "T3-closure-gate", "T3-waivers", "T3-pi-cadence", "T3-pi-plan", "T3-pi-objectives", "T3-wsjf", "T3-demo-credits", "T3-lessons", "T3-product", "T3-artefact-standard", "T3-rework", "T3-scope-coverage", "T3-pm-gate"]
+gate_checks = ["T3-project", "T3-baseline", "T3-charter", "T3-closure-outputs", "T3-contract", "T3-review", "T3-closure-gate", "T3-waivers", "T3-pi-cadence", "T3-pi-plan", "T3-pi-objectives", "T3-wsjf", "T3-demo-credits", "T3-lessons", "T3-product", "T3-artefact-standard", "T3-rework", "T3-scenario-proof", "T3-scope-coverage", "T3-pm-gate"]
 [[check]]
 id = "T3-project"
 check = "project"
@@ -204,6 +204,13 @@ scenarios = ["T3.1", "T3.2", "T3.3", "svc-08.1", "svc-08.2", "svc-08.3", "svc-08
 kind = "output"
 id = "01a2220d-cf55-7640-95be-66d2e7494b77"
 scenarios = ["T3.1", "T3.2", "T3.3", "svc-08.1", "svc-08.2", "svc-08.3", "svc-08.4"]
+
+[[check]]
+id = "T3-scenario-proof"
+kind = "command"
+severity = "P0"
+description = "the T3 behavioural scenarios execute at HEAD through the offline proof harness (AS-08 and T3.1-T3.3)"
+command = "bash scripts/ci/tests/t3_pm_job_proof.sh"
 
 [[check]]
 id = "T3-scope-coverage"

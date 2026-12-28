@@ -3,7 +3,7 @@ key = "P0"
 name = "Programme definition — vision, blueprint, plan and project briefs"
 evidence_class = "behavioural"
 gate = "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded."
-gate_checks = ["P0-project", "P0-baseline", "P0-charter", "P0-contract", "P0-review", "P0-waivers", "P0-benefit-baseline", "P0-pi-cadence", "P0-wsjf", "P0-demo-credits", "P0-lessons", "P0-pi-plan", "P0-pi-objectives", "P0-product", "P0-artefact-standard", "P0-rework", "P0-scope-coverage", "P0-definition-set-gate"]
+gate_checks = ["P0-project", "P0-baseline", "P0-charter", "P0-contract", "P0-review", "P0-waivers", "P0-benefit-baseline", "P0-pi-cadence", "P0-wsjf", "P0-demo-credits", "P0-lessons", "P0-pi-plan", "P0-pi-objectives", "P0-product", "P0-artefact-standard", "P0-rework", "P0-scenario-proof", "P0-scope-coverage", "P0-definition-set-gate"]
 [[check]]
 id = "P0-project"
 check = "project"
@@ -155,6 +155,13 @@ scenarios = ["P0.1", "P0.2", "P0.3"]
 kind = "output"
 id = "01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7"
 scenarios = ["P0.1", "P0.2", "P0.3"]
+
+[[check]]
+id = "P0-scenario-proof"
+kind = "command"
+severity = "P0"
+description = "the P0 behavioural scenarios execute at HEAD through the offline proof harness (P0.1-P0.3)"
+command = "bash scripts/ci/tests/p0_programme_definition_proof.sh"
 
 [[check]]
 id = "P0-scope-coverage"

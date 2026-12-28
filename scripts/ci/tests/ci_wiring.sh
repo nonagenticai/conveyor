@@ -94,6 +94,10 @@ grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_reba
 # design-pack DATA list is a design input.
 bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
 
+# conveyor#4328: the T9 closure batch — the T9/P0/T3/T1/T2 behavioural manifests, their
+# proof harnesses, the scenario-run receipts and the rebuilt claims ledger.
+bash scripts/ci/tests/t9_closure_batch.sh || fail=1
+
 [ "$fail" -eq 0 ] || exit 1
 
 # #2086: the service-image publish must not be replaceable by a later push. The workflow-level

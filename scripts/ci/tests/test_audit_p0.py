@@ -361,20 +361,14 @@ class DeclaredGateTests(unittest.TestCase):
             any("P0-definition-set-gate" in failure for failure in receipt.get("failures") or []),
             receipt.get("failures"),
         )
-        # The Phase-G review delegation was repaired live (fresh-snapshot receipt): the review
-        # passes and the remaining red is the open rework packages (recorded honestly).
+        # The Phase-G review delegation was repaired live (fresh-snapshot receipt) and at the
+        # pinned design-pack snapshot the open rework packages are closed: the receipt is green
+        # and records no failure.
         self.assertEqual(by_id["P0-review"]["result"], "pass")
-        self.assertTrue(receipt.get("failures"), "the red receipt must record its remaining gaps")
-        self.assertFalse(
-            any("P0-review" in failure for failure in receipt["failures"]),
-            receipt["failures"],
-        )
+        self.assertEqual(receipt.get("verdict"), "green")
+        self.assertEqual(receipt.get("failures"), [])
         self.assertTrue(
-            any("std-safe-epic-p0" in failure for failure in receipt["failures"]),
-            receipt["failures"],
-        )
-        self.assertTrue(
-            receipt["snapshot"]["path"].startswith("retained-snapshot/"),
+            receipt["snapshot"]["path"].startswith("docs/design/data"),
             receipt["snapshot"],
         )
         self.assertTrue(receipt["snapshot"].get("git_sha"))
@@ -557,15 +551,8 @@ class StatusTruthTests(unittest.TestCase):
             self.assertIn("provenance", reason)
             self.assertIn("p0-review", reason)
         self.assertEqual(checks.get("P0-review", {}).get("result"), "pass")
-        self.assertTrue(receipt.get("failures"), "the red receipt must record its remaining gaps")
-        self.assertFalse(
-            any("P0-review" in failure for failure in receipt["failures"]),
-            receipt["failures"],
-        )
-        self.assertTrue(
-            any("std-safe-epic-p0" in failure for failure in receipt["failures"]),
-            receipt["failures"],
-        )
+        self.assertEqual(receipt.get("verdict"), "green")
+        self.assertEqual(receipt.get("failures"), [])
 
 
 if __name__ == "__main__":
