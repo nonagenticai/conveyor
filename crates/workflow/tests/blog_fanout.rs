@@ -81,6 +81,7 @@ fn claim_map_output() -> ClaimMapResult {
         slug: "r08".to_owned(),
         sentences,
         slice_claim_ids: (1..=6).map(|index| format!("c{index:012}")).collect(),
+        verbatim_claims: "none".to_owned(),
     }
 }
 

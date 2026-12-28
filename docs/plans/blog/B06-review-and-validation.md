@@ -134,7 +134,11 @@ only candidate is an **open** question is a failed assertion, not a pass. Determ
 fail a sentence carrying process commentary (`process_leak`), presenting design/planned/unbuilt
 material as built (`unbuilt_as_built`), or calling the observation date the document date
 (`observation_date_as_document_date`); like a failed verifier verdict, the failure routes the
-containing beat to the bounded fixer and is re-verified on the next attempt. When the failing
+containing beat to the bounded fixer and is re-verified on the next attempt. One form of
+built wording is neither failed nor resolved: the time condition of an instruction (`define a
+measurement plan before the design is deployed`), recognised as a whole clause. It goes to the
+verifier with the matched phrase, even when it carries a claim marker. Every other built phrase
+near before/after/once/when/until/if still fails. When the failing
 sentence's reason is `process_leak` and the dossier's own `[[open_question]]` carries process
 commentary (truncation, `SPEC_V2.md`, word count, what was read), `blog.review_target` fails fast
 with `dossier_process_leak` naming the leaking dossier row and label: the defect belongs to the
@@ -167,7 +171,14 @@ instead of rendering the identical article and retrying the same target for thre
 with at least one changed beat proceeds, so an unchanged beat never blocks the repaired beats.
 `blog-fixer` receives only the failing beat, its failure list and `blog.dossier_slice` of the
 claims that beat depends on; it may change that beat only and must repair every listed failing
-sentence or check finding. After each fix, the seeded
+sentence or check finding. It may delete a sentence the slice cannot support (in `classical` it
+deletes or cites) while the article stays within its series minimum. That limit is per article
+(`review_fix_word_shrink`), so `blog.review_target` measures the article exactly as the guard does and
+gives each targeted beat its share of the words the round may remove. A slice derived because the
+hand-off carried none also holds the claims the beat's own `{{claim:…}}` markers name.
+`blog.claim_map` returns `verbatim_claims`, the marked, design-attributed sentences that reproduce
+a dossier claim word for word; the editor prompt lists them so `status_fidelity` does not reject
+the dossier's own wording, and that pass covers only a sentence identical to a listed one. The list never changes a verdict. After each fix, the seeded
 `blog.review` graph renders the corrected sections (`blog.render`), runs the deterministic
 `blog.check` on that rendered HTML with the vocabulary, and records the attempt through
 `blog.review_recheck` with the typed check result: a clean check derives `Passed`; otherwise the

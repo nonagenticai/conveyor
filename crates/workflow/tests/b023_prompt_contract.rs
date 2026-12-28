@@ -3,9 +3,11 @@
 
 use std::path::PathBuf;
 
+use conveyor_blog::{ClaimState, SentenceMapping};
 use conveyor_workflow::blog::{SYNTHESISER_SYSTEM, WRITER_SYSTEM, divergent_authoring_definition};
 use conveyor_workflow::blog_review::{
-    EDITOR_SYSTEM, FIXER_SYSTEM, FIXER_USER, VERIFIER_SYSTEM, VERIFIER_USER, review_definition,
+    EDITOR_SYSTEM, EDITOR_USER, FIXER_SYSTEM, FIXER_USER, ReviewPlanIn, ReviewPlanResult,
+    VERIFIER_SYSTEM, VERIFIER_USER, review_definition, review_plan,
 };
 use conveyor_workflow::definition::Definition;
 
@@ -250,4 +252,114 @@ fn fixer_prompt_forbids_citing_unsupported_general_claim() {
             );
         }
     }
+}
+
+/// `@verify=B023RUN3.8` — the editor passes only sentences word for word in the list its own
+/// round's claim map confirmed.
+#[test]
+fn editor_prompt_passes_attributed_dossier_claims() {
+    for marker in [
+        "Dossier claim rule:",
+        "only when it is identical, word for word, to a sentence in that list",
+        "including every clause after a semicolon",
+        "never fail status_fidelity on a listed sentence",
+        "A sentence with a missing, added or changed word is not in the list and does not qualify, whatever marker or attribution it carries",
+        "when the list is 'none', no sentence qualifies",
+        "there is no presence table",
+    ] {
+        assert!(
+            EDITOR_SYSTEM.contains(marker),
+            "EDITOR_SYSTEM misses {marker:?}"
+        );
+    }
+    assert!(EDITOR_USER.contains("Sentences confirmed as attributed dossier claims"));
+    let seeded = seeded_definition("blog.review");
+    assert_eq!(seeded, review_definition(), "the seed mirrors the builder");
+    for (editor, claim_map) in [
+        ("editor", "claim_map"),
+        ("editor1", "claim_map1"),
+        ("editor2", "claim_map2"),
+        ("editor3", "claim_map3"),
+    ] {
+        let user = prompt(&seeded, editor, 1);
+        assert!(
+            user.contains(&format!("{{{{nodes.{claim_map}.output.verbatim_claims}}}}"))
+                && !user.contains("__VERBATIM__"),
+            "{editor} reads {claim_map}: {user}"
+        );
+    }
+}
+
+/// `@verify=B023RUN3.9` — in the classical beat the fixer deletes or cites; it is no longer offered
+/// a rewrite the citation gate refuses, nor told that a beat may not get shorter. The article
+/// minimum stays.
+#[test]
+fn fixer_prompt_allows_deletion_and_drops_classical_softening() {
+    for (label, prompt) in [("FIXER_SYSTEM", FIXER_SYSTEM), ("FIXER_USER", FIXER_USER)] {
+        for marker in [
+            "Outside the classical beat, when a sentence is",
+            "In the classical beat neither rewrite clears the failure",
+            "delete the unsupported sentence, or replace it with a faithful paraphrase",
+            "or delete it when the slice cannot support it",
+            "review_fix_word_shrink",
+        ] {
+            assert!(prompt.contains(marker), "{label} misses {marker:?}");
+        }
+        for dropped in ["keep the beat at least as long", "remove/soften"] {
+            assert!(!prompt.contains(dropped), "{label} still says {dropped:?}");
+        }
+    }
+}
+
+/// `@verify=B023RUN3.14` — every fixer round measures the budget from the inputs the guard uses and
+/// shows the fixer its own beat's share.
+#[test]
+fn every_fixer_round_shows_the_word_budget() {
+    let seeded = seeded_definition("blog.review");
+    assert_eq!(seeded, review_definition(), "the seed mirrors the builder");
+    for round in 1..=3 {
+        let user = prompt(&seeded, &format!("fix{round}"), 1);
+        assert!(
+            user.contains(&format!(
+                "Word budget for this beat: {{{{loops.fixloop{round}.item.word_budget_text}}}}"
+            )),
+            "fix{round}: {user}"
+        );
+        let input = |node: &str| {
+            seeded
+                .node(&format!("{node}{round}"))
+                .and_then(|node| node.input_template.clone())
+                .expect("an input template")
+        };
+        let (target, apply) = (input("target"), input("apply"));
+        for field in ["contract", "vocabulary", "questions", "sections"] {
+            assert_eq!(target[field], apply[field], "round {round} {field}");
+        }
+    }
+    assert!(FIXER_SYSTEM.contains("no more words than the Word budget in the user message"));
+}
+
+/// `@verify=B023RUN3.17` — the verifier sees the phrase the deterministic check matched.
+#[test]
+fn the_verifier_receives_the_matched_phrase() {
+    let mapping = SentenceMapping {
+        text: "Define a measurement plan before the design is deployed.".to_owned(),
+        state: ClaimState::Unresolved,
+        claim_id: None,
+        artefact: None,
+        candidates: Vec::new(),
+        reason: Some("built_phrase_in_plan: matched phrase \"is deployed\"".to_owned()),
+    };
+    let ReviewPlanResult::Plan { items, .. } = review_plan(&ReviewPlanIn {
+        sentences: vec![mapping],
+        cleared: Vec::new(),
+    }) else {
+        panic!("one sentence is planned");
+    };
+    assert!(
+        items[0]
+            .candidates_text
+            .contains("matched phrase \"is deployed\"")
+    );
+    assert!(VERIFIER_USER.contains("{{loops.sentences.item.candidates_text}}"));
 }

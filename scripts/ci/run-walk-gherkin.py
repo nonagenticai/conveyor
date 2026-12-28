@@ -78,6 +78,8 @@ TERMINAL_ATTEMPT = {"succeeded", "failed", "lost"}
 TERMINAL_JOB = {"succeeded", "failed", "dead", "cancelled"}
 SCENARIO_RE = re.compile(r"^Scenario:\s*(.+)$")
 ROUTE_TAG_RE = re.compile(r"^@route=(.+)$")
+# The public edge refuses the default Python-urllib User-Agent (Cloudflare 1010); name the client.
+USER_AGENT = "conveyor-walk-gherkin/1"
 
 
 class Failure(Exception):
@@ -295,7 +297,10 @@ def fetch_artefacts(args: argparse.Namespace, evidence: Path, stem: str, job_id:
         if not isinstance(name, str) or not name:
             continue
         url = f"{base}/api/jobs/{job_id}/artefacts/{urllib.parse.quote(name)}"
-        request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+        request = urllib.request.Request(
+            url,
+            headers={"Authorization": f"Bearer {token}", "User-Agent": USER_AGENT},
+        )
         try:
             with urllib.request.urlopen(request, timeout=args.transport_timeout) as response:
                 body = response.read()
