@@ -39,6 +39,8 @@ read-only live readings listed in `evidence.md`.
 | Scope baseline | **not met** | 0 live baselines |
 | Architecture contract | **not met** | 0 live contracts |
 | Phase-G compliance review | **not met** | 0 live reviews |
+| WSJF inputs, demo credit, artefact standard, rework, scope coverage | **not met** | a trial `scripts/verify-project.py` run against the published 2026-12-27 snapshot was red on each |
+| Live tranche and PI cadence | **not met**, and not checked by the manifest | the live project row has no tranche |
 | Work packages and deliverable accepted | **not met** | 0 live WBS rows; all plan nodes `open` |
 
 ## Open items
@@ -55,7 +57,8 @@ read-only live readings listed in `evidence.md`.
 1. Correct the 5 failed sentences through the blog workflow and run the review again.
 2. After a passing review, publish through the one-PR path and verify the public page.
 3. Decide whether publication needs its own acceptance scenario in the A3 plan.
-4. Record the WBS, scope baseline, contract and compliance review on the live project.
+4. Record the tranche, WBS, scope baseline, contract and compliance review on the live project, then
+   add the PI cadence check to the manifest.
 
 ## Decisions
 

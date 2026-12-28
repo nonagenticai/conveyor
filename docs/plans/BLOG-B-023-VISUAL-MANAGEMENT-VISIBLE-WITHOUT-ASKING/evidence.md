@@ -15,7 +15,7 @@ plateau: hld
 
 | Artefact | What it shows |
 |---|---|
-| `acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml` | 12 gate checks, 1 scenario and 11 scope rows |
+| `acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml` | 11 gate checks, 1 scenario and 11 scope rows |
 | `scripts/ci/tests/blog_b023_acceptance_proof.sh` | the registration proof for `BLOG-B-023.1` |
 | `scripts/ci/tests/blog_b023_manifest_coverage.sh` | manifest coverage, with altered copies refused |
 | `scripts/ci/tests/blog_b023_closure_package.sh` | the document set and the receipt check |

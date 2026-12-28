@@ -37,9 +37,13 @@ Verify: `bash scripts/ci/tests/blog_b023_acceptance_proof.sh BLOG-B-023.1`
 
 ## Gate checks
 
-The manifest gates on 12 checks: project, baseline, contract, review, waivers, PI cadence, WSJF,
-demo credits, product findings, artefact standard, rework and scope coverage. The scenario alone
-does not close the project.
+The manifest gates on 11 checks: project, baseline, contract, review, waivers, WSJF, demo credits,
+product findings, artefact standard, rework and scope coverage. The scenario alone does not close
+the project.
+
+The PI cadence check used by other projects is left out. The live project row has no tranche, and
+the verifier stops without a receipt when that check meets such a row. The missing cadence is an
+open gate in `closure-review.md`.
 
 ## Not covered
 
