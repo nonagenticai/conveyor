@@ -240,22 +240,16 @@ if missing:
     sys.exit("; ".join(missing))
 PY
 
-# DORGATE.10 — the studio unit panel carries the verdict and its gaps, and the registry that
-# feeds it publishes them. The rendered page needs the built design pack, which CI's design-pack
-# job supplies; this case proves the panel code and its data source, which is what can be checked
-# without one.
-python3 - <<'PY' && ok "DORGATE.10 the studio panel renders the verdict and the registry publishes it" || bad "DORGATE.10 the panel or its data source is missing the verdict"
+# DORGATE.10 — the registry published to the app carries the readiness verdict and its gaps.
+python3 - <<'PY' && ok "DORGATE.10 the issue registry publishes the readiness verdict and its gaps" || bad "DORGATE.10 the registry does not publish the verdict"
 import sys
 
-v2 = open("docs/design/v2.js", encoding="utf-8").read()
 fetch = open("scripts/fetch-issues.sh", encoding="utf-8").read()
 missing = []
-if "verdictCell" not in v2:
-    missing.append("v2.js does not render the verdict")
-if "readiness-gaps" not in v2:
-    missing.append("v2.js does not render the gap list")
 if 'row["verdict"]' not in fetch:
     missing.append("fetch-issues.sh does not publish the verdict")
+if 'row["readiness"]' not in fetch:
+    missing.append("fetch-issues.sh does not publish the readiness detail")
 if missing:
     sys.exit("; ".join(missing))
 PY

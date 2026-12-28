@@ -9,7 +9,8 @@
  *   - every evidence path resolves (a status without evidence is the failure mode);
  *   - every partial/absent/proposed row names its gap;
  *   - every invoked action resolves in the compiled registry dump;
- *   - every v2.js page has a coverage row and no row names a page that does not exist;
+ *   - every measured screen in `scripts/build-coverage.py`'s catalogue has a coverage row
+ *     and no row names a screen that is not in the catalogue;
  *   - every V2 slice resolves to its SPEC_V2 §12 row;
  *   - every V2 slice is declared in `scripts/v2-slice-artefacts.json` (artefacts, or an
  *     explicit evidence+gap row), its measured counts agree with its status, and no artefact
@@ -53,29 +54,17 @@ const PROJECT_STATUSES = new Set([
 const SCREEN_STATUSES = new Set(["live", "mixed", "proposed", "legacy", "unproven"]);
 const UNBUILT = new Set(["partial", "planned", "absent", "proposed", "unproven"]);
 
-function pageKeys(text) {
-  const start = text.indexOf("const pages = {");
-  assert(start >= 0, "v2.js has no `const pages = {` map");
-  const brace = text.indexOf("{", start);
-  let depth = 0;
-  let end = -1;
-  for (let index = brace; index < text.length; index += 1) {
-    if (text[index] === "{") depth += 1;
-    if (text[index] === "}") {
-      depth -= 1;
-      if (depth === 0) {
-        end = index;
-        break;
-      }
-    }
-  }
-  assert(end > brace, "the v2.js page map is not closed");
-  const keys = [];
-  for (const line of text.slice(brace, end).split("\n")) {
-    const match = /^    ([a-z][a-z0-9_]*)\s*[:,]/.exec(line);
-    if (match) keys.push(match[1]);
-  }
-  return keys;
+function catalogueKeys() {
+  const out = execFileSync(
+    "python3",
+    [
+      "-I",
+      "-c",
+      "import importlib.util,json; s=importlib.util.spec_from_file_location('bc','scripts/build-coverage.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(json.dumps(sorted(m.SCREEN_CATALOGUE)))",
+    ],
+    { cwd: root, encoding: "utf8" },
+  );
+  return JSON.parse(out);
 }
 
 function validate(document, context) {
@@ -83,7 +72,7 @@ function validate(document, context) {
   const issues = context.issues;
   const seed = context.seed;
   const spec = context.spec;
-  const v2 = context.v2;
+  const catalogue = context.catalogue;
   const exists = (file) => fs.existsSync(path.join(context.root, file));
 
   assert.equal(document.version, 1, "coverage.json version");
@@ -302,15 +291,15 @@ function validate(document, context) {
       }
     }
   }
-  for (const key of pageKeys(v2)) {
-    assert(screenKeys.has(key), `v2.js page ${key} has no coverage row`);
+  for (const key of catalogue) {
+    assert(screenKeys.has(key), `screen ${key} has no coverage row`);
   }
   for (const key of screenKeys) {
-    assert(pageKeys(v2).includes(key), `coverage screen ${key} is not a v2.js page`);
+    assert(catalogue.includes(key), `coverage screen ${key} is not in the screen catalogue`);
   }
 
   for (const invoked of document.actions_invoked) {
-    assert(actions.has(invoked.name), `v2.js invokes unknown action ${invoked.name}`);
+    assert(actions.has(invoked.name), `the app invokes unknown action ${invoked.name}`);
   }
 
   // #2495 P4: every non-PROVEN claim's resolved issue is an OPEN `unit` in the committed
@@ -379,7 +368,7 @@ function load() {
       ? JSON.parse(read("docs/design/data/programme.json"))
       : { projects: [] },
     spec: read("docs/SPEC_V2.md"),
-    v2: read("docs/design/v2.js"),
+    catalogue: catalogueKeys(),
     v2art: JSON.parse(read("scripts/v2-slice-artefacts.json")).slices,
   };
 }
@@ -419,7 +408,7 @@ function main() {
       const screen = copy.screens.find((row) => row.status === "live");
       assert(screen, "self-test: no live screen is in coverage.json");
       screen.proof = "REAL-APP";
-      screen.evidence = ["docs/design/v2.js"];
+      screen.evidence = ["docs/evidence/claims.json"];
     });
     refuse("a V2 slice built with a missing artefact", (copy) => {
       const row = copy.projects.find((project) => project.key === "T0");

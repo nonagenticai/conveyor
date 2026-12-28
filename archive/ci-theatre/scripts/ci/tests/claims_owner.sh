@@ -72,8 +72,6 @@ PY
     # Prove the recorded live screen evidence is shape-valid and every screen row carries its
     # probe record; the claims ledger remains internally consistent.
     for script in \
-      "scripts/ci/tests/claim_screens_inventory.py --controls" \
-      "scripts/ci/tests/claim_screens_inventory.py --self-test" \
       "scripts/verify-claims.py --check"; do
       # shellcheck disable=SC2086
       python3 -I $script >/dev/null 2>&1 || {

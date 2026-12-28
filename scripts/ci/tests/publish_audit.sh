@@ -19,23 +19,7 @@ mkdir -p "$tmp/docs/design/scripts" "$tmp/docs/design/docs" "$tmp/docs/design/da
   "$tmp/homepage/design" "$tmp/fixture" "$tmp/fixture-docs" "$tmp/bin"
 
 cp "$repo/docs/design/scripts/publish-data.sh" "$tmp/docs/design/scripts/publish-data.sh"
-# Order-proving stand-ins: the real generators read the whole tree, so the test proves the
-# ORDER — the docs index hashes the INSTALLED conformance.md — with a stub that records the
-# hash it sees. A stub that cannot find its input fails the publish, which is the assertion.
-cat > "$tmp/docs/design/scripts/build-docs.py" <<'PY'
-#!/usr/bin/env python3
-import hashlib, json, pathlib
-root = pathlib.Path(__file__).resolve().parents[3]
-installed = root / "docs/design/data/conformance.md"
-digest = hashlib.sha256(installed.read_bytes()).hexdigest() if installed.exists() else None
-out = root / "docs/design/docs"
-out.mkdir(parents=True, exist_ok=True)
-document = {"conformance_sha256": digest}
-(out / "documents.json").write_text(json.dumps(document, sort_keys=True) + "\n")
-(out / "documents.js").write_text(
-    "window.CONVEYOR_DOCUMENTS = " + json.dumps(document, sort_keys=True) + ";\n"
-)
-PY
+# Stand-ins for the real generators: the test proves the publish order, not their full logic.
 cat > "$tmp/scripts/build-coverage.py" <<'PY'
 #!/usr/bin/env python3
 import hashlib, json, pathlib, sys
@@ -56,9 +40,8 @@ cat > "$tmp/scripts/fetch-issues.sh" <<'SH'
 printf '%s' '{"issues": [{"number": 9001, "title": "fetched registry", "state": "OPEN", "labels": []}]}' > "$1"
 SH
 # #1451: publish-data.sh seeds the asset-authoring register from its tracked template and
-# generates the table before build-docs. The fixture carries a stub of each so the real script's
-# step runs here without the real pack readers; the docs stub above never reads the register, so
-# this proves the step exists and exits 0, not what the real generator writes.
+# generates the table. The fixture carries a stub of each so the real script's step runs here
+# without the real pack readers.
 mkdir -p "$tmp/scripts/templates"
 printf '# Asset authoring (fixture)\n\n<!-- register:generated -->\n' \
   > "$tmp/scripts/templates/asset-authoring-register.md"
@@ -104,7 +87,7 @@ cp "$repo/docs/evidence/record-w4/deep-review-findings.json" \
   "$tmp/docs/evidence/record-w4/deep-review-findings.json"
 cp "$repo/docs/evidence/record-w5/deep-review-findings.json" \
   "$tmp/docs/evidence/record-w5/deep-review-findings.json"
-chmod +x "$tmp/scripts/fetch-issues.sh" "$tmp/docs/design/scripts/build-docs.py"
+chmod +x "$tmp/scripts/fetch-issues.sh"
 
 cat > "$tmp/fixture/programme.json" <<'JSON'
 {"programme": [{"id": "pg1", "name": "fixture programme", "status": "active"}], "projects": [
@@ -269,18 +252,6 @@ assert not leaked, leaked[:3]
 assert any("--findings docs/evidence/v1-conformance-findings.json" in command for command in commands), commands[:3]
 PY
   echo "FAIL: a register acceptance command names the publishing run's temp path (CA.1)" >&2
-  exit 1
-}
-# P1 — the docs index is derived from the INSTALLED conformance.md. The stub build-docs records
-# the hash it read; rendering before the install would leave the pre-publish hash here.
-python3 - "$tmp" <<'PY' || {
-import hashlib, json, pathlib, sys
-root = pathlib.Path(sys.argv[1])
-index = json.loads((root / "docs/design/docs/documents.json").read_text(encoding="utf-8"))
-installed = (root / "docs/design/data/conformance.md").read_bytes()
-assert index.get("conformance_sha256") == hashlib.sha256(installed).hexdigest(), index
-PY
-  echo "FAIL: the docs index did not hash the installed conformance.md" >&2
   exit 1
 }
 # ── #1010: a closed entry is pruned at the publish; a stale baseline reds the pull request ──

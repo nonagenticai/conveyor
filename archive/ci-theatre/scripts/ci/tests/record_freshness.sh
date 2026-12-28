@@ -173,26 +173,21 @@ printf 'Tranche 6 review approval 01a2289f-1739-7856-8d14-2a7cfd6ad86d.\n' \
   > "$d/docs/evidence/tranche-review/tranche-6.md"
 printf '{"reviews":[]}\n' > "$d/docs/evidence/closure-open-items.json"
 expect_ok "FRESH.6 fixed" -- python3 "$script" --check-references --root "$d"
-# The P4 path is satisfied only when the study reads the app-served snapshot as primary.
-mkdir -p "$d/docs/design"
-cat > "$d/docs/design/v2.js" <<'EOF'
-const S = window.CONVEYOR_SNAPSHOT;
-const live = S && S.schema === "design-snapshot/v1" ? S : null;
-function operations() {
-  if (live && live.ops) return operationsLive();
-  return operationsStudy();
-}
-function execution() {
-  if (consoleOn() || live) return consoleExecutionPage();
-  if (studyOn()) return executionStudy();
+# The P4 path is satisfied only when the app's Validation screen reads the tenant rows.
+mkdir -p "$d/apps/web/src/screens"
+cat > "$d/apps/web/src/screens/validation.rs" <<'EOF'
+async fn load(ctx: AppCtx) -> Result<ValidationData, ApiError> {
+    let projects = get_all_pages(&client, "/api/projects?limit=200").await?;
+    let programmes = read_all_rows(&client, "programmes.list", json!({ "limit": 50 })).await?;
+    Ok(ValidationData { projects, programmes, coverage })
 }
 EOF
 cat > "$d/docs/evidence/closure-open-items.json" <<'EOF'
 {"reviews":[{"items":[{"text":"The study pages still read the snapshot, not the tenant rows — P4 replaces the fixture path."}]}]}
 EOF
-expect_ok "FRESH.6 study reads snapshot primary" -- python3 "$script" --check-references --root "$d"
-printf '// the fixtures are the only data source\n' > "$d/docs/design/v2.js"
-expect_fail "FRESH.6 study fixture-only" "does not read the app-served snapshot as primary" \
+expect_ok "FRESH.6 app reads tenant rows primary" -- python3 "$script" --check-references --root "$d"
+printf '// the fixtures are the only data source\n' > "$d/apps/web/src/screens/validation.rs"
+expect_fail "FRESH.6 screen fixture-only" "does not read the tenant rows as primary" \
   -- python3 "$script" --check-references --root "$d"
 
 # ── FRESH.7 — t19 note, T11 rates, BCM and homepage mirror ────────────────────────────────
@@ -289,7 +284,7 @@ if [ -f docs/design/data/coverage.json ]; then
 else
   note "real tree: design pack unavailable; plan arm not run (honesty rule forbids a pass)"
 fi
-expect_ok "real tree --check-references (study is snapshot-primary)" \
+expect_ok "real tree --check-references (app reads tenant rows)" \
   -- python3 "$script" --check-references
 expect_ok "real tree --check-hygiene (BCM seat + homepage gate recorded)" \
   -- python3 "$script" --check-hygiene

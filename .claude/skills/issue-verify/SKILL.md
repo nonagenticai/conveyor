@@ -59,7 +59,8 @@ enters this context. Run it inline when the answer is already known to be short.
   `bash scripts/ci/gate-remote-full.sh --host m1`) runs it on m1 over tailnet with host
   PostgreSQL 19 + two Redis instances, bounded concurrency, required betterleaks 2.0.3 and one
   gate at a time, returning its exact exit code (the local Docker path stays the default). The
-  browser surfaces are `bash scripts/ci/design-pack.sh --surfaces` (needs the pinned
+  removed with the studio mock UI; the remaining design checks run through
+  `bash scripts/ci/design-pack.sh --data` (needs the pinned
   `playwright@1.62.1` in the checkout). They are path-gated on `design_needed`, not always:
   `classify` sets `design_needed` for design/documented paths, `design-precheck` is the fast
   subset and `design-pack` the full pack; both skip on non-design diffs.

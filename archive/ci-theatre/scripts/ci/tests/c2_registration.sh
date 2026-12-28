@@ -187,15 +187,11 @@ for key, needles in expect.items():
     for theme in ("light", "dark"):
         svg = D / f"{key}.{theme}.svg"
         assert svg.is_file() and svg.stat().st_size > 1000, str(svg)
-js = pathlib.Path("docs/design/architecture.js").read_text()
-a = js.index("const SOURCES = {")
-b = js.index("const DIAGRAMS = {")
-region = js[a:b]
 for key in expect:
-    m = re.search(r'"%s":\s*`([^`]*)`' % re.escape(key), region, re.S)
-    assert m is not None, key
-    mmd = (D / f"{key}.mmd").read_text()
-    assert m.group(1).strip() == mmd.strip(), key
+    assert (D / f"{key}.mmd").is_file(), key
+    for theme in ("light", "dark"):
+        sidecar = D / f"{key}.{theme}.svg.sha256"
+        assert sidecar.is_file(), sidecar
 PY
 }
 

@@ -407,8 +407,7 @@ async fn publish(
 /// Every repository path a pack file must occupy.
 ///
 /// The pack lives in this repository under `docs/design/` — the same tree the app image copies
-/// and serves at `/design`. `studio.html` needs no `index.html`: the API serves it as the
-/// directory index (`crates/api/src/web.rs`).
+/// and serves at `/design` (data, standards pages and output pages; `crates/api/src/web.rs`).
 fn targets(files: &BTreeMap<String, Vec<u8>>) -> BTreeMap<String, Vec<u8>> {
     files
         .iter()
@@ -473,7 +472,7 @@ fn deletions(remote: &[TreeEntry], targets: &BTreeMap<String, Vec<u8>>) -> Vec<T
 /// pages and index. Everything else under `docs/design/` is hand-authored and comes from the
 /// target branch, never from the deployed image: the image can be older than main, and committing
 /// its copy silently reverts main (#477 — measured as a 9-line drift in `actions_invoked[*].line`
-/// on a publish PR, because the image's `v2.js` was older than main's).
+/// on a publish PR, because the image's data files were older than main's).
 fn collect_pack(temp: &Path) -> std::io::Result<BTreeMap<String, Vec<u8>>> {
     let mut files = BTreeMap::new();
     collect_flat(&temp.join("data"), "data", &mut files)?;
@@ -555,9 +554,9 @@ mod tests {
     #[test]
     fn pack_files_land_under_docs_design() {
         let mut files = BTreeMap::new();
-        files.insert("studio.html".to_owned(), b"x".to_vec());
+        files.insert("data/programme.json".to_owned(), b"x".to_vec());
         let targets = targets(&files);
-        assert!(targets.contains_key("docs/design/studio.html"));
+        assert!(targets.contains_key("docs/design/data/programme.json"));
         assert!(
             !targets
                 .keys()
@@ -606,8 +605,8 @@ mod tests {
             entry("docs/design/data/coverage.json"),
             entry("docs/design/docs/documents.js"),
             entry("docs/design/README.md"),
-            entry("docs/design/scripts/build-docs.py"),
-            entry("docs/design/studio.html"),
+            entry("docs/design/scripts/publish-standards.sh"),
+            entry("docs/design/data/actions.json"),
             entry("docs/evidence/keep.md"),
             entry("README.md"),
         ];
@@ -635,8 +634,8 @@ mod tests {
             "docs/design/data/coverage.json",
             "docs/design/docs/documents.js",
             "docs/design/README.md",
-            "docs/design/scripts/build-docs.py",
-            "docs/design/studio.html",
+            "docs/design/scripts/publish-standards.sh",
+            "docs/design/data/actions.json",
             "docs/evidence/keep.md",
             "README.md",
         ] {

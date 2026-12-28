@@ -77,7 +77,7 @@ need "$SCREEN" '"Evidence"' 'the screen evidence column'
 need "$SCREEN" 'data-testid="validation-coverage-actions"' 'the Actions coverage panel'
 need "$SCREEN" '"Invoked at"' 'the actions-invoked audit column'
 need "$SCREEN" 'actions_invoked' 'the action audit reads the served field'
-need "$SCREEN" 'v2.js:' 'the invoked action names its design-pack line'
+need "$SCREEN" 'apps/web/src/app.rs' 'the invoked action names its source file and line'
 
 # ── the exercising browser scenario is present ──────────────────────────────────────────────
 if [ ! -f "$SPEC" ]; then

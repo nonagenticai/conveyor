@@ -87,9 +87,6 @@ def scenario_live1() -> None:
             json.dumps({"slices": {"T0": {"tables": [], "actions": [], "modules": [], "status": "proposed", "evidence": ["docs/SPEC_V2.md"]}}}),
             encoding="utf-8",
         )
-        (root / "docs/design/v2.js").write_text(
-            "const pages = {};\nconst titles = {};\n", encoding="utf-8"
-        )
 
         document = module.build(root)
         rows = {row["key"]: row for row in document["projects"]}

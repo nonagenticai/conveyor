@@ -74,7 +74,7 @@ on `pull_request` and `merge_group`; `checks-merge` is the `merge_group`-only ag
 appears on a PR head. Read the queue entry for `merge_group`-only verdicts, not the PR head.
 `checks-doc` holds workspace doctests outside the shards and is required by `checks-merge` and
 `checks`; `design-pack` is the required aggregator over the parallel `design-data (1..3)` and
-`design-surfaces` jobs. A docs-only `merge_group` entry reports the required contexts without
+jobs. A docs-only `merge_group` entry reports the required contexts without
 shards only through the skipped `shard-plan (docs-only)` marker; `checks-merge` and `checks`
 accept that marker only for a real docs-only queued diff. The folded `web-gate` and `walk-gate`
 jobs own their classification and suite, and non-required workflows (`board.yml`, `delivery.yml`,

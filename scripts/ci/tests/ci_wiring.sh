@@ -1620,7 +1620,7 @@ def classify_output_keys(text: str) -> set[str]:
 
 EXPECTED_CLASSIFY_OUTPUTS = {
     "merge_proven", "docs_only", "generated_only", "image_needed",
-    "service_image_needed", "design_needed", "surfaces_needed", "lean_needed", "game_touch",
+    "service_image_needed", "design_needed", "lean_needed", "game_touch",
     "service_matrix", "shard_plan", "shard_of", "shard_matrix",
     "shard_plan_matrix",
 }
@@ -2329,7 +2329,7 @@ else:
 def latency_skill_gaps(ci_flow: str, queue_ops: str) -> list[str]:
     gaps = []
     ci_needles = (
-        "docs-only", "merge_group", "design-data", "design-surfaces", "checks-doc",
+        "docs-only", "merge_group", "design-data", "checks-doc",
         "checks-pr-", "shard-plan (docs-only)", "measured nextest weights",
         "web-gate", "walk-gate", "paths:",
     )
@@ -2337,7 +2337,7 @@ def latency_skill_gaps(ci_flow: str, queue_ops: str) -> list[str]:
         if needle not in ci_flow:
             gaps.append(f"conveyor-ci-flow skill lacks {needle!r}")
     queue_needles = (
-        "checks-doc", "design-data", "design-surfaces", "docs-only", "merge_group",
+        "checks-doc", "design-data", "docs-only", "merge_group",
         "web-gate", "walk-gate",
     )
     for needle in queue_needles:
@@ -2357,8 +2357,8 @@ report(
 if not latency_skill_gaps(ci_flow_skill.replace("checks-doc", ""), queue_ops_skill):
     print("FAIL: CI-LATENCY.8 mutation control accepted the skill without checks-doc")
     failures.append("CI-LATENCY.8")
-if not latency_skill_gaps(ci_flow_skill, queue_ops_skill.replace("design-surfaces", "")):
-    print("FAIL: CI-LATENCY.8 mutation control accepted queue-operations without design-surfaces")
+if not latency_skill_gaps(ci_flow_skill, queue_ops_skill.replace("checks-doc", "")):
+    print("FAIL: CI-LATENCY.8 mutation control accepted queue-operations without checks-doc")
     failures.append("CI-LATENCY.8")
 
 if failures:

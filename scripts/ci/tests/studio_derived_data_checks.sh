@@ -186,7 +186,6 @@ fi
 check_stud3() {
   local fixture="$tmp/diagram-root" out rc key
   mkdir -p "$fixture/docs/design/architecture/diagrams" "$fixture/scripts/ci/tests"
-  cp "$ROOT/docs/design/architecture.js" "$fixture/docs/design/architecture.js"
   cp "$ROOT/scripts/ci/tests/data_architecture_review.sh" \
     "$fixture/scripts/ci/tests/data_architecture_review.sh"
   cp "$ROOT/scripts/check-architecture-diagram-renders.py" \

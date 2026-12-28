@@ -770,34 +770,27 @@ fn image_job_installs_pinned_pandoc_release_instead_of_distro_apt() {
         "pandoc must be installed before build-design-pack.sh: {pack_text}"
     );
 
-    // #3332: the pack is built once by design-pack-build, which installs the pinned pandoc
-    // before build_pack; the parallel design-data and design-surfaces jobs consume the
-    // prebuilt artifact and install no pandoc of their own.
+    // #3332: the pack is built once by design-pack-build and the design-data groups consume the
+    // prebuilt artifact. The studio's rendered pages are gone, so design-pack-build installs no
+    // pandoc of its own.
     assert_eq!(
         workflow
             .matches("pandoc (the pages are rendered from source)")
             .count(),
-        1,
-        "only design-pack-build installs pandoc; the consumers use its artifact"
+        0,
+        "design-pack-build no longer renders pages, so it installs no pandoc"
     );
     let build = job_block(&workflow, "design-pack-build");
-    let build_steps = job_steps(&build);
-    let build_pandoc = step_index(&build_steps, "pandoc (the pages are rendered from source)");
-    let build_pack = step_index(&build_steps, "build the design pack once");
     assert!(
-        build_steps[build_pandoc]
-            .text()
-            .contains("run: bash scripts/ci/install-tool.sh pandoc")
+        !build.contains("install-tool.sh pandoc"),
+        "design-pack-build installs no pandoc after the studio removal"
     );
     assert!(
-        build_pandoc < build_pack,
-        "design-pack-build installs pinned pandoc before building the pack"
+        workflow.contains("build the design pack once (pinned snapshot + source-derived half)"),
+        "design-pack-build still builds the pack once"
     );
 
-    for (job, checks_name) in [
-        ("design-data", "the pack's data and claims"),
-        ("design-surfaces", "the pack's surfaces"),
-    ] {
+    for (job, checks_name) in [("design-data", "the pack's data and claims")] {
         let block = job_block(&workflow, job);
         let steps = job_steps(&block);
         let prebuilt = step_index(&steps, "download the prebuilt design pack");
@@ -1349,171 +1342,6 @@ fn compile_once_shard_split_is_pinned_offline_with_mutation_controls() {
     assert!(
         early.contains("bash scripts/ci/tests/shard_package_split.sh"),
         "checks-early does not run the shard split fixture"
-    );
-}
-
-// ── #2570 BUILDSTATE.4 ───────────────────────────────────────────────────────────────────────
-
-const COVERAGE_SCRIPT: &str = r#"
-global.window = {};
-require(process.cwd() + "/docs/design/delivery.js");
-const D = global.window.CONVEYOR_DELIVERY;
-const rowsFor = (n) => Array.from({ length: n }, (_, i) => `docs/output-${i}.html`);
-const manifestFor = (rows) => ({
-  generated_at: "2026-12-20T00:00:00Z",
-  files: rows.slice(0, 2131).map((path) => ({ path })),
-});
-const rows = rowsFor(2248);
-const first = D.manifestCoverage(rows, manifestFor(rows));
-if (
-  first.state !== "measured" ||
-  first.indexed !== 2248 ||
-  first.listed !== 2131 ||
-  first.unlisted !== 117
-) {
-  throw new Error("manifestCoverage did not read the served index: " + JSON.stringify(first));
-}
-if (first.sample.length !== 20 || first.sample[0] !== "docs/output-2131.html") {
-  throw new Error("unlisted sample is wrong: " + JSON.stringify(first.sample));
-}
-const grownRows = rowsFor(2310);
-const second = D.manifestCoverage(grownRows, manifestFor(grownRows));
-if (second.indexed !== 2310 || second.listed !== 2131 || second.unlisted !== 179) {
-  throw new Error("manifestCoverage pinned a total: " + JSON.stringify(second));
-}
-const assessment = {
-  schema: "design-pack-assessment/v1",
-  generated_at: "2026-12-20T00:00:00Z",
-  clocks: {
-    snapshot: { generated_at: "2026-12-20T00:00:00Z" },
-    control: { measured_at: "2026-12-20T00:00:00Z" },
-  },
-  tiers: {},
-  plan: {},
-  flags: [],
-  record: {
-    families: [],
-    totals: [],
-    dead_links: { count: 0, sample: [] },
-    duplicates: {},
-  },
-};
-const html = D.stateOfBuild(assessment, first);
-if (!html.includes("lists 2,131 of 2,248 indexed output row(s)")) {
-  throw new Error("the band did not read N from the index: " + html);
-}
-if (/name no page|dead link/i.test(html)) {
-  throw new Error("the band carries the dead-link claim: " + html);
-}
-const grown = D.stateOfBuild(assessment, second);
-if (!grown.includes("lists 2,131 of 2,310 indexed output row(s)")) {
-  throw new Error("the band did not follow a grown index: " + grown);
-}
-console.log("ok: coverage reads the index");
-"#;
-
-const NO_PINNED_TOTAL_SCRIPT: &str = r#"
-global.window = {};
-require(process.cwd() + "/docs/design/delivery.js");
-const D = global.window.CONVEYOR_DELIVERY;
-const assessment = {
-  schema: "design-pack-assessment/v1",
-  generated_at: "2026-12-20T00:00:00Z",
-  clocks: {
-    snapshot: { generated_at: "2026-12-20T00:00:00Z" },
-    control: { measured_at: "2026-12-20T00:00:00Z" },
-  },
-  tiers: {},
-  plan: {},
-  flags: [],
-  record: {
-    families: [],
-    totals: [],
-    dead_links: { count: 0, sample: [] },
-    duplicates: {},
-  },
-};
-const bandFor = (indexed) =>
-  D.stateOfBuild(assessment, {
-    state: "measured",
-    indexed,
-    listed: 2131,
-    unlisted: indexed - 2131,
-    generated_at: "2026-12-11T21:03:38Z",
-  });
-const small = bandFor(2180);
-const big = bandFor(2600);
-if (!small.includes("lists 2,131 of 2,180 indexed output row(s)")) {
-  throw new Error("the band does not assert the exact listed/total fraction: " + small);
-}
-if (!big.includes("lists 2,131 of 2,600 indexed output row(s)")) {
-  throw new Error("the band pins a snapshot total instead of reading the supplied coverage: " + big);
-}
-console.log("ok: the band follows the supplied coverage");
-"#;
-
-/// @verify=BUILDSTATE.4-coverage-reads-index
-#[test]
-fn buildstate_coverage_reads_the_index_row_total() {
-    let temp = TempDir::new("buildstate-index");
-    let script = temp.path().join("coverage.cjs");
-    fs::write(&script, COVERAGE_SCRIPT).expect("write coverage script");
-    let script_arg = script.to_string_lossy().into_owned();
-    let output = run_ok("node", &[script_arg.as_str()], "node coverage check");
-    assert!(
-        output.contains("ok: coverage reads the index"),
-        "node coverage script output: {output}"
-    );
-    // The renderer reads coverage.listed and coverage.indexed rather than a pinned total.
-    let source = read_repo("docs/design/delivery.js");
-    assert!(source.contains("function manifestCoverage(indexPaths, manifest)"));
-    assert!(source.contains("function stateOfBuild(assessment, coverage)"));
-    assert!(source.contains("${num(coverage.listed)} of ${num("));
-    assert!(source.contains("coverage.indexed,"));
-}
-
-/// @verify=BUILDSTATE.4-no-pinned-total
-#[test]
-fn buildstate_check_pins_no_snapshot_total_but_asserts_the_exact_fraction() {
-    // The served-pack check named by the issue asserts no literal snapshot total.
-    let check_v2 = read_repo("docs/design/scripts/check-v2.cjs");
-    assert!(
-        !check_v2.contains("2,180"),
-        "check-v2.cjs still pins the 2,180 snapshot total"
-    );
-    assert!(
-        !check_v2.contains("2,131"),
-        "check-v2.cjs still pins the old 2,131 listed fraction"
-    );
-
-    // The active executed check is check-delivery.cjs: it asserts the exact listed/total
-    // fraction against the coverage object supplied to stateOfBuild and passes offline.
-    let check_delivery = read_repo("docs/design/scripts/check-delivery.cjs");
-    assert!(check_delivery.contains("D.stateOfBuild(buildAssessment, {"));
-    assert!(check_delivery.contains("indexed: 2180,"));
-    assert!(check_delivery.contains("listed: 2131,"));
-    assert!(check_delivery.contains("/lists 2,131 of 2,180/.test(buildBand)"));
-    let output = run_ok(
-        "node",
-        &["docs/design/scripts/check-delivery.cjs"],
-        "check-delivery.cjs",
-    );
-    assert!(
-        output.contains("BUILDSTATE.4"),
-        "check-delivery.cjs no longer asserts BUILDSTATE.4:\n{output}"
-    );
-    assert!(output.contains("check-delivery: OK"));
-
-    // Growing the supplied index changes the rendered fraction in the pure renderer: no literal
-    // snapshot total is pinned in delivery.js.
-    let temp = TempDir::new("buildstate-total");
-    let script = temp.path().join("total.cjs");
-    fs::write(&script, NO_PINNED_TOTAL_SCRIPT).expect("write no-pinned-total script");
-    let script_arg = script.to_string_lossy().into_owned();
-    let dynamic = run_ok("node", &[script_arg.as_str()], "node total check");
-    assert!(
-        dynamic.contains("ok: the band follows the supplied coverage"),
-        "node total script output: {dynamic}"
     );
 }
 
