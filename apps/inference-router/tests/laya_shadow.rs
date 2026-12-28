@@ -1752,8 +1752,10 @@ fn state_v3_raised_cap_inside_laya_window() {
         .expect("ceiling state");
     assert_eq!(built.chars, RAISED_STATE_TOTAL_CHARS);
     assert_eq!(built.tokens, RAISED_STATE_TOTAL_CHARS / 4);
+    // Worst-case tokenisation is one token per state character plus the question head.
+    let worst_case_tokens = built.chars + QUESTION_HEAD_TOKENS;
     assert!(
-        RAISED_STATE_TOTAL_CHARS + QUESTION_HEAD_TOKENS < LAYA_WINDOW_POSITIONS,
+        worst_case_tokens < LAYA_WINDOW_POSITIONS,
         "raised state cap plus the question head must stay inside the 8192-position window"
     );
     let default_budget = build_state_for(&request, TrafficClass::ToolFreeLong, 6144, 1536)
