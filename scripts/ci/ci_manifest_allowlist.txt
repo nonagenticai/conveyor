@@ -1,0 +1,28 @@
+# scripts/ci/ci_manifest_allowlist.txt — CI scripts kept without an executable consumer.
+#
+# Read by scripts/ci/check_ci_manifest.py (#4353). One path per line, then '# reason'.
+# Files named only by scripts/ci/design-pack.sh need no entry: design-pack.sh is a consumer.
+
+# In-flight ownership: another session owns the edit to this file (#4353 out of scope).
+scripts/ci/tests/test_audit_t1.py  # in-flight session owns its edit (#4353 out of scope)
+
+# Readiness fixtures: crates/api/tests/unit_readiness_parity.rs and
+# crates/api/tests/issues.rs build the filename as `{name}.md` / `{name}.json`, so the literal
+# basename never appears in the consumer text.
+scripts/ci/tests/fixtures/unit_readiness/01-full.json  # read as {name}.json by crates/api/tests/unit_readiness_parity.rs
+scripts/ci/tests/fixtures/unit_readiness/02-partial.json  # read as {name}.json by crates/api/tests/unit_readiness_parity.rs
+scripts/ci/tests/fixtures/unit_readiness/02-partial.md  # read as {name}.md by crates/api/tests/unit_readiness_parity.rs
+scripts/ci/tests/fixtures/unit_readiness/03-non-unit.json  # read as {name}.json by crates/api/tests/unit_readiness_parity.rs
+scripts/ci/tests/fixtures/unit_readiness/03-non-unit.md  # read as {name}.md by crates/api/tests/unit_readiness_parity.rs
+
+# Local gate check 5 loops `for t in queue-alarm queue-heal served-spec-lock` and runs
+# scripts/ci/tests/$t.py, so the literal basename never appears in gate-affected.sh.
+scripts/ci/tests/queue-alarm.py  # invoked dynamically by scripts/ci/gate-affected.sh check 5 (tests/$t.py)
+
+# Manual operator tools documented outside the executable corpus.
+scripts/ci/capture_messages_counter.py  # documented re-run helper: docs/evidence/live/messages-counter-2026-12-17/README.md
+scripts/ci/coverage_register_build.py  # documented register generator: docs/plans/merqi/M5T/coverage-register.md
+scripts/ci/strip-glb-image.py  # documented asset tool: docs/evidence/walk-look2.md
+
+# Acceptance harness for this unit, run from the issue Verify commands.
+scripts/ci/tests/ci_theatre_phase1.sh  # #4353 phase-1 acceptance harness (cicut.1-cicut.3)
