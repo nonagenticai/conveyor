@@ -8,6 +8,9 @@ DENIED in this repo (default repo, or `-R/--repo nonagenticai/conveyor`): the br
 against `origin/main` is non-empty and EVERY changed path is documentation-only — a path under
 `docs/`, a `*.md` / `*.txt` file, or a `README` file, and not under a code path (`crates/`,
 `apps/`, `scripts/`, `.github/`, `.claude/`, `seed/`, `migrations/`, `Cargo.*`, `Dockerfile`).
+With `--head <branch>` the judged diff is `origin/main...<branch>` (resolved by git rev-parse),
+not the cwd worktree. A missing `origin/main` is unreadable and fails open; it is never
+narrowed to `HEAD~1..HEAD`.
 
 EXEMPT:
   * a batch branch — its name contains `batch` (case-insensitive);
@@ -296,29 +299,58 @@ def is_batch_branch(ref: str | None) -> bool:
     return "batch" in low or low.startswith("project/") or low.startswith("tranche/")
 
 
-def _changed_paths(cwd: str) -> list[str] | None:
-    """The branch's changed paths against `origin/main`, or None when git cannot say.
-
-    The merge-base form first (`origin/main...HEAD`), then the two-tip form (`origin/main..HEAD`),
-    then the last commit (`HEAD~1..HEAD`) — the owner's fallback chain for a repo without the
-    remote ref. A git error at every step is "unreadable", never "empty": the caller fails open.
-    """
-    for args in (
-        ["diff", "--name-only", "origin/main...HEAD"],
-        ["diff", "--name-only", "origin/main..HEAD"],
-        ["diff", "--name-only", "HEAD~1..HEAD"],
-    ):
-        lines = _git(args, cwd)
-        if lines is not None:
-            return [line.strip() for line in lines if line.strip()]
+def _resolve_ref(ref: str, cwd: str) -> str | None:
+    """Resolve a branch name to a commit sha with `git rev-parse`, or None when unresolvable."""
+    candidates = [ref]
+    if ":" in ref:  # `gh pr create --head owner:branch`
+        candidates.append(ref.split(":", 1)[1])
+    for name in candidates:
+        if not name:
+            continue
+        for spec in (name, f"refs/heads/{name}", f"refs/remotes/origin/{name}"):
+            lines = _git(["rev-parse", "--verify", "--quiet", f"{spec}^{{commit}}"], cwd)
+            if lines and lines[0].strip():
+                return lines[0].strip()
     return None
 
 
-def _head_branch(tokens: list[str] | None, cwd: str) -> str | None:
-    """The PR's head branch: `--head`/`-H` when literal, else the checked-out branch."""
-    head = _flag(tokens or [], "--head", "-H")
-    if head and "$" not in head:
-        return head
+def _changed_paths(cwd: str, head: str | None = None) -> tuple[list[str] | None, str]:
+    """Changed paths against `origin/main` for `head` (or HEAD), and why when unreadable.
+
+    With an explicit `--head` branch the diff is taken against that branch (resolved with git
+    rev-parse), never the cwd's checked-out HEAD. The merge-base form first
+    (`origin/main...<head>`), then the two-tip form (`origin/main..<head>`). A repo without
+    `origin/main` is unreadable and fails open (allow + record the reason); it is never narrowed
+    to `HEAD~1..HEAD`, which judged only the last commit and could deny a docs-only tail of a
+    code branch.
+    """
+    if head is not None:
+        pathspec = _resolve_ref(head, cwd)
+        if pathspec is None:
+            return None, f"cannot resolve --head branch {head!r} to a commit"
+        label = head
+    else:
+        pathspec = "HEAD"
+        lines = _git(["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], cwd)
+        if not lines or not lines[0].strip():
+            return None, "cannot resolve the worktree or HEAD"
+        label = "HEAD"
+    for args in (
+        ["diff", "--name-only", f"origin/main...{pathspec}"],
+        ["diff", "--name-only", f"origin/main..{pathspec}"],
+    ):
+        lines = _git(args, cwd)
+        if lines is not None:
+            return [line.strip() for line in lines if line.strip()], "diff against origin/main"
+    return (
+        None,
+        f"cannot read the diff of {label!r} against origin/main "
+        "(origin/main missing or unreadable; no HEAD~1..HEAD fallback)",
+    )
+
+
+def _current_branch(cwd: str) -> str | None:
+    """The checked-out branch in this worktree, or None when detached/unreadable."""
     lines = _git(["rev-parse", "--abbrev-ref", "HEAD"], cwd)
     if not lines:
         return None
@@ -358,14 +390,15 @@ def _denial(paths: list[str], branch: str | None, hint: str | None) -> str:
 
 def _docs_only_verdict(cwd: str, tokens: list[str] | None) -> tuple[bool, str]:
     """(allow, reason) for the docs-only check at this worktree."""
-    paths = _changed_paths(cwd)
+    explicit_head = _flag(tokens or [], "--head", "-H")
+    paths, why = _changed_paths(cwd, explicit_head)
     if paths is None:
-        return True, "cannot resolve the worktree or HEAD"
+        return True, why
     if not paths:
         return True, "no changed paths against origin/main"
     if not all(is_docs_only_path(path) for path in paths):
         return True, "the diff touches a code path"
-    branch = _head_branch(tokens, cwd)
+    branch = explicit_head if explicit_head is not None else _current_branch(cwd)
     if is_batch_branch(branch):
         return True, f"batch or roll-up branch {branch}"
     return False, _denial(paths, branch, _batch_hint(cwd))
@@ -379,6 +412,7 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
     except ValueError:
         return True, "unparseable command"
 
+    last_reason = "not a docs-only PR create, or no gh pr create found"
     for match in SUBST_GH_PR.finditer(stripped):
         # `$(gh pr create --help)` asks for the usage text, not for a PR.
         segment = stripped[match.start() : match.start() + 200]
@@ -389,6 +423,7 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         ok, reason = _docs_only_verdict(cwd, None)
         if not ok:
             return ok, reason
+        last_reason = reason
 
     current = cwd
     for part in parts:
@@ -449,7 +484,8 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 ok, reason = _docs_only_verdict(fallback, toks)
         if not ok:
             return ok, reason
-    return True, "not a docs-only PR create, or no gh pr create found"
+        last_reason = reason
+    return True, last_reason
 
 
 def main() -> None:
