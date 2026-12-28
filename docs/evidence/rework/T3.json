@@ -160,6 +160,40 @@
     {
       "check": null,
       "command": "python3 -I scripts/check-t3-pm-gate.py",
+      "content": {
+        "check_id": "T3-pm-gate",
+        "exit": 0,
+        "filters": [
+          "crates/api/tests/pm_lifecycle.rs::the_pm_charters_plans_and_baselines_a_request",
+          "crates/api/tests/pm_close_gate.rs::a_project_closes_only_after_the_closure_gate",
+          "crates/api/tests/pm_self_approval.rs::the_pm_cannot_decide_its_own_gate",
+          "crates/api/tests/pm_self_approval.rs::a_distinct_approver_is_recorded",
+          "crates/api/tests/pm_baseline_change.rs::a_new_baseline_without_a_change_request_is_refused",
+          "crates/api/tests/pm_baseline_change.rs::approved_change_request_advances_the_baseline"
+        ],
+        "output_digest": "sha256:e208a9e1a8f63649834e83dfb78630e91f8ceda2e3371c973dd6abb78da13acf",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t3-pm-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-25T18:25:06.822182+00:00",
+          "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/api/tests/pm_baseline_change.rs": "sha256:c91cf5f03dd99f757cc204eead8e929b8ce711f8b9e971b04e23f03b3029d842",
+          "crates/api/tests/pm_close_gate.rs": "sha256:503c91e77b42b98c1271c716616dacab6d4e4ae25dcb86531930cd6e711c9b1c",
+          "crates/api/tests/pm_lifecycle.rs": "sha256:ab63f7e209c35d5115b4c2acf7cf74ad773b717d98e5105caab0ea482a0d1cb9",
+          "crates/api/tests/pm_self_approval.rs": "sha256:fafe582f18f923f8748202d75f54c35044f016df028b12dc3c6e1d6995ccd16a"
+        },
+        "tests_passed": [
+          "crates/api/tests/pm_lifecycle.rs::the_pm_charters_plans_and_baselines_a_request",
+          "crates/api/tests/pm_close_gate.rs::a_project_closes_only_after_the_closure_gate",
+          "crates/api/tests/pm_self_approval.rs::the_pm_cannot_decide_its_own_gate",
+          "crates/api/tests/pm_self_approval.rs::a_distinct_approver_is_recorded",
+          "crates/api/tests/pm_baseline_change.rs::a_new_baseline_without_a_change_request_is_refused",
+          "crates/api/tests/pm_baseline_change.rs::approved_change_request_advances_the_baseline"
+        ]
+      },
       "description": "the named tests and the snapshot record discharge the declared gate clause by clause: PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
       "detail": "exit 0",
       "exit": 0,
@@ -172,8 +206,30 @@
     },
     {
       "check": null,
+      "command": "bash scripts/ci/tests/t3_pm_job_proof.sh",
+      "description": "the T3 behavioural scenarios execute at HEAD through the offline proof harness (AS-08 and T3.1-T3.3)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T3-scenario-proof",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok T3.1 the declared gate is discharged by an executable capability check \u2014 scripts/ci/tests/test_audit_t3.py DeclaredGateTests passed\nok: T3.1\nok T3.2 every closure output names its real gate and commit \u2014 scripts/ci/tests/test_audit_t3.py OutputProvenanceTests passed\nok: T3.2\nok T3.3 the live status is corrected to the measured state \u2014 scripts/ci/tests/test_audit_t3.py StatusTruthTests passed\nok: T3.3\nok svc-08.1 a project row and a linked charter artefact \u2014 crates/actions/tests/project_types.rs::each_spec_project_type_creates_with_phases_and_gates is defined and un-ignored\nok: svc-08.1\nok svc-08.2 the PM gate refuses without its proof \u2014 crates/actions/tests/pm_gate_proof.rs::a_required_kind_is_refused_without_it_and_accepted_with_it is defined and un-ignored\nok: svc-08.2\nok svc-08.3 a unit proof needs its certificate; the baseline is unchanged \u2014 crates/actions/tests/pm_gate_unit_proof.rs::required_unit_needs_certificate is defined and un-ignored\nok: svc-08.3\nok svc-08.4 closure with an open item is refused 409 closure_open_items_present \u2014 crates/actions/tests/programme_close.rs::close_refuses_open_item is defined and un-ignored\nok: svc-08.4\nt3_pm_job_proof: all 7 scenarios ok\n"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every T3 baseline requirement and deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "5 baseline item(s) map to 7 @verify scenario(s); 7 passing keyed scenario run(s) at source 8d6ac05e57933ac3c75829744cf1d7dda4ea75bb for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for T3.1, T3.2, T3.3, svc-08.1, svc-08.2, svc-08.3, svc-08.4",
+      "id": "T3-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T3-project, T3-baseline, T3-charter, T3-closure-outputs, T3-contract, T3-review, T3-closure-gate, T3-waivers, T3-pi-cadence, T3-pi-plan, T3-pi-objectives, T3-wsjf, T3-demo-credits, T3-lessons, T3-product, T3-artefact-standard, T3-rework, T3-pm-gate",
+      "detail": "gate discharged by executable checks: T3-project, T3-baseline, T3-charter, T3-closure-outputs, T3-contract, T3-review, T3-closure-gate, T3-waivers, T3-pi-cadence, T3-pi-plan, T3-pi-objectives, T3-wsjf, T3-demo-credits, T3-lessons, T3-product, T3-artefact-standard, T3-rework, T3-scenario-proof, T3-scope-coverage, T3-pm-gate",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -182,15 +238,15 @@
   ],
   "failures": [],
   "gate": "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
-  "generated_at": "2026-12-16T22:32:30.190518+00:00",
+  "generated_at": "2026-12-28T06:56:46.697477+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T3.toml",
   "name": "PM job",
   "project": "T3",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-25T18:25:06.822182+00:00",
+    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
     "path": "docs/design/data"
   },
   "verdict": "green",
