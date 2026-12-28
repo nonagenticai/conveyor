@@ -119,36 +119,193 @@ command = "python3 -I scripts/check-t1-spine-gate.py --self-test"
 id = "RULESP1.1"
 surface = "code"
 description = "a project inherits programme shared_config with locked keys kept"
+command = "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.1"
 
 [[scenario]]
 id = "RULESP1.2"
 surface = "code"
 description = "project, binding, policy, budget and cadence production reads consume the resolved programme configuration"
+command = "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP1.2"
 
 [[scenario]]
 id = "RULESP2.1"
 surface = "code"
 description = "trace links resolve architecture_contract, wbs_node and approval ends and trace_links.view walks the full chain requirement to evidence"
+command = "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.1"
 
 [[scenario]]
 id = "RULESP2.2"
 surface = "code"
 description = "an ADM-phase card is refused 409 card_trace_link_required without a trace link"
+command = "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP2.2"
 
 [[scenario]]
 id = "RULESP3.1"
 surface = "code"
 description = "an INVEST criterion marked met without its rule evidence is refused 422 work_package_dor_unmet"
+command = "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.1"
 
 [[scenario]]
 id = "RULESP3.2"
 surface = "code"
 description = "a run starts only from a spec whose rule evidence is complete; the refusal names the criterion"
+command = "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.2"
+
+
+
+# ── T1's plan scenarios (AS-01, AS-03, AS-05, AS-13, T1.1-T1.3) ───────────────────────────
+[[scenario]]
+id = "T1.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh T1.1"
+
+[[scenario]]
+id = "T1.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh T1.2"
+
+[[scenario]]
+id = "T1.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh T1.3"
+
+[[scenario]]
+id = "svc-01.1"
+surface = "code"
+description = "a portfolio is created, read, listed and updated under if-match"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-01.1"
+
+[[scenario]]
+id = "svc-01.2"
+surface = "code"
+description = "every portfolio action names its scope and effect"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-01.2"
+
+[[scenario]]
+id = "svc-01.3"
+surface = "code"
+description = "an update without if-match is refused 409"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-01.3"
+
+[[scenario]]
+id = "svc-01.4"
+surface = "code"
+description = "in-flight reads one portfolio's programmes and solo projects"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-01.4"
+
+[[scenario]]
+id = "svc-01.5"
+surface = "code"
+description = "in-flight reads one portfolio's programmes and solo projects only"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-01.5"
+
+[[scenario]]
+id = "svc-03.1"
+surface = "code"
+description = "a WBS edit after a baseline requires an approved change"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-03.1"
+
+[[scenario]]
+id = "svc-03.2"
+surface = "code"
+description = "a new baseline without a change request is refused"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-03.2"
+
+[[scenario]]
+id = "svc-03.3"
+surface = "code"
+description = "a change with no impact analysis is refused 422"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-03.3"
+
+[[scenario]]
+id = "svc-03.4"
+surface = "code"
+description = "a dependency cycle is refused and leaves no edge"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-03.4"
+
+[[scenario]]
+id = "svc-05.1"
+surface = "code"
+description = "the capability catalogue rows are created and published through the gate"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-05.1"
+
+[[scenario]]
+id = "svc-05.2"
+surface = "code"
+description = "a tenant edit survives; no seed path overwrites the row"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-05.2"
+
+[[scenario]]
+id = "svc-05.3"
+surface = "code"
+description = "seven default domains are seeded and listed"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-05.3"
+
+[[scenario]]
+id = "svc-05.4"
+surface = "code"
+description = "aggregation by C-ID; unlinked rows reported"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-05.4"
+
+[[scenario]]
+id = "svc-13.1"
+surface = "code"
+description = "a supplied verdict is ignored; facts are recomputed"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-13.1"
+
+[[scenario]]
+id = "svc-13.2"
+surface = "code"
+description = "attest derives facts without writing certificates"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-13.2"
+
+[[scenario]]
+id = "svc-13.3"
+surface = "code"
+description = "an unchanged certificate reverifies; tampered sources fail"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-13.3"
+
+[[scenario]]
+id = "svc-13.4"
+surface = "code"
+description = "the catalogue serves only records rows"
+command = "bash scripts/ci/tests/t1_plan_spine_proof.sh svc-13.4"
+
+
+# ── T1's scope map ───────────────────────────────────────────────────────────────────────
+[[scope]]
+kind = "requirement"
+id = "CON-06"
+scenarios = ["RULESP1.1", "RULESP1.2", "RULESP2.1", "RULESP2.2", "RULESP3.1", "RULESP3.2", "T1.1", "T1.2", "T1.3", "svc-01.1", "svc-01.2", "svc-01.3", "svc-01.4", "svc-01.5", "svc-03.1", "svc-03.2", "svc-03.3", "svc-03.4", "svc-05.1", "svc-05.2", "svc-05.3", "svc-05.4", "svc-13.1", "svc-13.2", "svc-13.3", "svc-13.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-01"
+scenarios = ["RULESP1.1", "RULESP1.2", "RULESP2.1", "RULESP2.2", "RULESP3.1", "RULESP3.2", "T1.1", "T1.2", "T1.3", "svc-01.1", "svc-01.2", "svc-01.3", "svc-01.4", "svc-01.5", "svc-03.1", "svc-03.2", "svc-03.3", "svc-03.4", "svc-05.1", "svc-05.2", "svc-05.3", "svc-05.4", "svc-13.1", "svc-13.2", "svc-13.3", "svc-13.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-05"
+scenarios = ["RULESP1.1", "RULESP1.2", "RULESP2.1", "RULESP2.2", "RULESP3.1", "RULESP3.2", "T1.1", "T1.2", "T1.3", "svc-01.1", "svc-01.2", "svc-01.3", "svc-01.4", "svc-01.5", "svc-03.1", "svc-03.2", "svc-03.3", "svc-03.4", "svc-05.1", "svc-05.2", "svc-05.3", "svc-05.4", "svc-13.1", "svc-13.2", "svc-13.3", "svc-13.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-11"
+scenarios = ["RULESP1.1", "RULESP1.2", "RULESP2.1", "RULESP2.2", "RULESP3.1", "RULESP3.2", "T1.1", "T1.2", "T1.3", "svc-01.1", "svc-01.2", "svc-01.3", "svc-01.4", "svc-01.5", "svc-03.1", "svc-03.2", "svc-03.3", "svc-03.4", "svc-05.1", "svc-05.2", "svc-05.3", "svc-05.4", "svc-13.1", "svc-13.2", "svc-13.3", "svc-13.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-13"
+scenarios = ["RULESP1.1", "RULESP1.2", "RULESP2.1", "RULESP2.2", "RULESP3.1", "RULESP3.2", "T1.1", "T1.2", "T1.3", "svc-01.1", "svc-01.2", "svc-01.3", "svc-01.4", "svc-01.5", "svc-03.1", "svc-03.2", "svc-03.3", "svc-03.4", "svc-05.1", "svc-05.2", "svc-05.3", "svc-05.4", "svc-13.1", "svc-13.2", "svc-13.3", "svc-13.4"]
 
 [[scope]]
 kind = "output"
 id = "01a1ff8a-b41e-739d-9398-1a910931746e"
-scenarios = ["RULESP1.1", "RULESP1.2", "RULESP2.1", "RULESP2.2", "RULESP3.1", "RULESP3.2"]
+scenarios = ["RULESP1.1", "RULESP1.2", "RULESP2.1", "RULESP2.2", "RULESP3.1", "RULESP3.2", "T1.1", "T1.2", "T1.3", "svc-01.1", "svc-01.2", "svc-01.3", "svc-01.4", "svc-01.5", "svc-03.1", "svc-03.2", "svc-03.3", "svc-03.4", "svc-05.1", "svc-05.2", "svc-05.3", "svc-05.4", "svc-13.1", "svc-13.2", "svc-13.3", "svc-13.4"]
+
 
 [[check]]
 id = "T1-scope-coverage"

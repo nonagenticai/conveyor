@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "T2",
   "snapshot": {
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
   },
   "runs": [
     {
@@ -49,15 +49,43 @@
       "scenario_keys": [
         "CLOWN.T2.2"
       ]
+    },
+    {
+      "id": "T2.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t2_decision_ladder_proof.sh T2.1",
+      "scenario_keys": [
+        "T2.1"
+      ]
+    },
+    {
+      "id": "T2.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t2_decision_ladder_proof.sh T2.2",
+      "scenario_keys": [
+        "T2.2"
+      ]
+    },
+    {
+      "id": "T2.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/t2_decision_ladder_proof.sh T2.3",
+      "scenario_keys": [
+        "T2.3"
+      ]
     }
   ],
-  "recorded_at": "2026-12-28T07:38:03Z",
-  "source_sha": "2697d3105f3be4aa5f1611316d39e8678799f082",
+  "recorded_at": "2026-12-28T06:52:36Z",
+  "source_sha": "8d6ac05e57933ac3c75829744cf1d7dda4ea75bb",
   "scenario_files": {
-    "acceptance/programme/T2.toml": "sha256:4b11f941ff1b3c5ecd0e426d6a2b88779dbf4ac1622311dd53d4db9798af4242",
+    "acceptance/programme/T2.toml": "sha256:2f3c237f40421ef26f9aff9b7cabe9ca846625f1a8f7b57a31650b02b6cdc316",
     "scripts/programme-record.py": "sha256:4acd2c476b49657623d13070783a723d185b0e68e192cab74d8ba5ec2e507a5e",
     "scripts/check-t2-decision-ladder-gate.py": "sha256:221c28df4dad64f88b492ac0cce46e749ba502c091d3e0bfdb2745d178bd90dc",
     "scripts/ci/tests/t1_t2_declared_rules.sh": "sha256:5d327a3988ae73b382a540bd7b186d70979620b92e81e029c1f66915ce978fd3",
-    "scripts/ci/tests/closure_t2_decision_ladder.sh": "sha256:ecb0480b825a3dc75b397cfa0c8c995e493602face4967b7097a86c53fa284d5"
+    "scripts/ci/tests/closure_t2_decision_ladder.sh": "sha256:ecb0480b825a3dc75b397cfa0c8c995e493602face4967b7097a86c53fa284d5",
+    "scripts/ci/tests/t2_decision_ladder_proof.sh": "sha256:3789ea81772b3fb64e0bb0d29c17f34b09636454f16959b5b0c354fdeb1ddac7"
   }
 }

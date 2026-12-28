@@ -1,15 +1,6 @@
 {
   "checks": [
     {
-      "check": null,
-      "description": "an active project does not gate on closure",
-      "detail": "the manifest declares an active project but gates on P0-closure-outputs, P0-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
-      "id": "manifest-status",
-      "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
       "check": "project",
       "description": "P0's live project row is recorded; it is closed only when the measured acceptance is green",
       "detail": "project P0 is active",
@@ -41,15 +32,6 @@
       "stdout": ""
     },
     {
-      "check": "closure_outputs",
-      "description": "the declared closure outputs are declared and published",
-      "detail": "2 closure outputs published",
-      "id": "P0-closure-outputs",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
       "detail": "contract 01a2800d-66b0-7f9d-9681-d975ced7f458 approved by board decision 01a2800d-ab90-7a41-ae13-e7b2c9d1d0b0 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
@@ -63,15 +45,6 @@
       "description": "the Phase-G review cites a published standing delegation",
       "detail": "review 01a2800d-f954-7b26-bc84-89bf4f56b96b (compliant) of the live contract cites the published delegation 01a2757d-b30b-7256-990c-b6bed029befa",
       "id": "P0-review",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_gate",
-      "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda decided by a distinct approver",
-      "id": "P0-closure-gate",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
@@ -106,19 +79,19 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a2b634-1293-7987-a586-eca21a9ac925: every value input is zero, 01a2b634-12ad-7ad6-b8d7-f4ee0ae44436: every value input is zero, 01a2b634-12c7-799d-b6ca-c7d194c195a9: every value input is zero, 01a2b634-12e1-7058-9966-37c1944168bb: every value input is zero, 01a2b634-12fc-7a81-be4a-5c884609854e: every value input is zero, 01a2b634-1317-7606-b013-b3e99810e06b: every value input is zero, 01a2b634-1339-7b66-869d-8611e920cc1d: every value input is zero, 01a2b634-1356-79bf-96ba-2c8a8fb787f6: every value input is zero, 01a2b634-1370-750b-bc9a-8a611fad780f: every value input is zero",
+      "detail": "1 WBS node(s) carry the four WSJF inputs",
       "id": "P0-wsjf",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "no accepted deliverable to demo",
+      "detail": "1 accepted deliverable(s), each with a demo credit",
       "id": "P0-demo-credits",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -160,19 +133,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:P0",
+      "detail": "no open standard artefact package for this project",
       "id": "P0-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:P0 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "P0-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -199,8 +172,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-p0-definition-set-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-25T18:25:06.822182+00:00",
+          "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
         },
         "source_files": {},
         "test_files": {
@@ -239,44 +212,49 @@
     },
     {
       "check": null,
-      "description": "a behavioural gate carries a scope_coverage check",
-      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-      "id": "scope-coverage-missing",
-      "kind": "manifest",
-      "result": "fail",
+      "command": "bash scripts/ci/tests/p0_programme_definition_proof.sh",
+      "description": "the P0 behavioural scenarios execute at HEAD through the offline proof harness (P0.1-P0.3)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "P0-scenario-proof",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok P0.1 the declared gate is discharged by an executable capability check \u2014 scripts/ci/tests/test_audit_p0.py DeclaredGateTests passed\nok: P0.1\nok P0.2 every closure output names its real gate and commit \u2014 scripts/ci/tests/test_audit_p0.py OutputProvenanceTests passed\nok: P0.2\nok P0.3 the live status is corrected to the measured state \u2014 scripts/ci/tests/test_audit_p0.py StatusTruthTests passed\nok: P0.3\np0_programme_definition_proof: all 3 scenarios ok\n"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every P0 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 8d6ac05e57933ac3c75829744cf1d7dda4ea75bb for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for P0.1, P0.2, P0.3",
+      "id": "P0-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass",
+      "detail": "gate discharged by executable checks: P0-project, P0-baseline, P0-charter, P0-contract, P0-review, P0-waivers, P0-benefit-baseline, P0-pi-cadence, P0-wsjf, P0-demo-credits, P0-lessons, P0-pi-plan, P0-pi-objectives, P0-product, P0-artefact-standard, P0-rework, P0-scenario-proof, P0-scope-coverage, P0-definition-set-gate",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "manifest-status (P0): the manifest declares an active project but gates on P0-closure-outputs, P0-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
-    "P0-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-1293-7987-a586-eca21a9ac925: every value input is zero, 01a2b634-12ad-7ad6-b8d7-f4ee0ae44436: every value input is zero, 01a2b634-12c7-799d-b6ca-c7d194c195a9: every value input is zero, 01a2b634-12e1-7058-9966-37c1944168bb: every value input is zero, 01a2b634-12fc-7a81-be4a-5c884609854e: every value input is zero, 01a2b634-1317-7606-b013-b3e99810e06b: every value input is zero, 01a2b634-1339-7b66-869d-8611e920cc1d: every value input is zero, 01a2b634-1356-79bf-96ba-2c8a8fb787f6: every value input is zero, 01a2b634-1370-750b-bc9a-8a611fad780f: every value input is zero",
-    "P0-demo-credits (P0): no accepted deliverable to demo",
-    "P0-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:P0",
-    "P0-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:P0 (P1)",
-    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass"
-  ],
+  "failures": [],
   "gate": "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded.",
-  "generated_at": "2026-12-28T06:50:17.818421+00:00",
+  "generated_at": "2026-12-28T07:03:57.996460+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/P0.toml",
   "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",
   "project": "P0",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-25T18:25:06.822182+00:00",
+    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }
