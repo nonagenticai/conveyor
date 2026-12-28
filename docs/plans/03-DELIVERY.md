@@ -41,6 +41,12 @@ commit). For work claimed on/after 2026-12-27T00:00:00Z:
   own branch or PR — refused `task_pr_forbidden`.
 - **One PR per work package.** A second PR naming the same `wp:<uuid>` is refused
   `duplicate_work_package_pr`.
+- **Claim check and hooks (hook-gate-wiring lane, issue #4166).** The claim check is
+  `python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <branch>` (exit 0
+  ready); `block-unready-claim.py` runs it on a `wp/` branch creation, `block-over-cap-lane.py`
+  counts the branch as a lane, `board.yml` runs `board.py --branch-claim` on the create event and
+  `block-unissued-pr.py` accepts the `wp/...` head when the body closes its anchor (refusing a
+  task-owned PR).
 - **Project = GitHub Project.** One Projects v2 board per conveyor project, projected from the
   record + GitHub facts (`scripts/ci/work_package_lineage.py:project_board`); the board is
   observable and derived, never closure or status authority.
@@ -56,9 +62,10 @@ commit). For work claimed on/after 2026-12-27T00:00:00Z:
 **Legacy exemption (forward-only).** Lanes in flight before 2026-12-27T00:00:00Z — an existing
 `issue/<n>-<slug>` branch or PR, a batch head — keep the legacy protocol described in § The unit
 below (one issue = one branch = exactly one PR) and are never reopened, re-branched or re-PR'd
-for the new model. Enforcement of `wp/**` in the hooks, the `preflight.yml` trigger, the PR
-contract and the `work-package`/`task` labels is wired by the gate-wiring lane; until it lands,
-a new anchor lane may open its one PR as `issue/<anchor>-<slug>` (the transitional form above).
+for the new model. The hooks (`block-unissued-pr.py`, `block-unready-claim.py`,
+`block-over-cap-lane.py`), `board.yml` and `board.py --branch-claim` accept `wp/` branches and
+PRs (the hook-gate-wiring lane, issue #4166); the `wp/**` `preflight.yml` trigger is the
+CI-budget lane (#3832/#3837) and the PR-contract lineage wiring is #3834/#3847.
 
 **One issue = one deliverable = one branch = exactly one PR.** *(Legacy protocol — in-flight
 lanes created before 2026-12-27T00:00:00Z only; new work uses the work-package PR lineage above,
@@ -489,11 +496,14 @@ and therefore `checks`, failing the whole PR (measured on conveyor#2022).
 claim is made on the work-package anchor issue (`work-package` + `wp:<uuid>`): check
 `git ls-remote --heads origin "wp/*-<wp8>-*"` and `gh pr list --state all --search "wp:<uuid>"`
 as well as the anchor's four checks; any hit is the same work package — resume it. Create the
-branch `wp/<project-key>-<wp8>-<slug>` from the anchor, push its claim marker before the work,
-and record the branch in the anchor's `## Claim` block. Tasks are commits on that branch or
-nested `task` issues (native sub-issues); they never create a branch or PR. Until the
-gate-wiring lane lands `wp/**` in the hooks and `preflight.yml`, an anchor lane opens its one PR
-from the transitional `issue/<anchor>-<slug>` form.
+branch `wp/<project-key>-<wp8>-<slug>` from the anchor, run
+`python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <branch>` (exit 0
+ready), push its claim marker before the work, and record the branch in the anchor's `## Claim`
+block. Tasks are commits on that branch or nested `task` issues (native sub-issues); they never
+create a branch or PR. The `wp/**` hooks accept the `wp/` branch and PR; the `wp/**`
+`preflight.yml` trigger lands with the CI-budget lane (#3832/#3837) — until then push the branch
+and `gh workflow run preflight.yml --ref <branch>` for the compile loop. The legacy
+`issue/N-<slug>` claim below applies to in-flight work only.
 
 Write the `## Claim` block in the same operation — it is the machine-readable half of the claim:
 
@@ -746,10 +756,11 @@ hooks, workflow triggers and contracts above still enforce the legacy `issue/<n>
 `board.py` (`LANE_REF_RE`), `issue_contract.py`, `pr_contract.py`, `queue_alarm.py`,
 `queue_heal.py`, `served-spec-lock.py`, `wip.py` and `control_snapshot.py`.
 `scripts/ci/work_package_lineage.py` holds the target rules (`lineage_verdict`, `parse_branch`,
-`duplicate_work_package_pr`, `task_pr_forbidden`); accepting `wp/**` and the
-`work-package`/`task` labels in those files and the PR contract is the gate-wiring lane's work
-(#3834 and the CI-budget lane #3832). No gate-wiring edit is made here; the full conflict report
-is `docs/evidence/work-package-lineage/2026-12-27-hook-gate-conflicts.md`.
+`duplicate_work_package_pr`, `task_pr_forbidden`). The repo hooks, `board.yml` and
+`board.py --branch-claim` now accept `wp/` branches and PRs (`scripts/ci/work_package_claim.py`,
+issue #4166); the remaining `wp/**` wiring — the `preflight.yml` trigger (#3832/#3837), the PR
+contract (#3834/#3847) and the other listed files — is the gate-wiring/CI-budget lanes' work.
+The full conflict report is `docs/evidence/work-package-lineage/2026-12-27-hook-gate-conflicts.md`.
 
 All the hooks **fail open** on an unparseable command: a parse gap must never block every
 session. The protocol text is authoritative; the hooks are the seatbelt. Their cases live in
@@ -761,8 +772,8 @@ session. The protocol text is authoritative; the hooks are the seatbelt. Their c
 issue. The work-package PR body carries `Closes #<anchor>` and one `Closes #<task>` per task
 issue, the four delivery artefacts and the evidence; a second PR for the same `wp:<uuid>`
 (`duplicate_work_package_pr`) or a task-owned PR (`task_pr_forbidden`) is refused. The branch is
-`wp/<project-key>-<wp8>-<slug>` (transitional `issue/<anchor>-<slug>` until the gate-wiring lane
-accepts `wp/**`).
+`wp/<project-key>-<wp8>-<slug>` (transitional `issue/<anchor>-<slug>` accepted until the anchor
+migrates).
 
 ```bash
 gh pr create --base main --head wp/<project-key>-<wp8>-<slug> \
@@ -869,9 +880,10 @@ gh pr create --base main --head issue/N-<slug> \
   `web` stage compiles third-party Rust dependencies in a cacheable layer before `COPY . .`.
 - **2 full pipeline runs per work package (legacy: per issue)**: one `ci-public` `pull_request`
   run and one `merge_group` run, plus at most one fix run after a red (owner direction 2026-12-27,
-  ADR 0043: the budget is per work-package PR — one branch, many task commits pushed before the
-  PR opens; task commits pay only the free `preflight.yml` loop); preflight dispatches are the
-  compile loop and are not counted. Every run is a verdict, never a probe.
+  ADR 0043: the budget is per work-package PR — one branch `wp/<project-key>-<wp8>-<slug>`, many
+  task commits pushed before the PR opens; task commits pay only the free `preflight.yml` loop);
+  preflight dispatches are the compile loop and are not counted. Every run is a verdict, never a
+  probe.
 - **Affected shard plans (#2805) fail closed.** `classify` selects with
   `scripts/ci/affected.py --fail-closed`: an empty or unreadable diff, any global/CI path, any
   unowned path, or a failed workspace read selects every package (`full`, four shards). An owned

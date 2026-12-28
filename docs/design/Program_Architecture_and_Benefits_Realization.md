@@ -255,6 +255,10 @@ benefit profiles, measurements, iterations, dependencies and plan bindings uncha
 d0281e071a0f: governed assets 316→**317**; documents, projects, tranches, contracts, compliance
 reviews, benefit profiles, measurements, registers, streams, iterations, dependencies and plan
 bindings unchanged, committed in `docs/evidence/study-snapshot-2026-12-26/figures.json`.
+**On 2026-12-27 the ADR 0044 carry** added the seeded ADR 0044 governed asset to the bundle
+d0281e071a0f: governed assets 317→**318**; documents, projects, tranches, contracts, compliance
+reviews, benefit profiles, measurements, registers, streams, iterations, dependencies and plan
+bindings unchanged, committed in `docs/evidence/study-snapshot-2026-12-26/figures.json`.
 
 - **The programme carries 83 projects**: 10 closed, 68 active, 2 paused (`M2`, under the owner's
   2026-12-10 merqi pause, and `M6`), 2 draft (`BLOG-PROGRAMME` and `M7`) and 1 archived
@@ -264,7 +268,7 @@ bindings unchanged, committed in `docs/evidence/study-snapshot-2026-12-26/figure
   repair removed the last legacy `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
   `closure-review` closure outputs. **2,227 of 2,227 documents are published**, and the record
-  carries **317 governed assets**.
+  carries **318 governed assets**.
 - **The 18 live tranches (numbers 0–17) are 16 closed / 2 authorised.** Tranche 15
   was authorised at 2026-12-15T10:53:46Z by tranche 14's `continue` review; tranche 17
   (Architecture buildout) was authorised at 2026-12-21T20:42:25Z, and the reconciliation marks
@@ -453,7 +457,7 @@ a benefits discipline is supposed to make visible.
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
 - `docs/evidence/study-snapshot-2026-12-26/` — the measured figures behind §5 on the 2026-12-25
-  bundle d0281e071a0f (2,227 documents, 316 governed assets, 16 closed / 2 authorised
+  bundle d0281e071a0f with the ADR 0043 and ADR 0044 carries (2,227 documents, 318 governed assets, 16 closed / 2 authorised
   tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 83 live projects),
   the command, the transport and the sha256 of the source projections.
 - `docs/evidence/study-snapshot-2026-12-24/` — the prior record (measured 2026-12-24) on the

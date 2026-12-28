@@ -134,6 +134,7 @@ from pathlib import Path
 # collector, the readiness derivation) parse a body exactly as the claim gate does.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import issue_contract as contract  # noqa: E402 — after the path insert
+import branch_model  # noqa: E402 — ADR 0044 project/tranche order (order_verdict)
 import pr_contract as pr_contract_rules  # noqa: E402 — the PR contract's forward-only date
 import sequencing as sequencing_rules  # noqa: E402 — the sequencing-record loader
 import wip  # noqa: E402 — the WIP cap's single source (#1776 P3)
@@ -229,6 +230,12 @@ LANE_ADOPT_HOURS = 48
 # `issue/<n>` or `issue/<n>-<slug>`: the shapes `branch_for`/`pr_for` already accept as naming
 # an issue. A lane's evidence is that branch or an open PR on it -- never the label alone.
 LANE_REF_RE = re.compile(r"^issue/(\d+)(?:-|$)")
+# A work-package branch (ADR 0043): `wp/<project-key>-<wp8>-<slug>` where wp8 is the first 8
+# hex characters of the WBS work_package node UUID. It is a lane for the WIP cap and the board
+# report; the claim gate resolves it through `scripts/ci/work_package_claim.py`.
+WP_LANE_REF_RE = re.compile(
+    r"^wp/[A-Za-z0-9][A-Za-z0-9._-]*-[0-9a-f]{8}-[a-z0-9][a-z0-9-]*$"
+)
 LIMIT = "500"
 
 
@@ -357,6 +364,21 @@ def lane_issue(ref: str) -> int | None:
     """The issue number a branch or PR head names (`issue/950-lane-cap`), or None."""
     match = LANE_REF_RE.match(ref)
     return int(match.group(1)) if match else None
+
+
+def wp_lane_refs(branches, prs) -> list[str]:
+    """Unique work-package branch refs (`wp/<project-key>-<wp8>-<slug>`) that are live lanes.
+
+    A work-package branch names a work package, not an issue number, so it is returned as its
+    ref rather than an int; the WIP cap counts it once per ref, like an issue lane. Pure over
+    its inputs, like `active_lanes`, so the self-test needs no network.
+    """
+    refs = {
+        ref
+        for ref in [*branches, *(pr["head"] for pr in prs)]
+        if isinstance(ref, str) and WP_LANE_REF_RE.match(ref)
+    }
+    return sorted(refs)
 
 
 def pr_contract_issue_gaps(issue, tranche=None, issue_state=None) -> list[str]:
@@ -527,9 +549,14 @@ def claim_verdict(number: int, lanes, override: str | None = None) -> tuple[int,
     honoured: this gates a claim, it never closes or releases a lane. A blank reason is
     malformed input (exit 2), not an override.
     """
-    numbers = sorted(set(lanes))
+    numbers = sorted(
+        set(lanes),
+        key=lambda lane: (isinstance(lane, str), lane if isinstance(lane, int) else 0, str(lane)),
+    )
     state = wip.cap_state(len(numbers))
-    named = ", ".join(f"#{lane}" for lane in numbers) or "none"
+    named = ", ".join(
+        f"#{lane}" if isinstance(lane, int) else str(lane) for lane in numbers
+    ) or "none"
     if override is not None:
         reason = override.strip()
         if not reason:
@@ -1790,6 +1817,73 @@ def blocker_states(repo: str):
     return state
 
 
+def claim_order_gaps(labels, sequencing_table) -> list[str]:
+    """The ADR 0044 order gaps for a claim (`branch_model.order_verdict`); empty when in order.
+
+    The project is resolved from the issue's labels — the one project-key label, else the
+    project of a `wp:<uuid>` work-package label — and the order is the derived one: a project
+    outside the authorised active tranche (when the sequencing gate is in force), a project
+    whose project-level `needs` prerequisite is not complete, or a tranche whose
+    `depends_on_tranches` prerequisite is not complete is refused with the gap named.
+    """
+    if not isinstance(sequencing_table, dict):
+        return []
+    names = sorted(
+        {
+            label.get("name") if isinstance(label, dict) else str(label)
+            for label in labels or []
+        }
+        - {None, ""}
+    )
+    projects = [
+        project for project in sequencing_table.get("projects") or [] if isinstance(project, dict)
+    ]
+    project_keys = {str(project.get("key")) for project in projects if project.get("key")}
+    matches = sorted(name for name in names if name in project_keys)
+    project_key: str | None = matches[0] if len(matches) == 1 else None
+    if project_key is None:
+        nodes = {
+            str(node.get("id")): node
+            for node in sequencing_table.get("wbs_nodes") or []
+            if isinstance(node, dict) and node.get("id") is not None
+        }
+        projects_by_id = {
+            str(project.get("id")): project
+            for project in projects
+            if project.get("id") is not None
+        }
+        for name in names:
+            if not name.startswith("wp:"):
+                continue
+            node = nodes.get(name[3:])
+            if node is None:
+                continue
+            owner = projects_by_id.get(str(node.get("project_id")))
+            if owner is not None and owner.get("key"):
+                project_key = str(owner.get("key"))
+                break
+    if project_key is None:
+        return []
+    tranche_number: int | None = None
+    for row in sequencing_table.get("tranches") or []:
+        if not isinstance(row, dict):
+            continue
+        try:
+            number = int(row.get("number"))
+        except (TypeError, ValueError):
+            continue
+        if any(
+            str(project.get("key")) == project_key
+            for project in branch_model.tranche_projects(sequencing_table, number)
+        ):
+            tranche_number = number
+            break
+    payload = branch_model.order_verdict(
+        sequencing_table, project_key=project_key, tranche_number=tranche_number
+    )
+    return [f"`{gap['code']}`: {gap['message']}" for gap in payload.get("gaps") or []]
+
+
 def claim_check(
     repo: str,
     number: int,
@@ -1847,6 +1941,12 @@ def claim_check(
     if ready_code != 0:
         print(message, file=sys.stderr if ready_code == 2 else sys.stdout)
         return ready_code
+    # ADR 0044: the order of execution at claim time (project-level needs + tranche order),
+    # derived from the programme record by branch_model.order_verdict.
+    order_gaps = claim_order_gaps(raw.get("labels") or [], (sequencing or {}).get("sequencing_table"))
+    if order_gaps:
+        print(f"#{number}: not ready — out of order: {', '.join(order_gaps)}")
+        return 1
     pinned_lanes = os.environ.get("BOARD_LANE_COUNT_JSON", "").strip()
     if pinned_lanes:
         try:
@@ -1867,7 +1967,9 @@ def claim_check(
         return 2
     candidates = active_lanes(branches, prs)
     closed = closed_lane_numbers(repo, candidates, {issue["number"] for issue in issues})
-    code, message = claim_verdict(number, active_lanes(branches, prs, closed), override)
+    code, message = claim_verdict(
+        number, [*active_lanes(branches, prs, closed), *wp_lane_refs(branches, prs)], override
+    )
     print(message, file=sys.stderr if code == 2 else sys.stdout)
     return code
 
@@ -1890,7 +1992,8 @@ def lane_count(repo: str) -> int:
     candidates = active_lanes(branches, prs)
     closed = closed_lane_numbers(repo, candidates, {issue["number"] for issue in issues})
     lanes = active_lanes(branches, prs, closed)
-    state = wip.cap_state(len(lanes))
+    wp_lanes = wp_lane_refs(branches, prs)
+    state = wip.cap_state(len(lanes) + len(wp_lanes))
     print(
         json.dumps(
             {
@@ -1899,7 +2002,7 @@ def lane_count(repo: str) -> int:
                 "count": state["count"],
                 "at_cap": state["at_cap"],
                 "over": state["over"],
-                "lanes": [f"#{number}" for number in lanes],
+                "lanes": [f"#{number}" for number in lanes] + wp_lanes,
                 "residue": residue_refs(branches, prs, closed),
             }
         )
@@ -2380,41 +2483,6 @@ def clear_not_ready(repo: str, number: int) -> None:
             pass
 
 
-def wp_branch_claim(ref: str, sequencing: dict | None) -> int:
-    """`--branch-claim wp/<project-key>-<wp8>-<slug>`: resolve the branch to its WBS work package.
-
-    The branch slug is a work-package identity alongside the anchor issue's `wp:<uuid>` label
-    (ADR 0043). A wp branch is admitted only when its wp8 + project key resolve to a single WBS
-    `work_package` node and that node passes the sequencing gate (active tranche + accepted
-    scope baseline + accepted `needs` prerequisites; not in force when the gate is off).
-    """
-    table = (sequencing or {}).get("sequencing_table")
-    resolved = sequencing_rules.branch_work_package(ref, table)
-    if resolved is None:
-        print(f"{ref}: not a work-package branch; nothing to check")
-        return 0
-    if resolved.get("error"):
-        print(f"{ref}: not ready — {resolved['error']}")
-        return 1
-    if not resolved.get("wp_id"):
-        candidates = ", ".join(resolved.get("candidates") or []) or "none"
-        print(
-            f"{ref}: not ready — names no unique WBS work_package node for project "
-            f"{resolved['project_key']} wp8 {resolved['wp8']} (candidates: {candidates})"
-        )
-        return 1
-    wp_id = resolved["wp_id"]
-    gaps = contract.wp_baseline_gaps([f"wp:{wp_id}"], table)
-    if gaps:
-        print(f"{ref}: not ready — {', '.join(gaps)}")
-        return 1
-    print(
-        f"{ref}: work package {wp_id} is in the authorised active tranche's accepted scope "
-        "baseline; ready."
-    )
-    return 0
-
-
 def branch_claim(
     repo: str, ref: str, tranche: dict | None = None, sequencing: dict | None = None
 ) -> int:
@@ -2426,7 +2494,7 @@ def branch_claim(
     A `wp/<project-key>-<wp8>-<slug>` branch is resolved through its work-package node.
     """
     if (ref or "").strip().startswith("wp/"):
-        return wp_branch_claim(ref.strip(), sequencing)
+        return wp_branch_claim(repo, ref.strip(), sequencing)
     match = LANE_REF_RE.match(ref)
     if match is None:
         print(f"{ref}: not a unit lane; nothing to check")
@@ -2472,6 +2540,68 @@ def branch_claim(
         return 1
     print(f"{ref}: {message}")
     return code
+
+
+def wp_branch_claim(repo: str, ref: str, sequencing: dict | None = None) -> int:
+    """`--branch-claim wp/<project-key>-<wp8>-<slug>`: the work-package claim verdict (ADR 0043).
+
+    The server-side half of the create-event check for a work-package branch. The local hook
+    (`block-unready-claim.py`) runs the same instrument, `scripts/ci/work_package_claim.py`, so
+    the two cannot disagree: the branch must resolve to an open work-package anchor issue
+    (`work-package` + `wp:<uuid>` whose UUID starts with wp8, project-key label matching) and,
+    when the sequencing gate is in force, belong to the authorised active tranche's accepted
+    scope baseline with every `needs` prerequisite accepted. Exit 1 names the gaps; exit 2 is an
+    unreadable anchor lookup (the workflow maps it to a failed run, as for a unit branch).
+    """
+    import work_package_claim as wp_claim  # the one work-package claim instrument
+
+    parsed = wp_claim.parse_ref(ref)
+    if parsed is None:
+        print(f"{ref}: not a work-package branch; nothing to check")
+        return 0
+    try:
+        anchors = wp_claim.load_anchors(repo, parsed["wp8"])
+    except (OSError, RuntimeError, ValueError, json.JSONDecodeError) as error:
+        # Offline or unreadable anchor lookup: fall back to the WBS record table resolution
+        # (`sequencing_rules.branch_work_package`, ADR 0043) so a fixture or record-only
+        # caller still gets the branch's work-package verdict.
+        table = (sequencing or {}).get("sequencing_table")
+        resolved = sequencing_rules.branch_work_package(ref, table)
+        if resolved is None:
+            print(f"board: {error}", file=sys.stderr)
+            return 2
+        if resolved.get("error"):
+            print(f"{ref}: not ready — {resolved['error']}")
+            return 1
+        if not resolved.get("wp_id"):
+            candidates = ", ".join(resolved.get("candidates") or []) or "none"
+            print(
+                f"{ref}: not ready — names no unique WBS work_package node for project "
+                f"{resolved['project_key']} wp8 {resolved['wp8']} (candidates: {candidates})"
+            )
+            return 1
+        wp_id = resolved["wp_id"]
+        gaps = contract.wp_baseline_gaps([f"wp:{wp_id}"], table)
+        if gaps:
+            print(f"{ref}: not ready — {', '.join(gaps)}")
+            return 1
+        print(
+            f"{ref}: work package {wp_id} is in the authorised active tranche's accepted scope "
+            "baseline; ready."
+        )
+        return 0
+    seq = sequencing or {}
+    record = wp_claim.verdict(
+        ref,
+        anchors,
+        seq.get("sequencing_table"),
+        sequencing_error=seq.get("sequencing_error"),
+    )
+    if record["ready"]:
+        print(f"{ref}: work package {record['wp_id']} anchor #{record['anchor']} is ready")
+        return 0
+    print(f"{ref}: not ready — {'; '.join(record['gaps'])}")
+    return 1
 
 
 def check_contract(
@@ -5440,6 +5570,10 @@ def main() -> int:
     if args.lane_count:
         return lane_count(args.repo)
     if args.branch_claim is not None:
+        if args.branch_claim.strip().startswith("wp/"):
+            return wp_branch_claim(
+                args.repo, args.branch_claim.strip(), sequencing=online_sequencing
+            )
         return branch_claim(
             args.repo, args.branch_claim, tranche=online_tranche, sequencing=online_sequencing
         )

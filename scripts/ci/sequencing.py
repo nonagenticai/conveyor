@@ -21,6 +21,10 @@ whose sibling `programme.json` supplies the projects. An unreadable or malformed
 `(None, reason)` so every caller fails closed naming the source, exactly like the tranche table
 (`board.load_tranche_table`, conveyor#3328).
 
+ADR 0044: `project_needs`, `tranche_order_gaps` and `order_verdict` expose the project-level
+`needs` edges and the tranche order through `scripts/ci/branch_model.py` — the one rule the
+claim gate's order check reads.
+
 No network, git or clock access. `scripts/ci/tests/sequencing_enforcement.sh` is the matrix.
 """
 
@@ -32,6 +36,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import branch_model  # noqa: E402  (ADR 0044: project/tranche order, single source)
 import issue_contract as contract  # noqa: E402  (single source of the sequencing rules)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -232,3 +237,33 @@ if __name__ == "__main__":  # pragma: no cover — tiny operator probe
         raise SystemExit(f"sequencing: {error}")
     state = contract.sequencing_state(table)
     print(json.dumps({**state, "source": table.get("source")}, sort_keys=True))
+
+
+# ── ADR 0044: the project/tranche order the claim gate reads, through branch_model ──────────
+
+
+def project_needs(table) -> dict[str, list[str]]:
+    """Project-level `needs` edges (dependent -> prerequisites), via `branch_model`."""
+    return branch_model.project_needs(table)
+
+
+def tranche_order_gaps(table, number: int, complete_tranches=None) -> list:
+    """Why a tranche is not admitted for execution now (`branch_model.tranche_order_gaps`)."""
+    return branch_model.tranche_order_gaps(table, number, complete_tranches)
+
+
+def order_verdict(
+    table,
+    project_key: str | None = None,
+    tranche_number: int | None = None,
+    accepted=None,
+    complete_tranches=None,
+) -> dict:
+    """The ADR 0044 order-of-execution verdict (`branch_model.order_verdict`)."""
+    return branch_model.order_verdict(
+        table,
+        project_key=project_key,
+        tranche_number=tranche_number,
+        accepted=accepted,
+        complete_tranches=complete_tranches,
+    )
