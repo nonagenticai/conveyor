@@ -6,7 +6,8 @@
 # per OD-34; C-24 HR staffing per OD-36): capability-model.md §2 and the A2 trace matrix
 # carry C-01…C-24 active. The signed 2026-12-19 decision record and TRACEABILITY keep the
 # R-04/R-11 wording (22 defined, 21 active, C-11 DEFERRED until M3) as the record of that
-# date, and the committed code catalogue still carries the pre-C-U1 21-active set (#3147).
+# date; the committed code catalogue (capability_catalogue.rs CATALOGUE and
+# model/tools.rs ACTIVE_CAPABILITY_KEYS) carries the post-#4163 24-active set (C-01…C-24).
 #
 # One scenario per `@verify` id. Run from anywhere in the repository:
 #   bash scripts/ci/tests/r04_catalogue_adoption.sh R04.1
@@ -14,23 +15,23 @@
 # Reads committed files only: no network, no clock, no database, no cargo compile, no live row.
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
-# @verify=R04.1 the committed 2026-12-19 decision record, TRACEABILITY (b) and code catalogue
-#                 carry the R-04/R-11 record (22 defined C-01…C-22, 21 active ids C-01…C-10 and
+# @verify=R04.1 the committed 2026-12-19 decision record and TRACEABILITY (b) carry the
+#                 R-04/R-11 record (22 defined C-01…C-22, 21 active ids C-01…C-10 and
 #                 C-12…C-22, C-11 DEFERRED until M3), the 7 L1 default domains, the
 #                 one-definition/two-usages rule and adoption date 2026-12-19; the
-#                 capability-model.md projection carries the post-#4163 24-capability model
-#                 (24 defined / 24 active C-01…C-24 once C-U1 #3147 lands, C-11 opened with M3
-#                 on 2026-12-27, C-23 Research and C-24 HR staffing) and agrees with the A2
-#                 trace matrix on the 24 labels and domains; the 21 active code entries agree
-#                 with decision §3a/§3d and TRACEABILITY (b) on stages, direct goals and AP
-#                 principles (0 mismatches).
+#                 capability-model.md projection and the code catalogue carry the post-#4163
+#                 24-capability model (24 defined / 24 active C-01…C-24, C-11 opened with M3 on
+#                 2026-12-27, C-23 Research and C-24 HR staffing) and agree with the A2 trace
+#                 matrix on the 24 labels and domains; the 24 active code entries agree with
+#                 capability-model §2 and TRACEABILITY (b) on stages, direct goals and AP
+#                 principles (0 mismatches; C-23/C-24 goals from the A2 trace matrix objectives).
 # @verify=R04.2 the evidence pack (README.md + evidence.json) is present and valid against
 #                 committed sources (24 defined / 24 active capabilities, C-11 active, C-23/C-24
 #                 included), records each acceptance bullet with status and line citations, and
 #                 the checker is fail-closed: tampered copies where C-11 is DEFERRED in the
-#                 model, active in the decision/TRACEABILITY/code catalogue, the adoption date
-#                 is changed, the evidence citations/status are tampered, or the @verify tags
-#                 are removed each fail.
+#                 model, active in the decision/TRACEABILITY, C-11 missing from the code
+#                 catalogue or the active keys, the adoption date is changed, the evidence
+#                 citations/status are tampered, or the @verify tags are removed each fail.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -274,6 +275,7 @@ def a2_capabilities(text):
                 "name": row.get("name"),
                 "domain": row.get("domain"),
                 "state": row.get("state"),
+                "objectives": sorted(str(o) for o in (row.get("objectives") or [])),
             }
     return out
 
@@ -429,38 +431,42 @@ def catalogue_errors(texts):
     if "No seed import" not in register or "the database is the truth" not in register:
         add("DECISION-REGISTER.md §1a does not record the R-14 owner deviation (no seed import; database is the truth)")
 
-    # ── code: capability_catalogue.rs CATALOGUE (21 active) ──────────────────────────────
+    # ── code: capability_catalogue.rs CATALOGUE (24 active, post-#4163) ─────────────────
     declared, cat = code_catalogue(test)
-    if declared != 21:
-        add(f"capability_catalogue.rs CATALOGUE declares {declared}, expected 21")
-    if sorted(cat) != ACTIVE_IDS:
-        add(f"capability_catalogue.rs CATALOGUE carries {sorted(cat)}, expected the 21 active ids")
-    if "C-11" in cat:
-        add("capability_catalogue.rs CATALOGUE defines C-11 as an active capability")
+    if declared != 24:
+        add(f"capability_catalogue.rs CATALOGUE declares {declared}, expected 24")
+    if sorted(cat) != MODEL_IDS:
+        add(f"capability_catalogue.rs CATALOGUE carries {sorted(cat)}, expected the 24 active ids")
+    if "C-11" not in cat:
+        add("capability_catalogue.rs CATALOGUE must define C-11 active (M3 opened 2026-12-27)")
     for cid, entry in cat.items():
-        if cid in d_labels and entry["label"] != d_labels[cid]:
-            add(f"code catalogue label for {cid} is {entry['label']!r}, decision §3a says {d_labels[cid]!r}")
-        if cid in d_domains and entry["domain"] != d_domains[cid]:
-            add(f"code catalogue domain for {cid} is {entry['domain']!r}, decision L1→L2 map says {d_domains[cid]!r}")
+        if cid in m_rows and entry["label"] != m_rows[cid]:
+            add(f"code catalogue label for {cid} is {entry['label']!r}, capability-model §2 says {m_rows[cid]!r}")
+        if cid in m_domains and entry["domain"] != m_domains[cid]:
+            add(f"code catalogue domain for {cid} is {entry['domain']!r}, capability-model L1→L2 map says {m_domains[cid]!r}")
         trow = t_rows.get(cid)
-        if not trow:
-            add(f"code catalogue {cid} has no TRACEABILITY (b) row to compare")
-            continue
-        if sorted(entry["stages"]) != trace_stages(trow["vs"]):
-            add(f"code catalogue stages for {cid} are {sorted(entry['stages'])}, TRACEABILITY (b) says {trace_stages(trow['vs'])}")
-        if sorted(entry["goals"]) != trace_goals(trow["motivation"]):
-            add(f"code catalogue goals for {cid} are {sorted(entry['goals'])}, TRACEABILITY (b) says {trace_goals(trow['motivation'])}")
-        trace_aps = sorted(set(re.findall(r"\bAP-\d{2}\b", trow["ap"])))
-        if sorted(entry["principles"]) != trace_aps:
-            add(f"code catalogue principles for {cid} are {sorted(entry['principles'])}, TRACEABILITY (b) says {trace_aps}")
+        if trow:
+            if sorted(entry["stages"]) != trace_stages(trow["vs"]):
+                add(f"code catalogue stages for {cid} are {sorted(entry['stages'])}, TRACEABILITY (b) says {trace_stages(trow['vs'])}")
+            if sorted(entry["goals"]) != trace_goals(trow["motivation"]):
+                add(f"code catalogue goals for {cid} are {sorted(entry['goals'])}, TRACEABILITY (b) says {trace_goals(trow['motivation'])}")
+            trace_aps = sorted(set(re.findall(r"\bAP-\d{2}\b", trow["ap"])))
+            if sorted(entry["principles"]) != trace_aps:
+                add(f"code catalogue principles for {cid} are {sorted(entry['principles'])}, TRACEABILITY (b) says {trace_aps}")
+        else:
+            objectives = sorted((a2.get(cid) or {}).get("objectives", []))
+            if not objectives:
+                add(f"code catalogue {cid} has neither a TRACEABILITY (b) row nor A2 trace matrix objectives")
+            elif sorted(entry["goals"]) != objectives:
+                add(f"code catalogue goals for {cid} are {sorted(entry['goals'])}, A2 trace matrix objectives say {objectives}")
+        if not entry["stages"] or not entry["principles"]:
+            add(f"code catalogue {cid} carries no stages or no principles")
 
     for needle in (
         '"catalogue_id": "business"',
         '"catalogue_version": "2026-12-19"',
-        "assert_eq!(ids.len(), 21",
-        "!ids.iter().any(|(code, _, _)| *code == \"C-11\")",
-        "C-11 is DEFERRED and never created active",
-        "assert_eq!(status, 404, \"C-11 is absent, not active\")",
+        "assert_eq!(ids.len(), 24",
+        "is an active row",
         "no seed/capability-catalogue.json exists",
         "assert_eq!(rows.len(), 20",
         "!code.starts_with(\"C-\")",
@@ -475,16 +481,16 @@ def catalogue_errors(texts):
     else:
         count = int(am.group(1))
         keys = re.findall(r"\"([^\"]+)\"", am.group(2))
-        if count != 21 or len(keys) != 21:
-            add(f"model/tools.rs ACTIVE_CAPABILITY_KEYS declares {count}/{len(keys)} keys, expected 21")
-        if sorted(keys) != sorted(cid.lower() for cid in ACTIVE_IDS):
-            add("model/tools.rs ACTIVE_CAPABILITY_KEYS does not equal the 21 active ids c-01…c-10, c-12…c-22")
-        if "c-11" in keys:
-            add("model/tools.rs ACTIVE_CAPABILITY_KEYS includes c-11 (C-11 is DEFERRED until M3)")
-    if "C-11 is deferred until M3" not in tools:
-        add("model/tools.rs does not document C-11 deferred until M3")
-    if "Expected active capability elements (21, C-11 excluded)." not in documents_rs:
-        add("model/documents.rs does not expect 21 active capability elements (C-11 excluded)")
+        if count != 24 or len(keys) != 24:
+            add(f"model/tools.rs ACTIVE_CAPABILITY_KEYS declares {count}/{len(keys)} keys, expected 24")
+        if sorted(keys) != sorted(cid.lower() for cid in MODEL_IDS):
+            add("model/tools.rs ACTIVE_CAPABILITY_KEYS does not equal the 24 active ids c-01…c-24")
+        if "c-11" not in keys:
+            add("model/tools.rs ACTIVE_CAPABILITY_KEYS omits c-11 (C-11 opened with M3 on 2026-12-27)")
+    if "C-11 opened with M3 on 2026-12-27" not in tools:
+        add("model/tools.rs does not document C-11 opened with M3 on 2026-12-27")
+    if "Expected active capability elements (24, C-01..C-24)." not in documents_rs:
+        add("model/documents.rs does not expect 24 active capability elements (C-01..C-24)")
 
     dm = re.search(r"pub const DOMAIN_CODES:\s*\[\(&str, &str\);\s*(\d+)\]\s*=\s*\[(.*?)\];", domains_rs, re.S)
     if not dm:
@@ -518,7 +524,7 @@ def catalogue_errors(texts):
         for needle in (
             "AND c.status = 'active'",
             "AND c.meta->>'catalogue_id' = 'business'",
-            "C-11` is DEFERRED and absent active",
+            "C-01`…`C-24",
         ):
             if needle not in portfolio_rs:
                 add(f"capability_portfolio.rs planning read lacks {needle!r}")
@@ -602,7 +608,7 @@ def evidence_errors(evidence, readme, texts):
         add("evidence live_written must be false")
     if evidence.get("live_status") != "live-pending":
         add("evidence live_status must be live-pending")
-    if evidence.get("measured_at") != "2026-12-27":
+    if evidence.get("measured_at") != "2026-12-28":
         add(f"evidence measured_at is {evidence.get('measured_at')!r}")
 
     cat = evidence.get("catalogue") or {}
@@ -676,13 +682,17 @@ def evidence_errors(evidence, readme, texts):
     for key in ("label_mismatches", "domain_mismatches", "stage_goal_principle_mismatches"):
         if agreement.get(key) != 0:
             add(f"evidence agreement.{key} is not 0")
-    absence = evidence.get("c11_absence") or {}
-    if absence.get("seed_catalogue_file") != "absent (seed/capability-catalogue.json does not exist)":
-        add("evidence c11_absence does not record the absent catalogue seed")
-    if absence.get("migration_c_id_rows") != 0 or absence.get("c11_in_active_keys") is not False:
-        add("evidence c11_absence does not record no C-11 active row / migration row / active key")
-    if absence.get("active_catalogue_entries_in_test") != 21:
-        add("evidence c11_absence does not record the pre-C-U1 21 active code entries")
+    status = evidence.get("c11_status") or {}
+    if status.get("seed_catalogue_file") != "absent (seed/capability-catalogue.json does not exist)":
+        add("evidence c11_status does not record the absent catalogue seed")
+    if status.get("migration_c_id_rows") != 0:
+        add("evidence c11_status does not record no migration C-## row")
+    if status.get("c11_in_active_keys") is not True:
+        add("evidence c11_status does not record c-11 in ACTIVE_CAPABILITY_KEYS")
+    if status.get("active_catalogue_entries_in_test") != 24:
+        add("evidence c11_status does not record the 24 active code entries")
+    if "active row" not in str(status.get("c11_get_status", "")):
+        add("evidence c11_status does not record C-11 is an active row in the catalogue test")
 
     live = evidence.get("live_pending")
     if not isinstance(live, list) or not live:
@@ -742,11 +752,11 @@ def main():
         errors.extend(catalogue_errors(texts))
         if not errors:
             print(
-                "ok: R04.1 capability-model.md carries the post-#4163 24 defined / 24 active model "
-                "(C-11 opened with M3 2026-12-27, C-23 Research, C-24 HR staffing) and agrees with the "
-                "A2 trace matrix; the 2026-12-19 decision record, TRACEABILITY and code catalogue keep "
+                "ok: R04.1 capability-model.md and the code catalogue carry the post-#4163 24 defined / "
+                "24 active model (C-11 opened with M3 2026-12-27, C-23 Research, C-24 HR staffing) and "
+                "agree with the A2 trace matrix; the 2026-12-19 decision record and TRACEABILITY keep "
                 "R-04/R-11 (22 defined / 21 active / C-11 DEFERRED, 7 L1 domains, adoption 2026-12-19) "
-                "and the 21 active code entries agree with decision §3a/§3d and TRACEABILITY (b)"
+                "and the 24 active code entries agree with capability-model §2 and TRACEABILITY (b)"
             )
         else:
             for message in errors:
@@ -824,41 +834,29 @@ def main():
     if problem:
         errors.append(problem)
 
-    # 3. C-11 active in the code catalogue (22 entries with C-11).
+    # 3. C-11 missing from the code catalogue (23 entries).
     tampered = dict(texts)
     code = tampered["test"]
-    code = code.replace("const CATALOGUE: [CatalogueDefinition; 21] = [", "const CATALOGUE: [CatalogueDefinition; 22] = [")
-    marker = "];\n\nfn active_codes()"
-    if marker in code:
-        c11_entry = (
-            "    CatalogueDefinition {\n"
-            "        code: \"C-11\",\n"
-            "        domain: \"market_content\",\n"
-            "        label: \"Sales\",\n"
-            "        owner_role: \"M3 accountable seat\",\n"
-            "        stages: &[\"ST-13\", \"ST-14\"],\n"
-            "        goals: &[\"GO-08\"],\n"
-            "        principles: &[\"AP-03\"],\n"
-            "    },\n"
-        )
-        code = code.replace(marker, c11_entry + marker, 1)
+    code = code.replace("const CATALOGUE: [CatalogueDefinition; 24] = [", "const CATALOGUE: [CatalogueDefinition; 23] = [")
+    code = re.sub(r'    CatalogueDefinition \{\n        code: "C-11",.*?\n    \},\n', "", code, count=1, flags=re.S)
     tampered["test"] = code
     errs = catalogue_errors(tampered)
-    problem = ensure_fails(errs, "a code catalogue that defines C-11 active")
+    problem = ensure_fails(errs, "a code catalogue missing C-11")
     if problem:
         errors.append(problem)
 
-    # 4. c-11 added to ACTIVE_CAPABILITY_KEYS.
+    # 4. c-11 removed from ACTIVE_CAPABILITY_KEYS (23 keys).
     tampered = dict(texts)
     tools = tampered["tools"]
     tools = tools.replace(
-        "const ACTIVE_CAPABILITY_KEYS: [&str; 21] = [",
-        "const ACTIVE_CAPABILITY_KEYS: [&str; 22] = [\n    \"c-11\",",
+        "const ACTIVE_CAPABILITY_KEYS: [&str; 24] = [",
+        "const ACTIVE_CAPABILITY_KEYS: [&str; 23] = [",
         1,
     )
+    tools = tools.replace(' "c-11",', "", 1)
     tampered["tools"] = tools
     errs = catalogue_errors(tampered)
-    problem = ensure_fails(errs, "ACTIVE_CAPABILITY_KEYS with c-11")
+    problem = ensure_fails(errs, "ACTIVE_CAPABILITY_KEYS without c-11")
     if problem:
         errors.append(problem)
 
@@ -912,8 +910,8 @@ def main():
     print(
         "ok: R04.2 evidence pack present and valid against committed sources (24 defined / 24 active, "
         "C-11 active); fail-closed negative fixtures (C-11 DEFERRED in the model, missing C-23, C-11 "
-        "active in decision/TRACEABILITY/code, c-11 active key, changed adoption date, tampered "
-        "evidence citations/counts/status, missing @verify tag) all fail as required"
+        "active in decision/TRACEABILITY, C-11 missing from the code catalogue / active keys, changed "
+        "adoption date, tampered evidence citations/counts/status, missing @verify tag) all fail as required"
     )
 
 

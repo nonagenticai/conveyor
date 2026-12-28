@@ -3755,13 +3755,13 @@
         "phase_code": "b",
         "plateau": "hld",
         "title": "Conveyor — Business Capability Map (Phase B, HLD)",
-        "purpose": "Phase B business capability map: the 21 active canonical capabilities C-01…C-10 and C-12…C-22 (C-11 Sales DEFERRED and excluded) over the 7 canonical domains with their realizing business functions and business services, sourced from BUSINESS-ARCHITECTURE.md §4, §6, §7 and BUSINESS-VIEWPOINTS.md (a); the DRAFT CONVEYOR-STRATEGY model view view-business-capability-map is the authored companion; prepared package content, not a live architecture_artifact.",
+        "purpose": "Phase B business capability map: the 24 active canonical capabilities C-01…C-24 (C-11 Sales opened with M3 on 2026-12-27, C-23 Research, C-24 HR staffing) over the 7 canonical domains with their realizing business functions and business services, sourced from BUSINESS-ARCHITECTURE.md §4, §6, §7 and BUSINESS-VIEWPOINTS.md (a); the DRAFT CONVEYOR-STRATEGY model view view-business-capability-map is the authored companion; prepared package content, not a live architecture_artifact.",
         "stakeholders": [
           "Architecture Board",
           "Programme governance seats",
           "Delivery teams and agent sessions"
         ],
-        "scope": "Phase B (Business Architecture), plateau HLD; seeded mandatory type business_capability_map (diagram/b/hld); 21 active capability entries; the Phase B model docs/architecture/conveyor-strategy/ stays an offline DRAFT (164 elements / 318 relationships / 5 views); no live row, approval or publish claimed",
+        "scope": "Phase B (Business Architecture), plateau HLD; seeded mandatory type business_capability_map (diagram/b/hld); 24 active capability entries; the Phase B model docs/architecture/conveyor-strategy/ stays an offline DRAFT (173 elements / 336 relationships / 5 views); no live row, approval or publish claimed",
         "status": "draft — prepared package content (no live row, no approval, no content_hash)",
         "binding": {
           "project_key": "CONVEYOR-STRATEGY",
@@ -4045,7 +4045,7 @@
           {
             "axis_a": "C-12",
             "axis_b": "market_content",
-            "position": 10,
+            "position": 11,
             "value": {
               "name": "C-12 Content production",
               "capability": "C-12",
@@ -4071,7 +4071,7 @@
           {
             "axis_a": "C-13",
             "axis_b": "market_content",
-            "position": 11,
+            "position": 12,
             "value": {
               "name": "C-13 Content analysis",
               "capability": "C-13",
@@ -4097,7 +4097,7 @@
           {
             "axis_a": "C-14",
             "axis_b": "market_content",
-            "position": 12,
+            "position": 13,
             "value": {
               "name": "C-14 Website review and redesign",
               "capability": "C-14",
@@ -4123,7 +4123,7 @@
           {
             "axis_a": "C-15",
             "axis_b": "market_content",
-            "position": 13,
+            "position": 14,
             "value": {
               "name": "C-15 Web presence",
               "capability": "C-15",
@@ -4149,7 +4149,7 @@
           {
             "axis_a": "C-16",
             "axis_b": "measurement_data",
-            "position": 14,
+            "position": 15,
             "value": {
               "name": "C-16 Knowledge and memory",
               "capability": "C-16",
@@ -4177,7 +4177,7 @@
           {
             "axis_a": "C-17",
             "axis_b": "platform_tools",
-            "position": 15,
+            "position": 16,
             "value": {
               "name": "C-17 Agent integration",
               "capability": "C-17",
@@ -4203,7 +4203,7 @@
           {
             "axis_a": "C-18",
             "axis_b": "strategy_architecture",
-            "position": 16,
+            "position": 17,
             "value": {
               "name": "C-18 Strategy and motivation modelling",
               "capability": "C-18",
@@ -4232,7 +4232,7 @@
           {
             "axis_a": "C-19",
             "axis_b": "strategy_architecture",
-            "position": 17,
+            "position": 18,
             "value": {
               "name": "C-19 Architecture governance and compliance",
               "capability": "C-19",
@@ -4258,7 +4258,7 @@
           {
             "axis_a": "C-20",
             "axis_b": "strategy_architecture",
-            "position": 18,
+            "position": 19,
             "value": {
               "name": "C-20 Capability-based planning",
               "capability": "C-20",
@@ -4285,7 +4285,7 @@
           {
             "axis_a": "C-21",
             "axis_b": "programme_benefits",
-            "position": 19,
+            "position": 20,
             "value": {
               "name": "C-21 Benefits realisation management",
               "capability": "C-21",
@@ -4312,7 +4312,7 @@
           {
             "axis_a": "C-22",
             "axis_b": "measurement_data",
-            "position": 20,
+            "position": 21,
             "value": {
               "name": "C-22 Data architecture and ownership",
               "capability": "C-22",
@@ -4335,6 +4335,86 @@
               ],
               "description": "Hold the canonical data entity catalogue, ownership matrix, classification, retention, lineage, master-data identity and quality rules as one governed Phase-C model.",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md (a), (b); docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+            }
+          },
+          {
+            "axis_a": "C-11",
+            "axis_b": "market_content",
+            "position": 10,
+            "value": {
+              "name": "C-11 Sales",
+              "capability": "C-11",
+              "definition": "Turns a qualified lead into a governed typed sales card and runs the sales procedure.",
+              "domain": "market_content",
+              "domain_label": "Market & content",
+              "owner_role": "accountable seat (R-H12); sales role",
+              "business_service": "BS-11",
+              "realizing_functions": [
+                "BF-11"
+              ],
+              "model_element": "c-11",
+              "value_streams": [
+                "vs-03"
+              ],
+              "stages": [
+                "st-13",
+                "st-14"
+              ],
+              "description": "Turns a qualified lead into a governed typed sales card and runs the sales procedure.",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/plans/architecture/capability-model.md §2; docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+            }
+          },
+          {
+            "axis_a": "C-23",
+            "axis_b": "measurement_data",
+            "position": 22,
+            "value": {
+              "name": "C-23 Research",
+              "capability": "C-23",
+              "definition": "Runs a field-neutral research capability — protocol, corpus, evidence, appraisal, synthesis, publication — as conveyor rows, actions and profiles.",
+              "domain": "measurement_data",
+              "domain_label": "Measurement & data",
+              "owner_role": "accountable seat (R-H12); research lead",
+              "business_service": "BS-23",
+              "realizing_functions": [
+                "BF-12"
+              ],
+              "model_element": "c-23",
+              "value_streams": [
+                "vs-02"
+              ],
+              "stages": [
+                "st-06",
+                "st-08"
+              ],
+              "description": "Runs a field-neutral research capability — protocol, corpus, evidence, appraisal, synthesis, publication — as conveyor rows, actions and profiles.",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/plans/architecture/capability-model.md §2; docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+            }
+          },
+          {
+            "axis_a": "C-24",
+            "axis_b": "organisation_governance",
+            "position": 23,
+            "value": {
+              "name": "C-24 HR staffing",
+              "capability": "C-24",
+              "definition": "Runs a staffing case from role research through candidate review to an approved hire and seat binding under the HR desk authority boundary.",
+              "domain": "organisation_governance",
+              "domain_label": "Organisation & governance",
+              "owner_role": "accountable seat (R-H12); HR desk owner",
+              "business_service": "BS-24",
+              "realizing_functions": [
+                "BF-07"
+              ],
+              "model_element": "c-24",
+              "value_streams": [
+                "vs-01"
+              ],
+              "stages": [
+                "st-03"
+              ],
+              "description": "Runs a staffing case from role research through candidate review to an approved hire and seat binding under the HR desk authority boundary.",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/plans/architecture/capability-model.md §2; docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
             }
           }
         ]
@@ -4496,7 +4576,7 @@
       {
         "id": "ADM-B-GAP-01",
         "scenario": "ADMC.6",
-        "text": "business_capability_map prepared content: closed 2026-12-22 — seeded mandatory type business_capability_map (diagram/b/hld) and the prepared 21-entry capability map in ADM-PHASES.md §10.1 and phase_b.artefacts[0] over the 21 active capabilities C-01…C-10 and C-12…C-22 (C-11 DEFERRED and excluded), sourced from BUSINESS-ARCHITECTURE.md §4, §6, §7, BUSINESS-VIEWPOINTS.md (a) and the DRAFT CONVEYOR-STRATEGY model (164 elements / 318 relationships / 5 views); prepared package content only, no live artefact row claimed.",
+        "text": "business_capability_map prepared content: closed 2026-12-22 — seeded mandatory type business_capability_map (diagram/b/hld) and the prepared 24-entry capability map in ADM-PHASES.md §10.1 and phase_b.artefacts[0] over the 24 active capabilities C-01…C-24 (C-11 opened with M3 on 2026-12-27, C-23 Research, C-24 HR staffing), sourced from BUSINESS-ARCHITECTURE.md §4, §6, §7, BUSINESS-VIEWPOINTS.md (a) and the DRAFT CONVEYOR-STRATEGY model (173 elements / 336 relationships / 5 views); prepared package content only, no live artefact row claimed.",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §4, §6, §7; docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md; docs/architecture/conveyor-strategy/models/business_hld.archimate.json; crates/store/src/architecture.rs seed_standard_tx"
       },
       {
@@ -4514,7 +4594,7 @@
       {
         "id": "ADM-B-GAP-04",
         "scenario": "ADMC.6",
-        "text": "Live Phase B artefact rows, published Business-layer model and Board approval: open — live-pending. At session 30 the 4 Phase B artefact rows (business_capability_map, business_footprint, functional_decomposition, value_stream_stages) were created and approved by a distinct human approver and an Architecture Board decision, and read back approved; the CONVEYOR-STRATEGY business model (164 elements / 318 relationships / 5 views) was validated but models.publish refused 422: the graph serialises to 329,083 bytes, over the revision.content 262,144-byte cap, so the Architecture Board model decision refused 409 (a model decision needs a published revision). The revision cap has been raised locally to 512 KiB so the model can publish on the next live pass; the Business-layer model publish and Board decision remain live-pending.",
+        "text": "Live Phase B artefact rows, published Business-layer model and Board approval: open — live-pending. At session 30 the 4 Phase B artefact rows (business_capability_map, business_footprint, functional_decomposition, value_stream_stages) were created and approved by a distinct human approver and an Architecture Board decision, and read back approved; the CONVEYOR-STRATEGY business model (173 elements / 336 relationships / 5 views) was validated but models.publish refused 422: the graph serialises to 329,083 bytes, over the revision.content 262,144-byte cap, so the Architecture Board model decision refused 409 (a model decision needs a published revision). The revision cap has been raised locally to 512 KiB so the model can publish on the next live pass; the Business-layer model publish and Board decision remain live-pending.",
         "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-fast-model-strategy.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-model-board-decisions.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; docs/architecture/conveyor-strategy/README.md; docs/architecture/conveyor-strategy/models/business_hld.archimate.json; migrations/0054_architecture.sql"
       }
     ]

@@ -24,8 +24,8 @@
 #                 kinds are legal under conveyor-archimate-3.2-v1 (crates/domain/src/profile/
 #                 archimate.rs); COA-01..COA-07 are course_of_action; VS-01..VS-03 and stages
 #                 ST-01..ST-14 are value_stream elements (meta.type="stage", meta.key="st-xx";
-#                 ST-14 composition/flow continuity only); the 21 active capability elements
-#                 (c-01..c-10, c-12..c-22; c-11 absent) are grounded in
+#                 ST-14 composition/flow continuity only); the 24 active capability elements
+#                 (c-01..c-24) are grounded in
 #                 crates/actions/tests/capability_catalogue.rs and docs/plans/architecture/
 #                 capability-model.md; the Motivation spine and AP-01..AP-33 (PF-1 v5 uid/version
 #                 from catalogue.v5.json, no retired principle ids) are present; endpoints and
@@ -90,12 +90,12 @@ MAX_BYTES = 524288
 
 # Current model counts as minimums (later BA1.3/WP-14 may extend the model with profile-legal
 # Business-layer elements and extra views; required kernels must not shrink).
-MIN_ELEMENTS = 156
-MIN_RELATIONSHIPS = 230
+MIN_ELEMENTS = 159
+MIN_RELATIONSHIPS = 233
 MIN_VIEWS = 4
 REQUIRED_VIEW_MINIMUMS = {
     "view-motivation-overview": (97, 69),
-    "view-strategy-capability-map": (61, 115),
+    "view-strategy-capability-map": (64, 118),
     "view-value-stream-stages": (21, 28),
     "view-principles-requirements": (59, 54),
 }
@@ -120,7 +120,7 @@ EXPECTED_OUTCOMES = {
     "out-07": "O8 Marketing and sales run on governed runs",
     "out-10": "O11 Configuration changes are measured and adopted on evidence",
 }
-ACTIVE_CAP_KEYS = [f"c-{n:02d}" for n in range(1, 23) if n != 11]
+ACTIVE_CAP_KEYS = [f"c-{n:02d}" for n in range(1, 25)]
 
 REQUIRED_TRACE_ENDS = [
     "governed_asset", "card", "project", "document", "feature", "architecture_artifact",
@@ -206,7 +206,7 @@ def matrix_legal(targets, rows, kind, source_kind, target_kind):
 
 def parse_rust_catalogue():
     src = read(RUST_CATALOGUE_REL)
-    marker = "const CATALOGUE: [CatalogueDefinition; 21] = ["
+    marker = "const CATALOGUE: [CatalogueDefinition; 24] = ["
     if marker not in src:
         error("crates/actions/tests/capability_catalogue.rs CATALOGUE table not found")
         return {}
@@ -235,10 +235,8 @@ def parse_rust_catalogue():
             "goals": array("goals"),
             "principles": array("principles"),
         }
-    if len(out) != 21:
-        error(f"capability_catalogue.rs CATALOGUE parsed {len(out)} entries, expected 21")
-    if "C-11" in out:
-        error("capability_catalogue.rs CATALOGUE must not carry deferred C-11")
+    if len(out) != 24:
+        error(f"capability_catalogue.rs CATALOGUE parsed {len(out)} entries, expected 24")
     return out
 
 
@@ -540,9 +538,8 @@ def cu91_model_errors(
     expect("res", "resource", 1, 14)
     for n in range(1, 34):
         expected_keys[f"ap-{n:02d}"] = "principle"
-    for n in range(1, 23):
-        if n != 11:
-            expected_keys[f"c-{n:02d}"] = "capability"
+    for n in range(1, 25):
+        expected_keys[f"c-{n:02d}"] = "capability"
     for key in EXPECTED_OUTCOMES:
         expected_keys[key] = "outcome"
 
@@ -553,8 +550,6 @@ def cu91_model_errors(
         e(f"missing expected element keys: {missing}")
     # Extra elements are allowed when profile-legal and fully shaped (later BA1.3/WP-14 may add
     # Business-layer elements such as business_role); every element is validated above.
-    if "c-11" in el_by_key:
-        e("c-11 (C-11 Sales, deferred) must be absent from the model")
     for gap in ("out-02", "out-03", "out-08", "out-09"):
         if gap in el_by_key:
             e(f"undefined OUT id {gap} must stay explicit GAP and not be modelled")
@@ -621,9 +616,7 @@ def cu91_model_errors(
                 f"got {meta.get('operational_outcome')!r}"
             )
 
-    for n in range(1, 23):
-        if n == 11:
-            continue
+    for n in range(1, 25):
         key = f"c-{n:02d}"
         code = f"C-{n:02d}"
         el = el_by_key.get(key)
@@ -1166,8 +1159,6 @@ def cu93_errors(model):
         meta = el.get("meta") if isinstance(el.get("meta"), dict) else {}
         if not meta.get("key"):
             errs.append(f"active capability {key} has no meta.key")
-    if "c-11" in el_by_key:
-        errs.append("c-11 (deferred) must not be present")
     rel_keys = [r.get("key") for r in model.get("relationships", []) if isinstance(r, dict)]
     if len(rel_keys) != len(set(rel_keys)):
         errs.append("duplicate relationship keys in the model")
@@ -1221,16 +1212,6 @@ if tag == "CU9.1":
                 probe["elements"] = [e for e in probe["elements"] if e.get("key") != key]
             return mutate
 
-        def add_c11(probe):
-            c10 = next(e for e in probe["elements"] if e.get("key") == "c-10")
-            clone = copy.deepcopy(c10)
-            clone["key"] = "c-11"
-            clone["name"] = "C-11 Sales"
-            clone["meta"] = copy.deepcopy(c10.get("meta") or {})
-            clone["meta"]["key"] = "c-11"
-            clone["meta"]["id"] = "C-11"
-            probe["elements"].append(clone)
-
         def change_kind(key, kind):
             def mutate(probe):
                 next(e for e in probe["elements"] if e.get("key") == key)["kind"] = kind
@@ -1283,7 +1264,7 @@ if tag == "CU9.1":
 
         fixtures = (
             (drop_key("c-22"), "a model missing active capability c-22"),
-            (add_c11, "a model carrying deferred c-11"),
+            (drop_key("c-11"), "a model missing active capability c-11"),
             (change_kind("c-05", "goal"), "a capability with kind goal"),
             (change_cap_domain, "a capability with an ungrounded domain"),
             (restore_old_c09_name, "an ungrounded C-09 name"),
@@ -1466,7 +1447,7 @@ if tag == "CU9.1":
         f"({', '.join(f'{k}={v}' for k, v in sorted(kinds.items()))}), "
         f"{len(model['relationships'])} relationships, {len(model['views'])} views, "
         f"{len(model_raw.encode('utf-8'))} bytes <= {MAX_BYTES}; COA-01..07, VS-01..03 + ST-01..14, "
-        "21 active capabilities (c-11 absent), Motivation spine, AP-01..AP-33 PF-1 v5 uid/version "
+        "24 active capabilities (c-01..c-24), Motivation spine, AP-01..AP-33 PF-1 v5 uid/version "
         "grounded; endpoints and views resolve; models.validate/models.publish source present "
         "(live validate/publish results live-pending; model.programme_id column from migration "
         "0281, live model row anchor live-pending)"
