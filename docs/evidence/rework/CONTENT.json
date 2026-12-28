@@ -292,7 +292,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "13 mandatory artefact package(s) open: std-pmp-change-control-content:CONTENT, std-pmp-project-baseline-content:CONTENT, project_in_unauthorised_tranche:CONTENT, unpublished_declared_output:CONTENT, std-pmp-closure-review-content:CONTENT, std-pmp-project-registers-content:CONTENT, std-safe-epic-content:CONTENT, mandatory_artefacts:CONTENT, +5 more",
+      "detail": "16 mandatory artefact package(s) open: std-pmp-change-control-content:CONTENT, std-pmp-project-baseline-content:CONTENT, project_in_unauthorised_tranche:CONTENT, unpublished_declared_output:CONTENT, std-pmp-closure-review-content:CONTENT, std-pmp-project-registers-content:CONTENT, std-safe-epic-content:CONTENT, mandatory_artefacts:CONTENT, +8 more",
       "id": "CONTENT-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -346,7 +346,7 @@
     "CONTENT-wsjf (P0): WBS nodes without WSJF inputs: 01a2b632-100f-732b-be7a-288ee3be42d3: every value input is zero, 01a2b632-1028-7adb-8071-decc9f312ff0: every value input is zero, 01a2b632-1042-7110-a134-abf4a555c914: every value input is zero, 01a2b632-105b-7947-a399-aa136b6c6c59: every value input is zero, 01a2b632-1074-7daa-adad-78c60653d104: every value input is zero, 01a2b632-108f-7426-bfcf-1f3b5ecfff7e: every value input is zero, 01a2b632-10a7-7790-b4d1-28d89594b6ed: every value input is zero, 01a2b632-10c0-77a2-bd56-36f0d6ca2d67: every value input is zero, 01a2b632-10d9-7ab7-9a64-4fc6dda8ef94: every value input is zero",
     "CONTENT-demo-credits (P0): no accepted deliverable to demo",
     "CONTENT-product (P0): 2 open P0 package(s): std-pmp-change-control-content:CONTENT, std-pmp-project-baseline-content:CONTENT",
-    "CONTENT-artefact-standard (P1): 13 mandatory artefact package(s) open: std-pmp-change-control-content:CONTENT, std-pmp-project-baseline-content:CONTENT, project_in_unauthorised_tranche:CONTENT, unpublished_declared_output:CONTENT, std-pmp-closure-review-content:CONTENT, std-pmp-project-registers-content:CONTENT, std-safe-epic-content:CONTENT, mandatory_artefacts:CONTENT, +5 more",
+    "CONTENT-artefact-standard (P1): 16 mandatory artefact package(s) open: std-pmp-change-control-content:CONTENT, std-pmp-project-baseline-content:CONTENT, project_in_unauthorised_tranche:CONTENT, unpublished_declared_output:CONTENT, std-pmp-closure-review-content:CONTENT, std-pmp-project-registers-content:CONTENT, std-safe-epic-content:CONTENT, mandatory_artefacts:CONTENT, +8 more",
     "CONTENT-rework (P0): 9 unresolved P0/P1 package(s): std-pmp-change-control-content:CONTENT (P0), std-pmp-project-baseline-content:CONTENT (P0), project_in_unauthorised_tranche:CONTENT (P1), unpublished_declared_output:CONTENT (P1), std-pmp-closure-review-content:CONTENT (P1), std-pmp-project-registers-content:CONTENT (P1), std-safe-epic-content:CONTENT (P1), mandatory_artefacts:CONTENT (P1), +1 more",
     "paperwork (P0): gate check(s) CONTENT-plan, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.13 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
     "CONTENT-plan (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
@@ -363,15 +363,15 @@
     "gate (P0): the gate check 'CONTENT-plan' did not pass; the gate check 'CONTENT.1' did not pass; the gate check 'CONTENT.2' did not pass; the gate check 'CONTENT.3' did not pass; the gate check 'CONTENT.4' did not pass; the gate check 'CONTENT.5' did not pass; the gate check 'CONTENT.6' did not pass; the gate check 'CONTENT.7' did not pass; the gate check 'CONTENT.8' did not pass; the gate check 'CONTENT.9' did not pass; the gate check 'CONTENT.10' did not pass; the gate check 'CONTENT.11' did not pass; the gate check 'CONTENT.12' did not pass; the gate check 'CONTENT.13' did not pass; the gate check 'CONTENT-baseline' did not pass; the gate check 'CONTENT-contract' did not pass; the gate check 'CONTENT-review' did not pass; the gate check 'CONTENT-wsjf' did not pass; the gate check 'CONTENT-demo-credits' did not pass; the gate check 'CONTENT-product' did not pass; the gate check 'CONTENT-artefact-standard' did not pass; the gate check 'CONTENT-rework' did not pass"
   ],
   "gate": "a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter",
-  "generated_at": "2026-12-27T07:55:47.897529+00:00",
+  "generated_at": "2026-12-28T06:48:41.354250+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/CONTENT.toml",
   "name": "Content production",
   "project": "CONTENT",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T06:18:36.529657+00:00",
-    "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

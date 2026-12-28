@@ -162,7 +162,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "13 mandatory artefact package(s) open: std-pmp-change-control-m5c:M5C, std-pmp-project-baseline-m5c:M5C, project_in_unauthorised_tranche:M5C, unpublished_declared_output:M5C, std-pmp-closure-review-m5c:M5C, std-pmp-project-registers-m5c:M5C, std-safe-epic-m5c:M5C, mandatory_artefacts:M5C, +5 more",
+      "detail": "16 mandatory artefact package(s) open: std-pmp-change-control-m5c:M5C, std-pmp-project-baseline-m5c:M5C, project_in_unauthorised_tranche:M5C, unpublished_declared_output:M5C, std-pmp-closure-review-m5c:M5C, std-pmp-project-registers-m5c:M5C, std-safe-epic-m5c:M5C, mandatory_artefacts:M5C, +8 more",
       "id": "M5C-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -221,7 +221,7 @@
     "M5C-wsjf (P0): WBS nodes without WSJF inputs: 01a2b633-5b60-7135-b2ae-0fd86abe13f2: every value input is zero, 01a27f48-50cf-7ca3-ab78-50bad66ceec5: every value input is zero, 01a2b633-5b79-725c-b5cd-5516789d4987: every value input is zero, 01a2b633-5b92-7286-919d-41af25666684: every value input is zero, 01a2b633-5bac-7772-83be-400bffc7bcab: every value input is zero, 01a2b633-5bc6-7c18-87ef-d857e5f8715f: every value input is zero, 01a2b633-5be0-76b7-abcd-a42930530a80: every value input is zero, 01a2b633-5bfa-71ed-9b2a-9e70522e9b90: every value input is zero, 01a2b633-5c14-724e-9e87-e85b9ece2ed6: every value input is zero, 01a2b633-5c2d-7d5a-90c1-11ddd85de20e: every value input is zero",
     "M5C-demo-credits (P0): no accepted deliverable to demo",
     "M5C-product (P0): 2 open P0 package(s): std-pmp-change-control-m5c:M5C, std-pmp-project-baseline-m5c:M5C",
-    "M5C-artefact-standard (P1): 13 mandatory artefact package(s) open: std-pmp-change-control-m5c:M5C, std-pmp-project-baseline-m5c:M5C, project_in_unauthorised_tranche:M5C, unpublished_declared_output:M5C, std-pmp-closure-review-m5c:M5C, std-pmp-project-registers-m5c:M5C, std-safe-epic-m5c:M5C, mandatory_artefacts:M5C, +5 more",
+    "M5C-artefact-standard (P1): 16 mandatory artefact package(s) open: std-pmp-change-control-m5c:M5C, std-pmp-project-baseline-m5c:M5C, project_in_unauthorised_tranche:M5C, unpublished_declared_output:M5C, std-pmp-closure-review-m5c:M5C, std-pmp-project-registers-m5c:M5C, std-safe-epic-m5c:M5C, mandatory_artefacts:M5C, +8 more",
     "M5C-rework (P0): 9 unresolved P0/P1 package(s): std-pmp-change-control-m5c:M5C (P0), std-pmp-project-baseline-m5c:M5C (P0), project_in_unauthorised_tranche:M5C (P1), unpublished_declared_output:M5C (P1), std-pmp-closure-review-m5c:M5C (P1), std-pmp-project-registers-m5c:M5C (P1), std-safe-epic-m5c:M5C (P1), mandatory_artefacts:M5C (P1), +1 more",
     "paperwork (P0): gate check(s) M5C-brief, M5C.1, M5C.2, M5C.3, M5C.4 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
     "M5C-brief (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
@@ -234,15 +234,15 @@
     "gate (P0): the gate check 'M5C-brief' did not pass; the gate check 'M5C.1' did not pass; the gate check 'M5C.2' did not pass; the gate check 'M5C.3' did not pass; the gate check 'M5C.4' did not pass; the gate check 'M5C-baseline' did not pass; the gate check 'M5C-contract' did not pass; the gate check 'M5C-review' did not pass; the gate check 'M5C-wsjf' did not pass; the gate check 'M5C-demo-credits' did not pass; the gate check 'M5C-product' did not pass; the gate check 'M5C-artefact-standard' did not pass; the gate check 'M5C-rework' did not pass"
   ],
   "gate": "a review report and a redesign specification/mockup are produced as documents; nothing is deployed (D82)",
-  "generated_at": "2026-12-27T07:56:16.915122+00:00",
+  "generated_at": "2026-12-28T06:49:57.127536+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M5C.toml",
   "name": "Website review and redesign",
   "project": "M5C",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T06:18:36.529657+00:00",
-    "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

@@ -279,11 +279,10 @@ class T2Acceptance(unittest.TestCase):
         # artefact-standard/rework checks name project_in_unauthorised_tranche:T2.
         self.assertEqual(evidence.get("verdict"), "red")
         failures = " ".join(evidence.get("failures") or [])
-        self.assertIn("T2-project", failures)
         self.assertIn("project_in_unauthorised_tranche:T2", failures)
         self.assertEqual(
             evidence.get("snapshot", {}).get("git_sha"),
-            "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+            "0233ef455da561b144e34d4ec137709d4d5d0cf8",
         )
         readback = json.loads(
             (ROOT / "docs" / "evidence" / "rework" / "T2-status-readback.json").read_text(

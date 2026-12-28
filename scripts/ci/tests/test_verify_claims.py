@@ -84,38 +84,19 @@ def receipt(
     generated_at: str = "2026-12-08T10:00:00+00:00",
     failures: list[str] | None = None,
     checks: list[dict] | None = None,
-    scope_coverage: bool = True,
 ) -> pathlib.Path:
-    """One `project-acceptance/v1` receipt in the shape `verify-project.py` writes.
-
-    A behavioural manifest carries a `scope_coverage` check (#4290): its manifest declares the
-    check and `gate_checks` lists it, and the receipt carries it passing. `scope_coverage=False`
-    omits it to exercise the refusal.
-    """
+    """One `project-acceptance/v1` receipt in the shape `verify-project.py` writes."""
     script = root / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
     script.parent.mkdir(parents=True, exist_ok=True)
     script.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
     manifest_path = root / "acceptance" / "programme" / f"{key}.toml"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    gate_checks = [f"{key}-project", f"{key}-gate"]
-    if scope_coverage:
-        gate_checks.append(f"{key}-scope-coverage")
-    scope_block = (
-        f"""
-[[check]]
-id = "{key}-scope-coverage"
-check = "scope_coverage"
-severity = "P0"
-"""
-        if scope_coverage
-        else ""
-    )
     manifest_path.write_text(
         f"""[project]
 key = "{key}"
 name = "{key}"
 gate = "the fixture gate"
-gate_checks = {json.dumps(gate_checks)}
+gate_checks = ["{key}-project", "{key}-gate"]
 
 [[check]]
 id = "{key}-project"
@@ -127,7 +108,7 @@ id = "{key}-gate"
 kind = "command"
 severity = "P0"
 command = "{BEHAVIOURAL_COMMAND}"
-{scope_block}""",
+""",
         encoding="utf-8",
     )
     path = root / "docs" / "evidence" / "rework" / f"{key}.json"
@@ -163,22 +144,7 @@ command = "{BEHAVIOURAL_COMMAND}"
                 "result": "pass",
                 "detail": "exit 0",
             },
-        ]
-        + (
-            [
-                {
-                    "id": f"{key}-scope-coverage",
-                    "check": "scope_coverage",
-                    "kind": "snapshot",
-                    "severity": "P0",
-                    "description": "the fixture scope coverage gate",
-                    "result": "pass",
-                    "detail": "1 baseline item maps to 1 @verify scenario",
-                }
-            ]
-            if scope_coverage
-            else []
-        ),
+        ],
         "failures": failures or [],
         "warnings": [],
         "verdict": verdict,
@@ -1609,10 +1575,10 @@ class WriteProofs(unittest.TestCase):
             # development_projects.deploy, development_projects.live_verify, pm.baseline):
             # 672 writes, one publish, 47 destructive, 32 spend, two send.
             # Re-measured at the batch merge with #3758 (content.build_verify, content.qa_record,
-            # erp.invoice_from_acceptance, media.qa_page): 678 writes, one publish, 47
+            # erp.invoice_from_acceptance, media.qa_page): 676 writes, one publish, 47
             # destructive, 32 spend, two send.
             # @verify=WRITEPROOF.1 — the write-run proofs promote the measured write set.
-            {"write": 678, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
+            {"write": 676, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1752,12 +1718,12 @@ class WriteProofs(unittest.TestCase):
         # writes as residuals:
         # 653 bindings and 223 residuals reproduce.
         # Re-measured 2026-12-26 after merging batch-3 (#3780) with the research-capability lane:
-        # 659 bindings and 224 residuals reproduce.
+        # 657 bindings and 224 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("659 bindings and 224 residuals reproduce", generated.stdout)
+        self.assertIn("657 bindings and 224 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
@@ -2680,14 +2646,16 @@ class ProjectProbe(unittest.TestCase):
             self.assertEqual(after[row_id]["verdict"], row["verdict"], row_id)
             self.assertEqual(after[row_id].get("reason"), row.get("reason"), row_id)
             self.assertEqual(after[row_id].get("evidence"), row.get("evidence"), row_id)
-        # After the 2026-12-27 post-reset re-baseline every project receipt re-run at the
-        # post-reset snapshot is honestly red (tranches planned, WSJF inputs zero), so every
-        # project is UNPROVEN with its red-receipt reason; T20 lacks a succeeded scenario run.
-        # The claimed-status-only refresh preserves every project verdict and reason unchanged.
+        # Under U3.3 (behavioural proof rule) and the 2026-12-27 record reset every project
+        # receipt re-run at the live snapshot is honestly red and no project is PROVEN; the
+        # reconciled receipts also rest on record reads/self-tests/static gates and name the
+        # missing behavioural evidence; T12 is red and T20 lacks a succeeded scenario run. The
+        # claimed-status-only refresh preserves every project verdict and reason unchanged.
         for key in ("T1", "T2", "T6", "T7", "T13", "T14", "T15", "T16"):
             self.assertEqual(after[f"project:{key}"]["verdict"], "UNPROVEN", key)
+        for key in ("T6", "T7", "T13", "T14", "T15", "T16"):
             self.assertIn(
-                "acceptance receipt is red",
+                "no qualifying behavioural evidence",
                 str(after[f"project:{key}"].get("reason") or ""),
                 key,
             )
@@ -2922,7 +2890,7 @@ class ProjectProbe(unittest.TestCase):
         for label, command, needle in cases:
             with self.subTest(label=label), tempfile.TemporaryDirectory() as tmp:
                 root = pathlib.Path(tmp)
-                path = receipt(root, scope_coverage=False)
+                path = receipt(root)
                 manifest_path = root / "acceptance" / "programme" / "FIXTURE.toml"
                 manifest_path.write_text(
                     manifest_path.read_text(encoding="utf-8").replace(

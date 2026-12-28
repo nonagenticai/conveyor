@@ -7,9 +7,9 @@ gate_checks = ["GEMBA-WALK-project", "GEMBA-WALK-walk-coverage", "GEMBA-WALK-wal
 [[check]]
 id = "GEMBA-WALK-project"
 check = "project"
-status = "closed"
+status = "active"
 severity = "P0"
-description = "GEMBA-WALK is closed in the live record"
+description = "GEMBA-WALK is active in the live record (reopened by the 2026-12-27 record reset)"
 
 [[check]]
 id = "GEMBA-WALK-walk-coverage"

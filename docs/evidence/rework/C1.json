@@ -110,7 +110,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "13 mandatory artefact package(s) open: std-pmp-change-control-c1:C1, std-pmp-project-baseline-c1:C1, project_in_unauthorised_tranche:C1, unpublished_declared_output:C1, std-pmp-closure-review-c1:C1, std-safe-epic-c1:C1, mandatory_artefacts:C1, std-togaf-delivery-contract-c1:C1, +5 more (2 not yet due: tranche planned)",
+      "detail": "16 mandatory artefact package(s) open: std-pmp-change-control-c1:C1, std-pmp-project-baseline-c1:C1, project_in_unauthorised_tranche:C1, unpublished_declared_output:C1, std-pmp-closure-review-c1:C1, std-safe-epic-c1:C1, mandatory_artefacts:C1, std-togaf-delivery-contract-c1:C1, +8 more (2 not yet due: tranche planned)",
       "id": "C1-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -169,7 +169,7 @@
     "C1-wsjf (P0): WBS nodes without WSJF inputs: 01a2b631-ae3f-75d2-be75-3daf902a6e0b: every value input is zero, 01a27f48-9afb-7f9d-a5f3-bf908a874be4: every value input is zero, 01a2b631-ae5a-709e-85e2-fc51d27d8020: every value input is zero, 01a2b631-ae73-73e4-b889-8183854380dc: every value input is zero, 01a2b631-ae91-7d0c-9637-058b158f961d: every value input is zero, 01a2b631-aeae-70ea-9069-e5824b59ea15: every value input is zero, 01a2b631-aec8-760b-afbc-0439a2bbf4f0: every value input is zero, 01a2b631-aee1-743d-9e12-97afc2293784: every value input is zero, 01a2b631-aefa-7582-87fc-35c034ae127d: every value input is zero, 01a2b631-af13-7080-9c0c-44e4bd3370ee: every value input is zero",
     "C1-demo-credits (P0): no accepted deliverable to demo",
     "C1-product (P0): 2 open P0 package(s): std-pmp-change-control-c1:C1, std-pmp-project-baseline-c1:C1",
-    "C1-artefact-standard (P1): 13 mandatory artefact package(s) open: std-pmp-change-control-c1:C1, std-pmp-project-baseline-c1:C1, project_in_unauthorised_tranche:C1, unpublished_declared_output:C1, std-pmp-closure-review-c1:C1, std-safe-epic-c1:C1, mandatory_artefacts:C1, std-togaf-delivery-contract-c1:C1, +5 more (2 not yet due: tranche planned)",
+    "C1-artefact-standard (P1): 16 mandatory artefact package(s) open: std-pmp-change-control-c1:C1, std-pmp-project-baseline-c1:C1, project_in_unauthorised_tranche:C1, unpublished_declared_output:C1, std-pmp-closure-review-c1:C1, std-safe-epic-c1:C1, mandatory_artefacts:C1, std-togaf-delivery-contract-c1:C1, +8 more (2 not yet due: tranche planned)",
     "C1-rework (P0): 8 unresolved P0/P1 package(s): std-pmp-change-control-c1:C1 (P0), std-pmp-project-baseline-c1:C1 (P0), project_in_unauthorised_tranche:C1 (P1), unpublished_declared_output:C1 (P1), std-pmp-closure-review-c1:C1 (P1), std-safe-epic-c1:C1 (P1), mandatory_artefacts:C1 (P1), std-togaf-delivery-contract-c1:C1 (P1) (2 not yet due: tranche planned)",
     "paperwork (P0): gate check(s) C1-plan, C1-baseline-model are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
     "C1-plan (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
@@ -179,15 +179,15 @@
     "gate (P0): the gate check 'C1-plan' did not pass; the gate check 'C1-baseline-model' did not pass; the gate check 'C1-baseline' did not pass; the gate check 'C1-contract' did not pass; the gate check 'C1-review' did not pass; the gate check 'C1-wsjf' did not pass; the gate check 'C1-demo-credits' did not pass; the gate check 'C1-product' did not pass; the gate check 'C1-artefact-standard' did not pass; the gate check 'C1-rework' did not pass"
   ],
   "gate": "a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence",
-  "generated_at": "2026-12-27T07:55:31.648328+00:00",
+  "generated_at": "2026-12-28T06:48:01.892830+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/C1.toml",
   "name": "Measurement and improvement (the CMMI-5 loop)",
   "project": "C1",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T06:18:36.529657+00:00",
-    "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

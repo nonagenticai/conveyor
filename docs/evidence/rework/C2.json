@@ -136,7 +136,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "13 mandatory artefact package(s) open: std-pmp-change-control-c2:C2, std-pmp-project-baseline-c2:C2, project_in_unauthorised_tranche:C2, unpublished_declared_output:C2, std-pmp-closure-review-c2:C2, std-pmp-project-registers-c2:C2, std-safe-epic-c2:C2, mandatory_artefacts:C2, +5 more (2 not yet due: tranche planned)",
+      "detail": "16 mandatory artefact package(s) open: std-pmp-change-control-c2:C2, std-pmp-project-baseline-c2:C2, project_in_unauthorised_tranche:C2, unpublished_declared_output:C2, std-pmp-closure-review-c2:C2, std-pmp-project-registers-c2:C2, std-safe-epic-c2:C2, mandatory_artefacts:C2, +8 more (2 not yet due: tranche planned)",
       "id": "C2-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -299,7 +299,7 @@
     "C2-wsjf (P0): WBS nodes without WSJF inputs: 01a2b631-d2bb-728c-adbb-09828a0ca693: every value input is zero, 01a2b631-d2d4-789b-9018-a8bba8bf433a: every value input is zero, 01a2b631-d2ed-7448-a402-5ca396e541b9: every value input is zero, 01a2b631-d306-7541-906d-2092a90acdae: every value input is zero, 01a2b631-d31f-75ca-a3bf-54a90a080b14: every value input is zero, 01a2b631-d338-7761-b876-59683279a17a: every value input is zero, 01a2b631-d351-7722-b815-2f2473764112: every value input is zero, 01a2b631-d36a-720d-b049-fc4ea0ca445f: every value input is zero, 01a2b631-d383-7007-9a8e-462873336c19: every value input is zero",
     "C2-demo-credits (P0): no accepted deliverable to demo",
     "C2-product (P0): 2 open P0 package(s): std-pmp-change-control-c2:C2, std-pmp-project-baseline-c2:C2",
-    "C2-artefact-standard (P1): 13 mandatory artefact package(s) open: std-pmp-change-control-c2:C2, std-pmp-project-baseline-c2:C2, project_in_unauthorised_tranche:C2, unpublished_declared_output:C2, std-pmp-closure-review-c2:C2, std-pmp-project-registers-c2:C2, std-safe-epic-c2:C2, mandatory_artefacts:C2, +5 more (2 not yet due: tranche planned)",
+    "C2-artefact-standard (P1): 16 mandatory artefact package(s) open: std-pmp-change-control-c2:C2, std-pmp-project-baseline-c2:C2, project_in_unauthorised_tranche:C2, unpublished_declared_output:C2, std-pmp-closure-review-c2:C2, std-pmp-project-registers-c2:C2, std-safe-epic-c2:C2, mandatory_artefacts:C2, +8 more (2 not yet due: tranche planned)",
     "C2-rework (P0): 9 unresolved P0/P1 package(s): std-pmp-change-control-c2:C2 (P0), std-pmp-project-baseline-c2:C2 (P0), project_in_unauthorised_tranche:C2 (P1), unpublished_declared_output:C2 (P1), std-pmp-closure-review-c2:C2 (P1), std-pmp-project-registers-c2:C2 (P1), std-safe-epic-c2:C2 (P1), mandatory_artefacts:C2 (P1), +1 more (2 not yet due: tranche planned)",
     "paperwork (P0): gate check(s) C2-plan are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
     "C2-plan (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
@@ -308,15 +308,15 @@
     "gate (P0): the gate check 'C2-plan' did not pass; the gate check 'C2-baseline' did not pass; the gate check 'C2-contract' did not pass; the gate check 'C2-review' did not pass; the gate check 'C2-wsjf' did not pass; the gate check 'C2-demo-credits' did not pass; the gate check 'C2-product' did not pass; the gate check 'C2-artefact-standard' did not pass; the gate check 'C2-rework' did not pass"
   ],
   "gate": "every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios",
-  "generated_at": "2026-12-27T07:55:33.086670+00:00",
+  "generated_at": "2026-12-28T06:48:06.347656+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/C2.toml",
   "name": "Data governance and management (the data maturity roadmap)",
   "project": "C2",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T06:18:36.529657+00:00",
-    "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

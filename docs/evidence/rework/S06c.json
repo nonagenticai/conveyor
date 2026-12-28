@@ -158,8 +158,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s06c-mcp-tasks-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T06:18:36.529657+00:00",
-          "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
@@ -216,15 +216,15 @@
     "gate (P0): the gate check 'S06c-wsjf' did not pass; the gate check 'S06c-artefact-standard' did not pass; the gate check 'S06c-rework' did not pass"
   ],
   "gate": "At the end, an MCP client that declares `io.modelcontextprotocol/tasks` calls `projects.execute`, receives `resultType:\"task\"`, polls `tasks/get` through a project that waits on an approval, answers it with `tasks/update`, and reads a terminal result \u2014 with no Python service in the path and no new table.",
-  "generated_at": "2026-12-27T07:56:57.972341+00:00",
+  "generated_at": "2026-12-28T06:51:05.947712+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06c.toml",
   "name": "MCP tasks \u2014 a long-running project asks for input",
   "project": "S06c",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T06:18:36.529657+00:00",
-    "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",
