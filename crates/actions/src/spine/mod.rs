@@ -1293,9 +1293,21 @@ pub struct TrancheReviewIn {
     pub delegation_ref: Uuid,
 }
 
+/// The gate a tranche review is decided under (`tranches.review`).
+pub const TRANCHE_REVIEW_GATE: &str = "tranches.review";
+
+/// The approval target of a tranche review: the exact tranche the gate authorises.
+///
+/// Shared by the `tranches.review` action's approval target and the tranche driver's review
+/// request (`apps/server/src/tranche_driver.rs`), so the gate the driver opens and the gate the
+/// action requires cannot disagree.
+pub fn tranche_review_target(tranche_id: Uuid) -> String {
+    format!("tranche/{tranche_id}/review")
+}
+
 /// `tranches.review`'s approval target: what the gate authorises, computed from the input alone.
 fn target_tranches_review(input: &TrancheReviewIn) -> Result<String, String> {
-    Ok(format!("tranche/{}/review", input.id))
+    Ok(tranche_review_target(input.id))
 }
 
 /// `tranches.update`; `If-Match` is required.
@@ -4234,7 +4246,7 @@ async fn tranches_review(
     let approval_id = crate::control::approvals::require_approval_tx(
         &mut *tx,
         &ctx,
-        "tranches.review",
+        TRANCHE_REVIEW_GATE,
         &target,
         ctx.approval_id,
     )
@@ -6790,7 +6802,7 @@ async fn cadences_plan(
         )
         .await
         {
-            Ok(()) => {}
+            Ok(_) => {}
             Err(error) if (400..500).contains(&error.status) => {
                 let reason = error.code;
                 let detail = error.detail;
