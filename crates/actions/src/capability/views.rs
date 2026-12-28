@@ -540,7 +540,7 @@ pub struct PortfolioTraceLinkOut {
 pub struct PortfolioCapabilityOut {
     /// The capability row id.
     pub capability_id: Uuid,
-    /// The catalogue code (`C-01`…`C-22`; `C-11` is DEFERRED and absent active).
+    /// The catalogue code (`C-01`…`C-24`).
     pub code: String,
     /// The display label.
     pub label: String,

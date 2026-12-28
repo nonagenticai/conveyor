@@ -2,7 +2,7 @@
   "schema": "business-layer-raci/v1",
   "scope": "conveyor development programme — Phase B business architecture extension (WP-8, #3111 BA1.1-BA1.2, C-U9 session)",
   "decision": "P-BA-04 (owner, 2026-12-19): adopt the RACI matrix and assign the seats now — derive and create new roles and RACI as part of the business architecture of the conveyor development programme (fill R/C/I and C-18..C-22 accountable seats)",
-  "status": "prepared locally in WP-8 (#3111 BA1.2, C-U9 session, 2026-12-21); Phase B baseline; no live raci_assignment row is written or claimed — live-pending",
+  "status": "prepared locally in WP-8 (#3111 BA1.2, C-U9 session, 2026-12-21); extended 2026-12-28 to the 24 active capabilities (C-11 opened with M3, C-23 Research, C-24 HR staffing; owner decisions 2026-12-27); Phase B baseline; no live raci_assignment row is written or claimed — live-pending",
   "live": {
     "raci_assignment_rows": "live-pending",
     "claim": "No live raci_assignment row, approval or authority row is written or claimed; raci.assign remains the live route. This file is the machine-checkable prepared baseline (prepared-only, no DB claim)."
@@ -26,6 +26,24 @@
       "name": "C2 data-architecture owner seat",
       "duty": "Holds the C2 data-architecture delivery seat for the data entity catalogue, ownership, classification, retention, lineage and quality rules with the data owner/steward (BR-19)",
       "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §3.2 (BR-40), §3.3 C-22, §6 BS-22, §8 BP-19, §9 BO-18; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3a C-22; docs/plans/architecture/capability-model.md §2 C-22"
+    },
+    {
+      "id": "BR-41",
+      "name": "M3 sales accountable seat",
+      "duty": "Holds the M3 sales delivery seat for the governed typed sales card and the sales procedure (C-11), opened with M3 on 2026-12-27",
+      "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §3.2 (BR-41), §3.3 C-11, §6 BS-11; docs/plans/architecture/capability-model.md §2 C-11; docs/plans/architecture/owner-decisions-2026-12-27.md DEC-M3-DEFERRAL"
+    },
+    {
+      "id": "BR-42",
+      "name": "Research lead",
+      "duty": "Leads the research capability: protocol, corpus, evidence, appraisal, synthesis and publication (C-23)",
+      "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §3.2 (BR-42), §3.3 C-23, §6 BS-23; docs/plans/architecture/capability-model.md §2 C-23; docs/plans/architecture/owner-decisions-2026-12-27.md OD-34"
+    },
+    {
+      "id": "BR-43",
+      "name": "HR desk owner",
+      "duty": "Owns the staffing case under the HR desk authority boundary, from role research to approved hire and seat binding (C-24)",
+      "source": "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §3.2 (BR-43), §3.3 C-24, §6 BS-24; docs/plans/architecture/capability-model.md §2 C-24; docs/plans/architecture/owner-decisions-2026-12-27.md OD-36"
     }
   ],
   "capability_stage_matrix": {
@@ -192,10 +210,30 @@
           "ST-02",
           "ST-08"
         ]
+      },
+      {
+        "capability": "C-11",
+        "stages": [
+          "ST-13",
+          "ST-14"
+        ]
+      },
+      {
+        "capability": "C-23",
+        "stages": [
+          "ST-06",
+          "ST-08"
+        ]
+      },
+      {
+        "capability": "C-24",
+        "stages": [
+          "ST-03"
+        ]
       }
     ],
-    "c_11": "absent — C-11 (Sales) is DEFERRED (O-11) and excluded from the 21 active rows",
-    "st_14": "ST-14 (Sales) is deferred: present in the Phase B model for composition/flow continuity only; not marked or realized by an active process or capability in this matrix"
+    "c_11": "active — C-11 (Sales) opened with M3 on 2026-12-27 (DEC-M3-DEFERRAL); ST-13 and ST-14 marked from 00-decisions/02 §3b",
+    "st_14": "ST-14 (Sales) is served by C-11 (VS-03 ST-13–ST-14; 00-decisions/02 §3b) since M3 opened 2026-12-27; no active business process realizes it yet (M3 design session pending)"
   },
   "raci": [
     {
@@ -460,6 +498,42 @@
       "c": [],
       "i": [],
       "basis": "C-22 new; assigned from §3.3 owner role: data owner/steward, C2 owner, programme architect; A=BR-19 data owner/steward; BR-40 C2 data-architecture owner seat and BR-04 programme architect responsible (BP-19 assignments); no C/I seat named in the source."
+    },
+    {
+      "capability": "C-11",
+      "a": "BR-12",
+      "r": [
+        "BR-41"
+      ],
+      "c": [
+        "BR-26"
+      ],
+      "i": [],
+      "basis": "C-11 opened with M3 on 2026-12-27 (DEC-M3-DEFERRAL); owner role from capability-model §2: accountable seat (R-H12); sales role; A=BR-12 accountable seat (RACI A); BR-41 M3 sales accountable seat responsible; BR-26 M4 marketing accountable seat consulted (lead qualification and handover, BP-16)."
+    },
+    {
+      "capability": "C-23",
+      "a": "BR-12",
+      "r": [
+        "BR-42"
+      ],
+      "c": [
+        "BR-21"
+      ],
+      "i": [],
+      "basis": "C-23 added by OD-34 (2026-12-27); owner role from capability-model §2: accountable seat (R-H12); research lead; A=BR-12 accountable seat (RACI A); BR-42 research lead responsible; BR-21 knowledge owner consulted (knowledge packs and memory, BS-16)."
+    },
+    {
+      "capability": "C-24",
+      "a": "BR-12",
+      "r": [
+        "BR-43"
+      ],
+      "c": [
+        "BR-13"
+      ],
+      "i": [],
+      "basis": "C-24 added by OD-36 (2026-12-27); owner role from capability-model §2: accountable seat (R-H12); HR desk owner; A=BR-12 accountable seat (RACI A); BR-43 HR desk owner responsible; BR-13 position holder consulted (seat binding, BP-09)."
     }
   ]
 }

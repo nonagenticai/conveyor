@@ -39,8 +39,8 @@
 #                 logical_data and data_dissemination diagram artefacts under the seeded c/hld
 #                 types with the measured committed-HEAD state; both record closed vs
 #                 live-pending gaps and claim no live row, profile row or approval
-# @verify=ADMC.6 Phase B carries the seeded mandatory business_capability_map (21 active
-#                 capabilities, C-11 excluded) and the optional Business-layer view bindings
+# @verify=ADMC.6 Phase B carries the seeded mandatory business_capability_map (24 active
+#                 capabilities, C-01..C-24) and the optional Business-layer view bindings
 #                 (business_footprint, functional_decomposition, value_stream_stages), records the
 #                 optional notation keys business_use_case and process_flow as GAP/not authored,
 #                 and has closed/live-pending gaps; every seeded mandatory artifact_type key has
@@ -1521,7 +1521,7 @@ elif tag == "ADMC.6":
     want_b = ["business_capability_map", "business_footprint", "functional_decomposition", "value_stream_stages"]
     if sorted(b_arts) != sorted(want_b):
         error(f"phase_b artefacts are {sorted(b_arts)}, expected {sorted(want_b)}")
-    want_caps = [f"C-{i:02d}" for i in list(range(1, 11)) + list(range(12, 23))]
+    want_caps = [f"C-{i:02d}" for i in range(1, 25)]
     cap_art = b_arts.get("business_capability_map") or {}
     if (cap_art.get("artifact_kind"), cap_art.get("phase_code"), cap_art.get("plateau")) != ("diagram", "b", "hld"):
         error(f"business_capability_map binding is {(cap_art.get('artifact_kind'), cap_art.get('phase_code'), cap_art.get('plateau'))}, expected diagram/b/hld")
@@ -1530,9 +1530,9 @@ elif tag == "ADMC.6":
         error(f"business_capability_map status must be draft/prepared package content, got {cap_art.get('status')!r}")
     cap_entries = cap_art.get("entries") or []
     if sorted(e.get("axis_a") for e in cap_entries if isinstance(e, dict)) != sorted(want_caps):
-        error("business_capability_map entries must be the 21 active capabilities C-01..C-10 and C-12..C-22")
-    if any(e.get("axis_a") == "C-11" for e in cap_entries if isinstance(e, dict)):
-        error("business_capability_map must exclude the deferred C-11")
+        error("business_capability_map entries must be the 24 active capabilities C-01..C-24")
+    if not any(e.get("axis_a") == "C-11" for e in cap_entries if isinstance(e, dict)):
+        error("business_capability_map must include the active C-11")
     for e in cap_entries:
         if not isinstance(e, dict):
             error("business_capability_map entry is not an object")
@@ -1705,7 +1705,7 @@ elif tag == "ADMC.6":
                      "mandatory seeded artifact_type_key 'business_capability_map'")
     negative_fixture(stale_model_count, "ADMC.6 stale model count 267", "267")
     negative_fixture(bogus_b_type, "ADMC.6 unseeded artifact_type business_capability_view", "business_capability_view")
-    negative_fixture(drop_b_entry, "ADMC.6 dropped business_capability_map entry", "phase_b business_capability_map entries must be the 21 active capabilities")
+    negative_fixture(drop_b_entry, "ADMC.6 dropped business_capability_map entry", "phase_b business_capability_map entries must be the 24 active capabilities")
     negative_fixture(false_b_approval, "ADMC.6 false approval claimed in phase_b", "phase_b: forbidden live/approval key 'approved_by' is set")
     negative_fixture(false_closed_b_gap, "ADMC.6 live-pending Phase B gap falsely closed", "phase_b gap ADM-B-GAP-02: a live-pending row must not claim closed")
     negative_fixture(notation_invented, "ADMC.6 invented notation entries", "phase_b.notation business_use_case: optional key must carry no invented prepared entries")
@@ -1764,8 +1764,8 @@ elif tag == "ADMC.5":
     )
 else:
     print(
-        "ok: ADMC.6 Phase B carries the prepared business_capability_map (21 active capabilities, "
-        "C-11 excluded), the optional Business-layer view bindings (business_footprint, "
+        "ok: ADMC.6 Phase B carries the prepared business_capability_map (24 active capabilities, "
+        "C-01..C-24), the optional Business-layer view bindings (business_footprint, "
         "functional_decomposition, value_stream_stages), the optional notation keys "
         "business_use_case and process_flow recorded GAP/not authored, and closed/live-pending "
         "gaps; all 18 mandatory seeded artifact_type keys have prepared content or a named gap "

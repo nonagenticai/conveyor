@@ -9,16 +9,17 @@ date 2026-12-19; `03-sources/06-framework-application.md` Table B #8/#9;
 no new table, no new migration, no new `artifact_type` row and no live `models.*` /
 `architecture.artifacts_*` call. The schema and the profile are unchanged, and neither ArchiMate
 model changes: `05-model/conveyor-target.archimate.json` stays 143 elements / 270 relationships /
-4 views and `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` stays 164
-elements / 318 relationships / 5 views.
+4 views and `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` stays 173
+elements / 336 relationships / 5 views (the 24-capability alignment, owner decisions 2026-12-27).
 
 **Scope boundary.** The KPI set, the heat-map criteria and the Goal/Objective/Service view are
 authored as package content under `C-07` Measurement and improvement, `C-19` Architecture
 governance and compliance and `C-20` Capability-based planning, as the owner decision `P-BA-05`
 directs. The owner rule is **no target is invented**: a frequency, method or target is recorded only
 where a cited package source states it, and every absent value stays an explicit **GAP** (issue
-#3121 open question 2). The `C-01…C-22` capability vocabulary and the `BS-01…BS-22` business-service
-catalogue are unchanged. The page also does not govern the TOGAF standard's own evolution (The
+#3121 open question 2). The `C-01…C-24` capability vocabulary and the `BS-01…BS-24` business-service
+catalogue carry the 24 active capabilities (C-11 opened with M3 on 2026-12-27, C-23 Research,
+C-24 HR staffing). The page also does not govern the TOGAF standard's own evolution (The
 Open Group Architecture Forum and how TOGAF's own artefacts change): conveyor implements the ADM
 and governance for the enterprise's own architecture records only — the absence of a
 standard-evolution mechanism is expected scope, not a gap.
@@ -42,7 +43,7 @@ named above and `05-model/README.md`.
 |---|---|---|---|
 | Part 1 | `KPI.1` | Architecture KPI/measure set (§1) | 1 objective; 8 critical success factors; 7 example indicators (`KPI-01…KPI-07`); 5 grounded measures; 0 targets filled (all GAP) |
 | Part 2 | `KPI.2` | Capability heat-map criteria (§2) | 3 heat-map criteria (cost, strategic importance, maturity); 7 assessment criteria; 9 required-data items; 5-step method referenced |
-| Part 3 | `KPI.3` | Goal/Objective/Service view (§3) | 1 objective statement; 12 goals `GO-01…GO-12`; 21 active business services `BS-01…BS-22` (`BS-11` deferred); 37 derived goal↔service links; service metric per goal GAP |
+| Part 3 | `KPI.3` | Goal/Objective/Service view (§3) | 1 objective statement; 12 goals `GO-01…GO-12`; 24 active business services `BS-01…BS-24`; 41 derived goal↔service links; service metric per goal GAP |
 
 **Remaining gaps:** 8 (`KPI-GAP-01…KPI-GAP-08`, §4). No target, frequency, method, cost, weight
 or metric is filled without a source.
@@ -215,7 +216,7 @@ artefact is authored here — GAP (`KPI-GAP-06`).
 
 **Source.** `05-model/conveyor-target.archimate.json` goal elements `GO-01…GO-12`
 (`01-prior/02` §3.4); `docs/architecture/conveyor-strategy/models/business_hld.archimate.json`
-business-service elements `BS-01…BS-22` (21 active; `BS-11` deferred) and their 21
+business-service elements `BS-01…BS-24` (24 active) and their 24
 `business_service -[realization]-> capability` edges (`BUSINESS-ARCHITECTURE.md` §6; `TRACEABILITY.md`
 (h.1)); `00-decisions/02-capability-catalogue-decision.md` §3b capability→goal trace
 (`capability.meta.goals`); deck 1/2 slide 49 objective; `05-model/VIEWPOINTS.md` (h).
@@ -230,8 +231,10 @@ separate objective ids stay GAP (`KPI-GAP-07`).
 ### 3.2 Trace rule — derived only, never an invented edge `[S]`
 
 - **Service → capability:** each active business service `BS-nn` realizes its capability `C-nn`
-  (`BUSINESS-ARCHITECTURE.md` §6; the business model carries 21 `realization` edges;
-  `TRACEABILITY.md` (h.1)). `BS-11` Sales and `C-11` are DEFERRED and excluded.
+  (`BUSINESS-ARCHITECTURE.md` §6; the business model carries 24 `realization` edges;
+  `TRACEABILITY.md` (h.1)). `C-11` Sales opened with M3 on 2026-12-27 (DEC-M3-DEFERRAL), `C-23`
+  Research (OD-34) and `C-24` HR staffing (OD-36) were added 2026-12-27; no capability or service
+  is deferred.
 - **Capability → goal:** each active capability traces to the goals in `00-decisions/02` §3b
   (`Motivation (GO / OUT)` column, the GO list before the semicolon; stored as
   `capability.meta.goals` on each capability element in both models).
@@ -240,7 +243,7 @@ separate objective ids stay GAP (`KPI-GAP-07`).
   `business_service → goal` edge in any source, and none is invented. The view is a derivation over the two stated links.
   It adds no ArchiMate element, relationship or view to either model (`KPI-GAP-08`).
 
-The derivation links all 12 goals and all 21 active services — 37 goal↔service links.
+The derivation links all 12 goals and all 24 active services — 41 goal↔service links.
 
 ### 3.3 Goal → services matrix `[S]`
 
@@ -248,13 +251,13 @@ The derivation links all 12 goals and all 21 active services — 37 goal↔servi
 |---|---|---|---|---|
 | `GO-01` | GO-01 Auditable decisions (B1) | `BS-02`, `BS-04`, `BS-05`, `BS-06`, `BS-16`, `BS-18`, `BS-19`, `BS-21`, `BS-22` | `C-02`, `C-04`, `C-05`, `C-06`, `C-16`, `C-18`, `C-19`, `C-21`, `C-22` | GAP — service metric per goal not yet authored |
 | `GO-02` | GO-02 One model, one store; jobs not code paths (B5, B6) | `BS-22` | `C-22` | GAP — service metric per goal not yet authored |
-| `GO-03` | GO-03 Governed delivery-item completion | `BS-04`, `BS-09` | `C-04`, `C-09` | GAP — service metric per goal not yet authored |
+| `GO-03` | GO-03 Governed delivery-item completion | `BS-04`, `BS-09`, `BS-23` | `C-04`, `C-09`, `C-23` | GAP — service metric per goal not yet authored |
 | `GO-04` | GO-04 Benefits realised against frozen baselines | `BS-03`, `BS-20`, `BS-21` | `C-03`, `C-20`, `C-21` | GAP — service metric per goal not yet authored |
 | `GO-05` | GO-05 Self-development under own gates (B3) | `BS-07`, `BS-09` | `C-07`, `C-09` | GAP — service metric per goal not yet authored |
 | `GO-06` | GO-06 CMMI-5 loop standing (B11) | `BS-07`, `BS-16` | `C-07`, `C-16` | GAP — service metric per goal not yet authored |
 | `GO-07` | GO-07 Tool estate governed through one broker (B2) | `BS-08` | `C-08` | GAP — service metric per goal not yet authored |
-| `GO-08` | GO-08 Pull-based marketing and sales on governed runs (B8) | `BS-10`, `BS-12`, `BS-13`, `BS-14`, `BS-15` | `C-10`, `C-12`, `C-13`, `C-14`, `C-15` | GAP — service metric per goal not yet authored |
-| `GO-09` | GO-09 Strategy-to-completed-work-package outcome chain | `BS-01`, `BS-02`, `BS-03`, `BS-05`, `BS-06`, `BS-18`, `BS-20` | `C-01`, `C-02`, `C-03`, `C-05`, `C-06`, `C-18`, `C-20` | GAP — service metric per goal not yet authored |
+| `GO-08` | GO-08 Pull-based marketing and sales on governed runs (B8) | `BS-10`, `BS-11`, `BS-12`, `BS-13`, `BS-14`, `BS-15` | `C-10`, `C-11`, `C-12`, `C-13`, `C-14`, `C-15` | GAP — service metric per goal not yet authored |
+| `GO-09` | GO-09 Strategy-to-completed-work-package outcome chain | `BS-01`, `BS-02`, `BS-03`, `BS-05`, `BS-06`, `BS-18`, `BS-20`, `BS-23`, `BS-24` | `C-01`, `C-02`, `C-03`, `C-05`, `C-06`, `C-18`, `C-20`, `C-23`, `C-24` | GAP — service metric per goal not yet authored |
 | `GO-10` | GO-10 Public, reviewable design record (B4) | `BS-15` | `C-15` | GAP — service metric per goal not yet authored |
 | `GO-11` | GO-11 Tenant-owned model and three surfaces; agent platform MCP-only (B12) | `BS-17` | `C-17` | GAP — service metric per goal not yet authored |
 | `GO-12` | GO-12 Predictable delivery (B6) | `BS-01`, `BS-17`, `BS-22` | `C-01`, `C-17`, `C-22` | GAP — service metric per goal not yet authored |
@@ -273,6 +276,7 @@ The derivation links all 12 goals and all 21 active services — 37 goal↔servi
 | `BS-08` | Tool governance | `C-08` | `GO-07` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
 | `BS-09` | Software delivery and operations | `C-09` | `GO-03`, `GO-05` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
 | `BS-10` | Marketing | `C-10` | `GO-08` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-11` | Sales | `C-11` | `GO-08` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
 | `BS-12` | Content production | `C-12` | `GO-08` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
 | `BS-13` | Content analysis | `C-13` | `GO-08` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
 | `BS-14` | Website review and redesign | `C-14` | `GO-08` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
@@ -284,14 +288,18 @@ The derivation links all 12 goals and all 21 active services — 37 goal↔servi
 | `BS-20` | Capability-based planning | `C-20` | `GO-04`, `GO-09` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
 | `BS-21` | Benefits realisation management | `C-21` | `GO-01`, `GO-04` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
 | `BS-22` | Data architecture and ownership | `C-22` | `GO-01`, `GO-02`, `GO-12` | `BUSINESS-ARCHITECTURE.md` §6; `00-decisions/02` §3b |
+| `BS-23` | Research | `C-23` | `GO-03`, `GO-09` | `BUSINESS-ARCHITECTURE.md` §6; `docs/plans/architecture/a2-trace-matrix.json` C-23 objectives |
+| `BS-24` | HR staffing | `C-24` | `GO-09` | `BUSINESS-ARCHITECTURE.md` §6; `docs/plans/architecture/a2-trace-matrix.json` C-24 objectives |
 
 ### 3.5 Boundaries, deferred elements and gaps
 
-- **Deferred, excluded:** `BS-11` Sales / `C-11` Sales / `ST-14` Sales are DEFERRED and absent
-  from the active model (`DECISION-REGISTER.md` R-11; `BUSINESS-ARCHITECTURE.md` §6); no service
-  or goal link exists for them.
-- **Coverage:** all 12 goals `GO-01…GO-12` have at least one serving business service and all 21
-  active business services serve at least one goal — 37 goal↔service links (§3.3–§3.4).
+- **No deferred capability or service:** `C-11` Sales opened with M3 on 2026-12-27
+  (`DECISION-REGISTER.md` DEC-M3-DEFERRAL; `docs/plans/architecture/owner-decisions-2026-12-27.md`);
+  `C-23` Research (OD-34) and `C-24` HR staffing (OD-36) were added 2026-12-27;
+  `BUSINESS-ARCHITECTURE.md` §6 carries `BS-11` Sales, `BS-23` Research and `BS-24` HR staffing
+  active.
+- **Coverage:** all 12 goals `GO-01…GO-12` have at least one serving business service and all 24
+  active business services serve at least one goal — 41 goal↔service links (§3.3–§3.4).
 - **Service metric per goal:** GAP — `BUSINESS-ARCHITECTURE.md` §12 records "service metric per
   goal not yet authored"; no metric is invented (`KPI-GAP-07`).
 - **Model boundary:** the Phase B business model carries no `goal` elements and the

@@ -95,10 +95,7 @@ fn repo_root() -> PathBuf {
 }
 
 fn active_capability_codes() -> Vec<String> {
-    (1..=10)
-        .chain(12..=22)
-        .map(|n| format!("C-{n:02}"))
-        .collect()
+    (1..=24).map(|n| format!("C-{n:02}")).collect()
 }
 
 async fn agent_fixture() -> (support::Pg, support::Running, support::Seeded) {
@@ -387,7 +384,7 @@ async fn insert_link(
     .expect("insert trace_link")
 }
 
-/// Seed the 21 active capabilities, 3 value streams, 14 stages, 7 COAs, 33 principles, one
+/// Seed the 24 active capabilities, 3 value streams, 14 stages, 7 COAs, 33 principles, one
 /// outcome and one goal, and bind every capability, value stream, campaign, benefit and
 /// strategy set to the model.
 async fn binding_fixture(pg: &support::Pg, seeded: &support::Seeded) -> BindingFixture {
@@ -686,12 +683,12 @@ async fn cu6_every_binding_is_counted() {
     );
     assert_eq!(
         bindings["counts"]["capabilities_active"],
-        json!(21),
+        json!(24),
         "{trace}"
     );
     assert_eq!(
         bindings["counts"]["capabilities_bound"],
-        json!(21),
+        json!(24),
         "{trace}"
     );
     assert_eq!(
@@ -764,7 +761,7 @@ async fn cu6_capability_and_value_stream_rows_have_exactly_one_traces_link() {
     .await
     .expect("capability traces count");
     assert_eq!(
-        linked, 21,
+        linked, 24,
         "expected exactly one traces link per active capability"
     );
 
@@ -772,7 +769,7 @@ async fn cu6_capability_and_value_stream_rows_have_exactly_one_traces_link() {
     let bindings = &trace["bindings"];
     assert_eq!(
         bindings["counts"]["capabilities_bound"],
-        json!(21),
+        json!(24),
         "{trace}"
     );
     assert_eq!(
@@ -843,7 +840,7 @@ async fn cu6_element_counts_and_unique_keys_are_enforced() {
 
     let clean = traceability(&running, fixture.model_id).await;
     let counts = &clean["bindings"]["element_counts"];
-    assert_eq!(counts["capability"], json!(21), "{clean}");
+    assert_eq!(counts["capability"], json!(24), "{clean}");
     assert_eq!(counts["value_stream"], json!(3), "{clean}");
     assert_eq!(counts["stage"], json!(14), "{clean}");
     assert_eq!(counts["course_of_action"], json!(7), "{clean}");
@@ -866,12 +863,12 @@ async fn cu6_element_counts_and_unique_keys_are_enforced() {
     assert_eq!(bindings["complete"], json!(false), "{duplicate}");
     assert_eq!(
         bindings["element_counts"]["capability"],
-        json!(22),
+        json!(25),
         "{duplicate}"
     );
     assert_eq!(
         bindings["element_counts"]["capability_expected"],
-        json!(21),
+        json!(24),
         "{duplicate}"
     );
     let dupes = bindings["duplicates"].as_array().expect("duplicates array");
