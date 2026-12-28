@@ -99,6 +99,11 @@ bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
 # conveyor#4317: the T0 project-completion harness (scenario-runs receipt at the snapshot pin,
 # the four T0 work packages mapped to the 12 scenarios, the lineage drift detector and PB.1-PB.14).
 bash scripts/ci/tests/t0_project_completion.sh || fail=1
+# conveyor (close plan P1.3 / B2): the five ARCH-* acceptance-manifest backfill — the manifests,
+# their offline proof harness and the scope_coverage pass on a fixture snapshot.
+bash scripts/ci/tests/arch_manifest_coverage.sh || fail=1
+# the five ARCH-* closure packages (declared outputs + closure review + scenario-run receipts).
+bash scripts/ci/tests/arch_projects_closure_package.sh || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 
