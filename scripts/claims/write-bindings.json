@@ -2545,6 +2545,10 @@
       "class": "write",
       "target": "crates/actions/tests/vo_lines.rs::line_text_is_verbatim_and_speed_is_bounded"
     },
+    "wbs.cards_backfill": {
+      "class": "write",
+      "target": "crates/actions/tests/wp_cards_backfill.rs::backfill_creates_a_card_for_every_cardless_work_package_and_records_it"
+    },
     "wbs.create": {
       "class": "write",
       "target": "crates/actions/tests/plan_spine.rs::a_wbs_create_after_a_baseline_requires_an_approved_change"

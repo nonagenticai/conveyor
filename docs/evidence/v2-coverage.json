@@ -480,7 +480,7 @@
         "actions: tranches.* found (tranches.authorise, tranches.create, tranches.delete…)",
         "actions: project_dependencies.* found (project_dependencies.create, project_dependencies.delete, project_dependencies.list)",
         "actions: cadences.* found (cadences.approve_plan, cadences.create, cadences.credit_demo…)",
-        "actions: wbs.* found (wbs.create, wbs.delete, wbs.dependencies_list…)",
+        "actions: wbs.* found (wbs.cards_backfill, wbs.create, wbs.delete…)",
         "actions: baselines.* found (baselines.get, baselines.list, baselines.take)",
         "actions: registers.* found (registers.create, registers.delete, registers.get…)",
         "actions: governed_assets.* found (governed_assets.compose, governed_assets.submit, governed_assets.approve)",

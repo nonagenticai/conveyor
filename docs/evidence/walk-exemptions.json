@@ -4680,6 +4680,13 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-27",
+      "reason": "server-side record action delivered by conveyor#4282 (work-package card backfill): wbs.cards_backfill creates the card every card-less work-package node owes; the walk has no card-backfill surface yet",
+      "signer": "conveyor#4282 delivery author",
+      "surface": "wbs.cards_backfill"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-27",
       "reason": "server-side record action delivered by conveyor#3835: programme_definition_jobs.set records the four programme-definition governance jobs; the walk has no programme-definition-jobs surface yet",
       "signer": "conveyor#3835 delivery author",
       "surface": "programme_definition_jobs.set"

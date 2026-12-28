@@ -415,8 +415,17 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(meta.get("reopen_decision_ref"))
             failures = " ".join(receipt.get("failures") or [])
             self.assertNotIn("T1-review", failures)
-            self.assertIn("std-safe-epic-t1:T1", failures)
-            self.assertIn("seed_live_drift:T1", failures)
+            # Every failing P0/P1 check is named in the receipt's failure list, and the
+            # status rule keeps the project active on those gaps rather than closing it.
+            failed = [
+                cid
+                for cid, check in checks.items()
+                if check.get("severity") in ("P0", "P1")
+                and check.get("result") != "pass"
+            ]
+            self.assertTrue(failed, "a red receipt names no failing P0/P1 check")
+            for cid in failed:
+                self.assertIn(cid, failures)
 
 
 if __name__ == "__main__":

@@ -49,7 +49,7 @@ ok = (
     and pin.get("generated_at") == d["manifest"]["generated_at"]
     and f["artefacts"]["documents"] == 2261
     and f["artefacts"]["documents_published"] == 2261
-    and f["artefacts"]["governed_assets"] == 318
+    and f["artefacts"]["governed_assets"] == 319
     and f["projects"]["total"] == 84
     and f["projects"]["status"]["active"] == 79
     and f["projects"]["status"].get("closed", 0) == 0

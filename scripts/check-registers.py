@@ -56,6 +56,32 @@ ADR_STATES = {
 }
 
 SEVERITY_ORDER = {"P0": 0, "P1": 1, "P2": 2}
+# check-registers names the benefit map gap `benefit_map_incomplete`; the conformance audit
+# records the same gap as `benefit_profile_incomplete` (missing benefits-map edge).
+REGISTER_RULE_ALIASES = {"benefit_map_incomplete": "benefit_profile_incomplete"}
+
+
+def accepted_baseline_subjects(path: Path) -> set[tuple[str, str]]:
+    """The (rule, subject) pairs an owner-accepted conformance baseline carries while live.
+
+    A finding the baseline names with an unexpired `expires` date is accepted, not a red gate:
+    the baseline is the governance record that owns the gap. An expired or absent entry is
+    not accepted.
+    """
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return set()
+    today = date.today().isoformat()
+    accepted: set[tuple[str, str]] = set()
+    for entry in document.get("entries") or []:
+        if not isinstance(entry, dict):
+            continue
+        expires = str(entry.get("expires") or "")
+        if not expires or expires < today:
+            continue
+        accepted.add((str(entry.get("rule") or ""), str(entry.get("subject") or "")))
+    return accepted
 
 
 def finding(check: str, severity: str, subject: str, detail: str) -> dict[str, str]:
@@ -995,6 +1021,11 @@ def main() -> int:
     parser.add_argument("--out")
     parser.add_argument("--check", action="store_true", help="exit 1 on any P0/P1 finding")
     parser.add_argument(
+        "--accepted-baseline",
+        help="with --check: a P0/P1 finding this conformance baseline names (rule+subject, "
+        "unexpired expires) is accepted, not a red gate",
+    )
+    parser.add_argument(
         "--only",
         action="append",
         choices=["issue", "risk", "adr", "benefit"],
@@ -1016,8 +1047,36 @@ def main() -> int:
         Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(human(report), file=sys.stderr)
     print(json.dumps(report, indent=2))
-    if args.check and (report["summary"]["P0"] or report["summary"]["P1"]):
-        return 1
+    if args.check:
+        findings = report.get("findings") or []
+        if args.accepted_baseline:
+            accepted = accepted_baseline_subjects(Path(args.accepted_baseline))
+            uncovered = [
+                finding
+                for finding in findings
+                if finding.get("severity") in ("P0", "P1")
+                and (
+                    (str(finding.get("check") or ""), str(finding.get("subject") or ""))
+                    not in accepted
+                    and (
+                        REGISTER_RULE_ALIASES.get(str(finding.get("check") or ""), ""),
+                        str(finding.get("subject") or ""),
+                    )
+                    not in accepted
+                )
+            ]
+            covered = len(findings) - len(uncovered)
+            if covered:
+                print(
+                    f"check-registers: {covered} P0/P1 finding(s) accepted by "
+                    f"{args.accepted_baseline}",
+                    file=sys.stderr,
+                )
+            if uncovered:
+                return 1
+            return 0
+        if report["summary"]["P0"] or report["summary"]["P1"]:
+            return 1
     return 0
 
 

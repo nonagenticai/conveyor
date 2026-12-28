@@ -4,7 +4,7 @@
   "artefacts": {
    "documents": 2261,
    "documents_published": 2261,
-   "governed_assets": 318,
+   "governed_assets": 319,
    "plan_documents": {
     "communications-plan": 1,
     "information-plan": 1,
@@ -223,7 +223,7 @@
  "schema": "study-snapshot/v1",
  "source_files": {
   "architecture.json": "36c25234f59d06c624e5800c7c0b1bfd5c44c78f07be86fc6aa3fde72bf68901",
-  "artefacts.json": "ee3c86c1bec2bcd6f18dd4dc71a963c1a06cd1c1d8ee98e5a8c27f7b7f81bc90",
+  "artefacts.json": "b9ab41b6e0c79fe6be6c6fb62a9eface330286bdc78122e3f4aae3c7dcab1d05",
   "msp.json": "4a4a4249a43af517cf5e8ad7d255ed766281ddecd0655bc568d1204a3eb62e4c",
   "programme.json": "510499d31b6f739e7ccf016e6faf39c9885a43a6788b2771e3182c94e736f5f9"
  },

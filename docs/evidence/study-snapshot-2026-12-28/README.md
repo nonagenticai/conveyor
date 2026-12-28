@@ -23,7 +23,8 @@ and there were no supplementary live reads (`supplementary_live_reads: null`).
 
 The record now carries:
 
-- **2,261 documents** (all published: 2,261 of 2,261); **318 governed assets**.
+- **2,261 documents** (all published: 2,261 of 2,261); **319 governed assets** (the bundle's
+  318 plus the branch-carried ADR 0044 row derived from `docs/decisions/0044-*.md`).
 - **18 live tranches (numbers 0–17): 14 planned, 4 retired** (tranches 14–17 retired by the
   2026-12-27 record reset; no tranche is authorised), with **18 reviews (15 continue, 1 pause, 1 stop, 1 close)**.
 - **84 projects** (0 closed / 79 active / 2 paused / 2 draft / 1 archived), against **75 projects in the committed seed**.
@@ -44,7 +45,7 @@ Compared with the prior measure (`docs/evidence/study-snapshot-2026-12-26` on bu
 the 2026-12-25 record):
 - `artefacts.documents`: 2227 → 2261
 - `artefacts.documents_published`: 2227 → 2261
-- `artefacts.governed_assets`: 317 → 318
+- `artefacts.governed_assets`: 317 → 319 (318 in the bundle plus the branch-carried ADR 0044 row)
 - `benefits.links`: 19 → 12
 - `contracts.kinds.delivery_contract`: 168 → 170
 - `contracts.kinds.statement_of_architecture_work`: 106 → 129

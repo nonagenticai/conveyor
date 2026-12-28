@@ -53,12 +53,13 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/audit" "$tmp/data" "$tmp/standards"
 
 # 0. The ADR carry: the pinned base snapshot cannot carry the governed_asset(kind='adr') row of
-#    an ADR source this branch adds (the row is seeded from docs/decisions; a publish tags the
-#    base's rows and ignores the staging branch since #3463). `PACK_CARRY_REGISTER=1` is the
-#    builder's carry mode (#2000), so in that mode derive the missing row from the source with
-#    the ADR register's own parser and write it into the snapshot's artefacts half and the
-#    embedded copy in snapshot.js before the audit reads them. A fixture without the parser or
-#    the decisions directory skips the carry.
+#    an ADR source this branch adds, nor the changed status/meta of a source the branch edits
+#    (the row is seeded from docs/decisions; a publish tags the base's rows and ignores the
+#    staging branch since #3463). `PACK_CARRY_REGISTER=1` is the builder's carry mode (#2000),
+#    so in that mode derive the missing row — and refresh a present row whose source content
+#    hash moved — from the source with the ADR register's own parser and write it into the
+#    snapshot's artefacts half and the embedded copy in snapshot.js before the audit reads
+#    them. A fixture without the parser or the decisions directory skips the carry.
 if [ "$mode" = "" ] && [ "${PACK_CARRY_REGISTER:-}" = "1" ]; then
   python3 - "$root" "$snapshot" <<'PY'
 import importlib.util
@@ -86,47 +87,61 @@ artefacts = json.loads(artefacts_path.read_text(encoding="utf-8"))
 assets = artefacts.get("governed_assets")
 if not isinstance(assets, list):
     raise SystemExit(0)
-present = {
-    str(row.get("key"))
+by_key = {
+    str(row.get("key")): row
     for row in assets
     if row.get("kind") == "adr" and row.get("status") != "archived"
 }
 stamp = str(artefacts.get("generated_at") or "")
 added = []
+refreshed = []
 for path in sorted(decisions.glob("*.md")):
     match = re.fullmatch(r"(\d{4})-.*\.md", path.name)
     if not match:
         continue
     key = f"adr-{int(match.group(1)):04d}"
-    if key in present:
-        continue
     row = module.parse_adr(path, root)
     if row.status == "archived":
         continue
-    added.append(
-        {
-            "confidence": None,
-            "created_at": stamp,
-            "effort": None,
-            "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"conveyor:carry:{key}")),
-            "impact": None,
-            "key": key,
-            "kind": "adr",
-            "links": {},
-            "meta": row.meta,
-            "owner_user_id": None,
-            "phase_code": None,
-            "project_id": None,
-            "reach": None,
-            "status": row.status,
-            "superseded_by_id": None,
-            "supersedes_id": None,
-            "title": row.title,
-            "updated_at": stamp,
-            "version": 1,
-        }
-    )
-if not added:
+    existing = by_key.get(key)
+    if existing is None:
+        added.append(
+            {
+                "confidence": None,
+                "created_at": stamp,
+                "effort": None,
+                "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"conveyor:carry:{key}")),
+                "impact": None,
+                "key": key,
+                "kind": "adr",
+                "links": {},
+                "meta": row.meta,
+                "owner_user_id": None,
+                "phase_code": None,
+                "project_id": None,
+                "reach": None,
+                "status": row.status,
+                "superseded_by_id": None,
+                "supersedes_id": None,
+                "title": row.title,
+                "updated_at": stamp,
+                "version": 1,
+            }
+        )
+        continue
+    # A source the base snapshot already carries can still change on the branch (an ADR's
+    # status and adoption record). The pinned snapshot cannot see that change — it is seeded
+    # from the live store, which only a publish advances — so refresh the row from the same
+    # parser the seed uses, exactly as `seed-adr-register.py --apply` would after a publish.
+    current_meta = existing.get("meta") if isinstance(existing.get("meta"), dict) else {}
+    if current_meta.get("content_sha256") == row.meta.get("content_sha256"):
+        continue
+    existing["title"] = row.title
+    existing["status"] = row.status
+    existing["meta"] = row.meta
+    existing["updated_at"] = stamp
+    refreshed.append(existing)
+if not added and not refreshed:
     raise SystemExit(0)
 assets.extend(added)
 artefacts_path.write_text(
@@ -145,11 +160,19 @@ if text.startswith(prefix) and text.rstrip().endswith(";"):
             if row.get("kind") == "adr" and row.get("status") != "archived"
         }
         embedded["governed_assets"].extend(row for row in added if row["key"] not in have)
+        changed = {str(row.get("key")): row for row in refreshed}
+        for position, row in enumerate(embedded["governed_assets"]):
+            key = str(row.get("key"))
+            if key in changed:
+                embedded["governed_assets"][position] = changed[key]
         snapshot_js.write_text(
             prefix + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n",
             encoding="utf-8",
         )
-print(f"publish-standards: carried {len(added)} ADR row(s) from docs/decisions into the pinned snapshot")
+print(
+    f"publish-standards: carried {len(added)} ADR row(s) and refreshed {len(refreshed)} "
+    "changed ADR row(s) from docs/decisions into the pinned snapshot"
+)
 PY
 fi
 

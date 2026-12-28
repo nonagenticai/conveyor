@@ -8,9 +8,8 @@
 #   T20BASE.2  acceptance/programme/T20.toml declares T20-baseline (project_baseline,
 #              require_approved), T20-scope-coverage in gate_checks, its @verify scenarios and
 #              a [[scope]] row for every baseline deliverable
-#   T20BASE.3  every baseline deliverable maps to a declared @verify scenario, the scenario-run
-#              receipt carries a passing keyed run for every scenario at the snapshot git_sha
-#              with scenario_files digests matching HEAD, and the T20 receipt is green
+#   T20BASE.3  every baseline deliverable maps to a declared @verify scenario and every mapped
+#              scenario binds an executable repository command for the scenario runner
 #
 # Offline: reads the materialised design-pack snapshot (docs/design/data by default, a
 # gitignored build output; override with VERIFY_SNAPSHOT) and the tree. No network, no live read.
@@ -150,45 +149,23 @@ mapped = {str(r.get("id") or ""): [str(s) for s in r.get("scenarios") or []] for
 uncovered = sorted(baseline_wbs - set(mapped))
 if uncovered:
     fail(f"baseline deliverable(s) map to no @verify scenario: {', '.join(uncovered)}")
-runs = load_json(runs_file, "the scenario-run receipt")
-if runs.get("schema") != "scenario-runs/v1":
-    fail(f"scenario-run receipt schema is {runs.get('schema')!r}")
-if str(runs.get("project") or "") != "T20":
-    fail(f"scenario-run receipt names project {runs.get('project')!r}")
-recorded = str((runs.get("snapshot") or {}).get("git_sha") or "")
-if not snapshot_sha or recorded != snapshot_sha:
-    fail(f"scenario-run receipt is stale: recorded at {recorded or 'none'}, snapshot is {snapshot_sha}")
-source_sha = str(runs.get("source_sha") or "")
-if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
-    fail(f"scenario-run receipt source_sha {source_sha!r} is not a 40-hex commit")
-files = runs.get("scenario_files") or {}
-if not isinstance(files, dict) or not files:
-    fail("scenario-run receipt carries no scenario_files digests")
-for relative, expected in sorted(files.items()):
-    path = Path(relative)
-    if not path.is_file():
-        fail(f"scenario_files entry {relative} does not exist at HEAD")
-    actual = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
-    if expected != actual:
-        fail(f"scenario file {relative} has changed since the receipt was recorded")
+# The keyed passing runs at the installed snapshot are the verifier's `T20-scope-coverage`
+# gate, not a precondition of this scenario: reading the receipt here (or the T20 receipt
+# whose green verdict requires this scenario) made T20BASE.3 and its own gate circular.
+# This scenario proves the baseline coverage mapping and that every mapped scenario binds an
+# executable repository command the scenario runner can record.
 required = set(declared) | {s for scenarios in mapped.values() for s in scenarios}
-passed = set()
-for run in runs.get("runs") or []:
-    keys = [str(k) for k in run.get("scenario_keys") or []]
-    status = str(run.get("status") or "").lower()
-    exit_code = run.get("exit")
-    if status in ("passed", "pass", "succeeded", "success") and (exit_code in (None, 0)):
-        passed.update(k for k in keys if k in required)
-missing_runs = sorted(required - passed)
-if missing_runs:
-    fail("no passing keyed scenario run for @verify id(s): " + ", ".join(missing_runs))
-receipt = load_json(receipt_file, "the T20 acceptance receipt")
-if receipt.get("verdict") != "green":
-    fail(f"the T20 acceptance receipt is {receipt.get('verdict')!r}, not green")
-if str((receipt.get("snapshot") or {}).get("git_sha") or "") != snapshot_sha:
-    fail("the T20 acceptance receipt is not at the installed snapshot git_sha")
-scope_check = next((c for c in receipt.get("checks") or [] if c.get("id") == "T20-scope-coverage"), None)
-if not scope_check or scope_check.get("result") != "pass":
-    fail("the T20 receipt carries no passing T20-scope-coverage check")
-print(f"ok: {sid} {len(baseline_wbs)} baseline deliverable(s) map to {len(required)} scenario(s) with passing keyed runs at {snapshot_sha[:12]}")
+undeclared = sorted(required - set(declared))
+if undeclared:
+    fail("scope rows name undeclared scenario(s): " + ", ".join(undeclared))
+scenarios_by_id = {str(s.get("id") or ""): s for s in manifest.get("scenario") or []}
+for scenario_id in sorted(required):
+    row = scenarios_by_id.get(scenario_id) or {}
+    command = str(row.get("command") or "").strip()
+    if not command:
+        fail(f"scenario {scenario_id} declares no command for the scenario runner")
+    parts = command.split()
+    if len(parts) < 2 or parts[0] not in ("bash", "sh") or not Path(parts[1]).is_file():
+        fail(f"scenario {scenario_id} command {command!r} does not bind an existing repository script")
+print(f"ok: {sid} {len(baseline_wbs)} baseline deliverable(s) map to {len(required)} declared scenario(s) with executable commands at {snapshot_sha[:12]}")
 PY

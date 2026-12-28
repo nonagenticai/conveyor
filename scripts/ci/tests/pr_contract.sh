@@ -1266,7 +1266,12 @@ cat >>"$T/scripts/ci/tests/fixture_ids.sh" <<'EOF'
 # @verify=ANCH.1
 EOF
 cat >"$A/seq.json" <<'EOF'
-{"tranches": [{"number": 0, "name": "Tranche 0", "state": "planned"}], "projects": []}
+{"tranches": [{"id": "t0", "number": 0, "name": "Tranche 0", "state": "authorised"}],
+ "projects": [{"id": "p1", "key": "REMED", "meta": {"tranche": 0}}],
+ "wbs_nodes": [{"id": "aaaaaaaa-bbbb-5ccc-8ddd-eeeeeeeeeeee", "project_id": "p1", "kind": "work_package", "status": "open"}],
+ "project_baselines": [{"id": "b1", "project_id": "p1", "kind": "scope", "approved_by": "owner", "taken_by": "author", "snapshot": {"frozen": true, "wbs": [{"id": "aaaaaaaa-bbbb-5ccc-8ddd-eeeeeeeeeeee"}]}}],
+ "wbs_dependencies": [],
+ "dependencies": {}}
 EOF
 cat >"$A/issue.md" <<'EOF'
 ## Work-package anchor (ADR 0043)
@@ -1316,7 +1321,7 @@ Feature: a work-package anchor PR carries its own four artefacts
 |---|---|---|---|---|
 | `@verify=ANCH.1` | `bash scripts/ci/tests/fixture_ids.sh ANCH.1` | pass | `abc1234` | `bash scripts/ci/tests/fixture_ids.sh ANCH.1` |
 EOF
-printf '%s\n' '["work-package", "REMED"]' >"$A/labels-anchor.json"
+printf '%s\n' '["work-package", "wp:aaaaaaaa-bbbb-5ccc-8ddd-eeeeeeeeeeee", "REMED"]' >"$A/labels-anchor.json"
 printf '%s\n' '["REMED"]' >"$A/labels-unit.json"
 printf '%s\n' 'scripts/ci/tests/fixture_ids.sh' >"$A/changed.txt"
 rc=0

@@ -386,6 +386,10 @@ def project_row(rows, key):
 # these projects' green receipts rest on record reads/self-tests/static gates and so are
 # honestly UNPROVEN on the tightened rule.
 BEHAVIOURAL_EVIDENCE_NEEDLE = "no qualifying behavioural evidence"
+# A project whose receipt carries a qualifying behavioural check (a passing scope_coverage gate,
+# #4290) but is red on another check is still honestly UNPROVEN; its reason names the red
+# receipt's failing checks instead of the missing behavioural evidence.
+RED_RECEIPT_NEEDLE = "the acceptance receipt is red"
 
 
 def behavioural_unproven_projects_problems(rows, keys):
@@ -394,11 +398,13 @@ def behavioural_unproven_projects_problems(rows, keys):
         row = project_row(rows, k)
         if row.get("verdict") != "UNPROVEN":
             problems.append(f"project:{k} is {row.get('verdict')!r}, not UNPROVEN")
-        elif BEHAVIOURAL_EVIDENCE_NEEDLE not in str(row.get("reason") or ""):
-            problems.append(
-                f"project:{k} reason does not name the missing behavioural evidence: "
-                f"{row.get('reason')!r}"
-            )
+        else:
+            reason = str(row.get("reason") or "")
+            if BEHAVIOURAL_EVIDENCE_NEEDLE not in reason and RED_RECEIPT_NEEDLE not in reason:
+                problems.append(
+                    f"project:{k} reason does not name the missing behavioural evidence: "
+                    f"{row.get('reason')!r}"
+                )
     return problems
 
 

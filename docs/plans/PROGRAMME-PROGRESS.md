@@ -31,19 +31,19 @@ from an older baseline.
 | Projects | **84 published snapshot projects of 86 seed rows** (86 seed rows + 1 snapshot-only key(s) OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2; 3 seed/coverage-only key(s) (PROMPT-PARTS, REMED, RESEARCH)) | `programme.json`, `seed/programme.json` |
 | Tranches | **18** (0–17): 14 `planned` · 4 `retired` | `msp.json` |
 | Published outputs | **2,261** (`outputs.js`; 2,261 rendered `output-<id>.html` pages in the pack) | `outputs.js` |
-| Standards artefacts | **3,101**: 2,494 evidenced · 293 partial · 314 absent (standard version 7, scope through tranche 8, 450 findings) | generated standards record |
+| Standards artefacts | **3,101**: 2,494 evidenced · 293 partial · 314 absent (standard version 7, scope through tranche 8, 433 findings) | generated standards record |
 | Benefits | **13 registered benefit profiles** — `B1`, `B2`, `B3`, `B4`, `B5`, `B6`, `B7`, `B9`, `B10`, `B11`, `B12`, `B-LOOP`, `B8-LIVE-GEMBA` (4 active · 4 draft · 5 realized) · **35 measurements** (23 baseline · 3 interim · 9 post) · **13 transitions** · **13 realisation rows** (5 baselined · 8 realised) | `msp.json`, `programme_health` |
 | Typed dependencies | **203** project dependency rows · **203 typed dependencies** (`needs` edges) · **0** untyped edges · 0 cycles | `msp.json` |
 | Closure debt | **3 open items from carried latest closure reviews** (52 latest reviews; 97 superseded reviews / 154 historical items not counted) | `outputs.js`, `docs/evidence/closure-open-items.json` |
 | Claims ledger | **3,995 rows**: 991 PROVEN · 2,995 UNPROVEN · 8 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
 | Project status (snapshot) | active 79 · paused 2 · draft 2 · archived 1 | `programme.json` |
 | Work record | 638 runs · 1,819 approvals · 1,065 approval decisions · 699 cards · 783 comments | `work.json` |
-| Governed assets | 318 (122 ADR-kind rows) | `artefacts.json` |
+| Governed assets | 319 (123 ADR-kind rows) | `artefacts.json` |
 | Provenance | **2,261 of 2,261 outputs** carry `provenance.commit` (0 unrecorded) | `outputs.js` |
 
 The seed `seed/programme.json` carries 86 project rows; the 2026-12-27 live snapshot publishes all 83 shared rows plus 1 snapshot-only row(s) (84 rows in all), and the live work record records 721 register items, 144 project baselines, 888 WBS nodes, 67 cadences and 82 lessons.
 
-**In short:** 84 live snapshot projects (86 seed rows plus 1 snapshot-only), 18 tranches, 2,261 published outputs, 3,101 standards artefacts (2,494 evidenced / 293 partial / 314 absent), 13 benefit profiles with 35 measurements and 13 transitions, 203 dependency rows (203 typed `needs` edges), 3 latest-review closure open items (135 closure reviews), and a 3,995-row claims ledger. Evidence-based completion: 0 of 54 work packages proven, 10 verified scenario runs, 0 green receipt(s) at the snapshot sha.
+**In short:** 84 live snapshot projects (86 seed rows plus 1 snapshot-only), 18 tranches, 2,261 published outputs, 3,101 standards artefacts (2,494 evidenced / 293 partial / 314 absent), 13 benefit profiles with 35 measurements and 13 transitions, 203 dependency rows (203 typed `needs` edges), 3 latest-review closure open items (135 closure reviews), and a 3,995-row claims ledger. Evidence-based completion: 0 of 54 work packages proven, 10 verified scenario runs, 1 green receipt(s) at the snapshot sha.
 
 ### Evidence-based completion
 
@@ -52,9 +52,9 @@ The seed `seed/programme.json` carries 86 project rows; the 2026-12-27 live snap
 | Work packages proven | **0 of 54** — accepted work packages whose linked card spec verifies every scenario (approved DoD row or pinned succeeded run carrying its `@verify` id/key) | `msp.json`, `work.json` |
 | Accepted work packages with verified DoD rows | **0** — accepted WPs whose spec DoD rows are all `verified: true` | `work.cards[].spec.dod` |
 | Verified scenario runs | **10 succeeded runs** · 2 of 18 spec scenarios verified (distinct pinned runs, not run-scenario pairs) | `work.runs`, `work.cards[].spec` |
-| Green receipts at the snapshot sha | **0** project receipt(s) green at the snapshot `git_sha` | `docs/evidence/rework/*.json` |
-| Projects done | **0 of 84** evidence-complete projects (none); 1 carry any evidence | computed |
-| Accepted baseline snapshot | matches this snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8`; 0 green receipt(s) at this sha (none; baseline-pin receipts none) | `docs/evidence/conformance-baseline.json`, `docs/evidence/rework/*.json` |
+| Green receipts at the snapshot sha | **1** project receipt(s) green at the snapshot `git_sha` | `docs/evidence/rework/*.json` |
+| Projects done | **0 of 84** evidence-complete projects (none); 2 carry any evidence | computed |
+| Accepted baseline snapshot | matches this snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8`; 1 green receipt(s) at this sha (T20; baseline-pin receipts T20) | `docs/evidence/conformance-baseline.json`, `docs/evidence/rework/*.json` |
 
 Completion is counted from verified scenario runs (a succeeded run pinned to the card's current `work_package_spec_version` whose `scenario_keys` carries a spec scenario's `@verify` id or key; a run without the pin never verifies), accepted work packages whose DoD/scenarios are verified, and green acceptance receipts pinned to the snapshot `git_sha`. A project with work packages is done only with a green receipt at the snapshot sha, at least one accepted proven work package, every work package proven and every scenario verified. A project with no work package is done only with a green receipt at the snapshot sha, at least one accepted WBS node and every accepted node carrying a non-empty in-tree evidence path (empty/missing or external evidence never counts), no open WBS node and no open card or run — a receipt alone is never done. The older studio headline counted only card-linked work packages with an empty DoD evidence list, so it read 0/36 by construction.
 
@@ -70,7 +70,7 @@ Completion is counted from verified scenario runs (a succeeded run pinned to the
 | `M0` | 0 of 1 | 0 | 0 of 2 | no | 0 | not-done |
 | `PLATFORM` | 0 of 4 | 0 | 0 of 10 | no | 0 | not-done |
 | `S04` | 0 of 9 | 0 | 0 of 0 | no | 0 | not-done |
-| `T20` | 0 of 1 | 0 | 0 of 2 | no | 0 | not-done |
+| `T20` | 0 of 1 | 0 | 0 of 2 | yes | 1 | not-done |
 | `WEBSITE-PROSPECTS` | 0 of 1 | 0 | 0 of 2 | no | 0 | not-done |
 
 ## 2. Definition set map (P0)
@@ -399,7 +399,7 @@ All **84 live snapshot projects** from `programme.json`, with status, phase/tran
 
 ## 6. Standards and architecture
 
-**Standards artefacts: 3,101 — 2,494 evidenced, 293 partial, 314 absent** (standard version 7; 450 findings; mandatory 2,700; due 2,836 of which 2,252 evidenced, 280 partial, 304 due-absent; 260 scheduled).
+**Standards artefacts: 3,101 — 2,494 evidenced, 293 partial, 314 absent** (standard version 7; 433 findings; mandatory 2,700; due 2,836 of which 2,252 evidenced, 280 partial, 304 due-absent; 260 scheduled).
 
 | Body | Artefacts | Evidenced | Partial | Absent |
 |---|---|---|---|---|
@@ -415,7 +415,7 @@ All **84 live snapshot projects** from `programme.json`, with status, phase/tran
 
 **Absent classes (314):** SAFe `epic` 41; Delivery `work-package-spec` 28; TOGAF `waiver` 28; TOGAF `architecture-analysis` 25; TOGAF `architecture-design` 25; TOGAF `delivery-contract` 25; PMP `change-control` 20; PMP `closure-review` 20; PMP `project-baseline` 19; PMP `inception-analysis` 17; PMP `project-brief` 17; PMP `project-registers` 16; TOGAF `statement-of-intent` 16; TOGAF `benefits-diagram` 4; TOGAF `candidate-solutions` 4; TOGAF `project-context-diagram` 4; TOGAF `request-for-architecture-work` 4; Delivery `tranche-summary` 1.
 
-**ADR register: 122 governed-asset rows of kind `adr`** in `docs/design/data/artefacts.json`; statuses: 109 approved, 7 archived, 5 draft, 1 superseded.
+**ADR register: 123 governed-asset rows of kind `adr`** in `docs/design/data/artefacts.json`; statuses: 110 approved, 7 archived, 5 draft, 1 superseded.
 
 **Architecture record (`docs/design/data/architecture.json`).** 974 artefacts (448 catalog, 395 diagram, 123 matrix, 8 principles_catalog); 767 links (417 derivation, 170 realization, 150 dependency, 30 reuse); 406 contracts (170 delivery_contract, 129 statement_of_architecture_work, 101 statement_of_intent, 6 request_for_architecture); 174 compliance reviews; 80 phase-progress rows; 18 maturity rows; 42 skills rows; 64 standard rows; 2 board entries; 2 profile(s). The action census (`docs/design/data/actions.json`) holds **1543 actions across 222 families**; the largest families are research 119, architecture 45, erp 39, blog 38, github 37, media 31, compliance 29, campaign 27, projects 24, storyboards 24, studio 24, benefits 23.
 
