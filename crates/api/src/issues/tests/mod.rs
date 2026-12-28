@@ -9,8 +9,8 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 use super::{
-    Cached, IssuesCache, REFRESH_TIMEOUT, ScopeKey, TTL, fetch_with_timeout, settle_refresh,
-    snapshot_for_scope,
+    Cached, IssuesCache, REFRESH_TIMEOUT, REFRESH_WAIT, ScopeKey, TTL, fetch_with_timeout,
+    settle_refresh, snapshot_for_scope, snapshot_for_scope_with_wait,
 };
 
 fn scope_key() -> ScopeKey {
@@ -63,9 +63,23 @@ fn a_failed_retry_backs_off_without_resetting_the_snapshot_age() {
     );
 }
 
+/// The refresh timeout must leave headroom over the measured 31–32 s cold sweep that used to
+/// exceed the old 30 s ceiling and 502 `/api/issues`.
+#[test]
+fn the_refresh_timeout_leaves_headroom_over_the_measured_sweep() {
+    assert!(
+        REFRESH_TIMEOUT >= Duration::from_secs(90),
+        "the ceiling leaves ~3x headroom over the measured 31-32 s sweep: {REFRESH_TIMEOUT:?}"
+    );
+    assert!(
+        REFRESH_WAIT < REFRESH_TIMEOUT,
+        "a warm reader falls back to the previous snapshot before the hard sweep ceiling"
+    );
+}
+
 #[tokio::test]
 async fn a_fresh_snapshot_is_returned_without_refreshing() {
-    let cache = IssuesCache::default();
+    let cache = Arc::new(IssuesCache::default());
     let key = scope_key();
     cache.inner.lock().await.insert(
         key.clone(),
@@ -183,6 +197,102 @@ async fn a_cancelled_refresh_releases_the_refresh_slot() {
     .expect("the cancelled refresh released its slot")
     .expect("the next refresh succeeds");
     assert_eq!(refreshed.rows[0]["number"], 3);
+}
+
+/// A warm reader (a previous snapshot exists) is served that snapshot marked stale when the
+/// refresh outlives its wait, and the refresh keeps running in the background and stores the
+/// fresh snapshot for the next reader.
+#[tokio::test]
+async fn a_warm_reader_is_served_stale_while_the_refresh_continues_in_the_background() {
+    let cache = Arc::new(IssuesCache::default());
+    let key = scope_key();
+    let stale_at = Instant::now() - Duration::from_secs(120);
+    cache.inner.lock().await.insert(
+        key.clone(),
+        sample_cached(vec![json!({"number": 1})], stale_at, false),
+    );
+
+    let (started_tx, started_rx) = tokio::sync::oneshot::channel();
+    let (release_tx, release_rx) = tokio::sync::oneshot::channel::<()>();
+    let reader = {
+        let cache = Arc::clone(&cache);
+        let key = key.clone();
+        tokio::spawn(async move {
+            snapshot_for_scope_with_wait(
+                &cache,
+                &key,
+                Duration::from_millis(10),
+                move |_| async move {
+                    let _ = started_tx.send(());
+                    let _ = release_rx.await;
+                    Ok(sample_cached(
+                        vec![json!({"number": 2})],
+                        Instant::now(),
+                        false,
+                    ))
+                },
+            )
+            .await
+        })
+    };
+    let served = reader
+        .await
+        .expect("the reader task finishes")
+        .expect("the warm reader is served the previous snapshot");
+    assert!(
+        served.stale,
+        "the reader sees the previous snapshot marked stale"
+    );
+    assert_eq!(served.rows[0]["number"], 1);
+    started_rx
+        .await
+        .expect("the refresh is still running in the background");
+
+    let _ = release_tx.send(());
+    let refreshed = tokio::time::timeout(Duration::from_secs(1), async {
+        loop {
+            let stored = cache.inner.lock().await.get(&key).cloned();
+            if let Some(stored) = stored
+                && stored.rows[0]["number"] == 2
+            {
+                break stored;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("the background refresh stores the fresh snapshot");
+    assert!(!refreshed.stale, "the background snapshot is fresh");
+}
+
+/// A cold cache (no previous snapshot) has nothing safe to serve: a failing refresh is an error
+/// and stores nothing, and the refresh slot is released for the next attempt.
+#[tokio::test]
+async fn a_cold_failed_refresh_is_an_error_and_stores_nothing() {
+    let cache = Arc::new(IssuesCache::default());
+    let key = scope_key();
+    let refused = snapshot_for_scope(&cache, &key, |_previous| async {
+        Err::<Cached, String>("github sweep failed".to_owned())
+    })
+    .await;
+    assert!(
+        refused.is_err(),
+        "a cold cache with a failing sweep reports failure"
+    );
+    assert!(
+        cache.inner.lock().await.get(&key).is_none(),
+        "no snapshot is stored from a failed cold refresh"
+    );
+    let refreshed = snapshot_for_scope(&cache, &key, |_previous| async {
+        Ok(sample_cached(
+            vec![json!({"number": 4})],
+            Instant::now(),
+            false,
+        ))
+    })
+    .await
+    .expect("the failed cold refresh released the refresh slot");
+    assert_eq!(refreshed.rows[0]["number"], 4);
 }
 
 /// A sweep that outlives the hard overall timeout is a failed refresh: the previous snapshot
