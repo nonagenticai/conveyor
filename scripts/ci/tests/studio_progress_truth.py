@@ -5,8 +5,8 @@ Vertical slices, literal @verify ids:
   STUDIO.COMPLETE.1  evidence-based completion (verified scenario runs, accepted WPs with
                      verified DoD, green receipts at the snapshot sha; no-evidence not-done)
   STUDIO.COMPLETE.2  agreement with the 2026-12-25 audit classes (0 of 54 WPs proven on the
-                     live payload, no green receipt binds the accepted baseline sha after the
-                     2026-12-26 reset, 1 of 83 on the faithful receipt fixture) on /tmp when
+                     live payload, 3 of 83 done on the installed accepted-baseline snapshot
+                     (T1, T2, T3), 1 of 83 on the faithful receipt fixture) on /tmp when
                      present, else fixtures
   STUDIO.PROVENANCE.1  outputs-with-a-source-commit reads provenance.commit (positive/negative)
   STUDIO.TIMELINE.1  tranche timeline shows declared states, never all in-progress
@@ -491,12 +491,11 @@ def live_payload_case(mod) -> str:
         completion["work_packages_proven"] == 0,
         f"audit snapshot proves 0 of 54 work packages: {completion['work_packages_proven']}",
     )
-    # After the 2026-12-26 programme record reset every tranche is planned and the receipts
-    # re-run at the post-reset snapshot are honestly red: no green receipt binds the accepted
-    # baseline sha any more (T15 included).
+    # The T9 closure batch re-ran the T1/T2/T3 receipts green at the accepted baseline sha;
+    # T10/T15 remain honestly red after the 2026-12-26 programme record reset.
     check(
-        completion["baseline_receipt_projects"] == [],
-        "no green receipt binds the accepted baseline sha after the reset: "
+        sorted(completion["baseline_receipt_projects"]) == ["T1", "T2", "T3"],
+        "the green receipts bind the accepted baseline sha: "
         f"{completion['baseline_receipt_projects']}",
     )
     check(
@@ -610,9 +609,9 @@ def accepted_baseline_snapshot_case(mod) -> str:
         f"accepted-baseline snapshot has 83 projects: {base_completion['projects_total']}",
     )
     check(
-        base_completion["projects_done"] == 4
-        and base_completion["projects_done_keys"] == ["T1", "T10", "T15", "T2"],
-        f"accepted-baseline snapshot projects_done is 4 of 83 (T1, T2, T10, T15): {base_completion['projects_done_keys']}",
+        base_completion["projects_done"] == 3
+        and base_completion["projects_done_keys"] == ["T1", "T2", "T3"],
+        f"accepted-baseline snapshot projects_done is 3 of 83 (T1, T2, T3): {base_completion['projects_done_keys']}",
     )
     check(
         base_completion["work_packages_proven"] == 0,
@@ -620,7 +619,7 @@ def accepted_baseline_snapshot_case(mod) -> str:
     )
     return (
         f"accepted-baseline snapshot {actual_sha[:10]} ({base_completion['projects_total']} "
-        "projects): 4 of 83 done (T1, T2, T10, T15), 0 WPs proven"
+        "projects): 3 of 83 done (T1, T2, T3), 0 WPs proven"
     )
 
 

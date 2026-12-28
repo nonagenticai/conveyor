@@ -1,0 +1,146 @@
+{
+  "checks": [
+    {
+      "check": "project",
+      "description": "the project's live row is recorded; it is closed only when the measured acceptance is green",
+      "detail": "project ARCH-PRELIM is active",
+      "id": "ARCH-PRELIM-project",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "project_baseline",
+      "description": "the scope baseline is approved; the close gate reads the approved row",
+      "detail": "no project baseline",
+      "id": "ARCH-PRELIM-baseline",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "contract",
+      "description": "a live board-approved delivery contract exists",
+      "detail": "no live board-approved delivery contract",
+      "id": "ARCH-PRELIM-contract",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "review",
+      "description": "the Phase-G review cites a published standing delegation",
+      "detail": "no Phase-G compliance review for the project's live contract",
+      "id": "ARCH-PRELIM-review",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "waivers",
+      "description": "no active waiver is expired or owned by its reviewer",
+      "detail": "0 active waiver(s), all dated and distinct from the reviewer",
+      "id": "ARCH-PRELIM-waivers",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "pi_cadence",
+      "description": "the project's PI has a cadence row and a backlog-refinement row",
+      "detail": "PI cadence 01a2ac9f-9386-72fb-8273-73ed554c5984 and refinement 01a2ac9f-bfb9-79d0-b194-aedd0a6d6be5 for tranche-17",
+      "id": "ARCH-PRELIM-pi-cadence",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "wsjf",
+      "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a29285-63db-7537-923e-1a3f220f19c7: every value input is zero, 01a29285-7014-71e5-989b-67a38bea59b3: every value input is zero, 01a29285-7ba5-7230-9190-10280b0161d1: every value input is zero, 01a29285-859b-7762-948c-750832b070b1: every value input is zero, 01a29285-8f6b-718a-ba93-fc8d3fb874a7: every value input is zero, 01a29285-990e-7914-82a4-ec9b28887f7d: every value input is zero, 01a29283-ca0b-77f4-bee7-ef687407ebb1: every value input is zero, 01a29284-08ce-772c-b69a-9d024a4f4f1b: every value input is zero",
+      "id": "ARCH-PRELIM-wsjf",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "demo_credits",
+      "description": "every accepted deliverable has a demo credit carrying its evidence",
+      "detail": "no accepted deliverable to demo",
+      "id": "ARCH-PRELIM-demo-credits",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "product_findings",
+      "description": "no open P0 product finding remains for the project",
+      "detail": "no open P0 package for this project",
+      "id": "ARCH-PRELIM-product",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "artefact_standard",
+      "description": "every mandatory standard artefact this project owns is evidenced",
+      "detail": "22 mandatory artefact package(s) open: project_class_outputs:ARCH-PRELIM, project_decision_record:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab48-722a-78f9-9601-96cd797ca678:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab49-0051-72ed-a6dd-17a48a29f940:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab49-6a00-7f74-b287-49bf46027cc4:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab49-dfb9-78f1-9b20-342d237d8dfe:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab4b-d1d0-79d7-8b71-2a400a492a33:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab4c-131f-746f-923f-83bc679c5327:ARCH-PRELIM, +14 more",
+      "id": "ARCH-PRELIM-artefact-standard",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P1"
+    },
+    {
+      "check": "rework_resolution",
+      "description": "no unresolved P0/P1 rework package remains for the project",
+      "detail": "6 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a29283-de7e-76fe-ab99-7a32943599f1:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-e8e7-750b-b416-908c45f0045f:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-f345-7862-b687-136370406435:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-fd30-77fd-94bc-2d4234fdeab1:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29284-126f-7ec8-9805-7b237638ee20:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29284-1bab-70a2-ae83-9fd61b5957a5:ARCH-PRELIM (P1)",
+      "id": "ARCH-PRELIM-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "no approved, frozen scope baseline exists for project ARCH-PRELIM (an approved baseline is required to measure scope coverage); docs/evidence/rework/ARCH-PRELIM/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f",
+      "id": "ARCH-PRELIM-scope-coverage",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "the gate check 'ARCH-PRELIM-baseline' did not pass; the gate check 'ARCH-PRELIM-contract' did not pass; the gate check 'ARCH-PRELIM-review' did not pass; the gate check 'ARCH-PRELIM-wsjf' did not pass; the gate check 'ARCH-PRELIM-demo-credits' did not pass; the gate check 'ARCH-PRELIM-artefact-standard' did not pass; the gate check 'ARCH-PRELIM-rework' did not pass; the gate check 'ARCH-PRELIM-scope-coverage' did not pass",
+      "id": "gate",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    }
+  ],
+  "failures": [
+    "ARCH-PRELIM-baseline (P0): no project baseline",
+    "ARCH-PRELIM-contract (P0): no live board-approved delivery contract",
+    "ARCH-PRELIM-review (P0): no Phase-G compliance review for the project's live contract",
+    "ARCH-PRELIM-wsjf (P0): WBS nodes without WSJF inputs: 01a29285-63db-7537-923e-1a3f220f19c7: every value input is zero, 01a29285-7014-71e5-989b-67a38bea59b3: every value input is zero, 01a29285-7ba5-7230-9190-10280b0161d1: every value input is zero, 01a29285-859b-7762-948c-750832b070b1: every value input is zero, 01a29285-8f6b-718a-ba93-fc8d3fb874a7: every value input is zero, 01a29285-990e-7914-82a4-ec9b28887f7d: every value input is zero, 01a29283-ca0b-77f4-bee7-ef687407ebb1: every value input is zero, 01a29284-08ce-772c-b69a-9d024a4f4f1b: every value input is zero",
+    "ARCH-PRELIM-demo-credits (P0): no accepted deliverable to demo",
+    "ARCH-PRELIM-artefact-standard (P1): 22 mandatory artefact package(s) open: project_class_outputs:ARCH-PRELIM, project_decision_record:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab48-722a-78f9-9601-96cd797ca678:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab49-0051-72ed-a6dd-17a48a29f940:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab49-6a00-7f74-b287-49bf46027cc4:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab49-dfb9-78f1-9b20-342d237d8dfe:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab4b-d1d0-79d7-8b71-2a400a492a33:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab4c-131f-746f-923f-83bc679c5327:ARCH-PRELIM, +14 more",
+    "ARCH-PRELIM-rework (P0): 6 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a29283-de7e-76fe-ab99-7a32943599f1:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-e8e7-750b-b416-908c45f0045f:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-f345-7862-b687-136370406435:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-fd30-77fd-94bc-2d4234fdeab1:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29284-126f-7ec8-9805-7b237638ee20:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29284-1bab-70a2-ae83-9fd61b5957a5:ARCH-PRELIM (P1)",
+    "ARCH-PRELIM-scope-coverage (P0): no approved, frozen scope baseline exists for project ARCH-PRELIM (an approved baseline is required to measure scope coverage); docs/evidence/rework/ARCH-PRELIM/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f",
+    "gate (P0): the gate check 'ARCH-PRELIM-baseline' did not pass; the gate check 'ARCH-PRELIM-contract' did not pass; the gate check 'ARCH-PRELIM-review' did not pass; the gate check 'ARCH-PRELIM-wsjf' did not pass; the gate check 'ARCH-PRELIM-demo-credits' did not pass; the gate check 'ARCH-PRELIM-artefact-standard' did not pass; the gate check 'ARCH-PRELIM-rework' did not pass; the gate check 'ARCH-PRELIM-scope-coverage' did not pass"
+  ],
+  "gate": "typed ADM artefacts are model-backed, the ADM phase gate requires the mandatory approved artefacts before a phase advances, a stale model-bound artefact is reported not-evidenced, and the governance baseline (charter, procedures, waiver calendar) is prepared",
+  "generated_at": "2026-12-28T08:11:11.638092+00:00",
+  "kind": "all",
+  "manifest": "acceptance/programme/ARCH-PRELIM.toml",
+  "name": "ARCH-PRELIM \u2014 Preliminary foundations, governance & harness",
+  "project": "ARCH-PRELIM",
+  "schema": "project-acceptance/v1",
+  "snapshot": {
+    "generated_at": "2026-12-25T18:25:06.822182+00:00",
+    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+    "path": "docs/design/data"
+  },
+  "verdict": "red",
+  "warnings": []
+}

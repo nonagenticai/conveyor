@@ -968,8 +968,9 @@ s05 = rows.get("project:S05") or {}
 reason05 = str(s05.get("reason") or "")
 assert s05.get("verdict") == "UNPROVEN" and "S05-wsjf" in reason05, reason05
 assert "no qualifying behavioural evidence" in reason05, reason05
-proven_projects = [key for key, row in rows.items() if key.startswith("project:") and row.get("verdict") == "PROVEN"]
-assert proven_projects == [], proven_projects
+assert "stale" in reason05, reason05
+proven_projects = sorted(key for key, row in rows.items() if key.startswith("project:") and row.get("verdict") == "PROVEN")
+assert proven_projects == ["project:T1", "project:T2", "project:T3"], proven_projects
 
 # When the design-pack snapshot is installed, re-probe the committed ledger against it: no
 # project is PROVEN and no red receipt flips back.
@@ -985,8 +986,8 @@ if manifest_path.is_file():
         row["id"]
         for row in copy["rows"]
         if row.get("kind") == "project" and row.get("verdict") == "PROVEN"
-    ) == []
-    print(f"project proof rule: T15/T20/S05 honestly UNPROVEN, 0 PROVEN projects; re-probe live {unproven} unproven")
+    ) == ["project:T1", "project:T2", "project:T3"]
+    print(f"project proof rule: T1/T2/T3 PROVEN; T10/T15/T20/S05 honestly UNPROVEN; re-probe live {unproven} unproven")
 else:
     print("project proof rule: T15/T20/S05 honestly UNPROVEN, 0 PROVEN projects; pack absent, committed record checked")
 PY
@@ -1178,12 +1179,15 @@ with tempfile.TemporaryDirectory() as tmp:
     root, receipt = fixture(base / "t15", scope_declared=False, key="T15")
     assert not [p for p in problems(root, receipt, key="T15") if "scope_coverage" in p]
 
-# The committed ledger after the 2026-12-27 post-reset re-baseline: every project receipt
-# re-run at the post-reset snapshot is red, so NO project is PROVEN. The five wave-2 manifests
-# (T1/T2/T10/T13/T16) still declare the scope_coverage check #4222 added (#4290 requires it).
+# The committed ledger after the T9 closure batch: the T1/T2/T3 receipts re-run green at the
+# accepted baseline snapshot, so those three projects are PROVEN; T10/T15 stay honestly red.
+# The five wave-2 manifests (T1/T2/T10/T13/T16) still declare the scope_coverage check #4222
+# added (#4290 requires it).
 ledger = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
 proven = [row for row in ledger["rows"] if row.get("kind") == "project" and row.get("verdict") == "PROVEN"]
-assert proven == [], sorted(row["subject"] for row in proven)
+assert sorted(row["subject"] for row in proven) == ["T1", "T2", "T3"], sorted(
+    row["subject"] for row in proven
+)
 for key in ("T1", "T2", "T10", "T13", "T16"):
     manifest = pathlib.Path(f"acceptance/programme/{key}.toml").read_text(encoding="utf-8")
     assert 'check = "scope_coverage"' in manifest, f"{key} manifest declares no scope_coverage"
@@ -1213,11 +1217,11 @@ rows = ledger["rows"]
 outputs = [row for row in rows if row.get("kind") == "output"]
 categories = [row for row in rows if row.get("kind") == "output-category"]
 projects = {row["subject"]: row for row in rows if row.get("kind") == "project"}
-assert len(outputs) == 2260, f"output rows {len(outputs)}"
+assert len(outputs) == 2227, f"output rows {len(outputs)}"
 assert not [row for row in outputs if row.get("verdict") == "PROVEN"], "a PROVEN output remains"
 assert not [row for row in categories if row.get("verdict") == "PROVEN"], "a PROVEN category remains"
 proven_projects = sorted(key for key, row in projects.items() if row.get("verdict") == "PROVEN")
-assert proven_projects == [], f"unexpected PROVEN projects after the reset: {proven_projects}"
+assert proven_projects == ["T1", "T2", "T3"], f"unexpected PROVEN projects: {proven_projects}"
 assert projects["T15"]["verdict"] == "UNPROVEN"
 assert projects["T10"]["verdict"] == "UNPROVEN" and "acceptance receipt is red" in str(
     projects["T10"].get("reason") or ""
