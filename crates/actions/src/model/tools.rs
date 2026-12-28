@@ -29,10 +29,10 @@ use super::{
 /// Element kinds that are expected to name the governed asset they represent.
 const GOVERNED_KINDS: [&str; 3] = ["requirement", "principle", "stakeholder"];
 
-/// The 21 active capability keys (C-11 is deferred until M3).
-const ACTIVE_CAPABILITY_KEYS: [&str; 21] = [
-    "c-01", "c-02", "c-03", "c-04", "c-05", "c-06", "c-07", "c-08", "c-09", "c-10", "c-12", "c-13",
-    "c-14", "c-15", "c-16", "c-17", "c-18", "c-19", "c-20", "c-21", "c-22",
+/// The 24 active capability keys (C-01..C-24; C-11 opened with M3 on 2026-12-27).
+const ACTIVE_CAPABILITY_KEYS: [&str; 24] = [
+    "c-01", "c-02", "c-03", "c-04", "c-05", "c-06", "c-07", "c-08", "c-09", "c-10", "c-11", "c-12",
+    "c-13", "c-14", "c-15", "c-16", "c-17", "c-18", "c-19", "c-20", "c-21", "c-22", "c-23", "c-24",
 ];
 /// The 3 value-stream keys (stages are `value_stream` elements with `meta.type="stage"`).
 const VALUE_STREAM_KEYS: [&str; 3] = ["vs-01", "vs-02", "vs-03"];
