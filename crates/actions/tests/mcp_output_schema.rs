@@ -34,6 +34,11 @@ fn schema_of(tools: &Value, name: &str) -> Value {
 async fn mcp_structured_content_conforms_to_declared_output_schema() {
     let pg = support::Pg::fresh().await;
     let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    // `projects.create` builds its board from the catalogue's `board_template` row; without
+    // the catalogue seed it refuses with `409 board-template-missing` (S5-D5).
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
     let running = support::Running::start(&pg).await;
     let mut mcp = support::Mcp::connect(&running, "dev:alice").await;
     let tools = mcp.list_tools().await;
