@@ -280,8 +280,11 @@ pub enum PlanError {
         /// The approval the caller cited.
         approval_id: Uuid,
     },
-    /// Only a closed or authorised tranche can be reopened.
-    #[error("the tranche is {state}; only a closed or authorised tranche can be reopened")]
+    /// Only a closed or authorised tranche, or a planned genesis tranche being authorised, can
+    /// be reopened.
+    #[error(
+        "the tranche is {state}; only a closed or authorised tranche (or a planned genesis tranche being authorised) can be reopened"
+    )]
     TrancheNotReopenable {
         /// The state the row carries.
         state: String,

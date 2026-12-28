@@ -14,28 +14,23 @@ INVEST DoR and per-scenario DoD it defines are the contract this pickup gate enf
 New work is a **project = one PR**: the claim is the project's anchor issue (`work-package` label
 + `wp:<uuid>`), and the project's one PR carries its work packages as commits (or nested `task`
 issues) — a work package is no longer its own PR. A `task` issue (`task` + `wp:<uuid>`) is never
-claimed for its own branch or PR — it lands as a commit or nested sub-issue under the anchor.
-Before creating a branch run
-`python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <branch>` (exit 0
-ready): `block-unready-claim.py` runs that verdict on the branch creation and
-`block-over-cap-lane.py` counts the branch as a lane. Lanes in flight before 2026-12-27T00:00:00Z
-keep the legacy one-issue protocol below (grandfathered; never re-branch or re-PR). The `wp/**`
-hooks and `preflight.yml` trigger are wired by the gate-wiring lane (#3834); until then an anchor
-lane uses the transitional `issue/<anchor>-<slug>` branch. See
-`docs/decisions/0043-work-package-pr-lineage.md`.
+claimed for its own branch or PR — it lands as a commit or nested sub-issue under the anchor. Lanes in flight before 2026-12-27T00:00:00Z keep the legacy one-issue protocol
+below (grandfathered; never re-branch or re-PR). The `wp/**` hooks and `preflight.yml` trigger are
+wired by the gate-wiring lane (#3834); until then an anchor lane uses the transitional
+`issue/<anchor>-<slug>` branch. See `docs/decisions/0043-work-package-pr-lineage.md`.
 
 ## No argument — print the board
 
 ```bash
 gh issue list --state open --label status:ready --json number,title,labels
 gh issue list --state open --label status:claimed --json number,title,labels
-gh issue list --state open --label work-package --json number,title,labels   # work-package anchors
 gh pr list --state open --json number,headRefName,title
+gh issue list --state open --label work-package --json number,title,labels   # new work from 2026-12-27
 ```
 
-Do not list `status:blocked` or `status:not-ready` as claimable, and never claim a `task` issue
-(`task` + `wp:<uuid>`) on its own — it belongs to its anchor's work package and never owns a
-branch or PR. Default priority is issue-number order; a dependency
+Do not list `status:blocked` or `status:not-ready` as claimable, and do not claim a `task` issue on
+its own (it belongs to its anchor's work package and never owns a branch or PR). Default priority is issue-number
+order; a dependency
 blocker overrides it. If the ready queue is empty, say so and stop — do not invent work.
 
 For the full truth table (ready-with-branch, claimed-without-branch, PR-without-`Closes`,
@@ -131,22 +126,6 @@ before continuing the work.
 
 ### Claim
 
-Work-package anchor (ADR 0043, new work): the branch is `wp/<project-key>-<wp8>-<slug>`, the
-claim is pushed to the anchor issue, and the claim check is the work-package instrument:
-
-```bash
-python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor \
-  --ref wp/<project-key>-<wp8>-<slug> --json   # exit 0 ready; 1 names the gaps
-git fetch origin
-git worktree add -b wp/<project-key>-<wp8>-<slug> .worktrees/wp-<wp8> origin/main
-git commit --allow-empty --signoff -m "claim: conveyor#<anchor> wp:<wp8> (nonce $(uuidgen))"
-git push -u origin wp/<project-key>-<wp8>-<slug>
-git ls-remote --heads origin refs/heads/wp/<project-key>-<wp8>-<slug>   # MUST equal HEAD
-gh issue comment <anchor> --body 'Claimed. Branch `wp/<project-key>-<wp8>-<slug>` at `<sha>`.'
-```
-
-Legacy in-flight unit (grandfathered):
-
 ```bash
 python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check N  # exit 0 admits; exit 1 refuses at the cap OR on the DoR gaps
 git fetch origin
@@ -162,9 +141,7 @@ gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
   for the project PR, an anchor lane creates the transitional `issue/<anchor>-<slug>` branch with
   `wp:<uuid>` on the anchor (or the `wp/<project-key>-<wp8>-<slug>` branch); tasks are commits on
   that branch or nested sub-issues. The branch is the claim; the anchor's `## Claim` block names
-  it. The hooks accept `wp/` branches and PRs (the `wp/**` `preflight.yml` trigger lands with the
-  CI-budget lane #3832/#3837 — until then push the branch and
-  `gh workflow run preflight.yml --ref <branch>` for the compile loop).
+  it.
 - `--signoff` is not optional: `ci-public.yml` runs DCO 1.1 over every non-merge commit in the PR
   (`git rev-list --no-merges`) as step `id: dco` inside the `policy` job; it reaches the required
   `checks` context through `policy`, not as a standalone required context. An unsigned marker reds

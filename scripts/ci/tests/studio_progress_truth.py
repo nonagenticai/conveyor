@@ -5,7 +5,7 @@ Vertical slices, literal @verify ids:
   STUDIO.COMPLETE.1  evidence-based completion (verified scenario runs, accepted WPs with
                      verified DoD, green receipts at the snapshot sha; no-evidence not-done)
   STUDIO.COMPLETE.2  agreement with the 2026-12-25 audit classes (0 of 54 WPs proven on the
-                     live payload, 5 of 83 done on the installed accepted-baseline snapshot (S09, T1, T2, T10, T15),
+                     live payload, 5 of 83 done on the installed accepted-baseline snapshot (S09, T1, T2, T3, T15),
                      1 of 83 on the faithful receipt fixture) on /tmp when present, else fixtures
   STUDIO.PROVENANCE.1  outputs-with-a-source-commit reads provenance.commit (positive/negative)
   STUDIO.TIMELINE.1  tranche timeline shows declared states, never all in-progress

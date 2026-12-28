@@ -30,12 +30,6 @@ work packages are commits (or nested issues) inside that PR, never their own PR.
   (`task` + `wp:<uuid>`) nests under the anchor (native sub-issue) or lands as a commit in the
   project PR; it never gets its own branch or PR (`task_pr_forbidden`), and the same PR body
   carries `Closes #<task>`.
-- The **claim check** is
-  `python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <branch>` (exit 0
-  ready): `block-unready-claim.py` runs that verdict on the branch creation,
-  `block-over-cap-lane.py` counts the branch as a lane, `board.yml` runs `board.py --branch-claim`
-  on the create event, and `block-unissued-pr.py` accepts the `wp/...` head when the body closes
-  its anchor and refuses a task-owned PR.
 - A project is a GitHub Project board projected from the record (observable, never closure or
   status authority).
 - The CI budget is **one `ci-public` PR run + one `merge_group` run + at most one fix run per
@@ -47,10 +41,9 @@ work packages are commits (or nested issues) inside that PR, never their own PR.
   branch `issue/<n>-<slug>` = **exactly one PR** (`Closes #<n>`), slices as commits on that
   branch. They are never re-branched or re-PR'd for the new model. A **transitional**
   `issue/<anchor>-<slug>` branch whose anchor carries `wp:<uuid>` on the same project is accepted
-  until the anchor migrates. The `wp/**` hooks are wired by this lane (the hooks accept `wp/`
-  branches and PRs); the PR contract is #3834/#3847 and the `wp/**` `preflight.yml` trigger is
-  the CI-budget lane (#3832/#3837) — until it lands, push the `wp/` branch and
-  `gh workflow run preflight.yml --ref <branch>` for the compile loop.
+  until the anchor migrates. The `wp/**` hook/PR-contract enforcement and the `wp/**`
+  `preflight.yml` trigger are wired by the gate-wiring lane (#3834 and siblings); until they
+  land, an anchor lane opens its one PR from `issue/<anchor>-<slug>`.
 - Before `git checkout -b` / `git switch -c` / `git worktree add -b`, run the `issue-pickup`
   skill or perform its checks. No issue → no branch → no work.
 - An issue body follows `03-DELIVERY.md`'s **issue content contract**: Definition of Ready, BDD
@@ -65,19 +58,15 @@ work packages are commits (or nested issues) inside that PR, never their own PR.
   `.githooks/commit-msg` enforces the `Signed-off-by:` trailer, and `.githooks/pre-push` chains
   the shared pre-push hook. A push to `issue/**`,
   `lane/**` or `slice/**` automatically runs `preflight.yml` — the free compile/lint loop (no
-  required status; `wp/**` is the target trigger and lands with the CI-budget lane #3832/#3837); the PR
+  required status; `wp/**` is the target trigger and lands with the gate-wiring lane); the PR
   suite (`ci-public.yml`) runs on `pull_request`, `merge_group` and `push: main` only.
 - The repo-level `PreToolUse` guards are registered in `.claude/settings.json` (ten):
   `block-shared-root-commit.py` (no `git commit` in the shared root), `block-unissued-pr.py`
-  (hierarchy targets: `issue/<n>-*`→`main`, `wp/<project-key>-<wp8>-<slug>`→`project/<KEY>`,
-  `project/<KEY>`→`tranche/...` with `Rolls-up: project <KEY>`, `tranche/...`→`main` with
-  `Rolls-up: tranche <n>`; refuses wrong bases, `task/...`, a claim commit for an issue the body
-  does not close and a task-owned PR; a `wp/` head must close its work-package anchor
-  (`work-package` + `wp:<uuid>`)),
-  `block-over-cap-lane.py` (WIP cap fifty over `issue/*` and `wp/*` lanes, `WIP_OVERRIDE`;
-  roll-up branches excluded),
-  `block-unready-claim.py` (DoR gate for a unit and the work-package claim check for a `wp/`
-  branch, `DOR_OVERRIDE`; roll-up branches admitted by the record),
+  (hierarchy targets: `issue/<n>-*`→`main`, `wp/...`→`project/<KEY>`, `project/<KEY>`→`tranche/...`
+  with `Rolls-up: project <KEY>`, `tranche/...`→`main` with `Rolls-up: tranche <n>`; refuses
+  wrong bases, `task/...` and a claim commit for an issue the body does not close),
+  `block-over-cap-lane.py` (WIP cap fifty, `WIP_OVERRIDE`; roll-up branches excluded),
+  `block-unready-claim.py` (DoR gate, `DOR_OVERRIDE`; roll-up branches admitted by the record),
   `block-unsigned-commit.py` (no unsigned commit; DCO is step `id: dco` in `policy`, required
   through `checks`), `block-unfinished-push.py` (no `wip`/`fixup!`/unmerged index push,
   `PUSH_OVERRIDE`), `block-session-thrash.py` (no poll loops/filler sleeps/8th repeat,
@@ -90,25 +79,6 @@ work packages are commits (or nested issues) inside that PR, never their own PR.
   authoritative.
 - Stopping before merge? Write the `<!-- handoff -->` comment from `03-DELIVERY.md`. Never end
   on a verbal status.
-
-## Where to see the programme
-
-- **Board:** `conveyor programme` — https://github.com/orgs/nonagenticai/projects/2 (private,
-  GitHub Projects v2, org `nonagenticai`). It is a derived view of the A3 re-derived plan
-  (`docs/plans/architecture/a3-remediation-plan.json`), the programme record and the GitHub
-  issue/PR facts, synced by `.github/workflows/project-board.yml` → `scripts/ci/project_board.py`;
-  the field layout and the `State` derivation are `docs/plans/project-board-layout.md` §2–§4.
-- **`State`:** `Ready` = no `needs` prerequisite work package is not accepted and there is no
-  delivery PR; `Blocked` = a `needs` prerequisite is not accepted (or the delivery PR is merged
-  and the node is not yet accepted); `In delivery` = the delivery PR is open; `Accepted` /
-  `Cancelled` = the WBS node's status. Over the A3 plan with no PRs the board shows 56 `Ready`
-  (the tranche-0 work packages with no `needs` edge) and 238 `Blocked`.
-- **Ready is a graph fact, not an authorisation.** Tranche 0 is `planned`, no accepted scope
-  baseline holds an A3 work package, and the work-package claim path is not in force yet
-  (ADR 0043 lineage PRs open). The board is a derived view, never closure authority; a field
-  edit never writes programme state.
-- **Progress record:** `docs/plans/PROGRAMME-PROGRESS.md`, generated by
-  `scripts/build-programme-progress.py` from the installed design-pack snapshot.
 
 ## Refusals you will hit
 
@@ -168,8 +138,6 @@ this repository does not reach the cluster (conveyor#803).
 | Systemic improvement: the six Gets, instrument, measurement, adoption | `kata` |
 | Queue truth, claim, issue body, PR mechanics | `issue-pickup`, `issue-sweep`, `issue-create`, `issue-deliver` |
 | The proof before a merge: the exact-sha gate, the red-run rule, the DoD gate, one bounded wait | `issue-verify` |
-| The programme board's Status=Ready list: order, readiness check, claim and start a work package | `conveyor-ready-queue` |
-| The programme board's Status=QA list: fresh verification, acceptance evidence, PASS/FAIL verdict | `conveyor-qa-queue` |
 | A PR that will not enter or leave the merge queue; generated-file conflicts | `queue-operations` |
 | A hook, guard or classifier refusal — the exact string and its sanctioned route | `conveyor-refusals` |
 | The scheduled acceptance harness red on main; what it proves and does not | `conveyor-acceptance` |
@@ -184,6 +152,8 @@ this repository does not reach the cluster (conveyor#803).
 | Architecture Board operation (charter, sittings, decisions, compliance, waivers) | `architecture-board-operation` |
 | TOGAF artefact taxonomy and mandatory metadata standard | `artifact-taxonomy` |
 | Architecture principles authoring (AP-01…AP-33) and citation lint | `principles-author` |
+| The programme board's Status=Ready list: order, verify, claim and start a ready work package | `conveyor-ready-queue` |
+| The programme board's Status=QA list: fresh verification, acceptance evidence and the DoD gate | `conveyor-qa-queue` |
 
 A delivery is one issue, one lane and one unit row: `delivery-unit` owns the row,
 `issue-deliver` owns the git/PR mechanics inside it, and `programme-sync` repairs the row from
@@ -207,8 +177,8 @@ and it returns `NEEDS-SPLIT` plus its card's own verdicts — never a fix it was
 | What did one declared gate return at this SHA, and what is the exit code? | `conveyor-gate` |
 | What did one bounded wait return for this PR, and what is the first real error? | `conveyor-ship` |
 | A commit or push failed and the cause is not in the table — what is the one safe next command? | `conveyor-git-doctor` |
-| Which Status=Ready work package is next, is it actually ready, and claim and start it under ADR 0043/0044? | `conveyor-ready-worker` |
-| Which Status=QA work package is next, and does its acceptance evidence pass the DoD gate (fresh verifier)? | `conveyor-qa-verifier` |
+| Pick the next ready work package on the programme board, verify it, claim it and start delivery | `conveyor-ready-worker` |
+| Is this delivered work package accepted at its merge SHA — the fresh verifier's PASS or FAIL? | `conveyor-qa-verifier` |
 
 Every dispatch names a type the session already lists; a call with a missing or unknown type never runs (48 measured in the corpus — a wasted turn). A type created during a session resolves at the next session's start, so use `general-purpose` with the same card until then.
 

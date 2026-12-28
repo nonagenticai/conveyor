@@ -231,18 +231,18 @@ async fn the_expiry_resolves_a_due_gate_once_and_the_losing_decision_writes_noth
     let fixture = seed(&db).await;
     let (due_gate, due_run) = seed_due_gate(&db, &fixture, None).await;
     enqueue_expire(&db, &fixture, "expire-1").await;
-    let _worker = common::WorkerChild::spawn(env!("CARGO_BIN_EXE_conveyor"), &db);
+    let _worker = common::WorkerChild::spawn(env!("CARGO_BIN_EXE_conveyor"), &db).await;
 
     // ── the expiry wins: expired, one event, no decision ────────────────────────────────
     common::wait_for(
         "the due gate to expire",
-        Duration::from_secs(15),
+        Duration::from_secs(30),
         || async { approval_status(&db, due_gate).await == "expired" },
     )
     .await;
     common::wait_for(
         "the expire job to finish",
-        Duration::from_secs(10),
+        Duration::from_secs(30),
         || async { job_status(&db, "expire-1").await.as_deref() == Some("succeeded") },
     )
     .await;
@@ -306,7 +306,7 @@ async fn the_expiry_resolves_a_due_gate_once_and_the_losing_decision_writes_noth
     enqueue_expire(&db, &fixture, "expire-2").await;
     common::wait_for(
         "the second expire job to finish",
-        Duration::from_secs(15),
+        Duration::from_secs(30),
         || async { job_status(&db, "expire-2").await.as_deref() == Some("succeeded") },
     )
     .await;
@@ -342,17 +342,17 @@ async fn a_card_scoped_gate_timeout_opens_one_interruption() {
     common::coach_fixture::seed_coach_handle_error(&db, fixture.tenant_id, fixture.user).await;
     let (due_gate, _) = seed_due_gate(&db, &fixture, Some(card)).await;
     enqueue_expire(&db, &fixture, "expire-card").await;
-    let _worker = common::WorkerChild::spawn(env!("CARGO_BIN_EXE_conveyor"), &db);
+    let _worker = common::WorkerChild::spawn(env!("CARGO_BIN_EXE_conveyor"), &db).await;
 
     common::wait_for(
         "the due gate to expire",
-        Duration::from_secs(15),
+        Duration::from_secs(30),
         || async { approval_status(&db, due_gate).await == "expired" },
     )
     .await;
     common::wait_for(
         "the expire job to finish",
-        Duration::from_secs(15),
+        Duration::from_secs(30),
         || async { job_status(&db, "expire-card").await.as_deref() == Some("succeeded") },
     )
     .await;

@@ -515,6 +515,7 @@ def build_root(
     *,
     command: str | None = COMMAND,
     snapshot: bool = True,
+    scope_coverage: bool = True,
 ) -> pathlib.Path:
     script = tmp / "scripts" / "ci" / "tests" / "verify_claims_proof.sh"
     script.parent.mkdir(parents=True, exist_ok=True)
@@ -535,6 +536,19 @@ def build_root(
     ]
     if command is not None:
         gate_checks.append("FIXTURE-gate")
+        if scope_coverage:
+            gate_checks.append("FIXTURE-scope-coverage")
+            checks.append(
+                {
+                    "id": "FIXTURE-scope-coverage",
+                    "check": "scope_coverage",
+                    "kind": "snapshot",
+                    "severity": "P0",
+                    "description": "the fixture scope coverage",
+                    "result": "pass",
+                    "detail": "fixture scope coverage",
+                }
+            )
         checks.append(
             {
                 "id": "FIXTURE-gate",
@@ -552,7 +566,12 @@ def build_root(
             + "gate_checks = " + json.dumps(gate_checks) + "\n\n"
             + '[[check]]\nid = "FIXTURE-project"\ncheck = "project"\nseverity = "P0"\n\n'
             + '[[check]]\nid = "FIXTURE-gate"\nkind = "command"\nseverity = "P0"\n'
-            + "command = " + json.dumps(command) + "\n",
+            + "command = " + json.dumps(command) + "\n"
+            + (
+                '[[check]]\nid = "FIXTURE-scope-coverage"\ncheck = "scope_coverage"\nseverity = "P0"\n'
+                if scope_coverage
+                else ""
+            ),
             encoding="utf-8",
         )
     else:
@@ -706,7 +725,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert row["verdict"] == "UNPROVEN" and "no qualifying behavioural evidence" in row["reason"], row["reason"]
 
     # A file-shape check and a `true` command are refused.
-    root = build_root(base / "trivial-command", command="true")
+    root = build_root(base / "trivial-command", command="true", scope_coverage=False)
     row, unproven = probe(root)
     assert row["verdict"] == "UNPROVEN" and "trivial" in row["reason"], row["reason"]
 
@@ -756,7 +775,7 @@ with tempfile.TemporaryDirectory() as tmp:
         ("sudo-wrapper", "sudo " + COMMAND, "shell wrapper"),
         ("xargs-wrapper", "xargs " + COMMAND, "shell wrapper"),
     ):
-        root = build_root(base / f"bad-{label}", command=command)
+        root = build_root(base / f"bad-{label}", command=command, scope_coverage=False)
         row, unproven = probe(root)
         assert row["verdict"] == "UNPROVEN" and needle in row["reason"], (label, row["reason"])
 
@@ -918,45 +937,45 @@ with tempfile.TemporaryDirectory() as tmp:
         good_probe_check, manifest=live_manifest, root=root, project_key="FIXTURE"
     ) is None
 
-# The committed ledger after the 2026-12-27 live-record snapshot refresh: the svc closure
-# batch (#4332) added T6, T7, T13, T15 and T16 with their behavioural manifests, keyed
-# scenario runs and per-scenario command checks, so they are PROVEN; the projects reopened
-# by the reset (T1, T2, T10) and T20/S05 carry red receipts at the live snapshot.
+# The committed ledger at the fresh live-record snapshot (0233ef455d): the 2026-12-27
+# record reset left every tranche planned and the snapshot's WBS nodes carry zero WSJF
+# inputs, so every acceptance receipt is honestly red and no project is PROVEN.
 ledger = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
 rows = {row["id"]: row for row in ledger["rows"]}
 PROVEN_KEYS = [
     "project:T13", "project:T15", "project:T16", "project:T6", "project:T7",
 ]
 t15 = rows.get("project:T15") or {}
-assert t15.get("verdict") == "PROVEN", (t15.get("verdict"), t15.get("reason"))
-assert "acceptance receipt green" in str(t15.get("reason") or ""), t15.get("reason")
+assert t15.get("verdict") == "UNPROVEN", (t15.get("verdict"), t15.get("reason"))
+reason15 = str(t15.get("reason") or "")
+assert "the acceptance receipt is red" in reason15, reason15
 receipt = json.loads(pathlib.Path("docs/evidence/rework/T15.json").read_text(encoding="utf-8"))
-assert receipt.get("verdict") == "green", receipt.get("verdict")
+assert receipt.get("verdict") == "red", receipt.get("verdict")
 t20 = rows.get("project:T20") or {}
 assert t20.get("verdict") == "UNPROVEN" and "the acceptance receipt is red" in str(t20.get("reason") or ""), t20.get("reason")
 s05 = rows.get("project:S05") or {}
-assert s05.get("verdict") == "UNPROVEN" and "S05-wsjf" in str(s05.get("reason") or ""), s05.get("reason")
+assert s05.get("verdict") == "UNPROVEN" and "the acceptance receipt is red" in str(s05.get("reason") or ""), s05.get("reason")
 proven_projects = sorted(key for key, row in rows.items() if key.startswith("project:") and row.get("verdict") == "PROVEN")
-assert proven_projects == PROVEN_KEYS, proven_projects
+assert proven_projects == [], proven_projects
 
-# When the design-pack snapshot is installed, re-probe the committed ledger against it: the
-# same eight projects are PROVEN and no stale receipt flips back.
+# When the design-pack snapshot is installed, re-probe the committed ledger against it: no
+# project is PROVEN and no stale receipt flips back.
 manifest_path = pathlib.Path("docs/design/data/manifest.json")
 if manifest_path.is_file():
     NOW_REPO = dt.datetime(2026, 12, 25, 12, 0, tzinfo=dt.timezone.utc)
     copy = json.loads(json.dumps(ledger))
     unproven = module.probe_projects(copy, pathlib.Path("."), now=NOW_REPO)
     reprobed = {row["id"]: row for row in copy["rows"]}
-    assert reprobed["project:T15"]["verdict"] == "PROVEN", reprobed["project:T15"]["reason"]
+    assert reprobed["project:T15"]["verdict"] == "UNPROVEN", reprobed["project:T15"]["reason"]
     assert reprobed["project:S05"]["verdict"] == "UNPROVEN", reprobed["project:S05"]["reason"]
     assert sorted(
         row["id"]
         for row in copy["rows"]
         if row.get("kind") == "project" and row.get("verdict") == "PROVEN"
-    ) == PROVEN_KEYS
-    print(f"project proof rule: T6/T7/T13/T15/T16 PROVEN; T20/S05 honestly UNPROVEN; re-probe live {unproven} unproven")
+    ) == []
+    print(f"project proof rule: no project PROVEN at the fresh snapshot; T15/T20/S05 honestly UNPROVEN; re-probe live {unproven} unproven")
 else:
-    print("project proof rule: T6/T7/T13/T15/T16 PROVEN, T20/S05 honestly UNPROVEN; pack absent, committed record checked")
+    print("project proof rule: no project PROVEN at the fresh snapshot, T15/T20/S05 honestly UNPROVEN; pack absent, committed record checked")
 PY
   then ok "CLAIMPROOF.3"; else bad "CLAIMPROOF.3"; fi
 fi
@@ -986,8 +1005,8 @@ assert len(outputs) == 2261, f"output rows {len(outputs)}"
 assert not [row for row in outputs if row.get("verdict") == "PROVEN"], "a PROVEN output remains"
 assert not [row for row in categories if row.get("verdict") == "PROVEN"], "a PROVEN category remains"
 proven_projects = sorted(key for key, row in projects.items() if row.get("verdict") == "PROVEN")
-assert proven_projects == ["T13", "T15", "T16", "T6", "T7"], f"unexpected PROVEN projects: {proven_projects}"
-assert projects["T15"]["verdict"] == "PROVEN"
+assert proven_projects == [], f"unexpected PROVEN projects: {proven_projects}"
+assert projects["T15"]["verdict"] == "UNPROVEN"
 assert all(row.get("remediation_issue") == "#2997" for row in outputs), "an output row lacks its owner"
 assert all(row.get("remediation_issue") == "#2997" for row in categories), "a category row lacks its owner"
 assert all(

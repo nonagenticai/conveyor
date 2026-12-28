@@ -42,8 +42,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-28T08:21:27Z",
-  "source_sha": "fe6bc1c6947b03e39f332f5139533ba74830d9b7",
+  "recorded_at": "2026-12-28T09:29:50Z",
+  "source_sha": "19a48592e5cc9694c649dc035a0ab4d2255c2cd3",
   "scenario_files": {
     "acceptance/programme/ARCH-PRINCIPLES.toml": "sha256:39418c4c3032e9b266ce296300e12e1259bf45b57bd36cc5bdee1fbeb7c9146d",
     "scripts/ci/tests/arch_projects_acceptance_proof.sh": "sha256:e3b82b06a0826d5f29ada54785961fb8f626ed0b496c31737e08e1a0758184b0"

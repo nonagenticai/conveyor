@@ -1614,7 +1614,7 @@ PY
   then
     wpl8=0; bad "WPL.8 the committed snapshot emitted a new work-package lineage gap"
   fi
-  [ "$wpl8" -eq 1 ] && ok "WPL.8 the three work-package lineage drift detectors are registered, fire red/green in the audit self-test and emit zero P0/P1 gaps on the committed snapshot (the P2 work_package_pr_missing rows are the worklist)"
+  [ "$wpl8" -eq 1 ] && ok "WPL.8 the three work-package lineage drift detectors are registered, fire red/green in the audit self-test and emit zero gaps on the committed snapshot"
 fi
 
 # ---------------------------------------------------------------- WPL.9

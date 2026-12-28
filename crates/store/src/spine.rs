@@ -2581,12 +2581,16 @@ pub async fn resume_tranche_tx(
     }))
 }
 
-/// Reopen a closed or authorised tranche under the cited `tranche.reopen` gate (conveyor#3728).
+/// Reopen a closed or authorised tranche under the cited `tranche.reopen` gate (conveyor#3728),
+/// or authorise a planned genesis tranche under the same gate (conveyor#4282).
 ///
 /// `to_state = 'planned'` clears the authorisation and returns the tranche to the remediation
 /// sequence. `to_state = 'authorised'` is allowed only for the programme's genesis tranche (no
 /// lower-numbered tranche): it sets the state, `authorised_at` and `authorisation_approval_id`
-/// so the tranche-start guard accepts a project start in it. Any other transition is refused.
+/// so the tranche-start guard accepts a project start in it. A `planned` tranche is reopenable
+/// only by that genesis authorisation (the A4 `authorise_tranche_0` act after the U2 reset); a
+/// planned non-genesis tranche and any planned -> planned transition are refused. Any other
+/// transition is refused.
 ///
 /// The gate is the only authorisation — approved, opened for `tranche.reopen`, naming this
 /// tranche in `meta.target`, carrying at least one human `approve` decision or a rule decision
@@ -2617,7 +2621,27 @@ pub async fn reopen_tranche_tx(
         .fetch_optional(&mut *conn)
         .await?
         .ok_or(PlanStoreError::NotFound { what: "tranche" })?;
-    if !matches!(current.state.as_str(), "closed" | "authorised") {
+    // The genesis tranche is the programme's lowest-numbered tranche: re-authorising any later
+    // tranche by reopen would bypass its predecessor's `continue` review.
+    let has_lower: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM programme_tranche
+             WHERE tenant_id = $1 AND programme_id = $2 AND number < $3
+        )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(current.programme_id)
+    .bind(current.number)
+    .fetch_one(&mut *conn)
+    .await?;
+    // A planned tranche is reopenable only by the genesis authorisation (conveyor#4282): after
+    // the U2 reset leaves tranche 0 planned, `to_state = 'authorised'` is the one governed path
+    // that authorises it. A planned non-genesis tranche and a planned -> planned reopen stay
+    // refused.
+    let planned_genesis_authorisation =
+        current.state == "planned" && to_state == "authorised" && !has_lower;
+    if !matches!(current.state.as_str(), "closed" | "authorised") && !planned_genesis_authorisation
+    {
         return Err(PlanStoreError::Illegal(PlanError::TrancheNotReopenable {
             state: current.state,
         }));
@@ -2669,27 +2693,12 @@ pub async fn reopen_tranche_tx(
             ));
         }
     }
-    if to_state == "authorised" {
-        // The genesis tranche is the programme's lowest-numbered tranche: re-authorising any
-        // later tranche by reopen would bypass its predecessor's `continue` review.
-        let has_lower: bool = sqlx::query_scalar(
-            "SELECT EXISTS (
-                SELECT 1 FROM programme_tranche
-                 WHERE tenant_id = $1 AND programme_id = $2 AND number < $3
-            )",
-        )
-        .bind(tenant.as_uuid())
-        .bind(current.programme_id)
-        .bind(current.number)
-        .fetch_one(&mut *conn)
-        .await?;
-        if has_lower {
-            return Err(PlanStoreError::Illegal(
-                PlanError::TrancheReopenNotGenesis {
-                    number: current.number,
-                },
-            ));
-        }
+    if to_state == "authorised" && has_lower {
+        return Err(PlanStoreError::Illegal(
+            PlanError::TrancheReopenNotGenesis {
+                number: current.number,
+            },
+        ));
     }
     sqlx::query(
         "UPDATE approval
@@ -2720,7 +2729,8 @@ pub async fn reopen_tranche_tx(
                     authorisation_review_id = NULL,
                     authorisation_approval_id = $3,
                     review_at = NULL, version = version + 1, updated_at = now()
-              WHERE tenant_id = $1 AND id = $2 AND state IN ('closed', 'authorised')
+              WHERE tenant_id = $1 AND id = $2
+                AND state IN ('closed', 'authorised', 'planned')
               RETURNING {TRANCHE_COLUMNS}"
         );
         sqlx::query_as(AssertSqlSafe(sql))

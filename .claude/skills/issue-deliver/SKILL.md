@@ -39,23 +39,20 @@ a PR before `issue-verify` has signed the head off.
    refused `duplicate_work_package_pr`. The claim is gated by
    the WIP cap that `scripts/ci/wip.py` (`LANE_CAP`) and `block-over-cap-lane.py` enforce — read it
    from there, never from prose — checked by
-   `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>` (unit) or
-   `python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <wp-branch>` (work
-   package). An over-cap claim
+   `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>`. An over-cap claim
    proceeds only with an audited `--override-reason "<why>"` recorded in the claim comment.
    Never open a second PR for the same issue, and never a draft PR to probe CI.
 5. **Open exactly one non-draft PR** — one PR per project (owner direction 2026-12-28):
    ```bash
-   # project PR (owner direction 2026-12-28, new work)
    gh pr create --base tranche/<n>-<slug> --head project/<KEY> \
      --title "<project-key> <project title>" --body-file -
    # legacy in-flight lane:
    gh pr create --base main --head issue/N-<slug> \
      --title "#N <issue title>" --body-file -
    ```
-   `block-unissued-pr.py` accepts the `wp/<project-key>-<wp8>-<slug>` head when the body closes
-   its `work-package` anchor (`work-package` + `wp:<uuid>`) and refuses a task-owned PR; the
-   `wp/**` `preflight.yml` trigger lands with the CI-budget lane (#3832/#3837). Body:
+   The local `block-unissued-pr.py` guard still requires `issue/<n>-<slug>` until the
+   gate-wiring lane accepts `wp/**`; until then an anchor lane opens its one PR from the
+   transitional `issue/<anchor>-<slug>` branch with `wp:<uuid>` on the anchor. Body:
    `Closes #<anchor>` (and one `Closes #<task>` per task issue), What, Why/source, the issue's
    story and Gherkin, the six INVEST rows, the
    per-scenario DoD with one evidence row per `@verify` id, acceptance evidence (command → result

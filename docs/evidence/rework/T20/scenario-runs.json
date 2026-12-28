@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "T20",
   "snapshot": {
-    "git_sha": "4b68fda4a15a798e24dd338f5e65003be9a9d7b0"
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
   },
   "runs": [
     {
@@ -25,16 +25,17 @@
     },
     {
       "id": "T20BASE.3",
-      "status": "passed",
-      "exit": 0,
+      "status": "failed",
+      "exit": 1,
       "command": "bash scripts/ci/tests/t20_scope_baseline.sh T20BASE.3",
       "scenario_keys": [
         "T20BASE.3"
-      ]
+      ],
+      "detail": "FAIL: T20BASE.3 no passing keyed scenario run for @verify id(s): T20BASE.3"
     }
   ],
-  "recorded_at": "2026-12-28T07:12:11Z",
-  "source_sha": "e6152da92908e1faecfdc42ead7fa03cf33ad5b9",
+  "recorded_at": "2026-12-28T09:38:28Z",
+  "source_sha": "19a48592e5cc9694c649dc035a0ab4d2255c2cd3",
   "scenario_files": {
     "acceptance/programme/T20.toml": "sha256:f2980adfd9983f124531409384cd117bc496e1bc247e695b33b8c2835fa9f548",
     "scripts/ci/tests/t20_delivery.sh": "sha256:af05107d9bd18b02d19c70cce65c7f4e7fbea12b2ddcbe0245125268099b9e14",

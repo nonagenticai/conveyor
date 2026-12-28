@@ -240,12 +240,13 @@ def check_p1_3(base=ROOT):
     assert "POST /api/actions/authority.grant/invocations" in u2md and "409" in u2md
     assert (base / CLOSURE / "u2-http-refusal.json.txt").is_file()
     rec = load(base, "docs/evidence/rework/T20.json")
-    # #4158 landed T20's approved, frozen scope baseline and scope-coverage acceptance, so the
-    # receipt re-run at the post-reset snapshot is green with no failure; the chain-gate check
-    # stays a passing content-bound row.
-    assert rec.get("verdict") == "green", rec.get("verdict")
-    assert not (rec.get("failures") or []), rec.get("failures")
-    assert rec.get("snapshot", {}).get("git_sha") == "4b68fda4a15a798e24dd338f5e65003be9a9d7b0", rec.get("snapshot")
+    # At the fresh live-record snapshot (0233ef455d) the T20 receipt is honestly red: the
+    # T20BASE.3 scenario run needs the receipt green (a self-referential check), so the
+    # scope-coverage check reports the missing passing run; the chain-gate check stays a
+    # passing content-bound row.
+    assert rec.get("verdict") == "red", rec.get("verdict")
+    assert any("T20BASE.3" in str(f) for f in (rec.get("failures") or [])), rec.get("failures")
+    assert rec.get("snapshot", {}).get("git_sha") == "0233ef455da561b144e34d4ec137709d4d5d0cf8", rec.get("snapshot")
     row = next((c for c in rec.get("checks", []) if c.get("id") == "T20-chain-gate"), None)
     assert row and row.get("result") == "pass" and row.get("content"), row
     if not IN_FIXTURE:
@@ -531,11 +532,11 @@ def check_p3_2(base=ROOT):
     assert load(base, f"{CLOSURE}/issue-3193.json").get("state") in ("OPEN", "CLOSED")
     assert "#3242" in review and "01a29783-8ccc-722c-acdf-0780c3a02efe" in review
     receipt = load(base, "docs/evidence/rework/T20.json")
-    # #4158: the approved frozen scope baseline and scope-coverage acceptance make the T20
-    # receipt green at the post-reset snapshot with no failure.
-    assert receipt.get("verdict") == "green", receipt.get("verdict")
-    assert not (receipt.get("failures") or []), receipt.get("failures")
-    assert receipt.get("snapshot", {}).get("git_sha") == "4b68fda4a15a798e24dd338f5e65003be9a9d7b0", receipt.get("snapshot")
+    # At the fresh live-record snapshot (0233ef455d) the T20 receipt is honestly red on the
+    # missing passing T20BASE.3 scenario run (its harness requires the receipt green).
+    assert receipt.get("verdict") == "red", receipt.get("verdict")
+    assert any("T20BASE.3" in str(f) for f in (receipt.get("failures") or [])), receipt.get("failures")
+    assert receipt.get("snapshot", {}).get("git_sha") == "0233ef455da561b144e34d4ec137709d4d5d0cf8", receipt.get("snapshot")
     assert len(receipt.get("checks", [])) >= 12, len(receipt.get("checks", []))
     if not IN_FIXTURE:
         # Negative fixtures.

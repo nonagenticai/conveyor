@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b63a-8f14-7911-b980-7d3d4148f988: every value input is zero, 01a2b63a-8f2d-7b3c-bb23-ec1bdbaf7732: every value input is zero, 01a2b63a-8f46-7802-b27f-c96f837a1e8a: every value input is zero, 01a2b63a-8f5f-769b-8741-95c05ee587fb: every value input is zero, 01a2b63a-8f78-786b-b031-a5b7cc5d41ce: every value input is zero, 01a2b63a-8f91-735a-b80b-27c7cd920af6: every value input is zero, 01a2b63a-8faa-71ca-bef3-247fef882a85: every value input is zero, 01a2b63a-8fc3-73d0-8243-1698f3d3eeb6: every value input is zero, 01a2b63a-8fdc-7bdc-98a8-500a3b0e24d7: every value input is zero",
       "id": "T9-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,19 +124,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T9",
       "id": "T9-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T9 (P1)",
       "id": "T9-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -165,8 +165,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t9-adm-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-25T18:25:06.822182+00:00",
-          "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
@@ -220,7 +220,7 @@
     {
       "check": "scope_coverage",
       "description": "every T9 baseline requirement, declared output and deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 15 @verify scenario(s); 15 passing keyed scenario run(s) at source 8d6ac05e57933ac3c75829744cf1d7dda4ea75bb for data snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f for T9.1, T9.2, T9.3, svc-06.1, svc-06.2, svc-06.3, svc-06.4, svc-07.1, svc-07.2, svc-07.3, svc-07.4, svc-15.1, svc-15.2, svc-15.3, svc-15.4",
+      "detail": "1 baseline item(s) map to 15 @verify scenario(s); 15 passing keyed scenario run(s) at source 19a48592e5cc9694c649dc035a0ab4d2255c2cd3 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T9.1, T9.2, T9.3, svc-06.1, svc-06.2, svc-06.3, svc-06.4, svc-07.1, svc-07.2, svc-07.3, svc-07.4, svc-15.1, svc-15.2, svc-15.3, svc-15.4",
       "id": "T9-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -229,26 +229,31 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T9-project, T9-baseline, T9-charter, T9-contract, T9-review, T9-waivers, T9-pi-cadence, T9-pi-plan, T9-pi-objectives, T9-wsjf, T9-demo-credits, T9-lessons, T9-product, T9-artefact-standard, T9-rework, T9-scenario-proof, T9-scope-coverage, T9-adm-gate",
+      "detail": "the gate check 'T9-wsjf' did not pass; the gate check 'T9-artefact-standard' did not pass; the gate check 'T9-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T9-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-8f14-7911-b980-7d3d4148f988: every value input is zero, 01a2b63a-8f2d-7b3c-bb23-ec1bdbaf7732: every value input is zero, 01a2b63a-8f46-7802-b27f-c96f837a1e8a: every value input is zero, 01a2b63a-8f5f-769b-8741-95c05ee587fb: every value input is zero, 01a2b63a-8f78-786b-b031-a5b7cc5d41ce: every value input is zero, 01a2b63a-8f91-735a-b80b-27c7cd920af6: every value input is zero, 01a2b63a-8faa-71ca-bef3-247fef882a85: every value input is zero, 01a2b63a-8fc3-73d0-8243-1698f3d3eeb6: every value input is zero, 01a2b63a-8fdc-7bdc-98a8-500a3b0e24d7: every value input is zero",
+    "T9-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T9",
+    "T9-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T9 (P1)",
+    "gate (P0): the gate check 'T9-wsjf' did not pass; the gate check 'T9-artefact-standard' did not pass; the gate check 'T9-rework' did not pass"
+  ],
   "gate": "an architecture project passes Preliminary and A\u2013F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata",
-  "generated_at": "2026-12-28T06:56:18.408921+00:00",
+  "generated_at": "2026-12-28T09:42:31.634063+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T9.toml",
   "name": "TOGAF ADM capability",
   "project": "T9",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-25T18:25:06.822182+00:00",
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }
