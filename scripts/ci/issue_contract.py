@@ -1613,6 +1613,7 @@ PHASE_R_GATE_REPAIR_UNITS = frozenset(
         3736,  # U3.2 sequencing conformance rules
         3737,  # U3.3 claims proof
         3788,  # R2 sequencing enforcement mechanics
+        4290,  # B6a gate repairs (Python) — scope_coverage alignment, fail-closed sequencing, G9
     }
 )
 
@@ -2187,10 +2188,12 @@ def sequencing_gaps(
     (callers without a programme record). A configured but unreadable source fails closed
     naming it. Only an allowlisted Phase R gate-repair unit issue (`issue_number` in
     `PHASE_R_GATE_REPAIR_UNITS`) is exempt — a brief that merely mentions the remediation plan
-    is not. With no unique authorised active tranche the gate is not in force and returns no
-    gap. Otherwise the Programme Tranche must be the active tranche and every `wp:<uuid>` work
-    package must belong to the active tranche's accepted scope baseline with accepted `needs`
-    prerequisites (direct work-package edges and the real project-key `dependencies.edges`).
+    is not. With no unique authorised active tranche the state is unprovable and the gate fails
+    closed: it returns a gap naming the measured tranche state rather than an empty list
+    (#4290). Otherwise the Programme Tranche must be the active tranche and every `wp:<uuid>`
+    work package must belong to the active tranche's accepted scope baseline with accepted
+    `needs` prerequisites (direct work-package edges and the real project-key
+    `dependencies.edges`).
     """
     if sequencing_table is None and sequencing_source is None:
         return []
@@ -2204,9 +2207,13 @@ def sequencing_gaps(
         return [f"programme sequencing record {source} is unreadable (not a JSON object)"]
     if phase_r_exempt(issue_number):
         return []
-    active, _reason = active_tranche(sequencing_table)
+    active, reason = active_tranche(sequencing_table)
     if active is None:
-        return []
+        return [
+            "the programme sequencing state is unprovable: "
+            + (reason or "no unique authorised active tranche")
+            + "; the sequencing gate fails closed until exactly one tranche is authorised"
+        ]
     gaps: list[str] = []
     value = _programme_tranche_value(body or "")
     number = _tranche_number_value(value) if value else None

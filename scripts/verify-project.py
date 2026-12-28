@@ -671,6 +671,88 @@ def check_benefit_baseline(
     return True, f"{len(profiles)} benefit baselines are measured"
 
 
+
+def check_benefit_measurement(
+    snapshot: Snapshot, key: str, params: dict[str, Any]
+) -> tuple[bool, str]:
+    """G9: the project's own benefit is measured through a recorded transition (#4290).
+
+    `check_benefit_baseline` validates every benefit profile globally; this per-project gate
+    filters `benefit_profiles` to the project's row id and requires a structured baseline and a
+    recorded `benefit_transitions` row with a measured baseline, enactment, a post-transition
+    measurement carrying evidence, and a post value distinct from the baseline value.
+    """
+    row = snapshot.project(key)
+    project_id = str(row.get("id") or "")
+    profiles = [
+        profile
+        for profile in snapshot.msp.get("benefit_profiles", [])
+        if isinstance(profile, dict) and str(profile.get("project_id") or "") == project_id
+    ]
+    if not profiles:
+        return False, (
+            f"project {key} ({project_id or 'no id'}) has no benefit profile bound to it; "
+            "G9 cannot measure the project's benefit"
+        )
+    transitions = [
+        transition
+        for transition in snapshot.msp.get("benefit_transitions", [])
+        if isinstance(transition, dict)
+    ]
+    measured: list[str] = []
+    for profile in profiles:
+        benefit_id = str(profile.get("id") or "")
+        baseline = profile.get("baseline")
+        if not isinstance(baseline, dict):
+            return False, (
+                f"benefit {benefit_id} baseline is not a structured measurement: {baseline!r}"
+            )
+        missing = [
+            field
+            for field in ("value", "unit", "measured_at", "method", "evidence")
+            if baseline.get(field) is None
+            or (isinstance(baseline.get(field), str) and not baseline.get(field).strip())
+        ]
+        if missing:
+            return False, f"benefit {benefit_id} baseline is missing {', '.join(missing)}"
+        rows = [
+            transition
+            for transition in transitions
+            if str(transition.get("benefit_id") or "") == benefit_id
+        ]
+        if not rows:
+            return False, (
+                f"benefit {benefit_id} has no recorded benefit_transitions row; the project's "
+                "benefit has no measured transition"
+            )
+        recorded = [
+            transition
+            for transition in rows
+            if transition.get("baseline_measured_at")
+            and transition.get("enacted_at")
+            and transition.get("post_measured_at")
+            and transition.get("post_value") is not None
+            and transition.get("evidence") not in (None, "", [], {})
+        ]
+        if not recorded:
+            return False, (
+                f"benefit {benefit_id} has no transition carrying baseline_measured_at, "
+                "enacted_at, post_measured_at, post_value and evidence"
+            )
+        baseline_value = baseline.get("value")
+        post_value = recorded[-1].get("post_value")
+        if post_value == baseline_value:
+            return False, (
+                f"benefit {benefit_id} post_value {post_value!r} re-claims the baseline value; "
+                "no post-transition measurement is recorded"
+            )
+        measured.append(f"{benefit_id} {baseline_value!r} -> {post_value!r}")
+    return True, (
+        f"{len(profiles)} benefit profile(s) for {key} measured through a recorded transition: "
+        + "; ".join(measured)
+    )
+
+
 # ── SAFe §8.2 — the cadence, the plan, the demo and the retro ─────────────────────────
 
 
@@ -2109,6 +2191,7 @@ CHECKS: dict[str, Callable[[Snapshot, str, dict[str, Any]], tuple[bool, str]]] =
     "closure_gate": check_closure_gate,
     "waivers": check_waivers,
     "benefit_baseline": check_benefit_baseline,
+    "benefit_measurement": check_benefit_measurement,
     "pi_cadence": check_pi_cadence,
     "pi_plan": check_pi_plan,
     "pi_objectives": check_pi_objectives,
@@ -4613,6 +4696,105 @@ command = '''python3 -c "import pathlib; assert pathlib.Path('docs/plans/03-DELI
         required_keys={"BEH.1"},
     ):
         failures.append("a fresh proven live-probe receipt was refused")
+
+    # ── G9 per-project benefit measurement (#4290) ─────────────────────────────────────
+    def benefit_snapshot(tag: str, msp: dict) -> Snapshot:
+        base = workdir / f"g9-{tag}"
+        (base / "data").mkdir(parents=True)
+        (base / "docs").mkdir()
+        (base / "data" / "programme.json").write_text(
+            json.dumps(
+                {"projects": [{"key": "TEST", "id": "project-1", "status": "active", "meta": {}}]}
+            )
+        )
+        (base / "data" / "architecture.json").write_text(
+            json.dumps({"contracts": [], "compliance_reviews": [], "waivers": []})
+        )
+        (base / "data" / "work.json").write_text(
+            json.dumps({"approvals": [], "approval_decisions": []})
+        )
+        (base / "data" / "msp.json").write_text(json.dumps(msp))
+        (base / "data" / "artefacts.json").write_text(json.dumps({"documents": []}))
+        (base / "data" / "manifest.json").write_text(json.dumps({"git_sha": "self-test"}))
+        (base / "docs" / "outputs.js").write_text(
+            "window.CONVEYOR_OUTPUTS = " + json.dumps({"schema": "v1", "outputs": []}) + ";\n"
+        )
+        return Snapshot(base / "data")
+
+    g9_profile = {
+        "id": "bp-g9",
+        "project_id": "project-1",
+        "baseline": {
+            "value": 5,
+            "unit": "decisions/week",
+            "measured_at": "2026-11-01",
+            "method": "action ledger count",
+            "evidence": "o1",
+        },
+    }
+    g9_transition = {
+        "id": "bt-g9",
+        "benefit_id": "bp-g9",
+        "baseline_measured_at": "2026-11-01",
+        "baseline_value": 5,
+        "enacted_at": "2026-11-10",
+        "post_measured_at": "2026-12-01",
+        "post_value": 9,
+        "evidence": {"post_reading": "9 decisions/week"},
+    }
+    g9_cases = (
+        ("pass", {"benefit_profiles": [g9_profile], "benefit_transitions": [g9_transition]}, True),
+        ("no-profile", {"benefit_profiles": [], "benefit_transitions": []}, False),
+        (
+            "other-project",
+            {
+                "benefit_profiles": [dict(g9_profile, project_id="project-2")],
+                "benefit_transitions": [g9_transition],
+            },
+            False,
+        ),
+        (
+            "no-transition",
+            {"benefit_profiles": [g9_profile], "benefit_transitions": []},
+            False,
+        ),
+        (
+            "no-post",
+            {
+                "benefit_profiles": [g9_profile],
+                "benefit_transitions": [
+                    {
+                        key: value
+                        for key, value in g9_transition.items()
+                        if key not in ("post_measured_at", "post_value")
+                    }
+                ],
+            },
+            False,
+        ),
+        (
+            "post-equals-baseline",
+            {
+                "benefit_profiles": [g9_profile],
+                "benefit_transitions": [dict(g9_transition, post_value=5)],
+            },
+            False,
+        ),
+        (
+            "string-baseline",
+            {
+                "benefit_profiles": [dict(g9_profile, baseline="5 decisions/week")],
+                "benefit_transitions": [g9_transition],
+            },
+            False,
+        ),
+    )
+    for tag, msp, expect_ok in g9_cases:
+        ok, detail = check_benefit_measurement(benefit_snapshot(tag, msp), "TEST", {})
+        if ok is not expect_ok:
+            failures.append(f"G9 benefit_measurement case {tag}: ok={ok} detail={detail}")
+    if "benefit_measurement" not in CHECKS:
+        failures.append("the per-project benefit_measurement check is not registered in CHECKS")
 
     _REWORK_CACHE, _REWORK_ERROR = saved_cache, saved_error
 

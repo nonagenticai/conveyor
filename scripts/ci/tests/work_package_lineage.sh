@@ -1245,15 +1245,16 @@ if wants WPL.2; then
     wpl2=0
     bad "WPL.2 a work-package anchor body created 2026-12-26 was refused (rc=$rc): $out"
   fi
-  # Zero authorised tranches (the post-reset record): the sequencing gate is not in force and
-  # the anchor stays claimable — the lineage gate does not refuse it for tranche state.
+  # #4290 B6A.3: a record without a unique authorised active tranche fails closed as
+  # unprovable (never read as a clean pass); the anchor is refused on the sequencing state,
+  # not on the lineage gate.
   rc=0
   out=$($B --contract-body "$tmp/wpl-anchor-body.md" --tranche-table "$MULTI_JSON" \
     --sequencing-table "$MULTI_JSON" --labels "$tmp/wpl-wplabel.json" \
     --issue-created 2026-12-26 --json 2>&1) || rc=$?
-  if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+  if [ "$rc" -ne 1 ] || [[ "$out" != *'unprovable'* ]]; then
     wpl2=0
-    bad "WPL.2 a work-package anchor under a not-in-force sequencing gate was refused (rc=$rc): $out"
+    bad "WPL.2 a work-package anchor under an unprovable sequencing state was not refused as unprovable (rc=$rc): $out"
   fi
   # An anchor with no wp:<uuid> identity (label or Programme Work package row) is refused.
   printf '## Work-package anchor\n\nNo identity here.\n' >"$tmp/wpl-anchor-nowp.md"
@@ -1315,20 +1316,25 @@ if wants WPL.3; then
     wpl3=0
     bad "WPL.3 a task issue created 2026-12-26 was not refused at claim (rc=$rc): $out"
   fi
-  # Forward-only: an issue created 2026-12-26 without work-package identity is grandfathered.
-  write_lineage_claim_body 0 "$tmp/wpl-claim0.md"
-  labels_file "$tmp/wpl-old.json" unit T0
+  # Forward-only: an in-baseline issue created 2026-12-26 without work-package identity is
+  # grandfathered (the in-sequence fixture: tranche 2 is the one authorised active tranche).
+  write_lineage_claim_body 2 "$tmp/wpl-claim0.md"
+  labels_file "$tmp/wpl-old.json" unit T1
   rc=0
-  out=$($B --contract-body "$tmp/wpl-claim0.md" --tranche-table "$MULTI_JSON" \
-    --sequencing-table "$MULTI_JSON" --labels "$tmp/wpl-old.json" \
+  out=$($B --contract-body "$tmp/wpl-claim0.md" --tranche-table "$SEQ_JSON" \
+    --sequencing-table "$SEQ_JSON" --labels "$tmp/wpl-old.json" \
     --issue-created 2026-12-26 --json 2>&1) || rc=$?
-  if [ "$rc" -ne 0 ] || [[ "$out" != *'"ready": true'* ]]; then
+  # The sequencing gate (in force: tranche 2 is the one authorised active tranche) still
+  # requires a wp:<uuid> binding; the lineage gate grandfathers the pre-2026-12-27 issue,
+  # so no `no work-package identity` gap is reported.
+  if [ "$rc" -ne 1 ] || [[ "$out" == *'no work-package identity'* ]] \
+     || [[ "$out" != *'wp:<uuid>'* ]]; then
     wpl3=0
     bad "WPL.3 a pre-2026-12-27 issue was reddened by the lineage gate (rc=$rc): $out"
   fi
   rc=0
-  out=$($B --contract-body "$tmp/wpl-claim0.md" --tranche-table "$MULTI_JSON" \
-    --sequencing-table "$MULTI_JSON" --labels "$tmp/wpl-old.json" \
+  out=$($B --contract-body "$tmp/wpl-claim0.md" --tranche-table "$SEQ_JSON" \
+    --sequencing-table "$SEQ_JSON" --labels "$tmp/wpl-old.json" \
     --issue-created 2026-12-27 --json 2>&1) || rc=$?
   if [ "$rc" -ne 1 ] || [[ "$out" != *'no work-package identity'* ]]; then
     wpl3=0
