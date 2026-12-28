@@ -207,6 +207,9 @@ jobs:
           CONVEYOR_SSH_KEY: ${{ steps.walk_credentials.outputs.ssh_key_path }}
           # zizmor: ignore[secrets-outside-env] — same operator transport, same reason.
           CONVEYOR_HOST: ${{ secrets.CONVEYOR_HOST }}
+          # The ARC runner is ephemeral with no known_hosts entry for the tailnet host:
+          # opt in to accept-new on this step only (programme-record.py defaults to strict).
+          CONVEYOR_SSH_ACCEPT_NEW: "1"
         run: |
           set -euo pipefail
           missing=0
