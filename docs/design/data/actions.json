@@ -483,6 +483,8 @@
     "development_projects.list",
     "development_projects.live_verify",
     "development_projects.merge_gate",
+    "development_projects.pr_merge",
+    "development_projects.pr_open",
     "development_projects.record_step",
     "development_projects.review_gate",
     "development_projects.rollback",

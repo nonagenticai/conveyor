@@ -5555,6 +5555,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("development_projects.deploy", json!({}), None),
         plain("development_projects.github_state", json!({}), None),
         plain("development_projects.live_verify", json!({}), None),
+        plain("development_projects.pr_merge", json!({}), None),
+        plain("development_projects.pr_open", json!({}), None),
         plain("development_projects.sync_github", json!({}), None),
         plain("discovery.citations", json!({}), None),
         plain("discovery.get", json!({}), None),
