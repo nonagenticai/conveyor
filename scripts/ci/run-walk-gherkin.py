@@ -270,9 +270,17 @@ def enqueue_feature(args: argparse.Namespace, evidence: Path, relative: str, tex
         payload["login"] = args.login
     (evidence / "inputs").mkdir(parents=True, exist_ok=True)
     input_path = evidence / "inputs" / f"{stem}.input.json"
-    # Keep the evidence copy credential-free: the login stays in the transport input only.
-    recorded = dict(payload)
-    if "login" in recorded:
+    # Keep the evidence copy credential-free: build it from the non-secret fields only,
+    # never by copying the payload that carries the login.
+    recorded = {
+        "feature": text,
+        "target_url": target,
+        "allow_network": True,
+        "trace_on_failure": True,
+        "screenshot_on_failure": True,
+        "timeout_per_test_ms": args.timeout_per_test_ms,
+    }
+    if getattr(args, "login", None) is not None:
         recorded["login"] = "[redacted]"
     input_path.write_text(json.dumps(recorded, indent=2), encoding="utf-8")
     # The live-login transport input lives in a throwaway 0600 directory outside the
