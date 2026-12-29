@@ -153,6 +153,8 @@ jobs:
         id: corpus
         # The step's own limit makes a hung corpus a failure that the steps below still judge; the
         # record it wrote so far is kept, marked incomplete.
+        # Measured 2026-12-29: 96 scenarios at about 10 seconds each are 16 minutes; one feature is
+        # given up after 15.
         timeout-minutes: 100
         env:
           WALK_ORIGIN: ${{ vars.WALK_ORIGIN }}

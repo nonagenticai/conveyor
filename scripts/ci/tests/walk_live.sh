@@ -497,6 +497,15 @@ for label, mutant in (
 
 mutant = live.replace("git push --force origin", 'git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/x.git"')
 ok(mutant != live and wiring_gaps(mutant, gate) != [], "walk-live.wiring: refuses a token in the push URL")
+done = subprocess.run([sys.executable, "scripts/ci/run-walk-gherkin.py", "--self-test"],
+                      capture_output=True, text=True)
+ok(done.returncode == 0, f"walk-live.runner: its self-test passes {done.stdout[-600:] if done.returncode else ''}")
+# The runner reads the job's status at the top level of `jobs.get`; the server flattens it there.
+views = Path("crates/actions/src/views.rs").read_text()
+answer = views[views.index("pub struct JobGetOut {"):].split("\n}", 1)[0]
+ok("#[serde(flatten)]\n    pub job: JobView," in answer,
+   "walk-live.runner: jobs.get carries the job's status where the runner reads it")
+
 flow = Path(".github/workflows/merge-flow.yml").read_text()
 late = jobs(flow).get("walk-live-overdue", "")
 ok("walk_live.py overdue" in late and "issues: write" in late and "contents: write" not in late

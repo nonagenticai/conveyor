@@ -144,7 +144,7 @@ def stub_enqueue(args, ev, relative, text):
 def stub_wait(args, job_id):
     return (
         {
-            "job": {"status": "succeeded"},
+            "status": "succeeded",
             "attempt": {"status": "succeeded"},
             "artefacts": [{"name": "report.json"}],
         },
