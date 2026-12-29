@@ -22,5 +22,9 @@ for eco in cargo github-actions docker; do
     fail=1
   fi
 done
-[ "$fail" = 0 ] && echo "ok: one dependency bot (dependabot.yml); renovate.json absent"
+if [ "$fail" = 0 ]; then
+  echo "ok: depbot.1 renovate.json is absent and dependabot.yml keeps cargo, github-actions and docker"
+else
+  echo "FAIL: depbot.1 one dependency bot check failed" >&2
+fi
 exit "$fail"
