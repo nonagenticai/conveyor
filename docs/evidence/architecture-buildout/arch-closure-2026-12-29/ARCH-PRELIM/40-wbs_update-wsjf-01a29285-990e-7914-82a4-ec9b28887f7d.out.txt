@@ -1,0 +1,60 @@
+{
+ "acceptance": [
+  {
+   "criterion": "The ADM phase coverage gaps are closed: Phase D carries a technology baseline/target and standards catalogue, Phase E reconciles the two course-of-action schemes and adds `gap_analysis` and `candidate_solutions` artefact content, Phase H carries a change trigger/unit and Request for Architecture Work, and Phase A carries SoAW approval, stakeholder-map edges and Requirements Catalog content.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3157 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (ADMC.1, ADMC.2, ADMC.3) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3157.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3157\nGoal: The ADM phase coverage gaps are closed: Phase D carries a technology baseline/target and standards catalogue, Phase E reconciles the two course-of-action schemes and adds `gap_analysis` and `candidate_solutions` artefact content, Phase H carries a change trigger/unit and Request for Architecture Work, and Phase A carries SoAW approval, stakeholder-map edges and Requirements Catalog content.\nUnit: ADM-COVERAGE \u00b7 Wave: 1 \u00b7 Project: ARCH-PRELIM \u00b7 Milestone: M2\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=ADMC.1 \u2014 bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1\n- @verify=ADMC.2 \u2014 bash scripts/ci/tests/adm_phase_coverage.sh ADMC.2\n- @verify=ADMC.3 \u2014 bash scripts/ci/tests/adm_phase_coverage.sh ADMC.3\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3119: the source-grounded edge pass and OUT catalogue; this unit's stakeholder-map and requirement edges must not duplicate its disconnected-family edges",
+ "business_value": 8,
+ "card_id": "01a29284-1bab-70a2-ae83-9fd61b5957a5",
+ "created_at": "2026-12-20T08:15:58.286148Z",
+ "evidence": [],
+ "id": "01a29285-990e-7914-82a4-ec9b28887f7d",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   },
+   {
+    "issue": "#3119",
+    "relation": "related",
+    "why": "the source-grounded edge pass and OUT catalogue; this unit's stakeholder-map and requirement edges must not duplicate its disconnected-family edges"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3157",
+  "issues": [
+   "#3157"
+  ],
+  "milestone": "M2",
+  "primary_issue": "#3157",
+  "project_key": "ARCH-PRELIM",
+  "unit": "ADM-COVERAGE",
+  "verify_scenarios": [
+   "ADMC.1",
+   "ADMC.2",
+   "ADMC.3"
+  ],
+  "wave": 1,
+  "wp_code": "P1.M2.2"
+ },
+ "parent_id": "01a29284-08ce-772c-b69a-9d024a4f4f1b",
+ "position": 2.0,
+ "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+ "risk_reduction": 5,
+ "status": "open",
+ "time_criticality": 6,
+ "title": "P1.M2.2 \u2014 close the ADM phase coverage gaps \u2014 Phase D, Phase E, Phase H and Phase A content (#3157)",
+ "updated_at": "2026-12-29T06:50:30.151007Z",
+ "version": 2,
+ "wsjf": 3.8
+}
+---ERR---

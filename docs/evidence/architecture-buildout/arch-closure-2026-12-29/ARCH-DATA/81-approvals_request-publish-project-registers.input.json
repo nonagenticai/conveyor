@@ -1,0 +1,6 @@
+{
+ "description": "Publish the ARCH-DATA project-registers document for the project's closure package.",
+ "gate": "documents.publish",
+ "kind": "gate",
+ "target": "document/01a2c0a9-35da-7777-a091-b34298fb0375"
+}

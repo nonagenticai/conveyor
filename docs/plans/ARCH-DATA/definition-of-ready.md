@@ -14,9 +14,9 @@ plateau: HLD
 # ARCH-DATA — Definition of Ready
 
 INVEST rows for the five tracked work-package anchors (#3863–#3867), with this project's own
-evidence. **Readiness is not met**: the contract is `draft`, no scope baseline is approved, and
-the live WBS nodes carry `card_id: null`. The rows state what each work package has and what is
-still missing.
+evidence. The project is closed (2026-12-29); the contract and scope baseline are approved and
+the five work packages are accepted. The rows record the readiness evidence each work package
+carried.
 
 | Anchor | WP | Independent | Negotiable | Valuable | Estimable | Small | Testable |
 |---|---|---|---|---|---|---|---|
@@ -26,18 +26,18 @@ still missing.
 | #3866 | WP3 Tenant policy rows over code (RQ-10) | yes — governance is its own model | classification/retention vocabulary | governance is rows with a coverage read model | migration `0210`, 419 catalogued entities | 1 work package | `ARCHDATA.2` — `data_governance.sh DATA-GOV.1` |
 | #3867 | WP4 Tenant isolation structural (RQ-14) | yes — RLS boundary is testable alone | policy per table | tenant isolation is structural | 406 force-RLS, 13 allowlist, 0250 proven | 1 work package | `ARCHDATA.1` — `data_architecture_review.sh DATA-REV.1`; `ARCHDATA.5` — `c1_baseline_model_decision.sh C1BL.1` |
 
-## Missing readiness evidence
+## Readiness evidence (closed 2026-12-29)
 
-- **Approved contract:** contract `01a2b65a-92f6-77ab-ab49-c9a7f39eaacb` is `draft` with
-  `approval_id: null`; no delivery contract exists.
-- **Approved baseline:** `pm.get` returns `baselines: []`, `charter_asset_id: null`, `gates: []`.
-- **Card per work package:** the live WBS work packages carry `card_id: null`; the A4 recording
-  plan names `prerequisite-work-package-card`.
-- **Charter gate:** the A4 recording plan names `prerequisite-charter-gate`.
+- **Approved contract:** delivery contract `01a2bdce-8687-7886-86ef-08d6220d688d`, approved by
+  board decision `01a2bdce-948c-74ac-b72a-ee6975a8f48f`.
+- **Approved baseline:** `01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2` (schedule
+  `01a2bbb5-24e4-764a-a875-81902e24433f`, cost `01a2bbb5-388a-7802-b4f5-0a801d5c84bd`), snapshot
+  frozen.
+- **Phase-G review:** `01a2bdce-bfbb-7091-8a3b-33a792a6b840` (level consistent).
 - **Acceptance criteria:** the five canonical scenarios exist in
   `acceptance/programme/ARCH-DATA.toml` and are proved by the committed harnesses.
+- **Acceptance:** 5 work packages accepted and the deliverable
+  `01a2c09b-7ef4-761c-8ab0-9acbc552bcac` accepted; closure gate
+  `01a2c0b1-295a-7095-9a3c-0c5317da3f9d` approved.
 - **Dependencies:** the live WBS records P3.M2.1 (#3159) blocked-by #3148, #3147, #3151; typed
-  `needs` edges are recorded in the A3 plan, not as live WBS dependency rows.
-
-An anchor enters delivery only when its contract is approved, its baseline is approved, and its
-card exists; until then the work-package is prepared, not ready.
+  `needs` edges are recorded in the A3 plan.

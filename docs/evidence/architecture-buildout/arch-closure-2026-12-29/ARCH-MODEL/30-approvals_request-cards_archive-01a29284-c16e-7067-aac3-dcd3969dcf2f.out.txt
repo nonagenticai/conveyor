@@ -1,0 +1,30 @@
+{
+ "approvals": 0,
+ "card_id": null,
+ "created_at": "2026-12-29T07:14:03.365423Z",
+ "decisions": [],
+ "description": "Archive the open architecture_task card 'P4.M2.2 \u2014 C-U5 benefits.trace read and benefit_link text-ref resolution (#3160)' (01a29284-c16e-7067-aac3-dcd3969dcf2f) on ARCH-MODEL: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb5-e770-776e-acc0-33ba7eff8c23",
+   "kind": "baseline"
+  }
+ ],
+ "expires_at": null,
+ "gate": "cards.archive",
+ "id": "01a2c0a6-25b2-72a4-8d69-e27351af28be",
+ "kind": "action",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "proposed_input": {
+  "id": "01a29284-c16e-7067-aac3-dcd3969dcf2f"
+ },
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "pending",
+ "target": "card/01a29284-c16e-7067-aac3-dcd3969dcf2f/archive",
+ "version": 1
+}
+---ERR---

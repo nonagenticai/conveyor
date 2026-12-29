@@ -1,0 +1,26 @@
+{
+  "http_status": 200,
+  "body": {
+    "duration_ms": 1482,
+    "output": {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-29T07:27:02.458731Z",
+      "decisions": [],
+      "description": "Close ARCH-PRELIM after the T0 delivery (PR #4338) and the live closure chain.",
+      "expires_at": null,
+      "gate": "closure",
+      "id": "01a2c0b2-0a47-725c-8c38-21c14ad281fe",
+      "kind": "pm",
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    "request_id": "6802b4ff-23ff-49fd-9a83-62d6e5523af2"
+  }
+}

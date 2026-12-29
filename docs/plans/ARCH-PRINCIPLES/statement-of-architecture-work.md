@@ -13,11 +13,13 @@ review_date: 2027-01-15
 
 # ARCH-PRINCIPLES — Statement of Architecture Work
 
-> Prepared from the live record. The live `architecture_contract` row
+> Closed state (2026-12-29). The live contract is the approved delivery contract
+> `01a2bdcf-21a3-783b-9ab5-6234bb79332d` (v2, declaring `architecture.*` enacting actions),
+> approved by the Architecture Board decision `01a2bdcf-30ed-7617-aebc-db19fd78ed1f` and
+> reviewed in the Phase-G compliance review `01a2bdcf-5e1f-7d6f-aee4-50588f4698ad` (level
+> consistent). The `statement_of_architecture_work` row
 > `01a2b65a-cf52-71c9-8c50-31e84489f43a` (`kind=statement_of_architecture_work`, phase
-> `preliminary`, version 1) is **draft**: `approval_id: null`, `approved_by: null`,
-> `approved_at: null` (`architecture.contracts_list`). No Board decision or approval is claimed
-> here.
+> `preliminary`, version 1) remains a draft row.
 
 ## Assignment
 
@@ -71,10 +73,11 @@ be decided by the principal that requested it". Four behavioural scenarios:
 - `ARCHPRINCIPLES.3` — dual control: a distinct approver decides the artefact gate the requester opened.
 - `ARCHPRINCIPLES.4` — a model element carries a validated trace link to the operational record it governs.
 
-**Phase-G compliance review.** Read against the live delivery contract, not this statement. No
-delivery contract and no review are recorded yet (`architecture.contracts_list`,
-`architecture.reviews_list`); the draft contract request's `compliance_gate` is
-`{artefact: compliance_review, gate: null, phase: g, status: "pending-baseline (A4)"}`.
+**Phase-G compliance review.** Read against the live delivery contract
+`01a2bdcf-21a3-783b-9ab5-6234bb79332d`, not this statement. The review
+`01a2bdcf-5e1f-7d6f-aee4-50588f4698ad` is recorded (level consistent); the draft contract
+request's `compliance_gate` is `{artefact: compliance_review, gate: null, phase: g, status:
+"pending-baseline (A4)"}`.
 
 ## Constraints and assumptions
 
@@ -86,10 +89,11 @@ delivery contract and no review are recorded yet (`architecture.contracts_list`,
 
 ## Contract
 
-This document is the Phase-A Statement of Architecture Work. The live contract row
-`01a2b65a-cf52-71c9-8c50-31e84489f43a` is recorded as a **draft**; `architecture.contracts_approve`
-must be performed by a distinct approver — never the requester, never a claimed human. No
-approval is asserted in this draft.
+This document is the Phase-A Statement of Architecture Work. The live contract is the approved
+delivery contract `01a2bdcf-21a3-783b-9ab5-6234bb79332d` (Board decision
+`01a2bdcf-30ed-7617-aebc-db19fd78ed1f`); the `statement_of_architecture_work` row
+`01a2b65a-cf52-71c9-8c50-31e84489f43a` remains a draft row. The project closed on 2026-12-29
+(version 6, `measured_status: built`).
 
 ## Versioning
 
@@ -104,4 +108,4 @@ in `change-control.md`.
 - Design: `docs/plans/ARCH-PRINCIPLES/architecture-design.md`
 - Contract request: `01a2b65a-cf52-71c9-8c50-31e84489f43a`
 - Acceptance manifest: `acceptance/programme/ARCH-PRINCIPLES.toml`
-- Work-package anchors: #3873, #3874, #3875 (open)
+- Work-package anchors: #3873, #3874, #3875 (discharged 2026-12-29)

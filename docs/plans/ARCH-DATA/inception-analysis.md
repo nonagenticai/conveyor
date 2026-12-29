@@ -51,15 +51,21 @@ review and catalogue, not from memory.
 | Lineage gaps | `docs/design/architecture/data-lineage-gaps.json` (4 gaps) | the remaining lineage gaps |
 | Review + roadmap | `docs/plans/architecture/data-architecture-review.md`, `data-maturity-roadmap.md` | the measured landscape and the H0–H3 maturity order |
 
-## Gaps and risks
+## Gaps and risks (closed 2026-12-29)
 
-- **No approved scope baseline yet**: `pm.get` returns `baselines: []`, `gates: []`,
-  `charter_asset_id: null`. The A3 re-baseline (CR-A4-01) is prepared and unsigned.
-- **No approved contract**: the single live contract `01a2b65a-92f6-77ab-ab49-c9a7f39eaacb`
-  (`statement_of_architecture_work`) is `draft` with `approval_id: null`.
-- **No Phase-G review**: `architecture.reviews_list` returns `items: []`.
-- **WBS not accepted**: 16 live WBS nodes (9 phase, 2 milestone, 5 work_package) are all `open`
-  and carry unscored WSJF inputs; the five A3 work-package anchors #3863–#3867 are open.
+- **Scope baseline approved**: `01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2` (schedule
+  `01a2bbb5-24e4-764a-a875-81902e24433f`, cost `01a2bbb5-388a-7802-b4f5-0a801d5c84bd`), snapshot
+  frozen; charter asset `01a2bbb4-cb86-7d8a-b0c0-78854340dc06`; closure gate
+  `01a2c0b1-295a-7095-9a3c-0c5317da3f9d` approved.
+- **Contract approved**: delivery contract `01a2bdce-8687-7886-86ef-08d6220d688d`, approved by
+  board decision `01a2bdce-948c-74ac-b72a-ee6975a8f48f`.
+- **Phase-G review recorded**: `01a2bdce-bfbb-7091-8a3b-33a792a6b840` (level consistent).
+- **WBS accepted**: 16 live WBS nodes (9 phase, 2 milestone, 5 work_package); 5 work packages
+  accepted and the deliverable `01a2c09b-7ef4-761c-8ab0-9acbc552bcac` accepted with demo credit
+  `01a2c09e-84d2-7bc4-ace4-4249ca77cc32`; anchors #3863–#3867 discharged.
+- **Programme-wide standards-audit packages** remain open audit packages: `ARCH-DATA-product`
+  (1 open P0), `ARCH-DATA-artefact-standard` (13), `ARCH-DATA-rework` (8), `gate`,
+  `closed-on-red`.
 - The 31 prior `ARCH-CU*` scenario ids are prior input only and are dropped from the canonical
   manifest (`acceptance/programme/ARCH-DATA.toml` header); the five canonical scenarios
   `ARCHDATA.1`–`ARCHDATA.5` carry the behavioural proof.

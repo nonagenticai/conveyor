@@ -15,10 +15,10 @@ review_date: 2027-01-15
 
 ## 1. Status
 
-The project has **no approved baseline** (`pm.get` `baselines: []`, `baselines.list` `items: []`),
-so no change against an approved baseline exists yet. The live record carries no change register
-item for this project. This document records the rule the project applies once the baseline is
-approved and the change register's current (empty) state.
+The project is closed (2026-12-29, version 6, `measured_status: built`) and the scope baseline is
+approved (`01a2bbb7-fc26-7930-a601-bf5c3e547851`, snapshot frozen). The closure change
+`01a2c08e-6d9c-7a3e-9573-46358f567a4f` was requested and approved on 2026-12-29. This document
+records the rule the project applies and the change register's state.
 
 ## 2. The rule
 
@@ -50,23 +50,25 @@ affected artefact's review assigns. A session prepares the evidence and the reco
 never signs for the owner. If the baseline write refuses (`human_only_gate`, 409), the refusal is
 recorded against the current baseline and the decision is made through the change.
 
-## 5. Live change-control facts
+## 5. Live change-control facts (closed 2026-12-29)
 
 | Fact | Value | Source |
 |---|---|---|
-| Approved baselines | none | `pm.get`, `baselines.list` |
-| Charter asset | null | `pm.get` |
-| Gates | none | `pm.get` |
-| Change register rows | none | `pm.get` |
-| Scope baseline | draft in `project-wbs-baseline-registers.md` §4 | this pack |
+| Approved baselines | scope `01a2bbb7-fc26-7930-a601-bf5c3e547851` (schedule `01a2bbb8-100b-7bf0-a9d0-9c427a59b3cf`, cost `01a2bbb8-2512-7cf4-a91c-627c2bb6b697`), snapshot frozen | `pm.get`, `baselines.list` |
+| Charter asset | `01a2bbb7-c28a-7424-8506-02f34b1adbff` | `pm.get` |
+| Gates | closure gate `01a2c0b2-6fb8-710d-a1dc-4f24ad4965c6` approved | `pm.get` |
+| Change register rows | closure change `01a2c08e-6d9c-7a3e-9573-46358f567a4f` approved | `docs/evidence/architecture-buildout/arch-closure-2026-12-29/ARCH-PRINCIPLES/` |
+| Scope baseline | approved in `project-wbs-baseline-registers.md` §4 | this pack |
 | Owner decisions on the A3 re-baseline | recorded in the A3 plan (`owner_decisions`) | `docs/plans/architecture/a3-remediation-plan.json` |
 
 ## 6. What a change touches
 
 A change updates, in the same act: the WBS row(s) it touches, the scope in/out lists (if changed),
-the risk register, the dependency register and the artefact register (row versions). The change
-register has no open row today; the first `CR-ARCH-PRINCIPLES-00n` is opened by whichever act
-needs it, and its live id, decision and evidence are recorded then.
+the risk register, the dependency register and the artefact register (row versions). The closure
+change `01a2c08e-6d9c-7a3e-9573-46358f567a4f` and its inputs and outputs are recorded under
+`docs/evidence/architecture-buildout/arch-closure-2026-12-29/ARCH-PRINCIPLES/`. The re-probed
+receipt remains red on the programme-wide standards-audit packages (product, artefact-standard 6,
+rework 6, gate, closed-on-red).
 
 ## 7. Links
 
@@ -74,4 +76,4 @@ needs it, and its live id, decision and evidence are recorded then.
 - Artefact register: `docs/plans/ARCH-PRINCIPLES/artifact-register.md`
 - A3 plan: `docs/plans/architecture/a3-remediation-plan.json`
 - Live project: `01a29282-42d1-725f-b781-b520b50b6b6b`
-- Open anchors: #3873, #3874, #3875
+- Work-package anchors: #3873, #3874, #3875 (discharged 2026-12-29)

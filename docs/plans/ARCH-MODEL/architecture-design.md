@@ -65,12 +65,17 @@ RQ-04 and RQ-12.
   `project-brief`), `14c49271-…` (Strategy claim evidence and person approval (M8), RQ-12, output
   `inception-analysis`) — anchors #3868, #3869, #3870.
 - Legacy buildout WBS (live `wbs.list`): milestones M1–M3 with work packages P4.M1.1…P4.M3.3
-  (#3148, #3149, #3151, #3160, #3162, #3163, #3164), all `open`.
+  (#3148, #3149, #3151, #3160, #3162, #3163, #3164), all accepted on 2026-12-29.
 
-## Not claimed
+## Closed state
 
-No live architecture artefact row, contract approval, baseline, review or closure verdict is
-recorded by this design; the live record reads as stated in `closure-review.md`.
+The closure acts are recorded: delivery contract `01a2bdce-d5a1-78f8-9833-0d2bd545c344` approved
+by board decision `01a2bdce-e4ac-77cd-b6d3-e533754150fb`, Phase-G compliance review
+`01a2bdcf-0dff-7726-a3ec-945f831d1cb5` (level consistent), scope baseline
+`01a2bbb5-e770-776e-acc0-33ba7eff8c23`, 4 profile artefacts approved, 7 work packages accepted
+and closure gate `01a2c0b1-a6c2-7c99-8ef1-8235e9d8c9e9` approved; the project closed on 2026-12-29
+(version 6, `measured_status: built`). The re-probed receipt remains red on the programme-wide
+standards-audit packages; see `closure-review.md`.
 
 ## Links
 

@@ -13,17 +13,18 @@ review_date: 2027-01-15
 
 # ARCH-PRINCIPLES — Delivery contract
 
-> Draft prepared from the live record. **No live delivery contract exists yet**:
-> `architecture.contracts_list` returns one row only, the draft `statement_of_architecture_work`
-> `01a2b65a-cf52-71c9-8c50-31e84489f43a` (`approval_id: null`). This document states the
-> commitment the delivery is read against; the live `delivery_contract` row, Board decision and
-> distinct-approver approval are to record through the work-package anchor #3873.
+> Approved (2026-12-29). The live contract is the delivery contract
+> `01a2bdcf-21a3-783b-9ab5-6234bb79332d` (v2, declaring `architecture.*` enacting actions),
+> approved by the Architecture Board decision `01a2bdcf-30ed-7617-aebc-db19fd78ed1f` and
+> reviewed in the Phase-G compliance review `01a2bdcf-5e1f-7d6f-aee4-50588f4698ad` (level
+> consistent). The draft `statement_of_architecture_work`
+> `01a2b65a-cf52-71c9-8c50-31e84489f43a` remains a draft row.
 
 ## 1. Record and assignment
 
 **Live project.** `development_projects` row `01a29282-42d1-725f-b781-b520b50b6b6b` — key
-`ARCH-PRINCIPLES`, status `active`, version 4, tranche 0, ADM phase `preliminary`,
-`measured_status` `proposed`, capability C-19, requirements RQ-04 and RQ-06.
+`ARCH-PRINCIPLES`, status `closed`, version 6, tranche 0, ADM phase `preliminary`,
+`measured_status` `built`, capability C-19, requirements RQ-04 and RQ-06.
 
 **Assignment.** This contract derives from the ARCH-PRINCIPLES Statement of Architecture Work
 (`docs/plans/ARCH-PRINCIPLES/statement-of-architecture-work.md`; live contract request
@@ -61,8 +62,9 @@ decided by the principal that requested it".
 
 Evidence is `docs/plans/ARCH-PRINCIPLES/evidence.md` and the receipt
 `docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json` (schema `scenario-runs/v1`, source sha
-`843619a91a910b3b93a50eab876e2c3a9826dd12`, recorded 2026-12-28T07:19:36Z). A row is written only
-from a real run; the four scenarios each record `status: passed`, `exit: 0`.
+`1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11`, recorded 2026-12-29T07:29:21Z, snapshot
+`5271e6eaa0…`). A row is written only from a real run; the four scenarios each record
+`status: passed`, `exit: 0`.
 
 ## 3. Delivery method
 
@@ -77,13 +79,15 @@ from a real run; the four scenarios each record `status: passed`, `exit: 0`.
 
 ## 4. Compliance method
 
-1. The Phase-G review reads the live delivery contract, not the SoAW.
+1. The Phase-G review reads the live delivery contract `01a2bdcf-21a3-783b-9ab5-6234bb79332d`,
+   not the SoAW.
 2. Exactly one level per delivery project from the closed set (`irrelevant`, `consistent`,
    `compliant`, `conformant`, `fully_conformant`, `non_conformant`).
 3. Each commitment is measured against cited evidence; a clause without evidence is a finding.
-4. A deviation is a waiver with an accepting owner and reassessment date; no session records an
-   owner or verdict on the owner's behalf.
-5. The live review row and verdict are to record; this draft claims no verdict.
+4. A deviation is a waiver with an accepting owner and reassessment date; none is recorded
+   (`ARCH-PRINCIPLES-waivers` PASS).
+5. The live review row and verdict are recorded: `01a2bdcf-5e1f-7d6f-aee4-50588f4698ad` (level
+   consistent).
 
 ## 5. Definition of done
 
@@ -95,15 +99,23 @@ result. A unit is done only when its DoD rows are green on a real run.
 A scope change is a change request plus a new contract version (`change-control.md`); the approved
 body is immutable and a new version re-opens its gate.
 
-## 7. Not claimed
+## 7. Closed state
 
-- No live delivery contract, Board decision, approval, scope baseline, Phase-G verdict or closure.
-- No claim that the project is closed or that the WBS is accepted.
-- The author does not certify this contract.
+- Delivery contract `01a2bdcf-21a3-783b-9ab5-6234bb79332d` approved by Board decision
+  `01a2bdcf-30ed-7617-aebc-db19fd78ed1f`; Phase-G compliance review
+  `01a2bdcf-5e1f-7d6f-aee4-50588f4698ad` recorded (consistent).
+- Scope baseline `01a2bbb7-fc26-7930-a601-bf5c3e547851` approved, snapshot frozen; 3 work
+  packages accepted and the deliverable `01a2c09e-3016-7a6e-9997-5e5af66c1107` accepted with
+  demo credit `01a2c09e-cdc4-7ea3-9c23-6a822fb3fdfa`.
+- Project closed on 2026-12-29 (version 6, `measured_status: built`) through closure gate
+  `01a2c0b2-6fb8-710d-a1dc-4f24ad4965c6` and `projects.close` approval
+  `01a2c0b2-96f3-749a-af9c-d8909a53a505`.
+- The re-probed receipt remains red on the programme-wide standards-audit packages (product,
+  artefact-standard 6, rework 6, gate, closed-on-red). The author does not certify this contract.
 
 ## Links
 
 - SoAW: `docs/plans/ARCH-PRINCIPLES/statement-of-architecture-work.md`; contract request `01a2b65a-cf52-71c9-8c50-31e84489f43a`
 - Acceptance manifest: `acceptance/programme/ARCH-PRINCIPLES.toml`
 - Evidence: `docs/plans/ARCH-PRINCIPLES/evidence.md`; `docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json`
-- Work-package anchors: #3873, #3874, #3875 (open)
+- Work-package anchors: #3873, #3874, #3875 (discharged 2026-12-29)

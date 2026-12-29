@@ -1,0 +1,6 @@
+{
+ "approval_id": "01a2c0a5-a493-7721-a66e-00b3211ef42a",
+ "decision": "approve",
+ "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+ "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545) under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: archive the open architecture_task card 'P4.M1.1 \u2014 C-U2 trace_link END_TYPES 10\u219218 and trace meta column (0233) (#3148)' (01a29284-9cc6-75c6-b543-b6be6e27aff5) on ARCH-MODEL (closure_open_cards, B14)."
+}

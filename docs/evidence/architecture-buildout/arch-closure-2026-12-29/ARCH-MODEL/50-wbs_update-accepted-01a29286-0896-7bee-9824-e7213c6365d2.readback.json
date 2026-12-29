@@ -1,0 +1,234 @@
+{
+  "acceptance": [
+    {
+      "criterion": "The programme Motivation/Strategy model core — COA-01…COA-07, VS-01…VS-03 with ST-01…ST-14, the 21 active capability elements, the Motivation spine and `AP-01…AP-20` — is validated and published with a `content_hash`, so C-U4's strict `campaign.create` has a published COA element without a C-U4↔C-U6 deadlock.",
+      "met": false
+    },
+    {
+      "criterion": "Issue #3151 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU9.1, CU9.2, CU9.3) and its per-scenario Definition of Done table evidenced",
+      "met": false
+    }
+  ],
+  "body": "Delivers issue(s): #3151.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3151\nGoal: The programme Motivation/Strategy model core — COA-01…COA-07, VS-01…VS-03 with ST-01…ST-14, the 21 active capability elements, the Motivation spine and `AP-01…AP-20` — is validated and published with a `content_hash`, so C-U4's strict `campaign.create` has a published COA element without a C-U4↔C-U6 deadlock.\nUnit: C-U9 · Wave: 2 · Project: ARCH-MODEL · Milestone: M2\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU9.1 — bash scripts/ci/tests/arch_programme_model_core.sh CU9.1\n- @verify=CU9.2 — bash scripts/ci/tests/arch_programme_model_core.sh CU9.2\n- @verify=CU9.3 — bash scripts/ci/tests/arch_programme_model_core.sh CU9.3\nDependencies (from issue contract):\n- blocked-by #3147: C-U1 — the 21 active catalogue rows/elements (`c-01`…`c-10`, `c-12`…`c-22`; `c-11` absent) come from the catalogue (`02 §6` C-U9; `UNITS.md` §1)\n- blocked-by #3148: C-U2 — trace ends admit `model_element`, `capability`, `value_stream`, `programme` for the model core (`02 §6` C-U2/C-U9; `03 §4.4`)\n- blocked-by #3149: C-U3 — model-backed artefacts and Board `subject_kind='model'` gate the published model core (`02 §6` C-U3/C-U9; `UNITS.md` §1)\n- blocked-by #3146: P-U1 — `AP-01…AP-20` elements cite the published PF-1 v5 catalogue (`02 §6` C-U9; `UNITS.md` §1)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3111: Phase B Business layer extended into C-U9/C-U6 (P-BA-01); no ordering\n- related #3119: OUT catalogue and both `OUT-04` goal edges authored before C-U9 publishes (GAP-06/GAP-08); no ordering",
+  "business_value": 8,
+  "card_id": "01a29284-b80d-73fd-aeb0-e20c955e4978",
+  "created_at": "2026-12-20T08:16:26.828322Z",
+  "evidence": {
+    "evidence": {
+      "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+      "pr_number": 4338,
+      "scenarios": {
+        "ARCHBIZ.1": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHBIZ.2": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHBIZ.3": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHBIZ.4": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHDATA.1": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHDATA.2": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHDATA.3": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHDATA.4": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHDATA.5": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHMODEL.1": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHMODEL.2": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHMODEL.3": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHMODEL.4": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHMODEL.5": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHMODEL.6": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHPRELIM.1": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHPRELIM.2": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHPRELIM.3": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHPRELIM.4": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHPRINCIPLES.1": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHPRINCIPLES.2": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHPRINCIPLES.3": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCHPRINCIPLES.4": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCP.1": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "ARCP.2": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "B6A.1": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "B6A.2": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "B6A.3": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "B6A.4": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "RUP-WALK.1": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "RUP-WALK.2": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "RUP-WALK.3": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "RUP-WALK.4": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "RUP-WALK.5": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        },
+        "WALK-BROWSER.1": {
+          "result": "pass",
+          "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+        }
+      }
+    },
+    "schema": "work_package_acceptance/v1",
+    "status": "accepted",
+    "work_package_id": "01a29286-0896-7bee-9824-e7213c6365d2"
+  },
+  "id": "01a29286-0896-7bee-9824-e7213c6365d2",
+  "job_size": 5,
+  "kind": "work_package",
+  "meta": {
+    "dependencies": [
+      {
+        "issue": "#3147",
+        "relation": "blocked-by",
+        "why": "C-U1 — the 21 active catalogue rows/elements (`c-01`…`c-10`, `c-12`…`c-22`; `c-11` absent) come from the catalogue (`02 §6` C-U9; `UNITS.md` §1)"
+      },
+      {
+        "issue": "#3148",
+        "relation": "blocked-by",
+        "why": "C-U2 — trace ends admit `model_element`, `capability`, `value_stream`, `programme` for the model core (`02 §6` C-U2/C-U9; `03 §4.4`)"
+      },
+      {
+        "issue": "#3149",
+        "relation": "blocked-by",
+        "why": "C-U3 — model-backed artefacts and Board `subject_kind='model'` gate the published model core (`02 §6` C-U3/C-U9; `UNITS.md` §1)"
+      },
+      {
+        "issue": "#3146",
+        "relation": "blocked-by",
+        "why": "P-U1 — `AP-01…AP-20` elements cite the published PF-1 v5 catalogue (`02 §6` C-U9; `UNITS.md` §1)"
+      },
+      {
+        "issue": "#3100",
+        "relation": "related",
+        "why": "the rollup that records the owner decisions 2026-12-19"
+      },
+      {
+        "issue": "#3111",
+        "relation": "related",
+        "why": "Phase B Business layer extended into C-U9/C-U6 (P-BA-01); no ordering"
+      },
+      {
+        "issue": "#3119",
+        "relation": "related",
+        "why": "OUT catalogue and both `OUT-04` goal edges authored before C-U9 publishes (GAP-06/GAP-08); no ordering"
+      }
+    ],
+    "issue_url": "https://github.com/nonagenticai/conveyor/issues/3151",
+    "issues": [
+      "#3151"
+    ],
+    "milestone": "M2",
+    "primary_issue": "#3151",
+    "project_key": "ARCH-MODEL",
+    "unit": "C-U9",
+    "verify_scenarios": [
+      "CU9.1",
+      "CU9.2",
+      "CU9.3"
+    ],
+    "wave": 2,
+    "wp_code": "P4.M2.1"
+  },
+  "parent_id": "01a29284-aefa-78ec-bf45-0937b4422a88",
+  "position": 1.0,
+  "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+  "risk_reduction": 5,
+  "status": "accepted",
+  "time_criticality": 6,
+  "title": "P4.M2.1 — C-U9 publish the programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/AP-01…AP-20) (#3151)",
+  "updated_at": "2026-12-29T07:02:37.165633Z",
+  "version": 3,
+  "wsjf": 3.8
+}

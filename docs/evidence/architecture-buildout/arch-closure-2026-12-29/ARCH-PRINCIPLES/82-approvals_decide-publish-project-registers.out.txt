@@ -1,0 +1,21 @@
+{
+ "approvals": 1,
+ "card_id": null,
+ "created_at": "2026-12-29T07:24:17.957376Z",
+ "decisions": [],
+ "description": "Publish the ARCH-PRINCIPLES project-registers document for the project's closure package.",
+ "expires_at": null,
+ "gate": "documents.publish",
+ "id": "01a2c0af-85b4-722f-be00-57f5d84a1d51",
+ "kind": "gate",
+ "project_id": null,
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "approved",
+ "target": "document/01a2c0aa-3444-75d5-980f-d342663246df",
+ "version": 2
+}
+---ERR---

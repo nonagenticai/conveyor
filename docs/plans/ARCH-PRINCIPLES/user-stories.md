@@ -15,8 +15,9 @@ review_date: 2027-01-15
 
 The delivery-item stories for the ARCH-PRINCIPLES project, one per acceptance scenario in
 `acceptance/programme/ARCH-PRINCIPLES.toml`. The scenarios are the behavioural proofs that
-discharge the project gate; their `@verify` ids are the manifest's four ids. The live GitHub
-work-package anchors are #3873 (WP0), #3874 (WP1) and #3875 (WP2); they are open.
+discharge the project gate; their `@verify` ids are the manifest's four ids. The work-package
+anchors #3873 (WP0), #3874 (WP1) and #3875 (WP2) were discharged on 2026-12-29 and the project
+closed at version 6 with `measured_status: built`.
 
 ## US-1 — One authoritative principles catalogue
 
@@ -77,4 +78,4 @@ operational record it governs, **so that** the model and the record cannot drift
 
 - Acceptance criteria: `docs/plans/ARCH-PRINCIPLES/acceptance-criteria.md`
 - Manifest: `acceptance/programme/ARCH-PRINCIPLES.toml`
-- Work-package anchors: #3873, #3874, #3875 (open)
+- Work-package anchors: #3873, #3874, #3875 (discharged 2026-12-29)
