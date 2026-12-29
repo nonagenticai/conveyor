@@ -89,21 +89,43 @@ impl CaptureFile {
             .duration_since(UNIX_EPOCH)
             .map(|elapsed| elapsed.as_nanos())
             .unwrap_or_default();
-        let path = std::env::temp_dir().join(format!(
+        let name = format!(
             "conveyor-tool-{tag}-{}-{sequence}-{nanos}.log",
             std::process::id()
-        ));
-        let file = OpenOptions::new()
-            .create_new(true)
-            .read(true)
-            .write(true)
-            .open(&path)
-            .map_err(|error| {
-                CapabilityError::Failed(format!(
-                    "cannot create the {tag} capture file {path:?}: {error}"
-                ))
-            })?;
-        Ok(Self { path, file })
+        );
+        let mut directories = Vec::new();
+        if let Ok(configured) = std::env::var("CONVEYOR_PROBE_SCRATCH_DIR") {
+            if !configured.trim().is_empty() {
+                directories.push(PathBuf::from(configured));
+            }
+        }
+        let temp = std::env::temp_dir();
+        if !directories.contains(&temp) {
+            directories.push(temp);
+        }
+        for candidate in ["/dev/shm", "/var/tmp"] {
+            let path = PathBuf::from(candidate);
+            if !directories.contains(&path) {
+                directories.push(path);
+            }
+        }
+        let mut tried = Vec::new();
+        for directory in directories {
+            let path = directory.join(&name);
+            match OpenOptions::new()
+                .create_new(true)
+                .read(true)
+                .write(true)
+                .open(&path)
+            {
+                Ok(file) => return Ok(Self { path, file }),
+                Err(error) => tried.push(format!("{path:?}: {error}")),
+            }
+        }
+        Err(CapabilityError::Failed(format!(
+            "cannot create the {tag} capture file (tried {})",
+            tried.join("; ")
+        )))
     }
 
     fn duplicate(&self, tag: &str) -> Result<std::fs::File, CapabilityError> {
