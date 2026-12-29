@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-28",
-    "git_sha": "42b90472eede4a5f18344fdb8b444dd255d162db",
+    "date": "2026-12-29",
+    "git_sha": "cfc9e5185f84da4d5de3daac8303b57876773210",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -16,8 +16,8 @@
     "manual": 116
   },
   "provenance": {
-    "app_sha256": "43859db42cbe2676507d52fffa89fe597ab1c9dc38d77147bd7fa8b8e7115223",
-    "actions_sha256": "6f33a54d720a5b1eec51ed5e4518d2bc3b2a4d601d5adae4a241a423e1278903",
+    "app_sha256": "2c481c0d13584af687985e7cd337ed366c38cad7262167c35768413cbd67d859",
+    "actions_sha256": "76c638e3591f7ed06b3076bf0c341649fa8c3667e5e242de162973bc7e31d546",
     "actions_json_sha256": "d14fed7d82715a79b4def2eb41cd70e5795273f1f38d6bb69f7e5faf265f18fe",
     "scope_map_entries": 87
   },
@@ -25,7 +25,7 @@
     {
       "pattern": "/",
       "walk": "/",
-      "view": "Today",
+      "view": "HomeRoute",
       "room": "portfolio",
       "owner": "G0",
       "spec": "e2e/shell/entrance.spec.ts",
