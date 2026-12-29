@@ -894,7 +894,10 @@ scenarios, the six INVEST rows and a Definition-of-done table with one evidence 
 anchor issue carries `work-package` + `wp:<uuid>`, the branch is `wp/<project-key>-<wp8>-<slug>`,
 tasks (`task` + `wp:<uuid>`) are nested issues or commits and never own a branch or PR, and the
 work-package PR body carries the four artefacts. The unit-issue rule above is the legacy protocol
-for in-flight pre-2026-12-27 lanes (grandfathered).
+for in-flight pre-2026-12-27 lanes (grandfathered). **Superseded in part 2026-12-28 (accepted
+2026-12-29, ADR 0044):** a project is one PR (`project/<KEY>` → `tranche/<n>-<slug>`); its work
+packages are commits or nested `task` issues inside that PR and never get their own PR, and a
+`wp/<project-key>-<wp8>-<slug>` branch merges locally into `project/<KEY>` with no PR of its own.
 
 The buildout's gates are executable, in the application's shape (conveyor#2472). **G1, the claim**: `board.py
 --contract N --json` emits `unit-contract/v1` (`{schema, issue, ready, gaps[], at}`), and `--claim-check` reads the
