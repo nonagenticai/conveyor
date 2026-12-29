@@ -24,11 +24,15 @@ use crate::engine::{
 };
 use crate::nodes::{self, NodeError};
 
-/// Where the next row goes, and the position each node's first attempt took.
+/// Where the next row goes, and the position each node's most recent attempt took.
 #[derive(Clone, Debug, Default)]
 pub struct Positions {
     next: u32,
-    first: BTreeMap<String, u32>,
+    /// The position of the node's most recent row. A loop body node re-enters under the same id
+    /// every iteration, so its latest row is the current iteration's attempt chain — the
+    /// position a retry or a resumed in-flight attempt (`Plan::Poll`) must reuse. Keying on the
+    /// first-ever row instead made a later iteration's poll/retry overwrite iteration 1's row.
+    latest: BTreeMap<String, u32>,
 }
 
 impl Positions {
@@ -36,13 +40,14 @@ impl Positions {
     pub fn new(rows: &[RecordedStep]) -> Self {
         let mut positions = Positions {
             next: 1,
-            first: BTreeMap::new(),
+            latest: BTreeMap::new(),
         };
         for row in rows {
             positions.next = positions.next.max(row.position.saturating_add(1));
             positions
-                .first
+                .latest
                 .entry(row.node_id.clone())
+                .and_modify(|position| *position = (*position).max(row.position))
                 .or_insert(row.position);
         }
         positions
@@ -53,18 +58,19 @@ impl Positions {
         self.next
     }
 
-    /// The position a node's first attempt recorded.
-    pub fn first(&self, node_id: &str) -> Option<u32> {
-        self.first.get(node_id).copied()
+    /// The position a node's most recent attempt recorded.
+    pub fn latest(&self, node_id: &str) -> Option<u32> {
+        self.latest.get(node_id).copied()
     }
 
-    /// The position for `step`: a retry reuses its node's first position (S13 §5.3: retries append
-    /// a row at the same position, a new node takes the next one).
+    /// The position for `step`: a retry reuses the position its node's current attempt took
+    /// (S13 §5.3: retries append a row at the same position, a new node takes the next one). For
+    /// a loop body node that is the current iteration's position, never an earlier iteration's.
     pub fn for_step(&self, step: &Step) -> Result<u32, DriveError> {
         if step.attempt <= 1 {
             return Ok(self.next);
         }
-        self.first(&step.node_id)
+        self.latest(&step.node_id)
             .ok_or_else(|| DriveError::Position {
                 node: step.node_id.clone(),
                 attempt: step.attempt,
@@ -253,7 +259,7 @@ pub fn plan(
             .map(|state| state.attempts)
             .unwrap_or(1);
         let position = positions
-            .first(&node_id)
+            .latest(&node_id)
             .ok_or_else(|| DriveError::Position {
                 node: node_id.clone(),
                 attempt,
