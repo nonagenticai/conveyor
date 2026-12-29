@@ -1404,8 +1404,12 @@ mod tests {
         let fixtures: Vec<Value> =
             serde_json::from_str(include_str!("../../../scripts/fixtures/private-refs.json"))
                 .expect("the shared private-refs fixture is valid JSON");
+        // A fixture case whose redacted form equals its input is a look-alike that must stay
+        // readable (e.g. `foo.internalish and foo.internal_bar stay readable`); only the cases
+        // the redactor changes are private text the wrapper must not carry verbatim.
         let private: Vec<String> = fixtures
             .iter()
+            .filter(|case| case["rust"].as_str() != case["input"].as_str())
             .map(|case| case["input"].as_str().expect("input").to_owned())
             .collect();
         let email = "alice@example.com".to_owned();
