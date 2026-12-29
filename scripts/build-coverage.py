@@ -750,8 +750,12 @@ def module_path(root: pathlib.Path, name: str) -> str | None:
     return None
 
 
-def app_actions(root: pathlib.Path, actions: set[str]) -> list[dict]:
-    """Every registered action the app shell names in `apps/web/src/app.rs`, with its line."""
+def app_actions(root: pathlib.Path) -> list[dict]:
+    """Every action literal the app shell names in `apps/web/src/app.rs`, with its line.
+
+    Registered or not: `check-coverage.cjs` refuses an unknown action by name, so filtering
+    by the registry here would hide exactly the defect it exists to catch.
+    """
     app = root / "apps" / "web" / "src" / "app.rs"
     if not app.exists():
         return []
@@ -759,8 +763,7 @@ def app_actions(root: pathlib.Path, actions: set[str]) -> list[dict]:
     for number, line in enumerate(read(app).splitlines(), 1):
         for match in ACTION_LITERAL.finditer(line):
             name = match.group(1)
-            if name in actions:
-                found.append({"name": name, "file": "apps/web/src/app.rs", "line": number})
+            found.append({"name": name, "file": "apps/web/src/app.rs", "line": number})
     return found
 
 
@@ -960,7 +963,7 @@ def screens(
                 "gap": gap,
             }
         )
-    invoked = app_actions(root, actions)
+    invoked = app_actions(root)
     return rows, invoked
 
 

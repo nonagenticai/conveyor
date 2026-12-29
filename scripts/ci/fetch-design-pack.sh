@@ -120,6 +120,16 @@ git archive --format=tar "$source" -- "${paths[@]}" \
   ':(exclude)*/issues.json' \
   | tar -x -C "$root"
 
+# #4366: the studio's rendered Markdown document site was removed with the mock UI. An older
+# pack ref still carries those rendered pages under docs/design/docs; the data path the app
+# serves is only the standards pages, the top-level published output pages and the generated
+# indexes. Drop the legacy rendered HTML pages after extraction so the build output matches
+# check-docs.cjs and the served design path.
+find docs/design/docs -type f -name '*.html' \
+  ! -path 'docs/design/docs/standards/*' \
+  ! -path 'docs/design/docs/output-*.html' -delete
+find docs/design/docs -mindepth 1 -type d -empty -delete
+
 # The standalone issue registry is retired (conveyor#4369); an older ref's manifest still lists
 # it, and check-data/repin-manifest refuse a listed file that is absent. Drop that one entry.
 python3 -I - "$root/docs/design/data/manifest.json" <<'PY'

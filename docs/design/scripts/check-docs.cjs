@@ -5,8 +5,11 @@
  * The studio's rendered Markdown document site was removed with the mock UI. The generated
  * directory now holds only the data-path pages the app serves: the published standards pages
  * (`docs/standards/`) and the published output pages (`output-<id>.html`). A clean checkout has
- * no `docs/` directory and this check is a no-op; when pages are present every local href/src
- * must resolve, no `.md` link may remain, and no email, token, private IP or home path may leak.
+ * no `docs/` directory and this check is a no-op; when pages are present the generated standards
+ * pages must carry only resolving local href/src links and no `.md` links, and no email, token,
+ * private IP or home path may leak from any page. Published output pages carry rendered Markdown
+ * bodies and `attachment-<id>` links to routes the API serves from the object store rather than
+ * local files, so the local-link rule applies to the standards pages only.
  *
  * Run: node docs/design/scripts/check-docs.cjs
  */
@@ -67,18 +70,24 @@ let leaked = 0;
 for (const page of pages) {
   const rel = path.relative(out, page).split(path.sep).join("/");
   const html = fs.readFileSync(page, "utf8");
-  for (const match of html.matchAll(/\b(?:href|src)\s*=\s*["']([^"'#]+)(?:#[^"']*)?["']/gi)) {
-    const target = match[1].trim();
-    if (!target || HTTP.test(target) || target.startsWith("//") || target.startsWith("data:")) continue;
-    const resolved = path.resolve(path.dirname(page), target.split("?")[0]);
-    if (!fs.existsSync(resolved)) {
-      bad(`${rel}: broken local link ${target}`);
+  // Published output pages carry rendered Markdown bodies and attachment-<id> links to a
+  // route the API serves from the object store; only the generated standards pages are held to
+  // the local-link/markdown-link rules. Leak checks still cover every page.
+  const outputPage = /^output-[^/]+\.html$/.test(rel);
+  if (!outputPage) {
+    for (const match of html.matchAll(/\b(?:href|src)\s*=\s*["']([^"'#]+)(?:#[^"']*)?["']/gi)) {
+      const target = match[1].trim();
+      if (!target || HTTP.test(target) || target.startsWith("//") || target.startsWith("data:")) continue;
+      const resolved = path.resolve(path.dirname(page), target.split("?")[0]);
+      if (!fs.existsSync(resolved)) {
+        bad(`${rel}: broken local link ${target}`);
+        broken += 1;
+      }
+    }
+    for (const match of html.matchAll(/href\s*=\s*["']([^"']+\.md)(?:#[^"']*)?["']/gi)) {
+      bad(`${rel}: unfollowed Markdown link ${match[1]}`);
       broken += 1;
     }
-  }
-  for (const match of html.matchAll(/href\s*=\s*["']([^"']+\.md)(?:#[^"']*)?["']/gi)) {
-    bad(`${rel}: unfollowed Markdown link ${match[1]}`);
-    broken += 1;
   }
   for (const match of html.matchAll(EMAIL)) {
     if (!SYNTHETIC_DOMAIN.test(match[1])) {
