@@ -261,19 +261,22 @@ pub async fn set_current_snapshot_tx(
 /// short transaction, never across the page inserts (#1616).
 ///
 /// The rendered pages of a pruned version are pruned with it (#4504): `record_page` carries no
-/// foreign key to `record_snapshot`, so the deletion is explicit in the same transaction. The
-/// retained newest two versions keep their pages. Historical rows are not bulk-deleted here;
-/// the retained window bounds only future pruning.
+/// foreign key to `record_snapshot`, so the deletion is explicit in the same transaction. Only
+/// the versions whose snapshot rows are deleted in this call lose their pages — pages whose
+/// snapshots were pruned before this bound (the existing historical rows) are left alone, never
+/// bulk-deleted here. The retained newest two versions keep their pages.
 pub async fn prune_snapshots_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<u64, sqlx::Error> {
-    // Delete the pages of every version outside the retained newest two first, while the
-    // snapshot rows the predicate reads are still present; both deletes commit together.
+    // Delete the pages of the snapshot versions this prune removes, while the snapshot rows the
+    // predicate reads are still present; both deletes commit together.
     sqlx::query(
-        "DELETE FROM record_page WHERE tenant_id = $1 AND version NOT IN ( \
-             SELECT version FROM record_snapshot WHERE tenant_id = $1 \
-             ORDER BY version DESC, id DESC LIMIT 2)",
+        "DELETE FROM record_page WHERE tenant_id = $1 AND version IN ( \
+             SELECT version FROM record_snapshot \
+             WHERE tenant_id = $1 AND id NOT IN ( \
+                 SELECT id FROM record_snapshot WHERE tenant_id = $1 \
+                 ORDER BY version DESC, id DESC LIMIT 2))",
     )
     .bind(tenant.as_uuid())
     .execute(&mut *tx)

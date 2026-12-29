@@ -1121,6 +1121,19 @@ async fn prune_removes_pages_of_pruned_versions_and_keeps_retained() {
         .await
         .expect("pages");
     }
+    // A pre-existing historical page whose snapshot was already pruned stays untouched: this
+    // unit bounds future pruning, it never bulk-deletes the existing history (#4504).
+    record::record_page::insert_pages_tx(
+        &mut tx,
+        tenant,
+        99,
+        &[record::record_page::NewPage {
+            path: "docs/standards/historical.html".to_owned(),
+            bytes: b"historical".to_vec(),
+        }],
+    )
+    .await
+    .expect("historical page");
     tx.commit().await.expect("commit");
 
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
@@ -1139,8 +1152,8 @@ async fn prune_removes_pages_of_pruned_versions_and_keeps_retained() {
     .expect("page versions");
     assert_eq!(
         retained,
-        vec![3, 4],
-        "only the retained versions keep pages"
+        vec![3, 4, 99],
+        "the retained versions keep pages and the pre-existing historical page is untouched"
     );
     let pruned_pages: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM record_page WHERE tenant_id = $1 AND version <= 2",
