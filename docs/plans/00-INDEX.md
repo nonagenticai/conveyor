@@ -14,6 +14,9 @@ Run the `issue-pickup` skill before creating any branch. From 2026-12-27 (owner 
 ADR 0043 `docs/decisions/0043-work-package-pr-lineage.md`) new work is a work package = one PR: anchor
 issue `work-package` + `wp:<uuid>`, branch `wp/<project-key>-<wp8>-<slug>`, tasks as commits or nested
 issues; in-flight pre-2026-12-27 lanes keep the legacy one issue = one branch = exactly one PR rule.
+**Superseded in part 2026-12-28 (accepted 2026-12-29, ADR 0044):** one project = one PR; its work
+packages are commits or nested issues inside that PR and never get their own PR; a `wp/...` branch
+merges locally into `project/<KEY>` with no PR of its own.
 A slice plan's remaining work is **one issue/work package** (owner rule 2026-11-11), unless an explicit
 ≤5 split is written down. `03-DELIVERY.md` is the authority.
 

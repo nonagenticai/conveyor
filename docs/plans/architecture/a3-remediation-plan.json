@@ -2631,6 +2631,21 @@
    "source": "ADR 0043 \u00a7 Open owner decisions (docs/decisions/0043-work-package-pr-lineage.md at PR #3804 head b9d6b7a854)",
    "status": "decided",
    "topic": "merge-queue ruleset and ADR adoption"
+  },
+  {
+   "answer": "Record the REMED project as an owner decision \u2014 REMED \u2014 Programme remediation, tranche 0, C-04, 11 work packages",
+   "blocks": {
+    "projects": [],
+    "skeleton": [],
+    "summary": "blocks no programme project in the dependency graph; admits the REMED \u2014 Programme remediation project (tranche 0, capability C-04, 11 work packages) into the A3 plan",
+    "tranches": []
+   },
+   "decided_at": "2026-12-27",
+   "id": "OD-49",
+   "question": "whether the REMED \u2014 Programme remediation project (tranche 0, capability C-04, 11 work packages) is admitted into the A3 plan as an owner decision",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md \u00a75; docs/plans/owner-direction-register-2026-12-26.md \u00a73 (OD-49)",
+   "status": "decided",
+   "topic": "REMED project admission"
   }
  ],
  "project_baselines": [],
