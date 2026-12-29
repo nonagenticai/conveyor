@@ -82,10 +82,14 @@ REQUIRED_OWNER_DECISIONS = [
     "ADR-0043-3",
     "ADR-0043-4",
     "ADR-0043-5",
+    "OD-49",
 ]
 REQUIRED_DUPLICATE_FINDINGS = ["A2-F-04", "A2-F-07", "A2-F-10", "A2-F-16", "A2-F-19", "A2-F-20", "A2-F-24"]
 BENEFIT_PROJECTS_WITHOUT_DELIVERABLE = ["A1", "C1", "M3", "M4", "M5A", "W1"]
 VALID_PHASE = ["preliminary", "a", "b", "c", "d", "e", "f", "g", "h"]
+SCENARIO_BEHAVIOURAL = "behavioural"
+SCENARIO_NONE_YET = "no behavioural scenario yet"
+VALID_SCENARIO_STATUS = [SCENARIO_BEHAVIOURAL, SCENARIO_NONE_YET]
 
 
 def read_json(path: Path):
@@ -117,6 +121,56 @@ def parse_taxonomy(root: Path) -> dict[str, dict]:
         slot["mandatory"] = sorted(slot["mandatory"])
         slot["all"] = sorted(slot["all"])
     return out
+
+
+def _toml_scenario_rows(text: str) -> tuple[set[str], list[tuple[str, str]]]:
+    """Scenario ids declared by a manifest's `[[scenario]]` rows.
+
+    A row may name its id with `id = "..."` or `verify = "..."` (verify-project.py reads both);
+    a row that carries both with different values is refused and named in the conflicts list.
+    """
+    conflicts: list[tuple[str, str]] = []
+    refused: set[str] = set()
+    blocks = re.split(r"(?m)^[ \t]*\[\[scenario\]\][ \t]*$", text)[1:]
+    for block in blocks:
+        block = re.split(r"(?m)^[ \t]*\[\[", block)[0]
+        m_id = re.search(r'(?m)^[ \t]*id[ \t]*=[ \t]*"([^"]+)"', block)
+        m_verify = re.search(r'(?m)^[ \t]*verify[ \t]*=[ \t]*"([^"]+)"', block)
+        if m_id and m_verify and m_id.group(1) != m_verify.group(1):
+            conflicts.append((m_id.group(1), m_verify.group(1)))
+            refused.update((m_id.group(1), m_verify.group(1)))
+    ids = set(
+        re.findall(r'(?m)^[ \t]*(?:id|verify)[ \t]*=[ \t]*"([^"]+)"', text)
+    ) - refused
+    return ids, conflicts
+
+
+def _toml_scenario_block_ids(text: str) -> set[str]:
+    """The ids declared by a manifest's `[[scenario]]` rows (not its `[[check]]` rows)."""
+    ids: set[str] = set()
+    blocks = re.split(r"(?m)^[ \t]*\[\[scenario\]\][ \t]*$", text)[1:]
+    for block in blocks:
+        block = re.split(r"(?m)^[ \t]*\[\[", block)[0]
+        m_id = re.search(r'(?m)^[ \t]*id[ \t]*=[ \t]*"([^"]+)"', block)
+        m_verify = re.search(r'(?m)^[ \t]*verify[ \t]*=[ \t]*"([^"]+)"', block)
+        if m_id and m_verify and m_id.group(1) != m_verify.group(1):
+            continue
+        match = m_id or m_verify
+        if match:
+            ids.add(match.group(1))
+    return ids
+
+
+def _is_behavioural_source(rel: str | None) -> bool:
+    """A markdown plan document or a test_audit_*.py audit row is never a behavioural source."""
+    if not rel:
+        return False
+    if rel.endswith(".md"):
+        return False
+    name = rel.rsplit("/", 1)[-1]
+    if name.startswith("test_audit_") and name.endswith(".py"):
+        return False
+    return True
 
 
 def check_cycles(edges: list[tuple[str, str]]) -> list[str]:
@@ -223,6 +277,26 @@ def check_plan(plan: dict, snapshot: dict, a2: dict, seed: dict, root: Path) -> 
     owner_new_projects = set(
         ((dispositions.get("owner_decision_projects") or {}).get("new_projects") or [])
     )
+
+    # ---- scenario status: behavioural scenarios or an explicit, recorded gap ----
+    gap_projects: list[str] = []
+    for key in traced:
+        entry = by_key.get(key) or {}
+        status = entry.get("scenario_status")
+        ids = entry.get("scenario_ids") or []
+        scs = entry.get("scenarios") or []
+        if status not in VALID_SCENARIO_STATUS:
+            gaps.append(f"{key}: scenario_status is {status!r}, expected one of {VALID_SCENARIO_STATUS}")
+        elif status == SCENARIO_NONE_YET:
+            gap_projects.append(key)
+            if ids or scs:
+                declared = sorted(set(ids) | set(scs))
+                gaps.append(
+                    f"{key}: scenario_status is {SCENARIO_NONE_YET!r} but the project declares scenarios {declared[:4]}"
+                )
+        elif not ids or not scs:
+            gaps.append(f"{key}: scenario_status is {SCENARIO_BEHAVIOURAL!r} but the project declares no scenarios")
+    gap_projects = sorted(gap_projects)
 
     # ---- P1 project re-baseline ----
     for key in traced:
@@ -543,6 +617,7 @@ def check_plan(plan: dict, snapshot: dict, a2: dict, seed: dict, root: Path) -> 
         allowed_reqs = set(entry.get("requirements") or [])
         allowed_outputs = set(entry.get("declared_outputs") or [])
         allowed_scenarios = set(entry.get("scenario_ids") or [])
+        unproven = key in gap_projects
         for node in wp_by_project.get(key, []):
             nid = node.get("id")
             reqs = node.get("requirements") or []
@@ -558,17 +633,29 @@ def check_plan(plan: dict, snapshot: dict, a2: dict, seed: dict, root: Path) -> 
                 if out not in allowed_outputs:
                     gaps.append(f"work package {nid} ({key}): output {out} is not a declared output of the project")
             scenarios = node.get("scenarios") or []
-            if not scenarios:
-                gaps.append(f"missing scenario trace on work package {nid} ({key})")
-            for sid in scenarios:
-                if sid not in allowed_scenarios:
-                    gaps.append(f"work package {nid} ({key}): scenario {sid} is not in the project's scenario set")
+            if unproven:
+                if scenarios:
+                    gaps.append(
+                        f"work package {nid} ({key}): carries scenario trace {scenarios[:3]} but scenario_status is {SCENARIO_NONE_YET!r}"
+                    )
+            else:
+                if not scenarios:
+                    gaps.append(f"missing scenario trace on work package {nid} ({key})")
+                for sid in scenarios:
+                    if sid not in allowed_scenarios:
+                        gaps.append(f"work package {nid} ({key}): scenario {sid} is not in the project's scenario set")
         for dl in deliverable_by_project.get(key, []):
             if not (dl.get("requirements") or []):
                 gaps.append(f"missing requirement trace on deliverable {dl.get('id')} ({key})")
             if allowed_outputs and not (dl.get("outputs") or []):
                 gaps.append(f"missing output trace on deliverable {dl.get('id')} ({key})")
-            if not (dl.get("scenarios") or []):
+            dl_scenarios = dl.get("scenarios") or []
+            if unproven:
+                if dl_scenarios:
+                    gaps.append(
+                        f"deliverable {dl.get('id')} ({key}): carries scenario trace {dl_scenarios[:3]} but scenario_status is {SCENARIO_NONE_YET!r}"
+                    )
+            elif not dl_scenarios:
                 gaps.append(f"missing scenario trace on deliverable {dl.get('id')} ({key})")
         if key in BENEFIT_PROJECTS_WITHOUT_DELIVERABLE:
             dl_ids = {d.get("id") for d in deliverable_by_project.get(key, [])}
@@ -587,6 +674,18 @@ def check_plan(plan: dict, snapshot: dict, a2: dict, seed: dict, root: Path) -> 
             source_cache[rel] = path.read_text(encoding="utf-8", errors="ignore") if path.is_file() else None
         return source_cache[rel]
 
+    toml_rows: dict[str, tuple[set[str], list[tuple[str, str]]]] = {}
+    for (sid, key), rel in inventory.items():
+        if not rel or not rel.endswith(".toml") or rel in toml_rows:
+            continue
+        text = source_text(rel)
+        toml_rows[rel] = _toml_scenario_rows(text) if text is not None else (set(), [])
+        for a, b in toml_rows[rel][1]:
+            gaps.append(
+                f"scenario source {rel} has a [[scenario]] row with id {a!r} and verify {b!r}: "
+                "a row carrying both with different values is refused"
+            )
+
     def scenario_valid(sid: str, key: str) -> bool:
         rel = inventory.get((sid, key))
         if not rel:
@@ -595,7 +694,10 @@ def check_plan(plan: dict, snapshot: dict, a2: dict, seed: dict, root: Path) -> 
         if text is None:
             return False
         if rel.endswith(".toml"):
-            return re.search(r'^id\s*=\s*"' + re.escape(sid) + r'"', text, re.M) is not None
+            ids, conflicts = toml_rows.get(rel) or _toml_scenario_rows(text)
+            if any(sid in pair for pair in conflicts):
+                return False
+            return sid in ids
         return ("@verify=" + sid) in text
 
     used_scenarios = set()
@@ -609,6 +711,21 @@ def check_plan(plan: dict, snapshot: dict, a2: dict, seed: dict, root: Path) -> 
     for (sid, key), rel in inventory.items():
         if not scenario_valid(sid, key):
             gaps.append(f"scenario inventory entry {sid} ({key}) -> {rel} does not carry the id")
+
+    # a behavioural project's scenarios are never sourced to a markdown plan document or a
+    # test_audit_*.py audit row (a scenario that is only prose or an audit-tooling check is not
+    # behavioural evidence).
+    for key in traced:
+        if key in gap_projects:
+            continue
+        entry = by_key.get(key) or {}
+        for sid in entry.get("scenario_ids") or []:
+            rel = inventory.get((sid, key))
+            if rel and not _is_behavioural_source(rel):
+                gaps.append(
+                    f"{key}: scenario {sid} is sourced to {rel}, which is not a behavioural source "
+                    "(markdown plan document or test_audit *.py audit row)"
+                )
 
     # WBS typed needs edges
     wbs_edges = plan.get("wbs_dependencies") or []
@@ -725,6 +842,36 @@ def check_plan(plan: dict, snapshot: dict, a2: dict, seed: dict, root: Path) -> 
         gaps.append("owner decision DEC-ORPHAN-WBS does not name the 9 orphan phase nodes")
 
     # ---- dispositions ----
+    gap_disp = dispositions.get("behavioural_scenario_gaps") or {}
+    declared_gaps = sorted(r.get("project") for r in (gap_disp.get("projects") or []))
+    if gap_disp.get("count") != len(gap_projects):
+        gaps.append(
+            f"dispositions.behavioural_scenario_gaps.count is {gap_disp.get('count')!r}, expected {len(gap_projects)}"
+        )
+    if declared_gaps != gap_projects:
+        gaps.append(
+            "dispositions.behavioural_scenario_gaps.projects does not equal the projects with "
+            f"scenario_status {SCENARIO_NONE_YET!r}: missing {sorted(set(gap_projects) - set(declared_gaps))[:4]}, "
+            f"extra {sorted(set(declared_gaps) - set(gap_projects))[:4]}"
+        )
+    for row in gap_disp.get("projects") or []:
+        if not str(row.get("reason") or "").strip():
+            gaps.append(f"behavioural_scenario_gaps row {row.get('project')} has no reason")
+    gap_removed = {
+        row.get("project"): set(row.get("removed_scenario_ids") or [])
+        for row in (gap_disp.get("projects") or [])
+    }
+    for key in gap_projects:
+        manifest_file = root / "acceptance" / "programme" / f"{key}.toml"
+        if not manifest_file.is_file():
+            continue
+        manifest_ids = _toml_scenario_block_ids(manifest_file.read_text(encoding="utf-8", errors="ignore"))
+        unexpected = sorted(manifest_ids - gap_removed.get(key, set()))
+        if unexpected:
+            gaps.append(
+                f"{key}: scenario_status is {SCENARIO_NONE_YET!r} but its manifest declares scenario rows "
+                f"{unexpected[:4]} not recorded in dispositions.behavioural_scenario_gaps.removed_scenario_ids"
+            )
     snap_orphan = sorted(
         w["id"]
         for w in snapshot.get("wbs_nodes", [])
@@ -985,6 +1132,55 @@ def self_test() -> int:
     del bad["projects"][0]["architecture_contract"]
     expect("missing architecture contract", bad, "missing architecture_contract")
 
+    # 11. scenario_status: missing, unknown, inconsistent either way, and gap-list drift
+    bad = copy.deepcopy(plan)
+    del bad["projects"][0]["scenario_status"]
+    expect("missing scenario_status", bad, "scenario_status is None")
+    bad = copy.deepcopy(plan)
+    bad["projects"][0]["scenario_status"] = "maybe"
+    expect("unknown scenario_status", bad, "scenario_status is 'maybe'")
+    bad = copy.deepcopy(plan)
+    behavioural = next(p for p in bad["projects"] if p.get("scenario_status") == SCENARIO_BEHAVIOURAL)
+    behavioural["scenario_ids"] = []
+    behavioural["scenarios"] = []
+    expect("behavioural without scenarios", bad, "declares no scenarios")
+    bad = copy.deepcopy(plan)
+    gap_row = next(p for p in bad["projects"] if p.get("scenario_status") == SCENARIO_NONE_YET)
+    gap_row["scenario_ids"] = ["GHOST.1"]
+    gap_row["scenarios"] = ["GHOST.1"]
+    expect("gap with scenarios", bad, "but the project declares scenarios")
+    bad = copy.deepcopy(plan)
+    bad["dispositions"]["behavioural_scenario_gaps"]["count"] = 0
+    expect("gap count drift", bad, "behavioural_scenario_gaps.count")
+    bad = copy.deepcopy(plan)
+    bad["dispositions"]["behavioural_scenario_gaps"]["projects"] = bad["dispositions"][
+        "behavioural_scenario_gaps"
+    ]["projects"][1:]
+    expect("gap list drift", bad, "behavioural_scenario_gaps.projects")
+    bad = copy.deepcopy(plan)
+    behavioural_entry = next(p for p in bad["projects"] if p.get("scenario_status") == SCENARIO_BEHAVIOURAL)
+    bid = behavioural_entry["scenario_ids"][0]
+    inv_row = next(i for i in bad["scenario_inventory"] if i["project"] == behavioural_entry["key"] and i["id"] == bid)
+    inv_row["source"] = "docs/plans/architecture/a3-rebaseline-2026-12-26.md"
+    expect("markdown scenario source", bad, "which is not a behavioural source")
+    bad = copy.deepcopy(plan)
+    inv_row = next(i for i in bad["scenario_inventory"] if i["project"] == behavioural_entry["key"] and i["id"] == bid)
+    inv_row["source"] = "scripts/ci/tests/test_audit_p0.py"
+    expect("audit scenario source", bad, "which is not a behavioural source")
+    bad = copy.deepcopy(plan)
+    gap_row = next(r for r in bad["dispositions"]["behavioural_scenario_gaps"]["projects"] if r["project"] == "P0")
+    gap_row["removed_scenario_ids"] = [s for s in gap_row["removed_scenario_ids"] if s != "P0.1"]
+    expect("gap manifest row not recorded", bad, "not recorded in dispositions.behavioural_scenario_gaps.removed_scenario_ids")
+
+    ids, conflicts = _toml_scenario_rows('[[scenario]]\nid = "X.1"\nverify = "Y.1"\n')
+    if ids or conflicts != [("X.1", "Y.1")]:
+        print(f"FAIL: self-test toml conflict: ids={ids!r} conflicts={conflicts!r}")
+        failures += 1
+    ids, conflicts = _toml_scenario_rows('[[scenario]]\nid = "X.1"\n[[scenario]]\nverify = "Y.1"\n')
+    if sorted(ids) != ["X.1", "Y.1"] or conflicts:
+        print(f"FAIL: self-test toml id/verify rows: ids={ids!r} conflicts={conflicts!r}")
+        failures += 1
+
     print("ok: self-test" if failures == 0 else f"FAIL: self-test ({failures} failures)")
     return 1 if failures else 0
 
@@ -1000,6 +1196,13 @@ def main(argv: list[str] | None = None) -> int:
     root = Path(args.root).resolve()
     plan, snapshot, a2, seed = load_all(root)
     gaps = check_plan(plan, snapshot, a2, seed, root)
+    not_proven = sorted(
+        p.get("key") for p in plan.get("projects", []) if p.get("scenario_status") == SCENARIO_NONE_YET
+    )
+    print(
+        f"NOT PROVEN: {len(not_proven)} project(s) have no behavioural scenario yet: "
+        + ", ".join(not_proven)
+    )
     if gaps:
         print(f"FAIL: {len(gaps)} remediation-plan gap(s)")
         for gap in gaps[:80]:

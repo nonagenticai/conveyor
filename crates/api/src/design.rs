@@ -242,8 +242,8 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
     if let LivePath::Attachment(id) = live {
         return answer_attachment(state, slug, id, head, headers).await;
     }
-    // U1 (#998): the issue registry is GitHub behind the shared 30 s cache; the committed file
-    // is its stale fallback. It needs neither the tenant lookup nor a database read.
+    // U1 (#998): the issue registry is GitHub behind the shared 30 s cache. It needs neither
+    // the tenant lookup nor a database read; an unconfigured public binding names itself so.
     if matches!(live, LivePath::Issues) {
         let (body, stale, _age) = crate::issues::registry(state).await;
         let bytes = serde_json::to_vec(&body).unwrap_or_else(|_| b"{\"issues\":[]}".to_vec());
@@ -419,25 +419,12 @@ async fn build_or_cached(state: &AppState, slug: &str) -> Result<(Arc<SiteView>,
     }
 }
 
-/// The committed issue registry beside the pack, when the image carries one.
+/// The embedded issue registry for `/design/data/snapshot.js`.
 ///
-/// Uses the same design-pack-root-before-image-root precedence as the public issue route
-/// (`crate::issues::committed_path`), so `/design/data/snapshot.js` embeds the same registry.
-fn issues_registry(state: &AppState) -> Value {
-    let Some(path) = crate::issues::committed_path(state) else {
-        return json!({"issues": []});
-    };
-    std::fs::read_to_string(&path)
-        .ok()
-        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
-        .map(|value| {
-            if value.get("issues").is_some() {
-                value
-            } else {
-                json!({"issues": value})
-            }
-        })
-        .unwrap_or_else(|| json!({"issues": []}))
+/// The committed issue registry was retired in conveyor#4369; the live registry is served those
+/// routes from GitHub (`crate::issues::registry`) and is never read from a committed file.
+fn issues_registry(_state: &AppState) -> Value {
+    json!({"issues": []})
 }
 
 /// The committed rework register beside the pack, when the image carries one.

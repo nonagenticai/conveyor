@@ -348,14 +348,14 @@ MD
 
   write_registry() { # tree state
     mkdir -p "$1/docs/design/data"
-    cat > "$1/docs/design/data/issues.json" <<JSON
-{"schema":"issue-registry/v1","provenance":{"tenant":"nonagentic","source":"github:nonagenticai/conveyor","generated_at":"2026-12-22T12:00:00Z"},"issues":[{"number":2094,"state":"$2","updatedAt":"2026-12-22T10:00:00Z"}]}
+    cat > "$1/docs/design/data/programme.json" <<JSON
+{"issue_registry":{"schema":"issue-registry/v1","provenance":{"tenant":"nonagentic","source":"github:nonagenticai/conveyor","generated_at":"2026-12-22T12:00:00Z"},"issues":[{"number":2094,"state":"$2","updatedAt":"2026-12-22T10:00:00Z"}]}}
 JSON
   }
   write_unknown_registry() { # tree — #2094 absent from the offline registry
     mkdir -p "$1/docs/design/data"
-    cat > "$1/docs/design/data/issues.json" <<'JSON'
-{"schema":"issue-registry/v1","provenance":{"tenant":"nonagentic","source":"github:nonagenticai/conveyor","generated_at":"2026-12-22T12:00:00Z"},"issues":[]}
+    cat > "$1/docs/design/data/programme.json" <<'JSON'
+{"issue_registry":{"schema":"issue-registry/v1","provenance":{"tenant":"nonagentic","source":"github:nonagenticai/conveyor","generated_at":"2026-12-22T12:00:00Z"},"issues":[]}}
 JSON
   }
   write_waivers() { # tree — the five GATED ids waived to #2094
@@ -466,8 +466,8 @@ MD
   # than the snapshot all fail closed instead of trusting an editable committed registry.
   missing_prov="$TMP/h3-no-provenance"
   cp -R "$open_tree" "$missing_prov"
-  printf '{"schema":"issue-registry/v1","issues":[{"number":2094,"state":"OPEN","updatedAt":"2026-12-22T10:00:00Z"}]}\n' \
-    > "$missing_prov/docs/design/data/issues.json"
+  printf '{"issue_registry":{"schema":"issue-registry/v1","issues":[{"number":2094,"state":"OPEN","updatedAt":"2026-12-22T10:00:00Z"}]}}\n' \
+    > "$missing_prov/docs/design/data/programme.json"
   out_prov="$(bash "$missing_prov/scripts/ci/tests/test_closure_live_receipts.sh" 2>&1)"
   prov_rc=$?
   prov_ok=0
@@ -476,8 +476,8 @@ MD
   fi
   stale_snap="$TMP/h3-stale-snapshot"
   cp -R "$open_tree" "$stale_snap"
-  printf '{"schema":"issue-registry/v1","provenance":{"tenant":"nonagentic","source":"github:nonagenticai/conveyor","generated_at":"2026-12-21T00:00:00Z"},"issues":[{"number":2094,"state":"OPEN","updatedAt":"2026-12-22T10:00:00Z"}]}\n' \
-    > "$stale_snap/docs/design/data/issues.json"
+  printf '{"issue_registry":{"schema":"issue-registry/v1","provenance":{"tenant":"nonagentic","source":"github:nonagenticai/conveyor","generated_at":"2026-12-21T00:00:00Z"},"issues":[{"number":2094,"state":"OPEN","updatedAt":"2026-12-22T10:00:00Z"}]}}\n' \
+    > "$stale_snap/docs/design/data/programme.json"
   out_snap="$(bash "$stale_snap/scripts/ci/tests/test_closure_live_receipts.sh" 2>&1)"
   snap_rc=$?
   snap_ok=0
@@ -486,8 +486,8 @@ MD
   fi
   stale_waiver="$TMP/h3-stale-waiver"
   cp -R "$open_tree" "$stale_waiver"
-  printf '{"schema":"issue-registry/v1","provenance":{"tenant":"nonagentic","source":"github:nonagenticai/conveyor","generated_at":"2026-12-21T12:00:00Z"},"issues":[{"number":2094,"state":"OPEN","updatedAt":"2026-12-21T10:00:00Z"}]}\n' \
-    > "$stale_waiver/docs/design/data/issues.json"
+  printf '{"issue_registry":{"schema":"issue-registry/v1","provenance":{"tenant":"nonagentic","source":"github:nonagenticai/conveyor","generated_at":"2026-12-21T12:00:00Z"},"issues":[{"number":2094,"state":"OPEN","updatedAt":"2026-12-21T10:00:00Z"}]}}\n' \
+    > "$stale_waiver/docs/design/data/programme.json"
   out_stalew="$(bash "$stale_waiver/scripts/ci/tests/test_closure_live_receipts.sh" 2>&1)"
   stalew_rc=$?
   stalew_ok=0
@@ -619,7 +619,7 @@ required = {
     ],
     "GATED waiver": [
         "test_closure_live_receipts.sh", "receipt_status.py", "GATED",
-        "gated-receipt-waivers.json", "issues.json",
+        "gated-receipt-waivers.json", "programme.json",
     ],
     "no-fixture rule": ["web_no_fixture.sh"],
 }

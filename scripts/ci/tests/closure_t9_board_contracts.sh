@@ -51,7 +51,7 @@ ROOT = Path.cwd()
 ERRORS = []
 
 LEDGER = "docs/evidence/closure-open-items.json"
-REGISTRY = "docs/design/data/issues.json"
+REGISTRY = ""
 OWNERS = "docs/evidence/closure-open-owners.json"
 STORE = "crates/store/src/architecture.rs"
 ACTIONS = "crates/actions/src/architecture.rs"
