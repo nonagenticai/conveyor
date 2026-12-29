@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Sync the committed CONVEYOR-STRATEGY business model graph to the live model, publish, board decide."""
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -9,8 +10,8 @@ BASE = Path("/tmp/reopen-2026-12-29/3111")
 EV = BASE / "model"
 EV.mkdir(parents=True, exist_ok=True)
 MODEL_ID = "01a2ab48-538a-7352-9853-81191838d917"
-SSH_KEY = "/Users/georgedekker/.ssh/strato-vps"
-HOST = "admin@100.81.177.99"
+SSH_KEY = os.environ.get("CONVEYOR_SSH_KEY", "")
+HOST = os.environ.get("CONVEYOR_SSH_HOST", "")
 
 def invoke(action, payload, if_match=None, actor=None, approval_id=None):
     cmd = [
