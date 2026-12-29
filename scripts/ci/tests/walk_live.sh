@@ -510,6 +510,10 @@ def jobs(text):
     return dict(zip(parts[1::2], parts[2::2]))
 
 
+PUBLISH_IF = ("${{ github.ref == 'refs/heads/main' && needs.walk-corpus.result == 'success'"
+              " && needs.walk-corpus.outputs.moved != 'true' }}")
+
+
 def wiring_gaps(live, gate):
     gaps, rows = [], jobs(live)
     on = live[live.index("\non:\n"):live.index("\npermissions:")]
@@ -545,6 +549,12 @@ def wiring_gaps(live, gate):
         gaps.append("a failed corpus is not reported")
     if "continue-on-error" in "".join(body for job, body in rows.items() if job != "walk-live-report"):
         gaps.append("a failure is swallowed")
+    if re.search(r"\|\| *(true|:|exit 0|echo)|set \+e|; *true *$|^ *exit 0 *$", live, re.M):
+        gaps.append("a command's failure is thrown away")
+    if "walk_live.py verdict" not in rows["walk-corpus"]:
+        gaps.append("nothing judges the corpus")
+    if re.findall(r"(?m)^    if: (.*)$", rows["publish"]) != [PUBLISH_IF]:
+        gaps.append("the proof is published without a green corpus")
     if "walk-corpus" in gate or "CORPUS_RESULT" in gate:
         gaps.append("walk-gate knows the live corpus")
     return gaps
@@ -557,6 +567,11 @@ for label, mutant in (
     ("an extra write permission", (live.replace("      actions: read", "      actions: write", 1), gate)),
     ("a publish without its version in the name", (live.replace("    name: publish ${{ needs.walk-corpus.outputs.live_sha }}\n", "", 1), gate)),
     ("a publish after a deploy in the middle", (live.replace(" && needs.walk-corpus.outputs.moved != 'true'", "", 1), gate)),
+    ("a verdict whose failure is thrown away", (re.sub(r"(walk_live\.py verdict .*\n.*walk-evidence\.json)", r"\1 || true", live, count=1), gate)),
+    ("a shell that does not stop on failure", (live.replace("set -euo pipefail", "set -uo pipefail; set +e", 1), gate)),
+    ("a corpus without its verdict", (live.replace("walk_live.py verdict", "walk_live.py --help", 1), gate)),
+    ("a publish on always()", (live.replace(PUBLISH_IF, "${{ always() }}", 1), gate)),
+    ("a publish on always() beside the old condition", (live.replace(PUBLISH_IF, PUBLISH_IF.replace("${{ ", "${{ always() || "), 1), gate)),
     ("a gate that waits for the corpus", (live, gate.replace("  walk-gate:\n", "  walk-gate:\n    needs: [walk-corpus]\n", 1))),
 ):
     ok(mutant != (live, gate) and wiring_gaps(*mutant) != [], f"walk-live.wiring: refuses {label}")
