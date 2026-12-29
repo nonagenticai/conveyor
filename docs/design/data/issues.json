@@ -3,18 +3,434 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-29T10:55:42Z"
+    "generated_at": "2026-12-29T14:32:48Z"
   },
   "issues": [
     {
-      "number": 4437,
-      "title": "fix: development_projects.sync_github completes within its timeout (concurrent GitHub fact fetch, 240 s)",
+      "number": 4457,
+      "title": "docs: A4 dossier 2026-12-29 remeasurement and OD-49 in the A3 plan owner_decisions",
       "state": "OPEN",
       "state_reason": null,
       "stateReason": null,
-      "url": "https://github.com/nonagenticai/conveyor/issues/4437",
-      "createdAt": "2026-12-29T10:40:45Z",
-      "updatedAt": "2026-12-29T10:45:32Z",
+      "url": "https://github.com/nonagenticai/conveyor/issues/4457",
+      "createdAt": "2026-12-29T12:52:39Z",
+      "updatedAt": "2026-12-29T14:06:26Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        },
+        {
+          "name": "REMED",
+          "color": "1D76DB"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 4462,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4462",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T13:05:50Z",
+          "updatedAt": "2026-12-29T14:01:49Z"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the conveyor programme owner reviewing the A4 acceptance dossier, I want the A4 dossier to state the 2026-12-29 remeasured A3 plan counts and the A3 plan's `owner_decisions` to record OD-49 alongside the 27 answered decisions, so that the re-baseline record matches the measured plan and every owner-decision, remediation-plan and trace checker is green.",
+        "scenarios": [
+          {
+            "key": "ODREC.7",
+            "name": "the dossier's 2026-12-29 addendum states the remeasured A3 plan counts",
+            "part": "P1",
+            "given": [
+              "the committed A3 remediation plan JSON and the A4 acceptance dossier"
+            ],
+            "when": [
+              "the owner_decisions_record harness runs ODREC.7"
+            ],
+            "then": [
+              "the plan recomputes to 86 projects, 579 WBS nodes (172 phases, 321 work packages, 86 deliverables), 3,155 WBS edges, 203 project dependency edges, 14 tranches and 28 owner decisions",
+              "the dossier's 2026-12-29 addendum states those numbers and records the counting command",
+              "the current-state count statements name 86 projects, 86 architecture contracts, 86 scope baselines and 321 work packages, with a pointer to the addendum",
+              "check-remediation-plan.py --check exits 0"
+            ]
+          },
+          {
+            "key": "ODREC.1",
+            "name": "the plan and owner-decision records carry the 28 decisions including OD-49",
+            "part": "P2",
+            "given": [
+              "the committed A3 plan, owner-direction register, owner-decision request, owner-decisions record, trace matrix and truth pass"
+            ],
+            "when": [
+              "the owner_decisions_record harness runs ODREC.1"
+            ],
+            "then": [
+              "the plan owner_decisions ids are the 27 answered decisions plus OD-49, all decided with the recorded answer and decided_at 2026-12-27",
+              "the register, request, trace matrix and truth pass agree with the 28 decisions"
+            ]
+          },
+          {
+            "key": "ODREC.8",
+            "name": "the remediation-plan and trace checkers are green at 28 decided owner decisions",
+            "part": "P2",
+            "given": [
+              "the committed A3 plan with 28 owner_decisions including OD-49"
+            ],
+            "when": [
+              "the owner_decisions_record harness runs ODREC.8"
+            ],
+            "then": [
+              "check-remediation-plan.py --check and check-architecture-trace.py --check exit 0",
+              "REMED is a traced project and the A4 fixture cross-check accepts the 28-decision live plan"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; the diff is confined to `docs/plans/architecture/a4-acceptance-dossier.md`, `docs/plans/architecture/a3-remediation-plan.json`, `scripts/ci/tests/test_owner_decisions_record.py`, `scripts/ci/tests/owner_decisions_record.sh`, `scripts/ci/tests/test_remediation_plan.py`, `scripts/check-remediation-plan.py` and a minimal live-plan fixture pin in `scripts/ci/tests/test_programme_rebaseline_record.py`; no open unit cites those files (checked against 78 open unit issues, 2026-12-29).",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "outcomes are fixed (the addendum states the remeasured 86/579/172/321/86/3,155/203/14/28 counts; OD-49 is decided 2026-12-27 with the recorded answer); the addendum wording and test layout are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the stale 2026-12-26 counts from the A4 acceptance dossier and closes the gap where OD-49 exists in the register/matrix/truth but not in the A3 plan's `owner_decisions`.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@8098254717` measured 2026-12-29; docs blobs named; live hierarchy snapshot `design-pack-data@1ad0891c9c` names the REMED project in tranche 0 and its WP6 node `01a2c1ae-6a28-718b-be15-d2532436374f` in an accepted scope baseline; every file is named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one unit, one branch, one PR; two parts, docs/plan data plus the test pins; no live record write, no migration and no action schema change.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenarios `@verify=ODREC.7`, `@verify=ODREC.1` and `@verify=ODREC.8` each carry a `Verify:` naming `bash scripts/ci/tests/owner_decisions_record.sh <id>`; the harness is offline and prints one `ok: <id>` line per scenario.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "ODREC.7",
+            "evidence": "`bash scripts/ci/tests/owner_decisions_record.sh ODREC.7` -> exit 0, `ok: ODREC.7` at `31b03c4d60f555d1ea7b0d8153830d96bbd0da0e`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/owner_decisions_record.sh ODREC.7",
+            "verify_column": true
+          },
+          {
+            "scenario": "ODREC.1",
+            "evidence": "`bash scripts/ci/tests/owner_decisions_record.sh ODREC.1` -> exit 0, `ok: ODREC.1` at `31b03c4d60f555d1ea7b0d8153830d96bbd0da0e`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/owner_decisions_record.sh ODREC.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "ODREC.8",
+            "evidence": "`bash scripts/ci/tests/owner_decisions_record.sh ODREC.8` -> exit 0, `ok: ODREC.8` at `31b03c4d60f555d1ea7b0d8153830d96bbd0da0e`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/owner_decisions_record.sh ODREC.8",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "ODREC.7",
+            "route": "harness"
+          },
+          {
+            "id": "ODREC.1",
+            "route": "harness"
+          },
+          {
+            "id": "ODREC.8",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 4455,
+      "title": "ARCH governance reopen: live acts evidence, harnesses and docs for #3153 #3154 #3155 #3137 #3111",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/4455",
+      "createdAt": "2026-12-29T12:44:23Z",
+      "updatedAt": "2026-12-29T14:16:16Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "wp:01a29286-336b-7d6a-871e-dc2119aa6e84",
+          "color": "0e8a16"
+        },
+        {
+          "name": "wp:01a29285-c3d5-7bb4-bd5c-80ade6d877a4",
+          "color": "0e8a16"
+        },
+        {
+          "name": "wp:01a29285-f697-74db-8ee7-ab502082c3df",
+          "color": "0e8a16"
+        },
+        {
+          "name": "wp:01a29285-63db-7537-923e-1a3f220f19c7",
+          "color": "0e8a16"
+        },
+        {
+          "name": "wp:01a29285-a3a2-75b5-9ef4-319f28a55b44",
+          "color": "0e8a16"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 4478,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4478",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T14:13:37Z",
+          "updatedAt": "2026-12-29T14:16:14Z"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the programme owner, I want the five reopened architecture-governance units completed at the live record with the repo evidence, harnesses and docs brought to the live state and validated at HEAD, so that the governance baseline, RCDA, ADM gate, maturity and strategy model are live and provable, and what is still blocked is named honestly.",
+        "scenarios": [
+          {
+            "key": "ARCHGOV.1",
+            "name": "the committed evidence records the Design Board active, the waiver cycle completed and the four procedures published, and the governance harness passes",
+            "part": "P1",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.1` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHGOV.1`"
+            ]
+          },
+          {
+            "key": "ARCHGOV.2",
+            "name": "the committed evidence records PR-ARCH-09/10 published and the runway feature, artefact, NFR and trace link, and the RCDA harness passes",
+            "part": "P2",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.2` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHGOV.2`"
+            ]
+          },
+          {
+            "key": "ARCHGOV.3",
+            "name": "the committed evidence records the stub board retired and the two board decisions, and the ADM phase-gate harness passes",
+            "part": "P3",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.3` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHGOV.3`"
+            ]
+          },
+          {
+            "key": "ARCHGOV.4",
+            "name": "the committed evidence records the duplicate assessment removed and the dated plan nodes, and the maturity harness passes",
+            "part": "P4",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.4` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHGOV.4`"
+            ]
+          },
+          {
+            "key": "ARCHGOV.5",
+            "name": "the committed evidence records the published revision seq 4, its board decision and validation, the docs record it, and the RACI blocker is stated honestly",
+            "part": "P5",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.5` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHGOV.5`"
+            ]
+          },
+          {
+            "key": "ARCHGOV.6",
+            "name": "the new harness is wired into ci_wiring.sh and the five affected harnesses exit 0 at HEAD",
+            "part": "P6",
+            "given": [
+              "the repository at HEAD"
+            ],
+            "when": [
+              "`bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.6` runs"
+            ],
+            "then": [
+              "it exits 0 and prints `ok: ARCHGOV.6`"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; the diff is the live-act evidence, the five harnesses, the docs they assert and one wiring line; no other ready unit touches those files.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (the five units closed on live evidence at the live version, repo state honest) is fixed; wording and layout are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "the five reopened governance units close on live evidence instead of staying open on prepared/pending docs; what remains blocked (RACI) is named.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline main@8098254717; every file is named in References; the harnesses run offline in seconds.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR, six scenarios, closing the five reopened units.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries a unique `@verify=ARCHGOV.<n>` and a `Verify:` command that runs the reopen harness.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "ARCHGOV.1",
+            "evidence": "`bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.1`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHGOV.2",
+            "evidence": "`bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.2`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHGOV.3",
+            "evidence": "`bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.3`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.3",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHGOV.4",
+            "evidence": "`bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.4`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.4",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHGOV.5",
+            "evidence": "`bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.5`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.5",
+            "verify_column": true
+          },
+          {
+            "scenario": "ARCHGOV.6",
+            "evidence": "`bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.6`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/arch_governance_reopen.sh ARCHGOV.6",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "ARCHGOV.1",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHGOV.2",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHGOV.3",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHGOV.4",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHGOV.5",
+            "route": "harness"
+          },
+          {
+            "id": "ARCHGOV.6",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 4451,
+      "title": "tranche-0 closeout: Batch A acceptance (33 WPs), G7/G9 + G1/G2 for 20 projects, snapshot receipts and G5 repo-side fixes in one PR",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/4451",
+      "createdAt": "2026-12-29T12:19:50Z",
+      "updatedAt": "2026-12-29T14:17:37Z",
       "labels": [
         {
           "name": "unit",
@@ -36,6 +452,518 @@
       "merged": false,
       "mergedAt": null,
       "prs": [],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the delivery lead closing tranche 0, I want the repo-side nine-gate evidence for all 20 tranche-0 projects accepted and consistent in one PR, so that the nine-gate evaluator and `check-tranche-exit.py --tranche 0` read honest repo evidence and only the governed acts remain.",
+        "scenarios": [
+          {
+            "key": "T0CL.1",
+            "name": "the 33 Batch A work packages are accepted in the A3 plan on merged main",
+            "part": "P1",
+            "given": [
+              "#4392 is merged and its evidence is on main"
+            ],
+            "when": [
+              "the acceptance payload is applied to docs/plans/architecture/a3-remediation-plan.json"
+            ],
+            "then": [
+              "the plan carries 69 accepted work_package nodes and check-remediation-plan.py --check exits 0"
+            ]
+          },
+          {
+            "key": "T0CL.2",
+            "name": "every tranche-0 project declares its G7 CI-evidence pin and the evaluator reads G7 PASS",
+            "part": "P1",
+            "given": [
+              "the 20 tranche-0 manifests"
+            ],
+            "when": [
+              "nine_gate_evaluator.py runs with --merge-sha 5271e6eaa0"
+            ],
+            "then": [
+              "G7 is PASS for every project that has a behavioural CI filter and no pin is faked"
+            ]
+          },
+          {
+            "key": "T0CL.3",
+            "name": "the G1/G2 manifest check gaps are closed honestly",
+            "part": "P1",
+            "given": [
+              "the manifests lacking project_baseline / behavioural / evidence_class"
+            ],
+            "when": [
+              "the checks are added and the evaluator runs"
+            ],
+            "then": [
+              "those gates are PASS or FAIL naming the real missing evidence, never UNKNOWN for a missing check"
+            ]
+          },
+          {
+            "key": "T0CL.4",
+            "name": "the scenario-run receipts bind the pinned snapshot and HEAD scenario files",
+            "part": "P1",
+            "given": [
+              "the pinned snapshot in use"
+            ],
+            "when": [
+              "scenario_runs.py re-records the stale receipts"
+            ],
+            "then": [
+              "verify-project check_scenario_runs passes for every project and the closure harnesses exit 0"
+            ]
+          },
+          {
+            "key": "T0CL.5",
+            "name": "the project receipts and claims are re-probed at the pinned snapshot",
+            "part": "P1",
+            "given": [
+              "the fresh snapshot"
+            ],
+            "when": [
+              "verify-project.py --project <KEY> and verify-claims.py --projects run for the 20"
+            ],
+            "then": [
+              "the committed receipts and claims match the snapshot and no closed-on-red remains"
+            ]
+          },
+          {
+            "key": "T0CL.6",
+            "name": "the repo-side G5 P0/P1 gaps are closed or recorded as governed",
+            "part": "P1",
+            "given": [
+              "audit-programme-conformance.py --strict"
+            ],
+            "when": [
+              "the repo-side fixes are applied"
+            ],
+            "then": [
+              "every remaining P0/P1 is a governed/owner act listed in the PR body, not a repo gap"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "T0CL.1",
+            "evidence": "`python3 -I scripts/check-remediation-plan.py --check` + a3 plan count",
+            "evidenced": true,
+            "verify": "",
+            "verify_column": false
+          },
+          {
+            "scenario": "T0CL.2",
+            "evidence": "`python3 scripts/ci/nine_gate_evaluator.py --project <KEY> --merge-sha 5271e6eaa0\u2026`",
+            "evidenced": true,
+            "verify": "",
+            "verify_column": false
+          },
+          {
+            "scenario": "T0CL.3",
+            "evidence": "nine_gate_evaluator for the 20",
+            "evidenced": true,
+            "verify": "",
+            "verify_column": false
+          },
+          {
+            "scenario": "T0CL.4",
+            "evidence": "`bash scripts/ci/tests/arch_projects_closure_package.sh` etc.",
+            "evidenced": true,
+            "verify": "",
+            "verify_column": false
+          },
+          {
+            "scenario": "T0CL.5",
+            "evidence": "`python3 scripts/verify-claims.py --check` + verify-project",
+            "evidenced": true,
+            "verify": "",
+            "verify_column": false
+          },
+          {
+            "scenario": "T0CL.6",
+            "evidence": "`python3 -I scripts/audit-programme-conformance.py --strict`",
+            "evidenced": true,
+            "verify": "",
+            "verify_column": false
+          }
+        ],
+        "routes": [
+          {
+            "id": "T0CL.1",
+            "route": "refused",
+            "reason": "no `Verify:` command on the scenario"
+          },
+          {
+            "id": "T0CL.2",
+            "route": "refused",
+            "reason": "no `Verify:` command on the scenario"
+          },
+          {
+            "id": "T0CL.3",
+            "route": "refused",
+            "reason": "no `Verify:` command on the scenario"
+          },
+          {
+            "id": "T0CL.4",
+            "route": "refused",
+            "reason": "no `Verify:` command on the scenario"
+          },
+          {
+            "id": "T0CL.5",
+            "route": "refused",
+            "reason": "no `Verify:` command on the scenario"
+          },
+          {
+            "id": "T0CL.6",
+            "route": "refused",
+            "reason": "no `Verify:` command on the scenario"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`References` section",
+          "`Dependencies` section",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "the DoR does not name INVEST: Independent, Negotiable, Valuable, Estimable, Small, Testable",
+          "the DoD table names no `Verify:` column"
+        ]
+      }
+    },
+    {
+      "number": 4449,
+      "title": "ci: build with the latest stable Rust \u2014 bump the toolchain to 1.101.0 and fix the new clippy lint",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/4449",
+      "createdAt": "2026-12-29T12:13:36Z",
+      "updatedAt": "2026-12-29T14:25:27Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        },
+        {
+          "name": "PLATFORM",
+          "color": "1D76DB"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 4481,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4481",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T14:32:16Z",
+          "updatedAt": "2026-12-29T14:32:18Z"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor maintainer, I want conveyor to build with the latest stable Rust, so that the local gate on the latest toolchain and CI run the same compiler and main stays clippy-clean on it.",
+        "scenarios": [
+          {
+            "key": "rustlatest.1",
+            "name": "the toolchain channel and the Dockerfiles state the same latest version",
+            "part": "P1",
+            "given": [
+              "the conveyor tree at the PR head"
+            ],
+            "when": [
+              "bash scripts/ci/tests/rust_latest.sh rustlatest.1 runs"
+            ],
+            "then": [
+              "it exits 0",
+              "rust-toolchain.toml, Dockerfile, docker/Dockerfile.service and Cargo.toml name the same version"
+            ]
+          },
+          {
+            "key": "rustlatest.2",
+            "name": "the lazy-closure lint is gone from crates/render/src/svg.rs",
+            "part": "P2",
+            "given": [
+              "the conveyor tree at the PR head"
+            ],
+            "when": [
+              "bash scripts/ci/tests/rust_latest.sh rustlatest.2 runs"
+            ],
+            "then": [
+              "it exits 0",
+              "crates/render/src/svg.rs carries no `.then(||` lazy closure"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; touches the toolchain manifests, one source line, the ADM grounding tokens and files, and one harness.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the target version (latest stable) is fixed; which historical evidence files stay untouched is settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "latest clippy on main's code fails at `crates/render/src/svg.rs:646`; the bump aligns local, gate hosts and CI on the latest compiler.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@5271e6eaa0`; the failing lint and every 1.100.0 token are enumerated in the current state.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "manifest bumps, one-line lint fix, token updates, one small harness.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "`@verify=rustlatest.1`, `rustlatest.2` with `Verify:` commands in `scripts/ci/tests/rust_latest.sh`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "rustlatest.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/rust_latest.sh rustlatest.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "rustlatest.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/rust_latest.sh rustlatest.2",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "rustlatest.1",
+            "route": "harness"
+          },
+          {
+            "id": "rustlatest.2",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `rustlatest.1` has no evidence",
+          "the DoD row for `rustlatest.2` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 4443,
+      "title": "ci: one dependency bot \u2014 drop renovate.json, keep dependabot.yml",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/4443",
+      "createdAt": "2026-12-29T11:32:54Z",
+      "updatedAt": "2026-12-29T13:53:45Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        },
+        {
+          "name": "PLATFORM",
+          "color": "1D76DB"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 4445,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4445",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T11:39:13Z",
+          "updatedAt": "2026-12-29T13:53:35Z"
+        },
+        {
+          "number": 4474,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4474",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T13:53:42Z",
+          "updatedAt": "2026-12-29T14:32:01Z"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor maintainer, I want a single dependency-automation config, so that dependency updates arrive once from the bot the org auto-merge sweeper already handles.",
+        "scenarios": [
+          {
+            "key": "depbot.1",
+            "name": "renovate.json is absent and dependabot keeps all three ecosystems",
+            "part": "P1",
+            "given": [
+              "the conveyor tree at the PR head"
+            ],
+            "when": [
+              "bash scripts/ci/tests/dep_bot_single.sh depbot.1 runs"
+            ],
+            "then": [
+              "it exits 0",
+              "renovate.json does not exist",
+              ".github/dependabot.yml still lists cargo, github-actions and docker"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; deletes `renovate.json` and adds `scripts/ci/tests/dep_bot_single.sh`; nothing else.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (one bot) is fixed; nothing else is settled.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the duplicate config that would double-open dependency PRs if Renovate turns on for the public repo.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@5271e6eaa0`; both config files are named in References.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one deletion, one tiny harness.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "one `@verify=depbot.1` id with a `Verify:` command in `scripts/ci/tests/dep_bot_single.sh`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "depbot.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/dep_bot_single.sh depbot.1",
+            "verify_column": true
+          }
+        ],
+        "routes": [
+          {
+            "id": "depbot.1",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `depbot.1` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 4437,
+      "title": "fix: development_projects.sync_github completes within its timeout (concurrent GitHub fact fetch, 240 s)",
+      "state": "OPEN",
+      "state_reason": null,
+      "stateReason": null,
+      "url": "https://github.com/nonagenticai/conveyor/issues/4437",
+      "createdAt": "2026-12-29T10:40:45Z",
+      "updatedAt": "2026-12-29T13:53:46Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "merged": false,
+      "mergedAt": null,
+      "prs": [
+        {
+          "number": 4474,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4474",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T13:53:42Z",
+          "updatedAt": "2026-12-29T14:32:01Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As the conveyor programme operator syncing the nonagenticai/conveyor repository into the tenant record, I want `development_projects.sync_github` to complete within its action timeout with the same facts written, so that a merged PR such as #4423 is present in `github_pull_request_fact` and `wbs.update` with a `work_package_acceptance/v1` receipt is not refused `acceptance_pr_not_found`.",
@@ -624,7 +1552,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4421",
       "createdAt": "2026-12-29T08:22:40Z",
-      "updatedAt": "2026-12-29T08:25:15Z",
+      "updatedAt": "2026-12-29T13:53:45Z",
       "labels": [
         {
           "name": "unit",
@@ -641,7 +1569,26 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4442,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4442",
+          "state": "CLOSED",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T11:17:19Z",
+          "updatedAt": "2026-12-29T13:53:32Z"
+        },
+        {
+          "number": 4474,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4474",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T13:53:42Z",
+          "updatedAt": "2026-12-29T14:32:01Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As a conveyor maintainer, I want the service-image publish matrix to reuse its dependency compiles, so that a main push spends minutes on source changes instead of recompiling the workspace dependency graph in each of the eight rows.",
@@ -749,21 +1696,21 @@
     },
     {
       "number": 4416,
-      "title": "fix: the walk's Modes page reads its autonomy dials side by side",
+      "title": "fix: the walk's Modes, Issues and Programme pages open within the page budget",
       "state": "OPEN",
       "state_reason": null,
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4416",
       "createdAt": "2026-12-29T07:53:12Z",
-      "updatedAt": "2026-12-29T07:54:12Z",
+      "updatedAt": "2026-12-29T13:53:46Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -784,10 +1731,20 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4474,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4474",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T13:53:42Z",
+          "updatedAt": "2026-12-29T14:32:01Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
-        "story": "As a person who governs agent autonomy in the walk, I want the Modes page to open promptly with every capability's dial, so that I can read and change a ceiling without looking at \"Loading\u2026\" for more than twenty seconds.",
+        "story": "As a person who works in the walk, I want the Modes, Issues and Programme pages to open within twenty seconds with their rows filled in, so that I can govern, triage and review without looking at \"Loading\u2026\".",
         "scenarios": [
           {
             "key": "WMODES.1",
@@ -817,37 +1774,80 @@
             "then": [
               "that capability shows no mode and the other nineteen show theirs"
             ]
+          },
+          {
+            "key": "WISSUES.1",
+            "name": "a reader with an older snapshot does not wait for the whole sweep",
+            "part": "P2",
+            "given": [
+              "a previous snapshot is held and its refresh takes longer than the wait"
+            ],
+            "when": [
+              "the Issues list is read"
+            ],
+            "then": [
+              "the configured wait before the held snapshot is served is at most five seconds"
+            ]
+          },
+          {
+            "key": "WPROG.1",
+            "name": "the seats are read with bounded concurrency and shown in list order",
+            "part": "P3",
+            "given": [
+              "a programme with thirty-nine benefits and the seat read granted"
+            ],
+            "when": [
+              "the Programme page renders"
+            ],
+            "then": [
+              "more than one and at most six seat reads are in flight at once",
+              "every benefit has its own seat in the order the list returned"
+            ]
+          },
+          {
+            "key": "WPROG.2",
+            "name": "one refused seat leaves the others visible",
+            "part": "P3",
+            "given": [
+              "a programme with thirty-nine benefits of which one seat read is refused"
+            ],
+            "when": [
+              "the Programme page renders"
+            ],
+            "then": [
+              "that benefit shows the server's words and the other thirty-eight show their seat"
+            ]
           }
         ],
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "touches only `apps/walk/src/destinations/modes.js`, a new `apps/walk/src/api/limit.js` a new `modes.test.js` and a new `scripts/ci/tests/walk_modes.sh`; no open branch changes them.",
+            "evidence": "touches `modes.js`, `programme.js`, a new `apps/walk/src/api/limit.js`, their tests, `scripts/ci/tests/walk_page_reads.sh` and one constant with its test in `crates/api/src/issues.rs`; it is built on PR #4392, which it follows into `main`.",
             "met": true
           },
           {
             "criterion": "Negotiable",
-            "evidence": "the outcome is fixed (bounded side-by-side reads, order and partial failure kept); the helper's shape settles at delivery.",
+            "evidence": "the outcome is fixed (bounded reads, order and partial failure kept, a 5 s wait); the helper's shape settles at delivery.",
             "met": true
           },
           {
             "criterion": "Valuable",
-            "evidence": "removes the measured `/modes` failure from the live walk corpus.",
+            "evidence": "removes the measured `/modes` and `/issues` failures and the expected `/programme` failure from the live walk corpus.",
             "met": true
           },
           {
             "criterion": "Estimable",
-            "evidence": "baseline `93b7c6cd0a`, the one loop in `modes.js::render` and the call count (22) are measured above.",
+            "evidence": "baseline `93b7c6cd0a`; two loops and one constant, with the call counts and times measured above.",
             "met": true
           },
           {
             "criterion": "Small",
-            "evidence": "one issue, one branch, four files.",
+            "evidence": "one issue, one branch, three parts with the same outcome.",
             "met": true
           },
           {
             "criterion": "Testable",
-            "evidence": "`@verify=WMODES.1` and `@verify=WMODES.2` each name `bash scripts/ci/tests/walk_modes.sh <id>`, which runs the matching `node --test` case and prints `ok: <id>`.",
+            "evidence": "`@verify=WMODES.1`, `@verify=WMODES.2`, `@verify=WPROG.1` and `@verify=WPROG.2` name `bash scripts/ci/tests/walk_page_reads.sh <id>`, which prints `ok: <id>`; `@verify=WISSUES.1` names its Rust test.",
             "met": true
           }
         ],
@@ -856,14 +1856,35 @@
             "scenario": "WMODES.1",
             "evidence": "pending",
             "evidenced": true,
-            "verify": "bash scripts/ci/tests/walk_modes.sh WMODES.1",
+            "verify": "bash scripts/ci/tests/walk_page_reads.sh WMODES.1",
             "verify_column": true
           },
           {
             "scenario": "WMODES.2",
             "evidence": "pending",
             "evidenced": true,
-            "verify": "bash scripts/ci/tests/walk_modes.sh WMODES.2",
+            "verify": "bash scripts/ci/tests/walk_page_reads.sh WMODES.2",
+            "verify_column": true
+          },
+          {
+            "scenario": "WISSUES.1",
+            "evidence": "pending",
+            "evidenced": true,
+            "verify": "crates/api/src/issues/tests/mod.rs::a_warm_reader_is_served_well_inside_the_page_budget",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPROG.1",
+            "evidence": "pending",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/walk_page_reads.sh WPROG.1",
+            "verify_column": true
+          },
+          {
+            "scenario": "WPROG.2",
+            "evidence": "pending",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/walk_page_reads.sh WPROG.2",
             "verify_column": true
           }
         ],
@@ -874,6 +1895,18 @@
           },
           {
             "id": "WMODES.2",
+            "route": "harness"
+          },
+          {
+            "id": "WISSUES.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "WPROG.1",
+            "route": "harness"
+          },
+          {
+            "id": "WPROG.2",
             "route": "harness"
           }
         ]
@@ -891,15 +1924,15 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4414",
       "createdAt": "2026-12-29T07:50:46Z",
-      "updatedAt": "2026-12-29T07:53:38Z",
+      "updatedAt": "2026-12-29T13:53:44Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -916,7 +1949,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4474,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4474",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T13:53:42Z",
+          "updatedAt": "2026-12-29T14:32:01Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As a reader of the public design window, I want the view to be rebuilt within the memory the API has, so that opening one page does not take the API down for everyone.",
@@ -985,15 +2028,15 @@
         "dod": [
           {
             "scenario": "APIMEM.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "**Not yet run in CI \u2014 argued from the code.** `crates/pack/tests/build_memory.rs::the_view_build_does_not_copy_its_inputs` compiles (GitHub-hosted preflight run 52526598166 success at `a8aec475e3`); the test has not executed (no PR yet). Bound argued from the code: the build now hashes the payload through a streaming SHA-256 sink and writes one buffer reserved at its exact size, moves the issue registry instead of cloning it, and `snapshot_tx` moves its row sets instead of copying through `json!`; the old path held `args.issues.clone()` + an `issue_registry_hash` clone + its `to_string` + the `json!` section copy + the payload string + the wrapper string + `section_json`'s section clone.",
+            "evidenced": true,
             "verify": "crates/pack/tests/build_memory.rs::the_view_build_does_not_copy_its_inputs",
             "verify_column": true
           },
           {
             "scenario": "APIMEM.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "**Not yet run in CI \u2014 argued from the code.** `crates/pack/src/snapshot.rs::tests::the_wrapper_equals_a_redacted_copy` compiles (preflight 52526598166 success at `a8aec475e3`); the test has not executed (no PR yet). Argued from the code: `snapshot_js` builds the wrapper as a sorted `BTreeMap` of the same keys and serialises the borrowed sections through a redacting adapter, hashing the payload without `payload_sha256` exactly as before.",
+            "evidenced": true,
             "verify": "crates/pack/src/snapshot.rs::tests::the_wrapper_equals_a_redacted_copy",
             "verify_column": true
           }
@@ -1010,11 +2053,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `APIMEM.1` has no evidence",
-          "the DoD row for `APIMEM.2` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -1025,11 +2065,15 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4410",
       "createdAt": "2026-12-29T07:34:26Z",
-      "updatedAt": "2026-12-29T07:39:44Z",
+      "updatedAt": "2026-12-29T14:31:48Z",
       "labels": [
         {
           "name": "bug",
           "color": "d73a4a"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
         }
       ],
       "merged": false,
@@ -1044,7 +2088,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4404",
       "createdAt": "2026-12-29T06:55:47Z",
-      "updatedAt": "2026-12-29T07:29:57Z",
+      "updatedAt": "2026-12-29T12:23:00Z",
       "labels": [
         {
           "name": "unit",
@@ -1069,11 +2113,11 @@
         {
           "number": 4409,
           "url": "https://github.com/nonagenticai/conveyor/pull/4409",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-29T07:29:55Z",
-          "updatedAt": "2026-12-29T10:32:45Z"
+          "updatedAt": "2026-12-29T12:22:59Z"
         }
       ],
       "readiness": {
@@ -1505,7 +2549,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4400",
       "createdAt": "2026-12-29T06:37:25Z",
-      "updatedAt": "2026-12-29T10:21:19Z",
+      "updatedAt": "2026-12-29T13:48:37Z",
       "labels": [
         {
           "name": "unit",
@@ -1525,7 +2569,7 @@
       "prs": [],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
-        "story": "As a conveyor release operator, I want the design-pack snapshot bundle and its derived records regenerated at the live 2026-12-28T11:13Z record, so that the daily study-freshness check and the dispatched acceptance run compare current figures instead of a stale snapshot.",
+        "story": "As a conveyor release operator, I want the design-pack snapshot bundle and its derived records regenerated at the live 2026-12-29T11:45Z record, so that the daily study-freshness check and the dispatched acceptance run compare current figures instead of a stale snapshot.",
         "scenarios": [
           {
             "key": "RREFRESH2.P1",
@@ -1538,7 +2582,7 @@
               "the pin and the newest study evidence are read"
             ],
             "then": [
-              "the pin names the bundle built from the live record with generated_at 2026-12-28T11:13:06.262915+00:00, git_sha 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 and 2,261 outputs",
+              "the pin names the bundle built from the live record with generated_at 2026-12-29T11:45:22.347708+00:00, git_sha 8098254717528539a201b79e0de1bae95d448602 and 2,279 outputs",
               "the manifest sha256 equals the bundle manifest's own sha256"
             ]
           },
@@ -1553,8 +2597,8 @@
               "the claims ledger, the shortcut register and the study figures are compared"
             ],
             "then": [
-              "the claims ledger carries 2,261 published outputs and the receipts name snapshot git_sha 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-              "the shortcut register's documents metric equals 2,261"
+              "the claims ledger carries 2,279 published outputs and the receipts name snapshot git_sha 8098254717528539a201b79e0de1bae95d448602",
+              "the shortcut register's documents metric equals 2,279"
             ]
           },
           {
@@ -1568,7 +2612,7 @@
               "the page \u00a75 is compared with the evidence"
             ],
             "then": [
-              "the page states 2,261 of 2,261 documents, 411 architecture contracts: 159 live and 171 superseded, 84 projects, 0 closed, 79 active, 23 unassigned projects and measured 2026-12-29",
+              "the page states 2,279 of 2,279 documents, 411 architecture contracts: 159 live and 171 superseded, 85 projects, 5 closed, 75 active, 24 unassigned projects and measured 2026-12-29",
               "the page names every project without a live contract"
             ]
           },
@@ -1600,12 +2644,12 @@
           },
           {
             "criterion": "Valuable",
-            "evidence": "the daily freshness check and the dispatched acceptance run (#1163) compare the live record instead of the stale 2026-12-27 evidence.",
+            "evidence": "the daily freshness check and the dispatched acceptance run (#1163) compare the live record instead of the stale 07:24Z evidence.",
             "met": true
           },
           {
             "criterion": "Estimable",
-            "evidence": "baseline `main@5271e6eaa0`; the live record's figures are measured (323 governed assets, 411 contracts); every changed file is a snapshot-derived record named in the pin procedure.",
+            "evidence": "baseline `main@8098254717`; the live record's figures are measured (353 governed assets, 411 contracts, 85 projects); every changed file is a snapshot-derived record named in the pin procedure.",
             "met": true
           },
           {
@@ -1622,28 +2666,28 @@
         "dod": [
           {
             "scenario": "RREFRESH2.P1",
-            "evidence": "harness prints `ok: RREFRESH2.P1`; pin names the live bundle with 2,261 outputs",
+            "evidence": "PASS \u2014 `ok: RREFRESH2.P1` (exit 0) at `1ceddb7857`: pin names bundle `1ad0891c9c` (2,279 outputs, manifest `fcafc973\u2026`, generated_at `2026-12-29T11:45:22Z`)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/snapshot_refresh_2026_12_29.sh RREFRESH2.P1",
             "verify_column": true
           },
           {
             "scenario": "RREFRESH2.P2",
-            "evidence": "harness prints `ok: RREFRESH2.P2`; claims ledger 2,261 outputs, receipts at snapshot `5271e6eaa0`",
+            "evidence": "PASS \u2014 `ok: RREFRESH2.P2` (exit 0) at `1ceddb7857`: claims ledger 2,279 outputs, receipts at snapshot `8098254717`, shortcut register matches",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/snapshot_refresh_2026_12_29.sh RREFRESH2.P2",
             "verify_column": true
           },
           {
             "scenario": "RREFRESH2.P3",
-            "evidence": "harness prints `ok: RREFRESH2.P3`; page \u00a75 states 2,261 of 2,261 documents, 411 contracts, 84 projects",
+            "evidence": "PASS \u2014 `ok: RREFRESH2.P3` (exit 0) at `1ceddb7857`: page \u00a75 states 2,279 of 2,279 documents, 411 contracts (159/171), 85 projects (5 closed, 75 active), 24 unassigned",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/snapshot_refresh_2026_12_29.sh RREFRESH2.P3",
             "verify_column": true
           },
           {
             "scenario": "RREFRESH2.P4",
-            "evidence": "harness prints `ok: RREFRESH2.P4`; freshness checker and study_remeasure.sh exit 0",
+            "evidence": "PASS \u2014 `ok: RREFRESH2.P4` (exit 0) at `1ceddb7857`: check-study-freshness --snapshot parity (104 figures) and study_remeasure.sh exit 0",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/snapshot_refresh_2026_12_29.sh RREFRESH2.P4",
             "verify_column": true
@@ -1831,7 +2875,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4394",
       "createdAt": "2026-12-29T05:56:00Z",
-      "updatedAt": "2026-12-29T07:47:17Z",
+      "updatedAt": "2026-12-29T14:27:20Z",
       "labels": [
         {
           "name": "walk-live-red",
@@ -2324,12 +3368,12 @@
     {
       "number": 4371,
       "title": "Batch A: fold #3766, #4330 follow-up (c0de), #3905 triage note and betterleaks v2 wiring onto the ARCH carrier branch",
-      "state": "OPEN",
-      "state_reason": null,
-      "stateReason": null,
+      "state": "CLOSED",
+      "state_reason": "completed",
+      "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/4371",
       "createdAt": "2026-12-28T17:51:18Z",
-      "updatedAt": "2026-12-29T03:30:54Z",
+      "updatedAt": "2026-12-29T13:48:54Z",
       "labels": [
         {
           "name": "unit",
@@ -2348,17 +3392,17 @@
           "color": "B60205"
         }
       ],
-      "merged": false,
-      "mergedAt": null,
+      "merged": true,
+      "mergedAt": "2026-12-29T13:48:52Z",
       "prs": [
         {
           "number": 4392,
           "url": "https://github.com/nonagenticai/conveyor/pull/4392",
-          "state": "OPEN",
-          "merged": false,
-          "mergedAt": null,
+          "state": "MERGED",
+          "merged": true,
+          "mergedAt": "2026-12-29T13:48:52Z",
           "createdAt": "2026-12-29T03:30:53Z",
-          "updatedAt": "2026-12-29T10:37:35Z"
+          "updatedAt": "2026-12-29T13:48:55Z"
         }
       ],
       "readiness": {
@@ -3134,7 +4178,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4353",
       "createdAt": "2026-12-28T10:36:21Z",
-      "updatedAt": "2026-12-28T19:37:46Z",
+      "updatedAt": "2026-12-29T11:32:25Z",
       "labels": [
         {
           "name": "unit",
@@ -9778,28 +10822,20 @@
     {
       "number": 4295,
       "title": "fix: B6b gate repairs (Rust) \u2014 G6 open-card/open-run close refusal and the development-deliveries check wired in CI",
-      "state": "OPEN",
-      "state_reason": null,
-      "stateReason": null,
+      "state": "CLOSED",
+      "state_reason": "completed",
+      "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/4295",
       "createdAt": "2026-12-27T20:28:05Z",
-      "updatedAt": "2026-12-28T21:23:50Z",
+      "updatedAt": "2026-12-29T12:54:21Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:claimed",
-          "color": "FBCA04"
-        },
-        {
           "name": "T0",
           "color": "6E7781"
-        },
-        {
-          "name": "status:not-ready",
-          "color": "B60205"
         }
       ],
       "merged": false,
@@ -11333,8 +12369,16 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4261",
       "createdAt": "2026-12-27T16:44:07Z",
-      "updatedAt": "2026-12-27T16:44:07Z",
+      "updatedAt": "2026-12-29T14:01:49Z",
       "labels": [
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        },
         {
           "name": "work-package",
           "color": "5319E7"
@@ -11350,7 +12394,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": []
+      "prs": [
+        {
+          "number": 4465,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4465",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T13:14:38Z",
+          "updatedAt": "2026-12-29T14:01:05Z"
+        }
+      ]
     },
     {
       "number": 4260,
@@ -11360,8 +12414,16 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4260",
       "createdAt": "2026-12-27T16:44:06Z",
-      "updatedAt": "2026-12-28T21:23:47Z",
+      "updatedAt": "2026-12-29T14:06:59Z",
       "labels": [
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        },
         {
           "name": "work-package",
           "color": "5319E7"
@@ -11386,6 +12448,15 @@
           "mergedAt": "2026-12-27T20:04:37Z",
           "createdAt": "2026-12-27T19:48:35Z",
           "updatedAt": "2026-12-27T20:04:40Z"
+        },
+        {
+          "number": 4472,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4472",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T13:46:32Z",
+          "updatedAt": "2026-12-29T13:57:47Z"
         }
       ]
     },
@@ -13809,13 +14880,13 @@
     },
     {
       "number": 4202,
-      "title": "PMO register review \u2014 due by 2027-01-04",
+      "title": "PMO register review \u2014 due by 2027-01-05",
       "state": "OPEN",
       "state_reason": null,
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4202",
       "createdAt": "2026-12-27T11:58:26Z",
-      "updatedAt": "2026-12-28T14:43:44Z",
+      "updatedAt": "2026-12-29T13:51:20Z",
       "labels": [],
       "merged": false,
       "mergedAt": null,
@@ -20130,12 +21201,8 @@
       "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/4044",
       "createdAt": "2026-12-26T23:56:11Z",
-      "updatedAt": "2026-12-29T10:23:17Z",
+      "updatedAt": "2026-12-29T12:54:39Z",
       "labels": [
-        {
-          "name": "status:claimed",
-          "color": "FBCA04"
-        },
         {
           "name": "T0",
           "color": "6E7781"
@@ -24297,12 +25364,8 @@
       "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3897",
       "createdAt": "2026-12-26T23:51:04Z",
-      "updatedAt": "2026-12-29T10:23:22Z",
+      "updatedAt": "2026-12-29T12:54:35Z",
       "labels": [
-        {
-          "name": "status:claimed",
-          "color": "FBCA04"
-        },
         {
           "name": "CONTENT",
           "color": "0E8A16"
@@ -24347,12 +25410,8 @@
       "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3896",
       "createdAt": "2026-12-26T23:51:02Z",
-      "updatedAt": "2026-12-29T10:23:21Z",
+      "updatedAt": "2026-12-29T12:54:31Z",
       "labels": [
-        {
-          "name": "status:claimed",
-          "color": "FBCA04"
-        },
         {
           "name": "CONTENT",
           "color": "0E8A16"
@@ -28677,15 +29736,11 @@
       "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3832",
       "createdAt": "2026-12-26T22:20:06Z",
-      "updatedAt": "2026-12-29T10:23:25Z",
+      "updatedAt": "2026-12-29T12:54:27Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
-        },
-        {
-          "name": "status:claimed",
-          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -41841,7 +42896,7 @@
       "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3684",
       "createdAt": "2026-12-25T11:38:19Z",
-      "updatedAt": "2026-12-29T10:54:45Z",
+      "updatedAt": "2026-12-29T12:28:04Z",
       "labels": [
         {
           "name": "unit",
@@ -41991,7 +43046,7 @@
       "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3683",
       "createdAt": "2026-12-25T11:37:19Z",
-      "updatedAt": "2026-12-29T10:54:44Z",
+      "updatedAt": "2026-12-29T12:28:03Z",
       "labels": [
         {
           "name": "unit",
@@ -93224,7 +94279,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3155",
       "createdAt": "2026-12-19T17:08:54Z",
-      "updatedAt": "2026-12-29T07:41:28Z",
+      "updatedAt": "2026-12-29T14:13:41Z",
       "labels": [
         {
           "name": "unit",
@@ -93254,6 +94309,15 @@
           "mergedAt": "2026-12-25T02:57:09Z",
           "createdAt": "2026-12-22T22:48:39Z",
           "updatedAt": "2026-12-25T09:00:01Z"
+        },
+        {
+          "number": 4478,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4478",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T14:13:37Z",
+          "updatedAt": "2026-12-29T14:16:14Z"
         }
       ],
       "readiness": {
@@ -93362,7 +94426,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3154",
       "createdAt": "2026-12-19T17:08:51Z",
-      "updatedAt": "2026-12-29T07:41:30Z",
+      "updatedAt": "2026-12-29T14:13:40Z",
       "labels": [
         {
           "name": "unit",
@@ -93392,6 +94456,15 @@
           "mergedAt": "2026-12-25T02:57:09Z",
           "createdAt": "2026-12-22T22:48:39Z",
           "updatedAt": "2026-12-25T09:00:01Z"
+        },
+        {
+          "number": 4478,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4478",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T14:13:37Z",
+          "updatedAt": "2026-12-29T14:16:14Z"
         }
       ],
       "readiness": {
@@ -93500,7 +94573,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3153",
       "createdAt": "2026-12-19T17:08:48Z",
-      "updatedAt": "2026-12-29T07:41:07Z",
+      "updatedAt": "2026-12-29T14:13:40Z",
       "labels": [
         {
           "name": "unit",
@@ -93530,6 +94603,15 @@
           "mergedAt": "2026-12-25T02:57:09Z",
           "createdAt": "2026-12-22T22:48:39Z",
           "updatedAt": "2026-12-25T09:00:01Z"
+        },
+        {
+          "number": 4478,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4478",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T14:13:37Z",
+          "updatedAt": "2026-12-29T14:16:14Z"
         }
       ],
       "readiness": {
@@ -96894,7 +97976,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3137",
       "createdAt": "2026-12-19T15:55:10Z",
-      "updatedAt": "2026-12-29T07:41:14Z",
+      "updatedAt": "2026-12-29T14:13:41Z",
       "labels": [
         {
           "name": "unit",
@@ -96924,6 +98006,15 @@
           "mergedAt": "2026-12-25T02:57:09Z",
           "createdAt": "2026-12-22T22:48:39Z",
           "updatedAt": "2026-12-25T09:00:01Z"
+        },
+        {
+          "number": 4478,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4478",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T14:13:37Z",
+          "updatedAt": "2026-12-29T14:16:14Z"
         }
       ],
       "readiness": {
@@ -100486,7 +101577,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3111",
       "createdAt": "2026-12-19T14:02:09Z",
-      "updatedAt": "2026-12-29T07:41:32Z",
+      "updatedAt": "2026-12-29T14:16:23Z",
       "labels": [
         {
           "name": "unit",
@@ -179832,7 +180923,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/2410",
       "createdAt": "2026-12-12T22:25:54Z",
-      "updatedAt": "2026-12-29T07:41:34Z",
+      "updatedAt": "2026-12-29T14:23:32Z",
       "labels": [
         {
           "name": "unit",
