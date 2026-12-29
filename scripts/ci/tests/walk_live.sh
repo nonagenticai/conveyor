@@ -610,7 +610,8 @@ ok("DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}" 
    and late.count('if [ "$DRY_RUN" != "true" ]; then args+=(--apply); fi') == 1
    and late.count("DRY_RUN: ${{") == late.count("python3 scripts/ci/") == 2,
    "walk-live.wiring: every step of that job honours the dry run of merge-flow")
-ok("if: ${{ !cancelled() }}" in late.partition("issue_integrity.py --unproven-closures")[0].partition("walk_live.py overdue")[2]
+ok(late.count("python3 scripts/ci/issue_integrity.py --unproven-closures") == 1
+   and "if: ${{ !cancelled() }}" in late.partition("issue_integrity.py --unproven-closures")[0].partition("walk_live.py overdue")[2]
    and "pull-requests: read" in late and "|| true" not in late,
    "walk-live.wiring: the list of unproven closures is kept there, also after an overdue version")
 
