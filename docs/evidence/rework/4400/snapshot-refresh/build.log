@@ -1,52 +1,54 @@
 Unable to find image 'ghcr.io/nonagenticai/conveyor:sha-5271e6e' locally
 sha-5271e6e: Pulling from nonagenticai/conveyor
-4f4fb700ef54: Pulling fs layer
-f2e40537df43: Pulling fs layer
-0e33857ef98e: Pulling fs layer
 dd051e1b8c92: Pulling fs layer
-6e0839169dd1: Pulling fs layer
-5c3eae2f1515: Pulling fs layer
-d807d4c7efe9: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
 1c6a839184ca: Pulling fs layer
+f2e40537df43: Pulling fs layer
+d807d4c7efe9: Pulling fs layer
+0e33857ef98e: Pulling fs layer
+5c3eae2f1515: Pulling fs layer
 6c08c8ff73d6: Pulling fs layer
-4f4fb700ef54: Already exists
-dd051e1b8c92: Already exists
-4f4fb700ef54: Pull complete
-6e0839169dd1: Download complete
+6e0839169dd1: Pulling fs layer
+4f4fb700ef54: Download complete
+dd051e1b8c92: Download complete
+dd051e1b8c92: Pull complete
 f2e40537df43: Download complete
-0e33857ef98e: Download complete
 5c3eae2f1515: Download complete
 d807d4c7efe9: Download complete
+0e33857ef98e: Download complete
 6c08c8ff73d6: Download complete
+6e0839169dd1: Download complete
 1c6a839184ca: Download complete
 1c6a839184ca: Pull complete
 f2e40537df43: Pull complete
 d807d4c7efe9: Pull complete
-0e33857ef98e: Pull complete
 5c3eae2f1515: Pull complete
+0e33857ef98e: Pull complete
 6c08c8ff73d6: Pull complete
+4f4fb700ef54: Pull complete
 6e0839169dd1: Pull complete
 Digest: sha256:abd0379ea1b814084f4024f5a7c6db2d3919aa12fc23a7b7fde4f94f9e6e974d
 Status: Downloaded newer image for ghcr.io/nonagenticai/conveyor:sha-5271e6e
-{"timestamp":"2026-12-29T10:05:09.336150Z","level":"INFO","fields":{"message":"platform outputs written","outputs":2281,"dir":"/work/docs"},"target":"conveyor_pack::snapshot"}
-{"timestamp":"2026-12-29T10:05:09.406429Z","level":"INFO","fields":{"message":"snapshot written","tenant":"nonagentic","out":"/work/data","files":2301,"generated_at":"2026-12-29T07:24:36.496369+00:00","manifest_sha256":"61e44f8b1a44ff75f0b132d98b1b32c81df0d551e21c09b9c44fa1ff70bf343d"},"target":"conveyor"}
-{"timestamp":"2026-12-29T10:05:11.304483Z","level":"INFO","fields":{"message":"snapshot written","tenant":"nonagentic","out":"/work/data","files":2302,"generated_at":"2026-12-29T07:24:36.496369+00:00","manifest_sha256":"c93a1051079a932a1a2d0535dc95abe31021e967a2a8ceb0f765ef89b40334d5"},"target":"conveyor"}
-publish-data: the bundle manifest verifies over 20 data file(s) and 2282 docs page(s)
-publish-data: design-pack bundle (data + docs) written to /private/tmp/dp-bundle-4400d (the homepage was not read)
+{"timestamp":"2026-12-29T11:59:05.773719Z","level":"WARN","fields":{"message":"slow statement: execution time exceeded alert threshold","summary":"SELECT id, project_id, card_id, …","db.statement":"\n\nSELECT id, project_id, card_id, parent_document_id, kind, title, status, object_key, content_hash, body, external_ref, meta, publishable, category, unit, created_by, updated_by, published_at, published_by, publish_requested_at, version, created_at, updated_at FROM document\n          WHERE tenant_id = $1 AND published_at IS NOT NULL AND status = 'active'\n            AND (body IS NOT NULL OR (object_key IS NOT NULL AND content_hash IS NOT NULL))\n          ORDER BY created_at, id\n","rows_affected":2282,"rows_returned":2282,"elapsed":"1.273694959s","elapsed_secs":1.273694959,"slow_threshold":"1s"},"target":"sqlx::query"}
+{"timestamp":"2026-12-29T11:59:11.311167Z","level":"INFO","fields":{"message":"platform outputs written","outputs":2279,"dir":"/work/docs"},"target":"conveyor_pack::snapshot"}
+{"timestamp":"2026-12-29T11:59:11.423929Z","level":"INFO","fields":{"message":"snapshot written","tenant":"nonagentic","out":"/work/data","files":2299,"generated_at":"2026-12-29T11:45:22.347708+00:00","manifest_sha256":"23bf9da3161ab97b179edc4e7bb001cb87607052985424ecfbb2540c6874c24a"},"target":"conveyor"}
+{"timestamp":"2026-12-29T11:59:13.582141Z","level":"INFO","fields":{"message":"snapshot written","tenant":"nonagentic","out":"/work/data","files":2300,"generated_at":"2026-12-29T11:45:22.347708+00:00","manifest_sha256":"33c067a0ae0109cafff56646ffec8c87458a2cae0f7c69a748ec1de8766fa7f6"},"target":"conveyor"}
+publish-data: the bundle manifest verifies over 20 data file(s) and 2280 docs page(s)
+publish-data: design-pack bundle (data + docs) written to /private/tmp/dp-bundle-4400e (the homepage was not read)
 publish-data: the staging ref below is PUBLISHER INPUT ONLY. PR gates never read it: they install the immutable refs/tags/design-pack-data-at/<main-sha> tag that design-pack-publish.yml writes after a green fence, so this push cannot change another PR's snapshot.
 publish-data: push the bundle to its staging ref (never the live ref; the publisher owns that):
-  git -C "/private/tmp/dp-main-4400" push origin "e579cd625571f065556ba61bdef36b21d3b45721:refs/heads/design-pack-data"
+  git -C "/private/tmp/dp-main-4400" push origin "000c96f2a878d16b96a84bcfaa5bac579e4f03e6:refs/heads/design-pack-data"
 publish-data: a staging ref that already exists needs --force-with-lease=<its sha from git ls-remote origin refs/heads/design-pack-data>
 publish-data: dispatch the one leased writer with the bundle:
   gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data
 publish-data: commit this snapshot-refresh pin at docs/evidence/design-pack-snapshot-pin.json in the refresh PR (set CONVEYOR_PIN_ISSUE=#<n> to record the issue):
 {
   "schema": "design-pack-snapshot-pin/v1",
-  "bundle_commit": "e579cd625571f065556ba61bdef36b21d3b45721",
-  "bundle_manifest_sha256": "c93a1051079a932a1a2d0535dc95abe31021e967a2a8ceb0f765ef89b40334d5",
+  "bundle_commit": "000c96f2a878d16b96a84bcfaa5bac579e4f03e6",
+  "bundle_manifest_sha256": "33c067a0ae0109cafff56646ffec8c87458a2cae0f7c69a748ec1de8766fa7f6",
   "bundle_ref": "refs/heads/design-pack-data",
-  "generated_at": "2026-12-29T07:24:36.496369+00:00",
-  "outputs": 2281,
+  "generated_at": "2026-12-29T11:45:22.347708+00:00",
+  "outputs": 2279,
   "issue": "#4400"
 }
 publish-data: refresh flow: build the bundle (this script) -> push staging (above) -> commit the pin file -> merge; the publisher then installs staging and tags the merge sha as design-pack-data-at/<main-sha>

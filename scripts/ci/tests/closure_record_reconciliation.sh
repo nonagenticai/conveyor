@@ -29,7 +29,7 @@
 # @verify=RECON.17 the snapshot-refresh residual is recorded resolved with its bundle and evidence pack
 # @verify=RECON.18 the superseding T14 closure review is published and read back: 16 published / 1 draft (`youtube`) toolkits, 438 rows / 324 zero-use, Open items None.
 # @verify=RECON.19 the T14 and T15 content-bound receipts pass `--check`; project:T14/T15 are honestly UNPROVEN on the tightened behavioural proof rule; a stale receipt and a falsely PROVEN verdict are refused
-# @verify=RECON.20 the live-record snapshot pin (#4400 bundle e579cd6255, 2,281 outputs, 5271e6eaa0), claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T16/T14/T15 and T1/T2/T20 honestly UNPROVEN on the U3.3 behavioural proof rule and T12 UNPROVEN
+# @verify=RECON.20 the live-record snapshot pin (#4400 bundle 000c96f2a8, 2,279 outputs, 8098254717), claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T16/T14/T15 and T1/T2/T20 honestly UNPROVEN on the U3.3 behavioural proof rule and T12 UNPROVEN
 #
 # Usage: bash scripts/ci/tests/closure_record_reconciliation.sh [RECON.1 .. RECON.20]
 set -uo pipefail
@@ -60,7 +60,7 @@ ROOT = pathlib.Path(sys.argv[1])
 SID = sys.argv[2]
 # The 2026-12-26 post-reset design-pack snapshot the receipts and pins were re-run against
 # (the Phase R U2 reset: 18/18 tranches planned, 84 projects, 2,259 outputs).
-POST_RESET_SNAPSHOT_SHA = "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+POST_RESET_SNAPSHOT_SHA = "8098254717528539a201b79e0de1bae95d448602"
 
 
 def text(rel, base=ROOT):
@@ -678,7 +678,7 @@ def check_recon15():
         assert r.returncode == 0, f"{script} --check exit {r.returncode}: {r.stderr[-200:]}"
     bundle = refresh_bundle_commit()
     pack = text(f"{REFRESH_EVIDENCE}/README.md")
-    assert bundle in pack and "2026-12-28" in pack, "snapshot-refresh evidence README lacks the bundle or date"
+    assert bundle in pack and "2026-12-29" in pack, "snapshot-refresh evidence README lacks the bundle or date"
     # Negative: dropping a 2026-12-24 output row is refused by the same predicate.
     mutated = {k: v for k, v in rows.items() if k != f"output:{LIVE_REVIEW_DOCS[0]}"}
     assert refreshed_ledger_problems(mutated, figures) != [], (
@@ -1105,12 +1105,12 @@ def check_recon19():
     )
 
 
-POST_RESET_BUNDLE_COMMIT = "e579cd625571f065556ba61bdef36b21d3b45721"
+POST_RESET_BUNDLE_COMMIT = "000c96f2a878d16b96a84bcfaa5bac579e4f03e6"
 POST_RESET_BUNDLE_MANIFEST_SHA256 = (
-    "c93a1051079a932a1a2d0535dc95abe31021e967a2a8ceb0f765ef89b40334d5"
+    "33c067a0ae0109cafff56646ffec8c87458a2cae0f7c69a748ec1de8766fa7f6"
 )
-POST_RESET_GENERATED_AT = "2026-12-29T07:24:36.496369+00:00"
-POST_RESET_OUTPUTS = 2281
+POST_RESET_GENERATED_AT = "2026-12-29T11:45:22.347708+00:00"
+POST_RESET_OUTPUTS = 2279
 POST_RESET_MIGRATION = {"description": "wbs dependency", "version": 332}
 POST_RESET_TENANT = "nonagentic"
 
@@ -1353,7 +1353,7 @@ run RECON.16 "2026-12-26 study snapshot, page figures, dossier, shortcut registe
 run RECON.17 "snapshot-refresh residual recorded resolved with its bundle and evidence pack"
 run RECON.18 "T14 superseding review published: 16 published / 1 draft, 438/324 zero-use, Open items None."
 run RECON.19 "T14/T15 content-bound receipts pass --check; project:T14/T15 honestly UNPROVEN on the tightened behavioural proof rule"
-run RECON.20 "live-record snapshot refresh: bundle pin (#4400, 2,281 outputs), claims, study figures, page §5, dossier and pins agree"
+run RECON.20 "live-record snapshot refresh: bundle pin (#4400, 2,279 outputs), claims, study figures, page §5, dossier and pins agree"
 
 if [ -n "$only" ]; then
   case "$only" in RECON.[1-9]|RECON.1[0-9]|RECON.20) ;; *) echo "unknown scenario: $only" >&2; exit 2 ;; esac

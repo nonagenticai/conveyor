@@ -171,8 +171,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s19-eval-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T07:24:36.496369+00:00",
-          "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+          "generated_at": "2026-12-29T11:45:22.347708+00:00",
+          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
         },
         "source_files": {},
         "test_files": {
@@ -233,15 +233,15 @@
     "gate (P0): the gate check 'S19-wsjf' did not pass; the gate check 'S19-artefact-standard' did not pass; the gate check 'S19-rework' did not pass; the gate check 'S19-eval-gate' did not pass"
   ],
   "gate": "S19 is accepted when its twelve-step gate is green: ten tables RLS-forced and `0026` in the ledger, the second pending sign-off refused, no run without both sign-offs, the answer key unreachable from the subject input, the held-out wall enforced by access, a failed attempt unable to occupy its `(case,rep)` slot, cost derived with no cost column, the oracle \u2248100% and null \u22480% controls, the variant grammar and grade shape enforced as database invariants, no answer-key or sign-off action machine-reachable, the served surface matching the lock, and `rbuild --gate`.",
-  "generated_at": "2026-12-29T10:14:47.947187+00:00",
+  "generated_at": "2026-12-29T12:10:18.446442+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S19.toml",
   "name": "Eval builder",
   "project": "S19",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T07:24:36.496369+00:00",
-    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "generated_at": "2026-12-29T11:45:22.347708+00:00",
+    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
     "path": "docs/design/data"
   },
   "verdict": "red",

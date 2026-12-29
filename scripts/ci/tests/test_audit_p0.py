@@ -402,12 +402,12 @@ class DeclaredGateTests(unittest.TestCase):
             any("P0-definition-set-gate" in failure for failure in receipt.get("failures") or []),
             receipt.get("failures"),
         )
-        # At the 2026-12-29 record (snapshot 5271e6eaa0) the receipt is honestly red: tranche 0
-        # was authorised on 2026-12-29 so project_in_unauthorised_tranche:P0 is gone, while the
-        # fresh design data leaves P0's WBS nodes without WSJF inputs, has no accepted
-        # deliverable to demo, and records work_package_dor_unmet:P0 and the delivery
-        # work-package-spec packages (rework). The Phase-G review and the capability check
-        # itself stay green.
+        # At the 2026-12-29 record (snapshot 8098254717) the receipt is honestly red: tranche 0
+        # was authorised and the T0 delivery recorded WSJF inputs on P0's WBS nodes and closed
+        # the artefact-standard package, so P0-wsjf and P0-artefact-standard pass; the record
+        # still has no accepted deliverable to demo and records work_package_dor_unmet:P0 and
+        # the delivery work-package-spec packages (rework). The Phase-G review and the
+        # capability check itself stay green.
         self.assertEqual(by_id["P0-review"]["result"], "pass")
         self.assertEqual(receipt.get("verdict"), "red")
         failures = " ".join(receipt.get("failures") or [])
@@ -417,7 +417,7 @@ class DeclaredGateTests(unittest.TestCase):
             receipt["failures"],
         )
         self.assertIn("work_package_dor_unmet:P0", failures)
-        self.assertIn("P0-wsjf", failures)
+        self.assertIn("P0-demo-credits", failures)
         self.assertTrue(
             receipt["snapshot"]["path"].startswith("docs/design/data"),
             receipt["snapshot"],
@@ -638,12 +638,12 @@ class StatusTruthTests(unittest.TestCase):
             self.assertIn("provenance", reason)
             self.assertIn("p0-review", reason)
         self.assertEqual(checks.get("P0-review", {}).get("result"), "pass")
-        # At the 2026-12-28 record the receipt is honestly red (see DeclaredGateTests): the
-        # work_package_missing:P0 gap and the WSJF gap stay recorded.
+        # At the 2026-12-29 record the receipt is honestly red (see DeclaredGateTests): the
+        # work_package_dor_unmet:P0 gap and the missing demo credit stay recorded.
         self.assertEqual(receipt.get("verdict"), "red")
         failures = " ".join(receipt.get("failures") or [])
         self.assertIn("work_package_dor_unmet:P0", failures)
-        self.assertIn("P0-wsjf", failures)
+        self.assertIn("P0-demo-credits", failures)
 
         # ADR 0043 acceptance: a work_package_acceptance/v1 record for each P0 work package is
         # admitted only with a merged PR that names it, that PR's merge SHA and a passing

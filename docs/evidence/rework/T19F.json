@@ -177,8 +177,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t19f-forum-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T07:24:36.496369+00:00",
-          "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+          "generated_at": "2026-12-29T11:45:22.347708+00:00",
+          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
         },
         "source_files": {},
         "test_files": {
@@ -240,15 +240,15 @@
     "gate (P0): the gate check 'T19F-wsjf' did not pass; the gate check 'T19F-artefact-standard' did not pass; the gate check 'T19F-rework' did not pass"
   ],
   "gate": "A policy change is authored through the tenant's authoring route and published as a new immutable meeting_type version while an in-flight meeting keeps its pinned version; a board subject decision is taken in a board sitting with one approval_decision row per qualifying seat carrying via='meeting'; a cadence row names its meeting type and materialises exactly one meeting; the direct architecture.board_decide path is unchanged; and the project's closure review defers closure to the tranche-6 review.",
-  "generated_at": "2026-12-29T10:16:45.120488+00:00",
+  "generated_at": "2026-12-29T12:12:09.730856+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T19F.toml",
   "name": "Decision-forum governance (follow-on)",
   "project": "T19F",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T07:24:36.496369+00:00",
-    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "generated_at": "2026-12-29T11:45:22.347708+00:00",
+    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
     "path": "docs/design/data"
   },
   "verdict": "red",

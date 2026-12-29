@@ -119,7 +119,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "10 unresolved P0/P1 package(s): std-pmp-change-control-c1:C1 (P0), std-pmp-project-baseline-c1:C1 (P0), project_in_unauthorised_tranche:C1 (P1), project_started_before_prerequisite_done:C1 (P1), unpublished_declared_output:C1 (P1), std-pmp-closure-review-c1:C1 (P1), std-safe-epic-c1:C1 (P1), work_package_missing:C1 (P1), +2 more (2 not yet due: tranche planned)",
+      "detail": "12 unresolved P0/P1 package(s): std-pmp-change-control-c1:C1 (P0), std-pmp-project-baseline-c1:C1 (P0), std-delivery-work-package-spec-01a2c1aa-b261-7235-831e-b77383914ec4:C1 (P1), std-delivery-work-package-spec-01a2c1aa-d069-7358-8f66-a029299f1b80:C1 (P1), project_in_unauthorised_tranche:C1 (P1), project_started_before_prerequisite_done:C1 (P1), unpublished_declared_output:C1 (P1), std-pmp-closure-review-c1:C1 (P1), +4 more (2 not yet due: tranche planned)",
       "id": "C1-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -170,7 +170,7 @@
     "C1-demo-credits (P0): no accepted deliverable to demo",
     "C1-product (P0): 2 open P0 package(s): std-pmp-change-control-c1:C1, std-pmp-project-baseline-c1:C1",
     "C1-artefact-standard (P1): 17 mandatory artefact package(s) open: std-pmp-change-control-c1:C1, std-pmp-project-baseline-c1:C1, project_in_unauthorised_tranche:C1, project_started_before_prerequisite_done:C1, unpublished_declared_output:C1, std-pmp-closure-review-c1:C1, std-safe-epic-c1:C1, mandatory_artefacts:C1, +9 more (2 not yet due: tranche planned)",
-    "C1-rework (P0): 10 unresolved P0/P1 package(s): std-pmp-change-control-c1:C1 (P0), std-pmp-project-baseline-c1:C1 (P0), project_in_unauthorised_tranche:C1 (P1), project_started_before_prerequisite_done:C1 (P1), unpublished_declared_output:C1 (P1), std-pmp-closure-review-c1:C1 (P1), std-safe-epic-c1:C1 (P1), work_package_missing:C1 (P1), +2 more (2 not yet due: tranche planned)",
+    "C1-rework (P0): 12 unresolved P0/P1 package(s): std-pmp-change-control-c1:C1 (P0), std-pmp-project-baseline-c1:C1 (P0), std-delivery-work-package-spec-01a2c1aa-b261-7235-831e-b77383914ec4:C1 (P1), std-delivery-work-package-spec-01a2c1aa-d069-7358-8f66-a029299f1b80:C1 (P1), project_in_unauthorised_tranche:C1 (P1), project_started_before_prerequisite_done:C1 (P1), unpublished_declared_output:C1 (P1), std-pmp-closure-review-c1:C1 (P1), +4 more (2 not yet due: tranche planned)",
     "paperwork (P0): gate check(s) C1-plan, C1-baseline-model are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
     "C1-plan (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "C1-baseline-model (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
@@ -179,15 +179,15 @@
     "gate (P0): the gate check 'C1-plan' did not pass; the gate check 'C1-baseline-model' did not pass; the gate check 'C1-baseline' did not pass; the gate check 'C1-contract' did not pass; the gate check 'C1-review' did not pass; the gate check 'C1-wsjf' did not pass; the gate check 'C1-demo-credits' did not pass; the gate check 'C1-product' did not pass; the gate check 'C1-artefact-standard' did not pass; the gate check 'C1-rework' did not pass"
   ],
   "gate": "a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence",
-  "generated_at": "2026-12-29T10:13:03.975054+00:00",
+  "generated_at": "2026-12-29T12:08:37.235556+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/C1.toml",
   "name": "Measurement and improvement (the CMMI-5 loop)",
   "project": "C1",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T07:24:36.496369+00:00",
-    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "generated_at": "2026-12-29T11:45:22.347708+00:00",
+    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
     "path": "docs/design/data"
   },
   "verdict": "red",

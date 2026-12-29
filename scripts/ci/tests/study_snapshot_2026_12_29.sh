@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Offline contract for the 2026-12-29 study re-measure (conveyor#1750, verified on the
-# snapshot refresh of bundle e579cd6255, 2,281 documents, 411 contracts).
+# snapshot refresh of bundle 000c96f2a8, 2,279 documents, 411 contracts).
 #
-# @verify=R1750.P1 the newest study snapshot carries the schema, bundle manifest, four source hashes and 2,281 documents
+# @verify=R1750.P1 the newest study snapshot carries the schema, bundle manifest, four source hashes and 2,279 documents
 # @verify=R1750.P2 the study page §5 states the newest snapshot's figures and names every unlinked project
 # @verify=R1750.P3 the freshness instrument fixture reads and compares the three re-measured sections
 #
@@ -38,23 +38,23 @@ ok = (
     and bool(d.get("command"))
     and bool(d.get("transport"))
     and d.get("supplementary_live_reads") is None
-    and d.get("manifest", {}).get("generated_at") == "2026-12-29T07:24:36.496369+00:00"
-    and d.get("manifest", {}).get("git_sha") == "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    and d.get("manifest", {}).get("generated_at") == "2026-12-29T11:45:22.347708+00:00"
+    and d.get("manifest", {}).get("git_sha") == "8098254717528539a201b79e0de1bae95d448602"
     and d.get("manifest", {}).get("migration", {}).get("version") == 332
     and len(sources) == 4
     and set(sources) == {"programme.json", "msp.json", "architecture.json", "artefacts.json"}
     and all(re.fullmatch(r"[0-9a-f]{64}", str(v)) for v in sources.values())
-    and pin.get("bundle_commit") == "e579cd625571f065556ba61bdef36b21d3b45721"
-    and pin.get("outputs") == 2281
+    and pin.get("bundle_commit") == "000c96f2a878d16b96a84bcfaa5bac579e4f03e6"
+    and pin.get("outputs") == 2279
     and pin.get("generated_at") == d["manifest"]["generated_at"]
-    and f["artefacts"]["documents"] == 2281
-    and f["artefacts"]["documents_published"] == 2281
-    and f["artefacts"]["governed_assets"] == 329  # the live ADR seed carries adr-0043 and adr-0044 rows
-    and f["projects"]["total"] == 84
-    and f["projects"]["status"]["active"] == 74
+    and f["artefacts"]["documents"] == 2279
+    and f["artefacts"]["documents_published"] == 2279
+    and f["artefacts"]["governed_assets"] == 346  # 17 project charters join the 329
+    and f["projects"]["total"] == 85
+    and f["projects"]["status"]["active"] == 75
     and f["projects"]["status"].get("closed", 0) == 5
-    and f["contracts"]["projects_without_live_contract"] == 26
-    and f["streams"]["unassigned"] == 23
+    and f["contracts"]["projects_without_live_contract"] == 27
+    and f["streams"]["unassigned"] == 24
     and f["iterations"]["total"] == 165
     and f["benefit_dependencies"]["total"] == 4
     and f["plan_bindings"]["total"] == 9
@@ -62,7 +62,7 @@ ok = (
 sys.exit(0 if ok else 1)
 PY
   then
-    ok "R1750.P1 the newest study snapshot carries the 2026-12-29T07:24Z live figures (bundle e579cd6255, 2,281 documents, 411 contracts)"
+    ok "R1750.P1 the newest study snapshot carries the 2026-12-29T11:45Z live figures (bundle 000c96f2a8, 2,279 documents, 411 contracts)"
   else
     bad "R1750.P1 the newest study snapshot is missing a required field or figure"
   fi
@@ -72,11 +72,11 @@ if wants R1750.P2; then
   missing=""
   for needle in \
     "measured 2026-12-29" \
-    "bundle **e579cd6255**" \
-    "2,281 of 2,281 documents" \
-    "84 projects" \
-    "5 closed, 74 active" \
-    "23 unassigned projects" \
+    "bundle **000c96f2a8**" \
+    "2,279 of 2,279 documents" \
+    "85 projects" \
+    "5 closed, 75 active" \
+    "24 unassigned projects" \
     "411 architecture contracts: 159 live and 171 superseded" \
     "study-snapshot-2026-12-29/figures.json" \
     "PROCESS-FLOW-PROBE-2026-12-24"; do

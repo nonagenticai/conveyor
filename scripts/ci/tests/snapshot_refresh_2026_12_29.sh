@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Offline contract for the 2026-12-29 snapshot refresh (conveyor#4400, live-record bundle
-# e579cd6255, 2,281 documents / 411 contracts / 84 projects, record generated 2026-12-29T07:24Z).
+# 000c96f2a8, 2,279 documents / 411 contracts / 85 projects, record generated 2026-12-29T11:45Z).
 #
 # @verify=RREFRESH2.P1 the snapshot-refresh pin names the live bundle and its manifest sha256
 # @verify=RREFRESH2.P2 the claims ledger, receipts and shortcut register carry the new snapshot
@@ -35,13 +35,13 @@ d = json.load(open(sys.argv[2], encoding="utf-8"))
 sources = d.get("source_files", {})
 ok = (
     pin.get("schema") == "design-pack-snapshot-pin/v1"
-    and pin.get("bundle_commit") == "e579cd625571f065556ba61bdef36b21d3b45721"
-    and pin.get("bundle_manifest_sha256") == "c93a1051079a932a1a2d0535dc95abe31021e967a2a8ceb0f765ef89b40334d5"
-    and pin.get("outputs") == 2281
-    and pin.get("generated_at") == "2026-12-29T07:24:36.496369+00:00"
+    and pin.get("bundle_commit") == "000c96f2a878d16b96a84bcfaa5bac579e4f03e6"
+    and pin.get("bundle_manifest_sha256") == "33c067a0ae0109cafff56646ffec8c87458a2cae0f7c69a748ec1de8766fa7f6"
+    and pin.get("outputs") == 2279
+    and pin.get("generated_at") == "2026-12-29T11:45:22.347708+00:00"
     and pin.get("issue") == "#4400"
     and d.get("manifest", {}).get("generated_at") == pin.get("generated_at")
-    and d.get("manifest", {}).get("git_sha") == "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    and d.get("manifest", {}).get("git_sha") == "8098254717528539a201b79e0de1bae95d448602"
     and d.get("manifest", {}).get("migration", {}).get("version") == 332
     and len(sources) == 4
     and set(sources) == {"programme.json", "msp.json", "architecture.json", "artefacts.json"}
@@ -50,7 +50,7 @@ ok = (
 sys.exit(0 if ok else 1)
 PY
   then
-    ok "RREFRESH2.P1 the pin names the live bundle e579cd6255 (2,281 outputs, manifest sha256 c93a1051, generated_at 2026-12-29T07:24:36Z) and the evidence manifest matches"
+    ok "RREFRESH2.P1 the pin names the live bundle 000c96f2a8 (2,279 outputs, manifest sha256 33c067a0, generated_at 2026-12-29T11:45:22Z) and the evidence manifest matches"
   else
     bad "RREFRESH2.P1 the snapshot-refresh pin or the evidence manifest does not name the live bundle"
   fi
@@ -63,27 +63,27 @@ figures = json.load(open(sys.argv[1], encoding="utf-8"))["figures"]
 claims = json.load(open("docs/evidence/claims.json", encoding="utf-8"))
 outs = [r for r in claims["rows"] if r.get("kind") == "output"]
 problems = []
-if len(outs) != 2281:
-    problems.append(f"claims output rows {len(outs)} != 2281")
+if len(outs) != 2279:
+    problems.append(f"claims output rows {len(outs)} != 2279")
 if figures["artefacts"]["documents"] != len(outs):
     problems.append("study documents != claims outputs")
 reg = json.load(open("docs/evidence/choice-analysis/shortcut-register.json", encoding="utf-8"))
-if (reg.get("metrics") or {}).get("documents") != 2281:
-    problems.append(f"shortcut register documents {(reg.get('metrics') or {}).get('documents')!r} != 2281")
+if (reg.get("metrics") or {}).get("documents") != 2279:
+    problems.append(f"shortcut register documents {(reg.get('metrics') or {}).get('documents')!r} != 2279")
 for key in ("T1", "T2", "T6", "T7", "T10", "T13", "T14", "T15", "T16", "T20", "T12"):
     receipt_path = pathlib.Path(f"docs/evidence/rework/{key}.json")
     if not receipt_path.is_file():
         problems.append(f"receipt {key}.json absent")
         continue
     receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
-    if (receipt.get("snapshot") or {}).get("git_sha") != "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5":
-        problems.append(f"receipt {key}.json snapshot {(receipt.get('snapshot') or {}).get('git_sha')!r} is not 5271e6eaa0")
+    if (receipt.get("snapshot") or {}).get("git_sha") != "8098254717528539a201b79e0de1bae95d448602":
+        problems.append(f"receipt {key}.json snapshot {(receipt.get('snapshot') or {}).get('git_sha')!r} is not 8098254717")
 if problems:
     print("; ".join(problems), file=sys.stderr)
 sys.exit(1 if problems else 0)
 PY
   then
-    ok "RREFRESH2.P2 the claims ledger carries 2,281 outputs, the receipts name snapshot 5271e6eaa0 and the shortcut register matches"
+    ok "RREFRESH2.P2 the claims ledger carries 2,279 outputs, the receipts name snapshot 8098254717 and the shortcut register matches"
   else
     bad "RREFRESH2.P2 the claims ledger, the receipts or the shortcut register do not carry the new snapshot"
   fi
@@ -93,11 +93,11 @@ if wants RREFRESH2.P3; then
   missing=""
   for needle in \
     "measured 2026-12-29" \
-    "2,281 of 2,281 documents" \
+    "2,279 of 2,279 documents" \
     "411 architecture contracts: 159 live and 171 superseded" \
-    "84 projects" \
-    "5 closed, 74 active" \
-    "23 unassigned projects" \
+    "85 projects" \
+    "5 closed, 75 active" \
+    "24 unassigned projects" \
     "study-snapshot-2026-12-29/figures.json"; do
     grep -qF "$needle" "$PAGE" || missing="$missing '$needle'"
   done
@@ -106,7 +106,7 @@ if wants RREFRESH2.P3; then
     grep -qF "$key" "$PAGE" || missing="$missing 'project $key'"
   done < <(python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); [print(k) for k in d["figures"]["contracts"]["projects_without_live_contract_keys"]]' "$EVIDENCE/figures.json")
   if [ -z "$missing" ]; then
-    ok "RREFRESH2.P3 the study page §5 states 2,281 of 2,281 documents, 411 contracts (159 live, 171 superseded), 84 projects (5 closed, 74 active), 23 unassigned and names every project without a live contract"
+    ok "RREFRESH2.P3 the study page §5 states 2,279 of 2,279 documents, 411 contracts (159 live, 171 superseded), 85 projects (5 closed, 75 active), 24 unassigned and names every project without a live contract"
   else
     bad "RREFRESH2.P3 the study page lags the 2026-12-29 evidence:$missing"
   fi

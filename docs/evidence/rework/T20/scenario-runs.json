@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "T20",
   "snapshot": {
-    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    "git_sha": "8098254717528539a201b79e0de1bae95d448602"
   },
   "runs": [
     {
@@ -33,8 +33,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T10:12:40Z",
-  "source_sha": "9b11c795519efebab3eabc8a7d29b53411a9dff8",
+  "recorded_at": "2026-12-29T12:14:09Z",
+  "source_sha": "8c28c811503a41111b79e14a85be7d69afe257f6",
   "scenario_files": {
     "acceptance/programme/T20.toml": "sha256:87eb4a2871da174a88a567cee024e38f2e905af29792342275e9be042344fbaf",
     "scripts/ci/tests/t20_delivery.sh": "sha256:af05107d9bd18b02d19c70cce65c7f4e7fbea12b2ddcbe0245125268099b9e14",

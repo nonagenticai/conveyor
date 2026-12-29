@@ -342,15 +342,15 @@
     "gate (P0): the gate check 'M8-plan' did not pass; the gate check 'M8-SET' did not pass; the gate check 'M8-CLAIM-EVIDENCE' did not pass; the gate check 'M8-CLAIM-APPROVAL' did not pass; the gate check 'M8-BRAND-IDENTITY' did not pass; the gate check 'M8-TENANT' did not pass; the gate check 'M8-baseline' did not pass; the gate check 'M8-contract' did not pass; the gate check 'M8-review' did not pass; the gate check 'M8-wsjf' did not pass; the gate check 'M8-demo-credits' did not pass; the gate check 'M8-product' did not pass; the gate check 'M8-artefact-standard' did not pass; the gate check 'M8-rework' did not pass"
   ],
   "gate": "a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity",
-  "generated_at": "2026-12-29T10:13:49.433108+00:00",
+  "generated_at": "2026-12-29T12:09:19.917887+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M8.toml",
   "name": "Strategy capability \u2014 the strategy and brand set",
   "project": "M8",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T07:24:36.496369+00:00",
-    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "generated_at": "2026-12-29T11:45:22.347708+00:00",
+    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
     "path": "docs/design/data"
   },
   "verdict": "red",

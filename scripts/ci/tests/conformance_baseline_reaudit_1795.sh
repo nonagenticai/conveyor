@@ -40,7 +40,7 @@ ok = (
     b.get("version") == 1
     and b.get("standard") == "governance/conformance.json"
     and isinstance(entries, list)
-    and len(entries) == 459
+    and len(entries) == 497
     and accepted_ok
     and b.get("approver") == "the programme owner"
     and bool(b.get("accepted_by"))
@@ -50,7 +50,7 @@ ok = (
     and bool(b["snapshot"].get("git_sha"))
     and bool(b["snapshot"].get("generated_at"))
     and bool(b["snapshot"].get("manifest_sha256"))
-    and b["snapshot"].get("outputs") == 2281
+    and b["snapshot"].get("outputs") == 2279
 )
 # Every entry is an accepted P0/P1 gap; no closed T20 row may survive in any shape.
 for row in entries:
@@ -66,7 +66,7 @@ for row in entries:
 sys.exit(0 if ok else 1)
 PY
   then
-    ok "R1795.P1 the accepted-gap baseline carries no closed T20 rows and 459 accepted live entries, with its acceptance metadata intact"
+    ok "R1795.P1 the accepted-gap baseline carries no closed T20 rows and 497 accepted live entries, with its acceptance metadata intact"
   else
     bad "R1795.P1 the accepted-gap baseline is missing metadata or carries a closed T20 row"
   fi

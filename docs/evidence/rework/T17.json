@@ -175,8 +175,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t17-authoring-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T07:24:36.496369+00:00",
-          "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+          "generated_at": "2026-12-29T11:45:22.347708+00:00",
+          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
         },
         "source_files": {},
         "test_files": {
@@ -248,15 +248,15 @@
     "gate (P0): the gate check 'T17-wsjf' did not pass; the gate check 'T17-artefact-standard' did not pass; the gate check 'T17-rework' did not pass"
   ],
   "gate": "A tenant supplies a short brief plus documents, and a reviewed catalogue of departments, jobs, procedures and policies is published; no asset can publish itself or widen a tool grant.",
-  "generated_at": "2026-12-29T10:15:22.082069+00:00",
+  "generated_at": "2026-12-29T12:10:57.573338+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T17.toml",
   "name": "Tenant asset authoring",
   "project": "T17",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T07:24:36.496369+00:00",
-    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "generated_at": "2026-12-29T11:45:22.347708+00:00",
+    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
     "path": "docs/design/data"
   },
   "verdict": "red",

@@ -91,7 +91,7 @@ PIN = "docs/evidence/design-pack-snapshot-pin.json"
 BLOCKER = "docs/evidence/conformance-baseline-blocker.json"
 BASELINE = "docs/evidence/conformance-baseline.json"
 # The 2026-12-26 post-reset design-pack snapshot the receipts were re-run against.
-POST_RESET_SNAPSHOT_SHA = "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+POST_RESET_SNAPSHOT_SHA = "8098254717528539a201b79e0de1bae95d448602"
 SUPERSEDED_T10_REVIEW = "01a2757e-eeed-771e-b6c5-3fbf5adb7311"
 TRANCHE_NUMBERS = (15, 16, 17)
 EXPECTED_NEW_OUTPUTS = (

@@ -273,6 +273,13 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     // and a profile with a published benefit-profile output links it.
     await clickTab(page, "Benefits map & profiles");
     await waitForText(page, "Benefits map");
+    // The panel selects the first profile by default; pick the B-LOOP profile, whose baseline is a
+    // structured reading (value 10, unit hours), so the structured-value rendering is measured.
+    const loopProfile = (mspData.benefit_profiles || []).find((b) => b.reference === "B-LOOP");
+    if (loopProfile) {
+      await page.locator(`[data-v2="msp-benefit"][data-id="${loopProfile.id}"]`).first().click();
+      await waitForText(page, "B-LOOP");
+    }
     const benText = await content(page);
     check(!benText.includes("[object Object]"), "benefit profiles render no [object Object]");
     for (const label of ["Objectives", "KPIs", "Baseline", "Target", "Cost", "Capabilities", "Preconditions", "Risks"]) {
@@ -473,7 +480,7 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     );
     check(
       progressTruth.mismatch === String(!truthLedgerMatches) &&
-        progressTruth.text.includes("0 of 66 work packages proven") &&
+        progressTruth.text.includes("0 of 82 work packages proven") &&
         (truthLedgerMatches || progressTruth.text.includes("HISTORICAL")),
       "Progress discloses the ledger/snapshot match state at runtime: " +
         JSON.stringify({

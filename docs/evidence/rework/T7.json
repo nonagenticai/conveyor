@@ -142,10 +142,10 @@
     {
       "check": "scope_coverage",
       "description": "every T7 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "6 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 9b11c795519efebab3eabc8a7d29b53411a9dff8 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for svc-30.1, svc-30.2, svc-30.3, svc-30.4",
+      "detail": "docs/evidence/rework/T7/scenario-runs.json: stale \u2014 recorded at snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5, not the snapshot 8098254717528539a201b79e0de1bae95d448602",
       "id": "T7-scope-coverage",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -171,8 +171,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t7-ops-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T07:24:36.496369+00:00",
-          "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+          "generated_at": "2026-12-29T11:45:22.347708+00:00",
+          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
         },
         "source_files": {},
         "test_files": {
@@ -261,7 +261,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T7-wsjf' did not pass; the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass",
+      "detail": "the gate check 'T7-wsjf' did not pass; the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass; the gate check 'T7-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -272,18 +272,19 @@
     "T7-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-4ea8-7886-9f18-fe8062e69ecd: every value input is zero, 01a2b63a-4ec1-7689-8e34-4846327d30d1: every value input is zero, 01a2b63a-4edb-7df1-95a6-28bd6a653ce4: every value input is zero, 01a2b63a-4ef5-7637-ae15-f66d602f5d18: every value input is zero, 01a2b63a-4f0e-72a8-a801-1bafeb56f746: every value input is zero, 01a2b63a-4f2a-7dfb-b761-fe80f7baf07e: every value input is zero, 01a2b63a-4f51-76bf-b838-7a218c7175e7: every value input is zero, 01a2b63a-4f7b-765e-ae08-b71c6b7e43b9: every value input is zero, 01a2b63a-5080-78e0-8532-362e016b947e: every value input is zero",
     "T7-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T7, project_started_before_prerequisite_done:T7",
     "T7-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T7 (P1), project_started_before_prerequisite_done:T7 (P1), work_package_missing:T7 (P1)",
-    "gate (P0): the gate check 'T7-wsjf' did not pass; the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass"
+    "T7-scope-coverage (P0): docs/evidence/rework/T7/scenario-runs.json: stale \u2014 recorded at snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5, not the snapshot 8098254717528539a201b79e0de1bae95d448602",
+    "gate (P0): the gate check 'T7-wsjf' did not pass; the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass; the gate check 'T7-scope-coverage' did not pass"
   ],
   "gate": "An injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable.",
-  "generated_at": "2026-12-29T10:17:34.493910+00:00",
+  "generated_at": "2026-12-29T12:12:57.399621+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T7.toml",
   "name": "Operations",
   "project": "T7",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T07:24:36.496369+00:00",
-    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "generated_at": "2026-12-29T11:45:22.347708+00:00",
+    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
     "path": "docs/design/data"
   },
   "verdict": "red",

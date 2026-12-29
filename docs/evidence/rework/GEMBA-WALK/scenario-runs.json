@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "GEMBA-WALK",
   "snapshot": {
-    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    "git_sha": "8098254717528539a201b79e0de1bae95d448602"
   },
   "runs": [
     {
@@ -25,16 +25,17 @@
     },
     {
       "id": "GEMBA-WALK.3",
-      "status": "passed",
-      "exit": 0,
+      "status": "failed",
+      "exit": 1,
       "command": "python3 -I scripts/ci/tests/test_audit_gemba_walk.py GembaWalkAcceptance.test_live_status_is_closed_only_when_p1_and_p2_pass",
       "scenario_keys": [
         "GEMBA-WALK.3"
-      ]
+      ],
+      "detail": "the script exited 1: FAILED (failures=1)"
     }
   ],
-  "recorded_at": "2026-12-29T10:12:30Z",
-  "source_sha": "9b11c795519efebab3eabc8a7d29b53411a9dff8",
+  "recorded_at": "2026-12-29T12:13:46Z",
+  "source_sha": "8c28c811503a41111b79e14a85be7d69afe257f6",
   "scenario_files": {
     "acceptance/programme/GEMBA-WALK.toml": "sha256:e3b86fd7ef82ae9b8a600efc2e95bc58d67d9b7737cce2ae483208878d843b14",
     "scripts/ci/tests/walk_coverage.sh": "sha256:bb67bfb7479704022a6490dba839bb7bbd9a72f5c53ea14cbf275d0cc1c63286",

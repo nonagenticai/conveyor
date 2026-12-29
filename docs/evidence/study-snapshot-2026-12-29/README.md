@@ -1,4 +1,4 @@
-# Study snapshot — 2026-12-29 (design-pack-data bundle e579cd6255)
+# Study snapshot — 2026-12-29 (design-pack-data bundle 000c96f2a8)
 
 `figures.json` is the evidence behind every live figure in
 `docs/design/Program_Architecture_and_Benefits_Realization.md` §5 and the §7 realization sentence.
@@ -12,70 +12,64 @@ evidence it carries. The four hashes bind the installed projections; the figures
 installed `docs/design/data/snapshot.js`, whose four sections equal the projection files apart from
 each file's top-level `schema` and `generated_at` fields.
 
-This directory is the re-measure on the **2026-12-29T07:24Z** live record installed as
-design-pack-data bundle **e579cd625571f065556ba61bdef36b21d3b45721** (`generated_at`
-**2026-12-29T07:24:36.496369+00:00**, `git_sha` **5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5**;
-bundle manifest `generated_at` 2026-12-29T07:24:36.496369+00:00 / `git_sha`
-5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5, migration **332** `wbs dependency`, tenant
-`nonagentic`). The bundle was built read-only from the live primary by
-`docs/design/scripts/publish-data.sh --data-only` on `main@5271e6eaa0` and its figures equal the
-served live record's (0 gaps). No database URL, host name or secret is recorded here, and there
-were no supplementary live reads (`supplementary_live_reads: null`).
+This directory is the re-measure on the **2026-12-29** installed design-pack-data bundle
+**000c96f2a8** (`generated_at` **2026-12-29T11:45:22.347708+00:00**, `git_sha`
+**8098254717528539a201b79e0de1bae95d448602**; bundle manifest `generated_at`
+2026-12-29T11:45:22.347708+00:00 / `git_sha` 8098254717528539a201b79e0de1bae95d448602, migration
+**332** `wbs dependency`, tenant `nonagentic`). The bundle was built read-only from the live primary
+by `docs/design/scripts/publish-data.sh --data-only` on `main@8098254717` and its figures equal the
+served live record's at that stamp (0 gaps when measured). No database URL, host name or secret is
+recorded here, and there were no supplementary live reads (`supplementary_live_reads: null`).
 
-Before the build the live ADR register was seeded from `docs/decisions` on main
+The live ADR register was seeded earlier the same day from `docs/decisions`
 (`scripts/seed-adr-register.py --apply`, issue #4400: `created=1 updated=2 unchanged=110
-transitions=2` — `adr-0043` refreshed to its accepted source and approved, `adr-0044` created
-draft, `spec-d79` content refreshed; the idempotent re-run returned `created=0 updated=0
-unchanged=113 transitions=0`). The bundle therefore carries `adr-0043` approved and `adr-0044`
-draft itself, and the build's ADR carry (`docs/design/scripts/publish-standards.sh`) adds no row
-(the prior measure carried the ADR 0044 row over the bundle). The five `ARCH-*-R1` risks were
-given their `owner_job_id` on the live record the same day (`registers.update`).
+transitions=2` — `adr-0043` approved, `adr-0044` draft, `spec-d79` refreshed; evidence
+`docs/evidence/rework/4400/adr-seed/`), so the bundle carries those rows itself and the build's ADR
+carry (`docs/design/scripts/publish-standards.sh`) adds no row.
 
 The record now carries:
 
-- **2,281 documents** (all published: 2,281 of 2,281); **329 governed assets** (all from the
-  bundle; the ADR carry adds no row).
-- **18 live tranches (numbers 0–17): 1 authorised (Tranche 0, authorised 2026-12-29T06:45Z), 13 planned, 4 retired** (tranches 14–17 retired by the
-  2026-12-27 record reset), with **18 reviews (15 continue, 1 pause, 1 stop, 1 close)**.
-- **84 projects** (5 closed / 74 active / 2 paused / 2 draft / 1 archived), against **75 projects in the committed seed**.
-  The five closed are `ARCH-BIZ`, `ARCH-DATA`, `ARCH-MODEL`, `ARCH-PRELIM` and `ARCH-PRINCIPLES`
-  (closed 2026-12-29 with their brief, WBS, registers and closure-review outputs).
-- **411 architecture contracts: 159 live, 171 superseded** (175 delivery contracts, 129
-  statement-of-architecture-work, 101 statement-of-intent, 6 request-for-architecture), with **181**
-  compliance reviews (102 live contracts without a compliance review); 58 projects with a live
-  contract and 26 without.
-- **13 benefit profiles** (4 active, 5 realized, 4 draft), 12 benefits-map links, 35 measurements,
-  13 transitions; realization 5 `baselined` and 8 `realised`.
+- **2,279 documents** (all published: 2,279 of 2,279); **346 governed assets**.
+- **18 live tranches (numbers 0–17): 1 authorised / 13 planned**, **18 reviews (15 continue, 1 pause, 1 stop, 1 close)**.
+- **85 projects** (5 closed / 75 active / 2 paused / 2 draft / 1 archived), against **86 projects in
+  the committed seed** (84 of them live; `PROMPT-PARTS` and `RESEARCH` are seed-only; the live-only
+  project is `OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2`). The five closed are `ARCH-BIZ`, `ARCH-DATA`,
+  `ARCH-MODEL`, `ARCH-PRELIM` and `ARCH-PRINCIPLES`; `REMED` (programme remediation) is the new
+  active project admitted by owner decision OD-49.
+- **411 architecture contracts: 159 live, 171 superseded and 175 delivery contracts**, with **181** compliance reviews (102 live contracts without a compliance review); 58 of the 85 projects carry a live contract and 27 do not.
+- **39 benefit profiles** (4 active / 5 realized / 30 draft), 13 benefit-map links, 35 measurements,
+  13 transitions; realization 31 `baselined` and 8 `realised`.
 - **165 architecture iterations with 1,760 focus cells**, **4 benefit dependencies**, **9 plan bindings**,
   **8 approved strategy assets**, the six approved plan kinds, and one published
   document in each of the four guide-paired plan categories.
 - P0's definition set: all **36** declared outputs published, plus the `evidence` and
-  `closure-review` closure outputs. **5 streams, 90 cells, 18 tranches and 23 unassigned projects**.
-- ADM phase: a 12, b 1, c 1, g 58, preliminary 8, unset 4; programme stage: capability 25,
-  definition 8, delivery 42, unset 9.
+  `closure-review` closure outputs. **5 streams, 90 cells, 18 tranches and 24 unassigned projects**.
+- ADM phase: a 12, b 1, c 1, g 59, preliminary 8, unset 4; programme stage: capability 25,
+  definition 8, delivery 42, unset 10.
+- Registers: risks 162 (147 open, 10 archived, 3 mitigated, 2 accepted), issues 143 (102 open, 21
+  accepted, 19 closed, 1 cancelled), benefits 129, assumptions 124 (58 open), dependencies 118 (80
+  open) and changes 76 (63 approved, 12 accepted, 1 open).
 
-Compared with the prior measure (`docs/evidence/study-snapshot-2026-12-28` on bundle ecc8e60520,
-the 2026-12-27 record):
-- `artefacts.documents`: 2,261 → 2,281 (the five ARCH-* closure packs: brief, WBS, registers and
-  closure-review)
-- `artefacts.governed_assets`: 319 → 329 (the five ARCH-*-CHARTER assets and the five
-  ARCH-*-CLOSURE-4 assets; the ADR rows are in the bundle)
-- `contracts.compliance_reviews`: 174 → 181
-- `contracts.kinds.delivery_contract`: 170 → 175
-- `contracts.levels.consistent`: 40 → 47
-- `contracts.live`: 155 → 159
-- `contracts.live_without_compliance_review`: 104 → 102
-- `contracts.projects_with_live_contract`: 54 → 58
-- `contracts.projects_without_live_contract`: 30 → 26 (drops `ARCH-BIZ`, `ARCH-DATA`, `ARCH-MODEL`, `ARCH-PRINCIPLES`)
-- `contracts.superseded`: 170 → 171
-- `contracts.total`: 406 → 411
-- `projects.status`: 0 closed / 79 active → 5 closed / 74 active
-- `registers.assumption.open`: 52 → 57
-- `registers.change.approved`: 56 → 62
-- `registers.dependency.open`: 74 → 79
-- `registers.issue.open`: 96 → 101
-- `registers.risk.open`: 141 → 146
-- `tranches.states`: 14 planned / 4 retired → 1 authorised / 13 planned / 4 retired
+Compared with the prior measure (the same day's 07:24Z bundle e579cd6255, the first
+`study-snapshot-2026-12-29` measure):
+- `artefacts.documents`: 2,281 → 2,279 (the P0 and DESIGN-PUBLISH retrospective closure-review
+  documents replaced by the delivered closure reviews; the OD-49 `REMED` decision document added)
+- `artefacts.governed_assets`: 329 → 346 (17 project charters)
+- `benefits.links`: 12 → 13
+- `benefits.profiles`: 13 → 39 (26 new draft profiles)
+- `benefits.realisation.baselined`: 5 → 31
+- `benefits.status.draft`: 4 → 30
+- `contracts.projects_without_live_contract`: 26 → 27 (adds `REMED`)
+- `projects.adm_phase.g`: 58 → 59
+- `projects.programme_stage.unset`: 9 → 10
+- `projects.status.active`: 74 → 75
+- `projects.total`: 84 → 85
+- `registers.assumption.open`: 57 → 58
+- `registers.change.approved`: 62 → 63
+- `registers.dependency.open`: 79 → 80
+- `registers.issue.open`: 101 → 102
+- `registers.risk.open`: 146 → 147
+- `streams.unassigned`: 23 → 24
 
 ## Derivation
 

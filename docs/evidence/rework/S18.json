@@ -172,8 +172,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s18-kata-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-29T07:24:36.496369+00:00",
-          "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+          "generated_at": "2026-12-29T11:45:22.347708+00:00",
+          "git_sha": "8098254717528539a201b79e0de1bae95d448602"
         },
         "source_files": {},
         "test_files": {
@@ -249,15 +249,15 @@
     "gate (P0): the gate check 'S18-wsjf' did not pass; the gate check 'S18-artefact-standard' did not pass; the gate check 'S18-rework' did not pass"
   ],
   "gate": "The end-to-end proof is one real katas-tenant iteration: a candidate `capability_agent` version, one run, a comparison against the promoted baseline under a metric declared on the run before it starts (`graded` or `all_cases`), and a recorded keep/revert \u2014 with the screen showing the same numbers.",
-  "generated_at": "2026-12-29T10:14:45.850665+00:00",
+  "generated_at": "2026-12-29T12:10:16.322241+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S18.toml",
   "name": "Kata continuous improvement",
   "project": "S18",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-29T07:24:36.496369+00:00",
-    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "generated_at": "2026-12-29T11:45:22.347708+00:00",
+    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
     "path": "docs/design/data"
   },
   "verdict": "red",
