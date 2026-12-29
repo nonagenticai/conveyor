@@ -19,6 +19,7 @@ pub mod book_download;
 pub mod config;
 pub mod copilot;
 pub mod design;
+pub mod dev;
 pub mod documents;
 pub mod error;
 pub mod extract;
@@ -262,6 +263,9 @@ pub fn app(state: AppState) -> Router {
         // dev-server proxy's login endpoint has to exist here too. It 404s unless dev auth is
         // enabled (the handler checks).
         .route("/__dev/login", post(web::dev_login))
+        // The dev sign-out: clears the cookie so the console returns to the signed-out screen.
+        // It 404s unless dev auth is enabled (the handler checks).
+        .route("/__dev/logout", post(dev::dev_logout))
         // Every unmatched path is a problem document, never axum's empty-bodied 404 — unless
         // this build carries the static UI, in which case a non-API path is the SPA entry.
         .fallback(web::not_found_or_web)
