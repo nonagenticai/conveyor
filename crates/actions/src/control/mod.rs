@@ -417,6 +417,14 @@ pub fn approval_error(error: store::ApprovalStoreError, action: &str) -> ActionE
                  (laya, reviewer agent, human), not a meeting"
             ),
         ),
+        store::ApprovalStoreError::DevelopmentGateMeetingUnsupported => ActionError::new(
+            422,
+            "development_gate_meeting_unsupported",
+            format!(
+                "{action:?}: a run-scoped development gate is decided through approvals.decide, \
+                 not a meeting"
+            ),
+        ),
         store::ApprovalStoreError::Database(error) => store_error(error, action),
     }
 }

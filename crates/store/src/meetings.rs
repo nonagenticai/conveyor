@@ -194,8 +194,6 @@ struct AgendaLockRow {
 struct GateRow {
     id: Uuid,
     gate: String,
-    kind: String,
-    run_id: Option<Uuid>,
     card_id: Option<Uuid>,
     status: String,
     required_decisions: i32,
@@ -204,7 +202,6 @@ struct GateRow {
     card_assignee: Option<Uuid>,
     card_job: Option<Uuid>,
     run_job: Option<Uuid>,
-    run_starter: Option<Uuid>,
 }
 
 #[derive(Clone, Debug)]
@@ -2496,8 +2493,6 @@ pub struct CloseItemResult {
 struct ApprovalGate {
     id: Uuid,
     gate: String,
-    kind: String,
-    run_id: Option<Uuid>,
     card_id: Option<Uuid>,
     status: String,
     required_decisions: i32,
@@ -2506,11 +2501,6 @@ struct ApprovalGate {
     card_assignee: Option<Uuid>,
     card_job: Option<Uuid>,
     run_job: Option<Uuid>,
-    /// `run.started_by` for the gate's run (`None` when the gate is not run-scoped).
-    run_starter: Option<Uuid>,
-    /// The development project's implementing principal, resolved for a run-scoped development
-    /// gate before `participant_excluded` reads it.
-    implementer: Option<Uuid>,
 }
 
 struct SeatDecision {
@@ -2600,25 +2590,39 @@ pub async fn close_item_tx(
     }
     // A work-package card_done gate is resolved only through its close chain (digest-bound
     // laya, reviewer agent, human quorum); a meeting vote may not bypass it, even before
-    // quorum is assessed.
+    // quorum is assessed. A run-scoped development gate (the delivery executor's review/merge
+    // gate) is decided only through `approvals.decide`: a meeting may not resolve it either —
+    // the meeting route lets a human record a position for any participant, so excluding the
+    // starter and the implementer seat-by-seat is not a separation.
     if resolved_kind == "approval" {
-        let row: Option<(String, Option<Uuid>)> =
-            sqlx::query_as("SELECT gate, card_id FROM approval WHERE tenant_id = $1 AND id = $2")
-                .bind(tenant.as_uuid())
-                .bind(resolved_id)
-                .fetch_optional(&mut *conn)
-                .await?;
-        if let Some((gate, Some(card_id))) = row
-            && gate == crate::approval::CARD_DONE_GATE
-            && crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
-                .await?
-        {
-            return Err(MeetingStoreError::Unprocessable {
-                code: "work_package_card_done_gate",
-                detail: "a work-package card_done gate is decided through its close chain \
-                         (laya, reviewer agent, human), not a meeting"
-                    .into(),
-            });
+        let row: Option<(String, Option<Uuid>, String, Option<Uuid>)> = sqlx::query_as(
+            "SELECT gate, card_id, kind, run_id FROM approval WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(resolved_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if let Some((gate, card_id, kind, run_id)) = row {
+            if gate == crate::approval::CARD_DONE_GATE
+                && let Some(card_id) = card_id
+                && crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
+                    .await?
+            {
+                return Err(MeetingStoreError::Unprocessable {
+                    code: "work_package_card_done_gate",
+                    detail: "a work-package card_done gate is decided through its close chain \
+                             (laya, reviewer agent, human), not a meeting"
+                        .into(),
+                });
+            }
+            if kind == "development" && run_id.is_some() {
+                return Err(MeetingStoreError::Unprocessable {
+                    code: "development_gate_meeting_unsupported",
+                    detail: "a run-scoped development gate is decided through approvals.decide, \
+                             not a meeting"
+                        .into(),
+                });
+            }
         }
     }
 
@@ -2670,7 +2674,7 @@ pub async fn close_item_tx(
 
     // 2. The cast positions, with observers and P4-excluded seats removed.
     let positions = list_positions_tx(&mut *conn, tenant, meeting_id).await?;
-    let mut gate = if resolved_kind == "approval" {
+    let gate = if resolved_kind == "approval" {
         Some(load_gate_tx(&mut *conn, tenant, resolved_id).await?)
     } else {
         None
@@ -2689,17 +2693,6 @@ pub async fn close_item_tx(
                      reviewer agent, human), not a meeting"
                 .into(),
         });
-    }
-    // A run-scoped development gate (the delivery executor's review/merge gate) excludes the
-    // run's starter and the development project's implementer, exactly as the one decision
-    // writer refuses them; resolve the implementer once here for `participant_excluded`.
-    if let Some(open) = gate.as_mut()
-        && open.kind == "development"
-        && open.run_id.is_some()
-    {
-        open.implementer =
-            crate::development::implementer_for_approval_tx(&mut *conn, tenant, resolved_id)
-                .await?;
     }
     // P4 (§5.4, ledger v1-w4b-4): self-approval is never allowed. The lane removed the
     // permission reader deliberately — no decision path may turn a stored row into a
@@ -3030,9 +3023,9 @@ async fn load_gate_tx(
     approval_id: Uuid,
 ) -> Result<ApprovalGate> {
     let row: Option<GateRow> = sqlx::query_as(
-        "SELECT a.id, a.gate, a.kind, a.run_id, a.card_id, a.status, a.required_decisions, a.meta,
+        "SELECT a.id, a.gate, a.card_id, a.status, a.required_decisions, a.meta,
                 a.requested_by, c.assignee_id AS card_assignee, c.job_binding_id AS card_job,
-                r.job_binding_id AS run_job, r.started_by AS run_starter
+                r.job_binding_id AS run_job
            FROM approval a
            LEFT JOIN card c ON c.id = a.card_id AND c.tenant_id = a.tenant_id
            LEFT JOIN run r ON r.id = a.run_id AND r.tenant_id = a.tenant_id
@@ -3046,8 +3039,6 @@ async fn load_gate_tx(
     Ok(ApprovalGate {
         id: row.id,
         gate: row.gate,
-        kind: row.kind,
-        run_id: row.run_id,
         card_id: row.card_id,
         status: row.status,
         required_decisions: row.required_decisions,
@@ -3056,17 +3047,14 @@ async fn load_gate_tx(
         card_assignee: row.card_assignee,
         card_job: row.card_job,
         run_job: row.run_job,
-        run_starter: row.run_starter,
-        implementer: None,
     })
 }
 
 /// P4: the executor never approves its own work. A human seat is excluded when it is the card's
 /// assignee; a job seat when it is the card's or run's binding; and a human who requested the
-/// gate is always excluded (P4: self-approval is never allowed, §5.4 / v1-w4b-4). On a
-/// run-scoped development gate (the delivery executor's review/merge gate) the run's starter
-/// and the development project's implementer are excluded too, matching the separation rules
-/// of the one decision writer (`approval::record_decision_tx`).
+/// gate is always excluded (P4: self-approval is never allowed, §5.4 / v1-w4b-4). A run-scoped
+/// development gate never reaches here: `close_item_tx` refuses it (and every meeting decision
+/// on it) before the seats are counted.
 fn participant_excluded(
     position: &PositionRecord,
     _seat: &AttendanceRecord,
@@ -3077,10 +3065,6 @@ fn participant_excluded(
         "app_user" => {
             gate.card_assignee == Some(position.participant_id)
                 || (!self_approval_allowed && gate.requested_by == Some(position.participant_id))
-                || (gate.kind == "development"
-                    && gate.run_id.is_some()
-                    && (gate.run_starter == Some(position.participant_id)
-                        || gate.implementer == Some(position.participant_id)))
         }
         "job_binding" => {
             gate.card_job == Some(position.participant_id)

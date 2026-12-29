@@ -8,11 +8,14 @@
 //! (`store::approval::record_decision_tx`) and refuses with `gate_decider_is_starter`, after the
 //! existing implementer and requester rules.
 //!
-//! Second review round: the meeting path excludes the starter and the implementer too (and the
-//! meeting writer refuses a row that names either); a nil/service actor records the documented
-//! `SYSTEM_STARTER` sentinel rather than a silent NULL; D77's sole-holder waiver admits the
-//! tenant's sole human member on the delivery gate; and `runs.create` / `cards.assign` are
-//! proven to record the acting user as the run's starter.
+//! Second review round: the meeting path cannot decide a run-scoped development gate at all —
+//! the meeting writer refuses every row on it and `meetings.close_item` refuses the item (the
+//! meeting route lets a human record a position for any participant, so a seat exclusion was
+//! not a separation); `approvals.decide` is the only door, and deciding an escalation of the
+//! gate settles nothing. A nil/service actor records the documented `SYSTEM_STARTER` sentinel
+//! rather than a silent NULL; D77's sole-holder waiver admits the tenant's sole human member on
+//! the delivery gate; and `runs.create` / `cards.assign` are proven to record the acting user as
+//! the run's starter.
 //!
 //! `cargo test -p conveyor-actions --test integration approval_run_starter`.
 
@@ -156,6 +159,43 @@ async fn gate_state(
             .expect("count the decisions");
     tx.commit().await.expect("commit");
     (status, decisions)
+}
+
+/// The agenda item's stored outcome (`None` while the item is open).
+async fn item_outcome(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    agenda_item_id: Uuid,
+) -> Option<String> {
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the item read");
+    let outcome: Option<String> = sqlx::query_scalar(
+        "SELECT outcome FROM meeting_agenda_item WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(agenda_item_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("read the agenda item outcome");
+    tx.commit().await.expect("commit");
+    outcome
+}
+
+/// The run's stored status.
+async fn run_status(pg: &support::Pg, seeded: &support::Seeded, run: Uuid) -> String {
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the run read");
+    let status: String =
+        sqlx::query_scalar("SELECT status FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(run)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("read the run status");
+    tx.commit().await.expect("commit");
+    status
 }
 
 /// (a) and (b): the run's starter is refused on BOTH delivery gates with the typed code and
@@ -424,11 +464,13 @@ async fn a_system_started_run_records_the_sentinel_and_keeps_the_existing_rule()
     );
 }
 
-/// BLOCKER 2: the meeting path checks neither the run's starter nor the development project's
-/// implementer. Both seats are excluded from the meeting's vote (and the meeting writer refuses
-/// any row naming either), while an independent seat still resolves the gate.
+/// BLOCKER 2 (second review round, meeting route): a run-scoped development gate is decided
+/// only through `approvals.decide`. The meeting route lets a human record a position for any
+/// participant (a colleague's seat), so excluding the starter and the implementer seat-by-seat
+/// was not a separation: the meeting refuses the gate for every seat, including an independent
+/// one, and the gate stays pending.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_meeting_cannot_count_the_starter_or_the_implementer_on_a_delivery_gate() {
+async fn the_meeting_cannot_decide_a_delivery_gate_for_any_seat() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     conveyor_store::seed::catalogue(&pg.owner)
@@ -441,6 +483,32 @@ async fn the_meeting_cannot_count_the_starter_or_the_implementer_on_a_delivery_g
     let (project, _board, lane) = create_delivery_project(&pg, &seeded).await;
     let implementer = support::reviewer_id(&pg).await;
     let requester = support::reviewer_two_id(&pg).await;
+    let independent: Uuid = {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO app_user (oidc_subject, email, display_name)
+             VALUES ('dev:independent', 'independent@dev.invalid', 'Independent')
+             ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL
+             DO UPDATE SET display_name = excluded.display_name
+             RETURNING id",
+        )
+        .fetch_one(&pg.owner)
+        .await
+        .expect("the independent member");
+        let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+            .await
+            .expect("scope the membership");
+        sqlx::query(
+            "INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'admin')
+             ON CONFLICT (tenant_id, user_id) DO NOTHING",
+        )
+        .bind(seeded.tenant_id)
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .expect("insert the independent membership");
+        tx.commit().await.expect("commit");
+        id
+    };
 
     // The development project whose implementing principal is `implementer`.
     let dev: Uuid = {
@@ -498,7 +566,7 @@ async fn the_meeting_cannot_count_the_starter_or_the_implementer_on_a_delivery_g
     .await
     .expect("meetings.open");
 
-    // Gate A: starter and implementer are the only seats — the close defers with no decision.
+    // Gate A: starter and implementer are the only seats — the meeting is refused outright.
     let run_a = started_run(&pg, &seeded, Some(seeded.user_id)).await;
     let gate_a = open_delivery_gate_with_dev(
         &pg,
@@ -531,12 +599,10 @@ async fn the_meeting_cannot_count_the_starter_or_the_implementer_on_a_delivery_g
         seat_approves(&pg, &seeded, meeting_id, item_a, participant).await;
     }
 
-    // The writer itself refuses a meeting row naming the starter or the implementer.
+    // The writer itself refuses every meeting decision row on a run-scoped development gate,
+    // whoever the seat names — the starter, the implementer, and an independent member.
     let via = json!({"surface": "meeting", "channel": "web", "meeting_id": meeting_id.to_string()});
-    for (participant, expected) in [
-        (seeded.user_id, "the run's starter"),
-        (implementer, "the implementer"),
-    ] {
+    for participant in [seeded.user_id, implementer, independent] {
         let rows = [store::approval::MeetingDecisionRow {
             approver_id: Some(participant),
             job_binding_id: None,
@@ -557,15 +623,18 @@ async fn the_meeting_cannot_count_the_starter_or_the_implementer_on_a_delivery_g
             true,
         )
         .await
-        .expect_err("the meeting writer refuses the excluded seat");
-        match (participant, refused) {
-            (p, store::ApprovalStoreError::GateDeciderIsStarter) if p == seeded.user_id => {}
-            (p, store::ApprovalStoreError::ImplementerCannotDecide) if p == implementer => {}
-            (_, other) => panic!("unexpected refusal for {expected}: {other}"),
-        }
+        .expect_err("the meeting writer refuses a run-scoped development gate");
+        assert!(
+            matches!(
+                refused,
+                store::ApprovalStoreError::DevelopmentGateMeetingUnsupported
+            ),
+            "unexpected refusal for {participant}: {refused}"
+        );
         let _ = tx.rollback().await;
     }
 
+    // The meeting's own close is refused, and the gate stays pending with no decision row.
     let closed_a = call(
         &pg,
         seeded.tenant,
@@ -574,47 +643,21 @@ async fn the_meeting_cannot_count_the_starter_or_the_implementer_on_a_delivery_g
         json!({"meeting_id": meeting_id, "agenda_item_id": item_a}),
     )
     .await
-    .expect("close item A");
-    let closed_a_body = &closed_a.body;
-    assert_eq!(
-        closed_a_body["output"]["item"]["outcome"],
-        json!("deferred"),
-        "the excluded seats leave no counted position: {closed_a_body:?}"
-    );
-    assert_eq!(closed_a_body["output"]["decisions_written"], json!(0));
+    .expect_err("the meeting cannot close a delivery gate");
+    assert_eq!(closed_a.status, 422, "{}", closed_a.detail);
+    assert_eq!(closed_a.code, "development_gate_meeting_unsupported");
     assert_eq!(
         gate_state(&pg, &seeded, gate_a).await,
         ("pending".to_owned(), 0),
-        "the excluded seats write no decision row and the gate stays pending"
+        "the refused close writes no decision row and the gate stays pending"
+    );
+    assert_eq!(
+        item_outcome(&pg, &seeded, item_a).await,
+        None,
+        "the refused close leaves the agenda item open"
     );
 
-    // Gate B: an independent seat resolves the gate; neither excluded seat writes a row.
-    let independent: Uuid = {
-        let id: Uuid = sqlx::query_scalar(
-            "INSERT INTO app_user (oidc_subject, email, display_name)
-             VALUES ('dev:independent', 'independent@dev.invalid', 'Independent')
-             ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL
-             DO UPDATE SET display_name = excluded.display_name
-             RETURNING id",
-        )
-        .fetch_one(&pg.owner)
-        .await
-        .expect("the independent member");
-        let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
-            .await
-            .expect("scope the membership");
-        sqlx::query(
-            "INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'admin')
-             ON CONFLICT (tenant_id, user_id) DO NOTHING",
-        )
-        .bind(seeded.tenant_id)
-        .bind(id)
-        .execute(&mut *tx)
-        .await
-        .expect("insert the independent membership");
-        tx.commit().await.expect("commit");
-        id
-    };
+    // Gate B: an independent seat is present too — the meeting door stays closed for it as well.
     let run_b = started_run(&pg, &seeded, Some(seeded.user_id)).await;
     let gate_b = open_delivery_gate_with_dev(
         &pg,
@@ -654,37 +697,145 @@ async fn the_meeting_cannot_count_the_starter_or_the_implementer_on_a_delivery_g
         json!({"meeting_id": meeting_id, "agenda_item_id": item_b}),
     )
     .await
-    .expect("close item B");
+    .expect_err("an independent seat does not open the meeting door");
+    assert_eq!(closed_b.status, 422, "{}", closed_b.detail);
+    assert_eq!(closed_b.code, "development_gate_meeting_unsupported");
     assert_eq!(
-        closed_b.body["output"]["item"]["outcome"],
-        json!("decision")
+        gate_state(&pg, &seeded, gate_b).await,
+        ("pending".to_owned(), 0),
+        "an independent seat leaves the gate pending: the meeting writes no decision"
     );
     assert_eq!(
-        closed_b.body["output"]["approval_status"],
-        json!("approved")
+        item_outcome(&pg, &seeded, item_b).await,
+        None,
+        "the refused close leaves the agenda item open"
     );
-    assert_eq!(closed_b.body["output"]["decisions_written"], json!(1));
+
+    // `approvals.decide` is the one door: a distinct human decides the gate and only then does
+    // the gate resolve and carry a decision row.
+    let approved = call(
+        &pg,
+        seeded.tenant,
+        independent,
+        "approvals.decide",
+        json!({"approval_id": gate_b, "decision": "approve"}),
+    )
+    .await
+    .expect("a distinct human decides the gate through approvals.decide");
+    assert_eq!(approved.body["output"]["status"], json!("approved"));
     assert_eq!(
         gate_state(&pg, &seeded, gate_b).await,
         ("approved".to_owned(), 1)
     );
-    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+}
+
+/// Deciding an escalation of a delivery gate leaves the delivery run waiting: the escalation
+/// mirrors the source's run but is a separate gate, and its decision settles nothing — the
+/// source gate's own decision through `approvals.decide` is what resolves the run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn deciding_an_escalation_leaves_the_delivery_run_waiting() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let requester = support::reviewer_two_id(&pg).await;
+
+    let run = started_run(&pg, &seeded, Some(seeded.user_id)).await;
+    // Park the run on the gate, as the delivery executor does when it opens one.
+    let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
         .await
-        .expect("scope the decision read");
-    let approver: Uuid = sqlx::query_scalar(
-        "SELECT approver_id FROM approval_decision
-          WHERE tenant_id = $1 AND approval_id = $2",
+        .expect("scope the run park");
+    store::run::transition_run_tx(&mut tx, seeded.tenant, run, RunStatus::WaitingApproval)
+        .await
+        .expect("the run parks on the delivery gate");
+    tx.commit().await.expect("commit the park");
+
+    let gate =
+        open_delivery_gate(&pg, &seeded, run, "development_projects.review", requester).await;
+
+    // Escalate the pending delivery gate: a new pending escalation row mirrors the run.
+    let escalated = call(
+        &pg,
+        seeded.tenant,
+        seeded.user_id,
+        "approvals.escalate",
+        json!({"approval_id": gate, "reason": "no answer in 24 hours"}),
     )
-    .bind(seeded.tenant_id)
-    .bind(gate_b)
-    .fetch_one(&mut *tx)
     .await
-    .expect("the independent seat's decision");
-    tx.commit().await.expect("commit");
+    .expect("escalate the delivery gate");
+    let escalation = uuid_of(&escalated.body["output"], "id");
+    assert_eq!(escalated.body["output"]["kind"], json!("escalation"));
     assert_eq!(
-        approver, independent,
-        "only the independent seat's decision row is written"
+        escalated.body["output"]["run_id"],
+        json!(run.to_string()),
+        "the escalation mirrors the source's run"
     );
+    assert_eq!(run_status(&pg, &seeded, run).await, "waiting_approval");
+
+    // Approving the escalation settles nothing: the run stays waiting on the source gate.
+    let approved = call(
+        &pg,
+        seeded.tenant,
+        reviewer,
+        "approvals.decide",
+        json!({"approval_id": escalation, "decision": "approve"}),
+    )
+    .await
+    .expect("decide the escalation");
+    assert_eq!(approved.body["output"]["status"], json!("approved"));
+    assert_eq!(
+        run_status(&pg, &seeded, run).await,
+        "waiting_approval",
+        "an approved escalation does not resume the delivery run"
+    );
+    assert_eq!(
+        gate_state(&pg, &seeded, gate).await,
+        ("pending".to_owned(), 0),
+        "the source gate is untouched by the escalation's decision"
+    );
+
+    // Rejecting a second escalation does not cancel the run either.
+    let escalated_again = call(
+        &pg,
+        seeded.tenant,
+        seeded.user_id,
+        "approvals.escalate",
+        json!({"approval_id": gate, "reason": "still no answer"}),
+    )
+    .await
+    .expect("escalate the delivery gate again");
+    let second = uuid_of(&escalated_again.body["output"], "id");
+    let rejected = call(
+        &pg,
+        seeded.tenant,
+        reviewer,
+        "approvals.decide",
+        json!({"approval_id": second, "decision": "reject"}),
+    )
+    .await
+    .expect("reject the escalation");
+    assert_eq!(rejected.body["output"]["status"], json!("rejected"));
+    assert_eq!(
+        run_status(&pg, &seeded, run).await,
+        "waiting_approval",
+        "a rejected escalation does not cancel the delivery run"
+    );
+    assert_eq!(
+        gate_state(&pg, &seeded, gate).await,
+        ("pending".to_owned(), 0)
+    );
+
+    // The source gate is the only door: a distinct human decides it and the run resumes.
+    let decided = call(
+        &pg,
+        seeded.tenant,
+        reviewer,
+        "approvals.decide",
+        json!({"approval_id": gate, "decision": "approve"}),
+    )
+    .await
+    .expect("decide the source delivery gate");
+    assert_eq!(decided.body["output"]["status"], json!("approved"));
+    assert_eq!(run_status(&pg, &seeded, run).await, "running");
 }
 
 /// Finding 8: `runs.create` records the acting user as `run.started_by`.

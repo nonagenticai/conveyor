@@ -167,6 +167,10 @@ pub enum ApprovalStoreError {
     /// A meeting tried to resolve a work-package `card_done` gate.
     #[error("a work-package card_done gate is decided through its close chain, not a meeting")]
     WorkPackageGateMeetingUnsupported,
+    /// A meeting tried to resolve a run-scoped development gate (the delivery executor's
+    /// review/merge gate); it is decided only through `approvals.decide`.
+    #[error("a run-scoped development gate is decided through approvals.decide, not a meeting")]
+    DevelopmentGateMeetingUnsupported,
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -2198,38 +2202,13 @@ pub async fn record_meeting_decisions_tx(
     {
         return Err(ApprovalStoreError::WorkPackageGateMeetingUnsupported);
     }
-    // A run-scoped development gate (the delivery executor's review/merge gate) carries the same
-    // separation as the single-decision writer: the run's starter and the development project's
-    // implementer may not decide it. The meeting path excludes those seats before building its
-    // rows (`meetings::participant_excluded`); this writer refuses any row that names one
-    // anyway, so a direct caller cannot write a decision `record_decision_tx` refuses.
-    if row.kind == "development"
-        && let Some(run_id) = row.run_id
-    {
-        let stored: Option<Option<Uuid>> =
-            sqlx::query_scalar("SELECT started_by FROM run WHERE tenant_id = $1 AND id = $2")
-                .bind(tenant.as_uuid())
-                .bind(run_id)
-                .fetch_optional(&mut *conn)
-                .await?;
-        let run_starter = stored
-            .flatten()
-            .filter(|starter| !crate::run::is_system_starter(*starter));
-        let implementer =
-            crate::development::implementer_for_approval_tx(&mut *conn, tenant, approval_id)
-                .await?;
-        for seat in rows {
-            // Only a human seat carries `approver_id`; a job seat is `job_binding_id`.
-            let Some(approver_id) = seat.approver_id else {
-                continue;
-            };
-            if run_starter == Some(approver_id) {
-                return Err(ApprovalStoreError::GateDeciderIsStarter);
-            }
-            if implementer == Some(approver_id) {
-                return Err(ApprovalStoreError::ImplementerCannotDecide);
-            }
-        }
+    // A run-scoped development gate (the delivery executor's review/merge gate) is decided only
+    // through `approvals.decide`: a meeting may not resolve it at all, like the work-package
+    // card_done gate above. The meeting route lets a human record a position for any participant
+    // (a colleague's seat), so excluding the starter and the implementer seat-by-seat is not a
+    // separation — the whole meeting door is closed and `approvals.decide` is the only one.
+    if row.kind == "development" && row.run_id.is_some() {
+        return Err(ApprovalStoreError::DevelopmentGateMeetingUnsupported);
     }
     for seat in rows {
         sqlx::query(
