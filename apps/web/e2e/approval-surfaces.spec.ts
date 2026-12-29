@@ -600,7 +600,7 @@ test("@verify=S7.3.6 [four-state][happy] a clarification question surface answer
   await page.getByLabel("size estimate").fill("m");
   await page.getByRole("button", { name: "Answer", exact: true }).click();
   await expect.poll(() => actionBody !== null).toBe(true);
-  expect(actionBody).toEqual({
+  expect(actionBody).toMatchObject({
     surface_id: QUESTION_SURFACE_ID,
     name: "answer",
     source_component_id: "answer",

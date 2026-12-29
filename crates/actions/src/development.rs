@@ -1226,6 +1226,10 @@ async fn resolve_charter_hierarchy(
 }
 
 /// Charter a development project: one repo, one lane, before any branch (§6.4, §9.1 1).
+///
+/// The project row, the charter and the project's board (from the tenant's `board_template`,
+/// through the one helper `projects.create` uses) are written in the same transaction, so a
+/// chartered project has a board whose lanes accept cards and runs.
 #[crate::action(
     name = "development_projects.charter",
     version = 1,
@@ -1495,6 +1499,35 @@ async fn development_projects_charter(
                         ),
                     ));
                 }
+                // Older chartered projects predate the board fix: a replay repairs a missing
+                // board from the tenant's template (the same helper the create path uses, which
+                // is idempotent by board name and lane kind). A project that already has its
+                // board is left untouched, so a tenant without a template is unaffected; a
+                // project with no board and no template keeps replaying as before rather than
+                // refusing — the replay names the same row and returns it.
+                let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, project.id)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, "read the chartered project's boards");
+                        ActionError::internal()
+                    })?;
+                if boards.is_empty() {
+                    match crate::board::projects::insert_board_from_template(
+                        &mut *tx, &ctx, project.id, None,
+                    )
+                    .await
+                    {
+                        Ok(()) => {}
+                        Err(error) if error.code == "board-template-missing" => {
+                            tracing::warn!(
+                                project_id = %project.id,
+                                "development_projects.charter: replay found no board and no board \
+                                 template to repair it from"
+                            );
+                        }
+                        Err(error) => return Err(error),
+                    }
+                }
                 return Ok(HandlerOutput::ok(policy_from_row(&existing)));
             }
             key
@@ -1585,6 +1618,12 @@ async fn development_projects_charter(
         .await
         .map_err(|error| development_error(error, "development_projects.charter"))?;
     }
+
+    // A chartered project has a board like a created one: its lanes take cards and a card
+    // starts a run. The one helper `projects.create` uses, in this same transaction, so a
+    // chartered project without a board is impossible (S5-D5); a missing board template is
+    // the same `409 board-template-missing` the create action refuses.
+    crate::board::projects::insert_board_from_template(&mut *tx, &ctx, project.id, None).await?;
 
     Ok(HandlerOutput::created(policy_from_row(&row)))
 }
@@ -3051,7 +3090,7 @@ async fn development_projects_merge_gate(
         ));
     }
 
-    let policy = merge_gate_policy(&mut *tx, &ctx, &project, &ci).await?;
+    let mut policy = merge_gate_policy(&mut *tx, &ctx, &project, &ci).await?;
     let head = ci
         .evidence
         .get("sha")
@@ -3067,6 +3106,16 @@ async fn development_projects_merge_gate(
         json!({"head_sha": head}),
     )
     .await?;
+
+    // A run-scoped gate (`run_id` is set) was opened by the delivery executor on a run and is
+    // always a person's decision: the auto-merge policy never resolves it. Only the
+    // project-scoped merge gate (`run_id = NULL`) may carry the earned auto-merge path.
+    if record.approval.run_id.is_some() {
+        policy.auto_merge = false;
+        policy.reasons.push(
+            "the gate is run-scoped: a person decides it, never the auto-merge policy".to_owned(),
+        );
+    }
 
     // The earned auto-merge path: resolve the pending gate with a recorded `rule` decision. The
     // decision writer is bypassed deliberately — a rule has no principal — and the row says

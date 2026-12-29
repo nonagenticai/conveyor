@@ -5,9 +5,12 @@
 //! [`crate::surface::emit`]): a UI bug must never fail a turn. The rules enforced are:
 //!
 //! * the document is a JSON object with `version = "1.0"`;
-//! * exactly one envelope of `createSurface`, `updateComponents`, `updateDataModel` or
-//!   `deleteSurface`;
+//! * the serialized document is at most 64 KiB;
+//! * exactly one envelope of `createSurface`, `updateComponents` or `updateDataModel`
+//!   (`deleteSurface` is refused by the validator);
 //! * every envelope names a non-empty `surfaceId`;
+//! * a document carries at most 64 components;
+//! * every component is reachable from the `root` component (no orphan components);
 //! * `createSurface` names the Basic Catalog (`catalogId`), carries the canonical metadata
 //!   dialect `{locale, direction}` (direction `ltr` or `rtl`), a `root` component, unique
 //!   component ids and component names drawn from the 18 Basic Catalog names;
@@ -22,12 +25,12 @@
 //! * every `{"@path": "/pointer"}` binding is well formed and resolves against the document's
 //!   `dataModel` (RFC 6901 resolution, arrays by numeric index).
 //!
-//! `updateComponents` is checked for component shape, literal URLs and binding shape only: it
-//! patches a surface whose base and data model are not part of this document, so references
-//! and `@path` targets are resolved when the base `createSurface` is validated.
+//! `updateComponents` is checked for component count, shape, literal URLs and binding shape
+//! only: it patches a surface whose base and data model are not part of this document, so
+//! references and `@path` targets are resolved when the base `createSurface` is validated.
 //! `updateDataModel` accepts the upstream `{surfaceId, path?, value}` shape (and the
 //! `{surfaceId, dataModel}` alias named in the shared contract) and requires the new value;
-//! `deleteSurface` requires `surfaceId`.
+//! `deleteSurface` is refused (conveyor never emits a surface deletion).
 
 use std::collections::{HashMap, HashSet};
 
@@ -41,6 +44,12 @@ const ENVELOPES: [&str; 4] = [
     "updateDataModel",
     "deleteSurface",
 ];
+
+/// The most components one emitted surface document may carry.
+pub const MAX_COMPONENTS: usize = 64;
+
+/// The most bytes one emitted surface document may serialize to (64 KiB).
+pub const MAX_SURFACE_BYTES: usize = 64 * 1024;
 
 /// Why a document is not a valid A2UI 1.0 surface document.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -158,6 +167,28 @@ pub enum ValidationError {
     /// `updateDataModel.path` is present but is not a JSON pointer rooted at `/`.
     #[error("updateDataModel path {0:?} is not a JSON pointer")]
     InvalidPointer(String),
+    /// The document carries more components than the cap permits.
+    #[error("document has {count} components; the cap is {max} components")]
+    TooManyComponents {
+        /// How many components the document carries.
+        count: usize,
+        /// The component cap.
+        max: usize,
+    },
+    /// The serialized document exceeds the byte cap.
+    #[error("document serializes to {bytes} bytes; the cap is {max} bytes ({max} KiB)")]
+    DocumentTooLarge {
+        /// The measured serialized byte length.
+        bytes: usize,
+        /// The byte cap.
+        max: usize,
+    },
+    /// A component is not reachable from the root component.
+    #[error("component {0:?} is not reachable from the root component")]
+    UnreachableComponent(String),
+    /// The validator refuses this envelope kind.
+    #[error("{0} documents are not admitted by the validator")]
+    ForbiddenDocumentKind(&'static str),
 }
 
 /// Validate one A2UI 1.0 document: one envelope with the Basic Catalog rules enforced.
@@ -201,11 +232,22 @@ pub fn validate(document: &Value) -> Result<(), ValidationError> {
     if surface_id.is_none() {
         return Err(ValidationError::MissingSurfaceId);
     }
+    // The serialized byte cap applies to every emitted document kind (createSurface,
+    // updateComponents and updateDataModel alike).
+    let bytes = serde_json::to_vec(document)
+        .map(|encoded| encoded.len())
+        .unwrap_or(usize::MAX);
+    if bytes > MAX_SURFACE_BYTES {
+        return Err(ValidationError::DocumentTooLarge {
+            bytes,
+            max: MAX_SURFACE_BYTES,
+        });
+    }
     match kind {
         "createSurface" => validate_create_surface(body),
         "updateComponents" => validate_update_components(body),
         "updateDataModel" => validate_update_data_model(body),
-        "deleteSurface" => Ok(()),
+        "deleteSurface" => Err(ValidationError::ForbiddenDocumentKind("deleteSurface")),
         other => Err(ValidationError::InvalidEnvelopeBody(other)),
     }
 }
@@ -233,6 +275,12 @@ fn validate_create_surface(body: &Map<String, Value>) -> Result<(), ValidationEr
         .get("components")
         .and_then(Value::as_array)
         .ok_or(ValidationError::InvalidComponents)?;
+    if components.len() > MAX_COMPONENTS {
+        return Err(ValidationError::TooManyComponents {
+            count: components.len(),
+            max: MAX_COMPONENTS,
+        });
+    }
 
     let mut parsed: Vec<(&str, &str, &Map<String, Value>)> = Vec::with_capacity(components.len());
     let mut ids: HashSet<&str> = HashSet::with_capacity(components.len());
@@ -327,6 +375,34 @@ fn validate_create_surface(body: &Map<String, Value>) -> Result<(), ValidationEr
         validate_component_urls(id, object, data_model)?;
         validate_component_bindings(id, object, data_model)?;
     }
+    check_all_reachable(&edges, &order)?;
+    Ok(())
+}
+
+/// Refuse a component graph with a component that is not reachable from `root`.
+fn check_all_reachable(
+    edges: &HashMap<&str, Vec<&str>>,
+    order: &[&str],
+) -> Result<(), ValidationError> {
+    let mut reachable: HashSet<&str> = HashSet::with_capacity(edges.len());
+    let mut stack: Vec<&str> = vec!["root"];
+    while let Some(node) = stack.pop() {
+        if !reachable.insert(node) {
+            continue;
+        }
+        if let Some(children) = edges.get(node) {
+            for &child in children {
+                if !reachable.contains(child) {
+                    stack.push(child);
+                }
+            }
+        }
+    }
+    for &id in order {
+        if !reachable.contains(id) {
+            return Err(ValidationError::UnreachableComponent(id.to_owned()));
+        }
+    }
     Ok(())
 }
 
@@ -334,6 +410,12 @@ fn validate_update_components(body: &Map<String, Value>) -> Result<(), Validatio
     let Some(components) = body.get("components").and_then(Value::as_array) else {
         return Err(ValidationError::MissingComponents);
     };
+    if components.len() > MAX_COMPONENTS {
+        return Err(ValidationError::TooManyComponents {
+            count: components.len(),
+            max: MAX_COMPONENTS,
+        });
+    }
     // An update patch carries no data model of its own: literal URLs are checked here, while
     // `@path` bindings resolve against the base surface when its `createSurface` is validated.
     let no_model = Value::Object(Map::new());
@@ -1825,7 +1907,10 @@ mod tests {
             )),
             Ok(())
         );
-        assert_eq!(validate(&catalog::delete_surface("surface-1")), Ok(()));
+        assert_eq!(
+            validate(&catalog::delete_surface("surface-1")),
+            Err(ValidationError::ForbiddenDocumentKind("deleteSurface"))
+        );
         assert_eq!(
             validate(&catalog::update_data_model("surface-1", "bad", Value::Null)),
             Err(ValidationError::InvalidPointer("bad".to_owned()))

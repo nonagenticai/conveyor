@@ -34,17 +34,17 @@ window.ArchitecturePack = (function () {
   /* ---------------------------------------------------------------- Mermaid sources */
   const SOURCES = {
     "data-full-scope": `%% Full-scope data landscape - docs/plans/architecture/data-architecture-review.md sections 2-3
-%% v1 = store in the record catalogue (420 tables, 13 contexts, 326 migrations);
+%% v1 = store in the record catalogue (422 tables, 13 contexts, 332 migrations);
 %% ext = external store or surface outside the record catalogue (measured 2026-12-15);
 %% the join between systems is a typed action or a pinned reference, never a cross-database join.
 %% Every node is declared; every edge endpoint is a declared node id.
 flowchart TB
-  subgraph RECORD["Record DB — 420 tables · 13 contexts · 326 migrations (v1)"]
+  subgraph RECORD["Record DB — 422 tables · 13 contexts · 332 migrations (v1)"]
     R_SPINE["spine (46)<br/>tenant · app_user · approval · decision<br/>event · audit_event · action_invocation · schedule"]:::v1
-    R_DELIVERY["delivery (49)<br/>portfolio · programme · tranche · project · wbs<br/>baselines · registers · development_* · record_*"]:::v1
-    R_WORK["work (86) · organisation (21)<br/>board · card · run · process · position · meeting"]:::v1
-    R_ARCH["architecture (39) · knowledge (46)<br/>artefacts · contracts · models · governed_asset<br/>document · procedure · authoring"]:::v1
-    R_INFRA["inference (28) · benefits (6)<br/>prompt · tool · toolkit · tool_call · runner_*<br/>capability · benefit_*"]:::v1
+    R_DELIVERY["delivery (58)<br/>portfolio · programme · tranche · project · wbs<br/>baselines · registers · development_* · record_*"]:::v1
+    R_WORK["work (88) · organisation (21)<br/>board · card · run · process · position · meeting"]:::v1
+    R_ARCH["architecture (39) · knowledge (99)<br/>artefacts · contracts · models · governed_asset<br/>document · procedure · authoring"]:::v1
+    R_INFRA["inference (29) · benefits (6)<br/>prompt · tool · toolkit · tool_call · runner_*<br/>capability · benefit_*"]:::v1
     R_INSTR["eval (12) · benchmark (4) · kata (7)<br/>operations (10) · licensing (3)"]:::v1
   end
 
@@ -139,8 +139,8 @@ flowchart LR
 %% Every node is declared; every edge endpoint is a declared node id.
 flowchart TB
   subgraph META["Metadata layers — today to target"]
-    PHYS["Physical schema<br/>migrations/*.sql · 327 files<br/>tables · foreign keys · RLS · lifecycle columns"]:::v1
-    CAT["Table catalogue<br/>data-entities.json v2 · 420 tables<br/>13 contexts · 13 global allowlist"]:::v1
+    PHYS["Physical schema<br/>migrations/*.sql · 332 files<br/>tables · foreign keys · RLS · lifecycle columns"]:::v1
+    CAT["Table catalogue<br/>data-entities.json v2 · 422 tables<br/>13 contexts · 13 global allowlist"]:::v1
     DICT["Column dictionary (H0, proposed)<br/>column · type · nullable · default<br/>business definition · glossary term"]:::v2
     GLOSS["Business glossary (H0, proposed)<br/>term · definition · owner · steward"]:::v2
     ANNOT["Governance annotations (H1, proposed)<br/>owner · steward · classification<br/>retention class · quality rule"]:::v2
@@ -487,7 +487,7 @@ flowchart LR
     A_WALK["apps/walk<br/>Gemba Walk client"]:::v1
     A_MEDIA["apps/media<br/>media tool backend"]:::v1
     A_SVC["apps/billing-shim · apps/host-agent<br/>apps/inference-router · apps/licenses<br/>apps/research · apps/scientific"]:::v1
-    A_ACT["crates/actions<br/>ActionSpec registry<br/>1419 actions / 221 families"]:::v1
+    A_ACT["crates/actions<br/>ActionSpec registry<br/>1548 actions / 224 families"]:::v1
     A_DOM["crates/domain + crates/store<br/>executor contract · organisation"]:::v1
     A_BUS["crates/bus<br/>Redis outbox relay"]:::v1
     A_WF["crates/workflow<br/>V1 DAG engine (retained)"]:::v1
@@ -2017,6 +2017,7 @@ erDiagram
     programme ||--o{ project_register_item : "references"
     project ||--o{ project_register_item : "references"
     tenant ||--o{ project_register_item : "references"
+    app_user ||--o{ run : "references"
     card ||--o{ run : "references"
     process ||--o{ run : "references"
     process_step ||--o{ run : "references"
@@ -2128,7 +2129,7 @@ erDiagram
       title: "Full-scope data landscape — record, external stores, objects and served record",
       spec: "data review §2–§3",
       caption:
-        "Every store the conveyor reads or writes: the 420-table record catalogue in 13 contexts (327 migration files; 407 force-RLS tables; 13 globally allowlisted), the four external service stores (24 migration files, 88 tables), strata, MinIO, the served record snapshot/pages and the execution references. The join between systems is a typed action or a pinned reference, never a cross-database join.",
+        "Every store the conveyor reads or writes: the 422-table record catalogue in 13 contexts (333 migration files; 409 force-RLS tables; 13 globally allowlisted), the four external service stores (24 migration files, 88 tables), strata, MinIO, the served record snapshot/pages and the execution references. The join between systems is a typed action or a pinned reference, never a cross-database join.",
     },
     "data-lineage-chain": {
       title: "Data lineage chain — what is recorded today and what is missing",
@@ -2263,7 +2264,7 @@ erDiagram
       title: "Canonical data model",
       spec: "§8.1, Phase C",
       caption:
-        "The record's backbone: tenancy, the delivery hierarchy, work and execution, the architecture record, governance, benefits and the tool ledger. Generated from docs/design/architecture/data-entities.json — the 420-table catalogue in 13 contexts is its source, never a hand-drawn sketch.",
+        "The record's backbone: tenancy, the delivery hierarchy, work and execution, the architecture record, governance, benefits and the tool ledger. Generated from docs/design/architecture/data-entities.json — the 422-table catalogue in 13 contexts is its source, never a hand-drawn sketch.",
       tall: true,
     },
     "knowledge-pipeline": {

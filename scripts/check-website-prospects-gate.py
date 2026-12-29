@@ -314,9 +314,11 @@ def record_problems(snapshot: Path) -> list[str]:
             f"WEBSITE-PROSPECTS project type is {row.get('project_type_code')!r}, not crm"
         )
     meta = row.get("meta") or {}
-    if meta.get("tranche") != 14:
+    # The A3 re-baseline (2026-12-29) puts WEBSITE-PROSPECTS in tranche 0; the snapshots
+    # taken before the refresh still carry the historical tranche 14.
+    if meta.get("tranche") not in (0, 14):
         problems.append(
-            f"WEBSITE-PROSPECTS tranche is {meta.get('tranche')!r}, not 14"
+            f"WEBSITE-PROSPECTS tranche is {meta.get('tranche')!r}, not 0 (the A3 re-baseline) or the historical 14"
         )
 
     work = json.loads(read_text(snapshot / "work.json"))

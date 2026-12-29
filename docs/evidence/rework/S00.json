@@ -124,7 +124,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S00 (P1), std-safe-epic-s00:S00 (P1), seed_live_drift:S00 (P1)",
+      "detail": "2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S00 (P1), std-safe-epic-s00:S00 (P1)",
       "id": "S00-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -155,7 +155,7 @@
         "source_files": {},
         "test_files": {
           "scripts/check-parity.py": "sha256:201086a1179e6ca64b687e345fe1d3c47f569e86fa70cc541ddbc4599e361226",
-          "scripts/verify-project.py": "sha256:aaadbe96b6acf1aa1a5768ba4fecffc840f08baa5a17e8355bc6c3297eca3e24"
+          "scripts/verify-project.py": "sha256:d7c131fdafe21348ef8a351a1077228cdb87d5f5865ccb4d46d6c7eb81864842"
         },
         "tests_passed": []
       },
@@ -170,12 +170,12 @@
       "stdout": ""
     },
     {
-      "check": null,
-      "description": "a behavioural gate carries a scope_coverage check",
-      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-      "id": "scope-coverage-missing",
-      "kind": "manifest",
-      "result": "fail",
+      "check": "scope_coverage",
+      "description": "every S00 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source e3ec03e76dbc9e080670cb551493de7cbca8d807 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for S00.1, S00.2, S00.3",
+      "id": "S00-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -191,13 +191,12 @@
   "failures": [
     "S00-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-4f2c-7731-927f-170b93ba3465: every value input is zero, 01a2b634-4f46-7c52-bbd9-cc7488363731: every value input is zero, 01a2b634-4f61-73dc-a55b-26d2e130b14d: every value input is zero, 01a2b634-4f7b-7852-af71-e17451b1a4c8: every value input is zero, 01a2b634-4f95-7070-959e-c7df38626a47: every value input is zero, 01a2b634-4fae-7a67-be54-fdc6c59c37bc: every value input is zero, 01a2b634-4fc8-7492-ae4f-8eddba850e28: every value input is zero, 01a2b634-4fe2-7251-99ff-eb1572272b2b: every value input is zero, 01a2b634-4ffb-7c28-95f8-d287472e0170: every value input is zero",
     "S00-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S00, std-safe-epic-s00:S00",
-    "S00-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S00 (P1), std-safe-epic-s00:S00 (P1), seed_live_drift:S00 (P1)",
+    "S00-rework (P0): 2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S00 (P1), std-safe-epic-s00:S00 (P1)",
     "S00-parity-gate (P0): exit 1: check-s00-parity-gate: S00 is 'active', not closed through its one gate",
-    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'S00-wsjf' did not pass; the gate check 'S00-artefact-standard' did not pass; the gate check 'S00-rework' did not pass; the gate check 'S00-parity-gate' did not pass"
   ],
   "gate": "The A\u2013D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate.",
-  "generated_at": "2026-12-28T06:50:33.372213+00:00",
+  "generated_at": "2026-12-29T02:40:07.785733+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S00.toml",
   "name": "Usage inventory \u2192 parity/parity.yaml",
