@@ -38,11 +38,14 @@ python3 scripts/ci/nine_gate_evaluator.py --project <KEY> --quiet --json-out /tm
 | SPEC-V2 | PASS | PASS | UNKNOWN | FAIL | FAIL | FAIL | UNKNOWN | UNKNOWN | UNKNOWN |
 | T0 | PASS | PASS | UNKNOWN | FAIL | FAIL | FAIL | UNKNOWN | UNKNOWN | PASS |
 | WEBSITE-PROSPECTS | UNKNOWN | UNKNOWN | UNKNOWN | FAIL | FAIL | FAIL | UNKNOWN | UNKNOWN | UNKNOWN |
-| BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING | UNKNOWN | UNKNOWN | UNKNOWN | FAIL | FAIL | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING | FAIL | FAIL | UNKNOWN | FAIL | FAIL | FAIL | UNKNOWN | UNKNOWN | UNKNOWN |
 | REMED | — | — | — | — | — | — | — | — | — |
 | **PASS** | 7 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
-| **FAIL** | 8 | 10 | 0 | 19 | 19 | 18 | 1 | 0 | 0 |
-| **UNKNOWN** | 4 | 5 | 19 | 0 | 0 | 1 | 18 | 19 | 17 |
+| **FAIL** | 9 | 11 | 0 | 19 | 19 | 19 | 1 | 0 | 0 |
+| **UNKNOWN** | 3 | 4 | 19 | 0 | 0 | 0 | 18 | 19 | 17 |
+
+The BLOG-B-023 row is the re-run after its acceptance receipt was written (commit `41b4eb21b4`,
+re-run at `ff89ac5b52`); the first run (before the receipt) reported UNKNOWN for G1/G2/G6/G9.
 
 REMED produced no row: `nine_gate_evaluator.py` exits 2 with
 `unknown project(s) in snapshot: REMED` (the installed snapshot has 84 projects and no REMED row;
@@ -59,16 +62,17 @@ G7 merge-SHA CI · G8 order · G9 benefit measurement.
 | id | finding | gates | projects |
 |---|---|---|---|
 | O1 | no authorised active tranche: snapshot tranche 0 state is `planned` (`sequencing fail-open: no tranche is in state authorised\|in_review`) | G3 UNKNOWN, G8 UNKNOWN | 19 evaluated |
-| O2 | no approved, frozen project baseline in the snapshot (`project_baselines` empty) | G1 FAIL, G2 FAIL | ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES, BLOG-PROGRAMME, CONTENT |
+| O2 | no approved, frozen project baseline in the snapshot (`project_baselines` empty) | G1 FAIL, G2 FAIL | ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES, BLOG-PROGRAMME, CONTENT, BLOG-B-023 |
 | O3 | `project_in_unauthorised_tranche` (tranche 0 `planned`) | G5 FAIL (P1) | 17 |
 | O4 | mandatory artefacts not approved (`mandatory_artefacts`, P1) | G5 FAIL | ARCH-BIZ, ARCH-DATA, ARCH-MODEL, BLOG-PROGRAMME, BLOG-B-023, CODING-DRILL, CONTENT, WEBSITE-PROSPECTS |
-| O5 | no Phase-G compliance review for the live contract | G6 FAIL | ARCH-* (5), BLOG-PROGRAMME, CONTENT |
+| O5 | no Phase-G compliance review for the live contract | G6 FAIL | ARCH-* (5), BLOG-PROGRAMME, CONTENT, BLOG-B-023 |
 | O6 | GEMBA-WALK review cites a `delegation_ref` that is not a published output | G6 FAIL | GEMBA-WALK |
-| O7 | composed close check: published closure review open items, closure gate without a human approval decision, unpublished `delegation_ref` `01a1ff1f-…`, tranche 0 `planned`, missing charter/baseline approvals, no accepted deliverable, incomplete registers, no live contract | G6 FAIL | 18 projects (all but BLOG-B-023, which has no receipt) |
+| O7 | composed close check: published closure review open items, closure gate without a human approval decision, unpublished `delegation_ref` `01a1ff1f-…`, tranche 0 `planned`, missing charter/baseline approvals, no accepted deliverable, incomplete registers, no live contract | G6 FAIL | 19 evaluated projects (T0's "Original governance record: not recoverable" is carried by closure-open-items.json on issue #3069) |
 | O8 | benefit measurement: the per-project benefit transition is an owner/Board record; only P0 and T0 declare the programme-wide `benefit_baseline` check (13 benefit baselines measured) | G9 UNKNOWN | 17 (G9 PASS only for P0, T0) |
 
 G4 (claims PROVEN) FAILS for all 19 evaluated projects **downstream** of the red acceptance
-receipts: `docs/evidence/claims.json` carries `project:<KEY>` UNPROVEN (BLOG-B-023 HONEST-EMPTY),
+receipts: `docs/evidence/claims.json` carries `project:<KEY>` UNPROVEN for all 19 (BLOG-B-023
+HONEST-EMPTY until commit `41b4eb21b4` refreshed the ledger),
 and `python3 scripts/verify-claims.py --check` exits 0 (every verdict has its evidence). The ledger
 is derived from the receipt verdict; it turns PROVEN only when the receipt is green — today the
 receipts are red on O1–O7 plus the snapshot/data checks (`*-wsjf` P0 "WBS nodes without WSJF
