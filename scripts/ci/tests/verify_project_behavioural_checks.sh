@@ -10,7 +10,7 @@
 # @verify=VPB.6 a receipt listing README.md while the T16 scenario script is mutated is refused
 # @verify=VPB.7 omitting a required command script or manifest checker script is refused
 # @verify=VPB.8 a correct receipt passes at HEAD with no ancestry requirement
-# @verify=B6A.4 the G9 per-project benefit_measurement gate passes only on a measured post-transition benefit bound to the project (#4290)
+# @verify=B6A.4 the G9 per-project benefit_measurement gate passes only on a measured post-transition benefit bound to the project (#4290), or a held baseline under the D9 maintained-benefit rule (fresh post reading + documented declaration); a bare post_value==baseline is refused
 #
 # Offline: builds temporary snapshots, manifests and receipts; runs the real verifier functions.
 # Usage: bash scripts/ci/tests/verify_project_behavioural_checks.sh [VPB.1|...|VPB.8]
@@ -1133,6 +1133,69 @@ def scenario_b6a4() -> None:
                 "benefit_transitions": [dict(transition, post_value=5)],
             },
             False,
+        ),
+        (
+            "maintained-benefit",
+            {
+                "benefit_profiles": [profile],
+                "benefit_transitions": [
+                    dict(
+                        transition,
+                        post_value=5,
+                        evidence={
+                            "maintained": True,
+                            "rule": "D9 maintained benefit: fresh BCM reading confirms the baseline value is held",
+                            "reading": {"value": 5, "unit": "decisions/week"},
+                            "source": "docs/SPEC_V2.md 10.1 ownership matrix",
+                        },
+                    )
+                ],
+            },
+            True,
+        ),
+        (
+            "maintained-not-fresh",
+            {
+                "benefit_profiles": [profile],
+                "benefit_transitions": [
+                    dict(
+                        transition,
+                        post_value=5,
+                        post_measured_at="2026-11-10",
+                        evidence={
+                            "maintained": True,
+                            "rule": "D9 maintained benefit: held",
+                            "reading": 5,
+                            "source": "fixture",
+                        },
+                    )
+                ],
+            },
+            False,
+        ),
+        (
+            "maintained-measurement-evidence",
+            {
+                "benefit_profiles": [profile],
+                "benefit_transitions": [
+                    dict(transition, post_value=5, evidence={"post_reading": "held"})
+                ],
+                "benefit_measurements": [
+                    {
+                        "benefit_id": "bp-g9",
+                        "kind": "post",
+                        "actual_value": 5,
+                        "measured_at": "2026-12-01",
+                        "evidence": {
+                            "maintained": True,
+                            "rule": "D9 maintained benefit: fresh BCM reading confirms the baseline value is held",
+                            "reading": 5,
+                            "source": "fixture",
+                        },
+                    }
+                ],
+            },
+            True,
         ),
         (
             "string-baseline",

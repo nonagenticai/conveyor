@@ -672,6 +672,95 @@ def check_benefit_baseline(
 
 
 
+def _utc_timestamp(value: Any) -> datetime | None:
+    """Parse an ISO-8601 date or timestamp into an aware UTC datetime, or None."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _maintained_benefit_declared(evidence: Any, post_value: Any) -> bool:
+    """D9 (owner ruling 2026-12-29): a documented maintained-benefit declaration.
+
+    The declaration is the evidence object:
+      {"maintained": true,
+       "rule": "<text naming the maintained-benefit rule>",
+       "reading": <value, or {"value": <value>}> equal to post_value,
+       "source": "<non-empty text>" | [<non-empty source refs>]}
+
+    A bare `post_value == baseline_value` is never accepted; the declaration must say the
+    value is held under the D9 maintained-benefit rule and carry the reading that proves it.
+    """
+    if not isinstance(evidence, dict):
+        return False
+    if evidence.get("maintained") is not True:
+        return False
+    rule = evidence.get("rule")
+    if not isinstance(rule, str) or "maintained" not in rule.lower():
+        return False
+    source = evidence.get("source")
+    if isinstance(source, str):
+        if not source.strip():
+            return False
+    elif isinstance(source, (list, dict)):
+        if not source:
+            return False
+    else:
+        return False
+    reading = evidence.get("reading")
+    if isinstance(reading, dict):
+        reading = reading.get("value")
+    if isinstance(reading, bool) or not isinstance(reading, (int, float)):
+        return False
+    if isinstance(post_value, bool) or not isinstance(post_value, (int, float)):
+        return reading == post_value
+    return float(reading) == float(post_value)
+
+
+def _maintained_benefit_proof(
+    transition: dict[str, Any],
+    measurements: list[Any],
+    benefit_id: str,
+    post_value: Any,
+) -> bool:
+    """D9: a fresh post-transition reading and a documented maintained-benefit declaration.
+
+    Fresh means `benefit_transition.post_measured_at` is dated strictly after `enacted_at` and
+    the transition carries non-empty evidence. The declaration may sit on the transition's
+    evidence or on the evidence of a `post` measurement for this benefit dated after the
+    enactment whose actual value is `post_value`.
+    """
+    enacted_at = _utc_timestamp(transition.get("enacted_at"))
+    post_measured_at = _utc_timestamp(transition.get("post_measured_at"))
+    if enacted_at is None or post_measured_at is None or post_measured_at <= enacted_at:
+        return False
+    if transition.get("evidence") in (None, "", [], {}):
+        return False
+    if _maintained_benefit_declared(transition.get("evidence"), post_value):
+        return True
+    for measurement in measurements:
+        if not isinstance(measurement, dict):
+            continue
+        if str(measurement.get("benefit_id") or "") != benefit_id:
+            continue
+        if str(measurement.get("kind") or "") != "post":
+            continue
+        measured_at = _utc_timestamp(measurement.get("measured_at"))
+        if measured_at is None or measured_at <= enacted_at:
+            continue
+        if measurement.get("actual_value") != post_value:
+            continue
+        if _maintained_benefit_declared(measurement.get("evidence"), post_value):
+            return True
+    return False
+
+
 def check_benefit_measurement(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
@@ -681,6 +770,15 @@ def check_benefit_measurement(
     filters `benefit_profiles` to the project's row id and requires a structured baseline and a
     recorded `benefit_transitions` row with a measured baseline, enactment, a post-transition
     measurement carrying evidence, and a post value distinct from the baseline value.
+
+    D9 maintained-benefit rule (owner ruling 2026-12-29): a benefit whose fresh BCM reading
+    still equals the baseline is accepted only when the recorded transition carries a fresh
+    post-transition measurement (`post_measured_at` strictly after `enacted_at`, evidence
+    non-empty) AND a documented maintained-benefit declaration on the transition's evidence or
+    on a fresh `post` measurement's evidence: `{"maintained": true, "rule": "<names the
+    maintained-benefit rule>", "reading": <value or {"value": ...}> == post_value, "source":
+    <non-empty>}` (see `_maintained_benefit_declared`). A `post_value` that merely equals the
+    baseline without that evidence is still refused.
     """
     row = snapshot.project(key)
     project_id = str(row.get("id") or "")
@@ -699,6 +797,8 @@ def check_benefit_measurement(
         for transition in snapshot.msp.get("benefit_transitions", [])
         if isinstance(transition, dict)
     ]
+    raw_measurements = snapshot.msp.get("benefit_measurements", [])
+    measurements = raw_measurements if isinstance(raw_measurements, list) else []
     measured: list[str] = []
     for profile in profiles:
         benefit_id = str(profile.get("id") or "")
@@ -740,12 +840,21 @@ def check_benefit_measurement(
                 "enacted_at, post_measured_at, post_value and evidence"
             )
         baseline_value = baseline.get("value")
-        post_value = recorded[-1].get("post_value")
+        transition = recorded[-1]
+        post_value = transition.get("post_value")
         if post_value == baseline_value:
-            return False, (
-                f"benefit {benefit_id} post_value {post_value!r} re-claims the baseline value; "
-                "no post-transition measurement is recorded"
+            if not _maintained_benefit_proof(
+                transition, measurements, benefit_id, post_value
+            ):
+                return False, (
+                    f"benefit {benefit_id} post_value {post_value!r} re-claims the baseline "
+                    "value; no post-transition measurement is recorded"
+                )
+            measured.append(
+                f"{benefit_id} {baseline_value!r} held at {post_value!r} "
+                f"(D9 maintained benefit; fresh post reading {transition.get('post_measured_at')})"
             )
+            continue
         measured.append(f"{benefit_id} {baseline_value!r} -> {post_value!r}")
     return True, (
         f"{len(profiles)} benefit profile(s) for {key} measured through a recorded transition: "
@@ -4804,6 +4913,114 @@ command = '''python3 -c "import pathlib; assert pathlib.Path('docs/plans/03-DELI
             {
                 "benefit_profiles": [dict(g9_profile, baseline="5 decisions/week")],
                 "benefit_transitions": [g9_transition],
+            },
+            False,
+        ),
+        (
+            "maintained-benefit",
+            {
+                "benefit_profiles": [g9_profile],
+                "benefit_transitions": [dict(g9_transition, post_value=5, evidence={
+                    "post_reading": "5 decisions/week (held)",
+                    "maintained": True,
+                    "rule": "D9 maintained benefit: fresh BCM reading confirms the baseline value is held",
+                    "reading": {"value": 5, "unit": "decisions/week"},
+                    "source": ["docs/SPEC_V2.md 10.1 ownership matrix"],
+                })],
+            },
+            True,
+        ),
+        (
+            "maintained-not-fresh",
+            {
+                "benefit_profiles": [g9_profile],
+                "benefit_transitions": [dict(g9_transition, post_value=5,
+                                             post_measured_at="2026-11-10",
+                                             evidence={
+                                                 "maintained": True,
+                                                 "rule": "D9 maintained benefit: held",
+                                                 "reading": 5,
+                                                 "source": "fixture",
+                                             })],
+            },
+            False,
+        ),
+        (
+            "maintained-missing-rule",
+            {
+                "benefit_profiles": [g9_profile],
+                "benefit_transitions": [dict(g9_transition, post_value=5, evidence={
+                    "maintained": True,
+                    "reading": 5,
+                    "source": "fixture",
+                })],
+            },
+            False,
+        ),
+        (
+            "maintained-reading-mismatch",
+            {
+                "benefit_profiles": [g9_profile],
+                "benefit_transitions": [dict(g9_transition, post_value=5, evidence={
+                    "maintained": True,
+                    "rule": "D9 maintained benefit: held",
+                    "reading": 9,
+                    "source": "fixture",
+                })],
+            },
+            False,
+        ),
+        (
+            "maintained-missing-source",
+            {
+                "benefit_profiles": [g9_profile],
+                "benefit_transitions": [dict(g9_transition, post_value=5, evidence={
+                    "maintained": True,
+                    "rule": "D9 maintained benefit: held",
+                    "reading": 5,
+                })],
+            },
+            False,
+        ),
+        (
+            "maintained-measurement-evidence",
+            {
+                "benefit_profiles": [g9_profile],
+                "benefit_transitions": [dict(g9_transition, post_value=5,
+                                             evidence={"post_reading": "held"})],
+                "benefit_measurements": [{
+                    "benefit_id": "bp-g9",
+                    "kind": "post",
+                    "actual_value": 5,
+                    "measured_at": "2026-12-01",
+                    "evidence": {
+                        "maintained": True,
+                        "rule": "D9 maintained benefit: fresh BCM reading confirms the baseline value is held",
+                        "reading": {"value": 5},
+                        "source": "fixture",
+                    },
+                }],
+            },
+            True,
+        ),
+        (
+            "maintained-measurement-stale",
+            {
+                "benefit_profiles": [g9_profile],
+                "benefit_transitions": [dict(g9_transition, post_value=5,
+                                             evidence={"post_reading": "held"})],
+                "benefit_measurements": [{
+                    "benefit_id": "bp-g9",
+                    "kind": "post",
+                    "actual_value": 5,
+                    "measured_at": "2026-11-09",
+                    "evidence": {
+                        "maintained": True,
+                        "rule": "D9 maintained benefit: held",
+                        "reading": 5,
+                        "source": "fixture",
+                    },
+                }],
             },
             False,
         ),

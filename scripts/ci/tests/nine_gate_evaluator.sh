@@ -23,9 +23,10 @@
 #   is wired in DATA against the real T0 snapshot (conveyor#4330, close plan B5); its @verify ids
 #   are unique and complete.
 # @verify=NINEGATE.6 G9 reads the per-project benefit_measurement row when the manifest declares it
-#   (a measured transition PASSes, a post value that re-claims the baseline FAILs), keeps the
-#   benefit_baseline fallback for a manifest declaring only that check, and reports UNKNOWN
-#   naming the governed gap when the manifest declares neither.
+#   (a measured transition PASSes, a post value that re-claims the baseline without the D9
+#   maintained-benefit declaration FAILs, and a held baseline with a fresh post reading and the
+#   D9 declaration PASSes), keeps the benefit_baseline fallback for a manifest declaring only
+#   that check, and reports UNKNOWN naming the governed gap when the manifest declares neither.
 #
 # Offline: builds temporary snapshots, manifests, receipts and a pin; runs the real evaluator,
 # which runs the real checkers. No network, no database, no compile. Each scenario prints one
@@ -840,11 +841,24 @@ def scenario_6() -> None:
             return text
         return text.replace(marker, '')
 
+    maintained_evidence = {
+        "maintained": True,
+        "rule": "D9 maintained benefit: fresh BCM reading confirms the baseline value is held",
+        "reading": {"value": 28.0, "unit": "open findings"},
+        "source": "docs/SPEC_V2.md 10.1 ownership matrix",
+    }
     cases = (
         ("measurement-pass", "benefit_measurement", [benefit_profile], [transition],
          "PASS", "benefit_measurement", "measured through a recorded transition"),
         ("measurement-fail", "benefit_measurement", [benefit_profile],
          [dict(transition, post_value=28.0)],
+         "FAIL", "benefit_measurement", "re-claims the baseline value"),
+        ("maintained-benefit-pass", "benefit_measurement", [benefit_profile],
+         [dict(transition, post_value=28.0, evidence=maintained_evidence)],
+         "PASS", "benefit_measurement", "maintained benefit"),
+        ("maintained-benefit-stale", "benefit_measurement", [benefit_profile],
+         [dict(transition, post_value=28.0, post_measured_at="2026-12-04T06:00:00+00:00",
+               evidence=maintained_evidence)],
          "FAIL", "benefit_measurement", "re-claims the baseline value"),
         ("baseline-fallback", "benefit_baseline", [benefit_profile], [],
          "PASS", "benefit_baseline", "benefit baselines are measured"),
@@ -879,7 +893,7 @@ def scenario_6() -> None:
                 fail(f"NINEGATE.6 {tag} G9 detail is {row.get('detail')!r}, expected it to name {detail_needle!r}")
     if FAILURES:
         return
-    ok("NINEGATE.6", "G9 reads the per-project benefit_measurement row (measured transition PASS, re-claimed baseline FAIL), keeps the benefit_baseline fallback PASS, and reports UNKNOWN naming the governed gap when neither is declared")
+    ok("NINEGATE.6", "G9 reads the per-project benefit_measurement row (measured transition PASS, re-claimed baseline FAIL, D9 maintained-benefit fresh PASS and stale FAIL), keeps the benefit_baseline fallback PASS, and reports UNKNOWN naming the governed gap when neither is declared")
 
 
 SCENARIOS = {
