@@ -843,6 +843,36 @@ def test_live_proof() -> None:
           and refusal(False, labels=[{"name": "work-package"}, {"name": "rollup"}]) is None,
           "an issue that delivers nothing, and a rollup, have nothing to prove")
 
+    # Evidence other than a closing PR: the PR it names is proven, or the issue is not done.
+    others = {77: ii.normalise_pull({"number": 77, "state": "MERGED", "mergeCommit": {"oid": "e" * 40}}),
+              78: ii.normalise_pull({"number": 78, "state": "OPEN"})}
+
+    def elsewhere(answer: bool, comment: str, adopted: dict | None = None, superseded: dict | None = None,
+                  **overrides) -> str | None:
+        subject = ii.normalise_issue(issue(9, **{
+            "closedAt": "2026-12-29T00:00:00Z", "comments": [{"body": comment}], **overrides}))
+        return ii.live_proof_refusal("o/r", subject, [], adopted, superseded, prove(answer),
+                                     lambda _repo, number: others.get(number))
+
+    for label, comment, records in (
+        ("adopted", "", {"adopted": {9: {"pr": 77, "merged": "2026-12-28"}}}),
+        ("superseded", "", {"superseded": {9: {"by": "PR #77", "date": "", "reason": ""}}}),
+        ("supersede", "Superseded by #77", {}),
+        ("already", "Already done in #77", {}),
+        ("covered_by", "Covered by #77", {}),
+        ("record", "Merged as PR #77", {}),
+    ):
+        asked.clear()
+        check(elsewhere(False, comment, **records) is not None and asked == ["e" * 40],
+              f"{label}: the PR it names must be proven live")
+        check(elsewhere(True, comment, **records) is None, f"{label}: done when that PR is proven live")
+    for label, comment in (("an open PR", "Covered by #78"), ("an issue or an unreadable PR", "Covered by #79"),
+                           ("no number", "<!-- completion -->")):
+        text = elsewhere(True, comment)
+        check(text is not None and "names no merged PR" in text, f"evidence that names {label} is not proven: {text}")
+    check(elsewhere(False, "Duplicate of #79") is None and elsewhere(False, "decision: #79") is None,
+          "a duplicate and a decision deliver nothing")
+
     with tempfile.TemporaryDirectory() as tmp_name:
         tmp = Path(tmp_name)
         (tmp / "bin").mkdir()

@@ -109,6 +109,8 @@ HIERARCHY_SINCE = dt.date(2026, 12, 22)
 LIVE_PROOF_SINCE = dt.date(2026, 12, 28)
 # What delivers something: a legacy unit, and a work package's anchor (ADR 0043).
 DELIVERY_LABELS = {"unit", "work-package"}
+# A duplicate and a decision deliver nothing; every other class says that something was delivered.
+NOTHING_TO_PROVE = {"duplicate", "decision"}
 
 CLOSURE_MARKER = "<!-- issue-integrity:closure -->"
 HIERARCHY_MARKER = "<!-- issue-integrity:hierarchy -->"
@@ -1529,6 +1531,24 @@ def closing_merge_commits(issue: dict, pulls: list[dict]) -> dict[int, str]:
     return found
 
 
+def named_pulls(issue: dict, reasons: list[str]) -> list[int]:
+    """Every other number the evidence names, in order. Which of them are PRs, GitHub says."""
+    numbers = [int(found) for reason in reasons for found in re.findall(r"#(\d+)", reason)]
+    return [number for number in dict.fromkeys(numbers) if number != issue["number"]]
+
+
+def fetch_pull_live(repo: str, number: int) -> dict | None:
+    """One pull request, or None when GitHub has none by that number (an issue) or does not answer."""
+    done = subprocess.run(
+        ["gh", "pr", "view", str(number), "--repo", repo, "--json",
+         "number,title,body,state,mergedAt,mergeCommit"],
+        capture_output=True, text=True, check=False,
+    )
+    if done.returncode != 0:
+        return None
+    return normalise_pull(json.loads(done.stdout))
+
+
 def live_proof_refusal(
     repo: str,
     issue: dict,
@@ -1536,6 +1556,7 @@ def live_proof_refusal(
     adopted: Any = None,
     superseded: Any = None,
     prove: Callable[[str, str], tuple[bool, str]] = walk_live.live_proof,
+    read_pull: Callable[[str, int], dict | None] = fetch_pull_live,
 ) -> str | None:
     """Why a closed `unit` or `work-package` issue is not done yet, or None. Unknown is not proven.
 
@@ -1555,9 +1576,17 @@ def live_proof_refusal(
     )
     if not result["valid"]:
         return f"not proven live: {result['reasons'][0]}"
-    if result["class"] != "merged_pr":
+    if result["class"] in NOTHING_TO_PROVE:
         return None
-    commits = closing_merge_commits(issue, pulls)
+    if result["class"] == "merged_pr":
+        commits = closing_merge_commits(issue, pulls)
+    else:
+        # The work was done elsewhere: then that is what has to be live.
+        named = [read_pull(repo, number) for number in named_pulls(issue, result["reasons"])]
+        commits = {pull["number"]: pull["merge_commit"] for pull in named if pull and pull["state"] == "MERGED"}
+        if not commits:
+            return (f"not proven live: the closure is recorded as `{result['class']}`, but names no merged "
+                    f"PR that could be read: {result['reasons'][0]}")
     if not commits:
         return "not proven live: the merge commit of its closing PR could not be read"
     for number, commit in sorted(commits.items()):
