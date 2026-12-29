@@ -920,7 +920,7 @@ def test_live_proof() -> None:
               and "could not be read" in dry.stdout, f"the closure check refuses with the reason: {dry.stdout}")
         applied = run_cli(*arguments, "--apply", path=path)
         calls = log.read_text(encoding="utf-8").splitlines()
-        check(applied.returncode == 0 and "NOT DONE" in applied.stdout
+        check(applied.returncode == 1 and "NOT DONE" in applied.stdout
               and calls and all(line.startswith("api ") for line in calls),
               f"the closed event says it too, and neither comments on nor reopens the issue: {calls}")
 

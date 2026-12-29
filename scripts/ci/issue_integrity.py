@@ -26,7 +26,7 @@ A. Closure (`classify_closure`, the `closed` event and `--reopen-premature`)
      issue completed by a merged PR on/after `LIVE_PROOF_SINCE` is not done until its merge commit is contained in a live version
      on which the complete live corpus passed (`walk_live.py proof`). `Closes #N` closes the issue
      at the merge, before the deploy, so this never reopens or comments: the check answers
-     `NOT DONE` with the reason, and a dry run exits 1.
+     `NOT DONE` with the reason and exits 1, also with `--apply`.
    - `state_reason=NOT_PLANNED` is valid ONLY with an explicit recorded disposition in the
      title, body or comments. The accepted patterns are, case-insensitive:
          duplicate of #N
@@ -65,7 +65,7 @@ CLI
                      [--apply] [--since-closure ISO]
   issue_integrity.py --self-test
 
-Default is dry-run. Exit 0 = valid / applied, 1 = violations or pending actions in dry-run,
+Default is dry-run. Exit 0 = valid / applied, 1 = NOT DONE, or violations or pending actions in dry-run,
 2 = instrument error (unreadable input, failed gh call).
 """
 
@@ -2113,9 +2113,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  - {reason}")
             if not_live:
                 print(f"  - NOT DONE: {not_live}")
-            if args.apply:
-                return 0
-            return 0 if result["valid"] and not not_live else 1
+                return 1
+            return 0 if args.apply or result["valid"] else 1
 
         # opened / edited / reopened: hierarchy binding.
         if args.record:
