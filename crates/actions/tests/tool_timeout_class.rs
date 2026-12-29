@@ -52,7 +52,8 @@ fn action_timeout_ms() -> u32 {
 fn the_slow_ceiling_is_1500_everywhere() {
     assert_eq!(manifest::TIMEOUT_CLASS_SLOW_SECS, 1_500);
     assert_eq!(manifest::timeout_class_secs("slow"), Some(1_500));
-    assert_eq!(conveyor_domain::capability::MAX_TIMEOUT_SECS, 1_500);
+    // conveyor#3769 P6: the capability ceiling sits 60 s above the 1,500 s tool ceiling.
+    assert_eq!(conveyor_domain::capability::MAX_TIMEOUT_SECS, 1_560);
     assert_eq!(manifest::TOOL_TIMEOUT_SECS_CAP, 1_500);
 }
 

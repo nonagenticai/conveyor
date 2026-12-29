@@ -5,6 +5,10 @@
 // the walk proves the destination and its two reads.
 
 import { el } from "../dom.js";
+import { detailUnavailable, notGranted } from "./unavailable.js";
+
+/** The way back from a detail. */
+const BACK = { href: "/storyboards", text: "← All storyboards" };
 
 /** @param {any} value @returns {any[]} */
 function rows(value) {
@@ -129,16 +133,7 @@ async function list(ctx) {
 async function detail(ctx, id) {
   const section = el("section", { class: "destination" });
   if (!ctx.hasAction("storyboards.get")) {
-    section.append(
-      el("p", { class: "eyebrow" }, el("a", { href: "/storyboards", text: "← All storyboards" })),
-      el(
-        "div",
-        { class: "panel" },
-        el("h2", { text: "Not yet live" }),
-        el("p", { class: "field-hint", text: "storyboards.get is not in this principal's manifest" }),
-      ),
-    );
-    return { element: section, title: "Storyboard review" };
+    return detailUnavailable(section, { back: BACK, title: "Storyboard review", reason: notGranted("storyboards.get") });
   }
 
   let board;
@@ -146,11 +141,7 @@ async function detail(ctx, id) {
     const result = await ctx.api.invoke("storyboards.get", { id });
     board = result.output;
   } catch (error) {
-    section.append(
-      el("p", { class: "eyebrow" }, el("a", { href: "/storyboards", text: "← All storyboards" })),
-      ctx.shell.problemPanel(error),
-    );
-    return { element: section, title: "Storyboard review" };
+    return detailUnavailable(section, { back: BACK, title: "Storyboard review", reason: ctx.shell.problemPanel(error) });
   }
 
   section.append(

@@ -165,6 +165,8 @@ async fn open(
     implementer: Uuid,
     tag: &str,
 ) -> Value {
+    // A chartered project builds its board from the tenant's `standard` board template.
+    support::seed_board_template(pg, tenant).await;
     ok(
         pg,
         tenant,

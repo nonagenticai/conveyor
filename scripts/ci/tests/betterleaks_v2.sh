@@ -18,7 +18,9 @@ SB="$(mktemp -d "${TMPDIR:-/tmp}/betterleaks-v2-test.XXXXXX")"
 trap 'rm -rf "$SB"' EXIT
 
 resolve_betterleaks() {
-  if [ -x "$HOME/.local/share/betterleaks/2.0.3/betterleaks" ]; then
+  if [ -n "${BETTERLEAKS_BIN:-}" ] && [ -x "$BETTERLEAKS_BIN" ]; then
+    printf '%s\n' "$BETTERLEAKS_BIN"
+  elif [ -x "$HOME/.local/share/betterleaks/2.0.3/betterleaks" ]; then
     printf '%s\n' "$HOME/.local/share/betterleaks/2.0.3/betterleaks"
   elif command -v betterleaks >/dev/null 2>&1; then
     command -v betterleaks

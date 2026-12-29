@@ -1604,10 +1604,11 @@ class WriteProofs(unittest.TestCase):
             # Re-measured 2026-12-28 with the work-package PR callers
             # (development_projects.pr_open, development_projects.pr_merge) and the T0
             # wbs.cards_backfill / wbs.dependencies_list / wbs.dependencies_set and
-            # programme_definition_jobs.set additions (intake evidence recorded): 683 writes,
+            # programme_definition_jobs.set additions, plus the agent-plan round's
+            # authoring.promote_source and tenant_services.slot_sync_replay: 685 writes,
             # one publish, 47 destructive, 32 spend, two send.
             # @verify=WRITEPROOF.1 — the write-run proofs promote the measured write set.
-            {"write": 683, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
+            {"write": 685, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1749,14 +1750,16 @@ class WriteProofs(unittest.TestCase):
         # Re-measured 2026-12-26 after merging batch-3 (#3780) with the research-capability lane:
         # 657 bindings and 224 residuals reproduce.
         # Re-measured 2026-12-28 with the work-package PR callers
-        # (development_projects.pr_open, development_projects.pr_merge) and the T0
+        # (development_projects.pr_open, development_projects.pr_merge), the T0
         # wbs.cards_backfill / wbs.dependencies_list / wbs.dependencies_set and
-        # programme_definition_jobs.set additions: 664 bindings and 224 residuals reproduce.
+        # programme_definition_jobs.set additions, and the agent-plan round's
+        # authoring.promote_source and tenant_services.slot_sync_replay: 666 bindings and
+        # 224 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("664 bindings and 224 residuals reproduce", generated.stdout)
+        self.assertIn("666 bindings and 224 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

@@ -1,0 +1,101 @@
+{
+  "artefacts": [
+    {
+      "bytes": 3617,
+      "content_type": "application/json",
+      "name": "report.json",
+      "sha256": "92740ed4ff749441e4dc488de0abec2ab97e554f2723dac5a4f0734583accd2d"
+    }
+  ],
+  "attempt": {
+    "attempt": 1,
+    "finished_at": "2026-12-29T04:15:54.915892Z",
+    "progress": {},
+    "result": {
+      "artefacts": [
+        {
+          "bytes": 3617,
+          "content_type": "application/json",
+          "name": "report.json",
+          "sha256": "92740ed4ff749441e4dc488de0abec2ab97e554f2723dac5a4f0734583accd2d"
+        }
+      ],
+      "attempt": 1,
+      "error": {
+        "class": "input",
+        "code": "scenario_failed",
+        "message": "1 scenario(s) failed: /issues mounts its destination"
+      },
+      "finished_at": "2026-12-29T04:15:27.732877913Z",
+      "job_id": "00000000-0000-0000-0000-000000000001",
+      "metrics": {
+        "duration_ms": 27772
+      },
+      "schema": "runner/v1",
+      "started_at": "2026-12-29T04:14:59.960599058Z",
+      "status": "failed"
+    },
+    "started_at": "2026-12-29T04:15:20.991491Z",
+    "status": "failed"
+  },
+  "attempts": 1,
+  "created_at": "2026-12-29T04:14:52.082877Z",
+  "dedupe_key": "[cut]",
+  "id": "00000000-0000-0000-0000-000000000001",
+  "kind": "media.run_gherkin",
+  "last_error": "scenario_failed: 1 scenario(s) failed: /issues mounts its destination",
+  "max_attempts": 2,
+  "outputs": {
+    "artefacts": [
+      {
+        "bytes": 3617,
+        "content_type": "application/json",
+        "name": "report.json",
+        "sha256": "92740ed4ff749441e4dc488de0abec2ab97e554f2723dac5a4f0734583accd2d"
+      }
+    ],
+    "attempt": 1,
+    "error": {
+      "class": "input",
+      "code": "scenario_failed",
+      "message": "1 scenario(s) failed: /issues mounts its destination"
+    },
+    "finished_at": "2026-12-29T04:15:27.732877913Z",
+    "job_id": "00000000-0000-0000-0000-000000000001",
+    "metrics": {
+      "duration_ms": 27772
+    },
+    "schema": "runner/v1",
+    "started_at": "2026-12-29T04:14:59.960599058Z",
+    "status": "failed"
+  },
+  "payload": {
+    "inputs": [],
+    "limits": {
+      "cpu_millis": 1000,
+      "max_output_bytes": 268435456,
+      "memory_bytes": 2147483648,
+      "wall_secs": 900
+    },
+    "outputs": [
+      {
+        "content_type": "application/json",
+        "max_bytes": 268435456,
+        "name": "report.json"
+      }
+    ],
+    "params": {
+      "allow_network": true,
+      "feature": "[cut]",
+      "login": "inputs/login.json",
+      "login_secret": "[cut]",
+      "screenshot_on_failure": true,
+      "target_url": "http://conveyor-walk.conveyor.svc.cluster.local:8930/",
+      "timeout_per_test_ms": 30000,
+      "trace_on_failure": true
+    }
+  },
+  "run_after": "2026-12-29T04:15:26.209789Z",
+  "status": "dead",
+  "updated_at": "2026-12-29T04:15:55.081458Z"
+}
