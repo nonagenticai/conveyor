@@ -25,6 +25,8 @@ compliance review `01a2c1cb-8cbe-7880-bc06-7a7a6025ac60` (level `non_conformant`
 completed and waivers `{total: 1, closed: 1}`. The preparation of 2026-12-21 is kept as a dated
 record in §2–§4.
 
+**Requester and decider identities (live read-back 2026-12-29; `docs/evidence/architecture-buildout/arch-governance-reopen-2026-12-29/identities.json`).** The delivery contract `01a26100-…` was requested by `01a1cf1e-09dd-7580-99cc-de395f3e86cc` and approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545` (live 2026-12-10) — different identities. The review `01a2c1cb-8cbe-…` has `reviewed_by` `01a1e8a7-…` (reviewer distinct from the contract requester) and was recorded by the same identity `01a1e8a7-…`: the review act was requested and recorded by the reviewer, so it is not an independent approval. The waiver `01a2c1cb-9f0e-…` has `owner_user_id` `01a1cf1e-…` and was renewed and closed by `01a1cf1e-…` (`closed_by`); the calendar row carries `owner_user_id` `01a1cf1e-…` and `reviewer_user_id` `01a1e8a7-…` — the owner is distinct from the reviewer, but the owner requested, renewed and closed the waiver: not dual control.
+
 | Field | Value |
 |---|---|
 | Stored calendar | `architecture_review_calendar` (`migrations/0280_waiver_review_calendar.sql`): tenant-scoped (ENABLE + FORCE RLS, tenant policy), one row per waiver, `next_review_at`, `pdca_stage` CHECK `plan | do | check | act`, `cadence`, `owner_user_id`, `reviewer_user_id`, `status`, `version`, timestamps |

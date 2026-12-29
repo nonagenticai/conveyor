@@ -42,7 +42,10 @@ live state. The Design Board `governance_body` row is recorded `active` v2
 (`01a2c1cb-3132-7949-aac4-8533df2058cc`), opened via `architecture.board_open` and convened by
 `architecture.board_decide` (`subject_kind: "board"`, approved) under approval
 `01a2c1cb-4350-773f-b223-89b50c097eff` (decision `decided_by_kind: rule` via delegation
-`01a2757d-d272-74c5-ba5e-0c063c799f5b`, actor `01a1e8a7-8b23-76a9-9114-aafb95f7a545`). The
+`01a2757d-d272-74c5-ba5e-0c063c799f5b`, actor `01a1e8a7-8b23-76a9-9114-aafb95f7a545`) — requested
+and decided by the same identity `01a1e8a7-…`, not an independent approval (independence rests
+only on the delegation document `01a2757d-…`, whose `documents.publish` gate was requested by
+`01a1cf1e-…` and approved by `01a1e8a7-…`). The
 waiver/PDCA cycle was executed on 2026-12-29 on the M2 delivery contract
 `01a26100-44bd-70f7-bd43-3d1701600ed8` (project `01a260f9-567f-7bf9-a803-d62df315f434`):
 compliance review `01a2c1cb-8cbe-7880-bc06-7a7a6025ac60` (level `non_conformant`, reviewer
@@ -57,6 +60,12 @@ lock_version 2; ids in §7). The residual live-pending items are the Design Boar
 (no `meeting_type` row exists; quorum and sitting rules are not set by the adopted §2
 hand-off) and the #3153 P2 Statement-of-Intent gate live proof
 (`soi-gate-live-proof-prepared.md`, status pending).
+Identities read back on 2026-12-29: the contract was requested by `01a1cf1e-…` and approved by
+`01a1e8a7-…`; the review was recorded by `01a1e8a7-…` (reviewer, distinct from the contract
+requester); the waiver owner `01a1cf1e-…` renewed and closed it (`closed_by` `01a1cf1e-…`) —
+owner distinct from reviewer, but the same identity owned, renewed and closed it (not dual
+control); the Design Board decide was requested and decided by the same identity `01a1e8a7-…`
+(not an independent approval; `docs/evidence/architecture-buildout/arch-governance-reopen-2026-12-29/identities.json`).
 
 ## 1. Architecture Board charter
 

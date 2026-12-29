@@ -11,7 +11,7 @@
 # @verify=ARCHGOV.2 — #3155: the committed evidence records PR-ARCH-09/10 published and the runway feature, artefact, NFR and trace link; the RCDA harness passes
 # @verify=ARCHGOV.3 — #3137: the committed evidence records the stub board retired and the two principles-catalogue board decisions; the ADM phase-gate harness passes
 # @verify=ARCHGOV.4 — #3154: the committed evidence records the duplicate maturity assessment removed and the dated plan nodes; the maturity harness passes
-# @verify=ARCHGOV.5 — #3111: the committed evidence records the published strategy model revision seq 4 with its board decision and validation, the docs record it and the RACI blocker is named honestly; the business-layer harness passes
+# @verify=ARCHGOV.5 — #3111 (Refs only; the issue stays open): the committed evidence records the published strategy model revision seq 4 with its board decision and validation, names the RACI blocker honestly and does not count the unit as done; the business-layer harness passes
 # @verify=ARCHGOV.6 — the reopen harness is wired into ci_wiring.sh and the five affected harnesses exit 0 at HEAD
 #
 # Offline: reads committed files only; no network, no database, no compile.
@@ -176,8 +176,24 @@ def scenario_5() -> None:
         fail("ARCHGOV.5 the RACI model doc no longer records the live-pending RACI blocker honestly")
     if "dual_control" not in ev("3111/raci-blocker.txt"):
         fail("ARCHGOV.5 the RACI blocker evidence does not name the dual-control blocker")
+    summary = json.loads(ev("SUMMARY.json"))
+    i3111 = (summary.get("issues") or {}).get("3111") or {}
+    if not str(i3111.get("status", "")).startswith("open") or i3111.get("closed_by_pr_4455") is not False:
+        fail("ARCHGOV.5 SUMMARY.json must record #3111 as open (Refs #3111) — its BA1.2 RACI rows are not written")
+    er = ev("README.md")
+    if "stays open" not in er:
+        fail("ARCHGOV.5 the evidence README does not state that #3111 stays open")
+    idj = json.loads(ev("identities.json"))
+    same = [d for d in idj.get("board_decisions", []) if d.get("same_identity") is True and d.get("independent_approval") is False]
+    if len(same) != 4:
+        fail("ARCHGOV.5 identities.json must record the four board decisions as same-identity rule decisions, not independent approvals")
+    er_flat = " ".join(er.split())
+    if "SAME identity" not in er_flat or "not an independent approval" not in er_flat:
+        fail("ARCHGOV.5 the evidence README does not name the requester/decider identities and the same-identity rule decisions")
+    if "01a2757d-f10c-78ad-8f1e-9844331f94cd" not in ev("identities.txt"):
+        fail("ARCHGOV.5 identities.txt does not carry the delegation publish-gate read-back")
     run_harness("scripts/ci/tests/business_layer_extension.sh")
-    ok("ARCHGOV.5", "#3111: the committed evidence records the published strategy model revision seq 4 with its board decision and validation, the docs record it and the RACI blocker is named honestly; the business-layer harness passes")
+    ok("ARCHGOV.5", "#3111 stays open (Refs only, BA1.2 RACI rows not written): the committed evidence records the published strategy model revision seq 4 with its board decision and validation, names the requester/decider identities (four board decisions same-identity rule, not independent approval) and the RACI blocker honestly; the business-layer harness passes")
 
 
 def scenario_6() -> None:

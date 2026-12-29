@@ -11,7 +11,10 @@ capabilities) and **published** — model version 8, head_revision 4, published_
 `d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8`, 365,882 bytes. The Architecture
 Board decision `01a2c1d3-5330-7088-b654-dd660e51e942` approved the published revision (subject_kind
 model, decided by rule via delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b`, actor
-`01a1cf1e-09dd-7580-99cc-de395f3e86cc`); the validation run
+`01a1cf1e-09dd-7580-99cc-de395f3e86cc`) — requested and decided by the same identity
+`01a1cf1e-…`, not an independent approval (independence rests only on the delegation document
+`01a2757d-…`, whose `documents.publish` gate was requested by `01a1cf1e-…` and approved by
+`01a1e8a7-…`); the validation run
 `01a2c1d3-44d5-780f-b3c9-a054e94890e1` is `ok` with findings `[]` and the same content_hash. The
 2026-12-26 seq 1 revision `01a2b446-d9ff-7bfc-9eeb-dd134c967eab` (and the seq 2/3 revisions with
 their approvals) is superseded; the session-30 422 refusal (329,083 bytes over the then

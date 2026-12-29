@@ -16,9 +16,12 @@
    },
    "finding": "partly stale: a model was published 2026-12-26 (seq 1); the current graph was synced and published 2026-12-29 (seq 4). RACI rows are blocked.",
    "residual": [
-    "RACI rows not written: 0 live capability rows C-01..C-24 (C-U1 #3147 human-gated capabilities.publish per row), 13 BR roles lack a live position (BR-12,13,15,24,26,27,28,29,30,33,41,42,43), 10 A/R seat pairs share one holder (dual_control_same_holder) for C-02, C-07, C-09, C-18, C-22"
+    "RACI rows not written: 0 live capability rows C-01..C-24 (C-U1 #3147 human-gated capabilities.publish per row), 13 BR roles lack a live position (BR-12,13,15,24,26,27,28,29,30,33,41,42,43), 10 A/R seat pairs share one holder (dual_control_same_holder) for C-02, C-07, C-09, C-18, C-22",
+    "the issue acceptance BA1.2 (RACI assigned) and the reopen comment (\"the RACI rows recorded live\") are not met, so #3111 is referenced (Refs #3111), not closed"
    ],
-   "title": "arch: adopt the Phase B Business layer in C-U9/C-U6 with new roles, RACI and bound views (P-BA-01/02/03/04/08)"
+   "title": "arch: adopt the Phase B Business layer in C-U9/C-U6 with new roles, RACI and bound views (P-BA-01/02/03/04/08)",
+   "status": "open — the issue stays open (Refs #3111): its BA1.2 acceptance requires the RACI rows written live; the model publish, board decision and validation are done",
+   "closed_by_pr_4455": false
   },
   "3137": {
    "acts": {
@@ -74,7 +77,7 @@
     "#3153 P2 SoI-gate live proof pending",
     "Design Board has no meeting_type row (sitting not yet possible); quorum/sitting rules unset by the hand-off"
    ],
-   "title": "arch: complete the architecture governance baseline \u2014 Design Board, procedures, contract chain and waiver PDCA"
+   "title": "arch: complete the architecture governance baseline — Design Board, procedures, contract chain and waiver PDCA"
   },
   "3154": {
    "acts": {
@@ -90,7 +93,7 @@
    },
    "finding": "true (live before acts: 18 maturity rows = 2 groups of 9; 0 maturity plans)",
    "residual": [],
-   "title": "arch: harden the maturity and skills assessment surface \u2014 duplicate group, maturity plan, job linkage and owner"
+   "title": "arch: harden the maturity and skills assessment surface — duplicate group, maturity plan, job linkage and owner"
   },
   "3155": {
    "acts": {
@@ -111,5 +114,20 @@
  "live_build": "5271e6eaa0",
  "main": "8098254717528539a201b79e0de1bae95d448602",
  "schema": "arch-governance-reopen-summary/v1",
- "tenant": "nonagentic"
+ "tenant": "nonagentic",
+ "identities": {
+  "file": "identities.json",
+  "summary": "Every architecture_board decision of this reopen was requested and decided by the SAME identity by rule under delegation 01a2757d (human-approved by 01a1e8a7, distinct from the requester 01a1cf1e) — not an independent approval. The only different-identity approval is the 3154 assessments_remove approval (requested 01a1cf1e, decided 01a1e8a7).",
+  "same_identity_board_decisions": [
+   "01a2c1cb-4350-773f-b223-89b50c097eff",
+   "01a2c1cc-9aa6-7f1b-bc33-c363ab22e7f1",
+   "01a2c1cc-b137-7d8f-b328-eed8a548ae64",
+   "01a2c1d3-5330-7088-b654-dd660e51e942"
+  ],
+  "different_identity_approvals": [
+   "01a2c1cc-f73b-7d38-b9e5-a58c51cb812c"
+  ],
+  "waiver": "review reviewed_by 01a1e8a7 (distinct from contract requester 01a1cf1e), review act by 01a1e8a7; waiver owner/closed_by 01a1cf1e (owner distinct from reviewer, same identity owned, renewed and closed) — not dual control",
+  "validation": "requested by actor 01a1cf1e; executed by ruleset conveyor-archimate-3.2-v1 v2; no human validator"
+ }
 }

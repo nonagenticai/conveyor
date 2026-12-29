@@ -28,6 +28,14 @@ Both decisions: decision `approved`, `subject_kind = artifact`, `decided_by_kind
 live-act records are under
 `docs/evidence/architecture-buildout/arch-governance-reopen-2026-12-29/3137/`.
 
+**Requester and decider identities (live read-back 2026-12-29; `identities.json`).** Both approvals
+were `requested_by` `01a1cf1e-09dd-7580-99cc-de395f3e86cc` (FR Test) and decided by the same
+identity `01a1cf1e-…` by rule under the delegation — the same identity requested and decided, so
+these are **not** independent approvals. Independence rests only on the delegation document
+`01a2757d-…` (authored and published by `01a1efd4-c3e5-7b74-b32b-1b15683a8c4e`), whose
+`documents.publish` gate `01a2757d-f10c-78ad-8f1e-9844331f94cd` was requested by `01a1cf1e-…`
+and approved (human) by `01a1e8a7-8b23-76a9-9114-aafb95f7a545` — different identities.
+
 **Historical preparation (dated fact, 2026-12-28).** This record was prepared as a prepared
 input — status prepared, live-pending — before the act; the preparation wrote no approval row
 and claimed no Board decision. The Board act was executed on 2026-12-29; the prepared inputs

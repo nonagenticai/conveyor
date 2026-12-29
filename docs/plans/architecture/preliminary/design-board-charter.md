@@ -20,6 +20,11 @@ recorded live: id `01a2c1cb-3132-7949-aac4-8533df2058cc`, kind `design_board`, k
 `architecture.board_decide` (`subject_kind: "board"`, `decision: "approved"`) under approval
 `01a2c1cb-4350-773f-b223-89b50c097eff` (decision `decided_by_kind: rule` via delegation
 `01a2757d-d272-74c5-ba5e-0c063c799f5b`, actor `01a1e8a7-8b23-76a9-9114-aafb95f7a545`).
+**Requester and decider are the same identity** `01a1e8a7-…` (the approval was requested by and
+decided by `01a1e8a7-…` by rule under the delegation) — not an independent approval; the
+independence rests only on the human-approved delegation document `01a2757d-…` (its
+`documents.publish` gate `01a2757d-f10c-78ad-8f1e-9844331f94cd` was requested by `01a1cf1e-…` and
+approved by `01a1e8a7-…`; `docs/evidence/architecture-buildout/arch-governance-reopen-2026-12-29/identities.json`).
 
 **Historical preparation (2026-12-21).** This document was prepared on 2026-12-21 as the
 Design Board charter, its `governance_body` fields and the `architecture.board_open` input for
