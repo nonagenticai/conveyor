@@ -456,13 +456,14 @@ fn spec_10_6_1_redis_bus_is_nudge_never_record() {
 #[test]
 fn rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired() {
     let root = repo_root();
-    // At the 2026-12-28 record (snapshot 5271e6eaa0) each of these receipts re-run at the
+    // At the 2026-12-29 record (snapshot 8098254717) each of these receipts re-run at the
     // snapshot is honestly red: T1, T2 and T11 sit in planned tranches and their
     // artefact-standard and rework checks name project_in_unauthorised_tranche:<KEY>; T0's
     // tranche 0 was authorised on 2026-12-29, so its artefact-standard names the open
-    // std-pmp-project-registers-t0:T0 package and its rework names work_package_dor_unmet:T0.
+    // std-togaf-architecture-artifact-instance-*:T0 packages and its rework names the
+    // std-delivery-work-package-spec-*:T0 packages and work_package_dor_unmet:T0.
     // The gate aggregates them. T2's manifest also pins closed against the reopened active row.
-    const POST_RESET_SHA: &str = "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5";
+    const POST_RESET_SHA: &str = "8098254717528539a201b79e0de1bae95d448602";
     for key in ["T0", "T1", "T2", "T11"] {
         let receipt = read_json(&format!("docs/evidence/rework/{key}.json"));
         assert_receipt(&receipt, key);
@@ -479,7 +480,7 @@ fn rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired() {
             .unwrap_or_else(|| panic!("{key}: rework check present"));
         let (artefact_gap, rework_gap) = if key == "T0" {
             (
-                "std-pmp-project-registers-t0:T0".to_string(),
+                "std-togaf-architecture-artifact-instance-".to_string(),
                 "work_package_dor_unmet:T0".to_string(),
             )
         } else {
