@@ -114,13 +114,13 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T10:25:06Z",
-  "source_sha": "f1043db8bb9289fb1ef70859829ebb38d0574b01",
+  "recorded_at": "2026-12-29T16:21:09Z",
+  "source_sha": "473bf73613aabab40d3f0262a5d118534b77bbeb",
   "scenario_files": {
-    "acceptance/programme/T0.toml": "sha256:25e6eccfe95dc1ae2b3e839a14105a245a5a026ab71b0e679de4d9a0ee624439",
+    "acceptance/programme/T0.toml": "sha256:1894cff17bdcb1228763f0ba3e4d354ea854c4559df03b23ca686778117c18ed",
     "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
     "scripts/check-t0-ad-gate.py": "sha256:e9dde962fd15fa6d67589a9ffa924593a08c50046991946cfbc718687007bf10",
-    "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63",
+    "scripts/verify-project.py": "sha256:55fde49a77b140745696d6e091268f5cfdd0ffc18faec7ef2edda1cd3ab260ed",
     "scripts/ci/tests/t0_model_contracts_proof.sh": "sha256:852ff31fe5fd4b2c93396731c68b137364eff56dbfcd43fca76f1023b4e078fd"
   }
 }

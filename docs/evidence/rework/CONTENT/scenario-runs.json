@@ -123,12 +123,12 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T08:00:58Z",
-  "source_sha": "0dd7de8dd46f915ad032ee3770f5f7a442d6ea0a",
+  "recorded_at": "2026-12-29T16:21:38Z",
+  "source_sha": "473bf73613aabab40d3f0262a5d118534b77bbeb",
   "scenario_files": {
-    "acceptance/programme/CONTENT.toml": "sha256:5e699f26ee10609ad765400bbb25042b7fdf7912709a9c6588444c7f3ba66102",
+    "acceptance/programme/CONTENT.toml": "sha256:05190e0879f3477264cd47d708968cb683fc89c94977df1b74cf8be4358b78a1",
     "scripts/ci/check-content-plan.py": "sha256:6535ff561c2c8df21e4d7a1894d4ae713933f9ba986690c845d420d3331186eb",
-    "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63",
+    "scripts/verify-project.py": "sha256:55fde49a77b140745696d6e091268f5cfdd0ffc18faec7ef2edda1cd3ab260ed",
     "scripts/ci/tests/content_wp2.sh": "sha256:d7c45a67357e5cd03e8dc8637dabe9aaa4b0ba423366bab15369437aae096c78",
     "scripts/ci/tests/content_wp3.sh": "sha256:3f262e96b09657d620ff7af8c5983e8545f56b7161b8269ce9863e7ced37ef60",
     "scripts/ci/tests/content_wp4.sh": "sha256:9e74b5dab544b6ddc6a39b7eccd0f5237a0c1f2c87f42e8f9d99ea33c197e426",
