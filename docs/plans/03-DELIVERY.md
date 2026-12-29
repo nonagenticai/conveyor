@@ -665,8 +665,9 @@ gate.
   the final ready-lane head — the full gate once, not per push. The Rust compile/lint verdict is
   the repo's `preflight.yml` (open question default: `gate-affected.sh` stays the diff-scoped
   pre-PR gate; its internal local compile route is the recorded contradiction with the 2026-11-20
-  direction, raised in #2847's PR). Both gates run locally; the remote gate wrappers were removed
-  in conveyor#4369 (the local Docker path stays the default).
+  direction, raised in #2847's PR). Both gates run locally — the local Docker path stays the
+  default and its secret scan requires `betterleaks 2.0.3`; the remote gate wrappers were removed
+  in conveyor#4369.
 
 - **Gate-affected order and fail-fast (measured 2026-12-20).** `gate-affected.sh` runs its checks
   cheapest-first and **fails fast**: once a check fails, no later check runs (previously a stale
