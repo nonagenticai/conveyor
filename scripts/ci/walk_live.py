@@ -16,13 +16,15 @@ Subcommands (each one step of that workflow):
            commit containing it. Exit 3 `deploy-not-arrived`, exit 4 `image-not-built`.
   check    The same rule, just before the corpus runs (exit 3 when it fails).
   after    After the corpus the live version must still, steadily, contain the commit the corpus
-           started on. Stamps both versions into the evidence record's `target`.
+           started on. Stamps both versions and this workflow run into the evidence record's
+           `target`. A newer version is no failure, but then this run gives no verdict (`moved`).
   verdict  Every corpus scenario has a job-backed `passed` row, or exit 1 naming each that has not.
   report   Keep ONE GitHub issue (label `walk-live-red`): created or reopened and updated while the
            live corpus is red, closed by the next complete pass. It lists the merged pull requests
            that are not proven live yet. It never touches another issue.
   proof    Is this merge commit proven live: contained in a version on which the complete corpus
-           passed? Reads what `publish` put on `walk-live`. Exit 0 proven, exit 1 not proven with
+           passed? Reads what `publish` put on `walk-live`, and asks GitHub whether the run it names
+           is a green run of this workflow on main that published that version. Exit 0 proven, exit 1 not proven with
            the reason; missing, unknown or unreadable is not proven.
   overdue  Every 15 minutes, from merge-flow.yml: a deployed version without any verdict after
            OVERDUE_HOURS turns the issue red (exit 1).
@@ -71,6 +73,7 @@ STEADY_TIMEOUT = 300.0
 WORKFLOW = "walk-live.yml"
 PROOF_REF = "walk-live"
 PROOF_PATH = "docs/evidence/walk-coverage.json"
+FEATURES = "apps/walk/features"
 OVERDUE_HOURS = 3
 OVERDUE_LOOKBACK = 50
 MAX_UNPROVEN = 50
@@ -159,6 +162,31 @@ def published_record(repo: str) -> Any:
     """The coverage record the last complete live pass published. Raises when it cannot be read."""
     return json.loads(gh(["api", "-H", "Accept: application/vnd.github.raw+json",
                           f"repos/{repo}/contents/{PROOF_PATH}?ref={PROOF_REF}"]))
+
+
+def run_facts(repo: str, run_id: int) -> dict[str, Any]:
+    """What GitHub says of one workflow run: its file, branch, event, conclusion and passed jobs."""
+    facts = json.loads(gh(["api", f"repos/{repo}/actions/runs/{run_id}",
+                           "--jq", "{path, head_branch, event, conclusion}"]))
+    facts["passed"] = gh(["api", "--paginate", f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100",
+                          "--jq", '.jobs[] | select(.conclusion == "success") | .name']).splitlines()
+    return facts
+
+
+def corpus_size(repo: str, sha: str) -> int:
+    """How many scenarios the corpus has at `sha`, by the runner's own reader and without a clone."""
+    owner, _, name = repo.partition("/")
+    query = ("query($owner:String!,$name:String!,$tree:String!){repository(owner:$owner,name:$name){"
+             "object(expression:$tree){... on Tree{entries{name object{... on Blob{text}}}}}}}")
+    answer = json.loads(gh(["api", "graphql", "-f", f"query={query}", "-f", f"owner={owner}",
+                            "-f", f"name={name}", "-f", f"tree={sha}:{FEATURES}"]))
+    tree = ((answer.get("data") or {}).get("repository") or {}).get("object") or {}
+    with tempfile.TemporaryDirectory() as tmp:
+        for entry in tree.get("entries") or []:
+            if entry["name"].endswith(".feature"):
+                Path(tmp, Path(entry["name"]).name).write_text(entry["object"]["text"], encoding="utf-8")
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        return len(importlib.import_module("run-walk-gherkin").read_corpus(Path(tmp)))
 
 
 def api_contains(repo: str, newer: str, older: str) -> bool:
@@ -308,9 +336,39 @@ def proven_version(record: Any) -> tuple[str | None, str]:
         problems.append(f"{counts.get('scenarios_passed')} of {counts.get('scenarios_total')} scenarios passed")
     if not isinstance(target, dict) or target.get("deployed_sha") != evidence.get("baseline_sha"):
         problems.append("it does not name the live version the corpus ran on")
+    elif target.get("deployed_sha_after") != evidence.get("baseline_sha"):
+        problems.append("the live version changed during the corpus, so no version was tested whole")
     if problems:
         return None, f"no complete green live run is published ({problems[0]})"
     return evidence["baseline_sha"], ""
+
+
+def published_version(repo: str, record: Any) -> tuple[str | None, str]:
+    """`proven_version`, and the run that says so really was that run.
+
+    Whoever can push the branch can write the record, so nothing in it is believed that GitHub
+    itself can answer: the named run is a green walk-live run on main that published this very
+    version, and the count is that version's own corpus.
+    """
+    version, why = proven_version(record)
+    if version is None:
+        return None, why
+    run_id = record["evidence"]["target"].get("run_id")
+    if not isinstance(run_id, int) or isinstance(run_id, bool):
+        return None, "the published record does not name the workflow run that made it"
+    facts = run_facts(repo, run_id)
+    if str(facts.get("path")).split("@")[0] != f".github/workflows/{WORKFLOW}":
+        return None, f"run {run_id} is not a run of {WORKFLOW}"
+    if facts.get("head_branch") != "main" or facts.get("event") not in ("push", "workflow_dispatch"):
+        return None, f"run {run_id} did not run on main"
+    if facts.get("conclusion") != "success":
+        return None, f"run {run_id} is not a green run (it is {facts.get('conclusion') or 'not finished'})"
+    if f"publish {version}" not in facts["passed"]:
+        return None, f"run {run_id} did not publish {version}"
+    total, size = record["evidence"]["counts"].get("scenarios_total"), corpus_size(repo, version)
+    if total != size:
+        return None, f"the record counts {total} scenarios, but the corpus of {version} has {size}"
+    return version, ""
 
 
 def live_proof(
@@ -323,7 +381,7 @@ def live_proof(
     if not SHA_RE.match(sha or ""):
         return False, f"{sha!r} is not a full commit sha"
     try:
-        version, why = proven_version((read or published_record)(repo))
+        version, why = published_version(repo, (read or published_record)(repo))
         if version is None:
             return False, why
         if not (is_contained or api_contains)(repo, version, sha):
@@ -343,7 +401,7 @@ def code(text: str) -> str:
 def unproven_lines(repo: str, sha: str) -> list[str]:
     """The merged pull requests from the last proven version up to `sha`, as inert text."""
     try:
-        base, why = proven_version(published_record(repo))
+        base, why = published_version(repo, published_record(repo))
     except (GitHubError, ValueError) as error:
         base, why = None, f"the published live record could not be read: {error}"
     span = f"{base}..{sha}" if base else sha
@@ -564,13 +622,21 @@ def cmd_after(args: argparse.Namespace) -> int:
         print(f"walk_live: no evidence record at {args.evidence}", file=sys.stderr)
         return 2
     held, live = still_live(args.sha, lambda: live_sha(args.version_url), contains, STEADY_TIMEOUT)
-    # A newer deploy during the run still contains the commit under test: both versions are recorded.
-    record.setdefault("target", {}).update(deployed_sha=args.sha, deployed_sha_after=live)
+    # A newer deploy during the run is no failure, but part of the corpus ran on each version.
+    run_id = os.environ.get("GITHUB_RUN_ID", "")
+    record.setdefault("target", {}).update(
+        deployed_sha=args.sha, deployed_sha_after=live, run_id=int(run_id) if run_id.isdigit() else None)
     Path(args.evidence).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     if not held:
         say("the live version went back during the corpus",
             f"it started on {args.sha} and now reports {live or 'no version'}")
         return 3
+    moved = live != args.sha
+    output(moved=str(moved).lower())
+    if moved:
+        say("a newer version went live during the corpus",
+            f"it started on {args.sha} and ended on {live}: neither is tested whole, so this run gives "
+            "no verdict; the run of the newer version does", "warning")
     return 0
 
 
@@ -601,11 +667,13 @@ STAGES = (
 
 
 def outcome_of(
-    results: dict[str, str], deploy_state: str = "", replaced: Callable[[], bool] = lambda: False
+    results: dict[str, str], deploy_state: str = "", replaced: Callable[[], bool] = lambda: False,
+    moved: bool = False,
 ) -> tuple[str | None, str]:
     """(`red` | `green` | None, the failed stage) from the jobs' results.
 
-    None: a newer run replaced this one, or nothing was deployed. Neither is a verdict. A job that
+    None: a newer run replaced this one, a newer version went live during the corpus and has its own
+    run, or nothing was deployed. Neither is a verdict. A job that
     was cancelled with no newer run (a person, a job limit, a lost runner) was replaced by nothing.
     """
     for job, text in STAGES:
@@ -613,6 +681,10 @@ def outcome_of(
             if job == "deploy" and deploy_state == "image-not-built":
                 text = "ci did not build the image, so there was no deploy to test"
             return "red", text
+    if moved:
+        if replaced():
+            return None, ""
+        return "red", "a newer version went live during the corpus and no newer run tests it"
     if all(results.get(job) == "success" for job, _ in STAGES):
         return "green", ""
     if "cancelled" in results.values():
@@ -632,6 +704,7 @@ def cmd_report(args: argparse.Namespace) -> int:
         results,
         os.environ.get("DEPLOY_STATE", ""),
         lambda: replaced_by_newer_run(args.repo, os.environ.get("GITHUB_RUN_ID", "")),
+        os.environ.get("CORPUS_MOVED") == "true",
     )
     if outcome is None:
         print(f"walk_live: no verdict to report ({results})")
@@ -691,7 +764,7 @@ def cmd_overdue(args: argparse.Namespace) -> int:
     marker = MARKER_RE.search(issue["body"]) if issue else None
     verdicts = [marker.group(2)] if marker else []
     try:
-        proven, _ = proven_version(published_record(args.repo))
+        proven, _ = published_version(args.repo, published_record(args.repo))
     except (GitHubError, ValueError):
         proven = None
     verdicts += [proven] if proven else []
@@ -736,7 +809,7 @@ def main(argv: list[str] | None = None) -> int:
             sub.add_argument("--timeout", type=float, required=True, help="seconds")
             sub.add_argument("--poll", type=float, default=30.0, help="seconds between readings")
         if name == "verdict":
-            sub.add_argument("--features", default="apps/walk/features")
+            sub.add_argument("--features", default=FEATURES)
         if name == "report":
             sub.add_argument("--live-sha", default="")
             sub.add_argument("--evidence")

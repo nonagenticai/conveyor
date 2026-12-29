@@ -121,6 +121,14 @@ with tempfile.TemporaryDirectory() as tmp:
     answers[:] = [TARGET, OLD]
     ok(quiet(w.main, ["after", "--sha", TARGET, "--version-url", "x", "--evidence", str(path)])[0] == 3,
        "walk-live.wait: the check after the corpus reads more than one answer")
+    os.environ["GITHUB_RUN_ID"] = "4100"
+    for seen, moved in ((TARGET, "false"), (NEWER, "true")):
+        path.write_text("{}")
+        answers[:] = [seen]
+        code, text = quiet(w.main, ["after", "--sha", TARGET, "--version-url", "x", "--evidence", str(path)])
+        ok(code == 0 and f"moved={moved}\n" in text and json.loads(path.read_text())["target"]
+           == {"deployed_sha": TARGET, "deployed_sha_after": seen, "run_id": 4100},
+           f"walk-live.wait: the record names its run and both versions, moved={moved}")
 w.live_sha, w.contains, w.READING_GAP, w.STEADY_TIMEOUT = real
 ok(wait([OLD], ["success"]) == ("deploy-not-arrived", OLD),
    "walk-live.wait: a deploy that never comes is its own failure")
@@ -215,14 +223,26 @@ ok(all(w.outcome_of(r, "", lambda: False)[0] == "red" for r in CANCELLED),
    "walk-live.issue: a cancelled run that nothing replaced is red")
 
 
+GREEN_RUN = {"path": ".github/workflows/walk-live.yml", "head_branch": "main", "event": "push", "conclusion": "success"}
+MOVED = {**GREEN, "publish": "skipped"}
+ok(w.outcome_of(MOVED, "arrived", lambda: True, True)[0] is None
+   and w.outcome_of(MOVED, "arrived", lambda: False, True)[0] == "red",
+   "walk-live.issue: a deploy in the middle of the corpus is no verdict, and red when no newer run tests it")
+
+
 class GitHub:
     """The one repository's issues, as gh would keep them."""
 
     def __init__(self):
         self.issues, self.writes = [], []
         self.published, self.runs = None, ""
+        self.run, self.passed, self.size = dict(GREEN_RUN), None, 1
 
     def __call__(self, args):
+        if args[:2] == ["api", "graphql"]:
+            text = "Feature: x\n" + "".join(f"  Scenario: s{n}\n    Given x\n" for n in range(self.size))
+            entries = [{"name": "x.feature", "object": {"text": text}}, {"name": "README.md", "object": {"text": "Scenario:"}}]
+            return json.dumps({"data": {"repository": {"object": {"entries": entries}}}})
         if args[0] == "api":
             path = next(arg for arg in args if arg.startswith("repos/"))
             if "/contents/" in path and self.published is not None:
@@ -232,6 +252,11 @@ class GitHub:
                 return "ahead\n" if contained(newer, older) else "behind\n"
             if path.endswith("/walk-live.yml/runs?branch=main&per_page=20") and self.runs is not None:
                 return self.runs
+            if path.endswith("/actions/runs/4100") and self.run is not None:
+                return json.dumps(self.run)
+            if "/actions/runs/4100/jobs" in path:
+                version = self.published["evidence"]["baseline_sha"]
+                return self.passed if self.passed is not None else f"walk-corpus\npublish {version}\n"
             raise w.GitHubError("HTTP 502")
         if args[:2] == ["issue", "list"]:
             return json.dumps(self.issues)
@@ -280,7 +305,7 @@ def published(sha, **evidence):
     return {"schema": 1, "baseline": {"git_sha": sha}, "summary": count,
             "routes": [{"pattern": "/x", "walk": "/x", **row}], "actions": [{"name": "x.read", **row}],
             "evidence": {"mode": "job", "complete": True, "baseline_sha": sha,
-                         "target": {"deployed_sha": sha, "deployed_sha_after": sha},
+                         "target": {"deployed_sha": sha, "deployed_sha_after": sha, "run_id": 4100},
                          "counts": {"scenarios_total": 1, "scenarios_passed": 1, "scenarios_failed": 0,
                                     "scenarios_unavailable": 0, "scenarios_without_run": 0},
                          "run_ids": {key: "job-1"}, **evidence}}
@@ -386,11 +411,33 @@ for label, value in (
                                                     "scenarios_failed": 1, "scenarios_unavailable": 0})),
     ("a run that does not name the live version", published(TARGET, target={"origin": "x"})),
     ("no baseline", published(TARGET, baseline_sha=None)),
+    ("a record without its workflow run", published(TARGET, target={"deployed_sha": TARGET, "deployed_sha_after": TARGET})),
+    ("a deploy in the middle of the corpus",
+     published(TARGET, target={"deployed_sha": TARGET, "deployed_sha_after": NEWER, "run_id": 4100})),
+    ("a run GitHub does not know",
+     published(TARGET, target={"deployed_sha": TARGET, "deployed_sha_after": TARGET, "run_id": 4101})),
 ):
     code, text = proof(value)
     ok(code == 1 and "NOT PROVEN LIVE: " in text, f"walk-live.proof: {label} is not proven")
 ok(w.live_proof("o/r", "abc")[0] is False and w.live_proof("o/r", "")[0] is False,
    "walk-live.proof: an unknown merge commit is not proven")
+
+# Whoever can push the branch can write the record: what it says is checked against GitHub.
+for label, change, needle in (
+    ("another workflow's run", {"run": {**GREEN_RUN, "path": ".github/workflows/ci-public.yml"}}, "not a run of"),
+    ("a run on another branch", {"run": {**GREEN_RUN, "head_branch": "x"}}, "did not run on main"),
+    ("a pull request's run", {"run": {**GREEN_RUN, "event": "pull_request"}}, "did not run on main"),
+    ("a red run", {"run": {**GREEN_RUN, "conclusion": "failure"}}, "not a green run"),
+    ("a run that is not finished", {"run": {**GREEN_RUN, "conclusion": None}}, "not finished"),
+    ("a green run that published another version", {"passed": f"publish {OLD}\n"}, "did not publish"),
+    ("fewer scenarios than the corpus has", {"size": 2}, "the corpus of"),
+    ("a corpus that cannot be read", {"size": 0}, ""),
+):
+    kept = {name: getattr(hub, name) for name in change}
+    vars(hub).update(change)
+    code, text = proof(published(TARGET))
+    vars(hub).update(kept)
+    ok(code == 1 and "NOT PROVEN LIVE: " in text and needle in text, f"walk-live.proof: {label} proves nothing")
 
 # ── overdue ─────────────────────────────────────────────────────────────────────────────────
 NOW = dt.datetime(2026, 12, 29, 12, 0, tzinfo=dt.timezone.utc)
@@ -475,6 +522,12 @@ def wiring_gaps(live, gate):
         gaps.append(f"checkout keeps its credential in {kept}, not only where it pushes")
     if "actions: read" not in rows["walk-live-report"]:
         gaps.append("the report cannot see whether a cancelled run was replaced")
+    if live.count("steps.after.outputs.moved != 'true'") != 3 or "outputs.moved != 'true'" not in rows["publish"]:
+        gaps.append("a corpus that ran on two versions gives a verdict")
+    if "\n    name: publish ${{ needs.walk-corpus.outputs.live_sha }}\n" not in rows["publish"]:
+        gaps.append("the run does not say which version it published")
+    if "CORPUS_MOVED: ${{ needs.walk-corpus.outputs.moved }}" not in rows["walk-live-report"]:
+        gaps.append("the report does not know that the version changed")
     if "merge_proven" in live:
         gaps.append("a proven push skips the live corpus")
     if "if: ${{ always()" not in rows["walk-live-report"]:
@@ -491,6 +544,8 @@ for label, mutant in (
     ("a pull_request trigger", (live.replace("\non:\n", "\non:\n  pull_request:\n", 1), gate)),
     ("a cancelled running corpus", (live.replace("cancel-in-progress: false", "cancel-in-progress: true", 1), gate)),
     ("an extra write permission", (live.replace("      actions: read", "      actions: write", 1), gate)),
+    ("a publish without its version in the name", (live.replace("    name: publish ${{ needs.walk-corpus.outputs.live_sha }}\n", "", 1), gate)),
+    ("a publish after a deploy in the middle", (live.replace(" && needs.walk-corpus.outputs.moved != 'true'", "", 1), gate)),
     ("a gate that waits for the corpus", (live, gate.replace("  walk-gate:\n", "  walk-gate:\n    needs: [walk-corpus]\n", 1))),
 ):
     ok(mutant != (live, gate) and wiring_gaps(*mutant) != [], f"walk-live.wiring: refuses {label}")

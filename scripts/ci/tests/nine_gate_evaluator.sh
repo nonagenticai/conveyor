@@ -576,7 +576,8 @@ def live_record(**evidence) -> dict:
         "schema": 1, "baseline": {"git_sha": SHA}, "summary": summary,
         "routes": [{"pattern": "/x", "walk": "/x", **row}], "actions": [{"name": "x.read", **row}],
         "evidence": {
-            "mode": "job", "complete": True, "baseline_sha": SHA, "target": {"deployed_sha": SHA},
+            "mode": "job", "complete": True, "baseline_sha": SHA,
+            "target": {"deployed_sha": SHA, "deployed_sha_after": SHA, "run_id": 4100},
             "counts": {"scenarios_total": 1, "scenarios_passed": 1, "scenarios_failed": 0,
                        "scenarios_unavailable": 0, "scenarios_without_run": 0},
             "run_ids": {key: "job-1"}, **evidence,
@@ -585,15 +586,22 @@ def live_record(**evidence) -> dict:
 
 
 def stub_gh(base: pathlib.Path, record: dict | None, compare: str = "identical") -> str:
-    """A PATH whose `gh` answers the two reads of walk_live.py proof; without a record it fails."""
+    """A PATH whose `gh` answers the reads of walk_live.py proof; without a record it fails."""
     tools = base / "bin"
     tools.mkdir(exist_ok=True)
     write_json(base / "live-record.json", record)
+    write_json(base / "live-run.json", {"path": ".github/workflows/walk-live.yml", "head_branch": "main",
+                                        "event": "push", "conclusion": "success"})
+    write_json(base / "live-corpus.json", {"data": {"repository": {"object": {"entries": [
+        {"name": "x.feature", "object": {"text": "Feature: x\n  Scenario: /x opens\n    Given x\n"}}]}}}})
     script = tools / "gh"
     script.write_text(
         "#!/bin/sh\n"
         + ("echo 'HTTP 404' >&2; exit 1\n" if record is None else
            f'case "$*" in\n  *"/compare/"*) echo {compare} ;;\n'
+           f"  *\"/actions/runs/4100/jobs\"*) echo 'publish {SHA}' ;;\n"
+           f"  *\"/actions/runs/4100\"*) cat '{base / 'live-run.json'}' ;;\n"
+           f"  *\"graphql\"*) cat '{base / 'live-corpus.json'}' ;;\n"
            f"  *\"/contents/\"*) cat '{base / 'live-record.json'}' ;;\n  *) exit 9 ;;\nesac\n"),
         encoding="utf-8",
     )

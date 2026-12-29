@@ -104,6 +104,7 @@ jobs:
       contents: read
     outputs:
       live_sha: ${{ steps.live.outputs.live_sha }}
+      moved: ${{ steps.after.outputs.moved }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -197,6 +198,7 @@ jobs:
             --token-file "$WALK_API_TOKEN_FILE" \
             --baseline "$LIVE_SHA"
       - name: the live version did not go back during the corpus
+        id: after
         if: ${{ !cancelled() && steps.corpus.outcome != 'skipped' }}
         env:
           LIVE_SHA: ${{ steps.live.outputs.live_sha }}
@@ -207,7 +209,8 @@ jobs:
             --evidence docs/evidence/walk-evidence/walk-evidence.json
       - name: every scenario passed on the live version
         # The runner exits 0 when every scenario is RECORDED, passed or failed; this is the verdict.
-        if: ${{ !cancelled() && steps.corpus.outcome != 'skipped' }}
+        # When a newer version went live meanwhile there is none: that version's own run gives it.
+        if: ${{ !cancelled() && steps.corpus.outcome != 'skipped' && steps.after.outputs.moved != 'true' }}
         env:
           LIVE_SHA: ${{ steps.live.outputs.live_sha }}
         run: |
@@ -218,6 +221,7 @@ jobs:
         # Every route and action is verified by a job-backed passed scenario or carries an approved
         # exclusion. The last published record is the parity-lie baseline (#1195): a status it
         # claims that this tree cannot substantiate is a gap.
+        if: ${{ steps.after.outputs.moved != 'true' }}
         run: |
           set -euo pipefail
           if git fetch -q origin +refs/heads/walk-live:refs/remotes/origin/walk-live; then
@@ -236,6 +240,7 @@ jobs:
           if-no-files-found: error
           overwrite: true
       - name: upload the coverage record for the publisher
+        if: ${{ steps.after.outputs.moved != 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: walk-coverage
@@ -249,7 +254,9 @@ jobs:
     # The coverage is a build output of main, never a branch artefact: one writer, one rolling
     # ref, no generated-data pull request (the publish-record.yml pattern, #1195). It moves only
     # after a complete live pass.
-    if: ${{ github.ref == 'refs/heads/main' && needs.walk-corpus.result == 'success' }}
+    # The name carries the version: `walk_live.py proof` asks GitHub which version a run published.
+    name: publish ${{ needs.walk-corpus.outputs.live_sha }}
+    if: ${{ github.ref == 'refs/heads/main' && needs.walk-corpus.result == 'success' && needs.walk-corpus.outputs.moved != 'true' }}
     needs: [walk-corpus]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -326,6 +333,7 @@ jobs:
           DEPLOY_RESULT: ${{ needs.walk-deploy-arrived.result }}
           DEPLOY_STATE: ${{ needs.walk-deploy-arrived.outputs.state }}
           CORPUS_RESULT: ${{ needs.walk-corpus.result }}
+          CORPUS_MOVED: ${{ needs.walk-corpus.outputs.moved }}
           PUBLISH_RESULT: ${{ needs.publish.result }}
           TARGET: ${{ needs.walk-live-scope.outputs.target || github.sha }}
           LIVE_SHA: ${{ needs.walk-corpus.outputs.live_sha || needs.walk-deploy-arrived.outputs.live_sha }}
