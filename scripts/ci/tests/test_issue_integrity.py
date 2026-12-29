@@ -878,7 +878,8 @@ def test_live_proof() -> None:
     # ADR 0044: a work package is squashed into project/<KEY>; only the roll-up's commit reaches main.
     def pr(number: int, base: str, head: str, day: int, oid: str) -> dict:
         return {"number": number, "state": "MERGED", "merged": True, "mergeCommit": {"oid": oid * 40},
-                "mergedAt": f"2026-12-{day}T00:00:00Z", "baseRefName": base, "headRefName": head}
+                "mergedAt": f"2026-12-{day}T00:00:00Z", "baseRefName": base, "headRefName": head,
+                "isCrossRepository": False}
 
     work = pr(300, "project/T0", "wp/T0-1", 28, "1")
     up = [pr(299, "tranche/0-x", "project/T0", 27, "8"), pr(301, "tranche/0-x", "project/T0", 29, "2"),
@@ -901,6 +902,18 @@ def test_live_proof() -> None:
               f"without the roll-up it is not on main yet, and the branch is named: {text}")
     check("not on main yet" in (rolled(True, [work], up[:1]) or ""),
           "a roll-up from before the merge did not carry it")
+    earlier = pr(298, "main", "project/T0", 27, "7")
+    check("not on main yet" in (rolled(True, [work], [earlier]) or "") and not asked,
+          "a roll-up to main from before the merge did not carry it either")
+    fork = {**pr(303, "main", "project/T0", 29, "6"), "isCrossRepository": True}
+    check("not on main yet" in (rolled(True, [work], [fork]) or "") and not asked,
+          "a fork's branch called project/T0 is no roll-up")
+    check("not on main yet" in (rolled(True, [work], [{**fork, "isCrossRepository": None}]) or ""),
+          "a PR whose repository is unknown is no roll-up")
+    check(rolled(True, [work], [fork, *up]) is None and asked == ["3" * 40],
+          "a fork's PR does not stand in the way of the real roll-up")
+    check("isCrossRepository" in ii.PULL_FIELDS and "isCrossRepository" in ii.RECENTLY_MERGED_QUERY,
+          "both reads of roll-ups ask whether a PR comes from a fork")
     check(rolled(True, [work, ref], []) is None and asked == [merge],
           "an issue closed by a project PR and by a PR on main (#4276) is judged by the one on main")
     check("base branch" in (rolled(True, [{**work, "baseRefName": None}], up) or ""),
@@ -936,7 +949,7 @@ def test_unproven_closures() -> None:
     def merged(number: int, body: str, oid: str, base: str = "main", head: str = "x") -> dict:
         return ii.normalise_pull({"number": number, "state": "MERGED", "mergedAt": "2026-12-29T01:00:00Z",
                                   "mergeCommit": {"oid": oid * 40}, "body": body, "baseRefName": base,
-                                  "headRefName": head})
+                                  "headRefName": head, "isCrossRepository": False})
 
     late, asked = "2026-12-30T08:59:00Z", []
 

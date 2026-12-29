@@ -120,7 +120,7 @@ UNPROVEN_MARKER = "<!-- closed-not-proven-live -->"
 MAX_UNPROVEN_BODY = 60_000  # GitHub takes 65,536 characters
 # What delivers something: a legacy unit, and a work package's anchor (ADR 0043).
 DELIVERY_LABELS = {"unit", "work-package"}
-PULL_FIELDS = "number,title,body,state,mergedAt,mergeCommit,headRefName,baseRefName"
+PULL_FIELDS = "number,title,body,state,mergedAt,mergeCommit,headRefName,baseRefName,isCrossRepository"
 # A duplicate and a decision deliver nothing; every other class says that something was delivered.
 NOTHING_TO_PROVE = {"duplicate", "decision"}
 
@@ -275,6 +275,8 @@ def normalise_pull(node: dict) -> dict:
         "merge_commit": merge_commit or "",
         "head_ref": node.get("headRefName") or node.get("head_ref") or "",
         "base_ref": node.get("baseRefName") or node.get("base_ref") or "",
+        # None when the source did not say.
+        "from_fork": node.get("isCrossRepository", node.get("from_fork")),
     }
 
 
@@ -1406,7 +1408,7 @@ query($owner:String!,$name:String!,$after:String){
   repository(owner:$owner,name:$name){
     pullRequests(states:[MERGED],first:100,after:$after,orderBy:{field:UPDATED_AT,direction:DESC}){
       pageInfo{hasNextPage endCursor}
-      nodes{number title mergedAt updatedAt mergeCommit{oid} body headRefName baseRefName state}
+      nodes{number title mergedAt updatedAt mergeCommit{oid} body headRefName baseRefName isCrossRepository state}
     }
   }
 }
@@ -1585,7 +1587,8 @@ def on_main(
             return None, f"the base branch of PR #{current['number']} could not be read"
         later = [
             row for row in ([] if base in seen else rollups(repo, base))
-            if row["merged_at"] and row["merged_at"] >= current["merged_at"]
+            # A fork can name its branch `project/<KEY>` too, and carries nothing of ours.
+            if row["from_fork"] is False and row["merged_at"] and row["merged_at"] >= current["merged_at"]
         ]
         if not later:
             return None, f"not on main yet: PR #{current['number']} was merged into {base}"
