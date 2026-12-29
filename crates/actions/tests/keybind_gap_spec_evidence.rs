@@ -458,11 +458,13 @@ fn rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired() {
     let root = repo_root();
     // At the 2026-12-29 record (snapshot 8098254717) each of these receipts re-run at the
     // snapshot is honestly red: T1, T2 and T11 sit in planned tranches and their
-    // artefact-standard and rework checks name project_in_unauthorised_tranche:<KEY>; T0's
-    // tranche 0 was authorised on 2026-12-29, so its artefact-standard names the open
-    // std-togaf-architecture-artifact-instance-*:T0 packages and its rework names the
-    // std-delivery-work-package-spec-*:T0 packages and work_package_dor_unmet:T0.
-    // The gate aggregates them. T2's manifest also pins closed against the reopened active row.
+    // artefact-standard detail names project_in_unauthorised_tranche:<KEY>; their rework detail
+    // leads with the open std-delivery-work-package-spec-*:<KEY> packages (the list is truncated
+    // after the first entries). T0's tranche 0 was authorised on 2026-12-29, so its
+    // artefact-standard names the open std-togaf-architecture-artifact-instance-*:T0 packages
+    // and its rework names the std-delivery-work-package-spec-*:T0 packages and
+    // work_package_dor_unmet:T0. The gate aggregates them. T2's manifest also pins closed
+    // against the reopened active row.
     const POST_RESET_SHA: &str = "8098254717528539a201b79e0de1bae95d448602";
     for key in ["T0", "T1", "T2", "T11"] {
         let receipt = read_json(&format!("docs/evidence/rework/{key}.json"));
@@ -484,8 +486,10 @@ fn rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired() {
                 "work_package_dor_unmet:T0".to_string(),
             )
         } else {
-            let gap = format!("project_in_unauthorised_tranche:{key}");
-            (gap.clone(), gap)
+            (
+                format!("project_in_unauthorised_tranche:{key}"),
+                "std-delivery-work-package-spec-".to_string(),
+            )
         };
         assert_eq!(
             receipt["snapshot"]["git_sha"].as_str(),
