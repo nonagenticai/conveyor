@@ -2,7 +2,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
   "schema": "programme-plan/v1",
   "source": {
     "path": "docs/plans/architecture/a3-remediation-plan.json",
-    "sha256": "e269b3bb8d6db462183a82e3941288d89e74c842ea462c5f9ec4eb8d78ee4e6c",
+    "sha256": "e927c616e61e29866d8593a21bb91f369f3cd0d7b14f367290c0705c398fe1fd",
     "plan_schema": "conveyor-remediation-plan/v1",
     "measured_at": "2026-12-27"
   },

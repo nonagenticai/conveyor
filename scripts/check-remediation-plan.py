@@ -144,6 +144,34 @@ def _toml_scenario_rows(text: str) -> tuple[set[str], list[tuple[str, str]]]:
     return ids, conflicts
 
 
+def _toml_scenario_block_ids(text: str) -> set[str]:
+    """The ids declared by a manifest's `[[scenario]]` rows (not its `[[check]]` rows)."""
+    ids: set[str] = set()
+    blocks = re.split(r"(?m)^[ \t]*\[\[scenario\]\][ \t]*$", text)[1:]
+    for block in blocks:
+        block = re.split(r"(?m)^[ \t]*\[\[", block)[0]
+        m_id = re.search(r'(?m)^[ \t]*id[ \t]*=[ \t]*"([^"]+)"', block)
+        m_verify = re.search(r'(?m)^[ \t]*verify[ \t]*=[ \t]*"([^"]+)"', block)
+        if m_id and m_verify and m_id.group(1) != m_verify.group(1):
+            continue
+        match = m_id or m_verify
+        if match:
+            ids.add(match.group(1))
+    return ids
+
+
+def _is_behavioural_source(rel: str | None) -> bool:
+    """A markdown plan document or a test_audit_*.py audit row is never a behavioural source."""
+    if not rel:
+        return False
+    if rel.endswith(".md"):
+        return False
+    name = rel.rsplit("/", 1)[-1]
+    if name.startswith("test_audit_") and name.endswith(".py"):
+        return False
+    return True
+
+
 def check_cycles(edges: list[tuple[str, str]]) -> list[str]:
     """Kahn over (dependent -> prerequisite); return the nodes in a cycle (empty = acyclic)."""
     adj: dict[str, list[str]] = collections.defaultdict(list)
@@ -683,6 +711,21 @@ def check_plan(plan: dict, snapshot: dict, a2: dict, seed: dict, root: Path) -> 
         if not scenario_valid(sid, key):
             gaps.append(f"scenario inventory entry {sid} ({key}) -> {rel} does not carry the id")
 
+    # a behavioural project's scenarios are never sourced to a markdown plan document or a
+    # test_audit_*.py audit row (a scenario that is only prose or an audit-tooling check is not
+    # behavioural evidence).
+    for key in traced:
+        if key in gap_projects:
+            continue
+        entry = by_key.get(key) or {}
+        for sid in entry.get("scenario_ids") or []:
+            rel = inventory.get((sid, key))
+            if rel and not _is_behavioural_source(rel):
+                gaps.append(
+                    f"{key}: scenario {sid} is sourced to {rel}, which is not a behavioural source "
+                    "(markdown plan document or test_audit *.py audit row)"
+                )
+
     # WBS typed needs edges
     wbs_edges = plan.get("wbs_dependencies") or []
     project_of_node = {n["id"]: n.get("project_key") for n in wbs_nodes if n.get("id")}
@@ -813,6 +856,21 @@ def check_plan(plan: dict, snapshot: dict, a2: dict, seed: dict, root: Path) -> 
     for row in gap_disp.get("projects") or []:
         if not str(row.get("reason") or "").strip():
             gaps.append(f"behavioural_scenario_gaps row {row.get('project')} has no reason")
+    gap_removed = {
+        row.get("project"): set(row.get("removed_scenario_ids") or [])
+        for row in (gap_disp.get("projects") or [])
+    }
+    for key in gap_projects:
+        manifest_file = root / "acceptance" / "programme" / f"{key}.toml"
+        if not manifest_file.is_file():
+            continue
+        manifest_ids = _toml_scenario_block_ids(manifest_file.read_text(encoding="utf-8", errors="ignore"))
+        unexpected = sorted(manifest_ids - gap_removed.get(key, set()))
+        if unexpected:
+            gaps.append(
+                f"{key}: scenario_status is {SCENARIO_NONE_YET!r} but its manifest declares scenario rows "
+                f"{unexpected[:4]} not recorded in dispositions.behavioural_scenario_gaps.removed_scenario_ids"
+            )
     snap_orphan = sorted(
         w["id"]
         for w in snapshot.get("wbs_nodes", [])
@@ -1098,6 +1156,21 @@ def self_test() -> int:
         "behavioural_scenario_gaps"
     ]["projects"][1:]
     expect("gap list drift", bad, "behavioural_scenario_gaps.projects")
+    bad = copy.deepcopy(plan)
+    behavioural_entry = next(p for p in bad["projects"] if p.get("scenario_status") == SCENARIO_BEHAVIOURAL)
+    bid = behavioural_entry["scenario_ids"][0]
+    inv_row = next(i for i in bad["scenario_inventory"] if i["project"] == behavioural_entry["key"] and i["id"] == bid)
+    inv_row["source"] = "docs/plans/architecture/a3-rebaseline-2026-12-26.md"
+    expect("markdown scenario source", bad, "which is not a behavioural source")
+    bad = copy.deepcopy(plan)
+    inv_row = next(i for i in bad["scenario_inventory"] if i["project"] == behavioural_entry["key"] and i["id"] == bid)
+    inv_row["source"] = "scripts/ci/tests/test_audit_p0.py"
+    expect("audit scenario source", bad, "which is not a behavioural source")
+    bad = copy.deepcopy(plan)
+    gap_row = next(r for r in bad["dispositions"]["behavioural_scenario_gaps"]["projects"] if r["project"] == "P0")
+    gap_row["removed_scenario_ids"] = [s for s in gap_row["removed_scenario_ids"] if s != "P0.1"]
+    expect("gap manifest row not recorded", bad, "not recorded in dispositions.behavioural_scenario_gaps.removed_scenario_ids")
+
     ids, conflicts = _toml_scenario_rows('[[scenario]]\nid = "X.1"\nverify = "Y.1"\n')
     if ids or conflicts != [("X.1", "Y.1")]:
         print(f"FAIL: self-test toml conflict: ids={ids!r} conflicts={conflicts!r}")
