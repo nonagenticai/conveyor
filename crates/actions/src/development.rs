@@ -4762,6 +4762,9 @@ async fn development_projects_sync_github(
             }
         }
     }
+    // Two concurrent syncs of one repository update the same rows: write them in one fixed order,
+    // because completion order would let the transactions lock each other's rows (deadlock).
+    check_runs.sort_unstable_by_key(|run| run.id);
 
     let snapshot = store::github_channel::GithubSnapshot {
         issues: issues
