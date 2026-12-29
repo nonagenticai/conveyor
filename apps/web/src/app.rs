@@ -1200,7 +1200,7 @@ fn TopBar(nav_open: RwSignal<bool>) -> impl IntoView {
                 })}
                 <button
                     type="button"
-                    class="search-button"
+                    class="sign-out-button"
                     data-testid="sign-out"
                     aria-label="Sign out"
                     title="Sign out"

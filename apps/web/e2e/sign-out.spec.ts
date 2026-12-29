@@ -15,7 +15,13 @@ import { isDevAuth } from "./helpers";
 // status rail and SSE client in both the dev and the deployed test modes. The dev-cookie
 // sign-out additionally runs against the real local server when DEV_AUTH_TOKEN is set.
 
-const ISSUER = "https://auth.example/realms/conveyor";
+// A same-origin mock issuer: the local web-gate server has no OIDC issuer configured, so its
+// CSP is `connect-src 'self'`; a cross-origin `https://auth.example` fetch is refused before
+// Playwright's route can answer it. The path under the app origin is allowed by that CSP.
+function issuerFor(baseURL: string | undefined): string {
+  const origin = new URL(baseURL ?? "http://127.0.0.1:8931").origin;
+  return `${origin}/oidc-mock`;
+}
 const CLIENT_ID = "conveyor-web";
 const REFRESH_KEY = "conveyor.oidc.refresh";
 const TENANT_KEY = "conveyor.active_tenant";
@@ -79,6 +85,7 @@ function meBody(memberships: typeof NONAGENTIC[], active: typeof NONAGENTIC | nu
 async function installConsole(
   context: BrowserContext,
   page: Page,
+  issuer: string,
   options: ConsoleOptions = {},
 ): Promise<ConsoleHarness> {
   const memberships = options.memberships ?? [NONAGENTIC];
@@ -94,11 +101,11 @@ async function installConsole(
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ issuer: ISSUER, client_id: CLIENT_ID, dev_auth: false }),
+      body: JSON.stringify({ issuer, client_id: CLIENT_ID, dev_auth: false }),
     }),
   );
 
-  await context.route("https://auth.example/**", async (route) => {
+  await context.route("**/oidc-mock/**", async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith("/protocol/openid-connect/token")) {
       const form = new URLSearchParams(route.request().postData() ?? "");
@@ -246,8 +253,9 @@ test("@verify=WEB.SIGN.OUT.1 signing out of the console ends the local and ident
 }) => {
   // OIDC mode: the topbar Sign out clears the tab's refresh/PKCE keys and navigates to the
   // issuer's end-session endpoint with this client and the origin root as the return URI.
+  const issuer = issuerFor(baseURL);
   const { context, page } = await freshPage(browser, baseURL);
-  const harness = await installConsole(context, page, { memberships: [NONAGENTIC] });
+  const harness = await installConsole(context, page, issuer, { memberships: [NONAGENTIC] });
   await bootOidc(page, { refresh: "refresh-1", tenant: NONAGENTIC.tenantId });
 
   const signOut = page.getByTestId("sign-out");
@@ -256,7 +264,7 @@ test("@verify=WEB.SIGN.OUT.1 signing out of the console ends the local and ident
   const origin = new URL(page.url()).origin;
 
   await signOut.click();
-  await page.waitForURL((url) => url.href.startsWith(`${ISSUER}/protocol/openid-connect/logout`), {
+  await page.waitForURL((url) => url.href.startsWith(`${issuer}/protocol/openid-connect/logout`), {
     timeout: 20_000,
   });
   expect(harness.logoutUrls).toHaveLength(1);
@@ -303,8 +311,9 @@ test("@verify=WEB.SUPER.1 a workspace-less platform admin reaches the console wi
   // Platform admin with zero memberships: /api/me is 200 with an empty membership list and
   // is_super_admin, the console renders the Platform screen without reading the manifest or
   // any tenant-scoped route.
+  const issuer = issuerFor(baseURL);
   const admin = await freshPage(browser, baseURL);
-  const harness = await installConsole(admin.context, admin.page, {
+  const harness = await installConsole(admin.context, admin.page, issuer, {
     memberships: [],
     superAdmin: true,
   });
@@ -332,7 +341,7 @@ test("@verify=WEB.SUPER.1 a workspace-less platform admin reaches the console wi
   // A non-admin principal with zero memberships gets the honest no-workspace panel (never a
   // false SignIn screen), with a working Sign out and no tenant-scoped read.
   const member = await freshPage(browser, baseURL);
-  const panelHarness = await installConsole(member.context, member.page, {
+  const panelHarness = await installConsole(member.context, member.page, issuer, {
     memberships: [],
     superAdmin: false,
   });
@@ -349,7 +358,7 @@ test("@verify=WEB.SUPER.1 a workspace-less platform admin reaches the console wi
   ).toEqual([]);
 
   await member.page.getByTestId("sign-out").click();
-  await member.page.waitForURL((url) => url.href.startsWith(`${ISSUER}/protocol/openid-connect/logout`), {
+  await member.page.waitForURL((url) => url.href.startsWith(`${issuer}/protocol/openid-connect/logout`), {
     timeout: 20_000,
   });
   expect(panelHarness.logoutUrls).toHaveLength(1);
@@ -360,8 +369,9 @@ test("@verify=WEB.SSE.1 the console SSE reconnects after a 401 refresh with Last
   browser,
   baseURL,
 }) => {
+  const issuer = issuerFor(baseURL);
   const { context, page } = await freshPage(browser, baseURL);
-  const harness = await installConsole(context, page, {
+  const harness = await installConsole(context, page, issuer, {
     memberships: [NONAGENTIC],
     events: (row, call) => {
       if (call === 1) {
