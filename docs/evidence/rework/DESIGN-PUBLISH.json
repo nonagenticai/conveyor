@@ -138,7 +138,7 @@
         "test_files": {
           "docs/design/scripts/check-outputs.cjs": "sha256:d742854ba42a7f8341db594558bfc78a10bb2444bf004a4093846c47aa604b8f",
           "scripts/check-design-publish-gate.py": "sha256:8f2a3f7b522da3ed061139c92e25e9b927db4c6e68142c376c84eaee1e1c95ef",
-          "scripts/verify-project.py": "sha256:d7c131fdafe21348ef8a351a1077228cdb87d5f5865ccb4d46d6c7eb81864842"
+          "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63"
         },
         "tests_passed": [
           "scripts/verify-project.py::check_closure_outputs",
@@ -199,7 +199,7 @@
     "gate (P0): the gate check 'DESIGN-PUBLISH-wsjf' did not pass; the gate check 'DESIGN-PUBLISH-artefact-standard' did not pass; the gate check 'DESIGN-PUBLISH-rework' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-29T06:35:50.231741+00:00",
+  "generated_at": "2026-12-29T07:49:32.241145+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
   "name": "Publish the SPEC_V2 studio design pack, live",
