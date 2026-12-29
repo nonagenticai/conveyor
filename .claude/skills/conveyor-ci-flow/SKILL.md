@@ -23,7 +23,7 @@ ALLGREEN/build 3 the rollback).
 
 | Job | Trigger | What it is |
 |---|---|---|
-| `classify` | every run | path classifier on `ubuntu-latest` with the pinned toolchain and a visible fail-closed fallback: `docs_only`, `generated_only`, `design_needed`, `surfaces_needed`, `lean_needed`, `image_needed`, `game_touch`, `service_matrix`, the fail-closed shard plan (`shard_plan`, `shard_of`, `shard_matrix`, `shard_plan_matrix`, `shard_packages`), and on push to `main` `merge_proven`. On `merge_group` it classifies `docs_only` from the real queued diff (base-branch merge-base..`MQ_HEAD`, adding `docs/evidence/*` to the docs-only/generated-only paths); a docs-only queue entry emits the `shard-plan (docs-only)` plan (`shard_plan=docs-only`, `shard_of=4`) and skips `shard-plan`; an unreadable diff, unowned path or CI path keeps the full plan |
+| `classify` | every run | path classifier on `ubuntu-latest` with the pinned toolchain and a visible fail-closed fallback: `docs_only`, `generated_only`, `design_needed`, `lean_needed`, `image_needed`, `game_touch`, `service_matrix`, the fail-closed shard plan (`shard_plan`, `shard_of`, `shard_matrix`, `shard_plan_matrix`, `shard_packages`), and on push to `main` `merge_proven`. On `merge_group` it classifies `docs_only` from the real queued diff (base-branch merge-base..`MQ_HEAD`, adding `docs/evidence/*` to the docs-only/generated-only paths); a docs-only queue entry emits the `shard-plan (docs-only)` plan (`shard_plan=docs-only`, `shard_of=4`) and skips `shard-plan`; an unreadable diff, unowned path or CI path keeps the full plan |
 | `shard-plan` | every non-push run except a docs-only `merge_group` | emits the `shard-plan (<full\|affected:N\|docs-only>)` marker and validates the plan; a docs-only queue entry still reports the skipped marker from its matrix |
 | `checks-early` | same events as `checks-fast` (`pull_request`, `merge_group`, unproven `push`; skipped on the docs-only/generated-only paths and on a proven push to `main`) | cheap fast-fail gate (#2804, U1): `cargo fmt` and the six offline shard/gate fixtures (including #2805 U4 affected selection) on `ubuntu-latest` with the pinned toolchain; gates `checks-shard` and `checks-merge` |
 | `checks-fast` | `pull_request` and `merge_group` (skipped on the docs-only/generated-only paths and on a proven push to `main`) | always-on static gate: clippy, audit, contract fixtures, `check-skills.py`, the guard tests |
@@ -32,7 +32,7 @@ ALLGREEN/build 3 the rollback).
 | `checks-merge` | `merge_group` only | thin aggregate over the planned `checks-shard` legs and `checks-doc` for the queued tree; accepts a docs-only skip only with the valid `shard-plan (docs-only)` marker, and names a failed `checks-early` and a bad/missing/unowned/CI-path plan marker |
 | `checks` | `pull_request`, `merge_group` and `push: main` (with `always()`) | the required aggregate naming the verdict of the early/fast gates, shards/doctests/merge aggregate, policy, contract and attestation; a docs-only `merge_group` reports without shards only with the valid docs-only marker |
 | `policy` | all events (skipped by design on a proven push to `main`) | one job carrying lint, `dco` (step `id: dco`), evidence-ratchet and delivery-governance; `dco` reaches the required `checks` context through `policy`, not as a standalone required context |
-| `design-precheck`, `design-data`, `design-surfaces`, `design-pack` | path-gated on `design_needed`; `design-surfaces` also requires `surfaces_needed` | fast subset; then parallel `design-data (1..3)` partitions of the DATA list (73/73/73) and the independently path-gated browser `design-surfaces`; the required `design-pack` context is the aggregator needing all four, and fails if a needed sub-job is not green |
+| `design-precheck`, `design-data`, `design-pack` | path-gated on `design_needed` | fast subset; then parallel `design-data (1..3)` partitions of the DATA list; the required `design-pack` context aggregates the data sub-jobs and fails if a needed sub-job is not green |
 | `web` (`web-gate`), `walk` (`walk-gate`) | path-gated sibling workflows | one always-reporting gate job per workflow now folds classify (and walk census) with the suite; the gate outputs (`ui`/`walk`, `merge_proven`) and required context names are preserved; both suites skip on a proven push to `main` and the gate cites the same-SHA proof (#2852, U5) |
 | `board.yml`, `delivery.yml`, `queue-alarm.yml` | non-required workflows | their `pull_request` triggers carry `paths:` filters; required-context workflows are never path-filtered so a required job always reports |
 | `lean-model` | path-gated on `lean_needed` | advisory |
@@ -65,6 +65,11 @@ PR shards restore it from the shared `checks` key.
 One project = one PR; its work packages are commits (or nested issues) inside it; task commits
 are pushed before the PR opens and pay only the free `preflight.yml` loop. A `preflight` dispatch is the
 compile loop and is **not counted**. Never push to probe.
+
+**Work-package PR budget** (ADR 0043, #3832): one `ci-public` `pull_request` run per
+`wp/<project-key>-<wp8>-<slug>` PR, one `merge_group` validation and at most one fix run; a
+push to a `wp/**` branch runs only the free `preflight.yml` trigger, and a same-head
+`edited` run skips `pr-contract` only when an in-flight code run will read the live body.
 
 **No local Rust compilation.** The compile/lint verdict is `preflight.yml`: it runs
 automatically on a push to `issue/**`, `lane/**`, `slice/**` (the free GitHub-hosted compile
@@ -163,7 +168,7 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
 
 - **One PR per project (owner direction 2026-12-28):** a work package branch merges into
   `project/<KEY>` (fetch, merge, push — no PR of its own) and the project's one PR
-  (`project/<KEY>` → `tranche/<n>-<slug>`) carries its work packages as commits (or nested
+  (its single integration branch `project/<KEY>` → `tranche/<n>-<slug>`) carries its work packages as commits (or nested
   `task` issues). The existing hooks still read a `wp/<project-key>-<wp8>-<slug>` head as a
   work-package PR into `project/<KEY>` until they are re-wired; a task is a commit or nested
   sub-issue, never a branch or PR.

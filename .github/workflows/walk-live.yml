@@ -6,7 +6,7 @@
 # issue (label `walk-live-red`), and work does not count as done until a complete pass closes it:
 # `walk_live.py proof` answers that for one merge commit, from the record `publish` puts on
 # `walk-live`; the nine-gate evaluator (G7) and the closure check (issue_integrity.py) refuse on it.
-# A deployed version without any verdict after 3 hours is caught by assurance-catchup.yml.
+# A deployed version without any verdict after 3 hours is caught by merge-flow.yml.
 # It has no pull_request or merge_group trigger, so it can neither hold up a pull request nor hand
 # one the operator secrets or the in-cluster runner.
 #

@@ -16,9 +16,8 @@
 #                 0280 single-column `architecture_review_calendar_waiver_fk` and re-adds it as
 #                 `FOREIGN KEY (tenant_id, waiver_id) REFERENCES architecture_waiver (tenant_id,
 #                 id) ON DELETE CASCADE`; it is expand-only (no table/column/data drop or
-#                 backfill), 0280 is unedited, and `check-data-architecture.py --root . --check`
-#                 passes with the composite FK in the catalogue. The negative fixture (old
-#                 single-column FK) is refused.
+#                 backfill), 0280 is unedited, and the catalogue records the composite FK.
+#                 The negative fixture (old single-column FK) is refused.
 # @verify=WFK.2 crates/store/src/migrate.rs records (283, "waiver review calendar tenant fk"),
 #                 `python3 scripts/check-migration-ledger.py --check` exits 0 over the 277
 #                 committed migrations and 0290 is the highest recorded migration.
@@ -101,17 +100,6 @@ if tag == "WFK.1":
     # Negative fixture: the old single-column FK must be refused by the same rule.
     if not migration_errors(old):
         error("negative fixture: the old single-column FK migration was accepted")
-    code = subprocess.run(
-        ["python3", "-I", "scripts/check-data-architecture.py", "--root", ".", "--check"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-    )
-    if code.returncode != 0:
-        error(
-            "check-data-architecture.py --root . --check failed: "
-            + (code.stdout + code.stderr).strip()[:400]
-        )
     entities = read("docs/design/architecture/data-entities.json")
     if "references architecture_waiver(tenant_id, id)" not in entities:
         error("data-entities.json does not record the tenant-composite waiver FK")

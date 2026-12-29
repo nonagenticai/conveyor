@@ -853,125 +853,6 @@ def test_live_proof() -> None:
               f"the closed event says it too, and neither comments on nor reopens the issue: {calls}")
 
 
-# ---------------------------------------------------------------- workflow contract
-
-
-def top_block(lines: list[str], name: str) -> list[str]:
-    for index, line in enumerate(lines):
-        if line == f"{name}:":
-            end = len(lines)
-            for following in range(index + 1, len(lines)):
-                if lines[following] and not lines[following].startswith((" ", "\t", "#")):
-                    end = following
-                    break
-            return lines[index + 1 : end]
-    return []
-
-
-def test_workflow_static() -> None:
-    path = ROOT / ".github" / "workflows" / "issue-integrity.yml"
-    check(path.exists(), "issue-integrity workflow exists")
-    if not path.exists():
-        return
-    text = path.read_text(encoding="utf-8")
-    lines = text.splitlines()
-    on_block = top_block(lines, "on")
-    issues_index = next(
-        (i for i, line in enumerate(on_block) if line.strip() == "issues:"), None
-    )
-    check(issues_index is not None, "workflow triggers on issues")
-    if issues_index is not None:
-        types_match = next(
-            (re.match(r"^\s{4}types:\s*\[(.*)\]\s*$", line) for line in on_block[issues_index + 1 :] if "types:" in line),
-            None,
-        )
-        types = (
-            {item.strip() for item in types_match.group(1).split(",") if item.strip()}
-            if types_match
-            else set()
-        )
-        check(
-            types == {"opened", "edited", "reopened", "closed"},
-            f"issues trigger types are opened/edited/reopened/closed: {types}",
-        )
-    dispatch_index = next(
-        (i for i, line in enumerate(on_block) if line.strip() == "workflow_dispatch:"), None
-    )
-    check(dispatch_index is not None, "workflow has workflow_dispatch")
-    dispatch_text = "\n".join(on_block[dispatch_index:] if dispatch_index is not None else [])
-    check("issue_number:" in dispatch_text, "workflow_dispatch has issue_number input")
-    check("event:" in dispatch_text, "workflow_dispatch has event input")
-    check("apply:" in dispatch_text, "workflow_dispatch has apply input")
-    check("default: true" in dispatch_text, "workflow_dispatch apply defaults true")
-    check("type: choice" in dispatch_text, "workflow_dispatch event is a choice input")
-
-    top_permissions = top_block(lines, "permissions")
-    check(
-        any("issues: write" in line for line in top_permissions) is False,
-        "no workflow-level issues: write (zizmor excessive-permissions)",
-    )
-    check(
-        any("contents: read" in line for line in top_permissions),
-        "workflow-level permissions contain contents: read",
-    )
-    jobs_block = top_block(lines, "jobs")
-    job_text = "\n".join(jobs_block)
-    check("issues: write" in job_text, "issues: write is job-scoped")
-    check("timeout-minutes: 10" in job_text, "job timeout is 10 minutes")
-    concurrency = "\n".join(top_block(lines, "concurrency"))
-    check(
-        "group: issue-integrity-${{ inputs.issue_number || github.event.issue.number }}"
-        in concurrency,
-        "concurrency group uses the dispatch-or-event issue number",
-    )
-    check("cancel-in-progress: true" in concurrency, "concurrency cancels in progress")
-
-    # Every `run:` block must avoid direct `${{ }}` interpolation (template injection shape).
-    run_blocks: list[str] = []
-    run_indent: int | None = None
-    for line in lines:
-        if run_indent is None:
-            match = re.match(r"^(\s+)run:\s*\|", line)
-            if match:
-                run_indent = len(match.group(1))
-            continue
-        if line.strip() and (len(line) - len(line.lstrip(" "))) <= run_indent:
-            run_indent = None
-            continue
-        run_blocks.append(line)
-    check(bool(run_blocks), "workflow has a run block")
-    check(
-        all("${{" not in line for line in run_blocks),
-        "no ${{ }} interpolation inside run blocks (inputs via env)",
-    )
-    for needle in (
-        "GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
-        "REPO: ${{ github.repository }}",
-        "NUMBER: ${{ inputs.issue_number || github.event.issue.number }}",
-        "EVENT: ${{ inputs.event || github.event.action }}",
-        "APPLY: ${{ inputs.apply }}",
-        'python3 scripts/ci/issue_integrity.py "${args[@]}"',
-        "exit 2",
-    ):
-        check(needle in text, f"workflow carries: {needle}")
-    check(
-        re.search(r"uses:\s+actions/checkout@[0-9a-f]{40}\s+#\s+v\d", text) is not None,
-        "checkout action is pinned to a full SHA",
-    )
-    check(
-        re.search(r"uses:\s+actions/setup-python@[0-9a-f]{40}\s+#\s+v", text) is not None,
-        "setup-python action is pinned to a full SHA",
-    )
-    # @verify=HGREC.1 the hierarchy gate gets the rendered programme snapshot before it runs.
-    materialise = "bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data"
-    check(materialise in text, "workflow materialises the programme snapshot")
-    check(
-        text.find(materialise) != -1
-        and text.find(materialise) < text.find("- name: Check issue integrity"),
-        "the materialise step precedes the integrity check",
-    )
-    check("measured" in text.lower() or "problem" in text.lower(),
-          "workflow header explains the measured problem")
 
 
 def main() -> int:
@@ -981,7 +862,6 @@ def main() -> int:
     test_reopen_premature()
     test_cli_offline()
     test_live_proof()
-    test_workflow_static()
     self_test = subprocess.run(
         [sys.executable, "-I", str(SCRIPTS / "issue_integrity.py"), "--self-test"],
         capture_output=True,

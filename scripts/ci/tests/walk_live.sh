@@ -497,10 +497,10 @@ for label, mutant in (
 
 mutant = live.replace("git push --force origin", 'git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/x.git"')
 ok(mutant != live and wiring_gaps(mutant, gate) != [], "walk-live.wiring: refuses a token in the push URL")
-hourly = Path(".github/workflows/assurance-catchup.yml").read_text()
-late = jobs(hourly).get("walk-live-overdue", "")
-ok("walk_live.py overdue" in late and "issues: write" in late and "actions: write" not in late
-   and "schedule:" in hourly, "walk-live.wiring: an existing hourly workflow looks for a missing verdict")
+flow = Path(".github/workflows/merge-flow.yml").read_text()
+late = jobs(flow).get("walk-live-overdue", "")
+ok("walk_live.py overdue" in late and "issues: write" in late and "contents: write" not in late
+   and "schedule:" in flow, "walk-live.wiring: an existing scheduled workflow looks for a missing verdict")
 
 print(f"walk_live: {len(failures)} failing")
 sys.exit(1 if failures else 0)

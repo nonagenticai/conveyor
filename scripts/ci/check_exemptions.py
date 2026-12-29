@@ -3,9 +3,7 @@
 
 `standards_coverage.py` proves a declared category's zero is exempted by a *dated* entry and fails
 an undated or expired one. That check cannot see GitHub: this one proves each entry's owning issue
-is still OPEN, so an exemption cannot outlive the slice that was delivering it (P3.3). The
-record-agreement workflow runs it after a successful design-pack publish and on its hourly tick.
-
+is still OPEN, so an exemption cannot outlive the slice that was delivering it (P3.3).
 Exit codes: 0 every exemption is live; 1 at least one exemption is closed, unknown, undated or
 expired (each named); 2 input trouble (a malformed table, no gh, no repository) — never a pass.
 

@@ -10,7 +10,7 @@
 #   bash scripts/ci/tests/closure_t10_governance_gates.sh CLOWN.T10.5
 #
 # Offline: the carrier ledger (`docs/evidence/closure-open-items.json`) is resolved against the
-# issue registry (`docs/design/data/issues.json`) first and the owners supplement
+# issue registry first and the owners supplement
 # (`docs/evidence/closure-open-owners.json`) second; the finding's delivery is witnessed
 # statically in the tree (file + symbol/marker greps; the Rust compile/test verdict is preflight,
 # never run here). A carrier that is absent, not OPEN, not T10, or points at a former carrier is
@@ -37,7 +37,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$root"
 
 ledger="docs/evidence/closure-open-items.json"
-registry="docs/design/data/issues.json"
+registry=""
 owners="docs/evidence/closure-open-owners.json"
 unit="3064"
 former="2090"
@@ -58,7 +58,7 @@ fail=0
 # the former carrier #2090 is not OPEN, and closure-open-items.py --check exits 0.
 carrier_open() {
   local finding="$1" rc out
-  for f in "$ledger" "$registry" "$owners"; do
+  for f in "$ledger" "$owners"; do
     if [ ! -s "$f" ]; then
       echo "$f is missing or empty" >&2
       return 1
@@ -66,10 +66,11 @@ carrier_open() {
   done
   python3 -I - "$ledger" "$registry" "$owners" "$finding" "$unit" "$former" <<'PY' || return 1
 import json
+import os
 import sys
 
 ledger = json.load(open(sys.argv[1], encoding="utf-8"))
-registry = json.load(open(sys.argv[2], encoding="utf-8"))
+registry = json.load(open(sys.argv[2], encoding="utf-8")) if os.path.exists(sys.argv[2]) else {"issues": []}
 owners = json.load(open(sys.argv[3], encoding="utf-8"))
 finding, unit, former = sys.argv[4], int(sys.argv[5]), int(sys.argv[6])
 
@@ -108,8 +109,8 @@ for review, carrier in matches:
         problems.append(f"{review} :: {finding} carrier is {carrier!r}, not issue:{unit}")
 if state_of(unit) != "OPEN":
     problems.append(f"#{unit} is {state_of(unit)}, not OPEN")
-if "T4" not in label_names(unit):
-    problems.append(f"#{unit} does not carry the T4 label")
+if "T10" not in label_names(unit):
+    problems.append(f"#{unit} does not carry the T10 label")
 if state_of(former) == "OPEN":
     problems.append(f"former carrier #{former} is unexpectedly OPEN")
 if problems:

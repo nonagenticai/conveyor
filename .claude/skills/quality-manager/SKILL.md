@@ -25,7 +25,6 @@ right order, keep the output pages in the input, and hand live/e2e acceptance to
 |---|---|
 | Conformance denominators | `governance/conformance.json` |
 | Output categories and headings | `seed/output-standard.json` |
-| Programme audit | `scripts/audit-programme-conformance.py` |
 | Standards generator | `scripts/generate-standards.py` |
 | Committed-pack check | `docs/design/scripts/publish-standards.sh` |
 | Fixpoint description | `docs/design/README.md` |
@@ -44,9 +43,8 @@ right order, keep the output pages in the input, and hand live/e2e acceptance to
 
 ## Procedure
 
-1. **Audit read-only.** `python3 scripts/audit-programme-conformance.py --snapshot docs/design/data
-   --report` and, where the register is needed, the `--findings` / `--rework-out` forms from the
-   audit's usage. The audit compares seed, snapshot, standard and repository; it never edits.
+1. **Audit read-only.** Compare seed, snapshot, standard and repository directly (the
+   conformance audit gate was cut in #4369). Never edit while auditing.
 2. **Run the fixpoint in this order:** publish pass 1 → `python3
    docs/design/scripts/build-docs.py` → publish pass 2 → re-audit. The register is written **after**
    rendering; a register written before it is stale and fails `generate-standards --check`.

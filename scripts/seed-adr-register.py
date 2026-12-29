@@ -4,7 +4,7 @@
 The register has two source families and one row per source decision:
 
 * ``docs/decisions/NNNN-slug.md`` — one ADR row per file, keyed ``adr-NNNN`` (the register's
-  own grammar; ``check-registers.py`` enforces it).  The filename number is authoritative: ADR
+  own grammar; the register check enforces it).  The filename number is authoritative: ADR
   0012's H1 still says ``# 0010`` (a documentation defect), and that must not collide with the
   real 0010 — the defect is recorded in ``meta.title_number``.
 * ``docs/SPEC_V2.md`` — one row per distinct ``D##`` decision, keyed ``spec-dNN``.  ``D106``

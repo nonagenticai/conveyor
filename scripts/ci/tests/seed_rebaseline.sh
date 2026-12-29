@@ -213,14 +213,10 @@ if runs A3SEED.3; then
     echo "FAIL: check-remediation-plan.py --check" >&2; rc=1; }
   python3 -I scripts/check-architecture-trace.py --check >/dev/null || {
     echo "FAIL: check-architecture-trace.py --check" >&2; rc=1; }
-  python3 scripts/audit-programme-conformance.py --self-test >/dev/null || {
-    echo "FAIL: audit-programme-conformance.py --self-test" >&2; rc=1; }
   bash scripts/ci/tests/remediation_plan.sh all >/dev/null || {
     echo "FAIL: remediation_plan.sh all" >&2; rc=1; }
   bash scripts/ci/tests/architecture_trace_matrix.sh all >/dev/null || {
     echo "FAIL: architecture_trace_matrix.sh all" >&2; rc=1; }
-  bash scripts/ci/tests/m0_coherence.sh >/dev/null || {
-    echo "FAIL: m0_coherence.sh" >&2; rc=1; }
   bash scripts/ci/tests/t20_delivery.sh >/dev/null || {
     echo "FAIL: t20_delivery.sh" >&2; rc=1; }
   bash scripts/ci/tests/c2_registration.sh >/dev/null || {

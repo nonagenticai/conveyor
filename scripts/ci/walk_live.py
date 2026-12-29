@@ -24,7 +24,7 @@ Subcommands (each one step of that workflow):
   proof    Is this merge commit proven live: contained in a version on which the complete corpus
            passed? Reads what `publish` put on `walk-live`. Exit 0 proven, exit 1 not proven with
            the reason; missing, unknown or unreadable is not proven.
-  overdue  Hourly, from assurance-catchup.yml: a deployed version without any verdict after
+  overdue  Every 15 minutes, from merge-flow.yml: a deployed version without any verdict after
            OVERDUE_HOURS turns the issue red (exit 1).
 
 The app runs in more than one pod, so one answer says what one pod runs. "Steadily" is READINGS
@@ -292,6 +292,8 @@ def proven_version(record: Any) -> tuple[str | None, str]:
     """The live version the published record proves, or None and why it proves none."""
     if not isinstance(record, dict):
         return None, "the published live record is not a JSON object"
+    if not isinstance(record.get("evidence"), dict):
+        return None, "no complete green live run is published (the published record carries no executed evidence)"
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     # One rule for "publishable" and "proven": the guard the publish job runs.
     problems = importlib.import_module("require-walk-verified").check_record(record)

@@ -192,28 +192,6 @@ fn rup_c2_5_c2_registration_documents_and_seed_count_gates_are_coherent() {
         json!({"adm_phase": "G", "programme_stage": "capability"}),
         "C2 definition row"
     );
-
-    let issues = read_json("docs/design/data/issues.json");
-    let rows = issues["issues"]
-        .as_array()
-        .or_else(|| issues.as_array())
-        .expect("issues snapshot rows");
-    for number in [2781, 2782, 2783, 2784, 2796] {
-        let row = rows
-            .iter()
-            .find(|row| row["number"].as_i64() == Some(number))
-            .unwrap_or_else(|| panic!("issues snapshot lacks C2 unit #{number}"));
-        let labels: Vec<&str> = row["labels"]
-            .as_array()
-            .expect("issue labels array")
-            .iter()
-            .filter_map(|label| label["name"].as_str())
-            .collect();
-        assert!(
-            labels.contains(&"C2"),
-            "C2 unit #{number} carries the C2 label: {labels:?}"
-        );
-    }
 }
 
 /// @verify=RUP-C2.6
