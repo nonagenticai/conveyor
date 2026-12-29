@@ -172,9 +172,9 @@
         },
         "source_files": {},
         "test_files": {
-          "apps/server/tests/jobs_kill.rs": "sha256:40eb9ffacb057a5ddb2e81d0c166cf6237282a882ed63f3cba3a45a80810ca9c",
-          "apps/server/tests/jobs_lease_two_workers.rs": "sha256:597013af0f2cf05a42fbe26733f855f608c717619d0a4a4a492a769b8e367a18",
-          "apps/server/tests/lease_sweep.rs": "sha256:9ddf95d362c2ea46e95b5b315b6bcec6e33fdddfdc41e214bf7749055a0e3048",
+          "apps/server/tests/jobs_kill.rs": "sha256:cb735ce879a6fb267685546886beff5c6b9f8b58ce044faa639839b760207edc",
+          "apps/server/tests/jobs_lease_two_workers.rs": "sha256:9c87327a7c3be77f7d833aabbcdf99a44d07ccda270c78033a905cb73df68653",
+          "apps/server/tests/lease_sweep.rs": "sha256:4811f29c5242b7fd810bd6554e59f77daef4380da80c7388e10c67ef2ea0cfd3",
           "crates/api/tests/architecture_artifacts.rs": "sha256:33f3d4f9b25154b2cb525c017d3f1556f74f16eba36b92a61393e1256843e7e0",
           "crates/api/tests/document_outputs.rs": "sha256:553bf879aadd5dde8d79999eba73dc9466d3d94e18c8eb1e406e5f63b476c313",
           "crates/api/tests/document_workflow.rs": "sha256:50fb64c4925f9caa7317e1048471121a2f9fbc1566d8c984f088e6963acbad80",
@@ -242,7 +242,7 @@
     "gate (P0): the gate check 'S02-wsjf' did not pass; the gate check 'S02-artefact-standard' did not pass; the gate check 'S02-rework' did not pass"
   ],
   "gate": "The A\u2013D artefacts and the delivery contract exist, the brief and the evidence are published, the P2 long-job proof is landed, and the project closes through the one gate.",
-  "generated_at": "2026-12-28T06:50:39.423759+00:00",
+  "generated_at": "2026-12-28T18:52:49.995360+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S02.toml",
   "name": "Skeleton \u2014 workspace, tenancy, auth, jobs, SSE",

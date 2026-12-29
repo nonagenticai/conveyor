@@ -164,7 +164,7 @@
         "source_files": {},
         "test_files": {
           "crates/actions/tests/mcp_tasks_contract.rs": "sha256:584a2b7c0660df3123c970e6c549d156a201f6286511b72ac2b913171ebabfd4",
-          "crates/actions/tests/parity_http_mcp.rs": "sha256:fbf7b1ad18ea00524a01494ca2af46aed4555eef2c2e48f2944ae40a54b915a2",
+          "crates/actions/tests/parity_http_mcp.rs": "sha256:e03f321650554a334b2753b368de0948b1a9f6065c215c6d239e1361d0f0edbe",
           "crates/actions/tests/tool_progress.rs": "sha256:d17073e178715e1519ec81b18b25210147cbc1b033e100de5f660abd44e176ae",
           "crates/api/tests/mcp_tasks.rs": "sha256:cf89b305e76f6b9d665f3f69c99a495e7b806c4b7f23e64ad8f5fc870f9e0d7b",
           "crates/store/tests/transitions.rs": "sha256:d82799838fa6ee0b243d42b329ece049199a5a960487756a767955cf6c7a712b"
@@ -216,7 +216,7 @@
     "gate (P0): the gate check 'S06c-wsjf' did not pass; the gate check 'S06c-artefact-standard' did not pass; the gate check 'S06c-rework' did not pass"
   ],
   "gate": "At the end, an MCP client that declares `io.modelcontextprotocol/tasks` calls `projects.execute`, receives `resultType:\"task\"`, polls `tasks/get` through a project that waits on an approval, answers it with `tasks/update`, and reads a terminal result \u2014 with no Python service in the path and no new table.",
-  "generated_at": "2026-12-28T06:51:05.947712+00:00",
+  "generated_at": "2026-12-28T18:53:05.585116+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06c.toml",
   "name": "MCP tasks \u2014 a long-running project asks for input",

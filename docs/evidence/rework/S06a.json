@@ -98,7 +98,7 @@
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run"
   ],
   "gate": "S06a is a recorded supersession, not a build: its plan says nothing here is built or to be built, S06b's agent interface is the successor and its receipt is green, no mcp_server component is in the path, and the retirement decision is published.",
-  "generated_at": "2026-12-28T06:50:55.033393+00:00",
+  "generated_at": "2026-12-28T18:53:00.460121+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06a.toml",
   "name": "mcp_server signed channel \u2014 both directions",
