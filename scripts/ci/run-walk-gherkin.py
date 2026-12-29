@@ -819,11 +819,18 @@ def self_test() -> int:
                 globals()["read_back"] = original
             return last, reason, len(taken)
 
-        lost = {"status": "pending", "attempts": 1, "last_error": "attempt 1 died: OOMKilled",
+        # Recorded from the live server on 2026-12-29 (ids and the feature text cut). Every reading
+        # below is this answer with other values, so the shape is the server's and not a guess.
+        recorded_job = json.loads(
+            (Path(__file__).parent / "tests/fixtures/walk_live/jobs_get_dead.json").read_text(encoding="utf-8"))
+        last, reason, reads = drive([recorded_job])
+        ok(reason is None and reads == 1 and job_status(last) == "dead",
+           "wait: the recorded answer of a finished job ends the wait at the first read")
+        lost = {**recorded_job, "status": "pending", "attempts": 1, "last_error": "attempt 1 died: OOMKilled",
                 "attempt": {"attempt": 1, "status": "lost"}, "artefacts": []}
-        retried = {"status": "succeeded", "attempts": 2, "last_error": "attempt 1 died: OOMKilled",
+        retried = {**recorded_job, "status": "succeeded", "attempts": 2, "last_error": "attempt 1 died: OOMKilled",
                    "attempt": {"attempt": 2, "status": "succeeded"}, "artefacts": [{"name": "report.json"}]}
-        dead = {"status": "dead", "attempts": 2,
+        dead = {**recorded_job, "status": "dead", "attempts": 2,
                 "last_error": "login as walk-user with hunter22 refused; Bearer abc.def",
                 "attempt": {"attempt": 2, "status": "lost"}, "artefacts": []}
         last, reason, reads = drive([lost, lost, retried])
