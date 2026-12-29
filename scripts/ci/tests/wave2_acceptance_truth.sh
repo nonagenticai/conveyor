@@ -48,13 +48,13 @@
 # @verify=W2BEH.1 — the T1, T2 and T10 acceptance receipts are honestly red at the post-reset snapshot
 #                   with their expected failing checks; the T2 manifest declares behavioural scenarios
 #                   and scope coverage, and the keyed scenario-runs receipts for T2/T13/T16/T20 bind the
-#                   post-reset snapshot 5271e6eaa0, source_sha and scenario_files digests matching HEAD
+#                   post-reset snapshot 8098254717, source_sha and scenario_files digests matching HEAD
 #                   with every declared scenario passing
 # @verify=W2BEH.2 — the claims ledger records project:T1/T2/T10 UNPROVEN on the U3.3 behavioural proof
 #                   rule (T1/T2 naming the missing behavioural evidence, T10 its red receipt; 0 PROVEN
 #                   projects) and project:T20 UNPROVEN on the U3.3 missing scenario run;
 #                   verify-claims --check exits 0
-# @verify=W2BEH.3 — the post-reset snapshot pin e579cd625571 (2,281 outputs), study figures, page §5, PROGRAMME-PROGRESS, shortcut register,
+# @verify=W2BEH.3 — the post-reset snapshot pin 000c96f2a878 (2,279 outputs), study figures, page §5, PROGRAMME-PROGRESS, shortcut register,
 #                   claims27 and the accepted conformance baseline agree with the installed manifest;
 #                   closure-open-items --check exits 0
 # @verify=W2BEH.4 — verify-project resolves the repository evidence root past the design-pack pages and
@@ -97,7 +97,7 @@ Scenarios (no argument runs all ten):
                  claims27 records agree with the installed manifest, falsely PROVEN claim refused
   W2BEH.1       T1/T2/T10 receipts honestly red at the post-reset snapshot; T2/T13/T16/T20 keyed scenario-runs receipts bind snapshot/source_sha/scenario_files
   W2BEH.2       claims ledger: project:T1/T2/T10 UNPROVEN (T1/T2 missing behavioural evidence, T10 red receipt), project:T20 UNPROVEN on the missing scenario run; verify-claims --check
-  W2BEH.3       snapshot pin e579cd625571/2,281 outputs, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check
+  W2BEH.3       snapshot pin 000c96f2a878/2,279 outputs, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check
   W2BEH.4       verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)
   --self-test    run only the pure negative fixtures on synthetic inputs
 EOF
@@ -773,7 +773,7 @@ def t20_manifest_problems(manifest: object, live_status: str | None = None) -> l
     return problems
 
 
-POST_RESET_SNAPSHOT_SHA = "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+POST_RESET_SNAPSHOT_SHA = "8098254717528539a201b79e0de1bae95d448602"
 # After the 2026-12-26 programme record reset every tranche is planned and the project
 # receipts re-run at the post-reset snapshot are honestly red — except T20, whose approved
 # frozen scope baseline and scope-coverage acceptance (#4158) make its receipt green at the
@@ -1739,12 +1739,12 @@ BEH_REASON_NEEDLES = {
     "T2": "the acceptance receipt is red",
     "T10": "the acceptance receipt is red",
 }
-BEH_POST_RESET_BUNDLE = "e579cd625571f065556ba61bdef36b21d3b45721"
+BEH_POST_RESET_BUNDLE = "000c96f2a878d16b96a84bcfaa5bac579e4f03e6"
 BEH_POST_RESET_MANIFEST_SHA256 = (
-    "c93a1051079a932a1a2d0535dc95abe31021e967a2a8ceb0f765ef89b40334d5"
+    "33c067a0ae0109cafff56646ffec8c87458a2cae0f7c69a748ec1de8766fa7f6"
 )
-BEH_POST_RESET_GENERATED_AT = "2026-12-29T07:24:36.496369+00:00"
-BEH_POST_RESET_OUTPUTS = 2281
+BEH_POST_RESET_GENERATED_AT = "2026-12-29T11:45:22.347708+00:00"
+BEH_POST_RESET_OUTPUTS = 2279
 
 
 def _beh_snapshot_sha() -> str:
@@ -1989,18 +1989,18 @@ def check_beh3() -> str:
         raise CheckFailure("study figures manifest git_sha != the snapshot")
     page = read_text(STUDY_PAGE)
     section = re.search(r"(?ms)^##\s+5\..*?(?=^##\s+|\Z)", page)
-    if section is None or "study-snapshot-2026-12-29" not in section.group(0) or "2,281" not in section.group(0):
-        raise CheckFailure("study page §5 does not cite study-snapshot-2026-12-29 / 2,281")
+    if section is None or "study-snapshot-2026-12-29" not in section.group(0) or "2,279" not in section.group(0):
+        raise CheckFailure("study page §5 does not cite study-snapshot-2026-12-29 / 2,279")
     progress = read_text(PROGRESS)
-    if "2,281" not in progress:
-        raise CheckFailure("PROGRAMME-PROGRESS does not state 2,281 outputs")
+    if "2,279" not in progress:
+        raise CheckFailure("PROGRAMME-PROGRESS does not state 2,279 outputs")
     register = load_json("docs/evidence/choice-analysis/shortcut-register.json")
     if not isinstance(register, dict) or ((register.get("metrics") or {}).get("documents")) != count:
         raise CheckFailure("shortcut register documents count != claims outputs")
     claims27 = read_text(CLAIMS27)
     literal = re.search(r"len\(\s*outs\s*\)\s*!=\s*(\d+)", claims27)
     if not literal or int(literal.group(1)) != count:
-        raise CheckFailure("claims27.sh literal output count != 2281")
+        raise CheckFailure("claims27.sh literal output count != 2279")
     baseline = load_json("docs/evidence/conformance-baseline.json")
     snap = (baseline or {}).get("snapshot") if isinstance(baseline, dict) else None
     if not isinstance(snap, dict):
@@ -2020,7 +2020,7 @@ def check_beh3() -> str:
             f"closure-open-items --check exit {result.returncode}: {(result.stdout + result.stderr)[-300:]}"
         )
     return (
-        "W2BEH.3 pin e579cd625571/2,281 outputs/5271e6eaa0, study figures, page §5, "
+        "W2BEH.3 pin 000c96f2a878/2,279 outputs/8098254717, study figures, page §5, "
         "PROGRAMME-PROGRESS, shortcut register, claims27 and conformance baseline agree; "
         "closure-open-items --check exit 0"
     )
@@ -2401,7 +2401,7 @@ run W2CLOSE.T20.2 "T20 receipt green at the post-reset snapshot (approved scope 
 run W2BEH.1 "T1/T2/T10 receipts honestly red at the post-reset snapshot; T2/T13/T16/T20 keyed scenario-runs receipts bind snapshot/source_sha/scenario_files"
 # @verify=W2BEH.2 — claims ledger records project:T1/T2/T10 UNPROVEN (T1/T2 missing behavioural evidence, T10 red receipt) and project:T20 UNPROVEN on the missing scenario run; verify-claims --check
 run W2BEH.2 "claims ledger records project:T1/T2/T10 UNPROVEN (T1/T2 missing behavioural evidence, T10 red receipt) and project:T20 UNPROVEN on the missing scenario run; verify-claims --check"
-# @verify=W2BEH.3 — snapshot pin e579cd625571/2,281 outputs/5271e6eaa0, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check
+# @verify=W2BEH.3 — snapshot pin 000c96f2a878/2,279 outputs/8098254717, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check
 run W2BEH.3 "snapshot pin, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check"
 # @verify=W2BEH.4 — verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)
 run W2BEH.4 "verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)"
