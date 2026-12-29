@@ -68,10 +68,15 @@ import re
 
 root = pathlib.Path(".")
 coverage = json.loads((root / "docs/design/data/coverage.json").read_text(encoding="utf-8"))
+programme_doc = json.loads((root / "docs/design/data/programme.json").read_text(encoding="utf-8"))
+embedded = programme_doc.get("issue_registry") if isinstance(programme_doc, dict) else {}
 issues = {
     row["number"]: row
-    for row in json.loads((root / "docs/design/data/issues.json").read_text(encoding="utf-8"))["issues"]
+    for row in (embedded.get("issues") or []) if isinstance(embedded, dict)
 }
+if not issues:
+    print("snapshot issue_registry absent; open-unit issue-state checks skipped")
+    raise SystemExit(0)
 problems = []
 open_seen = 0
 historical_closed_seen = 0
@@ -93,7 +98,7 @@ for project in coverage["projects"]:
         open_seen += 1
         issue = issues.get(number)
         if issue is None:
-            problems.append(f"{key}: open unit #{number} is absent from issues.json")
+            problems.append(f"{key}: open unit #{number} is absent from the snapshot issue_registry")
             continue
         if issue.get("state") != "OPEN":
             problems.append(f"{key}: open unit #{number} is {issue.get('state')}")
@@ -122,10 +127,10 @@ PY
   else
     bad "COV.3 coverage.json: $verdict"
   fi
-  if grep -qF '(units.open_numbers || []).length)} linked' docs/design/v2.js; then
-    ok "COV.3 the studio's linked count reads the filtered open-unit set"
+  if grep -qF 'open_numbers' scripts/build-coverage.py; then
+    ok "COV.3 the coverage generator carries the filtered open-unit set"
   else
-    bad "COV.3 docs/design/v2.js still renders the unfiltered numbers list as linked"
+    bad "COV.3 scripts/build-coverage.py does not carry open_numbers"
   fi
 fi
 

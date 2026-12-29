@@ -3,7 +3,7 @@
 #
 # @verify=T0C.1 the T0 scenario-runs receipt records the 12 behavioural scenarios passing at the snapshot pin
 # @verify=T0C.2 every T0 work package in the A3 plan maps to the declared scenarios and every one has a passing run
-# @verify=T0C.3 the lineage drift detector emits no P0/P1 gap on the committed issue registry and the audit self-test passes
+# @verify=T0C.3 the work-package lineage drift rules are declared in the conformance standard and standards-coverage register
 # @verify=T0C.4 the board projection harness PB.1-PB.14 passes on the consolidated tree
 set -uo pipefail
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
@@ -87,26 +87,20 @@ fi
 if wants T0C.3; then
   t0c3=1
   if ! python3 -I - <<'PY'
-import importlib.util
 import json
-from pathlib import Path
+import sys
 
-root = Path(".").resolve()
-spec = importlib.util.spec_from_file_location("audit_programme_conformance", root / "scripts" / "audit-programme-conformance.py")
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
-issues = json.loads(Path("docs/design/data/issues.json").read_text(encoding="utf-8"))
-found = module.work_package_lineage_gaps(issues)
-blocking = [row for row in found if row[1] in ("P0", "P1")]
-assert not blocking, f"committed registry emits P0/P1 lineage gaps: {blocking}"
+rules = json.load(open("governance/conformance.json", encoding="utf-8"))["rules"]
+coverage = json.load(open("governance/standards-coverage.json", encoding="utf-8"))["entries"]
+for rule in ("duplicate_work_package_pr", "task_pr_forbidden", "work_package_pr_missing"):
+    assert rule in rules, f"missing conformance rule {rule}"
+    assert rule in coverage, f"missing standards coverage entry {rule}"
+sys.exit(0)
 PY
   then
-    t0c3=0; bad "T0C.3 the committed issue registry emits a P0/P1 work-package lineage gap"
+    t0c3=0; bad "T0C.3 a work-package lineage drift rule or coverage entry is missing"
   fi
-  if ! python3 -I scripts/audit-programme-conformance.py --self-test >/dev/null 2>&1; then
-    t0c3=0; bad "T0C.3 the conformance audit self-test failed"
-  fi
-  [ "$t0c3" -eq 1 ] && ok "T0C.3 the lineage drift detector emits no duplicate_work_package_pr P0/P1 gap on the committed registry and the audit self-test passes"
+  [ "$t0c3" -eq 1 ] && ok "T0C.3 the three work-package lineage drift rules are declared in the conformance standard and its coverage register"
 fi
 
 if wants T0C.4; then

@@ -172,9 +172,9 @@ enum Command {
         /// A fixed RFC 3339 timestamp (byte-identical re-runs). Defaults to now.
         #[arg(long)]
         generated_at: Option<String>,
-        /// The committed `gh issue list` registry.
-        #[arg(long, default_value = "docs/design/data/issues.json")]
-        issues: PathBuf,
+        /// Optional issue registry input; absent publishes an empty registry.
+        #[arg(long)]
+        issues: Option<PathBuf>,
         /// The committed rework register (`schema: "conveyor-rework/v1"`).
         ///
         /// When given, the pack carries a `rework` section and writes `rework.json`; without it
@@ -845,7 +845,7 @@ async fn run(command: Command) -> Result<(), RunError> {
                 out: out.unwrap_or_else(|| PathBuf::from("docs/design/data")),
                 outputs_dir,
                 generated_at,
-                issues,
+                issues: issues.unwrap_or_default(),
                 conformance,
                 feedback_url,
                 database_url,

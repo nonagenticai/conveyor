@@ -1,13 +1,13 @@
 {
   "counts": {
-    "exempt": 2,
+    "exempt": 11,
     "live": 44,
     "pack-only": 1
   },
   "rows": [
     {
       "evidence": [
-        "apps/web/src/status.rs:712"
+        "apps/web/src/status.rs:764"
       ],
       "id": "andon-cord",
       "note": "",
@@ -29,7 +29,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/app.rs:983"
+        "apps/web/src/app.rs:993"
       ],
       "id": "game-link",
       "note": "",
@@ -40,7 +40,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/status.rs:338"
+        "apps/web/src/status.rs:333"
       ],
       "id": "queues",
       "note": "",
@@ -51,7 +51,7 @@
     },
     {
       "evidence": [
-        "docs/design/v2.js:6484"
+        "docs/design/data/actions.json"
       ],
       "id": "constraints",
       "note": "the mock's own banner: a design-pack study, not a console destination",
@@ -62,9 +62,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/architecture.rs:212",
+        "apps/web/src/screens/architecture.rs:217",
         "apps/web/e2e/adm.spec.ts",
-        "18 action literal(s) in apps/web/src/screens/architecture.rs"
+        "23 action literal(s) in apps/web/src/screens/architecture.rs"
       ],
       "id": "adm",
       "note": "",
@@ -142,7 +142,7 @@
       "evidence": [
         "apps/web/src/screens/v2.rs:714",
         "apps/web/e2e/portfolio-read.spec.ts",
-        "45 action literal(s) in apps/web/src/screens/v2.rs"
+        "46 action literal(s) in apps/web/src/screens/v2.rs"
       ],
       "id": "delivery",
       "note": "",
@@ -350,7 +350,7 @@
       "evidence": [
         "apps/web/src/screens/v2.rs:714",
         "apps/web/e2e/portfolio-read.spec.ts",
-        "45 action literal(s) in apps/web/src/screens/v2.rs"
+        "46 action literal(s) in apps/web/src/screens/v2.rs"
       ],
       "id": "portfolio",
       "note": "",
@@ -374,9 +374,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/v2.rs:3545",
+        "apps/web/src/screens/v2.rs:3742",
         "apps/web/e2e/acceptance.spec.ts",
-        "45 action literal(s) in apps/web/src/screens/v2.rs"
+        "46 action literal(s) in apps/web/src/screens/v2.rs"
       ],
       "id": "programme",
       "note": "",
@@ -426,9 +426,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/v2.rs:3545",
+        "apps/web/src/screens/v2.rs:3742",
         "apps/web/e2e/acceptance.spec.ts",
-        "45 action literal(s) in apps/web/src/screens/v2.rs"
+        "46 action literal(s) in apps/web/src/screens/v2.rs"
       ],
       "id": "scope",
       "note": "",
@@ -491,6 +491,42 @@
     },
     {
       "evidence": [
+        "apps/web/src/screens/system_architecture.rs (SystemArchitectureScreen)",
+        "crates/walk-game/data/screens.json"
+      ],
+      "id": "/architecture",
+      "note": "walk reads exempt with reason: architecture.profile_get: the game's Architecture wall reads architecture.profile_get for the phase overview (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views; architecture.board_list: the game's Architecture wall reads architecture.board_list for the board decisions (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views; architecture.contracts_list: the game's Architecture wall reads architecture.contracts_list for the delivery contracts (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views; architecture.artifacts_list: the game's Architecture wall reads architecture.artifacts_list for the artefact register (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views; architecture.repository_search: the game's Architecture wall reads architecture.repository_search for the artefact repository search (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views; architecture.waivers_list: the game's Architecture wall reads architecture.waivers_list for the waivers register (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views; architecture.reviews_list: the game's Architecture wall reads architecture.reviews_list for the architecture reviews (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views; positions.chart: the game's Architecture wall reads positions.chart for the organisation context (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views; departments.list: the game's Architecture wall reads departments.list for the organisation context (BGG.18-19, #3665); the console SystemArchitectureScreen reads only models and model views",
+      "owner": null,
+      "section": "walk-read",
+      "title": "System architecture",
+      "verdict": "exempt"
+    },
+    {
+      "evidence": [
+        "apps/web/src/screens/boards.rs (BoardScreen)",
+        "crates/walk-game/data/screens.json"
+      ],
+      "id": "/board/:board_id",
+      "note": "walk reads exempt with reason: boards.get: the game's Board flow panel reads boards.get lanes (wip_limit, card_count); the console BoardScreen reads the same lanes through GET /api/boards/:id; metrics.flow: the game's Board flow summary reads metrics.flow; the console board screen has no flow panel; coach.list: the game's Board flow panel reads the board's coach queue items; the console coach queue lives on /improve; messages.list: the game's Board flow panel reads the board's collaboration threads; the console messages.list lives on the meetings screen",
+      "owner": null,
+      "section": "walk-read",
+      "title": "Board",
+      "verdict": "exempt"
+    },
+    {
+      "evidence": [
+        "apps/web/src/screens/architecture.rs (ArchitectureScreen)",
+        "crates/walk-game/data/screens.json"
+      ],
+      "id": "/design/adm",
+      "note": "walk reads exempt with reason: architecture.waivers_list: the game's Architecture wall reads architecture.waivers_list for the waivers register (BGG.18, #3665); the console ArchitectureScreen has no waivers register; architecture.reviews_list: the game's Architecture wall reads architecture.reviews_list for the architecture reviews (BGG.18, #3665); the console ArchitectureScreen has no reviews register; positions.chart: the game's Architecture wall reads positions.chart for the organisation context (BGG.18, #3665); the console ArchitectureScreen has no organisation section; departments.list: the game's Architecture wall reads departments.list for the organisation context (BGG.18, #3665); the console ArchitectureScreen has no organisation section",
+      "owner": null,
+      "section": "walk-read",
+      "title": "ADM",
+      "verdict": "exempt"
+    },
+    {
+      "evidence": [
         "apps/web/src/screens/improvement.rs (Improvement)",
         "crates/walk-game/data/screens.json"
       ],
@@ -499,6 +535,78 @@
       "owner": null,
       "section": "walk-read",
       "title": "Improve",
+      "verdict": "exempt"
+    },
+    {
+      "evidence": [
+        "apps/web/src/screens/meetings.rs (MeetingsScreen)",
+        "crates/walk-game/data/screens.json"
+      ],
+      "id": "/meetings",
+      "note": "walk reads exempt with reason: decisions.list: the game's Council view reads decisions.list for the governance decision records (BGG.25, #3675); the console MeetingsScreen reads only meetings.* and messages.*; ladder.list: the game's Council view reads ladder.list for the ladder decision records (BGG.25, #3675); the console MeetingsScreen reads only meetings.* and messages.*; governed_assets.list: the game's Council view reads governed_assets.list (kind=minutes) for the published minutes (BGG.25, #3675); the console MeetingsScreen reads only meetings.* and messages.*",
+      "owner": null,
+      "section": "walk-read",
+      "title": "Meetings",
+      "verdict": "exempt"
+    },
+    {
+      "evidence": [
+        "apps/web/src/screens/operations.rs (Operations)",
+        "crates/walk-game/data/screens.json"
+      ],
+      "id": "/operations",
+      "note": "walk reads exempt with reason: runs.list: the game's runtime rack chain (#3683 BGG.26) shows the selected run on /operations; the console operations screen has no run panel (the console run queue is /runs); runs.get: the game's runtime rack chain (#3683 BGG.26) shows the selected run's details on /operations; the console operations screen has no run panel (the console run detail is /runs/:run_id); jobs.list: the game's runtime rack chain (#3683 BGG.26) shows the service queue from jobs.list on /operations; the console operations screen has no queue panel; workers.list: the game's runtime rack chain (#3683 BGG.26) shows the worker queue buckets and host registry from workers.list on /operations; the console operations screen has no worker panel",
+      "owner": null,
+      "section": "walk-read",
+      "title": "Operations",
+      "verdict": "exempt"
+    },
+    {
+      "evidence": [
+        "apps/web/src/screens/platform.rs (Platform)",
+        "crates/walk-game/data/screens.json"
+      ],
+      "id": "/platform",
+      "note": "walk reads exempt with reason: runs.list: the game's runtime rack chain (#3683 BGG.26) shows the selected run on /platform; the console platform screen names only git_ci_status and the cluster-only k8s reads; runs.get: the game's runtime rack chain (#3683 BGG.26) shows the selected run's details on /platform; the console platform screen names only git_ci_status and the cluster-only k8s reads; jobs.list: the game's runtime rack chain (#3683 BGG.26) shows the service queue from jobs.list on /platform; the console platform screen names only git_ci_status and the cluster-only k8s reads; workers.list: the game's runtime rack chain (#3683 BGG.26) shows the worker queue buckets and host registry from workers.list on /platform; the console platform screen names only git_ci_status and the cluster-only k8s reads; ops.stack: the game's runtime rack chain (#3683 BGG.26) shows the app, pod section state and dependency summary from ops.stack on /platform; the console platform screen has no stack panel; ops.dependency_health: the game's runtime rack chain (#3683 BGG.26) shows the probed dependencies from ops.dependency_health on /platform; the console operations screen reads ops.dependency_health, not platform.rs",
+      "owner": null,
+      "section": "walk-read",
+      "title": "Platform",
+      "verdict": "exempt"
+    },
+    {
+      "evidence": [
+        "apps/web/src/screens/v2.rs (PortfolioScreen)",
+        "crates/walk-game/data/screens.json"
+      ],
+      "id": "/portfolio",
+      "note": "walk reads exempt with reason: value_stream_budgets.list: the game's Portfolio dashboard reads value_stream_budgets.list for the budget and capacity section; the console PortfolioScreen has no budget panel; stakeholders.list: the game's Portfolio dashboard reads the tenant stakeholders list; the console PortfolioScreen has no stakeholder panel; metrics.flow: the game's Portfolio dashboard reads metrics.flow for the flow and capacity section; the console PortfolioScreen has no flow panel",
+      "owner": null,
+      "section": "walk-read",
+      "title": "Portfolio",
+      "verdict": "exempt"
+    },
+    {
+      "evidence": [
+        "apps/web/src/screens/v2.rs (PortfolioScreen)",
+        "crates/walk-game/data/screens.json"
+      ],
+      "id": "/portfolio/:programme_id",
+      "note": "walk reads exempt with reason: programmes.stream_list: the game's Programme dashboard reads the programme's streams; the console PortfolioScreen names no stream read; stakeholders.list: the game's Programme dashboard reads stakeholders.list for the stakeholders section; the console PortfolioScreen has no stakeholder panel",
+      "owner": null,
+      "section": "walk-read",
+      "title": "Programme",
+      "verdict": "exempt"
+    },
+    {
+      "evidence": [
+        "apps/web/src/screens/projects.rs (ProjectWorkspace)",
+        "crates/walk-game/data/screens.json"
+      ],
+      "id": "/projects/:project_id",
+      "note": "walk reads exempt with reason: baselines.list: the game's Project wall reads baselines.list for the delivery timeline; the console ProjectWorkspace has no baselines panel; positions.chart: the game's Project wall reads the project-scoped positions.chart for the organisation section; the console ProjectWorkspace names no organisation chart; raci.matrix: the game's Project wall reads the project-scoped raci.matrix for the organisation section; the console ProjectWorkspace names no RACI matrix",
+      "owner": null,
+      "section": "walk-read",
+      "title": "Project",
       "verdict": "exempt"
     },
     {

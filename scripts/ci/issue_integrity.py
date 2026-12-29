@@ -10,8 +10,8 @@ outside the programme hierarchy (tranche -> project -> work package).
 THE RULES
 ---------
 A. Closure (`classify_closure`, the `closed` event and `--reopen-premature`)
-   - Only `unit` issues are touched; rollups, programme issues and every other issue are left
-     alone (`class not_unit`).
+   - Only `unit` issues are commented or reopened; rollups, programme issues and every other
+     issue are left alone (`class not_unit`). The live proof below also covers `work-package`.
    - `state_reason=COMPLETED` is valid with a merged closing PR (`Closes`/`Fixes`/`Resolves #N`
      in a merged PR body, a merged `closedByPullRequestsReferences` entry, or an adoption entry
      in `scripts/proof/adopted.json`) OR with a recorded completion evidence class from the
@@ -22,6 +22,15 @@ A. Closure (`classify_closure`, the `closed` event and `--reopen-premature`)
      `board.readiness_verdict`), a completed unit created on/after `PROGRAMME_SINCE` whose
      `issue_contract.contract_gaps(...)` are non-empty is premature (`class contract_incomplete`)
      even when a merged PR exists. Early pre-contract issues are exempt.
+   - Live proof (`live_proof_refusal`, owner decision 2026-12-28): a `unit` or `work-package`
+     issue closed on/after `LIVE_PROOF_SINCE` is not done until its merge commit is contained in a
+     live version on which the complete live corpus passed (`walk_live.py proof`). Work merged into
+     a project branch is judged by the roll-up that brought it to main, and evidence other than a
+     closing PR by the PR it names; only a duplicate, a decision and an issue closed as not planned
+     have nothing to prove.
+     `Closes #N` closes the issue at the merge, before the deploy, so this never reopens or
+     comments: the check answers `NOT DONE` with the reason and exits 1, also with `--apply`.
+     `--unproven-closures` (merge-flow.yml, every 15 minutes) puts every such issue on one list.
    - `state_reason=NOT_PLANNED` is valid ONLY with an explicit recorded disposition in the
      title, body or comments. The accepted patterns are, case-insensitive:
          duplicate of #N
@@ -58,10 +67,12 @@ CLI
   issue_integrity.py --reopen-premature [--repo OWNER/NAME] [--record PATH] [--issues FILE]
                      [--prs FILE] [--comments-dir DIR | --live] [--json OUT] [--markdown OUT]
                      [--apply] [--since-closure ISO]
+  issue_integrity.py --unproven-closures [--repo OWNER/NAME] [--apply]
   issue_integrity.py --self-test
 
-Default is dry-run. Exit 0 = valid / applied, 1 = violations or pending actions in dry-run,
-2 = instrument error (unreadable input, failed gh call).
+Default is dry-run. Exit 0 = valid / applied, 1 = NOT DONE, or violations or pending actions in dry-run,
+2 = instrument error (unreadable input, failed gh call). `--unproven-closures` exits 0 when it could
+make the list, whatever is on it: the list is its answer.
 """
 
 from __future__ import annotations
@@ -82,6 +93,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import issue_contract  # noqa: E402
 import reconcile_delivery_links as rdl  # noqa: E402
+import walk_live  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -100,6 +112,18 @@ def _gh_json(args: list[str]) -> Any:
 # Forward-only dates (docs/plans/03-DELIVERY.md "Closure rule" and "Hierarchy binding").
 CLOSURE_SINCE = dt.date(2026, 12, 22)
 HIERARCHY_SINCE = dt.date(2026, 12, 22)
+LIVE_PROOF_SINCE = dt.date(2026, 12, 28)
+# Measured 2026-12-29: from merge to proof 65 to 85 minutes, about 150 when a deploy ends the corpus.
+PROOF_GRACE = dt.timedelta(hours=3)
+UNPROVEN_LABEL = "closed-not-proven-live"
+UNPROVEN_TITLE = "Closed, but not proven live"
+UNPROVEN_MARKER = "<!-- closed-not-proven-live -->"
+MAX_UNPROVEN_BODY = 60_000  # GitHub takes 65,536 characters
+# What delivers something: a legacy unit, and a work package's anchor (ADR 0043).
+DELIVERY_LABELS = {"unit", "work-package"}
+PULL_FIELDS = "number,title,body,state,mergedAt,mergeCommit,headRefName,baseRefName,isCrossRepository"
+# A duplicate and a decision deliver nothing; every other class says that something was delivered.
+NOTHING_TO_PROVE = {"duplicate", "decision"}
 
 CLOSURE_MARKER = "<!-- issue-integrity:closure -->"
 HIERARCHY_MARKER = "<!-- issue-integrity:hierarchy -->"
@@ -251,6 +275,9 @@ def normalise_pull(node: dict) -> dict:
         "merged_at": node.get("mergedAt") or node.get("merged_at") or "",
         "merge_commit": merge_commit or "",
         "head_ref": node.get("headRefName") or node.get("head_ref") or "",
+        "base_ref": node.get("baseRefName") or node.get("base_ref") or "",
+        # None when the source did not say.
+        "from_fork": node.get("isCrossRepository", node.get("from_fork")),
     }
 
 
@@ -1322,7 +1349,10 @@ def apply_hierarchy_gate(
 # --------------------------------------------------------------------------- live / fixtures
 
 
-def _paginate_graphql(repo: str, query: str, root_key: str) -> list[dict]:
+def _paginate_graphql(
+    repo: str, query: str, root_key: str, last: Callable[[dict], bool] = lambda _node: False
+) -> list[dict]:
+    """Every node, or with `last` those up to the page on which it says that the rest is not needed."""
     owner, _, name = repo.partition("/")
     nodes: list[dict] = []
     after: str | None = None
@@ -1346,7 +1376,7 @@ def _paginate_graphql(repo: str, query: str, root_key: str) -> list[dict]:
             raise InstrumentFailure(f"issue_integrity: unexpected graphql answer for {root_key}")
         nodes.extend(node for node in connection.get("nodes") or [] if isinstance(node, dict))
         page = connection.get("pageInfo") or {}
-        if not page.get("hasNextPage"):
+        if not page.get("hasNextPage") or (nodes and last(nodes[-1])):
             return nodes
         after = page.get("endCursor")
         if not after:
@@ -1363,9 +1393,23 @@ query($owner:String!,$name:String!,$after:String){
         number title stateReason createdAt closedAt body
         labels(first:50){nodes{name}}
         milestone{title}
-        closedByPullRequestsReferences(first:10){nodes{number state merged mergedAt}}
+        closedByPullRequestsReferences(first:10){nodes{number state merged mergedAt mergeCommit{oid} baseRefName}}
         comments(last:100){nodes{body createdAt}}
       }
+    }
+  }
+}
+"""
+
+RECENTLY_CLOSED_QUERY = CLOSED_UNITS_QUERY.replace(
+    'labels:["unit"],states:[CLOSED]', 'labels:["%s"],states:[CLOSED],filterBy:{since:"%s"}')
+
+RECENTLY_MERGED_QUERY = """
+query($owner:String!,$name:String!,$after:String){
+  repository(owner:$owner,name:$name){
+    pullRequests(states:[MERGED],first:100,after:$after,orderBy:{field:UPDATED_AT,direction:DESC}){
+      pageInfo{hasNextPage endCursor}
+      nodes{number title mergedAt updatedAt mergeCommit{oid} body headRefName baseRefName isCrossRepository state}
     }
   }
 }
@@ -1376,7 +1420,7 @@ query($owner:String!,$name:String!,$after:String){
   repository(owner:$owner,name:$name){
     pullRequests(baseRefName:"main",states:[MERGED],first:100,after:$after){
       pageInfo{hasNextPage endCursor}
-      nodes{number title mergedAt mergeCommit{oid} body headRefName state}
+      nodes{number title mergedAt mergeCommit{oid} body headRefName baseRefName state}
     }
   }
 }
@@ -1389,7 +1433,7 @@ query($owner:String!,$name:String!,$number:Int!){
       number title state stateReason createdAt closedAt body
       labels(first:50){nodes{name}}
       milestone{title}
-      closedByPullRequestsReferences(first:10){nodes{number state merged mergedAt}}
+      closedByPullRequestsReferences(first:10){nodes{number state merged mergedAt mergeCommit{oid} baseRefName}}
       comments(last:100){nodes{body createdAt}}
     }
   }
@@ -1455,7 +1499,7 @@ def fetch_closing_prs_for_issue_live(repo: str, issue: dict) -> list[dict]:
             "--limit",
             "30",
             "--json",
-            "number,title,body,state,mergedAt",
+            PULL_FIELDS,
         ]
     )
     return [normalise_pull(node) for node in raw if isinstance(node, dict)]
@@ -1501,6 +1545,279 @@ def records_for_repo(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
         "superseded": load_superseded_file(repo_root / "scripts" / "proof" / "superseded.json"),
         "record": None,
     }
+
+
+# --------------------------------------------------------------------------- live proof
+
+
+def closing_pulls(issue: dict, pulls: list[dict]) -> list[dict]:
+    """The merged PRs that close this issue, each once, with every field one of the sources knows."""
+    found: dict[int, dict] = {}
+    refs = [normalise_pull(ref) for ref in issue["closing_refs"] if isinstance(ref, dict)]
+    closers = [
+        pull for pull in pulls
+        if any(int(match.group(1)) == issue["number"] for match in CLOSING_REF_RE.finditer(pull["body"]))
+    ]
+    for pull in refs + closers:
+        if _is_merged_pr(pull):
+            known = {key: value for key, value in found.get(pull["number"], {}).items() if value}
+            found[pull["number"]] = {**pull, **known}
+    return [found[number] for number in sorted(found)]
+
+
+def fetch_rollups_live(repo: str, head: str) -> list[dict]:
+    """The merged PRs that carried the branch `head` further up."""
+    raw = _gh_json(["pr", "list", "--repo", repo, "--state", "merged", "--head", head,
+                    "--limit", "50", "--json", PULL_FIELDS])
+    return [normalise_pull(node) for node in raw if isinstance(node, dict)]
+
+
+def on_main(
+    repo: str, pull: dict, rollups: Callable[[str, str], list[dict]]
+) -> tuple[dict | None, str]:
+    """(the PR that brought this one to main, "") or (None, why there is none).
+
+    ADR 0044: a work package is squashed into `project/<KEY>`, that into `tranche/<n>-<slug>`, that
+    into main. Its own merge commit never reaches main, so the roll-up's commit is what is deployed.
+    """
+    seen: set[str] = set()
+    current = pull
+    while current["base_ref"] != "main":
+        base = current["base_ref"]
+        if not base:
+            return None, f"the base branch of PR #{current['number']} could not be read"
+        later = [
+            row for row in ([] if base in seen else rollups(repo, base))
+            # A fork can name its branch `project/<KEY>` too, and carries nothing of ours.
+            if row["from_fork"] is False and row["merged_at"] and row["merged_at"] >= current["merged_at"]
+        ]
+        if not later:
+            return None, f"not on main yet: PR #{current['number']} was merged into {base}"
+        seen.add(base)
+        # The first roll-up after this merge is the one that carried it.
+        current = min(later, key=lambda row: row["merged_at"])
+    return current, ""
+
+
+def named_pulls(issue: dict, reasons: list[str]) -> list[int]:
+    """Every other number the evidence names, in order. Which of them are PRs, GitHub says."""
+    numbers = [int(found) for reason in reasons for found in re.findall(r"#(\d+)", reason)]
+    return [number for number in dict.fromkeys(numbers) if number != issue["number"]]
+
+
+def fetch_pull_live(repo: str, number: int) -> dict | None:
+    """One pull request, or None when GitHub has none by that number (an issue) or does not answer."""
+    done = subprocess.run(
+        ["gh", "pr", "view", str(number), "--repo", repo, "--json",
+         PULL_FIELDS],
+        capture_output=True, text=True, check=False,
+    )
+    if done.returncode != 0:
+        return None
+    return normalise_pull(json.loads(done.stdout))
+
+
+def live_proof_refusal(
+    repo: str,
+    issue: dict,
+    pulls: list[dict],
+    adopted: Any = None,
+    superseded: Any = None,
+    prove: Callable[[str, str], tuple[bool, str]] = walk_live.live_proof,
+    read_pull: Callable[[str, int], dict | None] = fetch_pull_live,
+    rollups: Callable[[str, str], list[dict]] = fetch_rollups_live,
+) -> str | None:
+    """Why a closed `unit` or `work-package` issue is not done yet, or None. Unknown is not proven.
+
+    The closure gate leaves a `work-package` anchor alone (`not_unit`), so its evidence is read
+    here, by the same rule as a unit's and without the content contract, which says nothing about
+    what is live.
+    """
+    labels = set(issue["labels"])
+    if not labels & DELIVERY_LABELS or "rollup" in labels:
+        return None
+    if issue["state_reason"] == "NOT_PLANNED":
+        # Nothing was delivered. Whether that was explained is the closure gate's question.
+        return None
+    closed = parse_date(issue["closed_at"])
+    if closed is not None and closed < LIVE_PROOF_SINCE:
+        return None
+    result = classify_closure(
+        {**issue, "labels": [*labels, "unit"]}, pulls, None, adopted, {"contract_check": False},
+        superseded=superseded,
+    )
+    if not result["valid"]:
+        return f"not proven live: {result['reasons'][0]}"
+    if result["class"] in NOTHING_TO_PROVE:
+        return None
+    if result["class"] == "merged_pr":
+        delivered = closing_pulls(issue, pulls)
+    else:
+        # The work was done elsewhere: then that is what has to be live.
+        named = [read_pull(repo, number) for number in named_pulls(issue, result["reasons"])]
+        delivered = [pull for pull in named if pull and pull["state"] == "MERGED"]
+        if not delivered:
+            return (f"not proven live: the closure is recorded as `{result['class']}`, but names no merged "
+                    f"PR that could be read: {result['reasons'][0]}")
+    if not delivered:
+        return "not proven live: its closing PR could not be read"
+    # A PR that also reached main on its own needs no roll-up: only what is on main can be deployed.
+    direct = [pull for pull in delivered if pull["base_ref"] == "main"]
+    for pull in direct or delivered:
+        carrier, why = on_main(repo, pull, rollups)
+        if carrier is None:
+            return f"not proven live: {why}"
+        name = f"PR #{pull['number']}"
+        if carrier is not pull:
+            name += f" (on main with PR #{carrier['number']})"
+        if not carrier["merge_commit"]:
+            return f"not proven live: the merge commit of {name} could not be read"
+        proven, reason = prove(repo, carrier["merge_commit"])
+        if not proven:
+            return f"not proven live: {name}: {reason}"
+    return None
+
+
+# --------------------------------------------------------------------------- unproven closures
+
+
+def fetch_recent_closures_live(repo: str) -> list[dict]:
+    """The delivery issues closed since the live proof is asked for, each once."""
+    found: dict[int, dict] = {}
+    for label in sorted(DELIVERY_LABELS):
+        query = RECENTLY_CLOSED_QUERY % (label, f"{LIVE_PROOF_SINCE}T00:00:00Z")
+        for node in _paginate_graphql(repo, query, "issues"):
+            found[node["number"]] = normalise_issue(node)
+    return [found[number] for number in sorted(found)]
+
+
+def fetch_recent_merges_live(repo: str) -> list[dict]:
+    """The merged PRs of that period, on every base. One bulk read: a search per issue every quarter
+    of an hour would use up the token's hourly limit."""
+    nodes = _paginate_graphql(repo, RECENTLY_MERGED_QUERY, "pullRequests",
+                              lambda node: node["updatedAt"] < f"{LIVE_PROOF_SINCE}")
+    return [normalise_pull(node) for node in nodes]
+
+
+def local_prover(repo: str) -> tuple[Callable[[str, str], tuple[bool, str]], str]:
+    """(`walk_live.live_proof` for many commits: one read of the record, then the full checkout; what it proves).
+
+    No record at all is an answer: nothing is proven. A failed read is not, and stops the check.
+    """
+    try:
+        version, why = walk_live.published_version(repo, walk_live.published_record(repo))
+    except walk_live.GitHubError as error:
+        if "HTTP 404" not in str(error):
+            raise InstrumentFailure(f"the live proof could not be read: {error}") from error
+        version, why = None, "no complete green live run has been published yet"
+    if version and walk_live.git("cat-file", "-e", f"{version}^{{commit}}").returncode != 0:
+        walk_live.git("fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main")
+
+    def prove(_repo: str, sha: str) -> tuple[bool, str]:
+        if version is None:
+            return False, why
+        return walk_live.is_ancestor(sha, version), "the last version with a complete green live run does not contain it"
+
+    return prove, f"Last version proven live: `{version}`." if version else f"No version is proven live: {why}."
+
+
+def unproven_closures(
+    repo: str,
+    issues: list[dict],
+    merges: list[dict],
+    now: dt.datetime,
+    prove: Callable[[str, str], tuple[bool, str]],
+    adopted: Any = None,
+    superseded: Any = None,
+    search: Callable[[str, dict], list[dict]] = fetch_closing_prs_for_issue_live,
+    read_pull: Callable[[str, int], dict | None] = fetch_pull_live,
+    rollups: Callable[[str, str], list[dict]] = fetch_rollups_live,
+) -> tuple[list[tuple[dict, str]], int]:
+    """([(issue, why it is not done)], how many are too fresh to judge)."""
+    known = {pull["number"]: pull for pull in merges}
+    carried: dict[str, list[dict]] = {}
+
+    def pull_of(_repo: str, number: int) -> dict | None:
+        if number not in known:
+            known[number] = read_pull(repo, number)
+        return known[number]
+
+    def rollups_of(_repo: str, head: str) -> list[dict]:
+        if head not in carried:
+            carried[head] = [row for row in merges if row["head_ref"] == head] or rollups(repo, head)
+        return carried[head]
+
+    rows, fresh = [], 0
+    for issue in issues:
+        closed = parse_datetime(issue["closed_at"])
+        if closed is not None and closed.date() < LIVE_PROOF_SINCE:
+            continue
+        if closed is not None and now - closed < PROOF_GRACE:
+            fresh += 1
+            continue
+        pulls = closing_pulls(issue, merges)
+        refusal = live_proof_refusal(repo, issue, pulls, adopted, superseded, prove, pull_of, rollups_of)
+        if refusal and not pulls:
+            # Its PR may have been merged before that period.
+            pulls = search(repo, issue)
+            refusal = live_proof_refusal(repo, issue, pulls, adopted, superseded, prove, pull_of, rollups_of)
+        if refusal:
+            rows.append((issue, refusal.removeprefix("not proven live: ")))
+    return rows, fresh
+
+
+def unproven_body(rows: list[tuple[dict, str]], proven: str) -> str:
+    """The list as inert text: a real reference would leave a mark on every issue it names."""
+    lines = [
+        UNPROVEN_MARKER, "",
+        "These issues are closed, but their work is not proven live, so it does not count as done "
+        "(docs/plans/03-DELIVERY.md, Closure rule). The list is kept by `merge-flow.yml`: an issue leaves it "
+        "when its merge is in a live version on which the complete live corpus passed. Nothing here is "
+        "reopened, and this issue closes itself when the list is empty.", "", proven, "",
+    ]
+    size = sum(map(len, lines))
+    for place, (issue, why) in enumerate(rows):
+        name = f"issue {issue['number']}: {issue['title']}"
+        row = f"- {walk_live.code(name)} {walk_live.code(why)}"
+        size += len(row) + 1
+        if size > MAX_UNPROVEN_BODY:
+            lines.append(f"- and {len(rows) - place} more")
+            break
+        lines.append(row)
+    return "\n".join(lines) + "\n"
+
+
+def keep_unproven_list(repo: str, rows: list[tuple[dict, str]], proven: str, apply: bool,
+                       gh: Callable[[list[str]], str] = walk_live.gh) -> str:
+    """Bring the one tracking issue in line with the list; write only what changed."""
+    listed = json.loads(gh(["issue", "list", "--repo", repo, "--label", UNPROVEN_LABEL, "--state", "all",
+                            "--limit", "100", "--json", "number,state,body"]))
+    ours = [row for row in listed if UNPROVEN_MARKER in (row.get("body") or "")]
+    issue = min(ours, key=lambda row: row["number"]) if ours else None
+    is_open = issue is not None and issue["state"] == "OPEN"
+    body = unproven_body(rows, proven)
+    if not rows:
+        act = "close" if is_open else ""
+    elif issue is None:
+        act = "create"
+    elif not is_open:
+        act = "reopen"
+    else:
+        act = "" if issue["body"].replace("\r\n", "\n").strip() == body.strip() else "edit"
+    if not act:
+        return "nothing to change"
+    if not apply:
+        return f"dry run, would {act} the tracking issue and wrote nothing"
+    if act == "create":
+        gh(["label", "create", UNPROVEN_LABEL, "--repo", repo, "--force", "--color", "D93F0B",
+            "--description", "Closed work that is not proven live"])
+        return gh(["issue", "create", "--repo", repo, "--title", UNPROVEN_TITLE, "--label", UNPROVEN_LABEL,
+                   "--body", body]).strip()
+    number = str(issue["number"])
+    gh(["issue", "edit", number, "--repo", repo, "--body", body])
+    if act != "edit":
+        gh(["issue", act, number, "--repo", repo])
+    return f"tracking issue {number}: {act}"
 
 
 # --------------------------------------------------------------------------- reopen-premature
@@ -1865,6 +2182,8 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="historical reopen-premature also reopens delivered issues whose closure contract is incomplete",
     )
+    parser.add_argument("--unproven-closures", action="store_true",
+                        help="keep the one list of closed issues whose work is not proven live")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
 
@@ -1872,6 +2191,23 @@ def main(argv: list[str] | None = None) -> int:
         return _self_test()
 
     try:
+        if args.unproven_closures:
+            records = records_for_repo()
+            prove, proven = local_prover(args.repo)
+            closures = fetch_recent_closures_live(args.repo)
+            rows, fresh = unproven_closures(
+                args.repo, closures, fetch_recent_merges_live(args.repo), dt.datetime.now(dt.timezone.utc),
+                prove, records["adopted"], records["superseded"],
+            )
+            for issue, why in rows:
+                print(f"  issue {issue['number']}: {why}")
+            print(f"issue integrity: {len(rows)} of {len(closures)} closures are not proven live, "
+                  f"{fresh} too fresh to judge; {keep_unproven_list(args.repo, rows, proven, args.apply)}")
+            if rows:
+                print(f"::warning title=closed, but not proven live::{len(rows)} issue(s), "
+                      f"listed in the issue labelled {UNPROVEN_LABEL}")
+            return 0
+
         if args.reopen_premature:
             if args.issues:
                 issues = load_fixture_issues(Path(args.issues))
@@ -1954,13 +2290,15 @@ def main(argv: list[str] | None = None) -> int:
                 if not result["valid"]
                 else {"commented": False, "reopened": False}
             )
-            report.update({"verdict": result, "action": action})
+            not_live = live_proof_refusal(args.repo, issue, pulls, adopted, superseded)
+            report.update({"verdict": result, "action": action, "not_proven_live": not_live})
             _write_if(args.json_out, json.dumps(report, indent=2) + "\n")
             _write_if(
                 args.markdown_out,
                 f"# Issue #{args.issue} closure: {'valid' if result['valid'] else 'premature'}\n\n"
                 f"- class: `{result['class']}`\n- kind: `{result['kind']}`\n\n"
                 + "\n".join(f"- {reason}" for reason in result["reasons"])
+                + (f"\n- **NOT DONE** — {not_live}" if not_live else "")
                 + "\n",
             )
             print(
@@ -1969,9 +2307,10 @@ def main(argv: list[str] | None = None) -> int:
             )
             for reason in result["reasons"]:
                 print(f"  - {reason}")
-            if args.apply:
-                return 0
-            return 0 if result["valid"] else 1
+            if not_live:
+                print(f"  - NOT DONE: {not_live}")
+                return 1
+            return 0 if args.apply or result["valid"] else 1
 
         # opened / edited / reopened: hierarchy binding.
         if args.record:

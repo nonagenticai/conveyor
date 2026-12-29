@@ -158,18 +158,17 @@ window.ScopePack = (function () {
     ],
   };
 
-  // The architecture and analysis set, published as rendered documents beside the diagrams on the
-  // System architecture page. Each row links to the build-time render; a missing render is the
-  // build's failure, not this page's claim.
+  // The architecture and analysis set. Each row links to the kept Markdown source on GitHub;
+  // the rendered document site was removed with the studio mock UI.
   const ASSESSMENTS = [
-    ["Programme architecture", "The programme-level target architecture across the layers", "docs/plans/architecture/programme-architecture.html"],
-    ["Capability model", "Capabilities C-01…C-24 (24 active; C-11 Sales, C-23 Research, C-24 HR staffing), their resources and the layered service map", "docs/plans/architecture/capability-model.html"],
-    ["Resource-gap analysis", "The ranked resource gaps against the updated plans, with the plan-impact table", "docs/plans/architecture/resource-gap-analysis.html"],
-    ["Service catalogue and BDD", "The layered services, their contracts and the per-service BDD handoff", "docs/plans/architecture/service-catalogue.html"],
-    ["Current state (TOGAF B–D)", "The measured as-is across business, application, data and technology", "docs/plans/architecture/current-state.html"],
-    ["Future state (TOGAF E)", "The target across the same four domains and the gap-closure matrix", "docs/plans/architecture/future-state.html"],
-    ["State by tranche and project", "Every tranche 0–16 and every project's current → future state", "docs/plans/architecture/state-by-tranche.html"],
-    ["Plateau plan", "The programme, tranche and project plateaus and their transitions", "docs/plans/architecture/plateau-plan.html"],
+    ["Programme architecture", "The programme-level target architecture across the layers", "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/programme-architecture.md"],
+    ["Capability model", "Capabilities C-01…C-24 (24 active; C-11 Sales, C-23 Research, C-24 HR staffing), their resources and the layered service map", "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/capability-model.md"],
+    ["Resource-gap analysis", "The ranked resource gaps against the updated plans, with the plan-impact table", "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/resource-gap-analysis.md"],
+    ["Service catalogue and BDD", "The layered services, their contracts and the per-service BDD handoff", "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/service-catalogue.md"],
+    ["Current state (TOGAF B–D)", "The measured as-is across business, application, data and technology", "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/current-state.md"],
+    ["Future state (TOGAF E)", "The target across the same four domains and the gap-closure matrix", "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/future-state.md"],
+    ["State by tranche and project", "Every tranche 0–16 and every project's current → future state", "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/state-by-tranche.md"],
+    ["Plateau plan", "The programme, tranche and project plateaus and their transitions", "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/plateau-plan.md"],
   ];
 
   const TONE = {
