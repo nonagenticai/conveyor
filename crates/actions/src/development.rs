@@ -3090,7 +3090,7 @@ async fn development_projects_merge_gate(
         ));
     }
 
-    let policy = merge_gate_policy(&mut *tx, &ctx, &project, &ci).await?;
+    let mut policy = merge_gate_policy(&mut *tx, &ctx, &project, &ci).await?;
     let head = ci
         .evidence
         .get("sha")
@@ -3106,6 +3106,16 @@ async fn development_projects_merge_gate(
         json!({"head_sha": head}),
     )
     .await?;
+
+    // A run-scoped gate (`run_id` is set) was opened by the delivery executor on a run and is
+    // always a person's decision: the auto-merge policy never resolves it. Only the
+    // project-scoped merge gate (`run_id = NULL`) may carry the earned auto-merge path.
+    if record.approval.run_id.is_some() {
+        policy.auto_merge = false;
+        policy.reasons.push(
+            "the gate is run-scoped: a person decides it, never the auto-merge policy".to_owned(),
+        );
+    }
 
     // The earned auto-merge path: resolve the pending gate with a recorded `rule` decision. The
     // decision writer is bypassed deliberately — a rule has no principal — and the row says
