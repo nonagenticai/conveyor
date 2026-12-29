@@ -42,7 +42,7 @@ hld is `business_capability_map`; the requirement is `RQ-02` ("Typed ADM artefac
 
 ## Scope
 
-**In (live WBS, read back through `wbs.list`, 18 nodes, all open):**
+**In (live WBS, read back through `wbs.list`, 18 nodes, 7 work packages accepted):**
 
 - M1 — Phase B business layer and strategy artefacts authored: P5.M1.1 (#3111), P5.M1.2 (#3115),
   P5.M1.3 (#3116), P5.M1.4 (#3119), P5.M1.5 (#3121).
@@ -57,8 +57,8 @@ hld is `business_capability_map`; the requirement is `RQ-02` ("Typed ADM artefac
 ## Governance
 
 Live `development_projects` row `01a29282-a9f9-7212-8798-0311e8be4fc7`, key `ARCH-BIZ`, status
-`active`, version 4, `project_type_code` development, tranche 0, track architecture,
-`measured_status` proposed; programme `01a1d039-0d24-7d16-ae52-4841e96ccfac`, portfolio
+`closed`, version 6, `project_type_code` development, tranche 0, track architecture,
+`measured_status` built; programme `01a1d039-0d24-7d16-ae52-4841e96ccfac`, portfolio
 `01a2377d-6a8b-7035-a6e1-2ffd1524c337`, owner `01a1cf1e-09dd-7580-99cc-de395f3e86cc`, board
 `01a29282-aab7-7f01-a613-44711e60bc69`. Plan: `docs/conveyor-strategy-architecture-2026-12-19/UNITS.md`
 (`plan_status` active). Owner decision OD-27 (2026-12-27) confirms the five ARCH-* projects in
@@ -78,9 +78,14 @@ Architecture Board and programme architect (C-02 capability, ADM gate); programm
 lead (WBS, baseline, registers, change control); business analyst (brief, stories, acceptance
 criteria); delivery sessions for the seven work packages; SRO and sponsoring group (closure).
 
-## What this draft does not assert
+## Closed state
 
-No approved scope baseline, no approved architecture contract, no Phase-G compliance review and no
-closure gate exists on the live record (`pm.get` returns `baselines: []` and `gates: []`;
-`architecture.reviews_list` is empty). This brief is a draft version 1; its review by the Board is
-to record.
+The project closed on 2026-12-29 after the tranche-0 authorisation and the live closure chain:
+approved scope baseline `01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a`, approved delivery contract
+`01a2bdd2-ff8d-7d06-859c-d35fb3459b3f`, Phase-G compliance review
+`01a2bdd3-3057-701f-9b0c-ff44dcc4bc72` (consistent), 7 accepted work packages, accepted
+deliverable `01a2c09b-2c72-7256-8787-7b512dfe6311`, closure gate
+`01a2c0b0-15e6-7b8d-b8fa-241c895d5405` approved and `projects.close` approval
+`01a2c0b0-454c-7395-9221-2226e241f4b0`; status `closed`, version 6, `measured_status: built`. The
+re-probed receipt remains red on the programme-wide standards-audit packages (product,
+artefact-standard, rework, gate, closed-on-red).

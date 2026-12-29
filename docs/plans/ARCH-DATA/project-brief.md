@@ -53,7 +53,7 @@ project does not replace the record database or invent a second store.
 ## Governance
 
 The live `development_projects` row is `01a29282-637c-76e6-8ce2-c2f8c39a71f4` — key `ARCH-DATA`,
-status `active`, version 4, tranche 0, `meta.adm_phase = c`, `meta.measured_status = proposed`,
+status `closed`, version 6, tranche 0, `meta.adm_phase = c`, `meta.measured_status = built`,
 `meta.track = architecture`, plan `docs/conveyor-strategy-architecture-2026-12-19/UNITS.md`.
 `programme_id` `01a1d039-0d24-7d16-ae52-4841e96ccfac`, `portfolio_id`
 `01a2377d-6a8b-7035-a6e1-2ffd1524c337`, `owner_user_id` `01a1cf1e-09dd-7580-99cc-de395f3e86cc`.
@@ -65,8 +65,9 @@ change-control, user-stories, acceptance-criteria, definition-of-ready, definiti
 evidence, closure-review. Owner decision `OD-27` (2026-12-27) confirms the five ARCH-* projects in
 tranche 0.
 
-Separation of duties holds: the role that builds a gate's subject never certifies it. This brief
-claims no approval; the Board review and every approval row are to record.
+Separation of duties holds: the role that builds a gate's subject never certifies it. The project
+closed on 2026-12-29 (closure gate `01a2c0b1-295a-7095-9a3c-0c5317da3f9d` approved; `projects.close`
+approval `01a2c0b1-5fe6-77c5-8109-3f5cb41b0c00`).
 
 ## Stakeholders
 
@@ -85,7 +86,8 @@ other projects tracing C-22 and the four requirements).
 - API routes are unversioned (`/api/<resource>`).
 - The database is the truth: the 21 active catalogue capabilities (`C-01…C-10`, `C-12…C-22`) are
   tenant-scoped `capability` rows, not a seed import.
-- The live record currently shows: one draft `statement_of_architecture_work` contract
-  `01a2b65a-92f6-77ab-ab49-c9a7f39eaacb`, four approved architecture artefacts, zero Phase-G
-  reviews, no approved scope baseline, and 16 open WBS nodes. The five tracked work-package anchors
-  are #3863–#3867.
+- The live record shows: the approved delivery contract `01a2bdce-8687-7886-86ef-08d6220d688d`,
+  the Phase-G compliance review `01a2bdce-bfbb-7091-8a3b-33a792a6b840` (level consistent), the
+  approved scope baseline `01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2`, four approved architecture
+  artefacts, 5 accepted work packages and the deliverable `01a2c09b-7ef4-761c-8ab0-9acbc552bcac`
+  accepted. The project is closed (version 6, `measured_status: built`).

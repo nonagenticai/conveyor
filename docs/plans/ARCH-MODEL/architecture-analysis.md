@@ -55,15 +55,18 @@ Both rows are read from `docs/plans/architecture/a2-trace-matrix.json` (`require
   nullable `model` / `strategy_set` / `campaign` anchors, the composite `model_project_fk`, the
   at-most-one CHECKs and the partial indexes.
 
-## Live record gap (measured 2026-12-28)
+## Live record (closed 2026-12-29)
 
-- `architecture.artifacts_list` → `items: []`: zero approved `architecture_artifact` rows, so the
-  four mandatory artefact types (`driver_goal_objective`, `requirements_catalog`,
-  `solution_concept`, `stakeholder_map`) have no approved live row.
-- `architecture.contracts_list` → one draft `statement_of_architecture_work`
-  `01a2b65a-a979-74f9-9901-3c96b2186b61`; no `delivery_contract` row.
-- `architecture.reviews_list` → `items: []`; `baselines.list` → `items: []`;
-  `architecture.waivers_list` → `items: []`.
+- `architecture.artifacts_list` carries the 4 profile artefacts approved in the closure chain
+  (`driver_goal_objective`, `requirements_catalog`, `solution_concept`, `stakeholder_map`).
+- `architecture.contracts_list` holds the approved delivery contract
+  `01a2bdce-d5a1-78f8-9833-0d2bd545c344` (board decision `01a2bdce-e4ac-77cd-b6d3-e533754150fb`)
+  and the draft `statement_of_architecture_work` `01a2b65a-a979-74f9-9901-3c96b2186b61`.
+- `architecture.reviews_list` holds `01a2bdcf-0dff-7726-a3ec-945f831d1cb5` (level consistent);
+  `baselines.list` holds the approved scope baseline `01a2bbb5-e770-776e-acc0-33ba7eff8c23`;
+  `architecture.waivers_list` → `items: []`. The project closed on 2026-12-29 (version 6,
+  `measured_status: built`). The re-probed receipt remains red on the programme-wide
+  standards-audit packages (product, artefact-standard 8, rework 10, gate, closed-on-red).
 
 ## Constraints
 
