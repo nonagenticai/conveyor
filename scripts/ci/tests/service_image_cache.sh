@@ -51,6 +51,14 @@ if runs svcimgcache.1; then
     bad "layer-order: placeholder build=$ph_build, COPY . .=$real_copy, touch=$touch_step, real build=$real_build"
   fi
 
+  # A cache mount is excluded from the layer: a mounted target dir would discard the compiled
+  # dependencies, and the registry cache would restore an empty layer.
+  if grep -v '^#' "$dockerfile" | grep -q 'type=cache,target=/src/target'; then
+    bad "target-in-layer: /src/target is a cache mount, so the dependency layer is empty"
+  else
+    ok "target-in-layer"
+  fi
+
   grep -Fq -- "awk '/^\\[\\[bin\\]\\]/{f=1;next}" "$dockerfile" \
     && ok "declared-bin-placeholders" || bad "declared-bin-placeholders: declared [[bin]] paths get no placeholder"
   grep -Fq -- '> "$dir/src/bin/${BIN}.rs"' "$dockerfile" \

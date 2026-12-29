@@ -44,8 +44,10 @@ WORKDIR /src
 # are placeholders), and a source change then reuses it instead of re-paying the release
 # compile. Same construction as the root Dockerfile (#915).
 # `-p`/`--bin` (never a bare workspace build): a broken sibling crate must not block this image.
-# The cache ids are explicit and distinct from the root Dockerfile's stages; BuildKit builds
+# The cache id is explicit and distinct from the root Dockerfile's stages; BuildKit builds
 # independent stages in parallel and a default id is the target path.
+# Keep `/src/target` OUT of a cache mount here: a mount is excluded from the layer, so the
+# compiled dependencies would be discarded at the end of the step.
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY --parents crates/*/Cargo.toml crates/walk-world/traversal/Cargo.toml apps/*/Cargo.toml ./
 # A service binary is not always `src/main.rs`: apps/media and apps/research declare
@@ -69,7 +71,6 @@ RUN set -eu; \
         fi; \
     done
 RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-service \
-    --mount=type=cache,target=/src/target,id=cargo-target-service \
     cargo build --release --locked -p "${PACKAGE}" --bin "${BIN}"
 COPY . .
 # ⛔ The dependency layer compiled PLACEHOLDERS. The real sources arrive with their checkout
@@ -80,7 +81,6 @@ COPY . .
 RUN find crates apps \( -name '*.rs' -o -name 'Cargo.toml' \) -print0 | xargs -0 -r touch \
     && touch Cargo.toml Cargo.lock
 RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-service \
-    --mount=type=cache,target=/src/target,id=cargo-target-service \
     cargo build --release --locked -p "${PACKAGE}" --bin "${BIN}" \
     && test -s "target/release/${BIN}" \
     && install -D -m 0755 "target/release/${BIN}" /out/service
