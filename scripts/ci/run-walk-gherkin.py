@@ -275,11 +275,13 @@ def enqueue_feature(args: argparse.Namespace, evidence: Path, relative: str, tex
     if "login" in recorded:
         recorded["login"] = "[redacted]"
     input_path.write_text(json.dumps(recorded, indent=2), encoding="utf-8")
-    transport = evidence / "inputs" / f".{stem}.transport.json"
-    fd = os.open(transport, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as handle:
-        json.dump(payload, handle, indent=2)
-    try:
+    # The live-login transport input lives in a throwaway 0600 directory outside the
+    # evidence tree, so no later evidence-upload path can ever pick it up.
+    with tempfile.TemporaryDirectory(prefix="walk-gherkin-transport-") as tmpdir:
+        transport = Path(tmpdir) / f"{stem}.transport.json"
+        fd = os.open(transport, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, indent=2)
         result = programme_record(
             args,
             "--action",
@@ -294,8 +296,6 @@ def enqueue_feature(args: argparse.Namespace, evidence: Path, relative: str, tex
             str(evidence),
             "--quiet",
         )
-    finally:
-        transport.unlink(missing_ok=True)
     job_id = result.get("job_id")
     if not isinstance(job_id, str) or not job_id:
         raise Failure(f"media.run_gherkin returned no job_id: {result!r}")
