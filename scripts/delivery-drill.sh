@@ -1489,8 +1489,25 @@ cmd_cleanup() {
       say "== job_bindings.retire $binding_id (version $binding_version)"
       printf '%s' "$(json_doc "id=\"$binding_id\"" "version=$binding_version")" | ctl job_bindings.retire >/dev/null \
         || die "job_bindings.retire refused"
-      local after; after=$(printf '{"id":"%s"}' "$binding_id" | ctl job_bindings.get) || after=""
-      [ "$(printf '%s' "$after" | jfield status)" = "retired" ] || die "binding $binding_id is not retired after retire"
+      local after status_after
+      after=$(printf '{"id":"%s"}' "$binding_id" | ctl job_bindings.get 2>/dev/null) || after=""
+      status_after=$(printf '%s' "$after" | jfield status)
+      if [ -z "$status_after" ]; then
+        # job_bindings.get answers 404 for a retired binding (the history stays in the database);
+        # confirm the row reads retired through job_bindings.list.
+        after=$(printf '{"job_id":"%s"}' "$(need JOB_ID)" | ctl job_bindings.list 2>/dev/null) || after=""
+        status_after=$(printf '%s' "$after" | python3 -I -c '
+import json, sys
+try:
+    rows = json.load(sys.stdin)
+except Exception:
+    rows = []
+if isinstance(rows, dict):
+    rows = rows.get("items") or []
+print(next((r.get("status", "") for r in rows if r.get("id") == sys.argv[1]), ""))
+' "$binding_id")
+      fi
+      [ "$status_after" = "retired" ] || die "binding $binding_id is not retired after retire (status=$status_after)"
       say "== binding retired"
     fi
   fi
@@ -1500,7 +1517,8 @@ cmd_cleanup() {
     say "== repositories.delete $repo_id (destructive, behind its approved gate)"
     local appr out version
     out=$(printf '%s' "$(json_doc gate=repositories.delete kind=action action=repositories.delete "input={\"id\":\"$repo_id\"}" \
-      "description=Delivery drill C1: delete the scratch repository registration")" | ctl approvals.request) \
+      "description=Delivery drill C1: delete the scratch repository registration" \
+      "evidence_waiver_reason=delivery drill C1 cleanup: delete the drill's own scratch repository registration (no governed asset, baseline or lean proof is its subject)")" | ctl approvals.request) \
       || die "approvals.request refused for repositories.delete"
     appr=$(printf '%s' "$out" | jfield id)
     decide "$appr" approve "delivery drill C1: delete the scratch repository registration" >/dev/null \
@@ -1526,7 +1544,8 @@ for item in d.get("items", []):
     say "== secrets.delete $secret_id (destructive, behind its approved gate)"
     local appr out version
     out=$(printf '%s' "$(json_doc gate=secrets.delete kind=action action=secrets.delete "input={\"id\":\"$secret_id\"}" \
-      "description=Delivery drill C1: delete the scratch GitHub credential")" | ctl approvals.request) \
+      "description=Delivery drill C1: delete the scratch GitHub credential" \
+      "evidence_waiver_reason=delivery drill C1 cleanup: delete the drill's own scratch GitHub credential (no governed asset, baseline or lean proof is its subject)")" | ctl approvals.request) \
       || die "approvals.request refused for secrets.delete"
     appr=$(printf '%s' "$out" | jfield id)
     decide "$appr" approve "delivery drill C1: delete the scratch GitHub credential" >/dev/null \
