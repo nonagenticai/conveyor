@@ -397,14 +397,22 @@ it leaves non-`unit` issues (rollups, programme issues) untouched.
   `PRODUCED_GATE_SINCE`, `PROGRAMME_VALUES_SINCE`, `story_required`) are applied with
   `issue_contract.contract_gaps(...)`; remaining DoD/scenario-contract gaps make the closure
   premature. Earlier merged deliveries are exempt.
-- **Proven live** (owner decision 2026-12-28; closures from that date). `Closes #N` closes the unit
-  at the merge, before the deploy, but the unit is not done until its merge commit is contained in a
-  live version on which the complete live corpus passed. `python3 scripts/ci/walk_live.py proof
-  --repo nonagenticai/conveyor --sha <merge>` answers it from the record `walk-live.yml` publishes;
-  missing, incomplete or unreadable is not proven. `issue_integrity.py --issue N --event closed`
-  prints `NOT DONE` with the reason and exits 1 in a dry run, and the nine-gate evaluator fails G7.
-  Neither reopens or comments: the open `walk-live-red` issue lists the merged pull requests that
-  are not proven live yet. A merge that deploys nothing is proven by the next green live run.
+- **Proven live** (owner decision 2026-12-28; closures from that date, for `unit` issues and
+  `work-package` anchors). `Closes #N` closes the issue at the merge, before the deploy, but the work
+  is not done until its merge commit is contained in a live version on which the complete live corpus
+  passed. Work merged into `project/<KEY>` is judged by the roll-up commit that brought it to `main`
+  and is "not on main yet" before that. Evidence other than a closing PR (adoption, `record`,
+  `already`, `covered by`, `supersede`) counts only when the PR it names is proven; a `duplicate` and
+  a decision have nothing to prove.
+  - `python3 scripts/ci/walk_live.py proof --repo nonagenticai/conveyor --sha <merge>` answers it from
+    the record `walk-live.yml` publishes, and asks GitHub whether the run named there is a green
+    `walk-live.yml` run on `main` that published that version with that version's full number of
+    scenarios. Missing, incomplete or unreadable is not proven.
+  - `issue_integrity.py --issue N --event closed` prints `NOT DONE` with the reason and exits 1, also
+    with `--apply`; the nine-gate evaluator fails G7. Neither reopens or comments.
+  - `merge-flow.yml` runs `issue_integrity.py --unproven-closures` every 15 minutes: every issue closed
+    for more than 3 hours and not proven live stands in the one tracking issue labelled
+    `closed-not-proven-live`. A merge that deploys nothing is proven by the next green live run.
 - **NOT_PLANNED** is valid ONLY with an explicit recorded disposition in the title, body or
   comments. The accepted case-insensitive patterns are: `duplicate of #N`, `superseded by #N`,
   `replaced by #N`, `owner decision`, `decision #N`, `not planned because ... #N` (within 240
