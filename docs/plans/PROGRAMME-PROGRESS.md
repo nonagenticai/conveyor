@@ -416,7 +416,7 @@ All **84 live snapshot projects** from `programme.json`, with status, phase/tran
 
 **Absent classes (314):** SAFe `epic` 41; Delivery `work-package-spec` 28; TOGAF `waiver` 28; TOGAF `architecture-analysis` 25; TOGAF `architecture-design` 25; TOGAF `delivery-contract` 25; PMP `change-control` 20; PMP `closure-review` 20; PMP `project-baseline` 19; PMP `inception-analysis` 17; PMP `project-brief` 17; PMP `project-registers` 16; TOGAF `statement-of-intent` 16; TOGAF `benefits-diagram` 4; TOGAF `candidate-solutions` 4; TOGAF `project-context-diagram` 4; TOGAF `request-for-architecture-work` 4; Delivery `tranche-summary` 1.
 
-**ADR register: 123 governed-asset rows of kind `adr`** in `docs/design/data/artefacts.json`; statuses: 110 approved, 7 archived, 5 draft, 1 superseded.
+**ADR register: 123 governed-asset rows of kind `adr`** in `docs/design/data/artefacts.json`; statuses: 110 approved, 7 archived, 4 draft, 2 superseded.
 
 **Architecture record (`docs/design/data/architecture.json`).** 974 artefacts (448 catalog, 395 diagram, 123 matrix, 8 principles_catalog); 767 links (417 derivation, 170 realization, 150 dependency, 30 reuse); 406 contracts (170 delivery_contract, 129 statement_of_architecture_work, 101 statement_of_intent, 6 request_for_architecture); 174 compliance reviews; 80 phase-progress rows; 18 maturity rows; 42 skills rows; 64 standard rows; 2 board entries; 2 profile(s). The action census (`docs/design/data/actions.json`) holds **1545 actions across 223 families**; the largest families are research 119, architecture 45, erp 39, blog 38, github 37, media 31, compliance 29, campaign 27, projects 24, storyboards 24, studio 24, benefits 23.
 
