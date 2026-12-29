@@ -3,7 +3,7 @@ key = "T1"
 name = "Plan spine — WBS, baselines, registers, cadence, tranches, benefits"
 evidence_class = "behavioural"
 gate = "one project with a baseline, a change request and a refused self-approval; WSJF recomputes from inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names its five levels"
-gate_checks = ["T1-project", "T1-baseline", "T1-charter", "T1-contract", "T1-review", "T1-waivers", "T1-pi-cadence", "T1-pi-plan", "T1-pi-objectives", "T1-wsjf", "T1-demo-credits", "T1-lessons", "T1-product", "T1-artefact-standard", "T1-rework", "T1-scope-coverage", "T1-declared-rules-RULESP1.1", "T1-declared-rules-RULESP1.2", "T1-declared-rules-RULESP2.1", "T1-declared-rules-RULESP2.2", "T1-declared-rules-RULESP3.1", "T1-declared-rules-RULESP3.2", "T1-spine-gate", "T1-benefit-baseline"]
+gate_checks = ["T1-project", "T1-baseline", "T1-charter", "T1-contract", "T1-review", "T1-waivers", "T1-pi-cadence", "T1-pi-plan", "T1-pi-objectives", "T1-wsjf", "T1-demo-credits", "T1-lessons", "T1-product", "T1-artefact-standard", "T1-rework", "T1-scope-coverage", "T1-declared-rules-RULESP1.1", "T1-declared-rules-RULESP1.2", "T1-declared-rules-RULESP2.1", "T1-declared-rules-RULESP2.2", "T1-declared-rules-RULESP3.1", "T1-declared-rules-RULESP3.2", "T1-spine-gate", "T1-benefit-baseline", "T1-benefit-measurement"]
 [[check]]
 id = "T1-project"
 check = "project"
@@ -360,3 +360,9 @@ kind = "command"
 severity = "P0"
 description = "the RULESP3.2 declared-rule harness scenario passes: a run starts only from a spec whose rule evidence is complete"
 command = "bash scripts/ci/tests/t1_t2_declared_rules.sh RULESP3.2"
+
+[[check]]
+id = "T1-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

@@ -2,7 +2,7 @@
 key = "M3"
 name = "Sales capability"
 gate = "a lead is a typed card with linked contact/company cards and a sales procedure runs end to end"
-gate_checks = ["M3-project", "M3-brief", "M3.1", "M3.2", "M3.3", "M3.4", "M3-baseline", "M3-contract", "M3-review", "M3-waivers", "M3-pi-cadence", "M3-wsjf", "M3-demo-credits", "M3-product", "M3-artefact-standard", "M3-rework"]
+gate_checks = ["M3-project", "M3-brief", "M3.1", "M3.2", "M3.3", "M3.4", "M3-baseline", "M3-contract", "M3-review", "M3-waivers", "M3-pi-cadence", "M3-wsjf", "M3-demo-credits", "M3-product", "M3-artefact-standard", "M3-rework", "M3-benefit-measurement"]
 
 [[check]]
 id = "M3-project"
@@ -263,3 +263,9 @@ kind = "command"
 severity = "P0"
 description = "the sales console route/screen calls the served actions with four states and no fixtures: bash scripts/ci/tests/merqi_console_screens.sh C3UI.1"
 command = '''bash scripts/ci/tests/merqi_console_screens.sh C3UI.1'''
+
+[[check]]
+id = "M3-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

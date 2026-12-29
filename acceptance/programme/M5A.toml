@@ -2,7 +2,7 @@
 key = "M5A"
 name = "Content creation"
 gate = "text, stills and audio content is authored through governed produce actions with review gates"
-gate_checks = ["M5A-project", "M5A-brief", "M5A.1", "M5A.2", "M5A.3", "M5A.4", "M5A.5", "M5A-baseline", "M5A-contract", "M5A-review", "M5A-waivers", "M5A-pi-cadence", "M5A-wsjf", "M5A-demo-credits", "M5A-product", "M5A-artefact-standard", "M5A-rework"]
+gate_checks = ["M5A-project", "M5A-brief", "M5A.1", "M5A.2", "M5A.3", "M5A.4", "M5A.5", "M5A-baseline", "M5A-contract", "M5A-review", "M5A-waivers", "M5A-pi-cadence", "M5A-wsjf", "M5A-demo-credits", "M5A-product", "M5A-artefact-standard", "M5A-rework", "M5A-benefit-measurement"]
 
 [[check]]
 id = "M5A-project"
@@ -169,3 +169,9 @@ id = "M5A-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "M5A-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

@@ -3,7 +3,7 @@ key = "PLATFORM"
 name = "CI, runners and platform"
 evidence_class = "behavioural"
 gate = "The standing platform row carries an approved charter and a baseline; it does not close."
-gate_checks = ["PLATFORM-project", "PLATFORM-baseline", "PLATFORM-charter", "PLATFORM-pi-cadence", "PLATFORM-wsjf", "PLATFORM-demo-credits", "PLATFORM-product", "PLATFORM-artefact-standard", "PLATFORM-rework", "PLATFORM-scope-coverage", "PLATFORM-standing-gate"]
+gate_checks = ["PLATFORM-project", "PLATFORM-baseline", "PLATFORM-charter", "PLATFORM-pi-cadence", "PLATFORM-wsjf", "PLATFORM-demo-credits", "PLATFORM-product", "PLATFORM-artefact-standard", "PLATFORM-rework", "PLATFORM-scope-coverage", "PLATFORM-standing-gate", "PLATFORM-benefit-measurement"]
 [[check]]
 id = "PLATFORM-project"
 check = "project"
@@ -282,3 +282,9 @@ scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5
 kind = "output"
 id = "PLATFORM:closure-review"
 scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[check]]
+id = "PLATFORM-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

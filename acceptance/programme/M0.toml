@@ -3,7 +3,7 @@ key = "M0"
 name = "Programme registration — merqi consolidation increment"
 evidence_class = "behavioural"
 gate = "the definition set is published and adopted at the tranche-14 review; no M1–M7 unit is claimed before it"
-gate_checks = ["M0-definition-set-gate", "M0-scope-coverage", "M0-baseline"]
+gate_checks = ["M0-definition-set-gate", "M0-scope-coverage", "M0-baseline", "M0-benefit-measurement"]
 
 # M0-definition-set-gate — the project's declared gate (seed/programme.json meta.gate) executed,
 # not merely grepped:
@@ -163,3 +163,9 @@ scenarios = ["M0.1", "M0.2", "M0.3"]
 kind = "output"
 id = "M0:closure-review"
 scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[check]]
+id = "M0-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

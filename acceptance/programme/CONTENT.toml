@@ -29,7 +29,7 @@ key = "CONTENT"
 name = "Content production"
 evidence_class = "behavioural"
 gate = "a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter"
-gate_checks = ["CONTENT-project", "CONTENT-plan", "CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13", "CONTENT-baseline", "CONTENT-contract", "CONTENT-review", "CONTENT-waivers", "CONTENT-pi-cadence", "CONTENT-wsjf", "CONTENT-demo-credits", "CONTENT-product", "CONTENT-artefact-standard", "CONTENT-rework", "CONTENT-scope-coverage"]
+gate_checks = ["CONTENT-project", "CONTENT-plan", "CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13", "CONTENT-baseline", "CONTENT-contract", "CONTENT-review", "CONTENT-waivers", "CONTENT-pi-cadence", "CONTENT-wsjf", "CONTENT-demo-credits", "CONTENT-product", "CONTENT-artefact-standard", "CONTENT-rework", "CONTENT-scope-coverage", "CONTENT-benefit-measurement"]
 
 [[check]]
 id = "CONTENT-project"
@@ -428,3 +428,9 @@ scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "C
 kind = "output"
 id = "CONTENT:closure-review"
 scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+
+[[check]]
+id = "CONTENT-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

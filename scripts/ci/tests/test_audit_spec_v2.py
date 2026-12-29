@@ -347,7 +347,7 @@ class DeclaredGateTests(unittest.TestCase):
         original_manifest = module.MANIFEST
         with tempfile.TemporaryDirectory() as tmp:
             text = MANIFEST.read_text(encoding="utf-8").replace(
-                ', "SPEC-V2-acceptance-gate"]', "]"
+                ', "SPEC-V2-acceptance-gate",', ","
             )
             path = Path(tmp) / "SPEC-V2.toml"
             path.write_text(text, encoding="utf-8")

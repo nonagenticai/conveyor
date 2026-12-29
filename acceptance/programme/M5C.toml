@@ -2,7 +2,7 @@
 key = "M5C"
 name = "Website review and redesign"
 gate = "a review report and a redesign specification/mockup are produced as documents; nothing is deployed (D82)"
-gate_checks = ["M5C-project", "M5C-brief", "M5C.1", "M5C.2", "M5C.3", "M5C.4", "M5C-baseline", "M5C-contract", "M5C-review", "M5C-waivers", "M5C-pi-cadence", "M5C-wsjf", "M5C-demo-credits", "M5C-product", "M5C-artefact-standard", "M5C-rework"]
+gate_checks = ["M5C-project", "M5C-brief", "M5C.1", "M5C.2", "M5C.3", "M5C.4", "M5C-baseline", "M5C-contract", "M5C-review", "M5C-waivers", "M5C-pi-cadence", "M5C-wsjf", "M5C-demo-credits", "M5C-product", "M5C-artefact-standard", "M5C-rework", "M5C-benefit-measurement"]
 
 [[check]]
 id = "M5C-project"
@@ -151,3 +151,9 @@ id = "M5C-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "M5C-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

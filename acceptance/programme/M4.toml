@@ -2,7 +2,7 @@
 key = "M4"
 name = "Marketing capability"
 gate = "a campaign runs as an MSP programme with SAFe projects and measured pull-based content"
-gate_checks = ["M4-project", "M4-brief", "M4.1", "M4.2", "M4.3", "M4.4", "M4-baseline", "M4-contract", "M4-review", "M4-waivers", "M4-pi-cadence", "M4-wsjf", "M4-demo-credits", "M4-product", "M4-artefact-standard", "M4-rework"]
+gate_checks = ["M4-project", "M4-brief", "M4.1", "M4.2", "M4.3", "M4.4", "M4-baseline", "M4-contract", "M4-review", "M4-waivers", "M4-pi-cadence", "M4-wsjf", "M4-demo-credits", "M4-product", "M4-artefact-standard", "M4-rework", "M4-benefit-measurement"]
 
 [[check]]
 id = "M4-project"
@@ -335,3 +335,9 @@ kind = "command"
 severity = "P0"
 description = "the marketing/GTM console screen calls the served actions with four states and no fixtures: bash scripts/ci/tests/merqi_console_screens.sh C3UI.2"
 command = '''bash scripts/ci/tests/merqi_console_screens.sh C3UI.2'''
+
+[[check]]
+id = "M4-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

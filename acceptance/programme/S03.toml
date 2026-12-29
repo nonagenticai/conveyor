@@ -2,7 +2,7 @@
 key = "S03"
 name = "Domain and schema — aggregates, state machines, baseline domain migration"
 gate = "proptest on transitions and schema review — no transition leaves `list.kind` and `archived_at` contradictory, a claim never succeeds twice without release or expiry, one pending approval per (run, gate), and truncate/archive invariants hold"
-gate_checks = ["S03-project", "S03-baseline", "S03-charter", "S03-contract", "S03-review", "S03-waivers", "S03-pi-cadence", "S03-pi-plan", "S03-pi-objectives", "S03-lessons", "S03-wsjf", "S03-demo-credits", "S03-product", "S03-artefact-standard", "S03-rework", "S03-domain-gate"]
+gate_checks = ["S03-project", "S03-baseline", "S03-charter", "S03-contract", "S03-review", "S03-waivers", "S03-pi-cadence", "S03-pi-plan", "S03-pi-objectives", "S03-lessons", "S03-wsjf", "S03-demo-credits", "S03-product", "S03-artefact-standard", "S03-rework", "S03-domain-gate", "S03-benefit-measurement"]
 [[check]]
 id = "S03-project"
 check = "project"
@@ -113,3 +113,9 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: proptest on transitions and schema review — no transition leaves `list.kind` and `archived_at` contradictory, a claim never succeeds twice without release or expiry, one pending approval per (run, gate), and truncate/archive invariants hold"
 command = "python3 -I scripts/check-s03-domain-gate.py --self-test"
+
+[[check]]
+id = "S03-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

@@ -3,7 +3,7 @@ key = "P0"
 name = "Programme definition — vision, blueprint, plan and project briefs"
 evidence_class = "behavioural"
 gate = "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded."
-gate_checks = ["P0-project", "P0-baseline", "P0-charter", "P0-contract", "P0-review", "P0-waivers", "P0-benefit-baseline", "P0-pi-cadence", "P0-wsjf", "P0-demo-credits", "P0-lessons", "P0-pi-plan", "P0-pi-objectives", "P0-product", "P0-artefact-standard", "P0-rework", "P0-scenario-proof", "P0-scope-coverage", "P0-definition-set-gate", "P0-ci-evidence-pin"]
+gate_checks = ["P0-project", "P0-baseline", "P0-charter", "P0-contract", "P0-review", "P0-waivers", "P0-benefit-baseline", "P0-pi-cadence", "P0-wsjf", "P0-demo-credits", "P0-lessons", "P0-pi-plan", "P0-pi-objectives", "P0-product", "P0-artefact-standard", "P0-rework", "P0-scenario-proof", "P0-scope-coverage", "P0-definition-set-gate", "P0-ci-evidence-pin", "P0-benefit-measurement"]
 [[check]]
 id = "P0-project"
 check = "project"
@@ -178,3 +178,9 @@ kind = "command"
 severity = "P0"
 description = "the P0 behavioural scenarios ran green in CI at the implementation merge SHA 5271e6eaa0fe (run 52435051886) and the recorded gate-evidence/v1 pin binds their test and source digests"
 command = "python3 -I scripts/verify-project.py --ci-evidence-pin P0 --check-id P0-ci-evidence-pin --filter 'scripts/ci/tests/test_audit_p0.py::DeclaredGateTests' --filter 'scripts/ci/tests/test_audit_p0.py::OutputProvenanceTests' --filter 'scripts/ci/tests/test_audit_p0.py::StatusTruthTests' --merge-sha 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+
+[[check]]
+id = "P0-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

@@ -3,7 +3,7 @@ key = "DESIGN-PUBLISH"
 name = "Publish the SPEC_V2 studio design pack, live"
 evidence_class = "behavioural"
 gate = "The closure review exists and every declared closure output is published; the project re-closes through the one gate."
-gate_checks = ["DESIGN-PUBLISH-project", "DESIGN-PUBLISH-baseline", "DESIGN-PUBLISH-charter", "DESIGN-PUBLISH-contract", "DESIGN-PUBLISH-review", "DESIGN-PUBLISH-waivers", "DESIGN-PUBLISH-pi-cadence", "DESIGN-PUBLISH-wsjf", "DESIGN-PUBLISH-demo-credits", "DESIGN-PUBLISH-product", "DESIGN-PUBLISH-artefact-standard", "DESIGN-PUBLISH-rework", "DESIGN-PUBLISH-scenario-proof", "DESIGN-PUBLISH-scope-coverage", "DESIGN-PUBLISH-capability-gate"]
+gate_checks = ["DESIGN-PUBLISH-project", "DESIGN-PUBLISH-baseline", "DESIGN-PUBLISH-charter", "DESIGN-PUBLISH-contract", "DESIGN-PUBLISH-review", "DESIGN-PUBLISH-waivers", "DESIGN-PUBLISH-pi-cadence", "DESIGN-PUBLISH-wsjf", "DESIGN-PUBLISH-demo-credits", "DESIGN-PUBLISH-product", "DESIGN-PUBLISH-artefact-standard", "DESIGN-PUBLISH-rework", "DESIGN-PUBLISH-scenario-proof", "DESIGN-PUBLISH-scope-coverage", "DESIGN-PUBLISH-capability-gate", "DESIGN-PUBLISH-benefit-measurement"]
 
 # DESIGN-PUBLISH-capability-gate — the project's declared gate executed, not merely stated:
 #   * "The closure review exists and every declared closure output is published" — the check
@@ -162,3 +162,9 @@ id = "DESIGN-PUBLISH-scope-coverage"
 check = "scope_coverage"
 severity = "P0"
 description = "every DESIGN-PUBLISH baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[check]]
+id = "DESIGN-PUBLISH-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

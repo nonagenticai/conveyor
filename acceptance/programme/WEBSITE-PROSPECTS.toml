@@ -3,7 +3,7 @@ key = "WEBSITE-PROSPECTS"
 name = "Website prospects"
 evidence_class = "behavioural"
 gate = "The website-prospects CRM project holds its intake cards on its board; it publishes its prospect-pipeline epic; it carries its tranche-14 accepted decision record"
-gate_checks = ["WEBSITE-PROSPECTS-capability-gate", "WEBSITE-PROSPECTS-scope-coverage", "WEBSITE-PROSPECTS-baseline"]
+gate_checks = ["WEBSITE-PROSPECTS-capability-gate", "WEBSITE-PROSPECTS-scope-coverage", "WEBSITE-PROSPECTS-baseline", "WEBSITE-PROSPECTS-benefit-measurement"]
 
 # WEBSITE-PROSPECTS-capability-gate — the project's declared gate (docs/decisions/0039-website-
 # prospects-decision-record.md and the prospect-pipeline epic) discharged by executable
@@ -127,3 +127,9 @@ scenarios = ["WEBSITEPROSPECTS.1", "WEBSITEPROSPECTS.2", "WEBSITEPROSPECTS.3", "
 kind = "output"
 id = "700bec49-4d40-5cd4-90a5-a9bb7318d97f"
 scenarios = ["WEBSITEPROSPECTS.1", "WEBSITEPROSPECTS.2", "WEBSITEPROSPECTS.3", "WEBSITEPROSPECTS.4", "WEBSITEPROSPECTS.5", "WEBSITEPROSPECTS.6", "WEBSITEPROSPECTS.7", "WEBSITEPROSPECTS.8", "WEBSITEPROSPECTS.9", "WEBSITEPROSPECTS.10"]
+
+[[check]]
+id = "WEBSITE-PROSPECTS-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

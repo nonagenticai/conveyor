@@ -2,7 +2,7 @@
 key = "M2"
 name = "Full capability design — content workspace and fabric orchestration"
 gate = "M2 is accepted when one live architecture contract and its typed artefacts exist for the whole merqi capability; every capability screen reuses an existing destination; the four input repositories stay read-only; a fresh agent has validated the design before the owner's implementation decision"
-gate_checks = ["M2.1", "M2.2", "M2.3", "M2.4", "M2.5", "M2-design-gate"]
+gate_checks = ["M2.1", "M2.2", "M2.3", "M2.4", "M2.5", "M2-design-gate", "M2-benefit-measurement"]
 
 # M2-design-gate — the project's declared gate bound to the named executable checks and the
 # checked-in snapshot/output records that prove each clause (scripts/check-m2-design-gate.py
@@ -127,3 +127,9 @@ assert "owner" in t.lower() and "decision" in t.lower(), "the owner implementati
 print("M2.5: the independent verdict, its evidence and the owner decision are recorded")
 '
 '''
+
+[[check]]
+id = "M2-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

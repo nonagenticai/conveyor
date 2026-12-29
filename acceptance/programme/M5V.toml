@@ -2,7 +2,7 @@
 key = "M5V"
 name = "Video editing studio — the multi-track NLE"
 gate = "M5V is accepted when a video project opens with a timeline and a media bin, a multi-track edit persists with exact undo/redo, the preview composes at a requested time, narration/music/captions mix to the loudness contract, an AI proposal is an ordinary human-accepted revision, a one-clip change re-renders only the affected segments, a stale save is refused and rebased, generated media uses the tenant's service and sealed token, a named version restores exactly, and a 60-second multi-track deliverable is produced. The checks below are exactly the brief's ten Verify lines (docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md, Acceptance)."
-gate_checks = ["M5V.1", "M5V.2", "M5V.3", "M5V.4", "M5V.5", "M5V.6", "M5V.7", "M5V.8", "M5V.9", "M5V.10"]
+gate_checks = ["M5V.1", "M5V.2", "M5V.3", "M5V.4", "M5V.5", "M5V.6", "M5V.7", "M5V.8", "M5V.9", "M5V.10", "M5V-benefit-measurement"]
 
 # The Rust and web acceptance rows run the plan's exact targets only where that execution is
 # permitted: local Rust compilation is withheld (owner direction 2026-11-20) and the web e2e
@@ -206,3 +206,9 @@ kind = "command"
 severity = "P0"
 description = "merqi #3346: docs/evidence/rework/M5V.json records all ten M5V gate checks at the receipt snapshot with no fabricated pass or pin: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.4"
 command = '''bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.4'''
+
+[[check]]
+id = "M5V-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

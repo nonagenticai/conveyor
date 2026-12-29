@@ -23,7 +23,7 @@ key = "ARCH-BIZ"
 name = "ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate"
 evidence_class = "behavioural"
 gate = "the Phase B business layer is catalogued and bound to the Phase B model, the capability catalogue is served from the database, the companion architecture artefacts bind their published models, and the ADM phase coverage carries the Phase D technology baseline, target and standards"
-gate_checks = ["ARCH-BIZ-project", "ARCH-BIZ-baseline", "ARCH-BIZ-contract", "ARCH-BIZ-review", "ARCH-BIZ-waivers", "ARCH-BIZ-pi-cadence", "ARCH-BIZ-wsjf", "ARCH-BIZ-demo-credits", "ARCH-BIZ-product", "ARCH-BIZ-artefact-standard", "ARCH-BIZ-rework", "ARCH-BIZ-scope-coverage", "ARCH-BIZ-ci-evidence-pin"]
+gate_checks = ["ARCH-BIZ-project", "ARCH-BIZ-baseline", "ARCH-BIZ-contract", "ARCH-BIZ-review", "ARCH-BIZ-waivers", "ARCH-BIZ-pi-cadence", "ARCH-BIZ-wsjf", "ARCH-BIZ-demo-credits", "ARCH-BIZ-product", "ARCH-BIZ-artefact-standard", "ARCH-BIZ-rework", "ARCH-BIZ-scope-coverage", "ARCH-BIZ-ci-evidence-pin", "ARCH-BIZ-benefit-measurement"]
 
 [[check]]
 id = "ARCH-BIZ-project"
@@ -327,3 +327,9 @@ scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
 kind = "output"
 id = "01a2b630-be42-7be3-a7ab-a383e349e59e"
 scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[check]]
+id = "ARCH-BIZ-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

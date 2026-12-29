@@ -2,7 +2,7 @@
 key = "M5T"
 name = "Content tool estate — content analysis and creation"
 gate = "M5T is accepted when the tool catalogue is published (kind, effect and service per action), the creation and analysis tools register and their blueprint phases resolve, all sixteen blueprints load with no silent gap, a tenant's registered endpoint and sealed credential are used, a video deliverable runs through the tenant provider, and a website review produces documents without changing anything live. The checks below are exactly the brief's seven Verify lines (docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md, Acceptance)."
-gate_checks = ["M5T.1", "M5T.2", "M5T.3", "M5T.4", "M5T.5", "M5T.6", "M5T.7"]
+gate_checks = ["M5T.1", "M5T.2", "M5T.3", "M5T.4", "M5T.5", "M5T.6", "M5T.7", "M5T-benefit-measurement"]
 
 # The Rust acceptance rows run the plan's exact nextest targets only where local Rust
 # compilation is permitted (owner direction 2026-11-20: the compile verdict is the GitHub
@@ -162,3 +162,9 @@ kind = "command"
 severity = "P0"
 description = "merqi #3346: M5T.5 names an existing service_endpoint_* target with the CI-evidence pin wiring and the M5T.7 website-review document states its read-only rule: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.3"
 command = '''bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.3'''
+
+[[check]]
+id = "M5T-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

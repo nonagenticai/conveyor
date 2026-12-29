@@ -23,7 +23,7 @@ key = "GEMBA-WALK"
 name = "The Gemba Walk — a separate game-style client"
 evidence_class = "behavioural"
 gate = "every §10.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip with the correct headers; the parity instrument is green with no expired exemption; accessibility budgets are met; the building map assigns every census route a home room"
-gate_checks = ["GEMBA-WALK-project", "GEMBA-WALK-baseline", "GEMBA-WALK-contract", "GEMBA-WALK-review", "GEMBA-WALK-waivers", "GEMBA-WALK-pi-cadence", "GEMBA-WALK-wsjf", "GEMBA-WALK-demo-credits", "GEMBA-WALK-product", "GEMBA-WALK-artefact-standard", "GEMBA-WALK-rework", "GEMBA-WALK-scope-coverage", "GEMBA-WALK-walk-coverage", "GEMBA-WALK-walk-grounding", "GEMBA-WALK-walk-gate", "GEMBA-WALK-motivation", "GEMBA-WALK-gate"]
+gate_checks = ["GEMBA-WALK-project", "GEMBA-WALK-baseline", "GEMBA-WALK-contract", "GEMBA-WALK-review", "GEMBA-WALK-waivers", "GEMBA-WALK-pi-cadence", "GEMBA-WALK-wsjf", "GEMBA-WALK-demo-credits", "GEMBA-WALK-product", "GEMBA-WALK-artefact-standard", "GEMBA-WALK-rework", "GEMBA-WALK-scope-coverage", "GEMBA-WALK-walk-coverage", "GEMBA-WALK-walk-grounding", "GEMBA-WALK-walk-gate", "GEMBA-WALK-motivation", "GEMBA-WALK-gate", "GEMBA-WALK-benefit-measurement"]
 
 [[check]]
 id = "GEMBA-WALK-project"
@@ -435,3 +435,9 @@ scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAW
 kind = "output"
 id = "GEMBA-WALK:closure-review"
 scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
+
+[[check]]
+id = "GEMBA-WALK-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

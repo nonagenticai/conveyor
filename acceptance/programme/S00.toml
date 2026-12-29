@@ -3,7 +3,7 @@ key = "S00"
 name = "Usage inventory → parity/parity.yaml"
 evidence_class = "behavioural"
 gate = "The A–D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate."
-gate_checks = ["S00-project", "S00-baseline", "S00-charter", "S00-closure-outputs", "S00-contract", "S00-review", "S00-closure-gate", "S00-waivers", "S00-pi-cadence", "S00-wsjf", "S00-demo-credits", "S00-product", "S00-artefact-standard", "S00-rework", "S00-scope-coverage", "S00-parity-gate"]
+gate_checks = ["S00-project", "S00-baseline", "S00-charter", "S00-closure-outputs", "S00-contract", "S00-review", "S00-closure-gate", "S00-waivers", "S00-pi-cadence", "S00-wsjf", "S00-demo-credits", "S00-product", "S00-artefact-standard", "S00-rework", "S00-scope-coverage", "S00-parity-gate", "S00-benefit-measurement"]
 [[check]]
 id = "S00-project"
 check = "project"
@@ -247,3 +247,9 @@ scenarios = ["S00.1", "S00.2", "S00.3"]
 kind = "output"
 id = "S00:closure-review"
 scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[check]]
+id = "S00-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

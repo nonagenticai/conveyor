@@ -103,6 +103,10 @@ ALLOWED_TARGETS = (
     "service_endpoint_registry_v2",
 )
 M5V_GATE_CHECKS = [f"M5V.{i}" for i in range(1, 11)]
+# D1 owner ruling (2026-12-29): the tranche 0-2 manifests also declare the per-project
+# benefit_measurement check; the committed M5V receipt records the ten closure checks and the
+# benefit row arrives when receipts are re-probed at the refreshed snapshot.
+M5V_MANIFEST_GATE_CHECKS = M5V_GATE_CHECKS + ["M5V-benefit-measurement"]
 
 
 def read_text(rel):
@@ -450,8 +454,8 @@ def m5v_receipt_problems(root, receipt, snapshot, gate_checks):
         errs.append(f"receipt project is {receipt.get('project')!r}, not M5V")
     if receipt.get("manifest") != "acceptance/programme/M5V.toml":
         errs.append(f"receipt manifest is {receipt.get('manifest')!r}")
-    if gate_checks != M5V_GATE_CHECKS:
-        errs.append(f"M5V gate_checks are {gate_checks!r}, not M5V.1..M5V.10")
+    if gate_checks != M5V_MANIFEST_GATE_CHECKS:
+        errs.append(f"M5V gate_checks are {gate_checks!r}, not M5V.1..M5V.10 + M5V-benefit-measurement")
     got_snapshot = receipt.get("snapshot") if isinstance(receipt.get("snapshot"), dict) else {}
     receipt_sha = got_snapshot.get("git_sha")
     receipt_at = got_snapshot.get("generated_at")
@@ -483,7 +487,7 @@ def m5v_receipt_problems(root, receipt, snapshot, gate_checks):
             by_id.setdefault(str(row["id"]), []).append(row)
     failed_gate_ids = []
     passed_gate_ids = []
-    for ident in gate_checks:
+    for ident in M5V_GATE_CHECKS:
         rows = by_id.get(ident, [])
         if len(rows) != 1:
             errs.append(f"receipt records {len(rows)} rows for gate check {ident} (expected 1)")

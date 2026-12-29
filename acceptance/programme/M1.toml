@@ -2,7 +2,7 @@
 key = "M1"
 name = "As-is audit of the merqi applications"
 gate = "the inventory, dispositions, drops and baselines are published and adopted at the tranche-14 review. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check."
-gate_checks = ["M1-project", "M1-review", "M1-waivers", "M1-inventory"]
+gate_checks = ["M1-project", "M1-review", "M1-waivers", "M1-inventory", "M1-benefit-measurement"]
 
 [[check]]
 id = "M1-project"
@@ -41,3 +41,9 @@ for name in ("disposition-register.md", "drop-register.md", "duplication-map.md"
     assert p.is_file() and p.stat().st_size > 200, "missing or empty M1 register: " + name
 print("M1-inventory: the inventory and its disposition, drop, duplication, procedure and baseline registers are published")
 ''''
+
+[[check]]
+id = "M1-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

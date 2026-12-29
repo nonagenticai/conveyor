@@ -3,7 +3,7 @@ key = "CODING-DRILL"
 name = "coding-drill — the live ladder proof"
 evidence_class = "behavioural"
 gate = "An agent provisions a repository through the coding tool: the coding job and workspace actions dispatch to the coding service with the caller's tenant; the project row stays active in tranche 14 for the live ladder probe; its decision record is accepted"
-gate_checks = ["CODING-DRILL-capability-gate", "CODING-DRILL-scope-coverage", "CODING-DRILL-baseline"]
+gate_checks = ["CODING-DRILL-capability-gate", "CODING-DRILL-scope-coverage", "CODING-DRILL-baseline", "CODING-DRILL-benefit-measurement"]
 
 # CODING-DRILL-capability-gate — the project's declared gate (docs/decisions/0035-coding-drill-
 # decision-record.md and the project description) bound to the named existing tests and
@@ -107,3 +107,9 @@ scenarios = ["CODINGDRILL.1", "CODINGDRILL.2", "CODINGDRILL.3", "CODINGDRILL.4",
 kind = "output"
 id = "01a2759c-6fff-7356-974d-81057d2f107c"
 scenarios = ["CODINGDRILL.1", "CODINGDRILL.2", "CODINGDRILL.3", "CODINGDRILL.4", "CODINGDRILL.5"]
+
+[[check]]
+id = "CODING-DRILL-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

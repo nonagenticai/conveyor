@@ -2,7 +2,7 @@
 key = "M5B"
 name = "Content analysis"
 gate = "production QC, campaign performance and market/audience analysis report as governed documents"
-gate_checks = ["M5B-project", "M5B-brief", "M5B.1", "M5B.2", "M5B.3", "M5B.4", "M5B.5", "M5B-baseline", "M5B-contract", "M5B-review", "M5B-waivers", "M5B-pi-cadence", "M5B-wsjf", "M5B-demo-credits", "M5B-product", "M5B-artefact-standard", "M5B-rework"]
+gate_checks = ["M5B-project", "M5B-brief", "M5B.1", "M5B.2", "M5B.3", "M5B.4", "M5B.5", "M5B-baseline", "M5B-contract", "M5B-review", "M5B-waivers", "M5B-pi-cadence", "M5B-wsjf", "M5B-demo-credits", "M5B-product", "M5B-artefact-standard", "M5B-rework", "M5B-benefit-measurement"]
 
 [[check]]
 id = "M5B-project"
@@ -188,3 +188,9 @@ kind = "command"
 severity = "P0"
 description = "campaign-scoped diagnostics docs record the local build with live clauses live-pending: bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.3"
 command = '''bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.3'''
+
+[[check]]
+id = "M5B-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

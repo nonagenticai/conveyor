@@ -23,7 +23,7 @@ key = "ARCH-MODEL"
 name = "ARCH-MODEL — Motivation & Strategy model core and trace"
 evidence_class = "behavioural"
 gate = "the programme Motivation/Strategy model core validates structurally, its published mirror binds by content hash, strategy sets and campaigns join the programme by tenant-composite keys, and benefits.trace reads the motivation-to-benefit path"
-gate_checks = ["ARCH-MODEL-project", "ARCH-MODEL-baseline", "ARCH-MODEL-contract", "ARCH-MODEL-review", "ARCH-MODEL-waivers", "ARCH-MODEL-pi-cadence", "ARCH-MODEL-wsjf", "ARCH-MODEL-demo-credits", "ARCH-MODEL-product", "ARCH-MODEL-artefact-standard", "ARCH-MODEL-rework", "ARCH-MODEL-scope-coverage", "ARCH-MODEL-ci-evidence-pin"]
+gate_checks = ["ARCH-MODEL-project", "ARCH-MODEL-baseline", "ARCH-MODEL-contract", "ARCH-MODEL-review", "ARCH-MODEL-waivers", "ARCH-MODEL-pi-cadence", "ARCH-MODEL-wsjf", "ARCH-MODEL-demo-credits", "ARCH-MODEL-product", "ARCH-MODEL-artefact-standard", "ARCH-MODEL-rework", "ARCH-MODEL-scope-coverage", "ARCH-MODEL-ci-evidence-pin", "ARCH-MODEL-benefit-measurement"]
 
 [[check]]
 id = "ARCH-MODEL-project"
@@ -349,3 +349,9 @@ scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMO
 kind = "output"
 id = "01a2b631-042a-7d65-a6e3-981f0aa1be5d"
 scenarios = ["ARCHMODEL.1", "ARCHMODEL.2", "ARCHMODEL.3", "ARCHMODEL.4", "ARCHMODEL.5", "ARCHMODEL.6"]
+
+[[check]]
+id = "ARCH-MODEL-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

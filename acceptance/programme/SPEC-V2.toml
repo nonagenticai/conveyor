@@ -3,7 +3,7 @@ key = "SPEC-V2"
 name = "SPEC V2 — the organisational operating model"
 evidence_class = "behavioural"
 gate = "The closure review exists and every declared closure output is published; the project re-closes through the one gate."
-gate_checks = ["SPEC-V2-project", "SPEC-V2-baseline", "SPEC-V2-charter", "SPEC-V2-contract", "SPEC-V2-review", "SPEC-V2-waivers", "SPEC-V2-pi-cadence", "SPEC-V2-wsjf", "SPEC-V2-demo-credits", "SPEC-V2-product", "SPEC-V2-artefact-standard", "SPEC-V2-rework", "SPEC-V2-scenario-proof", "SPEC-V2-scope-coverage", "SPEC-V2-acceptance-gate"]
+gate_checks = ["SPEC-V2-project", "SPEC-V2-baseline", "SPEC-V2-charter", "SPEC-V2-contract", "SPEC-V2-review", "SPEC-V2-waivers", "SPEC-V2-pi-cadence", "SPEC-V2-wsjf", "SPEC-V2-demo-credits", "SPEC-V2-product", "SPEC-V2-artefact-standard", "SPEC-V2-rework", "SPEC-V2-scenario-proof", "SPEC-V2-scope-coverage", "SPEC-V2-acceptance-gate", "SPEC-V2-benefit-measurement"]
 [[check]]
 id = "SPEC-V2-project"
 check = "project"
@@ -159,3 +159,9 @@ id = "SPEC-V2-scope-coverage"
 check = "scope_coverage"
 severity = "P0"
 description = "every SPEC-V2 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[check]]
+id = "SPEC-V2-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

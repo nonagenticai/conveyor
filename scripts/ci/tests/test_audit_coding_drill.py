@@ -95,6 +95,7 @@ class CapabilityManifestTests(unittest.TestCase):
             sorted(project.get("gate_checks") or []),
             [
                 "CODING-DRILL-baseline",
+                "CODING-DRILL-benefit-measurement",
                 "CODING-DRILL-capability-gate",
                 "CODING-DRILL-scope-coverage",
             ],

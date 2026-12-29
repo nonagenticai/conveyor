@@ -23,7 +23,7 @@ key = "ARCH-DATA"
 name = "ARCH-DATA — Capability catalogue, data truth & portfolio"
 evidence_class = "behavioural"
 gate = "the data architecture review and governance cover every governed table, tenant provisioning creates the tenant, first user and licence token once, and a new tenant table carries RLS ENABLE+FORCE with a tenant_isolation policy"
-gate_checks = ["ARCH-DATA-project", "ARCH-DATA-baseline", "ARCH-DATA-contract", "ARCH-DATA-review", "ARCH-DATA-waivers", "ARCH-DATA-pi-cadence", "ARCH-DATA-wsjf", "ARCH-DATA-demo-credits", "ARCH-DATA-product", "ARCH-DATA-artefact-standard", "ARCH-DATA-rework", "ARCH-DATA-scope-coverage", "ARCH-DATA-ci-evidence-pin"]
+gate_checks = ["ARCH-DATA-project", "ARCH-DATA-baseline", "ARCH-DATA-contract", "ARCH-DATA-review", "ARCH-DATA-waivers", "ARCH-DATA-pi-cadence", "ARCH-DATA-wsjf", "ARCH-DATA-demo-credits", "ARCH-DATA-product", "ARCH-DATA-artefact-standard", "ARCH-DATA-rework", "ARCH-DATA-scope-coverage", "ARCH-DATA-ci-evidence-pin", "ARCH-DATA-benefit-measurement"]
 
 [[check]]
 id = "ARCH-DATA-project"
@@ -338,3 +338,9 @@ scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5
 kind = "output"
 id = "01a2b630-e177-7294-bbb7-df0520b1fb17"
 scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[check]]
+id = "ARCH-DATA-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

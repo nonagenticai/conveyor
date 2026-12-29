@@ -6,7 +6,7 @@ snapshot (and, for `kind = "command"` clauses, the live engine) and writes
 
 A manifest declares the project's own gate as `[[check]]` rows. A `check` row names either a
 shared snapshot check (`project`, `project_baseline`, `closure_outputs`, `contract`, `review`,
-`closure_gate`, `waivers`, `benefit_baseline`, `pi_cadence`, `pi_plan`, `pi_objectives`,
+`closure_gate`, `waivers`, `benefit_baseline`, `benefit_measurement`, `pi_cadence`, `pi_plan`, `pi_objectives`,
 `wsjf`, `demo_credits`, `lessons`) or a shell `command`; every row carries a severity. The
 `gate` is prose, and `gate_checks = [ids...]` names the checks that discharge it: each id
 must resolve to a row in the same manifest that runs and passes. An active or closed project

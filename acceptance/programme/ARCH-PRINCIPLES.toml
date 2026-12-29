@@ -23,7 +23,7 @@ key = "ARCH-PRINCIPLES"
 name = "ARCH-PRINCIPLES — PF-1 v5 principles & citation truth"
 evidence_class = "behavioural"
 gate = "PF-1 v5 is the adopted principles catalogue (AP-01…AP-33) with a derivation and a realization for every principle, and a gate cannot be decided by the principal that requested it"
-gate_checks = ["ARCH-PRINCIPLES-project", "ARCH-PRINCIPLES-baseline", "ARCH-PRINCIPLES-contract", "ARCH-PRINCIPLES-review", "ARCH-PRINCIPLES-waivers", "ARCH-PRINCIPLES-pi-cadence", "ARCH-PRINCIPLES-wsjf", "ARCH-PRINCIPLES-demo-credits", "ARCH-PRINCIPLES-product", "ARCH-PRINCIPLES-artefact-standard", "ARCH-PRINCIPLES-rework", "ARCH-PRINCIPLES-scope-coverage", "ARCH-PRINCIPLES-ci-evidence-pin"]
+gate_checks = ["ARCH-PRINCIPLES-project", "ARCH-PRINCIPLES-baseline", "ARCH-PRINCIPLES-contract", "ARCH-PRINCIPLES-review", "ARCH-PRINCIPLES-waivers", "ARCH-PRINCIPLES-pi-cadence", "ARCH-PRINCIPLES-wsjf", "ARCH-PRINCIPLES-demo-credits", "ARCH-PRINCIPLES-product", "ARCH-PRINCIPLES-artefact-standard", "ARCH-PRINCIPLES-rework", "ARCH-PRINCIPLES-scope-coverage", "ARCH-PRINCIPLES-ci-evidence-pin", "ARCH-PRINCIPLES-benefit-measurement"]
 
 [[check]]
 id = "ARCH-PRINCIPLES-project"
@@ -312,3 +312,9 @@ scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPR
 kind = "output"
 id = "01a2b631-4ba9-7017-a1aa-f5083e6adabb"
 scenarios = ["ARCHPRINCIPLES.1", "ARCHPRINCIPLES.2", "ARCHPRINCIPLES.3", "ARCHPRINCIPLES.4"]
+
+[[check]]
+id = "ARCH-PRINCIPLES-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

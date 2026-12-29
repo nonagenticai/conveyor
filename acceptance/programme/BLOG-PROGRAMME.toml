@@ -21,7 +21,7 @@ key = "BLOG-PROGRAMME"
 name = "BLOG-PROGRAMME — the conveyor-native blog programme"
 evidence_class = "behavioural"
 gate = "the blog production seam publishes a commissioned article end to end"
-gate_checks = ["BLOG-PROGRAMME-project", "BLOG-PROGRAMME-baseline", "BLOG-PROGRAMME-contract", "BLOG-PROGRAMME-review", "BLOG-PROGRAMME-waivers", "BLOG-PROGRAMME-pi-cadence", "BLOG-PROGRAMME-wsjf", "BLOG-PROGRAMME-demo-credits", "BLOG-PROGRAMME-product", "BLOG-PROGRAMME-artefact-standard", "BLOG-PROGRAMME-rework", "BLOG-PROGRAMME-scope-coverage", "BLOG-PROGRAMME-capability-gate"]
+gate_checks = ["BLOG-PROGRAMME-project", "BLOG-PROGRAMME-baseline", "BLOG-PROGRAMME-contract", "BLOG-PROGRAMME-review", "BLOG-PROGRAMME-waivers", "BLOG-PROGRAMME-pi-cadence", "BLOG-PROGRAMME-wsjf", "BLOG-PROGRAMME-demo-credits", "BLOG-PROGRAMME-product", "BLOG-PROGRAMME-artefact-standard", "BLOG-PROGRAMME-rework", "BLOG-PROGRAMME-scope-coverage", "BLOG-PROGRAMME-capability-gate", "BLOG-PROGRAMME-benefit-measurement"]
 
 # BLOG-PROGRAMME-capability-gate — the project's declared gate (seed/programme.json meta.gate)
 # discharged by executable evidence:
@@ -271,3 +271,9 @@ scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32
 kind = "output"
 id = "BLOG-PROGRAMME:closure-review"
 scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[check]]
+id = "BLOG-PROGRAMME-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

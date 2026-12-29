@@ -23,7 +23,7 @@ key = "ARCH-PRELIM"
 name = "ARCH-PRELIM — Preliminary foundations, governance & harness"
 evidence_class = "behavioural"
 gate = "typed ADM artefacts are model-backed, the ADM phase gate requires the mandatory approved artefacts before a phase advances, a stale model-bound artefact is reported not-evidenced, and the governance baseline (charter, procedures, waiver calendar) is prepared"
-gate_checks = ["ARCH-PRELIM-project", "ARCH-PRELIM-baseline", "ARCH-PRELIM-contract", "ARCH-PRELIM-review", "ARCH-PRELIM-waivers", "ARCH-PRELIM-pi-cadence", "ARCH-PRELIM-wsjf", "ARCH-PRELIM-demo-credits", "ARCH-PRELIM-product", "ARCH-PRELIM-artefact-standard", "ARCH-PRELIM-rework", "ARCH-PRELIM-scope-coverage", "ARCH-PRELIM-ci-evidence-pin"]
+gate_checks = ["ARCH-PRELIM-project", "ARCH-PRELIM-baseline", "ARCH-PRELIM-contract", "ARCH-PRELIM-review", "ARCH-PRELIM-waivers", "ARCH-PRELIM-pi-cadence", "ARCH-PRELIM-wsjf", "ARCH-PRELIM-demo-credits", "ARCH-PRELIM-product", "ARCH-PRELIM-artefact-standard", "ARCH-PRELIM-rework", "ARCH-PRELIM-scope-coverage", "ARCH-PRELIM-ci-evidence-pin", "ARCH-PRELIM-benefit-measurement"]
 
 [[check]]
 id = "ARCH-PRELIM-project"
@@ -322,3 +322,9 @@ scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
 kind = "output"
 id = "01a2b631-2a69-7b3d-88fa-c741f3c853b1"
 scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[check]]
+id = "ARCH-PRELIM-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

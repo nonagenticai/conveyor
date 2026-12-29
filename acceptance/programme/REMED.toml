@@ -21,7 +21,7 @@ key = "REMED"
 name = "Programme remediation"
 evidence_class = "behavioural"
 gate = "the programme-remediation work packages are delivered and proved by their offline harnesses: the branch and merge hierarchy, the work-package PR lineage, the programme board and truth surface, readable work-package titles, the merge-queue ruleset, the studio programme plan, the owner decisions record, the Claude Code setup, the seed and issue registry, wave-2 acceptance truth and the re-audit of claimed and closed units"
-gate_checks = ["REMED-project", "REMED-baseline", "REMED-contract", "REMED-review", "REMED-waivers", "REMED-pi-cadence", "REMED-wsjf", "REMED-demo-credits", "REMED-product", "REMED-artefact-standard", "REMED-rework", "REMED-scope-coverage"]
+gate_checks = ["REMED-project", "REMED-baseline", "REMED-contract", "REMED-review", "REMED-waivers", "REMED-pi-cadence", "REMED-wsjf", "REMED-demo-credits", "REMED-product", "REMED-artefact-standard", "REMED-rework", "REMED-scope-coverage", "REMED-benefit-measurement"]
 
 [[check]]
 id = "REMED-project"
@@ -183,3 +183,9 @@ scenarios = ["REMED.1", "REMED.2", "REMED.3", "REMED.4", "REMED.5", "REMED.6", "
 kind = "output"
 id = "177d03b0-6c02-5dc1-94e2-4ea686ea253c"
 scenarios = ["REMED.1", "REMED.2", "REMED.3", "REMED.4", "REMED.5", "REMED.6", "REMED.7", "REMED.8", "REMED.9", "REMED.10", "REMED.11"]
+
+[[check]]
+id = "REMED-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"

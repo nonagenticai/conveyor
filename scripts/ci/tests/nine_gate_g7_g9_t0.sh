@@ -15,10 +15,12 @@
 # @verify=NGG79.3 the evaluator reads the per-project `benefit_measurement` receipt row (a
 #   measured transition PASS, a post value re-claiming the baseline FAIL) and keeps the
 #   `benefit_baseline` fallback (the nine_gate_evaluator.sh NINEGATE.6 fixture).
-# @verify=NGG79.4 the five ARCH-* manifests declare no benefit_baseline or benefit_measurement
-#   check (no benefit profile is bound to them in the snapshot: a governed gap), so the
-#   evaluator's G9 stays UNKNOWN naming the missing checker, while P0 and T0 keep G9 PASS on
-#   their benefit_baseline check.
+# @verify=NGG79.4 the tranche-0 manifests (ARCH-*, P0, T0) declare the per-project
+#   `<KEY>-benefit-measurement` check (check = "benefit_measurement", severity P1) and P0/T0
+#   keep their benefit_baseline fallback: with a bound benefit profile and a recorded transition
+#   the evaluator reads G9 PASS via benefit_measurement; with the check declared and no bound
+#   profile G9 is FAIL naming the missing profile (never UNKNOWN); a manifest declaring only
+#   benefit_baseline still reads G9 PASS via the fallback.
 #
 # Offline: temp fixture snapshots and manifests only; no network, no database, no compile.
 # Each scenario prints one `ok: <id>` / `FAIL: <id>` line and exits non-zero on failure;
@@ -364,25 +366,30 @@ def benefit_check_text(manifest: dict) -> tuple[str, list[str]]:
 
 
 def scenario_4() -> None:
-    for key in ARCH_KEYS:
+    # D1 owner ruling (2026-12-29): the tranche 0-2 manifests declare the per-project
+    # benefit_measurement check; P0 and T0 keep benefit_baseline as the fallback.
+    for key in KEYS:
         manifest = load_manifest(key)
         checks = check_rows(manifest)
-        benefit_rows = [row for row in checks.values()
-                        if row.get("check") in ("benefit_baseline", "benefit_measurement")]
-        if benefit_rows:
-            fail(f"NGG79.4 {key} declares a benefit check {[r.get('id') for r in benefit_rows]} "
-                 "but no benefit profile is bound to it in the snapshot (governed gap)")
-        project = manifest.get("project") or {}
-        for gate_check in project.get("gate_checks") or []:
-            if "benefit" in str(gate_check).lower():
-                fail(f"NGG79.4 {key} gate_checks names {gate_check!r}")
+        check_id = f"{key}-benefit-measurement"
+        row = checks.get(check_id)
+        if row is None or row.get("check") != "benefit_measurement":
+            fail(f"NGG79.4 {key} declares no {check_id} benefit_measurement check row")
+        elif str(row.get("severity") or "") != "P1":
+            fail(f"NGG79.4 {key} {check_id} severity is {row.get('severity')!r}, expected P1")
+        if check_id not in ((manifest.get("project") or {}).get("gate_checks") or []):
+            fail(f"NGG79.4 {key} gate_checks carries no {check_id}")
     for key in ("P0", "T0"):
         manifest = load_manifest(key)
         rows = check_rows(manifest)
-        declared = [row for row in rows.values() if row.get("check") == "benefit_baseline"]
-        if not declared:
-            fail(f"NGG79.4 {key} declares no benefit_baseline check")
+        if not any(r.get("check") == "benefit_baseline" for r in rows.values()):
+            fail(f"NGG79.4 {key} lost its benefit_baseline fallback check")
+        if f"{key}-benefit-baseline" not in ((manifest.get("project") or {}).get("gate_checks") or []):
+            fail(f"NGG79.4 {key} gate_checks lost {key}-benefit-baseline")
 
+    # A bound profile with a recorded transition reads G9 PASS via benefit_measurement; every
+    # key with the check declared and no bound profile reads G9 FAIL naming the missing profile,
+    # never UNKNOWN.
     with tempfile.TemporaryDirectory(prefix="ngg79-4-") as tmp:
         fixture = build_fixture(pathlib.Path(tmp), KEYS)
         msp_path = fixture["data"] / "msp.json"
@@ -396,6 +403,14 @@ def scenario_4() -> None:
                 "method": "fixture measurement", "evidence": "fixture evidence",
             },
         }]
+        msp_doc["benefit_transitions"] = [{
+            "benefit_id": "bp-fixture",
+            "baseline_measured_at": "2026-11-22T20:00:00+00:00",
+            "enacted_at": "2026-12-04T06:00:00+00:00",
+            "post_measured_at": "2026-12-04T06:50:00+00:00",
+            "post_value": 1.0,
+            "evidence": ["fixture evidence"],
+        }]
         write_json(msp_path, msp_doc)
         for key in KEYS:
             text, ids = benefit_check_text(load_manifest(key))
@@ -403,40 +418,62 @@ def scenario_4() -> None:
         doc = run_evaluator(fixture, KEYS, None)
         if doc is None:
             return
-        for key in ARCH_KEYS:
+        row = gate(doc, "P0", "G9")
+        if row.get("verdict") != "PASS":
+            fail(f"NGG79.4 P0 G9 is {row.get('verdict')}, expected PASS on the recorded transition: {row.get('detail')}")
+        elif "benefit_measurement" not in str(row.get("checker") or ""):
+            fail(f"NGG79.4 P0 G9 checker is {row.get('checker')!r}, expected benefit_measurement")
+        elif "measured through a recorded transition" not in str(row.get("detail") or ""):
+            fail(f"NGG79.4 P0 G9 detail does not name the recorded transition: {row.get('detail')!r}")
+        for key in ARCH_KEYS + ["T0"]:
             row = gate(doc, key, "G9")
-            if row.get("verdict") != "UNKNOWN":
-                fail(f"NGG79.4 {key} G9 is {row.get('verdict')}, expected UNKNOWN: {row.get('detail')}")
-            elif "no per-project benefit measurement checker" not in str(row.get("detail") or ""):
-                fail(f"NGG79.4 {key} G9 detail does not name the missing checker: {row.get('detail')!r}")
+            if row.get("verdict") != "FAIL":
+                fail(f"NGG79.4 {key} G9 is {row.get('verdict')}, expected FAIL naming the missing benefit profile: {row.get('detail')}")
+            elif "no benefit profile bound to it" not in str(row.get("detail") or ""):
+                fail(f"NGG79.4 {key} G9 detail does not name the missing profile: {row.get('detail')!r}")
+
+    # Where the per-project row is absent, P0/T0's benefit_baseline fallback still reads G9 PASS.
+    with tempfile.TemporaryDirectory(prefix="ngg79-4-fallback-") as tmp:
+        fixture = build_fixture(pathlib.Path(tmp), ["P0", "T0"])
+        msp_path = fixture["data"] / "msp.json"
+        msp_doc = json.loads(msp_path.read_text(encoding="utf-8"))
+        msp_doc["benefit_profiles"] = [{
+            "id": "bp-fallback",
+            "project_id": "project-1",
+            "baseline": {
+                "value": 28.0, "unit": "open findings",
+                "measured_at": "2026-11-22T20:00:00+00:00",
+                "method": "fixture measurement", "evidence": "fixture evidence",
+            },
+        }]
+        msp_doc["benefit_transitions"] = []
+        write_json(msp_path, msp_doc)
+        for key in ("P0", "T0"):
+            identifier = f"{key}-benefit-baseline"
+            text = (
+                "\n[[check]]\n"
+                f"id = {json.dumps(identifier)}\n"
+                'check = "benefit_baseline"\n'
+                'severity = "P1"\n'
+            )
+            write_fixture_manifest(fixture, key, text, [identifier])
+        doc = run_evaluator(fixture, ["P0", "T0"], None)
+        if doc is None:
+            return
         for key in ("P0", "T0"):
             row = gate(doc, key, "G9")
             if row.get("verdict") != "PASS":
-                fail(f"NGG79.4 {key} G9 is {row.get('verdict')}, expected PASS on benefit_baseline: {row.get('detail')}")
+                fail(f"NGG79.4 {key} G9 is {row.get('verdict')}, expected PASS on benefit_baseline fallback: {row.get('detail')}")
             elif "benefit_baseline" not in str(row.get("checker") or ""):
                 fail(f"NGG79.4 {key} G9 checker is {row.get('checker')!r}, expected benefit_baseline")
 
-    # When the design snapshot is materialised, confirm the governed gap: no benefit profile is
-    # bound to any of the five ARCH-* project rows.
-    msp_file = ROOT / "docs" / "design" / "data" / "msp.json"
-    programme_file = ROOT / "docs" / "design" / "data" / "programme.json"
-    if msp_file.is_file() and programme_file.is_file():
-        msp_doc = json.loads(msp_file.read_text(encoding="utf-8"))
-        programme = json.loads(programme_file.read_text(encoding="utf-8"))
-        by_key = {str(p.get("key")): p for p in programme.get("projects") or []}
-        for key in ARCH_KEYS:
-            project_id = str((by_key.get(key) or {}).get("id") or "")
-            bound = [p for p in msp_doc.get("benefit_profiles") or []
-                     if str(p.get("project_id") or "") == project_id]
-            if bound:
-                fail(f"NGG79.4 {key} has a benefit profile bound in the snapshot "
-                     f"{[p.get('id') for p in bound]}; the governed gap is closed and G9 can be measured")
     if FAILURES:
         return
     ok("NGG79.4",
-       "the five ARCH-* manifests declare no benefit check and the evaluator's G9 is UNKNOWN "
-       "naming the missing per-project benefit measurement checker; P0 and T0 stay G9 PASS on "
-       "benefit_baseline")
+       "the tranche-0 manifests declare the per-project benefit_measurement check; a bound "
+       "profile with a recorded transition reads G9 PASS via benefit_measurement, no bound "
+       "profile reads G9 FAIL naming the missing profile (never UNKNOWN), and P0/T0's "
+       "benefit_baseline fallback still reads G9 PASS where the per-project row is absent")
 
 
 SCENARIOS = {

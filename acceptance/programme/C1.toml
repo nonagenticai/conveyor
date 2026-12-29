@@ -2,7 +2,7 @@
 key = "C1"
 name = "Measurement and improvement (the CMMI-5 loop)"
 gate = "a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence"
-gate_checks = ["C1-project", "C1-plan", "C1-baseline-model", "C1-baseline", "C1-contract", "C1-review", "C1-waivers", "C1-pi-cadence", "C1-wsjf", "C1-demo-credits", "C1-product", "C1-artefact-standard", "C1-rework"]
+gate_checks = ["C1-project", "C1-plan", "C1-baseline-model", "C1-baseline", "C1-contract", "C1-review", "C1-waivers", "C1-pi-cadence", "C1-wsjf", "C1-demo-credits", "C1-product", "C1-artefact-standard", "C1-rework", "C1-benefit-measurement"]
 
 [[check]]
 id = "C1-project"
@@ -104,3 +104,9 @@ id = "C1-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "C1-benefit-measurement"
+check = "benefit_measurement"
+severity = "P1"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"
