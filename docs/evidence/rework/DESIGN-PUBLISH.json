@@ -164,28 +164,28 @@
       "check": null,
       "command": "bash scripts/ci/tests/design_publish_proof.sh",
       "description": "the DESIGN-PUBLISH behavioural scenarios execute at HEAD through the offline proof harness (DESIGN-PUBLISH.1-DESIGN-PUBLISH.3)",
-      "detail": "exit 1: design_publish_proof: FAILED",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "DESIGN-PUBLISH-scenario-proof",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "design_publish_proof: FAILED\n",
-      "stdout": "ok DESIGN-PUBLISH.1 the declared gate is discharged by an executable capability check \u2014 scripts/ci/tests/test_audit_design_publish.py CapabilityManifestTests passed\nok: DESIGN-PUBLISH.1\nFAIL: DESIGN-PUBLISH.2 \u2014 scripts/ci/tests/test_audit_design_publish.py ProvenanceGapTests exited non-zero: FAILED (failures=1)\nFAIL: DESIGN-PUBLISH.3 \u2014 scripts/ci/tests/test_audit_design_publish.py StatusTruthTests exited non-zero: FAILED (failures=1)\n"
+      "stderr": "",
+      "stdout": "ok DESIGN-PUBLISH.1 the declared gate is discharged by an executable capability check \u2014 scripts/ci/tests/test_audit_design_publish.py CapabilityManifestTests passed\nok: DESIGN-PUBLISH.1\nok DESIGN-PUBLISH.2 every closure output names its real gate and commit (OPEN: recorded, not claimed) \u2014 scripts/ci/tests/test_audit_design_publish.py ProvenanceGapTests passed\nok: DESIGN-PUBLISH.2\nok DESIGN-PUBLISH.3 the live status is corrected to the measured state (OPEN: held open, gaps recorded) \u2014 scripts/ci/tests/test_audit_design_publish.py StatusTruthTests passed\nok: DESIGN-PUBLISH.3\ndesign_publish_proof: all 3 scenarios ok\n"
     },
     {
       "check": "scope_coverage",
       "description": "every DESIGN-PUBLISH baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "docs/evidence/rework/DESIGN-PUBLISH/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 8098254717528539a201b79e0de1bae95d448602",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 3aecec644bf02c050891730cc23485a16af5fe18 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for DESIGN-PUBLISH.1, DESIGN-PUBLISH.2, DESIGN-PUBLISH.3",
       "id": "DESIGN-PUBLISH-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'DESIGN-PUBLISH-rework' did not pass; the gate check 'DESIGN-PUBLISH-scenario-proof' did not pass; the gate check 'DESIGN-PUBLISH-scope-coverage' did not pass",
+      "detail": "the gate check 'DESIGN-PUBLISH-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -194,12 +194,10 @@
   ],
   "failures": [
     "DESIGN-PUBLISH-rework (P0): 3 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c136-8ecd-7acc-a916-30c7611f0976:DESIGN-PUBLISH (P1), std-delivery-work-package-spec-01a2c136-a0d2-7125-b5c7-9f278ad36ecc:DESIGN-PUBLISH (P1), work_package_dor_unmet:DESIGN-PUBLISH (P1)",
-    "DESIGN-PUBLISH-scenario-proof (P0): exit 1: design_publish_proof: FAILED",
-    "DESIGN-PUBLISH-scope-coverage (P0): docs/evidence/rework/DESIGN-PUBLISH/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 8098254717528539a201b79e0de1bae95d448602",
-    "gate (P0): the gate check 'DESIGN-PUBLISH-rework' did not pass; the gate check 'DESIGN-PUBLISH-scenario-proof' did not pass; the gate check 'DESIGN-PUBLISH-scope-coverage' did not pass"
+    "gate (P0): the gate check 'DESIGN-PUBLISH-rework' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-29T12:09:00.784384+00:00",
+  "generated_at": "2026-12-29T12:31:37.170260+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
   "name": "Publish the SPEC_V2 studio design pack, live",

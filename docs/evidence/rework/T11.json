@@ -196,10 +196,10 @@
     {
       "check": "scope_coverage",
       "description": "every T11 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "docs/evidence/rework/T11/scenario-runs.json: stale \u2014 recorded at snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5, not the snapshot 8098254717528539a201b79e0de1bae95d448602",
+      "detail": "1 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 3aecec644bf02c050891730cc23485a16af5fe18 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for svc-20.1, svc-20.2, svc-20.3, svc-20.4",
       "id": "T11-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -257,7 +257,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T11-wsjf' did not pass; the gate check 'T11-artefact-standard' did not pass; the gate check 'T11-rework' did not pass; the gate check 'T11-scope-coverage' did not pass",
+      "detail": "the gate check 'T11-wsjf' did not pass; the gate check 'T11-artefact-standard' did not pass; the gate check 'T11-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -268,11 +268,10 @@
     "T11-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-3097-764d-b589-8416863f5e99: every value input is zero, 01a2b638-30b3-7d4f-b7ad-125baaac08e0: every value input is zero, 01a2b638-30cf-77e7-b2c1-8fcc5173e6d3: every value input is zero, 01a2b638-30e8-7c89-a2a1-3512b4c16315: every value input is zero, 01a2b638-3101-75b7-bf55-266b4ca7dd98: every value input is zero, 01a2b638-311a-7b7c-a661-d833be6cf4e0: every value input is zero, 01a2b638-3134-7946-bd20-ee73fe5300d7: every value input is zero, 01a2b638-3150-7853-8dba-76d784498af6: every value input is zero, 01a2b638-316b-71c9-953b-4b92de49a21a: every value input is zero",
     "T11-artefact-standard (P1): 3 mandatory artefact package(s) open: project_in_unauthorised_tranche:T11, project_started_before_prerequisite_done:T11, std-pmp-project-registers-t11:T11",
     "T11-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T11 (P1), project_started_before_prerequisite_done:T11 (P1), work_package_missing:T11 (P1)",
-    "T11-scope-coverage (P0): docs/evidence/rework/T11/scenario-runs.json: stale \u2014 recorded at snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5, not the snapshot 8098254717528539a201b79e0de1bae95d448602",
-    "gate (P0): the gate check 'T11-wsjf' did not pass; the gate check 'T11-artefact-standard' did not pass; the gate check 'T11-rework' did not pass; the gate check 'T11-scope-coverage' did not pass"
+    "gate (P0): the gate check 'T11-wsjf' did not pass; the gate check 'T11-artefact-standard' did not pass; the gate check 'T11-rework' did not pass"
   ],
   "gate": "every metric and every metering level recomputes from rows; the reconciliation with `billing_service` is exact or opens an incident; a C0\u2013C5 level changes only when the measured evidence crosses its recorded threshold; a gate that never refused is flagged",
-  "generated_at": "2026-12-29T12:10:39.847549+00:00",
+  "generated_at": "2026-12-29T12:33:25.301110+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T11.toml",
   "name": "Metrics, metering and maturity",

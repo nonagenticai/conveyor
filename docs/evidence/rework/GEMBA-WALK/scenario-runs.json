@@ -25,17 +25,16 @@
     },
     {
       "id": "GEMBA-WALK.3",
-      "status": "failed",
-      "exit": 1,
+      "status": "passed",
+      "exit": 0,
       "command": "python3 -I scripts/ci/tests/test_audit_gemba_walk.py GembaWalkAcceptance.test_live_status_is_closed_only_when_p1_and_p2_pass",
       "scenario_keys": [
         "GEMBA-WALK.3"
-      ],
-      "detail": "the script exited 1: FAILED (failures=1)"
+      ]
     }
   ],
-  "recorded_at": "2026-12-29T12:13:46Z",
-  "source_sha": "8c28c811503a41111b79e14a85be7d69afe257f6",
+  "recorded_at": "2026-12-29T12:30:13Z",
+  "source_sha": "3aecec644bf02c050891730cc23485a16af5fe18",
   "scenario_files": {
     "acceptance/programme/GEMBA-WALK.toml": "sha256:e3b86fd7ef82ae9b8a600efc2e95bc58d67d9b7737cce2ae483208878d843b14",
     "scripts/ci/tests/walk_coverage.sh": "sha256:bb67bfb7479704022a6490dba839bb7bbd9a72f5c53ea14cbf275d0cc1c63286",
@@ -43,6 +42,6 @@
     "scripts/ci/tests/walk_gate_decision.sh": "sha256:cf6498032925a25c7f988cc05d142c5bafdcc7a0225f0ddd6d7ce39c3067f841",
     "scripts/ci/tests/gemba_walk_motivation.sh": "sha256:6e108115afac7303357d147f7916b2e31d9ac3330cbd1be0a638a2b851585f16",
     "scripts/check-gemba-walk-gate.py": "sha256:204e822c2df36ca96422d70d8be0ff7f724c007787f070f4d53f7a6e7a69e113",
-    "scripts/ci/tests/test_audit_gemba_walk.py": "sha256:9ff980d09f07338baf01f305f3a2388df3202fbed137003d586753cb07245e04"
+    "scripts/ci/tests/test_audit_gemba_walk.py": "sha256:5f9a6ca13f80e425a5694836a07e0a2ac3ae44ef75392c3d1e83571c213332aa"
   }
 }

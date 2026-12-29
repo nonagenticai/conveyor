@@ -160,10 +160,10 @@
     {
       "check": "scope_coverage",
       "description": "every T4 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "docs/evidence/rework/T4/scenario-runs.json: stale \u2014 recorded at snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5, not the snapshot 8098254717528539a201b79e0de1bae95d448602",
+      "detail": "1 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 3aecec644bf02c050891730cc23485a16af5fe18 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for svc-22.1, svc-22.2, svc-22.3, svc-22.4",
       "id": "T4-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -287,7 +287,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T4-wsjf' did not pass; the gate check 'T4-artefact-standard' did not pass; the gate check 'T4-rework' did not pass; the gate check 'T4-scope-coverage' did not pass",
+      "detail": "the gate check 'T4-wsjf' did not pass; the gate check 'T4-artefact-standard' did not pass; the gate check 'T4-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -298,11 +298,10 @@
     "T4-wsjf (P0): WBS nodes without WSJF inputs: 01a2b639-e644-7847-81c9-e3dfa9531b18: every value input is zero, 01a2b639-e65f-77db-9f7d-a3283057e842: every value input is zero, 01a2b639-e67c-78da-a8b4-3fa66cae38ed: every value input is zero, 01a2b639-e696-7b53-bec9-da160accfdcd: every value input is zero, 01a2b639-e6b0-719f-b651-205db2a905ed: every value input is zero, 01a2b639-e6c9-75b5-a544-43b3b547d356: every value input is zero, 01a2b639-e6e2-776e-b88a-468c0d5b58dc: every value input is zero, 01a2b639-e6fc-72d4-8b3f-aac59dd0d872: every value input is zero, 01a2b639-e715-731a-a90c-8f9fa3e179ff: every value input is zero",
     "T4-artefact-standard (P1): 3 mandatory artefact package(s) open: project_in_unauthorised_tranche:T4, project_started_before_prerequisite_done:T4, std-safe-epic-t4:T4",
     "T4-rework (P0): 4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T4 (P1), project_started_before_prerequisite_done:T4 (P1), std-safe-epic-t4:T4 (P1), work_package_missing:T4 (P1)",
-    "T4-scope-coverage (P0): docs/evidence/rework/T4/scenario-runs.json: stale \u2014 recorded at snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5, not the snapshot 8098254717528539a201b79e0de1bae95d448602",
-    "gate (P0): the gate check 'T4-wsjf' did not pass; the gate check 'T4-artefact-standard' did not pass; the gate check 'T4-rework' did not pass; the gate check 'T4-scope-coverage' did not pass"
+    "gate (P0): the gate check 'T4-wsjf' did not pass; the gate check 'T4-artefact-standard' did not pass; the gate check 'T4-rework' did not pass"
   ],
   "gate": "an injected failure yields exactly one coach card and one remedy; a repeat signature escalates; no coach card about a coach card; a systemic class opens a kata",
-  "generated_at": "2026-12-29T12:12:50.524502+00:00",
+  "generated_at": "2026-12-29T12:35:43.166352+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T4.toml",
   "name": "Kanban coach",

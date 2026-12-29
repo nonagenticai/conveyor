@@ -114,8 +114,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T12:13:57Z",
-  "source_sha": "8c28c811503a41111b79e14a85be7d69afe257f6",
+  "recorded_at": "2026-12-29T12:30:25Z",
+  "source_sha": "3aecec644bf02c050891730cc23485a16af5fe18",
   "scenario_files": {
     "acceptance/programme/T0.toml": "sha256:f6321cc27af6be0c3b438d877fed0cfc0089c940353a39bb7d46fef3af734416",
     "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",

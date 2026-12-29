@@ -310,7 +310,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "no approved, frozen scope baseline exists for project CONTENT (an approved baseline is required to measure scope coverage); docs/evidence/rework/CONTENT/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 8098254717528539a201b79e0de1bae95d448602",
+      "detail": "no approved, frozen scope baseline exists for project CONTENT (an approved baseline is required to measure scope coverage)",
       "id": "CONTENT-scope-coverage",
       "kind": "snapshot",
       "result": "fail",
@@ -338,11 +338,11 @@
     "CONTENT-product (P0): 2 open P0 package(s): std-pmp-change-control-content:CONTENT, std-pmp-project-baseline-content:CONTENT",
     "CONTENT-artefact-standard (P1): 15 mandatory artefact package(s) open: std-pmp-change-control-content:CONTENT, std-pmp-project-baseline-content:CONTENT, unpublished_declared_output:CONTENT, std-pmp-closure-review-content:CONTENT, std-pmp-project-registers-content:CONTENT, std-safe-epic-content:CONTENT, mandatory_artefacts:CONTENT, std-togaf-delivery-contract-content:CONTENT, +7 more",
     "CONTENT-rework (P0): 11 unresolved P0/P1 package(s): std-pmp-change-control-content:CONTENT (P0), std-pmp-project-baseline-content:CONTENT (P0), std-delivery-work-package-spec-01a2c1aa-bbb7-7618-a939-0ffef378e707:CONTENT (P1), std-delivery-work-package-spec-01a2c1aa-d091-7998-b160-3431429987a4:CONTENT (P1), unpublished_declared_output:CONTENT (P1), std-pmp-closure-review-content:CONTENT (P1), std-pmp-project-registers-content:CONTENT (P1), std-safe-epic-content:CONTENT (P1), +3 more",
-    "CONTENT-scope-coverage (P0): no approved, frozen scope baseline exists for project CONTENT (an approved baseline is required to measure scope coverage); docs/evidence/rework/CONTENT/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 8098254717528539a201b79e0de1bae95d448602",
+    "CONTENT-scope-coverage (P0): no approved, frozen scope baseline exists for project CONTENT (an approved baseline is required to measure scope coverage)",
     "gate (P0): the gate check 'CONTENT.1' did not pass; the gate check 'CONTENT.2' did not pass; the gate check 'CONTENT.3' did not pass; the gate check 'CONTENT-baseline' did not pass; the gate check 'CONTENT-contract' did not pass; the gate check 'CONTENT-review' did not pass; the gate check 'CONTENT-wsjf' did not pass; the gate check 'CONTENT-demo-credits' did not pass; the gate check 'CONTENT-product' did not pass; the gate check 'CONTENT-artefact-standard' did not pass; the gate check 'CONTENT-rework' did not pass; the gate check 'CONTENT-scope-coverage' did not pass"
   ],
   "gate": "a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter",
-  "generated_at": "2026-12-29T12:08:50.678785+00:00",
+  "generated_at": "2026-12-29T12:31:21.439915+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/CONTENT.toml",
   "name": "Content production",

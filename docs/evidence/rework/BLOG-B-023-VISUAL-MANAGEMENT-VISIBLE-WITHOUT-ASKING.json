@@ -115,7 +115,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "no approved, frozen scope baseline exists for project BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (an approved baseline is required to measure scope coverage); docs/evidence/rework/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 8098254717528539a201b79e0de1bae95d448602",
+      "detail": "no approved, frozen scope baseline exists for project BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (an approved baseline is required to measure scope coverage)",
       "id": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage",
       "kind": "snapshot",
       "result": "fail",
@@ -139,11 +139,11 @@
     "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits (P0): no accepted deliverable to demo",
     "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard (P1): 6 mandatory artefact package(s) open: tranche_exit_unmet:tranche-0, tranche_review_without_authorisation:tranche-0, std-safe-epic-blog-b-023-visual-management-visible-without-asking:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, mandatory_artefacts:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, project_class_outputs:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, project_decision_record:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
     "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework (P0): 5 unresolved P0/P1 package(s): tranche_exit_unmet:tranche-0 (P0), tranche_review_without_authorisation:tranche-0 (P0), std-safe-epic-blog-b-023-visual-management-visible-without-asking:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1), work_package_missing:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1), mandatory_artefacts:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1)",
-    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage (P0): no approved, frozen scope baseline exists for project BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (an approved baseline is required to measure scope coverage); docs/evidence/rework/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 8098254717528539a201b79e0de1bae95d448602",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage (P0): no approved, frozen scope baseline exists for project BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (an approved baseline is required to measure scope coverage)",
     "gate (P0): the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-baseline' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-contract' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-review' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-wsjf' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage' did not pass"
   ],
   "gate": "the BLOG-B-023 snapshot row is registered as a traced C-10 project in tranche 0 with its declared outputs and its two work packages accepted on the A3 plan",
-  "generated_at": "2026-12-29T12:08:36.526264+00:00",
+  "generated_at": "2026-12-29T12:30:59.189854+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml",
   "name": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Blog article \u2014 visual-management-visible-without-asking",

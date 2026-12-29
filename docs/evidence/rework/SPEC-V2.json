@@ -188,16 +188,16 @@
     {
       "check": "scope_coverage",
       "description": "every SPEC-V2 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "docs/evidence/rework/SPEC-V2/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 8098254717528539a201b79e0de1bae95d448602; docs/evidence/rework/SPEC-V2/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/ci/tests/spec_v2_proof.sh",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 3aecec644bf02c050891730cc23485a16af5fe18 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for SPEC-V2.1, SPEC-V2.2, SPEC-V2.3",
       "id": "SPEC-V2-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass; the gate check 'SPEC-V2-scope-coverage' did not pass",
+      "detail": "the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -207,11 +207,10 @@
   "failures": [
     "SPEC-V2-artefact-standard (P1): 4 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a2b156-57d7-7266-8f53-237a60758422:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b156-b6e2-751f-b143-653787829d6c:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b161-860b-7103-91a4-bcf88a4a1dca:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b161-db2a-7f5f-9246-0c2c12feb39d:SPEC-V2",
     "SPEC-V2-rework (P0): 4 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c137-bc11-776a-b82b-ff952d1cf74c:SPEC-V2 (P1), std-delivery-work-package-spec-01a2c137-ce92-7d1b-ad4f-1c59f2336ca6:SPEC-V2 (P1), std-delivery-work-package-spec-01a2c137-e027-7bab-a283-e0973ebfefdf:SPEC-V2 (P1), work_package_dor_unmet:SPEC-V2 (P1)",
-    "SPEC-V2-scope-coverage (P0): docs/evidence/rework/SPEC-V2/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 8098254717528539a201b79e0de1bae95d448602; docs/evidence/rework/SPEC-V2/scenario-runs.json: a scenario file has changed since the receipt was recorded: scripts/ci/tests/spec_v2_proof.sh",
-    "gate (P0): the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass; the gate check 'SPEC-V2-scope-coverage' did not pass"
+    "gate (P0): the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-29T12:10:30.835446+00:00",
+  "generated_at": "2026-12-29T12:33:15.624882+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/SPEC-V2.toml",
   "name": "SPEC V2 \u2014 the organisational operating model",

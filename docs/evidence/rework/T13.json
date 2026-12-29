@@ -225,10 +225,10 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "docs/evidence/rework/T13/scenario-runs.json: stale \u2014 recorded at snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5, not the snapshot 8098254717528539a201b79e0de1bae95d448602",
+      "detail": "2 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source 3aecec644bf02c050891730cc23485a16af5fe18 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for T13P1.1, T13P1.2, T13P2.1, T13P2.2, T13P3.1, T13P3.2, T13P4.1, T13P4.2",
       "id": "T13-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -248,14 +248,14 @@
       "check": null,
       "command": "bash scripts/ci/tests/t13_tool_platform_proof.sh T13P1.2",
       "description": "the T13P1.2 scenario harness passes: the T13 gate refuses an ignored mapped test and binds the wire proof receipt",
-      "detail": "exit 1: ^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\nAssertionError: 'check-outputs: 2281 page(s) and the index agree' != 'check-outputs: 2279 page(s) and the index agree'\n- check-outputs: 2281 page(s) and the index agree\n?                  ^^\n+ check-outputs: 2279 page(s) and the index agree\n?                  ^^\n : T13 provenance records a stale check-outputs line\n\n----------------------------------------------------------------------\nRan 3 tests in 1.442s\n\nFAILED (failures=1)\nt13_tool_platform_proof: FAILED",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "T13-scenario-T13P1.2",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "test_declared_gate_is_discharged_by_an_executable_check (__main__.DeclaredGateTests.test_declared_gate_is_discharged_by_an_executable_check)\n@verify=T13.1 \u2014 the manifest binds a clause-bound check that exits 0. ... ok\ntest_every_closure_output_names_its_real_gate_and_commit (__main__.OutputProvenanceTests.test_every_closure_output_names_its_real_gate_and_commit)\n@verify=T13.2 \u2014 every T13 output carries its real gate, commit and owner. ... FAIL\ntest_live_status_matches_measured_delivery (__main__.StatusTruthTests.test_live_status_matches_measured_delivery)\n@verify=T13.3 \u2014 closed only when P1 and P2 pass; otherwise active with gaps. ... ok\n\n======================================================================\nFAIL: test_every_closure_output_names_its_real_gate_and_commit (__main__.OutputProvenanceTests.test_every_closure_output_names_its_real_gate_and_commit)\n@verify=T13.2 \u2014 every T13 output carries its real gate, commit and owner.\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-4400/scripts/ci/tests/test_audit_t13.py\", line 501, in test_every_closure_output_names_its_real_gate_and_commit\n    self.assertEqual(\n    ~~~~~~~~~~~~~~~~^\n        recorded_check.get(\"stdout\"), check.stdout.strip(),\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        \"T13 provenance records a stale check-outputs line\",\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\nAssertionError: 'check-outputs: 2281 page(s) and the index agree' != 'check-outputs: 2279 page(s) and the index agree'\n- check-outputs: 2281 page(s) and the index agree\n?                  ^^\n+ check-outputs: 2279 page(s) and the index agree\n?                  ^^\n : T13 provenance records a stale check-outputs line\n\n----------------------------------------------------------------------\nRan 3 tests in 1.442s\n\nFAILED (failures=1)\nt13_tool_platform_proof: FAILED\n",
-      "stdout": "ok: the T13 gate uses the shared ignored-test refusal\nok: the gate maps the S3 wire round trip\nok: the gate binds the executed wire proof receipt\nok: the gate binds the reconciled 2026-12-23 open items\nok: the v1-p116-1 tool-request test exists\nok: the v1-w4a-5 timeout/pending/resume test exists\nok: the v1-p111-3 redaction test exists\nok: the v1-p118-2 output_schema test exists\nok: the v1-w4a-6 bound-subset test exists\nok: the v1-w4a-6 call-time URL refusal test exists\nok: the v1-w4a-6 effect-ceiling test exists\nok: the authorised destructive-execution test exists\nok: the kag-era live-probe proof exists\nok: the V1 migration live-call proof exists\nok: the dated retrieval live-probe receipt exists\nok: the dated retrieval live-call receipt carries its answer\nt13-tool-platform-gate: 5 clauses and 16 tests are mapped and bound; 6 reconciled clauses and 14 tests are bound; wire proof S3_WIRE_PROVEN AES256 sha256:33178e99f878034940f57f84791a92b2ffabad32d11441b0f434e0ea521c95ca\nt13-tool-platform-gate: the receipt records T13-tool-platform-gate passing over all 16 tests; 14 reconciled open-item tests are bound\nok: the T13 gate --self-test and --check exit 0 at the head\nFAIL: test_audit_t13.py failed\n"
+      "stderr": "",
+      "stdout": "ok: the T13 gate uses the shared ignored-test refusal\nok: the gate maps the S3 wire round trip\nok: the gate binds the executed wire proof receipt\nok: the gate binds the reconciled 2026-12-23 open items\nok: the v1-p116-1 tool-request test exists\nok: the v1-w4a-5 timeout/pending/resume test exists\nok: the v1-p111-3 redaction test exists\nok: the v1-p118-2 output_schema test exists\nok: the v1-w4a-6 bound-subset test exists\nok: the v1-w4a-6 call-time URL refusal test exists\nok: the v1-w4a-6 effect-ceiling test exists\nok: the authorised destructive-execution test exists\nok: the kag-era live-probe proof exists\nok: the V1 migration live-call proof exists\nok: the dated retrieval live-probe receipt exists\nok: the dated retrieval live-call receipt carries its answer\nt13-tool-platform-gate: 5 clauses and 16 tests are mapped and bound; 6 reconciled clauses and 14 tests are bound; wire proof S3_WIRE_PROVEN AES256 sha256:33178e99f878034940f57f84791a92b2ffabad32d11441b0f434e0ea521c95ca\nt13-tool-platform-gate: the receipt records T13-tool-platform-gate passing over all 16 tests; 14 reconciled open-item tests are bound\nok: the T13 gate --self-test and --check exit 0 at the head\nok: test_audit_t13.py (gate mapping, ignored-test negative fixture and wire proof binding) is green\nok: T13P1.2\nt13_tool_platform_proof: T13P1.2 ok\n"
     },
     {
       "check": null,
@@ -338,7 +338,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T13-wsjf' did not pass; the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass; the gate check 'T13-scope-coverage' did not pass; the gate check 'T13-scenario-T13P1.2' did not pass",
+      "detail": "the gate check 'T13-wsjf' did not pass; the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -349,12 +349,10 @@
     "T13-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-7abf-734c-90e6-97b7a5b56368: every value input is zero, 01a2b638-7ae2-79f7-8291-78ccb0c32e83: every value input is zero, 01a2b638-7b00-7ea5-877c-46d87fa94766: every value input is zero, 01a2b638-7b1f-7219-9408-c47afefc7d27: every value input is zero, 01a2b638-7b3d-7eac-b3d9-dced2300527a: every value input is zero, 01a2b638-7b57-7c20-a01e-6ab405a5d512: every value input is zero, 01a2b638-7b73-71c3-8987-9c3d591610bd: every value input is zero, 01a2b638-7b8d-70fb-bf01-e81ac8edade9: every value input is zero, 01a2b638-7ba8-7822-8046-3d84b0069d2f: every value input is zero",
     "T13-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T13, project_started_before_prerequisite_done:T13",
     "T13-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T13 (P1), project_started_before_prerequisite_done:T13 (P1), work_package_missing:T13 (P1)",
-    "T13-scope-coverage (P0): docs/evidence/rework/T13/scenario-runs.json: stale \u2014 recorded at snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5, not the snapshot 8098254717528539a201b79e0de1bae95d448602",
-    "T13-scenario-T13P1.2 (P0): exit 1: ^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\nAssertionError: 'check-outputs: 2281 page(s) and the index agree' != 'check-outputs: 2279 page(s) and the index agree'\n- check-outputs: 2281 page(s) and the index agree\n?                  ^^\n+ check-outputs: 2279 page(s) and the index agree\n?                  ^^\n : T13 provenance records a stale check-outputs line\n\n----------------------------------------------------------------------\nRan 3 tests in 1.442s\n\nFAILED (failures=1)\nt13_tool_platform_proof: FAILED",
-    "gate (P0): the gate check 'T13-wsjf' did not pass; the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass; the gate check 'T13-scope-coverage' did not pass; the gate check 'T13-scenario-T13P1.2' did not pass"
+    "gate (P0): the gate check 'T13-wsjf' did not pass; the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass"
   ],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-29T12:10:48.230423+00:00",
+  "generated_at": "2026-12-29T12:33:33.344750+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",
