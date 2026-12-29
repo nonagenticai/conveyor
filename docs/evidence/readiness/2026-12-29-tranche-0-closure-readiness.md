@@ -72,7 +72,7 @@ G7 merge-SHA CI · G8 order · G9 benefit measurement.
 
 G4 (claims PROVEN) FAILS for all 19 evaluated projects **downstream** of the red acceptance
 receipts: `docs/evidence/claims.json` carries `project:<KEY>` UNPROVEN for all 19 (BLOG-B-023
-HONEST-EMPTY until commit `41b4eb21b4` refreshed the ledger),
+HONEST-EMPTY until commits `41b4eb21b4` / `a9201cd175` refreshed the ledger),
 and `python3 scripts/verify-claims.py --check` exits 0 (every verdict has its evidence). The ledger
 is derived from the receipt verdict; it turns PROVEN only when the receipt is green — today the
 receipts are red on O1–O7 plus the snapshot/data checks (`*-wsjf` P0 "WBS nodes without WSJF
@@ -112,7 +112,7 @@ a manifest before such a run exists turns G7 UNKNOWN into a red exit 3; it was n
 | id | finding | effect |
 |---|---|---|
 | S1 | REMED is absent from the installed snapshot (`programme.json` has 84 projects; seed and A3 plan have 86) | evaluator exits 2 for REMED, no gate rows |
-| S2 | BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING's live row carries no `meta.tranche` (and no baseline, delivery contract, Phase-G review, WBS nodes, accepted deliverable, published outputs or RQ-13 requirement) | `verify-project.py` exits 2 (`the project names no tranche; the SAFe cadence cannot be resolved`), no receipt → G1/G2/G6/G9 UNKNOWN |
+| S2 | BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING's live row carries no `meta.tranche` (and no baseline, delivery contract, Phase-G review, WBS nodes, accepted deliverable, published outputs or RQ-13 requirement) | `verify-project.py` records the gap as a failed `pi_cadence` check (`the project names no tranche; the SAFe cadence cannot be resolved`) instead of aborting; the receipt is written (14 checks, 10 failures) → G1/G2/G6/G9 UNKNOWN |
 
 The installed pin is bundle `ecc8e605` (manifest git_sha `0233ef455d`, 2026-12-27). A newer staging
 bundle `3796db0d44` (manifest git_sha `5271e6eaa0`, generated 2026-12-28T11:13Z) exists on
@@ -171,11 +171,11 @@ WEBSITE-PROSPECTS). The gate requires every member green and fresh at the snapsh
 - A3 plan: 13 tranche-0 work packages accepted with evidence (BLOG-PROGRAMME 4, CONTENT 3, T0 4,
   BLOG-B-023 2); 36 accepted in total.
 - `acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml`: the
-  `pi_cadence` check is removed (restore note in the file) because the live record row carries no
-  tranche and `verify-project.py` exits 2 without one, blocking the whole receipt;
-  `docs/evidence/rework/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.json` (honest red, 13
-  checks / 9 failures) and its scenario-run receipt are recorded; `docs/evidence/claims.json` is
-  refreshed (`verify-claims.py --projects`), BLOG-B-023 HONEST-EMPTY → UNPROVEN.
+  `pi_cadence` check stays; `scripts/verify-project.py` now records the no-tranche cadence gap as
+  a failed check (`the project names no tranche; the SAFe cadence cannot be resolved`) instead of
+  exiting 2, so the receipt is written (honest red, 14 checks / 10 failures) and the gap is in the
+  evidence, not hidden; its scenario-run receipt is re-recorded; `docs/evidence/claims.json` is
+  rebuilt, BLOG-B-023 HONEST-EMPTY → UNPROVEN.
 
 ## 6. Verification at the record commit
 
