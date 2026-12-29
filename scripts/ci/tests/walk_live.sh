@@ -9,7 +9,7 @@
 # @verify=walk-live.verdict one scenario that did not pass makes the main run red
 # @verify=walk-live.issue   one issue: opened or updated on red, closed by the next complete pass
 # @verify=walk-live.proof   a merge is done only when a complete green live run ran on a version with it
-# @verify=walk-live.overdue a deployed version without a verdict after 3 hours turns the issue red
+# @verify=walk-live.overdue a deployed version without a verdict in time turns the issue red
 # @verify=walk-live.wiring  PR checks cannot be touched; permissions and replacement as designed
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -235,7 +235,7 @@ class GitHub:
 
     def __init__(self):
         self.issues, self.writes = [], []
-        self.published, self.runs = None, ""
+        self.published, self.runs, self.active = None, "", ""
         self.run, self.passed, self.size = dict(GREEN_RUN), None, 1
 
     def __call__(self, args):
@@ -250,6 +250,8 @@ class GitHub:
             if "/compare/" in path:
                 older, newer = path.rsplit("/", 1)[1].split("...")
                 return "ahead\n" if contained(newer, older) else "behind\n"
+            if path.endswith("/walk-live.yml/runs?branch=main&per_page=50") and self.active is not None:
+                return self.active
             if path.endswith("/walk-live.yml/runs?branch=main&per_page=20") and self.runs is not None:
                 return self.runs
             if path.endswith("/actions/runs/4100") and self.run is not None:
@@ -441,7 +443,7 @@ for label, change, needle in (
 
 # ── overdue ─────────────────────────────────────────────────────────────────────────────────
 NOW = dt.datetime(2026, 12, 29, 12, 0, tzinfo=dt.timezone.utc)
-FRESH, STALE = ("success", "2026-12-29T09:01:00Z"), ("success", "2026-12-29T08:59:00Z")
+FRESH, STALE = ("success", "2026-12-29T11:01:00Z"), ("success", "2026-12-29T10:59:00Z")
 
 
 def overdue(built, verdicts=()):
@@ -451,7 +453,7 @@ def overdue(built, verdicts=()):
 
 
 ok(overdue({NEWER: STALE}) == NEWER and overdue({NEWER: FRESH}) is None,
-   "walk-live.overdue: the live version is overdue after 3 hours, not before")
+   "walk-live.overdue: the live version is overdue after 1 hour, not before")
 ok(overdue({NEWER: FRESH, TARGET: STALE}) == TARGET,
    "walk-live.overdue: a steady stream of new deploys does not hide an older one without a verdict")
 ok(overdue({NEWER: STALE}, [NEWER]) is None and overdue({NEWER: FRESH, TARGET: STALE}, [TARGET]) is None,
@@ -462,7 +464,9 @@ ok(overdue({NEWER: ("failure", STALE[1]), TARGET: ("in_progress", "")}) is None,
 real_live, real_job = w.live_sha, w.image_job
 
 
-def run_overdue(live, issues, value=None, built=("success", "2026-01-01T00:00:00Z")):
+def run_overdue(live, issues, value=None, hours=100, active="", *flags):
+    built = ("success", (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    hub.active = active
     def line_git(*args):
         if args[0] == "rev-list":
             return subprocess.CompletedProcess(args, 0, "\n".join(reversed(ORDER[:ORDER.index(live) + 1])), "")
@@ -474,18 +478,25 @@ def run_overdue(live, issues, value=None, built=("success", "2026-01-01T00:00:00
     hub.writes.clear()
     w.live_sha, w.image_job, w.git = (lambda _url: live), (lambda _repo, _sha: built), line_git
     try:
-        return quiet(w.main, ["overdue", "--repo", "o/r", "--version-url", "x", "--run-url", "https://example.invalid/run/2"])[0]
+        return quiet(w.main, ["overdue", "--repo", "o/r", "--version-url", "x", "--run-url", "https://example.invalid/run/2", *flags])[0]
     finally:
         w.live_sha, w.image_job, w.git = real_live, real_job, fake_git
 
 
 ok(run_overdue(NEWER, []) == 1 and hub.writes == ["label create", "issue create"]
-   and "no live-corpus verdict for more than 3 hours" in hub.issues[0]["body"],
+   and "no live-corpus verdict for more than 1 hour(s)" in hub.issues[0]["body"],
    "walk-live.overdue: no verdict opens the issue and fails the scheduled run")
 ok(run_overdue(NEWER, hub.issues) == 0 and hub.writes == [], "walk-live.overdue: it is reported once, not every hour")
 ok(run_overdue(NEWER, [], published(NEWER)) == 0 and hub.writes == [],
    "walk-live.overdue: the published pass is a verdict")
 ok(run_overdue(NEWER, [], published(OLD)) == 1, "walk-live.overdue: a pass on an older version is no verdict on this one")
+ok(run_overdue(NEWER, [], None, 2, NEWER) == 0 and run_overdue(NEWER, [], None, 2, OLD) == 1,
+   "walk-live.overdue: a run under way that covers the version is waited for, another one is not")
+ok(run_overdue(NEWER, [], None, 7, NEWER) == 1 and "more than 6 hour(s)" in hub.issues[0]["body"],
+   "walk-live.overdue: a run that stays under way is not waited for longer than its job limits")
+ok(run_overdue(NEWER, [], None, 100, None) == 5, "walk-live.overdue: unreadable runs fail the scheduled run")
+ok(run_overdue(NEWER, [], None, 100, "", "--dry-run") == 1 and hub.writes == [] and hub.issues == [],
+   "walk-live.overdue: a dry run says it and writes nothing")
 ok(run_overdue(None, []) == 3, "walk-live.overdue: an unreadable live version fails the scheduled run")
 w.git = real_git
 
@@ -565,6 +576,9 @@ flow = Path(".github/workflows/merge-flow.yml").read_text()
 late = jobs(flow).get("walk-live-overdue", "")
 ok("walk_live.py overdue" in late and "issues: write" in late and "contents: write" not in late
    and "schedule:" in flow, "walk-live.wiring: an existing scheduled workflow looks for a missing verdict")
+ok("DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}" in late
+   and late.count("--dry-run") == late.count("python3 scripts/ci/"),
+   "walk-live.wiring: every step of that job honours the dry run of merge-flow")
 
 print(f"walk_live: {len(failures)} failing")
 sys.exit(1 if failures else 0)

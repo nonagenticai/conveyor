@@ -27,7 +27,8 @@ Subcommands (each one step of that workflow):
            is a green run of this workflow on main that published that version. Exit 0 proven, exit 1 not proven with
            the reason; missing, unknown or unreadable is not proven.
   overdue  Every 15 minutes, from merge-flow.yml: a deployed version without any verdict after
-           OVERDUE_HOURS turns the issue red (exit 1).
+           OVERDUE_HOURS turns the issue red (exit 1). While a run that covers it is under way, only
+           after ACTIVE_HOURS.
 
 The app runs in more than one pod, so one answer says what one pod runs. "Steadily" is READINGS
 consecutive answers, READING_GAP seconds apart.
@@ -74,7 +75,13 @@ WORKFLOW = "walk-live.yml"
 PROOF_REF = "walk-live"
 PROOF_PATH = "docs/evidence/walk-coverage.json"
 FEATURES = "apps/walk/features"
-OVERDUE_HOURS = 3
+# Measured 2026-12-29: from the finished image to a live version 4 minutes, a steady reading before
+# and after the corpus 2 to 3 each, 96 scenarios about 16: under half an hour, and under one hour
+# with another corpus in front. That is the limit when no run is under way that could still answer.
+OVERDUE_HOURS = 1
+# A run under way is waited for, but not for ever (a runner that never comes keeps it queued). The
+# job limits of walk-live.yml after the image is built: 60 + 130 (the corpus in front) + 130 + 20.
+ACTIVE_HOURS = 6
 OVERDUE_LOOKBACK = 50
 MAX_UNPROVEN = 50
 MAX_DETAIL = 300
@@ -192,6 +199,12 @@ def corpus_size(repo: str, sha: str) -> int:
 def api_contains(repo: str, newer: str, older: str) -> bool:
     """`contains` without a clone: a reader of the proof may have a shallow checkout or none."""
     return gh(["api", f"repos/{repo}/compare/{older}...{newer}", "--jq", ".status"]).strip() in ("ahead", "identical")
+
+
+def active_heads(repo: str) -> list[str]:
+    """The commits of the walk-live runs on main that are not finished."""
+    return gh(["api", f"repos/{repo}/actions/workflows/{WORKFLOW}/runs?branch=main&per_page=50",
+               "--jq", '.workflow_runs[] | select(.status != "completed") | .head_sha']).split()
 
 
 def replaced_by_newer_run(repo: str, run_id: str) -> bool:
@@ -498,11 +511,13 @@ def find_issue(repo: str) -> dict[str, Any] | None:
     return min(rows, key=lambda row: row["number"]) if rows else None
 
 
-def report(repo: str, outcome: str, sha: str, body: str, run_url: str) -> str:
+def report(repo: str, outcome: str, sha: str, body: str, run_url: str, dry_run: bool = False) -> str:
     issue = find_issue(repo)
     act = plan_report(outcome, sha, issue, contains)
     if act == "none":
         return "nothing to change"
+    if dry_run:
+        return f"dry run, would {act} the issue and wrote nothing"
     number = str(issue["number"]) if issue else ""
     if act == "close":
         body = MARKER_RE.sub(f"<!-- walk-live state=green sha={sha} -->", issue["body"], count=1)
@@ -734,8 +749,9 @@ def overdue_version(
     has_verdict: Callable[[str], bool],
     built: Callable[[str], tuple[str | None, str]],
     now: dt.datetime,
+    limit: Callable[[str], int] = lambda _sha: OVERDUE_HOURS,
 ) -> str | None:
-    """The newest deployed commit that is OVERDUE_HOURS old and that no verdict covers.
+    """The newest deployed commit that is `limit` hours old and that no verdict covers.
 
     `commits` is main from the live version back. Not only the live version counts: with a deploy
     every hour that one is always young, and no version would ever be overdue.
@@ -746,7 +762,7 @@ def overdue_version(
         state, ended = built(sha)
         if state == "success" and ended:
             age = now - dt.datetime.fromisoformat(ended.replace("Z", "+00:00"))
-            if age >= dt.timedelta(hours=OVERDUE_HOURS):
+            if age >= dt.timedelta(hours=limit(sha)):
                 return sha
     # The lookback holds no verdict at all.
     return commits[-1] if len(commits) >= OVERDUE_LOOKBACK else None
@@ -771,18 +787,25 @@ def cmd_overdue(args: argparse.Namespace) -> int:
     commits = git("rev-list", "--first-parent", f"--max-count={OVERDUE_LOOKBACK}", live).stdout.split()
     if not commits:
         raise ValueError(f"no history of {live}")
+    heads = active_heads(args.repo)
+
+    def limit(sha: str) -> int:
+        """A run that is not finished and whose commit contains `sha` can still give its verdict."""
+        return ACTIVE_HOURS if any(is_ancestor(sha, head) for head in heads) else OVERDUE_HOURS
+
     late = overdue_version(
         commits,
         lambda sha: any(is_ancestor(sha, verdict) for verdict in verdicts),
         lambda sha: image_job(args.repo, sha),
         dt.datetime.now(dt.timezone.utc),
+        limit,
     )
     if late is None:
-        print(f"walk_live: no version up to {live} waits longer than {OVERDUE_HOURS} hours for its verdict")
+        print(f"walk_live: no version up to {live} is overdue; {len(heads)} run(s) under way")
         return 0
-    stage = f"a deployed version has had no live-corpus verdict for more than {OVERDUE_HOURS} hours"
+    stage = f"a deployed version has had no live-corpus verdict for more than {limit(late)} hour(s)"
     body = red_body(stage, late, live, args.run_url, None, unproven_lines(args.repo, late))
-    print(f"walk_live: red: {report(args.repo, 'red', late, body, args.run_url)}")
+    print(f"walk_live: red: {report(args.repo, 'red', late, body, args.run_url, args.dry_run)}")
     say("no live-corpus verdict", f"{stage}: {late}")
     return 1
 
@@ -808,6 +831,8 @@ def main(argv: list[str] | None = None) -> int:
         if name in ("scope", "wait"):
             sub.add_argument("--timeout", type=float, required=True, help="seconds")
             sub.add_argument("--poll", type=float, default=30.0, help="seconds between readings")
+        if name == "overdue":
+            sub.add_argument("--dry-run", action="store_true", help="say what is overdue and write nothing")
         if name == "verdict":
             sub.add_argument("--features", default=FEATURES)
         if name == "report":

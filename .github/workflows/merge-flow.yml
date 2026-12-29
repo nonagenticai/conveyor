@@ -37,8 +37,8 @@
 
 # The second job, walk-live-overdue, is not about pull requests. It stands here because this is the
 # frequent schedule the repository keeps, and because push covers a dropped fire: a deployed version
-# that has had no live-corpus verdict for 3 hours, whatever the reason, turns the one
-# `walk-live-red` issue red (walk-live.yml, #4335). It holds none of the sweep's writes.
+# that has had no live-corpus verdict for 1 hour, or for 6 while a run is still under way, turns the
+# one `walk-live-red` issue red (walk-live.yml, #4335). It holds none of the sweep's writes.
 
 # The default workflow token is read-only on this repo, so every write is granted per job, never
 # at workflow level.
@@ -116,12 +116,14 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: every deployed version has a live-corpus verdict within 3 hours
+      - name: every deployed version has a live-corpus verdict in time
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION_URL: ${{ vars.WALK_API_BASE }}/version
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
           set -euo pipefail
-          python3 scripts/ci/walk_live.py overdue --repo "$GITHUB_REPOSITORY" \
-            --version-url "$VERSION_URL" \
-            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          args=(--repo "$GITHUB_REPOSITORY" --version-url "$VERSION_URL"
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python3 scripts/ci/walk_live.py overdue "${args[@]}"
