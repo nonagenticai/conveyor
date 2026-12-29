@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# DESIGN-PUBLISH (#2856) — the acceptance scenarios DESIGN-PUBLISH.1-DESIGN-PUBLISH.3
+# DESIGN-PUBLISH (#2856) — the acceptance scenarios DESIGN-PUBLISH.1-DESIGN-PUBLISH.4
 #
 # DESIGN-PUBLISH.1 — the declared gate is discharged by an executable capability check
 # DESIGN-PUBLISH.2 — every closure output names its real gate and commit
 # DESIGN-PUBLISH.3 — the live status is corrected to the measured state
+# DESIGN-PUBLISH.4 — the live design site serves the declared DESIGN-PUBLISH outputs with complete provenance
 #
 # Offline: runs the named audit test class of scripts/ci/tests/test_audit_design_publish.py and
-# requires exit 0. The test class itself proves the scenario positively on the repository state
-# and negatively on fixtures that must be refused; this harness never compiles, never touches
-# the network or a database.
+# requires exit 0, or the committed shell harness of a live read. The test class itself proves
+# the scenario positively on the repository state and negatively on fixtures that must be
+# refused; the live read (DESIGN-PUBLISH.4) reads the served /design/ page and outputs.js
+# against the declared set in the seed. This harness never compiles.
 #
 # Usage: bash scripts/ci/tests/design_publish_proof.sh [<scenario-id>|<file>::<ref>]
 #   <scenario-id> or no argument runs by scenario id / all.
@@ -25,6 +27,7 @@ ROWS=(
   "DESIGN-PUBLISH.1|py|scripts/ci/tests/test_audit_design_publish.py|CapabilityManifestTests|scripts/ci/tests/test_audit_design_publish.py|the declared gate is discharged by an executable capability check"
   "DESIGN-PUBLISH.2|py|scripts/ci/tests/test_audit_design_publish.py|ProvenanceGapTests|scripts/ci/tests/test_audit_design_publish.py|every closure output names its real gate and commit (OPEN: recorded, not claimed)"
   "DESIGN-PUBLISH.3|py|scripts/ci/tests/test_audit_design_publish.py|StatusTruthTests|scripts/ci/tests/test_audit_design_publish.py|the live status is corrected to the measured state (OPEN: held open, gaps recorded)"
+  "DESIGN-PUBLISH.4|shell|scripts/ci/tests/programme_design_live_read.sh|DESIGN-PUBLISH.4|scripts/ci/tests/programme_design_live_read.sh|the live design site serves the declared DESIGN-PUBLISH outputs with complete provenance"
 )
 
 run_scenario() { # <id> <kind> <file> <ref> <doc> <description>
@@ -34,6 +37,17 @@ run_scenario() { # <id> <kind> <file> <ref> <doc> <description>
     return
   fi
   case "$kind" in
+    shell)
+      local out rc
+      out="$(bash "$file" "$ref" 2>&1)"
+      rc=$?
+      if [ "$rc" -ne 0 ]; then
+        bad "$id — $file $ref exited $rc: $(printf '%s' "$out" | tail -1)"
+        return
+      fi
+      ok "$id $desc — $file $ref passed"
+      echo "ok: $id"
+      ;;
     py)
       if ! grep -Fq "@verify=$id" "$file"; then
         bad "$id — $file carries no @verify=$id"

@@ -11,6 +11,18 @@
 # @verify=SPEC-V2.1 the declared gate is discharged by an executable capability check
 # @verify=SPEC-V2.2 every closure output names its real gate and commit
 # @verify=SPEC-V2.3 the live status matches the measured delivery: closed only when P1 and P2 pass; otherwise active with gaps
+# @verify=SPEC-V2.4 a missing closure review blocks close
+# @verify=SPEC-V2.5 an unpublished expected output blocks close
+# @verify=SPEC-V2.6 every declared output published lets a project close
+# @verify=SPEC-V2.7 a draft, deleted or foreign output does not count toward close
+# @verify=SPEC-V2.8 the p0 class without the tranche review is refused
+# @verify=SPEC-V2.9 a close appends one project updated event
+# @verify=SPEC-V2.10 a project closed with a human closure decision
+# @verify=SPEC-V2.11 a programme project closes through the one gate
+# @verify=SPEC-V2.12 close refuses without a closure gate
+# @verify=SPEC-V2.13 close refuses a pending closure
+# @verify=SPEC-V2.14 a human decision on the superseding gate closes
+# @verify=SPEC-V2.15 a project closes only after the closure gate
 #
 # Usage: bash scripts/ci/tests/spec_v2_acceptance_proof.sh [<scenario-id>]
 #   an id runs that one scenario; no argument runs all of them.
@@ -30,6 +42,18 @@ ROWS=(
   "SPEC-V2.1|py|scripts/ci/tests/test_audit_spec_v2.py::DeclaredGateTests|the declared gate is discharged by an executable capability check"
   "SPEC-V2.2|py|scripts/ci/tests/test_audit_spec_v2.py::OutputProvenanceTests|every closure output names its real gate and commit"
   "SPEC-V2.3|py|scripts/ci/tests/test_audit_spec_v2.py::StatusTruthTests|the live status matches the measured delivery: closed only when P1 and P2 pass; otherwise active with gaps"
+  "SPEC-V2.4|rust|crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close|a missing closure review blocks close"
+  "SPEC-V2.5|rust|crates/actions/tests/closure_gate.rs::an_expected_output_blocks_close|an unpublished expected output blocks close"
+  "SPEC-V2.6|rust|crates/actions/tests/closure_gate.rs::all_outputs_published_close_proceeds|every declared output published lets a project close"
+  "SPEC-V2.7|rust|crates/actions/tests/closure_gate.rs::a_draft_deleted_or_foreign_output_does_not_count|a draft, deleted or foreign output does not count toward close"
+  "SPEC-V2.8|rust|crates/actions/tests/closure_gate.rs::the_p0_class_without_the_tranche_review_is_refused|the p0 class without the tranche review is refused"
+  "SPEC-V2.9|rust|crates/actions/tests/closure_gate.rs::a_close_appends_one_project_updated_event|a close appends one project updated event"
+  "SPEC-V2.10|rust|crates/actions/tests/closure_evidence.rs::gemba_walk_closed_with_a_human_closure_decision|a project closed with a human closure decision"
+  "SPEC-V2.11|rust|crates/actions/tests/programme_close.rs::a_programme_project_closes_through_the_one_gate|a programme project closes through the one gate"
+  "SPEC-V2.12|rust|crates/actions/tests/programme_close.rs::close_refuses_without_a_closure_gate|close refuses without a closure gate"
+  "SPEC-V2.13|rust|crates/actions/tests/programme_close.rs::close_refuses_a_pending_closure|close refuses a pending closure"
+  "SPEC-V2.14|rust|crates/actions/tests/close_gate.rs::a_human_decision_on_the_superseding_gate_closes|a human decision on the superseding gate closes"
+  "SPEC-V2.15|rust|crates/api/tests/pm_close_gate.rs::a_project_closes_only_after_the_closure_gate|a project closes only after the closure gate"
 )
 
 not_ignored() { # <file> <fn-name>: exit 0 when the test is not #[ignore]d

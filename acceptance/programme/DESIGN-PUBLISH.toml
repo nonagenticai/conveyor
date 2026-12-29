@@ -3,7 +3,7 @@ key = "DESIGN-PUBLISH"
 name = "Publish the SPEC_V2 studio design pack, live"
 evidence_class = "behavioural"
 gate = "The closure review exists and every declared closure output is published; the project re-closes through the one gate."
-gate_checks = ["DESIGN-PUBLISH-project", "DESIGN-PUBLISH-baseline", "DESIGN-PUBLISH-charter", "DESIGN-PUBLISH-contract", "DESIGN-PUBLISH-review", "DESIGN-PUBLISH-waivers", "DESIGN-PUBLISH-pi-cadence", "DESIGN-PUBLISH-wsjf", "DESIGN-PUBLISH-demo-credits", "DESIGN-PUBLISH-product", "DESIGN-PUBLISH-artefact-standard", "DESIGN-PUBLISH-rework", "DESIGN-PUBLISH-scenario-proof", "DESIGN-PUBLISH-scope-coverage", "DESIGN-PUBLISH-capability-gate", "DESIGN-PUBLISH-benefit-measurement", "DESIGN-PUBLISH-ci-evidence-pin"]
+gate_checks = ["DESIGN-PUBLISH-project", "DESIGN-PUBLISH-baseline", "DESIGN-PUBLISH-charter", "DESIGN-PUBLISH-contract", "DESIGN-PUBLISH-review", "DESIGN-PUBLISH-waivers", "DESIGN-PUBLISH-pi-cadence", "DESIGN-PUBLISH-wsjf", "DESIGN-PUBLISH-demo-credits", "DESIGN-PUBLISH-product", "DESIGN-PUBLISH-artefact-standard", "DESIGN-PUBLISH-rework", "DESIGN-PUBLISH-scenario-proof", "DESIGN-PUBLISH-scope-coverage", "DESIGN-PUBLISH-capability-gate", "DESIGN-PUBLISH-benefit-measurement", "DESIGN-PUBLISH-ci-evidence-pin", "DESIGN-PUBLISH-live-probe"]
 
 # DESIGN-PUBLISH-capability-gate — the project's declared gate executed, not merely stated:
 #   * "The closure review exists and every declared closure output is published" — the check
@@ -128,6 +128,13 @@ surface = "code"
 description = "the live status is corrected to the measured state"
 command = "bash scripts/ci/tests/design_publish_proof.sh DESIGN-PUBLISH.3"
 
+[[scenario]]
+id = "DESIGN-PUBLISH.4"
+surface = "live"
+probe = "docs/evidence/rework/DESIGN-PUBLISH/live-probe.json"
+description = "the live design site serves /design/ and /design/docs/outputs.js, the published DESIGN-PUBLISH outputs cover the declared set, provenance is complete, and the closure-review page answers 200 with matching data-provenance"
+command = "bash scripts/ci/tests/design_publish_proof.sh DESIGN-PUBLISH.4"
+
 
 # ── DESIGN-PUBLISH's scope map ───────────────────────────────────────────────────────────
 [[scope]]
@@ -154,8 +161,15 @@ scenarios = ["DESIGN-PUBLISH.1", "DESIGN-PUBLISH.2", "DESIGN-PUBLISH.3"]
 id = "DESIGN-PUBLISH-scenario-proof"
 kind = "command"
 severity = "P0"
-description = "the DESIGN-PUBLISH behavioural scenarios execute at HEAD through the offline proof harness (DESIGN-PUBLISH.1-DESIGN-PUBLISH.3)"
+description = "the DESIGN-PUBLISH behavioural scenarios execute at HEAD through the offline proof harness (DESIGN-PUBLISH.1-DESIGN-PUBLISH.3) and the live read (DESIGN-PUBLISH.4)"
 command = "bash scripts/ci/tests/design_publish_proof.sh"
+
+[[check]]
+id = "DESIGN-PUBLISH-live-probe"
+check = "live_probe"
+scenario_keys = ["DESIGN-PUBLISH.4"]
+severity = "P0"
+description = "a fresh proven live-probe/v1 receipt at the snapshot SHA backs the live read of the design site for DESIGN-PUBLISH.4"
 
 [[check]]
 id = "DESIGN-PUBLISH-scope-coverage"
