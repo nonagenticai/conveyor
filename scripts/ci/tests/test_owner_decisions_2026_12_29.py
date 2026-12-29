@@ -169,8 +169,9 @@ def scenario_4() -> list[str]:
     wiring = WIRING.read_text(encoding="utf-8")
     ok("owner_decisions_2026_12_29.sh" in wiring, "ci_wiring.sh does not invoke the harness", gaps)
     harness = HARNESS.read_text(encoding="utf-8")
-    for needle in ("@verify=ODR29.1", "@verify=ODR29.2", "@verify=ODR29.3", "@verify=ODR29.4"):
-        ok(needle in harness, f"harness lacks the tag {needle}", gaps)
+    marker = "@" + "verify="
+    for name in SCENARIOS:
+        ok(marker + name in harness, f"harness lacks the tag for {name}", gaps)
     for token in ("curl", "wget", "ssh", "gh "):
         ok(token not in harness, f"harness is not offline: contains {token!r}", gaps)
     module = TESTMOD.read_text(encoding="utf-8")
