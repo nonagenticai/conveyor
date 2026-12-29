@@ -47,6 +47,34 @@ pub fn parse_token_payload(body: &str) -> Result<TokenPair, String> {
     })
 }
 
+/// The 401 retry state of the one open SSE stream (#4430). A live stream may renew once; after
+/// a renewal the reopened stream must deliver a chunk before another renewal is allowed, so a
+/// stream that keeps refusing its fresh bearer ends the session instead of looping, while a
+/// later expiry on a healthy reopened stream renews again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum StreamAuth {
+    /// A live (or freshly opened) stream: a 401 may renew once.
+    #[default]
+    Live,
+    /// The stream already renewed and reopened; its first chunk has not arrived yet.
+    Retried,
+}
+
+impl StreamAuth {
+    /// A 401 arrived from the stream: `true` allows the single renewal and reconnect.
+    pub fn on_unauthorized(self) -> (bool, Self) {
+        match self {
+            Self::Live => (true, Self::Retried),
+            Self::Retried => (false, Self::Retried),
+        }
+    }
+
+    /// A chunk from the open stream proves it is live; the next expiry may renew again.
+    pub fn on_chunk(self) -> Self {
+        Self::Live
+    }
+}
+
 /// What one refresh-grant attempt means for the session.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RefreshOutcome {
@@ -240,6 +268,26 @@ mod tests {
         ];
         assert_eq!(tenant_state(None, &two), TenantState::TenantRequired);
         assert_eq!(tenant_state(Some("t-2"), &two), TenantState::Ready);
+    }
+
+    #[test]
+    fn a_reopened_stream_renews_again_at_the_next_expiry_but_not_immediately() {
+        // First expiry: the live stream may renew once and reconnect.
+        let (renew, auth) = StreamAuth::Live.on_unauthorized();
+        assert!(renew);
+        assert_eq!(auth, StreamAuth::Retried);
+        // A 401 before the reopened stream delivers any chunk ends the session (no loop).
+        assert_eq!(auth.on_unauthorized(), (false, StreamAuth::Retried));
+        // Once the reopened stream delivers a chunk it is live again...
+        let auth = auth.on_chunk();
+        assert_eq!(auth, StreamAuth::Live);
+        // ...so the NEXT 300 s expiry renews again instead of ending the session.
+        let (renew, auth) = auth.on_unauthorized();
+        assert!(renew);
+        assert_eq!(auth, StreamAuth::Retried);
+        // And after another healthy chunk, a third episode is allowed too.
+        let (renew, _) = auth.on_chunk().on_unauthorized();
+        assert!(renew);
     }
 
     #[test]

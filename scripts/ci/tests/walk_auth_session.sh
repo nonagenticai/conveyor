@@ -67,7 +67,10 @@ session_1() {
     "struct RefreshFlight" "fn recover_session" "fn request_authenticated" \
     "401" "end_session(Some(EXPIRED_NOTICE))" || return
   check_files "$id" crates/walk-game/src/platform/session_flow.rs \
-    "pub fn refresh_outcome" "RefreshOutcome::Renewed" "RefreshOutcome::Refused" "RefreshOutcome::Unavailable" || return
+    "pub fn refresh_outcome" "RefreshOutcome::Renewed" "RefreshOutcome::Refused" "RefreshOutcome::Unavailable" \
+    "pub enum StreamAuth" "fn on_chunk" "a_reopened_stream_renews_again_at_the_next_expiry_but_not_immediately" || return
+  check_files "$id" crates/walk-game/src/platform/runtime.rs \
+    "sse_auth: session_flow::StreamAuth" "rt.sse_auth.on_chunk()" "auth.on_unauthorized()" || return
   check_files "$id" crates/walk-game/src/platform/pkce.rs \
     "pub fn refresh_body" "grant_type=refresh_token" "refresh_token" || return
   for fn in invoke_with get_json load_manifest download_artefact; do
@@ -211,7 +214,7 @@ tenant_4() {
   check_files "$id" crates/walk-game/src/platform/panel.rs \
     '"platform.tenant.{}"' "memberships.len() > 1" "(current)" || return
   check_files "$id" crates/walk-game/src/platform/runtime.rs \
-    "pub fn choose_tenant" "close_stream" "load_manifest" "refresh_decisions" || return
+    "pub fn choose_tenant" "close_stream" "load_manifest" "refresh_decisions" "rt.read_generation += 1" || return
   check_files "$id" crates/walk-game/e2e/auth_session.spec.ts \
     "verify=WALK.TENANT.4" "platform.tenant.demo" "platform.tenant.nonagentic" "decisions.list" || return
   ok "$id"
@@ -232,6 +235,10 @@ tenant_6() {
   local id=WALK.TENANT.6
   check_files "$id" crates/walk-game/src/platform/session_flow.rs \
     "pub fn stale_tenant" "pub fn tenant_required" "TenantRequired" || return
+  check_files "$id" apps/web/src/api.rs \
+    'problem.kind.as_deref() == Some("active_tenant_invalid")' "ApiError::Invalid" || return
+  check_files "$id" apps/web/src/app.rs \
+    "ApiError::Forbidden(_) | ApiError::Invalid { .. }" || return
   check_files "$id" crates/walk-game/src/platform/runtime.rs \
     "stale_tenant(" "session_remove(TENANT_KEY)" "tenant_required(" || return
   check_files "$id" crates/walk-game/e2e/auth_session.spec.ts \
@@ -246,7 +253,8 @@ super_web() {
   check_files "$id" crates/api/tests/walk_auth_session.rs \
     "fn zero_membership_platform_admin_me_is_200_and_tenant_routes_stay_401" "is_super_admin" || return
   check_files "$id" apps/web/src/app.rs \
-    "memberships.is_empty()" "is_super_admin" 'data-testid="no-workspace"' || return
+    "memberships.is_empty()" "is_super_admin" 'data-testid="no-workspace"' \
+    "No workspace membership" "disabled=true" || return
   check_files "$id" apps/web/src/api.rs "pub struct Manifest" "pub async fn manifest(&self) -> Result<Manifest, ApiError>" || return
   check_files "$id" apps/web/e2e/sign-out.spec.ts \
     "verify=WEB.SUPER.1" "is_super_admin" "/api/actions" || return

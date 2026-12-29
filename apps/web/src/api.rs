@@ -719,6 +719,14 @@ pub fn problem(status: u16, text: &str) -> ApiError {
         .or_else(|| problem.title.clone())
         .unwrap_or_else(|| format!("HTTP {status}"));
     match status {
+        // A stale or malformed persisted workspace header: the console clears it and re-reads
+        // `/api/me` without the header (`app.rs::run_boot`), mirroring the game's stale-tenant
+        // rule. `400 active_tenant_required` keeps its Server classification for multi-workspace
+        // callers (the picker is the normal answer there).
+        400 if problem.kind.as_deref() == Some("active_tenant_invalid") => ApiError::Invalid {
+            detail,
+            errors: problem.errors,
+        },
         401 => {
             notify_unauthorized();
             ApiError::Unauthenticated

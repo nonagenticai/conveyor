@@ -94,8 +94,10 @@ Contract version `PLATFORM_API_VERSION = 1` (`platform/bridge.rs`).
 `sse(spec, onMessage)` delivers `{"chunk": "…"}` for bytes and `{"error": "…", "status": <http
 status | 0>}` for a failed or ended stream. **#4430:** a non-2xx answer reports its HTTP status
 so the Rust side can treat a 401 as the single-flight refresh (one reconnect with the renewed
-bearer and the same `last-event-id` cursor) rather than a generic drop; a second 401 or a
-refused refresh ends the session cleanly. The caller's `spec.headers` are merged over the
+bearer and the same `last-event-id` cursor) rather than a generic drop. A stream that keeps
+refusing its fresh bearer before its first chunk, or a refused refresh, ends the session
+cleanly; once the reopened stream delivers a chunk it is live again and the next expiry renews
+once more. The caller's `spec.headers` are merged over the
 stream's `accept: text/event-stream` default, so `authorization`, `x-active-tenant` and
 `last-event-id` travel on the reconnect.
 

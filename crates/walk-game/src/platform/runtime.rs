@@ -136,8 +136,9 @@ pub struct Runtime {
     pub sse_buffer: String,
     /// The access token the open stream was started with (401 recovery compares against it).
     sse_sent_token: Option<String>,
-    /// Whether the open stream already spent its one renewal + reconnect attempt.
-    sse_auth_retried: bool,
+    /// The open stream's one-retry state (`session_flow::StreamAuth`): a fresh stream may
+    /// renew once; a reopened stream resets on its first chunk, so the next expiry renews.
+    sse_auth: session_flow::StreamAuth,
     /// The last refusal, verbatim.
     pub problem: Option<problem::Problem>,
     /// A boot-level failure (no session, not a server refusal).
@@ -1335,7 +1336,7 @@ pub fn end_session(notice: Option<&str>) {
         rt.sse_last_id.clear();
         rt.sse_buffer.clear();
         rt.sse_sent_token = None;
-        rt.sse_auth_retried = false;
+        rt.sse_auth = session_flow::StreamAuth::Live;
         rt.problem = None;
         rt.status = Status::SignedOut;
         rt.error = notice.map(str::to_string);
@@ -1402,6 +1403,9 @@ pub fn choose_tenant(tenant_id: &str) {
     session_set(TENANT_KEY, &membership.id);
     close_stream();
     with(|rt| {
+        // Invalidate any in-flight `refresh_decisions` for the previous tenant so its answer
+        // cannot land in the newly cleared read model.
+        rt.read_generation += 1;
         rt.manifest.clear();
         rt.decisions.clear();
         rt.selected = None;
@@ -1413,7 +1417,7 @@ pub fn choose_tenant(tenant_id: &str) {
         rt.sse_last_id.clear();
         rt.sse_buffer.clear();
         rt.sse_sent_token = None;
-        rt.sse_auth_retried = false;
+        rt.sse_auth = session_flow::StreamAuth::Live;
         rt.tenant = Some(membership.id.clone());
         rt.tenant_slug = membership.slug.clone();
         rt.status = Status::SignedIn;
@@ -1521,7 +1525,7 @@ pub fn subscribe_topic(topic: &str) -> Result<(), String> {
         rt.sse_last_id.clear();
         rt.sse_buffer.clear();
         rt.sse_sent_token = None;
-        rt.sse_auth_retried = false;
+        rt.sse_auth = session_flow::StreamAuth::Live;
     });
     open_stream(&topic, None)?;
     touch();
@@ -1581,6 +1585,7 @@ fn on_stream_message(value: JsValue) {
     if let Some(chunk) = message.get("chunk").and_then(Value::as_str) {
         let frames = with(|rt| {
             rt.sse_buffer.push_str(chunk);
+            rt.sse_auth = rt.sse_auth.on_chunk();
             let (frames, rest) = sse::parse_buffer(&rt.sse_buffer);
             rt.sse_buffer = rest;
             frames
@@ -1621,25 +1626,27 @@ fn on_stream_message(value: JsValue) {
 }
 
 /// Handles a 401 on the stream: renews the token once through the same single-flight path and
-/// re-opens the topic with the new bearer and the `Last-Event-ID` cursor. A refusal (or a second
-/// 401 on the reopened stream) ends the session cleanly.
+/// re-opens the topic with the new bearer and the `Last-Event-ID` cursor. A refusal (or a 401 on
+/// the reopened stream before its first chunk proves it live) ends the session cleanly; once a
+/// chunk arrives the stream is live again and a later expiry renews once more.
 fn recover_stream() {
-    let (topic, last_id, sent_token, retried) = with(|rt| {
+    let (topic, last_id, sent_token, auth) = with(|rt| {
         (
             rt.sse_topic.clone(),
             rt.sse_last_id.clone(),
             rt.sse_sent_token.clone(),
-            rt.sse_auth_retried,
+            rt.sse_auth,
         )
     });
     let Some(topic) = topic else {
         return;
     };
-    if retried {
+    let (renew, next) = auth.on_unauthorized();
+    if !renew {
         end_session(Some(EXPIRED_NOTICE));
         return;
     }
-    with(|rt| rt.sse_auth_retried = true);
+    with(|rt| rt.sse_auth = next);
     spawn_local(async move {
         let sent = SentSession {
             token: sent_token,

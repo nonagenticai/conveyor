@@ -1253,26 +1253,39 @@ fn Sidebar() -> impl IntoView {
                     .get()
                     .or_else(|| me.active_tenant.as_ref().map(|t| t.tenant_id.clone()))
                     .unwrap_or_default();
-                view! {
-                    <div class="tenant-switch">
-                        <span class="tenant-mark">{tenant_mark(&ctx)}</span>
-                        <select class="tenant-select" aria-label="Active tenant" on:change=on_tenant>
-                            {me.memberships.iter().map(|membership| {
-                                let id = membership.tenant_id.clone();
-                                let current = selected.clone();
-                                let id_for_selected = id.clone();
-                                let label = format!("{} · {}", membership.name, membership.slug);
-                                view! {
-                                    <option
-                                        value=id
-                                        selected=move || current == id_for_selected
-                                    >
-                                        {label}
-                                    </option>
-                                }
-                            }).collect_view()}
-                        </select>
-                    </div>
+                if me.memberships.is_empty() {
+                    view! {
+                        <div class="tenant-switch">
+                            <span class="tenant-mark">{tenant_mark(&ctx)}</span>
+                            <select class="tenant-select" aria-label="Active tenant" disabled=true>
+                                <option value="" selected=move || true>
+                                    "No workspace membership"
+                                </option>
+                            </select>
+                        </div>
+                    }.into_any()
+                } else {
+                    view! {
+                        <div class="tenant-switch">
+                            <span class="tenant-mark">{tenant_mark(&ctx)}</span>
+                            <select class="tenant-select" aria-label="Active tenant" on:change=on_tenant>
+                                {me.memberships.iter().map(|membership| {
+                                    let id = membership.tenant_id.clone();
+                                    let current = selected.clone();
+                                    let id_for_selected = id.clone();
+                                    let label = format!("{} · {}", membership.name, membership.slug);
+                                    view! {
+                                        <option
+                                            value=id
+                                            selected=move || current == id_for_selected
+                                        >
+                                            {label}
+                                        </option>
+                                    }
+                                }).collect_view()}
+                            </select>
+                        </div>
+                    }.into_any()
                 }
             })}
             <nav>
