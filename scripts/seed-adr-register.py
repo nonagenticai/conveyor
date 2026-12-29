@@ -670,6 +670,15 @@ def build_register(root: Path = REPO_ROOT) -> Register:
                 supersedes.add(f"{row.adr_number:04d}")
                 source_row.meta["supersedes"] = sorted(supersedes)
 
+    # An ADR row whose status is `superseded` by another ADR carries its same-table successor
+    # key from the declared `superseded_by_adr` edge, so the successor check and the apply
+    # transition resolve the successor row (the status check below requires one).
+    for row in adr_rows:
+        if row.status == "superseded" and row.superseded_by_key is None:
+            targets = row.meta.get("superseded_by_adr", [])
+            if len(targets) == 1:
+                row.superseded_by_key = f"adr-{int(targets[0]):04d}"
+
     # Supersession edges: every named ADR exists.  Multiple supersessions are legitimate.
     for row in adr_rows:
         for relation, key in (("supersedes", "supersedes"), ("is superseded by", "superseded_by_adr")):
