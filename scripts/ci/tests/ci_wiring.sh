@@ -128,6 +128,11 @@ python3 -I scripts/ci/tests/test_audit_blog_b023.py || fail=1
 # BLOG-PROGRAMME/CONTENT PlanAcceptanceTests live in test_audit_blog_programme.py, which needs
 # the design pack and is run whole-file by gate_evidence_truth.sh (PINREFRESH.1).
 python3 -I scripts/ci/tests/test_audit_t0.py || fail=1
+# conveyor#4421 / #4443 (batch with #4414): the service-image publish cache harness and the
+# one-dependency-bot harness — both scenarios (@verify svcimgcache.1/.2, depbot.1) run here so
+# the PR's CI actually executes them.
+bash scripts/ci/tests/service_image_cache.sh || fail=1
+bash scripts/ci/tests/dep_bot_single.sh || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 
