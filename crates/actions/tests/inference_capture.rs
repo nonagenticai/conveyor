@@ -17,6 +17,7 @@ use uuid::Uuid;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_real_external_call_records_the_router_usage_field_for_field() {
+    let _router_env = support::ROUTER_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
@@ -73,6 +74,11 @@ async fn a_real_external_call_records_the_router_usage_field_for_field() {
         let _ = axum::serve(listener, app).await;
     });
     support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
+    // conveyor#3769 P5: the attribution headers reach only the exact configured estate router.
+    support::set_env(
+        conveyor_actions::service_endpoint::attribution::INTERNAL_ROUTER_URL_ENV,
+        &base,
+    );
 
     let run_id = Uuid::now_v7();
     let step_id = Uuid::now_v7();
@@ -196,6 +202,7 @@ async fn a_real_external_call_records_the_router_usage_field_for_field() {
         row.action_invocation_id.is_some(),
         "the invocation id joins the row to its call"
     );
+    support::unset_env(conveyor_actions::service_endpoint::attribution::INTERNAL_ROUTER_URL_ENV);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

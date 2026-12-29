@@ -172,7 +172,7 @@
         "source_files": {},
         "test_files": {
           "crates/actions/tests/inference.rs": "sha256:2dd2ceb1c1703242acd2ec61b7371b0ccd7706407aa2510078afad41aed10284",
-          "crates/actions/tests/inference_capture.rs": "sha256:c460c0867333b4c2baf98c8c8cad48441f264af7b4c3f37ef9883b8f783a2e02",
+          "crates/actions/tests/inference_capture.rs": "sha256:a5c72b8c79a23e5957c95af5ec4455e18af5ac38a1eee284b5d22b5b8aff4264",
           "crates/actions/tests/prompt_identity.rs": "sha256:8c90c5e6c3ac0d729a95cdab0d2d7f6c7206289ebac4e1279bd011ef07ce5114",
           "crates/api/tests/inference_capture_http.rs": "sha256:3c82a86310350086fbf1f3acae74ab816daf8bbe2c8ead9e599185371c5a4849",
           "crates/domain/src/inference.rs": "sha256:c69686af79e10f3361339a86acb5d3bc255604de6eb0b4d9cfa0d639ddb3dbd5",
@@ -234,7 +234,7 @@
     "gate (P0): the gate check 'S16-wsjf' did not pass; the gate check 'S16-artefact-standard' did not pass; the gate check 'S16-rework' did not pass"
   ],
   "gate": "Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token counts and the provider's prompt-cache classes, so \"what did this cost and was it cached\" is a query rather than a guess.",
-  "generated_at": "2026-12-28T06:51:47.587704+00:00",
+  "generated_at": "2026-12-28T18:53:28.493161+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S16.toml",
   "name": "Inference ledger and prompt audit",

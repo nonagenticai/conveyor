@@ -91,7 +91,14 @@ class CapabilityManifestTests(unittest.TestCase):
         project = manifest.get("project", {})
         self.assertEqual(project.get("key"), KEY)
         self.assertTrue(str(project.get("gate") or "").strip())
-        self.assertEqual(project.get("gate_checks"), ["CODING-DRILL-capability-gate"])
+        self.assertEqual(
+            sorted(project.get("gate_checks") or []),
+            [
+                "CODING-DRILL-baseline",
+                "CODING-DRILL-capability-gate",
+                "CODING-DRILL-scope-coverage",
+            ],
+        )
         check = next(r for r in manifest["check"] if r.get("id") == "CODING-DRILL-capability-gate")
         self.assertEqual(check.get("kind"), "command")
         self.assertIn("scripts/check-", check.get("command", ""))

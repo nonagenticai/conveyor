@@ -52,6 +52,8 @@ mod approval_evidence;
 mod approval_policies;
 #[path = "approval_policy_truth.rs"]
 mod approval_policy_truth;
+#[path = "approval_run_starter.rs"]
+mod approval_run_starter;
 #[path = "approval_standalone.rs"]
 mod approval_standalone;
 #[path = "approval_window_decide.rs"]
@@ -102,6 +104,8 @@ mod audit_variants;
 mod authoring;
 #[path = "authoring_assistant.rs"]
 mod authoring_assistant;
+#[path = "authoring_promote_registry.rs"]
+mod authoring_promote_registry;
 #[path = "authoring_standard.rs"]
 mod authoring_standard;
 #[path = "authority_deny.rs"]
@@ -363,6 +367,8 @@ mod dev_family;
 mod dev_gate_set;
 #[path = "development_closure_receipt.rs"]
 mod development_closure_receipt;
+#[path = "development_merge_gate_run_scoped.rs"]
+mod development_merge_gate_run_scoped;
 #[path = "development_pr_actions.rs"]
 mod development_pr_actions;
 #[path = "development_project.rs"]
@@ -521,6 +527,8 @@ mod job_catalogue_list;
 mod jobs_get;
 #[path = "judge.rs"]
 mod judge;
+#[path = "judge_router.rs"]
+mod judge_router;
 #[path = "kata_adopt.rs"]
 mod kata_adopt;
 #[path = "kata_benchmark.rs"]
@@ -911,6 +919,8 @@ mod scientific_tools;
 mod seed_process_publish;
 #[path = "service_endpoint_admin.rs"]
 mod service_endpoint_admin;
+#[path = "service_endpoint_attribution.rs"]
+mod service_endpoint_attribution;
 #[path = "service_endpoint_engine.rs"]
 mod service_endpoint_engine;
 #[path = "service_endpoint_probe.rs"]
@@ -931,6 +941,8 @@ mod site_actions;
 mod site_inventory;
 #[path = "skill_allowlists.rs"]
 mod skill_allowlists;
+#[path = "slot_sync_replay.rs"]
+mod slot_sync_replay;
 #[path = "sop_ingestion.rs"]
 mod sop_ingestion;
 #[path = "speech_transcribe.rs"]
@@ -987,6 +999,8 @@ mod studio_proposals;
 mod studio_render;
 #[path = "studio_timeline.rs"]
 mod studio_timeline;
+#[path = "surface_hardening.rs"]
+mod surface_hardening;
 #[path = "t10_live_governance.rs"]
 mod t10_live_governance;
 #[path = "t14_live_receipts.rs"]
@@ -1003,6 +1017,8 @@ mod tenant_services_gaps;
 mod test_decision_kinds;
 #[path = "timeout.rs"]
 mod timeout;
+#[path = "timeout_budget.rs"]
+mod timeout_budget;
 #[path = "togaf_artifact_requirements.rs"]
 mod togaf_artifact_requirements;
 #[path = "togaf_close_gate.rs"]

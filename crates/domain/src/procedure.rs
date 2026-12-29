@@ -39,6 +39,8 @@ pub enum InspectionKind {
     /// A registered conveyor action decides (conveyor#1720, B08.8). The name is validated
     /// against the registry at publish, never at run time.
     Action,
+    /// The tenant's inference-router model judges the output (conveyor#3769 P1).
+    Router,
 }
 
 impl InspectionKind {
@@ -49,6 +51,7 @@ impl InspectionKind {
             Self::Eval => "eval",
             Self::Checker => "checker",
             Self::Action => "action",
+            Self::Router => "router",
         }
     }
 
@@ -59,6 +62,7 @@ impl InspectionKind {
             "eval" => Some(Self::Eval),
             "checker" => Some(Self::Checker),
             "action" => Some(Self::Action),
+            "router" => Some(Self::Router),
             _ => None,
         }
     }
@@ -151,6 +155,20 @@ pub enum Inspection {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         max_rejects: Option<u32>,
     },
+    /// The tenant's inference-router model judges the output (conveyor#3769 P1).
+    ///
+    /// `model_ref` names the model inside the tenant's own `llm_medium` registration; a blank
+    /// name is refused at publish. The tenant opts in through `tenant.settings -> judge_router`
+    /// and falls back to the existing Laya judge when it is not.
+    Router {
+        /// The router model name (`tier-flash`, …).
+        model_ref: String,
+        /// The score at or above which the output is accepted.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        threshold: Option<f64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_rejects: Option<u32>,
+    },
 }
 
 impl Inspection {
@@ -161,6 +179,7 @@ impl Inspection {
             Self::Eval { .. } => InspectionKind::Eval,
             Self::Checker { .. } => InspectionKind::Checker,
             Self::Action { .. } => InspectionKind::Action,
+            Self::Router { .. } => InspectionKind::Router,
         }
     }
 
@@ -170,14 +189,15 @@ impl Inspection {
             Self::Laya { max_rejects, .. }
             | Self::Eval { max_rejects, .. }
             | Self::Checker { max_rejects, .. }
-            | Self::Action { max_rejects, .. } => max_rejects.unwrap_or(DEFAULT_MAX_REJECTS),
+            | Self::Action { max_rejects, .. }
+            | Self::Router { max_rejects, .. } => max_rejects.unwrap_or(DEFAULT_MAX_REJECTS),
         }
     }
 
     /// The acceptance threshold, when the judge has one.
     pub fn threshold(&self) -> Option<f64> {
         match self {
-            Self::Laya { threshold, .. } => *threshold,
+            Self::Laya { threshold, .. } | Self::Router { threshold, .. } => *threshold,
             Self::Eval { threshold, .. } => Some(*threshold),
             Self::Checker { .. } | Self::Action { .. } => None,
         }
@@ -245,6 +265,16 @@ pub fn validate_inspection(raw: &Value) -> Result<Inspection, SopError> {
         return Err(SopError::BadInspection(format!(
             "action {action:?} is not a registry action name"
         )));
+    }
+    // conveyor#3769 P1: a router-model inspection must name a model; blank is a publish refusal.
+    if let Inspection::Router { model_ref, .. } = &inspection
+        && (model_ref.trim().is_empty()
+            || model_ref.chars().count() > 200
+            || model_ref.chars().any(char::is_control))
+    {
+        return Err(SopError::BadInspection(
+            "model_ref must be a bounded non-empty router model name".to_owned(),
+        ));
     }
     Ok(inspection)
 }

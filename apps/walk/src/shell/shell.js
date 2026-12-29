@@ -8,6 +8,18 @@ import { runWrite } from "./write-outcome.js";
 import { ProblemError, problemLine } from "../api/problem.js";
 import { announce, focusFirst, trapFocus } from "../a11y/focus.js";
 import { Router } from "../router/index.js";
+import { segments } from "../router/registry.js";
+
+/**
+ * A route's name when its destination threw before it could name itself: the pattern's last fixed
+ * segment (`/project-types` is "Project types", `/card/:card_id` is "Card").
+ * @param {{walk?: string}} row
+ */
+function routeTitle(row) {
+  const fixed = segments(row.walk ?? "").filter((part) => !part.startsWith(":"));
+  const name = (fixed[fixed.length - 1] ?? "").replaceAll("-", " ");
+  return name === "" ? "Gemba Walk" : name[0].toUpperCase() + name.slice(1);
+}
 
 export class Shell {
   /**
@@ -248,8 +260,17 @@ export class Shell {
       announce(view.title);
     } catch (error) {
       if (generation !== this.renderGeneration) return;
+      // #4371. A destination that throws still leaves a page: its h1, the way back and the error.
+      const title = routeTitle(found.row);
       clear(this.screen);
-      this.screen.append(this.problemPanel(error));
+      this.screen.append(
+        el("section", { class: "destination" },
+          el("p", { class: "eyebrow" }, el("a", { href: "/", text: "← Back to the entrance" })),
+          el("h1", { text: title }),
+          this.problemPanel(error),
+        ),
+      );
+      document.title = `${title} · Gemba Walk`;
     }
   }
 

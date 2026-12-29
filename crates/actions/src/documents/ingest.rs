@@ -260,8 +260,8 @@ fn ingest_action_error(error: IngestError, action: &str) -> ActionError {
             format!("{action}: the ingest service is not configured"),
         ),
         E::Unauthorized => ActionError::new(
-            502,
-            "ingest_upstream_failed",
+            401,
+            "ingest_unauthorized",
             format!("{action}: the ingest service rejected this tenant's token"),
         ),
         E::NotReady => ActionError::new(

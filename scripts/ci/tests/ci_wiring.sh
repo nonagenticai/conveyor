@@ -131,6 +131,14 @@ python3 -I scripts/ci/tests/test_audit_blog_b023.py || fail=1
 # the design pack and is run whole-file by gate_evidence_truth.sh (PINREFRESH.1).
 python3 -I scripts/ci/tests/test_audit_t0.py || fail=1
 
+# conveyor#4330 (close plan B5): the evidence checkers run against the real tree through the
+# design-pack DATA list — the remediation plan checker and its fixture harness, the
+# development-project deliveries checker fixture, and the wiring fixture that asserts all
+# three DATA entries (with mutation controls).
+bash scripts/ci/tests/remediation_plan.sh all || fail=1
+bash scripts/ci/tests/project_deliveries_gate.sh || fail=1
+bash scripts/ci/tests/evidence_checkers_wiring.sh || fail=1
+
 [ "$fail" -eq 0 ] || exit 1
 
 # #2086: the service-image publish must not be replaceable by a later push. The workflow-level

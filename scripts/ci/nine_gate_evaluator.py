@@ -1009,11 +1009,12 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                                     detail=f"check-tranche-exit exit {te_result['exit']}: {_tail(te_result['stderr'] or te_result['stdout'], 200)}")
 
         # ── G9 benefit measurement ───────────────────────────────────────────────────
-        # The per-project `benefit_measurement` checker is authoritative when the manifest
-        # declares it; a manifest that declares only the programme-wide `benefit_baseline`
-        # check (P0, T0) keeps that fallback. A manifest declaring neither is UNKNOWN: the
-        # per-project measurement needs a benefit profile bound to the project and a recorded
-        # benefit transition, which are governed rows, never invented here.
+        # The per-project `benefit_measurement` checker (#4290, the recorded transition) is
+        # authoritative when the manifest declares it; a manifest that declares only the
+        # programme-wide `benefit_baseline` check (P0, T0) keeps that fallback. A manifest
+        # declaring neither is UNKNOWN: the per-project measurement needs a benefit profile
+        # bound to the project and a recorded benefit transition, which are governed rows,
+        # never invented here.
         benefit_rows = _rows(receipt, checks=frozenset({"benefit_measurement"}))
         benefit_checker = "verify-project.py benefit_measurement"
         if not benefit_rows:
@@ -1030,7 +1031,7 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         elif not benefit_rows:
             gates["G9"] = _gate(UNKNOWN, "verify-project.py benefit_measurement",
                                 exit_code=vp_result["exit"], receipt=receipt_display, sha=sha,
-                                detail="no per-project benefit measurement checker: manifest declares no benefit_measurement check (a benefit profile bound to the project and a recorded benefit transition are governed rows)",
+                                detail="no per-project benefit measurement checker: manifest declares no benefit_measurement or benefit_baseline check (B6a #4290 / benefits.measure)",
                                 components=components)
         elif _failing(benefit_rows):
             gates["G9"] = _gate(FAIL, benefit_checker, exit_code=vp_result["exit"], receipt=receipt_display,

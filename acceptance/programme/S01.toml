@@ -1,8 +1,9 @@
 [project]
 key = "S01"
 name = "UI spike — Leptos CSR vs Leptos SSR"
+evidence_class = "behavioural"
 gate = "The decision record states what is observable and marks the rest not recoverable; the project re-closes through the one gate."
-gate_checks = ["S01-project", "S01-baseline", "S01-charter", "S01-closure-outputs", "S01-contract", "S01-review", "S01-closure-gate", "S01-waivers", "S01-decision-record", "S01-pi-cadence", "S01-wsjf", "S01-demo-credits", "S01-product", "S01-artefact-standard", "S01-rework"]
+gate_checks = ["S01-project", "S01-baseline", "S01-charter", "S01-closure-outputs", "S01-contract", "S01-review", "S01-closure-gate", "S01-waivers", "S01-decision-record", "S01-pi-cadence", "S01-wsjf", "S01-demo-credits", "S01-product", "S01-artefact-standard", "S01-rework", "S01-scope-coverage"]
 [[check]]
 id = "S01-project"
 check = "project"
@@ -104,3 +105,150 @@ id = "S01-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "S01-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S01 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── S01's behavioural scenarios ──────────────────────────────────────────────────────────
+#
+# Each [[scenario]] command is the offline proof harness for the named committed proof
+# (scripts/ci/tests/s01_acceptance_proof.sh <id>): a committed offline check that runs and
+# must exit 0 with its success marker, or a committed audit unittest run by its test method.
+
+[[scenario]]
+id = "S01.1"
+surface = "code"
+description = "the decision-record gate is discharged by an executable clause-bound check (one positive and eleven refusal fixtures)"
+command = "bash scripts/ci/tests/s01_acceptance_proof.sh S01.1"
+
+[[scenario]]
+id = "S01.2"
+surface = "code"
+description = "every S01 output names its real gate, commit, owner and existing page"
+command = "bash scripts/ci/tests/s01_acceptance_proof.sh S01.2"
+
+[[scenario]]
+id = "S01.3"
+surface = "code"
+description = "the S01 model-artefact pack (two ArchiMate models and their artefact bindings) validates from committed source"
+command = "bash scripts/ci/tests/s01_acceptance_proof.sh S01.3"
+
+# ── the scope map: S01's requirements and declared outputs ───────────────────────────────
+
+[[scope]]
+kind = "requirement"
+id = "RQ-01"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-05"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-11"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "01a1ff31-7218-73b4-ae18-fa34f76167c0"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "e9ae6492-3ef0-5f06-8e64-ff579970e895"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:project-brief"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:evidence"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:inception-analysis"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:architecture-analysis"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:architecture-design"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:architecture-artifact"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:statement-of-architecture-work"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:delivery-contract"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:compliance-review"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:project-wbs"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:project-baseline"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:project-registers"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:change-control"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:user-stories"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:acceptance-criteria"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:definition-of-ready"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:definition-of-done"
+scenarios = ["S01.1", "S01.2", "S01.3"]
+
+[[scope]]
+kind = "output"
+id = "S01:closure-review"
+scenarios = ["S01.1", "S01.2", "S01.3"]
