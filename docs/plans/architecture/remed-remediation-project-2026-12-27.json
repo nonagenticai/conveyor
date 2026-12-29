@@ -5,8 +5,8 @@
  "baseline": {
   "main_sha": "c0dc56e384ea5ad955c55e4909ee36e6268a2951",
   "plan_path": "docs/plans/architecture/a3-remediation-plan.json",
-  "plan_sha256": "1c523600843a026bd0c88ab6dbda2318de0066c62a7e5e49c0ebb1436bfd3060",
-  "plan_blob": "9d65bb87c305aec266a59c11bae4b76c76129f10",
+  "plan_sha256": "6245c177ae6df0454628aeb5c18eba6a6059cbe1a7a17c2f1e94ea364b7feb6a",
+  "plan_blob": "ce8feba421eae1d9c6db52741cc968bfc51b7c16",
   "plan_projects": 86,
   "plan_tranches": 14,
   "plan_work_packages": 321

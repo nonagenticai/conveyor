@@ -435,6 +435,24 @@ T0_WORK_PACKAGES = {
 T0_SCENARIOS = tuple(
     f"svc-{group}.{index}" for group in ("10", "11", "12") for index in range(1, 5)
 )
+# The 13 meta/audit ids the plan still records on each T0 node but the manifest drops
+# (re-authoring decision P2.1, conveyor#4299; acceptance/programme/T0.toml). The node's scenario
+# list is pinned to declared + dropped: no other id may appear or disappear silently.
+T0_DROPPED_META = (
+    "T0.1",
+    "T0.2",
+    "T0.3",
+    "T0-CLAIM.1",
+    "T0-CLAIM.2",
+    "T0-GATE.1",
+    "T0-GATE.2",
+    "T0-GATE.3",
+    "T0-LIVE.1",
+    "T0-REC.1",
+    "T0-REC.2",
+    "T0-REC.3",
+    "T0-REC.4",
+)
 
 
 class PlanAcceptanceTests(unittest.TestCase):
@@ -471,11 +489,13 @@ class PlanAcceptanceTests(unittest.TestCase):
             self.assertEqual(run.get("exit"), 0, run.get("id"))
             passed.update(str(item) for item in run.get("scenario_keys") or [])
         self.assertEqual(passed, set(declared))
+        self.assertFalse(set(declared) & set(T0_DROPPED_META), "a dropped id is declared again")
+        expected_node_scenarios = set(declared) | set(T0_DROPPED_META)
         for wp_id, wp in T0_WORK_PACKAGES.items():
             node = nodes[wp_id]
             self.assertEqual(node.get("status"), "accepted", wp_id)
             self.assertEqual(node.get("outputs"), [wp["output"]], wp_id)
-            self.assertLessEqual(set(declared), set(node.get("scenarios") or []), wp_id)
+            self.assertEqual(set(node.get("scenarios") or []), expected_node_scenarios, wp_id)
             acceptance = node.get("acceptance")
             self.assertIsInstance(acceptance, list, wp_id)
             self.assertEqual(len(acceptance), 1, wp_id)
