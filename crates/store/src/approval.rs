@@ -1827,32 +1827,16 @@ pub async fn record_decision_tx(
             .await?;
     let implementer =
         crate::development::implementer_for_approval_tx(&mut *conn, tenant, approval_id).await?;
-    match decide_separation(
-        implementer == Some(decision.approver_id),
-        requested_by == Some(decision.approver_id),
-        decision.decided_by_kind == DeciderKind::Human,
-        sole_holder_waiver,
-    ) {
-        Separation::Allowed => {}
-        Separation::ImplementerCannotDecide => {
-            return Err(ApprovalStoreError::ImplementerCannotDecide);
-        }
-        Separation::RequesterCannotDecide => {
-            return Err(ApprovalStoreError::Illegal(
-                ApprovalError::RequesterCannotDecide,
-            ));
-        }
-    }
     // The delivery gates (ADR 0043 / status overview 2026-12-27 C1) are run-scoped development
     // gates opened by the delivery executor, whose `requested_by` is its own agent actor. The
-    // requester exclusion above therefore never names the person who started the run, so the
-    // run's starter is excluded here on the run's own record (`run.started_by`, written by
-    // `runs.create` / `cards.assign`). A refusal before the insert leaves no decision row and
-    // keeps the gate pending for a different principal; it runs after the implementer/requester
-    // rules so their refusal reasons keep precedence.
+    // requester position of the proven kernel therefore never names the person who started the
+    // run, so the run's starter is read here on the run's own record (`run.started_by`, written
+    // by `runs.create` / `cards.assign`) and given the same requester position: the starter is
+    // the real requester of the run. The waiver (D77) is the kernel's alone — no inline
+    // condition outside `decide_separation`.
     //
     // Three stored states, none of which is refused silently:
-    // - a person/agent principal: excluded (the check below);
+    // - a person/agent principal: excluded through the requester position;
     // - `run::SYSTEM_STARTER`: the system itself started the run (`wip.pull`'s delivery
     //   admission, a process/workflow step) — no person to exclude, the existing rules apply;
     // - `NULL`: no starter recorded (a pre-0338 row or a path that named no actor) — not refused
@@ -1876,8 +1860,29 @@ pub async fn record_decision_tx(
         }
         _ => None,
     };
-    if run_starter == Some(decision.approver_id) && !sole_holder_waiver {
-        return Err(ApprovalStoreError::GateDeciderIsStarter);
+    let requester_is_approver = requested_by == Some(decision.approver_id);
+    let starter_is_approver = run_starter == Some(decision.approver_id);
+    match decide_separation(
+        implementer == Some(decision.approver_id),
+        requester_is_approver || starter_is_approver,
+        decision.decided_by_kind == DeciderKind::Human,
+        sole_holder_waiver,
+    ) {
+        Separation::Allowed => {}
+        Separation::ImplementerCannotDecide => {
+            return Err(ApprovalStoreError::ImplementerCannotDecide);
+        }
+        Separation::RequesterCannotDecide => {
+            // The refusal is the requester's own unless only the run's starter triggered it;
+            // then the caller names the starter, keeping the order implementer, requester,
+            // starter.
+            if !requester_is_approver && starter_is_approver {
+                return Err(ApprovalStoreError::GateDeciderIsStarter);
+            }
+            return Err(ApprovalStoreError::Illegal(
+                ApprovalError::RequesterCannotDecide,
+            ));
+        }
     }
     // A free-text question must be answered. `approvals.request` marks one with
     // `meta.requires_answer`; a decision that records no note answers nothing. This is the one
