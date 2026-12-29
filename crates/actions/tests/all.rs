@@ -367,6 +367,8 @@ mod dev_family;
 mod dev_gate_set;
 #[path = "development_closure_receipt.rs"]
 mod development_closure_receipt;
+#[path = "development_merge_gate_run_scoped.rs"]
+mod development_merge_gate_run_scoped;
 #[path = "development_pr_actions.rs"]
 mod development_pr_actions;
 #[path = "development_project.rs"]
