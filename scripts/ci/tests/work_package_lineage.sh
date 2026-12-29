@@ -12,7 +12,7 @@
 # @verify=WPPR.6 accepting a work package requires its merged PR and scenarios at the merge SHA
 # @verify=WPPR.7 one conveyor project projects to one GitHub Project board
 # @verify=WPPR.8 in-flight legacy work is grandfathered and new work must carry the identity
-# @verify=WPL.1 ADR 0043 is accepted and the design section 6 implemented/deferred list is current
+# @verify=WPL.1 ADR 0043 is superseded by ADR 0044 (history kept) and the design section 6 implemented/deferred list is current
 # @verify=WPL.2 a new unit without work-package identity is refused and an anchor is accepted
 # @verify=WPL.3 a task claim is refused and pre-2026-12-27 issues are grandfathered
 # @verify=WPL.4 a task-owned PR is refused
@@ -1218,8 +1218,11 @@ if wants WPL.1; then
   wpl1=1
   adr="docs/decisions/0043-work-package-pr-lineage.md"
   design="docs/plans/work-package-pr-lineage.md"
-  if ! grep -Fq '**Status:** Accepted' "$adr"; then
-    wpl1=0; bad "WPL.1 ADR 0043 is not Accepted"
+  if ! grep -Fq '**Status:** Superseded' "$adr"; then
+    wpl1=0; bad "WPL.1 ADR 0043 is not marked Superseded"
+  fi
+  if ! grep -Fq 'Superseded by ADR 0044' "$adr"; then
+    wpl1=0; bad "WPL.1 ADR 0043 does not name ADR 0044 as its successor"
   fi
   for needle in 'owner direction 2026-12-26' \
                 'one Projects v2 board per conveyor project' \
@@ -1256,7 +1259,7 @@ PY
   then
     wpl1=0; bad "WPL.1 design section 6 implemented/deferred is not current"
   fi
-  [ "$wpl1" -eq 1 ] && ok "WPL.1 ADR 0043 is Accepted with the owner direction and five adoption choices; design section 6 implemented/deferred is current"
+  [ "$wpl1" -eq 1 ] && ok "WPL.1 ADR 0043 is Superseded by ADR 0044 with the owner direction and five adoption choices kept as history; design section 6 implemented/deferred is current"
 fi
 
 # ---------------------------------------------------------------- WPL.2
