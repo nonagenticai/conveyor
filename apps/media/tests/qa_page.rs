@@ -378,7 +378,9 @@ async fn viewport_matrix_report() {
     let config = scratch("slow-navigation");
     let params = json!({
         "base_url": format!("http://127.0.0.1:{port}"),
-        "pages": ["/"],
+        // The fixture page links same-origin to /docs; it must be a declared page or the
+        // blocking internal_links check correctly reports /docs as target_not_in_pages.
+        "pages": ["/", "/docs"],
         "click_through": [{
             "page": "/",
             "selector": "#docs-link",
