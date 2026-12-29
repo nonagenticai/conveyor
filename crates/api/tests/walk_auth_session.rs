@@ -2,7 +2,7 @@
 //!
 //! Runs in the merged `conveyor-api` integration target (`all`), filter `walk_auth_session`.
 //!
-//! DEV.LOGOUT.1 — `POST /__dev/logout` clears `conveyor_dev` with `Max-Age=0` and
+//! @verify=DEV.LOGOUT.1 — `POST /__dev/logout` clears `conveyor_dev` with `Max-Age=0` and
 //!   answers 303 to `/` only when dev auth is enabled in a development environment; the same
 //!   path answers 404 in production (and whenever dev auth is off).
 //! Zero-membership identity — an authenticated human principal with zero memberships gets 200 from
