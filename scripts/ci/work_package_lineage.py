@@ -1576,7 +1576,13 @@ def _board_status(state: str, merged: bool) -> str:
 def project_board(
     record: dict[str, Any], project_key: str, issues: Any = (), pull_requests: Any = ()
 ) -> dict[str, Any]:
-    """Project one conveyor project to its GitHub Project board (items, fields, scenario counts)."""
+    """Project one conveyor project to its GitHub Project board (items, fields, scenario counts).
+
+    Scenario counts follow the WBS node's declared `scenarios` list when the node declares one:
+    the total is that list's length and only evidence for those ids counts (a delivery PR that
+    also carries another unit's scenarios cannot inflate the work package's evidence). When the
+    node declares no scenario list the PR's own Gherkin `@verify` ids are the scenario set.
+    """
     record = normalize_record(record)
     projects = _projects_by_id(record)
     project = next(
@@ -1648,9 +1654,16 @@ def project_board(
         wp_id = str(node.get("id"))
         pr = best_pr.get(wp_id)
         pr_body = _string((pr or {}).get("body"))
+        node_scenario_ids = [
+            str(scenario).strip() for scenario in node.get("scenarios") or [] if str(scenario).strip()
+        ]
         specs = scenario_specs(pr_body) if pr else []
-        scenario_ids = [spec["id"] for spec in specs if spec["id"]]
-        evidenced = 0
+        pr_scenario_ids = [spec["id"] for spec in specs if spec["id"]]
+        # A WBS node that declares its scenario list fixes both the total and the ids evidence
+        # is counted over; a PR body carrying extra scenarios (another unit's folded ids) must
+        # not inflate the work package's count. Without a declared list, the PR's ids are used.
+        scenario_ids = node_scenario_ids or pr_scenario_ids
+        evidenced_ids: list[str] = []
         if pr and scenario_ids:
             table = dod_table(pr_body)
             if table is not None:
@@ -1661,7 +1674,8 @@ def project_board(
                         and any(contract._cell_names(cell, verify_id) for cell in row["cells"][:1])
                         for row in rows
                     ):
-                        evidenced += 1
+                        evidenced_ids.append(verify_id)
+        evidenced = len(evidenced_ids)
         merged = bool(
             pr
             and (
@@ -1732,6 +1746,7 @@ def project_board(
                     "total": len(scenario_ids),
                     "evidenced": evidenced,
                     "ids": scenario_ids,
+                    "evidenced_ids": evidenced_ids,
                 },
             }
         )

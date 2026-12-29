@@ -62,6 +62,7 @@ bash scripts/ci/tests/walk_game_touch_grep.sh || fail=1
 bash scripts/ci/tests/nine_gate_evaluator.sh || fail=1
 # #4404: the seven tranche-0 projects' honest G7 CI-evidence pins and G9 benefit measurement.
 bash scripts/ci/tests/nine_gate_g7_g9_t0.sh || fail=1
+bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
 grep -q 'python3 -I scripts/check-skills.py --check' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run check-skills in a CI step"; fail=1; }
 grep -q 'python3 -I .claude/hooks/tests/test-guards.py' .github/workflows/ci-public.yml \
@@ -120,6 +121,15 @@ bash scripts/ci/tests/svc_closure_batch.sh || fail=1
 bash scripts/ci/tests/blog_content_manifest_coverage.sh || fail=1
 # the BLOG-PROGRAMME and CONTENT closure packages (declared outputs + closure review + receipts).
 bash scripts/ci/tests/blog_content_projects_closure_package.sh || fail=1
+# conveyor (T0 remaining delivery, 2026-12-29): the BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING
+# acceptance manifest, proof harness, scenario-run receipt and audit test (registration as a
+# C-10 tranche-0 project, the scope map, the plan acceptance of its two work packages).
+bash scripts/ci/tests/blog_b023_acceptance_proof.sh || fail=1
+python3 -I scripts/ci/tests/test_audit_blog_b023.py || fail=1
+# the plan acceptance of the T0 work packages (the audit test's PlanAcceptanceTests); the
+# BLOG-PROGRAMME/CONTENT PlanAcceptanceTests live in test_audit_blog_programme.py, which needs
+# the design pack and is run whole-file by gate_evidence_truth.sh (PINREFRESH.1).
+python3 -I scripts/ci/tests/test_audit_t0.py || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 
