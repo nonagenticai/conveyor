@@ -193,6 +193,8 @@ def check_record(
             "missing executed-evidence record block (counts, run ids, baseline sha)"
         )
     else:
+        if evidence.get("complete") is not True:
+            problems.append("the executed-evidence record is incomplete: the corpus stopped before its end")
         counts = evidence.get("counts")
         if not isinstance(counts, dict):
             problems.append("executed-evidence record has no scenario counts")
@@ -281,6 +283,10 @@ def check_record(
                 if mode != "job":
                     problems.append(
                         f"executed-evidence record {evidence_path}: mode {mode!r} is not job"
+                    )
+                if data.get("complete") is not True:
+                    problems.append(
+                        f"executed-evidence record {evidence_path} is incomplete: the corpus stopped before its end"
                     )
                 baseline = data.get("baseline")
                 file_sha = baseline.get("git_sha") if isinstance(baseline, dict) else None
@@ -372,6 +378,7 @@ def self_test() -> int:
     def evidence_data(**overrides: Any) -> dict[str, Any]:
         data: dict[str, Any] = {
             "schema": 1,
+            "complete": True,
             "mode": "job",
             "baseline": {"git_sha": baseline},
             "target": {"origin": "https://walk.example", "identity": "deployed Keycloak login"},
@@ -403,6 +410,7 @@ def self_test() -> int:
             "evidence": {
                 "record": "walk-evidence.json",
                 "mode": "job",
+                "complete": True,
                 "baseline_sha": baseline,
                 "target": {"origin": "https://walk.example"},
                 "counts": {
@@ -462,6 +470,16 @@ def self_test() -> int:
            "refuse: registered route row is named")
         ok(any("action x.read: status 'registered'" in p for p in problems),
            "refuse: registered action row is named")
+
+        for state in (False, None):
+            cut = record_data()
+            cut["evidence"] = {**cut["evidence"], "complete": state}
+            ok(any("incomplete" in p for p in check_record(cut)),
+               f"refuse: a coverage record with complete={state} is named")
+            cut_file = root / "cut.json"
+            cut_file.write_text(json.dumps(evidence_data(complete=state)), encoding="utf-8")
+            ok(any("incomplete" in p for p in check_record(record_data(), str(cut_file))),
+               f"refuse: an evidence record with complete={state} is named")
 
         problems = check_record(record_data(), str(evidence_file), other_sha)
         ok(any("baseline sha mismatch" in p and baseline in p and other_sha in p

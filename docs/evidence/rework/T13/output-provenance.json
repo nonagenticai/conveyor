@@ -14,7 +14,7 @@
     "exit": 0,
     "self_test_command": "node docs/design/scripts/check-outputs.cjs --self-test",
     "self_test_exit": 0,
-    "self_test_result": "check-outputs: self-test 32/32 refusals and acceptances",
+    "self_test_result": "check-outputs: self-test 26/26 refusals and acceptances",
     "stdout": "check-outputs: 2261 page(s) and the index agree"
   },
   "issue": 2893,

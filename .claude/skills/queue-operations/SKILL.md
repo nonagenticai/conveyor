@@ -76,7 +76,7 @@ on `pull_request` and `merge_group`; `checks-merge` is the `merge_group`-only ag
 appears on a PR head. Read the queue entry for `merge_group`-only verdicts, not the PR head.
 `checks-doc` holds workspace doctests outside the shards and is required by `checks-merge` and
 `checks`; `design-pack` is the required aggregator over the parallel `design-data (1..3)` and
-`design-surfaces` jobs. A docs-only `merge_group` entry reports the required contexts without
+jobs. A docs-only `merge_group` entry reports the required contexts without
 shards only through the skipped `shard-plan (docs-only)` marker; `checks-merge` and `checks`
 accept that marker only for a real docs-only queued diff. The folded `web-gate` and `walk-gate`
 jobs own their classification and suite, and non-required workflows (`board.yml`, `delivery.yml`,
@@ -156,8 +156,12 @@ repos/<repo>/pulls/<n> --jq .body`, and `gh pr view <n> --json body --jq .body`)
 
 Since #3561 a body edit starts a lightweight `edited` run of `ci-public.yml` on its own
 concurrency group (never cancel-in-progress): only `classify`, `pr-contract` and `checks` run,
-`pr-contract` re-reads the live body, and the required `checks` aggregate reports its verdict.
-The in-flight code suite is neither cancelled nor superseded. Re-running the failed job still
+`pr-contract` re-reads the live body, and `checks` is green only when the real suite already
+passed on the same commit (`scripts/ci/pr_checks_verdict.py`, #4353). While the suite runs, the
+edited run's `checks` is red and the suite's own `checks` replaces it at the end, judged on the
+newest body verdict; after a green suite, a good edit is green in minutes and a bad one is red.
+If an edited red is still the newest `checks` after the suite passed: `gh run rerun <edited-run-id>
+--failed`. The in-flight code suite is neither cancelled nor superseded. Re-running the failed job still
 works, and a fresh event (an empty signed commit on the branch) is not needed.
 
 ```bash
