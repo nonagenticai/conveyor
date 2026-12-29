@@ -776,7 +776,9 @@ check_d100reg_2() {
     done
   else
     # Executed state (121-row refreshed snapshot, all three pinned rows present):
-    # check-registers --check exits 0 with 0 findings and seed_adr_register exits 0.
+    # check-registers --check exits 0 — the 28 P1 benefit_map_incomplete findings the
+    # 2026-12-29 11:45Z record carries are all accepted by the conformance baseline — and
+    # seed_adr_register exits 0.
     set +e
     out="$("$py" -I scripts/check-registers.py --snapshot "$SNAP" --check 2>&1)"
     rc=$?
@@ -788,7 +790,7 @@ check_d100reg_2() {
       rm -rf "$tmp"
       return 0
     fi
-    for needle in '"P0": 0' '"P1": 5' '"P2": 0' '"accepted": 5' '"unaccepted": 0' '"adr_rows": 123'; do
+    for needle in '"P0": 0' '"P1": 28' '"P2": 0' '"accepted": 28' '"unaccepted": 0' '"adr_rows": 123'; do
       if ! printf '%s\n' "$out" | grep -qF -- "$needle"; then
         echo "FAIL: D100REG.2 executed check-registers output missing: $needle"
         fail=1
@@ -1092,7 +1094,7 @@ PY
     elif [ "$state" = "intermediate" ]; then
       echo "ok: D100REG.2 intermediate pack measured 120 adr rows (adr-0041 approved v3 6f46321b…, no adr-0042, no spec-d100, last spec key spec-d99), check-registers --only adr exit 0 / 1 P1 finding adr_missing_row adr-0042, seed test exit 1 live-pending; prepared-baseline evidence claims and all 21 other-shape negative fixtures refused"
     else
-      echo "ok: D100REG.2 executed pack measured 123 adr rows (adr-0041 approved v3 6f46321b…, adr-0042 approved v3 77cc60d0…, spec-d100 approved v3 880035c3…, carried adr-0044, last spec key spec-d100), check-registers --check exit 0 / 5 baseline-accepted findings, seed test exit 0; prepared-baseline evidence claims and all 21 other-shape negative fixtures refused"
+      echo "ok: D100REG.2 executed pack measured 123 adr rows (adr-0041 approved v3 6f46321b…, adr-0042 approved v3 77cc60d0…, spec-d100 approved v3 880035c3…, carried adr-0044, last spec key spec-d100), check-registers --check exit 0 / 28 baseline-accepted findings, seed test exit 0; prepared-baseline evidence claims and all 21 other-shape negative fixtures refused"
     fi
   fi
 }
