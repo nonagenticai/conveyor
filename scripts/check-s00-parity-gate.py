@@ -603,7 +603,7 @@ def self_test() -> int:
 
         original_manifest = MANIFEST
         with tempfile.TemporaryDirectory() as manifest_tmp:
-            text = MANIFEST.read_text(encoding="utf-8").replace(', "S00-parity-gate"]', "]")
+            text = MANIFEST.read_text(encoding="utf-8").replace(', "S00-parity-gate"', "")
             path = Path(manifest_tmp) / "S00.toml"
             path.write_text(text, encoding="utf-8")
             MANIFEST = path
