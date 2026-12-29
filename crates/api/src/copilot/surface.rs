@@ -298,6 +298,12 @@ fn sanitize_context_value(value: &Value, depth: usize) -> Result<Value, ApiError
                     "context string contains a control character",
                 ));
             }
+            // A UUID is an identifier, never a card number: its hyphenated groups can hold
+            // 13–19 digits (measured 2026-12-29: a generated approval_id was redacted to
+            // `[REDACTED]`, so the second tenant's same-nonce action failed with 422).
+            if Uuid::parse_str(text.trim()).is_ok() {
+                return Ok(Value::String(text.clone()));
+            }
             Ok(Value::String(redact_pan(text)))
         }
         Value::Array(items) => {
@@ -1531,6 +1537,21 @@ mod tests {
             .is_err()
         );
         assert!(check_client_approval_id(&json!({"approval_id": "not-a-uuid"}), declared).is_err());
+    }
+
+    #[test]
+    fn a_uuid_context_value_is_not_redacted_as_a_pan() {
+        // 8 + 4 + 1 digits across the first three hyphenated groups: redact_pan alone would
+        // treat it as a card number.
+        let approval = "01901234-5678-7a12-8a00-000000000001";
+        assert!(redact_pan(approval).contains(PAN_REDACTION));
+        let sanitized = sanitize_context_value(
+            &json!({"approval_id": approval, "note": "card 4111-1111-1111-1111 ok"}),
+            0,
+        )
+        .expect("context sanitises");
+        assert_eq!(sanitized["approval_id"], approval);
+        assert_eq!(sanitized["note"], "card [REDACTED] ok");
     }
 
     #[test]
