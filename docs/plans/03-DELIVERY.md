@@ -405,9 +405,9 @@ it leaves non-`unit` issues (rollups, programme issues) untouched.
   `already`, `covered by`, `supersede`) counts only when the PR it names is proven; a `duplicate` and
   a decision have nothing to prove.
   - `python3 scripts/ci/walk_live.py proof --repo nonagenticai/conveyor --sha <merge>` answers it from
-    the record `walk-live.yml` publishes, and asks GitHub whether the run named there is a green
-    `walk-live.yml` run on `main` that published that version with that version's full number of
-    scenarios. Missing, incomplete or unreadable is not proven.
+    the record `walk-live.yml` publishes, and asks GitHub whether the run named there is a
+    `walk-live.yml` run on `main` whose corpus passed and which published that version, with that
+    version's full number of scenarios. Missing, incomplete or unreadable is not proven.
   - `issue_integrity.py --issue N --event closed` prints `NOT DONE` with the reason and exits 1, also
     with `--apply`; the nine-gate evaluator fails G7. Neither reopens or comments.
   - `merge-flow.yml` runs `issue_integrity.py --unproven-closures` every 15 minutes: every issue closed

@@ -429,9 +429,11 @@ for label, change, needle in (
     ("another workflow's run", {"run": {**GREEN_RUN, "path": ".github/workflows/ci-public.yml"}}, "not a run of"),
     ("a run on another branch", {"run": {**GREEN_RUN, "head_branch": "x"}}, "did not run on main"),
     ("a pull request's run", {"run": {**GREEN_RUN, "event": "pull_request"}}, "did not run on main"),
-    ("a red run", {"run": {**GREEN_RUN, "conclusion": "failure"}}, "not a green run"),
-    ("a run that is not finished", {"run": {**GREEN_RUN, "conclusion": None}}, "not finished"),
-    ("a green run that published another version", {"passed": f"publish {OLD}\n"}, "did not publish"),
+    ("a cancelled run", {"run": {**GREEN_RUN, "conclusion": "cancelled"}}, "was not completed"),
+    ("a run with a red corpus", {"passed": f"walk-live-scope\npublish {TARGET}\n"}, "did not pass"),
+    ("a run that is still in its corpus", {"run": {**GREEN_RUN, "conclusion": None}, "passed": "walk-live-scope\n"}, "did not pass"),
+    ("a run that did not publish", {"passed": "walk-corpus\n"}, "did not publish"),
+    ("a run that published another version", {"passed": f"walk-corpus\npublish {OLD}\n"}, "did not publish"),
     ("fewer scenarios than the corpus has", {"size": 2}, "the corpus of"),
     ("a corpus that cannot be read", {"size": 0}, ""),
 ):
@@ -440,6 +442,13 @@ for label, change, needle in (
     code, text = proof(published(TARGET))
     vars(hub).update(kept)
     ok(code == 1 and "NOT PROVEN LIVE: " in text and needle in text, f"walk-live.proof: {label} proves nothing")
+
+# What happens after the publish says nothing about the corpus, so it does not take the proof away.
+for label, conclusion in (("is still reporting", None), ("is red only on its report", "failure")):
+    hub.run = {**GREEN_RUN, "conclusion": conclusion}
+    code, text = proof(published(TARGET))
+    ok(code == 0, f"walk-live.proof: a run that published and {label} is a proof")
+hub.run = dict(GREEN_RUN)
 
 # ── overdue ─────────────────────────────────────────────────────────────────────────────────
 NOW = dt.datetime(2026, 12, 29, 12, 0, tzinfo=dt.timezone.utc)
@@ -551,6 +560,10 @@ def wiring_gaps(live, gate):
         gaps.append("a failure is swallowed")
     if re.search(r"\|\| *(true|:|exit 0|echo)|set \+e|; *true *$|^ *exit 0 *$", live, re.M):
         gaps.append("a command's failure is thrown away")
+    if "\n    name:" in rows["walk-corpus"]:
+        gaps.append("the proof looks for a passed job called walk-corpus")
+    if "needs: [walk-corpus]" not in rows["publish"] and "\n    needs: walk-corpus\n" not in rows["publish"]:
+        gaps.append("the publisher does not wait for the corpus")
     if "walk_live.py verdict" not in rows["walk-corpus"]:
         gaps.append("nothing judges the corpus")
     if re.findall(r"(?m)^    if: (.*)$", rows["publish"]) != [PUBLISH_IF]:
@@ -569,6 +582,7 @@ for label, mutant in (
     ("a publish after a deploy in the middle", (live.replace(" && needs.walk-corpus.outputs.moved != 'true'", "", 1), gate)),
     ("a verdict whose failure is thrown away", (re.sub(r"(walk_live\.py verdict .*\n.*walk-evidence\.json)", r"\1 || true", live, count=1), gate)),
     ("a shell that does not stop on failure", (live.replace("set -euo pipefail", "set -uo pipefail; set +e", 1), gate)),
+    ("a corpus job under another name", (live.replace("\n  walk-corpus:\n", "\n  walk-corpus:\n    name: corpus\n", 1), gate)),
     ("a corpus without its verdict", (live.replace("walk_live.py verdict", "walk_live.py --help", 1), gate)),
     ("a publish on always()", (live.replace(PUBLISH_IF, "${{ always() }}", 1), gate)),
     ("a publish on always() beside the old condition", (live.replace(PUBLISH_IF, PUBLISH_IF.replace("${{ ", "${{ always() || "), 1), gate)),

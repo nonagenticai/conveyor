@@ -24,7 +24,7 @@ Subcommands (each one step of that workflow):
            that are not proven live yet. It never touches another issue.
   proof    Is this merge commit proven live: contained in a version on which the complete corpus
            passed? Reads what `publish` put on `walk-live`, and asks GitHub whether the run it names
-           is a green run of this workflow on main that published that version. Exit 0 proven, exit 1 not proven with
+           is a run of this workflow on main whose corpus and publish of that version passed. Exit 0 proven, exit 1 not proven with
            the reason; missing, unknown or unreadable is not proven.
   overdue  Every 15 minutes, from merge-flow.yml: a deployed version without any verdict after
            OVERDUE_HOURS turns the issue red (exit 1). While a run that covers it is under way, only
@@ -360,8 +360,9 @@ def published_version(repo: str, record: Any) -> tuple[str | None, str]:
     """`proven_version`, and the run that says so really was that run.
 
     Whoever can push the branch can write the record, so nothing in it is believed that GitHub
-    itself can answer: the named run is a green walk-live run on main that published this very
-    version, and the count is that version's own corpus.
+    itself can answer: the named run is a walk-live run on main whose corpus passed and which
+    published this very version, and the count is that version's own corpus. The report job may still
+    run, or fail, after that: it says nothing about the corpus.
     """
     version, why = proven_version(record)
     if version is None:
@@ -374,8 +375,10 @@ def published_version(repo: str, record: Any) -> tuple[str | None, str]:
         return None, f"run {run_id} is not a run of {WORKFLOW}"
     if facts.get("head_branch") != "main" or facts.get("event") not in ("push", "workflow_dispatch"):
         return None, f"run {run_id} did not run on main"
-    if facts.get("conclusion") != "success":
-        return None, f"run {run_id} is not a green run (it is {facts.get('conclusion') or 'not finished'})"
+    if facts.get("conclusion") not in (None, "success", "failure"):
+        return None, f"run {run_id} was not completed (it is {facts['conclusion']})"
+    if "walk-corpus" not in facts["passed"]:
+        return None, f"the corpus of run {run_id} did not pass"
     if f"publish {version}" not in facts["passed"]:
         return None, f"run {run_id} did not publish {version}"
     total, size = record["evidence"]["counts"].get("scenarios_total"), corpus_size(repo, version)
