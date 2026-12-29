@@ -81,6 +81,16 @@ fn the_refresh_timeout_leaves_headroom_over_the_measured_sweep() {
     );
 }
 
+/// The walk's `/issues` page draws nothing until this read answers and has 20 s in all, so a
+/// reader holding a snapshot must get it with most of that budget left.
+#[test]
+fn a_warm_reader_is_served_well_inside_the_page_budget() {
+    assert!(
+        REFRESH_WAIT <= Duration::from_secs(5),
+        "a warm reader waits {REFRESH_WAIT:?} for a sweep that takes 31-32 s"
+    );
+}
+
 #[tokio::test]
 async fn a_fresh_snapshot_is_returned_without_refreshing() {
     let cache = Arc::new(IssuesCache::default());
