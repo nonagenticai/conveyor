@@ -103,10 +103,10 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "no project baseline",
+      "detail": "baseline 01a2c1ce-ae84-7840-83b9-59116ad990a1 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1cf1e-09dd-7580-99cc-de395f3e86cc, snapshot frozen",
       "id": "M5A-baseline",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -166,7 +166,7 @@
     {
       "check": "product_findings",
       "description": "no open P0 product finding remains for the project",
-      "detail": "2 open P0 package(s): std-pmp-change-control-m5a:M5A, std-pmp-project-baseline-m5a:M5A",
+      "detail": "1 open P0 package(s): std-pmp-change-control-m5a:M5A",
       "id": "M5A-product",
       "kind": "snapshot",
       "result": "fail",
@@ -175,7 +175,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "17 mandatory artefact package(s) open: std-pmp-change-control-m5a:M5A, std-pmp-project-baseline-m5a:M5A, project_in_unauthorised_tranche:M5A, project_started_before_prerequisite_done:M5A, unpublished_declared_output:M5A, std-pmp-closure-review-m5a:M5A, std-safe-epic-m5a:M5A, mandatory_artefacts:M5A, +9 more",
+      "detail": "16 mandatory artefact package(s) open: std-pmp-change-control-m5a:M5A, project_in_unauthorised_tranche:M5A, project_started_before_prerequisite_done:M5A, unpublished_declared_output:M5A, std-pmp-closure-review-m5a:M5A, std-safe-epic-m5a:M5A, mandatory_artefacts:M5A, std-togaf-delivery-contract-m5a:M5A, +8 more",
       "id": "M5A-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -184,7 +184,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "10 unresolved P0/P1 package(s): std-pmp-change-control-m5a:M5A (P0), std-pmp-project-baseline-m5a:M5A (P0), project_in_unauthorised_tranche:M5A (P1), project_started_before_prerequisite_done:M5A (P1), unpublished_declared_output:M5A (P1), std-pmp-closure-review-m5a:M5A (P1), std-safe-epic-m5a:M5A (P1), work_package_missing:M5A (P1), +2 more",
+      "detail": "12 unresolved P0/P1 package(s): std-pmp-change-control-m5a:M5A (P0), std-delivery-work-package-spec-01a2c1ab-919e-706e-9f0b-bc8fdfa3e254:M5A (P1), std-delivery-work-package-spec-01a2c1ab-a687-7930-935d-c20bcc87e174:M5A (P1), std-delivery-work-package-spec-01a2c1ab-bb17-74a9-95e4-76a277ebd96b:M5A (P1), project_in_unauthorised_tranche:M5A (P1), project_started_before_prerequisite_done:M5A (P1), unpublished_declared_output:M5A (P1), std-pmp-closure-review-m5a:M5A (P1), +4 more",
       "id": "M5A-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -211,7 +211,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'M5A-brief' did not pass; the gate check 'M5A.1' did not pass; the gate check 'M5A.2' did not pass; the gate check 'M5A.3' did not pass; the gate check 'M5A.4' did not pass; the gate check 'M5A.5' did not pass; the gate check 'M5A-baseline' did not pass; the gate check 'M5A-contract' did not pass; the gate check 'M5A-review' did not pass; the gate check 'M5A-wsjf' did not pass; the gate check 'M5A-demo-credits' did not pass; the gate check 'M5A-product' did not pass; the gate check 'M5A-artefact-standard' did not pass; the gate check 'M5A-rework' did not pass",
+      "detail": "the gate check 'M5A-brief' did not pass; the gate check 'M5A.1' did not pass; the gate check 'M5A.2' did not pass; the gate check 'M5A.3' did not pass; the gate check 'M5A.4' did not pass; the gate check 'M5A.5' did not pass; the gate check 'M5A-contract' did not pass; the gate check 'M5A-review' did not pass; the gate check 'M5A-wsjf' did not pass; the gate check 'M5A-demo-credits' did not pass; the gate check 'M5A-product' did not pass; the gate check 'M5A-artefact-standard' did not pass; the gate check 'M5A-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -221,24 +221,23 @@
   "failures": [
     "M5A.1 (P0): exit 1: M5A.1 crates/actions/tests/registry.rs: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A",
     "M5A.2 (P0): exit 1: M5A.2 crates/produce/tests/: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A",
-    "M5A-baseline (P0): no project baseline",
     "M5A-contract (P0): no live board-approved delivery contract",
     "M5A-review (P0): no Phase-G compliance review for the project's live contract",
     "M5A-wsjf (P0): WBS nodes without WSJF inputs: 01a2b633-1bbf-748d-93c3-5bc45f854565: every value input is zero, 01a27f48-3f2a-7e21-a1e8-dff48d8f2aa8: every value input is zero, 01a2b633-1bd9-7949-8eeb-ba33ae1d0e11: every value input is zero, 01a27f48-84d3-71be-834d-b5e919f04b58: every value input is zero, 01a2b633-1bf3-789a-855c-546e6f3d64ef: every value input is zero, 01a2b633-1c0d-7b51-b23f-f945b3dff4e6: every value input is zero, 01a2b633-1c27-7ec6-b0eb-ea8775dc72d0: every value input is zero, 01a2b633-1c41-77dd-ab35-de9eb73a99ab: every value input is zero, 01a2b633-1c5a-7ec8-afbd-5159a451d9e0: every value input is zero, 01a2b633-1c73-7ed6-836c-215ec595e433: every value input is zero, 01a2b633-1c8d-77b8-a528-c851ebe2d498: every value input is zero",
     "M5A-demo-credits (P0): no accepted deliverable to demo",
-    "M5A-product (P0): 2 open P0 package(s): std-pmp-change-control-m5a:M5A, std-pmp-project-baseline-m5a:M5A",
-    "M5A-artefact-standard (P1): 17 mandatory artefact package(s) open: std-pmp-change-control-m5a:M5A, std-pmp-project-baseline-m5a:M5A, project_in_unauthorised_tranche:M5A, project_started_before_prerequisite_done:M5A, unpublished_declared_output:M5A, std-pmp-closure-review-m5a:M5A, std-safe-epic-m5a:M5A, mandatory_artefacts:M5A, +9 more",
-    "M5A-rework (P0): 10 unresolved P0/P1 package(s): std-pmp-change-control-m5a:M5A (P0), std-pmp-project-baseline-m5a:M5A (P0), project_in_unauthorised_tranche:M5A (P1), project_started_before_prerequisite_done:M5A (P1), unpublished_declared_output:M5A (P1), std-pmp-closure-review-m5a:M5A (P1), std-safe-epic-m5a:M5A (P1), work_package_missing:M5A (P1), +2 more",
+    "M5A-product (P0): 1 open P0 package(s): std-pmp-change-control-m5a:M5A",
+    "M5A-artefact-standard (P1): 16 mandatory artefact package(s) open: std-pmp-change-control-m5a:M5A, project_in_unauthorised_tranche:M5A, project_started_before_prerequisite_done:M5A, unpublished_declared_output:M5A, std-pmp-closure-review-m5a:M5A, std-safe-epic-m5a:M5A, mandatory_artefacts:M5A, std-togaf-delivery-contract-m5a:M5A, +8 more",
+    "M5A-rework (P0): 12 unresolved P0/P1 package(s): std-pmp-change-control-m5a:M5A (P0), std-delivery-work-package-spec-01a2c1ab-919e-706e-9f0b-bc8fdfa3e254:M5A (P1), std-delivery-work-package-spec-01a2c1ab-a687-7930-935d-c20bcc87e174:M5A (P1), std-delivery-work-package-spec-01a2c1ab-bb17-74a9-95e4-76a277ebd96b:M5A (P1), project_in_unauthorised_tranche:M5A (P1), project_started_before_prerequisite_done:M5A (P1), unpublished_declared_output:M5A (P1), std-pmp-closure-review-m5a:M5A (P1), +4 more",
     "paperwork (P0): gate check(s) M5A-brief, M5A.3, M5A.4, M5A.5 are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
     "M5A-brief (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "M5A.3 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "M5A.4 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "M5A.5 (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-    "gate (P0): the gate check 'M5A-brief' did not pass; the gate check 'M5A.1' did not pass; the gate check 'M5A.2' did not pass; the gate check 'M5A.3' did not pass; the gate check 'M5A.4' did not pass; the gate check 'M5A.5' did not pass; the gate check 'M5A-baseline' did not pass; the gate check 'M5A-contract' did not pass; the gate check 'M5A-review' did not pass; the gate check 'M5A-wsjf' did not pass; the gate check 'M5A-demo-credits' did not pass; the gate check 'M5A-product' did not pass; the gate check 'M5A-artefact-standard' did not pass; the gate check 'M5A-rework' did not pass"
+    "gate (P0): the gate check 'M5A-brief' did not pass; the gate check 'M5A.1' did not pass; the gate check 'M5A.2' did not pass; the gate check 'M5A.3' did not pass; the gate check 'M5A.4' did not pass; the gate check 'M5A.5' did not pass; the gate check 'M5A-contract' did not pass; the gate check 'M5A-review' did not pass; the gate check 'M5A-wsjf' did not pass; the gate check 'M5A-demo-credits' did not pass; the gate check 'M5A-product' did not pass; the gate check 'M5A-artefact-standard' did not pass; the gate check 'M5A-rework' did not pass"
   ],
   "gate": "text, stills and audio content is authored through governed produce actions with review gates",
-  "generated_at": "2026-12-29T12:31:55.642131+00:00",
+  "generated_at": "2026-12-29T12:54:00.386705+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M5A.toml",
   "name": "Content creation",

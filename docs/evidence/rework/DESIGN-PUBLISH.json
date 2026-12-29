@@ -197,7 +197,7 @@
     "gate (P0): the gate check 'DESIGN-PUBLISH-rework' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-29T12:31:37.170260+00:00",
+  "generated_at": "2026-12-29T12:53:39.596738+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
   "name": "Publish the SPEC_V2 studio design pack, live",

@@ -252,7 +252,7 @@
     "gate (P0): the gate check 'T3-wsjf' did not pass; the gate check 'T3-artefact-standard' did not pass; the gate check 'T3-rework' did not pass"
   ],
   "gate": "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
-  "generated_at": "2026-12-29T12:35:40.742247+00:00",
+  "generated_at": "2026-12-29T12:59:44.726703+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T3.toml",
   "name": "PM job",

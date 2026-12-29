@@ -1,12 +1,12 @@
 {
- "bundle_commit": "000c96f2a878d16b96a84bcfaa5bac579e4f03e6",
+ "bundle_commit": "1ad0891c9ce28d5003ba9a90c017bb9b888ea327",
  "contracts": 411,
  "contracts_live": 159,
  "contracts_superseded": 171,
  "documents": 2279,
  "generated_at": "2026-12-29T11:45:22.347708+00:00",
  "git_sha": "8098254717528539a201b79e0de1bae95d448602",
- "governed_assets": 346,
+ "governed_assets": 353,
  "projects": 85,
  "projects_by_status": {
   "active": 75,

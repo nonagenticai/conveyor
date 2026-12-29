@@ -171,20 +171,21 @@ claims ledger, project receipts at snapshot `0233ef455d`, the 2026-12-28 study s
 pins. The evidence pack is `docs/evidence/rework/4325/snapshot-refresh/`. The earlier resolutions
 above stay recorded (bundles `d0281e071a0f`, `17b17c4c6d`, `4a205e3633`, `d63966eb6c`).
 
-## Resolved — 2026-12-29 snapshot refresh (issue #4400, live-record bundle 000c96f2a8)
+## Resolved — 2026-12-29 snapshot refresh (issue #4400, live-record bundle 1ad0891c9c)
 
 Resolved by issue #4400 on 2026-12-29: the design-pack-data bundle
-`000c96f2a878d16b96a84bcfaa5bac579e4f03e6` (manifest sha256
-`33c067a0ae0109cafff56646ffec8c87458a2cae0f7c69a748ec1de8766fa7f6`, generated_at
+`1ad0891c9ce28d5003ba9a90c017bb9b888ea327` (manifest sha256
+`fcafc973c1b7ce208c2d3cd08899a0678320d26725cf6b04dcb48c9b2a772909`, generated_at
 2026-12-29T11:45:22.347708+00:00, git_sha `8098254717528539a201b79e0de1bae95d448602`, migration
-332 `wbs dependency`, 2,279 published outputs, 85 projects, 346 governed assets) was built
+332 `wbs dependency`, 2,279 published outputs, 85 projects, 353 governed assets) was built
 read-only from the live primary (`publish-data.sh --data-only` on `main@8098254717`) after the T0
-delivery (#4423) and the programme-remediation lane moved the record, pinned in
-`docs/evidence/design-pack-snapshot-pin.json` (issue `#4400`) and installed from the pin. Its
-figures equal the served live record's at that stamp. The derived records were regenerated from
-it — claims ledger, project receipts at snapshot `8098254717`, the 2026-12-29 study snapshot,
-page §5/§7/§8, shortcut register, `PROGRAMME-PROGRESS.md`, the closure-open-items ledger, the
-conformance baseline (re-accepted: 497 P0/P1 entries) and the count/date pins. The evidence pack
-is `docs/evidence/rework/4400/snapshot-refresh/`. The earlier resolution today (the 07:24Z record
-on bundle `e579cd6255`) and the resolutions above stay recorded (bundles `ecc8e60520`,
-`d0281e071a0f`, `17b17c4c6d`, `4a205e3633`, `d63966eb6c`).
+delivery (#4423), the programme-remediation lane and the day's later live acts (and the two live
+repairs recorded in `docs/evidence/rework/4400/live-repairs/`), pinned in
+`docs/evidence/design-pack-snapshot-pin.json` (issue `#4400`) and installed from the pin. The
+derived records were regenerated from it — claims ledger, project receipts at snapshot
+`8098254717`, the 2026-12-29 study snapshot, page §5/§7/§8, shortcut register,
+`PROGRAMME-PROGRESS.md`, the closure-open-items ledger, the conformance baseline (re-accepted:
+559 P0/P1 entries) and the count/date pins. The evidence pack is
+`docs/evidence/rework/4400/snapshot-refresh/`. The earlier resolutions today (the 07:24Z record
+on bundle `e579cd6255` and the 11:45Z bundle `000c96f2a8`) and the resolutions above stay recorded
+(bundles `ecc8e60520`, `d0281e071a0f`, `17b17c4c6d`, `4a205e3633`, `d63966eb6c`).

@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T1 (P1), project_started_before_prerequisite_done:T1 (P1), work_package_missing:T1 (P1)",
+      "detail": "9 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1ac-998d-7fb9-9873-46463dc7d82c:T1 (P1), std-delivery-work-package-spec-01a2c1ac-b068-72bd-b31c-51b9150e27d9:T1 (P1), std-delivery-work-package-spec-01a2c1ac-f4e4-7185-a006-e9d1fdf0de3f:T1 (P1), std-delivery-work-package-spec-01a2c1ad-2d3e-7f67-9579-0a4c51e5657e:T1 (P1), std-delivery-work-package-spec-01a2c1ad-76b1-7921-a521-bccc6201588e:T1 (P1), std-delivery-work-package-spec-01a2c1ad-8cbc-78f6-9ed2-52bf1e80ee1d:T1 (P1), project_in_unauthorised_tranche:T1 (P1), project_started_before_prerequisite_done:T1 (P1), +1 more",
       "id": "T1-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -300,11 +300,11 @@
   "failures": [
     "T1-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-ed88-7c13-9a32-e02c14732a53: every value input is zero, 01a2b637-eda4-7cbc-8893-047c4408cd83: every value input is zero, 01a2b637-edc7-7cde-8e18-2473f12da2a2: every value input is zero, 01a2b637-ede9-72e6-8461-4561d7eb57d3: every value input is zero, 01a2b637-ee25-706c-b192-e02192437f46: every value input is zero, 01a2b637-ee71-7a4a-8d36-a1f6f39c6660: every value input is zero, 01a2b637-eebd-7595-93e9-35eea72d502c: every value input is zero, 01a2b637-ef0b-7ab9-b2f4-9cedaf555c53: every value input is zero, 01a2b637-ef49-7f40-ba13-ec257cbcd0a8: every value input is zero",
     "T1-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T1, project_started_before_prerequisite_done:T1",
-    "T1-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T1 (P1), project_started_before_prerequisite_done:T1 (P1), work_package_missing:T1 (P1)",
+    "T1-rework (P0): 9 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1ac-998d-7fb9-9873-46463dc7d82c:T1 (P1), std-delivery-work-package-spec-01a2c1ac-b068-72bd-b31c-51b9150e27d9:T1 (P1), std-delivery-work-package-spec-01a2c1ac-f4e4-7185-a006-e9d1fdf0de3f:T1 (P1), std-delivery-work-package-spec-01a2c1ad-2d3e-7f67-9579-0a4c51e5657e:T1 (P1), std-delivery-work-package-spec-01a2c1ad-76b1-7921-a521-bccc6201588e:T1 (P1), std-delivery-work-package-spec-01a2c1ad-8cbc-78f6-9ed2-52bf1e80ee1d:T1 (P1), project_in_unauthorised_tranche:T1 (P1), project_started_before_prerequisite_done:T1 (P1), +1 more",
     "gate (P0): the gate check 'T1-wsjf' did not pass; the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass"
   ],
   "gate": "one project with a baseline, a change request and a refused self-approval; WSJF recomputes from inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names its five levels",
-  "generated_at": "2026-12-29T12:33:20.489226+00:00",
+  "generated_at": "2026-12-29T12:56:41.829080+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T1.toml",
   "name": "Plan spine \u2014 WBS, baselines, registers, cadence, tranches, benefits",

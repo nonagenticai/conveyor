@@ -25,10 +25,10 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "no project baseline",
+      "detail": "baseline 01a2c1c7-b00b-72cf-840c-4b98e3b15747 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1cf1e-09dd-7580-99cc-de395f3e86cc, snapshot frozen",
       "id": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-baseline",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -70,10 +70,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "no WBS deliverable carries the plan",
+      "detail": "5 WBS node(s) carry the four WSJF inputs",
       "id": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-wsjf",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -106,7 +106,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "5 unresolved P0/P1 package(s): tranche_exit_unmet:tranche-0 (P0), tranche_review_without_authorisation:tranche-0 (P0), std-safe-epic-blog-b-023-visual-management-visible-without-asking:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1), work_package_missing:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1), mandatory_artefacts:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1)",
+      "detail": "7 unresolved P0/P1 package(s): tranche_exit_unmet:tranche-0 (P0), tranche_review_without_authorisation:tranche-0 (P0), std-delivery-work-package-spec-01a2c1ad-d0b4-72fc-8720-885d46e5e11c:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1), std-delivery-work-package-spec-01a2c1ad-e779-7fd5-8e5d-0fba9c9b3ab3:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1), std-safe-epic-blog-b-023-visual-management-visible-without-asking:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1), work_package_dor_unmet:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1), mandatory_artefacts:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1)",
       "id": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -115,7 +115,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "no approved, frozen scope baseline exists for project BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (an approved baseline is required to measure scope coverage)",
+      "detail": "baseline output 01a2c1ad-ae57-7926-91d5-1154891dbf2e: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-c30a-7cc0-876f-c76f3bd68d47: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Blog article \u2014 visual-management-visible-without-asking: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-dba8-7ae3-acbf-c484f1ffd351: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-f223-7c32-b3e9-e19f35e6c26d: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-b892-71e1-879c-f90dbfe7d66a: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios)",
       "id": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage",
       "kind": "snapshot",
       "result": "fail",
@@ -124,7 +124,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-baseline' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-contract' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-review' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-wsjf' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage' did not pass",
+      "detail": "the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-contract' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-review' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -132,18 +132,16 @@
     }
   ],
   "failures": [
-    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-baseline (P0): no project baseline",
     "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-contract (P0): no live board-approved delivery contract",
     "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-review (P0): no Phase-G compliance review for the project's live contract",
-    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-wsjf (P0): no WBS deliverable carries the plan",
     "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits (P0): no accepted deliverable to demo",
     "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard (P1): 6 mandatory artefact package(s) open: tranche_exit_unmet:tranche-0, tranche_review_without_authorisation:tranche-0, std-safe-epic-blog-b-023-visual-management-visible-without-asking:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, mandatory_artefacts:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, project_class_outputs:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, project_decision_record:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
-    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework (P0): 5 unresolved P0/P1 package(s): tranche_exit_unmet:tranche-0 (P0), tranche_review_without_authorisation:tranche-0 (P0), std-safe-epic-blog-b-023-visual-management-visible-without-asking:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1), work_package_missing:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1), mandatory_artefacts:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1)",
-    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage (P0): no approved, frozen scope baseline exists for project BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (an approved baseline is required to measure scope coverage)",
-    "gate (P0): the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-baseline' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-contract' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-review' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-wsjf' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage' did not pass"
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework (P0): 7 unresolved P0/P1 package(s): tranche_exit_unmet:tranche-0 (P0), tranche_review_without_authorisation:tranche-0 (P0), std-delivery-work-package-spec-01a2c1ad-d0b4-72fc-8720-885d46e5e11c:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1), std-delivery-work-package-spec-01a2c1ad-e779-7fd5-8e5d-0fba9c9b3ab3:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1), std-safe-epic-blog-b-023-visual-management-visible-without-asking:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1), work_package_dor_unmet:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1), mandatory_artefacts:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1)",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage (P0): baseline output 01a2c1ad-ae57-7926-91d5-1154891dbf2e: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-c30a-7cc0-876f-c76f3bd68d47: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Blog article \u2014 visual-management-visible-without-asking: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-dba8-7ae3-acbf-c484f1ffd351: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-f223-7c32-b3e9-e19f35e6c26d: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 architecture contract and scope baseline maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-b892-71e1-879c-f90dbfe7d66a: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+    "gate (P0): the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-contract' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-review' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage' did not pass"
   ],
   "gate": "the BLOG-B-023 snapshot row is registered as a traced C-10 project in tranche 0 with its declared outputs and its two work packages accepted on the A3 plan",
-  "generated_at": "2026-12-29T12:30:59.189854+00:00",
+  "generated_at": "2026-12-29T12:53:03.061833+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml",
   "name": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Blog article \u2014 visual-management-visible-without-asking",

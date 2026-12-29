@@ -9,7 +9,7 @@
 #   python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --strict --fail-on P0,P1 \
 #     --accept-baseline --baseline docs/evidence/conformance-baseline.json --accepted-by ... \
 #     --approver ... --acceptance-ref ... --delegation-ref ...
-# over the live 2026-12-29T11:45Z record snapshot (manifest sha256 33c067a0…, snapshot 8098254717…); the
+# over the live 2026-12-29T11:45Z record snapshot (manifest sha256 fcafc973…, snapshot 8098254717…); the
 # previous acceptance was for the 2026-12-27 snapshot (manifest sha256 cf9b3b7a…, 0233ef455d…).
 # Offline; the installed-snapshot half of BASELINE.ACCEPT.2 is skipped with a statement when
 # docs/design/data/manifest.json is absent.
@@ -71,7 +71,7 @@ snapshot = doc.get("snapshot") or {}
 expected_snapshot = {
     "git_sha": "8098254717528539a201b79e0de1bae95d448602",
     "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "manifest_sha256": "33c067a0ae0109cafff56646ffec8c87458a2cae0f7c69a748ec1de8766fa7f6",
+    "manifest_sha256": "fcafc973c1b7ce208c2d3cd08899a0678320d26725cf6b04dcb48c9b2a772909",
     "outputs": 2279,
 }
 for field, want in expected_snapshot.items():
@@ -94,8 +94,8 @@ entries = doc.get("entries")
 if not isinstance(entries, list):
     problems.append("entries is not a list")
 else:
-    if len(entries) != 497:
-        problems.append(f"entries carries {len(entries)} entries, expected 497")
+    if len(entries) != 559:
+        problems.append(f"entries carries {len(entries)} entries, expected 559")
     severe = [e for e in entries if e.get("severity") in {"P0", "P1"}]
     dispositions = {"rework", "fold", "waiver", "correct-the-claim", "unprovable"}
     today = datetime.now(timezone.utc).date()
@@ -121,8 +121,8 @@ else:
             problems.append(f"entry reason still carries the old proposal boilerplate: {name}")
     p0 = sum(1 for e in severe if e.get("severity") == "P0")
     p1 = sum(1 for e in severe if e.get("severity") == "P1")
-    if (p0, p1) != (59, 438):
-        problems.append(f"severe entries are {p0} P0/{p1} P1, expected 59 P0/438 P1")
+    if (p0, p1) != (59, 500):
+        problems.append(f"severe entries are {p0} P0/{p1} P1, expected 59 P0/500 P1")
 if blocker_path.exists():
     problems.append("docs/evidence/conformance-baseline-blocker.json still exists")
 if problems:
@@ -150,7 +150,7 @@ if runs BASELINE.ACCEPT.2; then
       --baseline docs/evidence/conformance-baseline.json \
       --blocker "$tmp/no-blocker.json" 2>&1) &&
       printf '%s' "$out" | grep -q 'ok: conformance gate: strict audit OK' &&
-      printf '%s' "$out" | grep -q '497 P0/P1 gap(s) accepted'; then
+      printf '%s' "$out" | grep -q '559 P0/P1 gap(s) accepted'; then
       ok "BASELINE.ACCEPT.2 the committed baseline passes the gate against the installed snapshot"
     else
       printf '%s\n' "$out" | tail -20 >&2

@@ -108,19 +108,12 @@ FORBIDDEN_GAP_RULES = {
     "backlog_refinement_missing",
     "retro_lesson_missing",
 }
-# The accepted P0 set at the 2026-12-27 re-baseline snapshot (bundle ecc8e6052034): the 31
-# conformance-baseline P0 entries (tranche_exit_unmet and tranche_review_without_authorisation)
-# plus the 39 std-pmp-* P0 findings the re-baseline puts in scope through tranche 8
-# (change-control and project-baseline evidence for the projects reassigned into tranches 0-8).
+# The accepted P0 set at the 2026-12-29 11:45Z record (bundle 1ad0891c9ce2): the 63 P0 rework
+# packages the installed rework.json carries — the five ARCH wbs_accepted_without_verified_dod
+# findings, the tranche_exit_unmet / tranche_review_without_authorisation rows and the open
+# std-pmp-change-control-* / std-pmp-project-baseline-* packages (the project-baseline
+# packages closed on this record are no longer listed).
 P0_ALLOWED = {
-    # The five ARCH work packages accepted at #4338 without a verified DoD (the
-    # wbs_accepted_without_verified_dod P0 the 2026-12-29 record audit finds; accepted in the
-    # re-accepted conformance baseline, disposition rework).
-    "wbs_accepted_without_verified_dod:ARCH-BIZ",
-    "wbs_accepted_without_verified_dod:ARCH-DATA",
-    "wbs_accepted_without_verified_dod:ARCH-MODEL",
-    "wbs_accepted_without_verified_dod:ARCH-PRELIM",
-    "wbs_accepted_without_verified_dod:ARCH-PRINCIPLES",
     "std-pmp-change-control-a1:A1",
     "std-pmp-change-control-asset:ASSET",
     "std-pmp-change-control-blog-programme:BLOG-PROGRAMME",
@@ -143,19 +136,7 @@ P0_ALLOWED = {
     "std-pmp-change-control-w1:W1",
     "std-pmp-project-baseline-a1:A1",
     "std-pmp-project-baseline-asset:ASSET",
-    "std-pmp-project-baseline-blog-programme:BLOG-PROGRAMME",
-    "std-pmp-project-baseline-c1:C1",
     "std-pmp-project-baseline-c2:C2",
-    "std-pmp-project-baseline-content:CONTENT",
-    "std-pmp-project-baseline-m1:M1",
-    "std-pmp-project-baseline-m2:M2",
-    "std-pmp-project-baseline-m3:M3",
-    "std-pmp-project-baseline-m4:M4",
-    "std-pmp-project-baseline-m5a:M5A",
-    "std-pmp-project-baseline-m5b:M5B",
-    "std-pmp-project-baseline-m5c:M5C",
-    "std-pmp-project-baseline-m5t:M5T",
-    "std-pmp-project-baseline-m5v:M5V",
     "std-pmp-project-baseline-m6:M6",
     "std-pmp-project-baseline-m7:M7",
     "std-pmp-project-baseline-m8:M8",
@@ -191,6 +172,11 @@ P0_ALLOWED = {
     "tranche_review_without_authorisation:tranche-7",
     "tranche_review_without_authorisation:tranche-8",
     "tranche_review_without_authorisation:tranche-9",
+    "wbs_accepted_without_verified_dod:ARCH-BIZ",
+    "wbs_accepted_without_verified_dod:ARCH-DATA",
+    "wbs_accepted_without_verified_dod:ARCH-MODEL",
+    "wbs_accepted_without_verified_dod:ARCH-PRELIM",
+    "wbs_accepted_without_verified_dod:ARCH-PRINCIPLES",
 }
 
 

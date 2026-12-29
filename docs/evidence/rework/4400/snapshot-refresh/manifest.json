@@ -1,9 +1,9 @@
 {
- "bundle_commit": "000c96f2a878d16b96a84bcfaa5bac579e4f03e6",
- "bundle_manifest_sha256": "33c067a0ae0109cafff56646ffec8c87458a2cae0f7c69a748ec1de8766fa7f6",
+ "bundle_commit": "1ad0891c9ce28d5003ba9a90c017bb9b888ea327",
+ "bundle_manifest_sha256": "fcafc973c1b7ce208c2d3cd08899a0678320d26725cf6b04dcb48c9b2a772909",
  "generated_at": "2026-12-29T11:45:22.347708+00:00",
  "git_sha": "8098254717528539a201b79e0de1bae95d448602",
- "measured_at": "2026-12-29T12:28:29Z",
+ "measured_at": "2026-12-29T13:03:23Z",
  "migration": {
   "description": "wbs dependency",
   "version": 332
@@ -12,10 +12,10 @@
  "outputs_published": 2279,
  "schema": "snapshot-refresh-evidence/v1",
  "source_files": {
-  "architecture.json": "d77d29d1e6fe4fde54fe0110c3ebae1500516e1ca88a092bef7f971dcb7a7cd2",
-  "artefacts.json": "73644c322f9644999d061a1652c9e29407540808d56f364ddd0cd2b6c299da18",
-  "msp.json": "43a9831db73509f3f53ecce72b59e686f37e73d2e063e870d4f67c0ea94576cb",
-  "programme.json": "54c563dc27f088ceca45ef8a18ff06b5b3d3a538d5fb6b84eeaf73469ee1a2f2"
+  "architecture.json": "34f6b8b35ae9a0f45dae754856f0349ba28a809b09fab2f052e5ea5083a7ba02",
+  "artefacts.json": "772644d002b8a454bba397d8309d062b6462f56c6ef12e241cf6ff503f2b50b9",
+  "msp.json": "f5de0a711fb20fd3a9875c7e66292321ff7677dbd1fff01461e6329f5f6bb47c",
+  "programme.json": "f0a07bf5dde99271d2730b553ff5e978ddef4b5d7b0145d2ac6ac5b8e0c0cdd6"
  },
  "tenant": "nonagentic"
 }

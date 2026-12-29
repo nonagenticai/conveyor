@@ -1,0 +1,44 @@
+{
+  "action_owner_job_id": null,
+  "baseline_ref": null,
+  "body": "The T0 closure freezes the plan: the four work packages are accepted on PR #4423 evidence, the schedule and cost baselines are approved, the deliverable is accepted and the running registers are live. The risk is kept open through closure and closed with the project.",
+  "category": null,
+  "change_item_id": null,
+  "code": "T0-R1",
+  "created_at": "2026-12-29T10:18:09.795236Z",
+  "expected_value": null,
+  "id": "01a2c14e-b2b7-7699-ac2c-b3b1dffe7512",
+  "impact": 3,
+  "impact_after": null,
+  "kind": "risk",
+  "lessons": null,
+  "links": {
+    "cards": [],
+    "decisions": [],
+    "requirements": [
+      "RQ-02"
+    ]
+  },
+  "meta": {
+    "owner": "programme-manager"
+  },
+  "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+  "probability": "medium",
+  "probability_after": null,
+  "programme_id": null,
+  "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+  "proximity_on": null,
+  "raised_by_job_id": null,
+  "raised_on": null,
+  "residual_note": null,
+  "resolution": null,
+  "resolved_on": null,
+  "response": null,
+  "response_category": null,
+  "review_at": "2027-01-15",
+  "severity": "medium",
+  "status": "open",
+  "title": "T0 closure risk: the closure gate needs the live record complete (WBS acceptance, baselines, registers) before projects.close",
+  "updated_at": "2026-12-29T12:47:05.591586Z",
+  "version": 2
+}

@@ -352,7 +352,7 @@
     "gate (P0): the gate check 'T13-wsjf' did not pass; the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass"
   ],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-29T12:33:33.344750+00:00",
+  "generated_at": "2026-12-29T12:57:11.058563+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",

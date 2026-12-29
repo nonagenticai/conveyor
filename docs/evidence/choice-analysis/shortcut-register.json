@@ -1,6 +1,17 @@
 {
  "findings": [
   {
+   "detail": "a non-conformant review on contract 01a26100-44bd-70f7-bd43-3d1701600ed8 (live) with no active waiver",
+   "disposition": {
+    "determination": "superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a2c1cb-8cbe-7880-bc06-7a7a6025ac60 (#1476)",
+    "kind": "determination"
+   },
+   "id": "anomaly:non_conformant:01a2c1cb-8cbe-7880-bc06-7a7a6025ac60",
+   "kind": "record",
+   "severity": "P1",
+   "subject": "01a260f9-567f-7bf9-a803-d62df315f434"
+  },
+  {
    "detail": "a non-conformant review on contract 01a2028d-942b-759a-ad59-ab9c38629977 (superseded) with no active waiver",
    "disposition": {
     "determination": "superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a27f94-64ba-7b02-aec1-11e1e2fd59fa (#1476)",
@@ -78,6 +89,17 @@
    "subject": "01a260f9-567f-7bf9-a803-d62df315f434"
   },
   {
+   "detail": "a draft architecture artefact: Architecture maturity assessment baseline \u2014 duplicate-group integrity (ART.16)",
+   "disposition": {
+    "determination": "recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only",
+    "kind": "determination"
+   },
+   "id": "anomaly:draft_artefact:01a2c1cc-38c8-7fdf-b830-013635a1cc3d",
+   "kind": "record",
+   "severity": "P2",
+   "subject": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e"
+  },
+  {
    "detail": "2 tranche reviews for one tranche",
    "disposition": {
     "determination": "re-review: the later review is the tranche's current decision (the summary names both); the earlier is history",
@@ -135,11 +157,11 @@
    "subject": "project-dossier, tranche-summary"
   }
  ],
- "generated_at": "2026-12-29T12:17:23.631508+00:00",
+ "generated_at": "2026-12-29T13:01:12.132783+00:00",
  "metrics": {
-  "compliance_reviews": 181,
+  "compliance_reviews": 182,
   "documents": 2279,
-  "non_conformant": 3,
+  "non_conformant": 4,
   "projects": 85,
   "projects_by_status": {
    "active": 75,
@@ -150,7 +172,7 @@
   },
   "tranche_reviews": 18,
   "tranches": 18,
-  "waivers": 0
+  "waivers": 1
  },
  "schema": "conveyor-choice-analysis/v1"
 }

@@ -1,10 +1,10 @@
 {
-  "command": "scripts/ci/check-study-freshness.py parse_snapshot()/figures() over the installed fresh design-pack-data bundle 000c96f2a878d16b96a84bcfaa5bac579e4f03e6 at docs/design/data/snapshot.js; the four projection files hashed as canonical JSON",
+  "command": "scripts/ci/check-study-freshness.py parse_snapshot()/figures() over the installed fresh design-pack-data bundle 1ad0891c9ce28d5003ba9a90c017bb9b888ea327 at docs/design/data/snapshot.js; the four projection files hashed as canonical JSON",
   "figures": {
     "artefacts": {
       "documents": 2279,
       "documents_published": 2279,
-      "governed_assets": 346,
+      "governed_assets": 353,
       "plan_documents": {
         "communications-plan": 1,
         "information-plan": 1,
@@ -31,8 +31,8 @@
       "total": 4
     },
     "benefits": {
-      "links": 13,
-      "measurements": 35,
+      "links": 15,
+      "measurements": 61,
       "profiles": 39,
       "realisation": {
         "baselined": 31,
@@ -46,7 +46,7 @@
       "transitions": 13
     },
     "contracts": {
-      "compliance_reviews": 181,
+      "compliance_reviews": 182,
       "kinds": {
         "delivery_contract": 175,
         "request_for_architecture": 6,
@@ -57,10 +57,10 @@
         "compliant": 127,
         "conformant": 4,
         "consistent": 47,
-        "non_conformant": 3
+        "non_conformant": 4
       },
       "live": 159,
-      "live_without_compliance_review": 102,
+      "live_without_compliance_review": 101,
       "projects_with_live_contract": 58,
       "projects_without_live_contract": 27,
       "projects_without_live_contract_keys": [
@@ -159,7 +159,7 @@
       },
       "change": {
         "accepted": 12,
-        "approved": 63,
+        "approved": 69,
         "open": 1
       },
       "dependency": {
@@ -218,14 +218,14 @@
     },
     "tenant": "nonagentic"
   },
-  "measured_at": "2026-12-29T12:05:21Z",
+  "measured_at": "2026-12-29T12:52:08Z",
   "schema": "study-snapshot/v1",
   "source_files": {
-    "architecture.json": "d77d29d1e6fe4fde54fe0110c3ebae1500516e1ca88a092bef7f971dcb7a7cd2",
-    "artefacts.json": "73644c322f9644999d061a1652c9e29407540808d56f364ddd0cd2b6c299da18",
-    "msp.json": "43a9831db73509f3f53ecce72b59e686f37e73d2e063e870d4f67c0ea94576cb",
-    "programme.json": "54c563dc27f088ceca45ef8a18ff06b5b3d3a538d5fb6b84eeaf73469ee1a2f2"
+    "architecture.json": "34f6b8b35ae9a0f45dae754856f0349ba28a809b09fab2f052e5ea5083a7ba02",
+    "artefacts.json": "772644d002b8a454bba397d8309d062b6462f56c6ef12e241cf6ff503f2b50b9",
+    "msp.json": "f5de0a711fb20fd3a9875c7e66292321ff7677dbd1fff01461e6329f5f6bb47c",
+    "programme.json": "f0a07bf5dde99271d2730b553ff5e978ddef4b5d7b0145d2ac6ac5b8e0c0cdd6"
   },
   "supplementary_live_reads": null,
-  "transport": "the installed design-pack-data bundle 000c96f2a878d16b96a84bcfaa5bac579e4f03e6 (offline from the worktree, no live HTTP read, no database URL, host name or secret recorded here): docs/design/data/snapshot.js carries generated_at 2026-12-29T11:45:22.347708+00:00 and git_sha 8098254717528539a201b79e0de1bae95d448602; the bundle manifest.json carries generated_at 2026-12-29T11:45:22.347708+00:00 / git_sha 8098254717528539a201b79e0de1bae95d448602 (migration 332, wbs dependency; tenant nonagentic)"
+  "transport": "the installed design-pack-data bundle 1ad0891c9ce28d5003ba9a90c017bb9b888ea327 (offline from the worktree, no live HTTP read, no database URL, host name or secret recorded here): docs/design/data/snapshot.js carries generated_at 2026-12-29T11:45:22.347708+00:00 and git_sha 8098254717528539a201b79e0de1bae95d448602; the bundle manifest.json carries generated_at 2026-12-29T11:45:22.347708+00:00 / git_sha 8098254717528539a201b79e0de1bae95d448602 (migration 332, wbs dependency; tenant nonagentic)"
 }

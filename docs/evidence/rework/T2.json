@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T2 (P1), project_started_before_prerequisite_done:T2 (P1), std-safe-epic-t2:T2 (P1), work_package_missing:T2 (P1)",
+      "detail": "8 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1ad-2d3e-7c91-969d-0ff1bb1848fb:T2 (P1), std-delivery-work-package-spec-01a2c1ad-71d1-7b6b-be62-04904d007556:T2 (P1), std-delivery-work-package-spec-01a2c1ad-8928-7e9c-aeb8-29e7e8819f44:T2 (P1), std-delivery-work-package-spec-01a2c1ad-9e69-715a-8c3c-84d7e5a16ce8:T2 (P1), project_in_unauthorised_tranche:T2 (P1), project_started_before_prerequisite_done:T2 (P1), std-safe-epic-t2:T2 (P1), work_package_dor_unmet:T2 (P1)",
       "id": "T2-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -309,11 +309,11 @@
   "failures": [
     "T2-wsjf (P0): WBS nodes without WSJF inputs: 01a2b639-81b2-7d63-9e3b-7050aa36170d: every value input is zero, 01a2b639-81d7-7675-971e-76f9d7188309: every value input is zero, 01a2b639-8200-73cf-a261-ff0033d97f2b: every value input is zero, 01a2b639-8222-70c6-a327-e853b4e34f54: every value input is zero, 01a2b639-823c-7d98-b047-984aba8e5658: every value input is zero, 01a2b639-8257-7277-b15f-33e84d64967d: every value input is zero, 01a2b639-8270-7756-847b-9f355dbf449c: every value input is zero, 01a2b639-828a-70b7-909d-ed55ccc8ca39: every value input is zero, 01a2b639-82a3-7fef-9905-92e785101b27: every value input is zero",
     "T2-artefact-standard (P1): 3 mandatory artefact package(s) open: project_in_unauthorised_tranche:T2, project_started_before_prerequisite_done:T2, std-safe-epic-t2:T2",
-    "T2-rework (P0): 4 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T2 (P1), project_started_before_prerequisite_done:T2 (P1), std-safe-epic-t2:T2 (P1), work_package_missing:T2 (P1)",
+    "T2-rework (P0): 8 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1ad-2d3e-7c91-969d-0ff1bb1848fb:T2 (P1), std-delivery-work-package-spec-01a2c1ad-71d1-7b6b-be62-04904d007556:T2 (P1), std-delivery-work-package-spec-01a2c1ad-8928-7e9c-aeb8-29e7e8819f44:T2 (P1), std-delivery-work-package-spec-01a2c1ad-9e69-715a-8c3c-84d7e5a16ce8:T2 (P1), project_in_unauthorised_tranche:T2 (P1), project_started_before_prerequisite_done:T2 (P1), std-safe-epic-t2:T2 (P1), work_package_dor_unmet:T2 (P1)",
     "gate (P0): the gate check 'T2-wsjf' did not pass; the gate check 'T2-artefact-standard' did not pass; the gate check 'T2-rework' did not pass"
   ],
   "gate": "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
-  "generated_at": "2026-12-29T12:35:02.324698+00:00",
+  "generated_at": "2026-12-29T12:59:00.759256+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T2.toml",
   "name": "Decision ladder",

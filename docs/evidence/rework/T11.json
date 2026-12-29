@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T11 (P1), project_started_before_prerequisite_done:T11 (P1), work_package_missing:T11 (P1)",
+      "detail": "13 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1ad-0989-75ca-b8f0-b35869b94187:T11 (P1), std-delivery-work-package-spec-01a2c1ad-463d-72fc-a141-a286a6ce3973:T11 (P1), std-delivery-work-package-spec-01a2c1ad-7d13-700a-8c18-0f1cc0705668:T11 (P1), std-delivery-work-package-spec-01a2c1ad-91e7-790f-ab10-78a9e8185286:T11 (P1), std-delivery-work-package-spec-01a2c1ad-a67f-7cff-84cd-e126b80c3d47:T11 (P1), std-delivery-work-package-spec-01a2c1ad-bac8-74d3-9ea4-abeb372a3cc7:T11 (P1), std-delivery-work-package-spec-01a2c1ad-cf20-7a4d-8efe-a01392344573:T11 (P1), std-delivery-work-package-spec-01a2c1ad-e2f0-721f-8db0-d88643dc50ee:T11 (P1), +5 more",
       "id": "T11-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -267,11 +267,11 @@
   "failures": [
     "T11-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-3097-764d-b589-8416863f5e99: every value input is zero, 01a2b638-30b3-7d4f-b7ad-125baaac08e0: every value input is zero, 01a2b638-30cf-77e7-b2c1-8fcc5173e6d3: every value input is zero, 01a2b638-30e8-7c89-a2a1-3512b4c16315: every value input is zero, 01a2b638-3101-75b7-bf55-266b4ca7dd98: every value input is zero, 01a2b638-311a-7b7c-a661-d833be6cf4e0: every value input is zero, 01a2b638-3134-7946-bd20-ee73fe5300d7: every value input is zero, 01a2b638-3150-7853-8dba-76d784498af6: every value input is zero, 01a2b638-316b-71c9-953b-4b92de49a21a: every value input is zero",
     "T11-artefact-standard (P1): 3 mandatory artefact package(s) open: project_in_unauthorised_tranche:T11, project_started_before_prerequisite_done:T11, std-pmp-project-registers-t11:T11",
-    "T11-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T11 (P1), project_started_before_prerequisite_done:T11 (P1), work_package_missing:T11 (P1)",
+    "T11-rework (P0): 13 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1ad-0989-75ca-b8f0-b35869b94187:T11 (P1), std-delivery-work-package-spec-01a2c1ad-463d-72fc-a141-a286a6ce3973:T11 (P1), std-delivery-work-package-spec-01a2c1ad-7d13-700a-8c18-0f1cc0705668:T11 (P1), std-delivery-work-package-spec-01a2c1ad-91e7-790f-ab10-78a9e8185286:T11 (P1), std-delivery-work-package-spec-01a2c1ad-a67f-7cff-84cd-e126b80c3d47:T11 (P1), std-delivery-work-package-spec-01a2c1ad-bac8-74d3-9ea4-abeb372a3cc7:T11 (P1), std-delivery-work-package-spec-01a2c1ad-cf20-7a4d-8efe-a01392344573:T11 (P1), std-delivery-work-package-spec-01a2c1ad-e2f0-721f-8db0-d88643dc50ee:T11 (P1), +5 more",
     "gate (P0): the gate check 'T11-wsjf' did not pass; the gate check 'T11-artefact-standard' did not pass; the gate check 'T11-rework' did not pass"
   ],
   "gate": "every metric and every metering level recomputes from rows; the reconciliation with `billing_service` is exact or opens an incident; a C0\u2013C5 level changes only when the measured evidence crosses its recorded threshold; a gate that never refused is flagged",
-  "generated_at": "2026-12-29T12:33:25.301110+00:00",
+  "generated_at": "2026-12-29T12:56:50.503032+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T11.toml",
   "name": "Metrics, metering and maturity",
