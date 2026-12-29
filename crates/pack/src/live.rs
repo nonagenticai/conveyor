@@ -105,8 +105,9 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
 
     // The issue registry is a commit-time artefact, not a database row: inject it before the
     // wrapper is built, exactly as `snapshot::run_with_pool` does — including the provenance
-    // content hash, so the live wrapper and the CLI's stay byte-identical.
-    let issues = issue_registry_hash(args.issues.clone())?;
+    // content hash, so the live wrapper and the CLI's stay byte-identical. The registry is
+    // moved into the build, never cloned (#4414).
+    let issues = issue_registry_hash(args.issues)?;
     let feedback = feedback_issues(&issues);
     if let Some(object) = data.programme.as_object_mut() {
         object.insert("issue_registry".to_owned(), issues);
