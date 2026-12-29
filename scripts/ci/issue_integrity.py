@@ -26,7 +26,8 @@ A. Closure (`classify_closure`, the `closed` event and `--reopen-premature`)
      issue closed on/after `LIVE_PROOF_SINCE` is not done until its merge commit is contained in a
      live version on which the complete live corpus passed (`walk_live.py proof`). Work merged into
      a project branch is judged by the roll-up that brought it to main, and evidence other than a
-     closing PR by the PR it names; only a duplicate and a decision have nothing to prove.
+     closing PR by the PR it names; only a duplicate, a decision and an issue closed as not planned
+     have nothing to prove.
      `Closes #N` closes the issue at the merge, before the deploy, so this never reopens or
      comments: the check answers `NOT DONE` with the reason and exits 1, also with `--apply`.
      `--unproven-closures` (merge-flow.yml, every 15 minutes) puts every such issue on one list.
@@ -1634,6 +1635,9 @@ def live_proof_refusal(
     """
     labels = set(issue["labels"])
     if not labels & DELIVERY_LABELS or "rollup" in labels:
+        return None
+    if issue["state_reason"] == "NOT_PLANNED":
+        # Nothing was delivered. Whether that was explained is the closure gate's question.
         return None
     closed = parse_date(issue["closed_at"])
     if closed is not None and closed < LIVE_PROOF_SINCE:

@@ -402,8 +402,8 @@ it leaves non-`unit` issues (rollups, programme issues) untouched.
   is not done until its merge commit is contained in a live version on which the complete live corpus
   passed. Work merged into `project/<KEY>` is judged by the roll-up commit that brought it to `main`
   and is "not on main yet" before that. Evidence other than a closing PR (adoption, `record`,
-  `already`, `covered by`, `supersede`) counts only when the PR it names is proven; a `duplicate` and
-  a decision have nothing to prove.
+  `already`, `covered by`, `supersede`) counts only when the PR it names is proven; a `duplicate`,
+  a decision and an issue closed as not planned have nothing to prove.
   - `python3 scripts/ci/walk_live.py proof --repo nonagenticai/conveyor --sha <merge>` answers it from
     the record `walk-live.yml` publishes, and asks GitHub whether the run named there is a
     `walk-live.yml` run on `main` whose corpus passed and which published that version, with that

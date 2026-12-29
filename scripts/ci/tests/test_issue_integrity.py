@@ -833,6 +833,11 @@ def test_live_proof() -> None:
     check(refusal(False, stateReason="NOT_PLANNED", title="duplicate of #3") is None,
           "a closure that delivers no merge has nothing to prove")
 
+    for title in ("Superseded by #77", "dropped"):
+        check(refusal(False, stateReason="NOT_PLANNED", title=title, closedByPullRequestsReferences=[]) is None
+              and refusal(False, title=title, closedByPullRequestsReferences=[]) is not None,
+              f"closed as not planned has nothing to prove, closed as completed has: {title}")
+
     # A work package's anchor carries `work-package`, not `unit` (#4043): it needs the same proof.
     check(refusal(False, labels=[{"name": "work-package"}]) is not None
           and refusal(True, labels=[{"name": "work-package"}]) is None,
