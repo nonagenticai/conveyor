@@ -314,6 +314,14 @@ def read_back(args: argparse.Namespace, job_id: str) -> dict:
     return programme_record(args, "--check", "--action", "jobs.get", "--input", json.dumps({"id": job_id}), "--quiet")
 
 
+def job_status(last: dict) -> str:
+    """The job's own status. `jobs.get` answers the job's fields at the top level, not under a key."""
+    status = last.get("status")
+    if not isinstance(status, str) or not status:
+        raise Failure(f"jobs.get returned no job status; it answered the fields {sorted(last)}")
+    return status
+
+
 def wait_for_job(args: argparse.Namespace, job_id: str) -> tuple[dict, str | None]:
     """Poll jobs.get until the job is final; return (last read-back, failure reason)."""
     deadline = time.monotonic() + args.job_timeout
@@ -321,12 +329,12 @@ def wait_for_job(args: argparse.Namespace, job_id: str) -> tuple[dict, str | Non
     while True:
         last = read_back(args, job_id)
         attempt = last.get("attempt") or {}
-        job = last.get("job") or {}
-        if job.get("status") in TERMINAL_JOB:
+        status = job_status(last)
+        if status in TERMINAL_JOB:
             return last, None
         if time.monotonic() >= deadline:
             return last, (
-                f"the job was not final within {args.job_timeout}s (job {job.get('status') or 'unknown'}, "
+                f"the job was not final within {args.job_timeout}s (job {status}, "
                 f"attempt {attempt.get('status') or 'unknown'})"
             )
         time.sleep(args.poll_seconds)
@@ -421,22 +429,22 @@ def execute_job(args: argparse.Namespace, evidence: Path, corpus: list[dict]) ->
     run_rows: list[dict] = []
     entries: list[dict] = []
     failures: list[str] = []
-    for relative in sorted(features):
+    for index, relative in enumerate(sorted(features), start=1):
         path = Path(relative)
         stem = path.stem
         text = substitute(path.read_text(encoding="utf-8"), args.origin)
         row: dict = {"feature": relative, "mode": "job"}
+        started = time.monotonic()
+        before = len(entries)
         try:
             dispatched = enqueue_feature(args, evidence, relative, text)
             row["job_id"] = dispatched["job_id"]
             last, reason = wait_for_job(args, dispatched["job_id"])
-            job = last.get("job") or {}
-            attempt = last.get("attempt") or {}
-            row["status"] = job.get("status") or attempt.get("status") or "unknown"
-            row["attempts"] = job.get("attempts")
+            row["status"] = job_status(last)
+            row["attempts"] = last.get("attempts")
             # The job's own reason: a refused login, a killed pod, a passed deadline. A job that
             # succeeded on a retry keeps the first attempt's error here, which is worth seeing.
-            last_error = job.get("last_error")
+            last_error = last.get("last_error")
             row["last_error"] = (
                 str(scrub(str(last_error), secret_values(args)))[:MAX_ERROR] if last_error else None
             )
@@ -492,6 +500,14 @@ def execute_job(args: argparse.Namespace, evidence: Path, corpus: list[dict]) ->
                     }
                 )
             failures.append(relative)
+        # One line per finished feature, at once: a run that hangs shows where.
+        passed = sum(1 for entry in entries[before:] if entry["result"] == "passed")
+        print(
+            f"walk-corpus {now()} {index}/{len(features)} {stem}: {passed} of {len(features[relative])} "
+            f"passed, job {row.get('job_id')} {row['status']}, {time.monotonic() - started:.0f}s",
+            file=sys.stderr,
+            flush=True,
+        )
         run_rows.append(row)
     return run_rows, entries, failures
 
@@ -721,7 +737,7 @@ def self_test() -> int:
         def stub_wait(_args: argparse.Namespace, _job_id: str) -> tuple[dict, str | None]:
             return (
                 {
-                    "job": {"status": "succeeded"},
+                    "status": "succeeded",
                     "attempt": {"status": "succeeded"},
                     "artefacts": [{"name": "report.json"}],
                 },
@@ -773,18 +789,30 @@ def self_test() -> int:
                 globals()["read_back"] = original
             return last, reason, len(taken)
 
-        lost = {"job": {"status": "pending", "attempts": 1, "last_error": "attempt 1 died: OOMKilled"},
+        # Recorded from the live server on 2026-12-29 (ids and the feature text cut). Every reading
+        # below is this answer with other values, so the shape is the server's and not a guess.
+        recorded_job = json.loads(
+            (Path(__file__).parent / "tests/fixtures/walk_live/jobs_get_dead.json").read_text(encoding="utf-8"))
+        last, reason, reads = drive([recorded_job])
+        ok(reason is None and reads == 1 and job_status(last) == "dead",
+           "wait: the recorded answer of a finished job ends the wait at the first read")
+        try:
+            drive([{"job": {"status": "succeeded"}, "attempt": {"status": "succeeded"}}], timeout=0)
+            ok(False, "wait: an answer without a job status is refused")
+        except Failure as error:
+            ok("no job status" in str(error), "wait: an answer without a job status is refused")
+        lost = {**recorded_job, "status": "pending", "attempts": 1, "last_error": "attempt 1 died: OOMKilled",
                 "attempt": {"attempt": 1, "status": "lost"}, "artefacts": []}
-        retried = {"job": {"status": "succeeded", "attempts": 2, "last_error": "attempt 1 died: OOMKilled"},
+        retried = {**recorded_job, "status": "succeeded", "attempts": 2, "last_error": "attempt 1 died: OOMKilled",
                    "attempt": {"attempt": 2, "status": "succeeded"}, "artefacts": [{"name": "report.json"}]}
-        dead = {"job": {"status": "dead", "attempts": 2,
-                        "last_error": "login as walk-user with hunter22 refused; Bearer abc.def"},
+        dead = {**recorded_job, "status": "dead", "attempts": 2,
+                "last_error": "login as walk-user with hunter22 refused; Bearer abc.def",
                 "attempt": {"attempt": 2, "status": "lost"}, "artefacts": []}
         last, reason, reads = drive([lost, lost, retried])
-        ok(reason is None and reads == 3 and last["job"]["status"] == "succeeded",
+        ok(reason is None and reads == 3 and last["status"] == "succeeded",
            "wait: a lost attempt that is retried is waited out to the job's result")
         last, reason, reads = drive([lost, dead])
-        ok(reason is None and reads == 2 and last["job"]["status"] == "dead",
+        ok(reason is None and reads == 2 and last["status"] == "dead",
            "wait: a job whose attempts are spent is final")
         _, reason, _ = drive([lost], timeout=0)
         ok(reason is not None and "not final" in reason and "lost" in reason,
@@ -808,7 +836,7 @@ def self_test() -> int:
         finally:
             globals()["enqueue_feature"], globals()["wait_for_job"], globals()["fetch_artefacts"] = saved
         shown = json.dumps([rows, dead_entries])
-        ok(rows[0]["status"] == "dead" and "refused" in rows[0]["last_error"],
+        ok(rows[0]["status"] == "dead" and rows[0]["attempts"] == 2 and "refused" in rows[0]["last_error"],
            "execute_job: a dead job records its last_error")
         ok(dead_failures and dead_entries[0]["result"] == "unavailable"
            and "refused" in dead_entries[0]["reason"],
