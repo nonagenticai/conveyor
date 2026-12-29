@@ -1,0 +1,41 @@
+{
+  "check_id": "PLATFORM-ci-evidence-pin",
+  "commit": "bded11bbf2ad623bb4795051c840d6cbc58665a5",
+  "exit": 0,
+  "filters": [
+    "crates/actions/tests/rework_path.rs::an_existing_project_is_chartered_then_baselined",
+    "crates/actions/tests/plan_spine.rs::a_baseline_does_not_move_when_rows_change",
+    "crates/actions/tests/plan_spine.rs::a_project_baseline_change_cannot_self_approve",
+    "crates/actions/tests/rework_path.rs::a_rework_verdict_reopens_a_closed_project_exactly_once",
+    "crates/actions/tests/rework_path.rs::a_closed_project_without_the_rework_verdict_is_refused",
+    "crates/actions/tests/rework_path.rs::an_archived_project_is_not_reopenable",
+    "crates/actions/tests/rework_path.rs::the_reason_and_decision_reference_are_required"
+  ],
+  "head_sha": "bded11bbf2ad623bb4795051c840d6cbc58665a5",
+  "output_digest": "sha256:8785056cb6cf44653abcc5dc5bdac84f720e9c22d100a54e4b24aa7e4e7ae859",
+  "project": "PLATFORM",
+  "ran_at": "2026-12-29T13:34:29Z",
+  "run_id": "52526366282",
+  "schema": "gate-evidence/v1",
+  "source_files": {
+    "crates/actions/src/board/projects.rs": "sha256:2a35d5eea7d9b1ce9885de64c7935f1a8b06a89bc9c57fe1e974b9bd72e0826a",
+    "crates/actions/src/pm/mod.rs": "sha256:1100852ab0707322a4287ca3f1c3b44afd75b69b8e7dc6ca590b747d2da43b59",
+    "crates/actions/src/programme.rs": "sha256:c34a42c2484f8d45cebfca81dfb1cfc195b87a8297d67372d79ba82bcac8e36d",
+    "crates/actions/src/spine/mod.rs": "sha256:7a96efaf1a4c69613e2165545266eaaaeb2af7ac95a5a3df0182b3831e63bc93"
+  },
+  "stderr": "",
+  "stdout": "2026-12-29T13:25:51.7014952Z         PASS [   4.553s] ( 443/1269) conveyor-actions::integration rework_path::an_existing_project_is_chartered_then_baselined\n2026-12-29T13:23:32.9870202Z         PASS [   3.239s] ( 443/1268) conveyor-actions::integration rework_path::the_reason_and_decision_reference_are_required\n2026-12-29T13:23:36.9450643Z         PASS [   4.170s] ( 360/1270) conveyor-actions::integration plan_spine::a_project_baseline_change_cannot_self_approve\n2026-12-29T13:25:00.0082274Z         PASS [   3.650s] ( 445/1270) conveyor-actions::integration rework_path::a_rework_verdict_reopens_a_closed_project_exactly_once\n2026-12-29T13:23:45.9838422Z         PASS [   4.456s] ( 351/1258) conveyor-actions::integration plan_spine::a_baseline_does_not_move_when_rows_change\n2026-12-29T13:25:26.8711547Z         PASS [   3.731s] ( 444/1270) conveyor-actions::integration rework_path::an_archived_project_is_not_reopenable\n2026-12-29T13:25:18.2844634Z         PASS [   3.973s] ( 443/1270) conveyor-actions::integration rework_path::a_closed_project_without_the_rework_verdict_is_refused\n",
+  "test_files": {
+    "crates/actions/tests/plan_spine.rs": "sha256:2c1962e84b33b9a2e65cf7f2dd350e6b08122670d36dd79b2fb21705a4343b23",
+    "crates/actions/tests/rework_path.rs": "sha256:906a0324163b06484e2b29b11b2f6560fb6ffa4b5a039585d5a6f86aeacfda2a"
+  },
+  "tests_passed": [
+    "crates/actions/tests/rework_path.rs::an_existing_project_is_chartered_then_baselined",
+    "crates/actions/tests/plan_spine.rs::a_baseline_does_not_move_when_rows_change",
+    "crates/actions/tests/plan_spine.rs::a_project_baseline_change_cannot_self_approve",
+    "crates/actions/tests/rework_path.rs::a_rework_verdict_reopens_a_closed_project_exactly_once",
+    "crates/actions/tests/rework_path.rs::a_closed_project_without_the_rework_verdict_is_refused",
+    "crates/actions/tests/rework_path.rs::an_archived_project_is_not_reopenable",
+    "crates/actions/tests/rework_path.rs::the_reason_and_decision_reference_are_required"
+  ]
+}

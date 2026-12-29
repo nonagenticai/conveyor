@@ -21,7 +21,7 @@ key = "BLOG-PROGRAMME"
 name = "BLOG-PROGRAMME — the conveyor-native blog programme"
 evidence_class = "behavioural"
 gate = "the blog production seam publishes a commissioned article end to end"
-gate_checks = ["BLOG-PROGRAMME-project", "BLOG-PROGRAMME-baseline", "BLOG-PROGRAMME-contract", "BLOG-PROGRAMME-review", "BLOG-PROGRAMME-waivers", "BLOG-PROGRAMME-pi-cadence", "BLOG-PROGRAMME-wsjf", "BLOG-PROGRAMME-demo-credits", "BLOG-PROGRAMME-product", "BLOG-PROGRAMME-artefact-standard", "BLOG-PROGRAMME-rework", "BLOG-PROGRAMME-scope-coverage", "BLOG-PROGRAMME-capability-gate", "BLOG-PROGRAMME-benefit-measurement"]
+gate_checks = ["BLOG-PROGRAMME-project", "BLOG-PROGRAMME-baseline", "BLOG-PROGRAMME-contract", "BLOG-PROGRAMME-review", "BLOG-PROGRAMME-waivers", "BLOG-PROGRAMME-pi-cadence", "BLOG-PROGRAMME-wsjf", "BLOG-PROGRAMME-demo-credits", "BLOG-PROGRAMME-product", "BLOG-PROGRAMME-artefact-standard", "BLOG-PROGRAMME-rework", "BLOG-PROGRAMME-scope-coverage", "BLOG-PROGRAMME-capability-gate", "BLOG-PROGRAMME-benefit-measurement", "BLOG-PROGRAMME-ci-evidence-pin"]
 
 # BLOG-PROGRAMME-capability-gate — the project's declared gate (seed/programme.json meta.gate)
 # discharged by executable evidence:
@@ -277,3 +277,13 @@ id = "BLOG-PROGRAMME-benefit-measurement"
 check = "benefit_measurement"
 severity = "P1"
 description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"
+
+# G7 merge-SHA CI (close plan R2): the project's behavioural scenarios ran green in CI at
+# the implementation merge SHA bded11bbf2ad623bb4795051c840d6cbc58665a5 (#4392); the recorded gate-evidence/v1
+# pin binds the test and source digests and verify-project --ci-evidence-pin validates it.
+[[check]]
+id = "BLOG-PROGRAMME-ci-evidence-pin"
+kind = "command"
+severity = "P0"
+description = "the BLOG-PROGRAMME behavioural scenarios svc-32.1 to svc-32.4 (blog_start, blog_render, blog_publish, blog_verify_retrieval) ran green in CI at the implementation merge SHA bded11bbf2ad (run 52526366282) and the recorded gate-evidence/v1 pin binds their test and source digests"
+command = "python3 -I scripts/verify-project.py --ci-evidence-pin BLOG-PROGRAMME --check-id BLOG-PROGRAMME-ci-evidence-pin --filter 'crates/actions/tests/blog_start.rs::brief_document_attached' --filter 'crates/actions/tests/blog_start.rs::replay_returns_same_ids' --filter 'crates/actions/tests/blog_render.rs::seven_beats_render_into_the_article_shape' --filter 'crates/actions/tests/blog_render.rs::unregistered_citation_refused' --filter 'crates/actions/tests/blog_publish.rs::one_pr_no_merge' --filter 'crates/actions/tests/blog_verify_retrieval.rs::unmerged_refused_queued_unverified' --filter 'crates/actions/tests/blog_verify_retrieval.rs::reads_merge_sha' --merge-sha bded11bbf2ad623bb4795051c840d6cbc58665a5"

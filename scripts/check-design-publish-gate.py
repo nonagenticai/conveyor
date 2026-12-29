@@ -584,7 +584,7 @@ def self_test() -> int:
         original_manifest = MANIFEST
         with tempfile.TemporaryDirectory() as manifest_tmp:
             text = MANIFEST.read_text(encoding="utf-8").replace(
-                f', "{CHECK_ID}"]', "]"
+                f', "{CHECK_ID}"', ""
             )
             path = Path(manifest_tmp) / "DESIGN-PUBLISH.toml"
             path.write_text(text, encoding="utf-8")

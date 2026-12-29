@@ -1,0 +1,41 @@
+{
+  "check_id": "SPEC-V2-ci-evidence-pin",
+  "commit": "bded11bbf2ad623bb4795051c840d6cbc58665a5",
+  "exit": 0,
+  "filters": [
+    "scripts/ci/tests/model_artefacts_spec_v2_uml.sh"
+  ],
+  "head_sha": "bded11bbf2ad623bb4795051c840d6cbc58665a5",
+  "output_digest": "sha256:5639931a54859a9e7b5a76d6e6fbf4c2ebda5a844642e2f9ca25c6ae60a6fd7f",
+  "project": "SPEC-V2",
+  "ran_at": "2026-12-29T13:34:29Z",
+  "run_id": "52526366282",
+  "schema": "gate-evidence/v1",
+  "source_files": {
+    "docs/architecture/spec-v2/artefacts/benefits_diagram.json": "sha256:1cbcecf4f059301f39b7d98abbdc48f322abd3eca5d18b8856f0787f0ce55936",
+    "docs/architecture/spec-v2/artefacts/business_capability_map.json": "sha256:752f48e6d70f7d884fc1c51061a114be06b1dfd076c61400a09a6332d3f6785b",
+    "docs/architecture/spec-v2/artefacts/business_use_case.json": "sha256:92bd549f88d95c920a9b6fa9cd949f4b5235fe7963b8a19e1dffb35a9065da3a",
+    "docs/architecture/spec-v2/artefacts/project_context_diagram.json": "sha256:e6227808c6b6e09d6228869afed3eea6581d1d5e484627738c5c687dc8d6e5d2",
+    "docs/architecture/spec-v2/artefacts/solution_concept.json": "sha256:220196b17868ecb5b1c00d270323bd4d00c7789b2faa0f3a687d542a3e3e37c3",
+    "docs/architecture/spec-v2/manifest.json": "sha256:7d73b90b8daea84dd48fd72c4a5b030f30f90f75b289bbf6610649de5eb4dc4c",
+    "docs/architecture/spec-v2/models/a_psa.archimate.json": "sha256:2a75166acfee5c519c49f62e10883b65b7f4e904523e5907efbcd372d1c901f9",
+    "docs/architecture/spec-v2/models/b_hld.archimate.json": "sha256:6c64afafc6a4fc15d4261e874cb47dfc1bb88dee697011b552c4cc32952dce61",
+    "docs/architecture/spec-v2/models/b_hld.uml.json": "sha256:3a7885deab5f64b98e2b884aeff305d6c4fa8b1453e1e75155a1ad7968287349",
+    "docs/architecture/spec-v2/models/e_hld.archimate.json": "sha256:9a434c8e8ec49618301d396bfdf317a0debfdf3bde8d7a19c00737f0573ec293",
+    "docs/architecture/spec-v2/processes/close_gate.bpmn": "sha256:8d9d4a46eee7aba7004172908cdb2ba26efe98bd85493f8e3eb4325951b88295",
+    "docs/architecture/spec-v2/processes/close_gate.json": "sha256:423f7cb64f1956b4dc6bba01159b909882abfa8e960d4a838b8e8215bc533d00",
+    "docs/architecture/spec-v2/processes/delivery_unit_lifecycle.bpmn": "sha256:044eb4217e612d76f66c34d00cd5a18702815d92e8b75e2f542246fec2381926",
+    "docs/architecture/spec-v2/processes/delivery_unit_lifecycle.json": "sha256:c550fe6c94ef762d74ddc1ec8a6a0f690b1b2ee6535965a631475b91e1cebaca",
+    "docs/architecture/spec-v2/processes/tranche_review.bpmn": "sha256:e3a0f44c4dc2b7eac6ceb66a7a38ef6c4063531246cb7bfcb60c1d12d3e2baa9",
+    "docs/architecture/spec-v2/processes/tranche_review.json": "sha256:eb1b89bf6d022d825a1912c0f5b3b7be00e6f131a8b6852d7f02383b798697dd",
+    "scripts/model-artefacts.py": "sha256:ff9785b48f022155536192cf2b4b2c91a6b84ab09f0a1869fd20df99986bb148"
+  },
+  "stderr": "",
+  "stdout": "2026-12-29T13:08:18.6543066Z ==> bash scripts/ci/tests/model_artefacts_spec_v2_uml.sh\n2026-12-29T13:08:18.9884399Z check SPEC-V2: ok\n2026-12-29T13:08:19.0007888Z PASS SVREC.1 offline check accepts the use-case model, binding and notation\n2026-12-29T13:08:19.0209669Z PASS SVREC.2 live read-back: approved artefact with the six meta fields and a document\n2026-12-29T13:08:19.0438731Z PASS SVREC.5 the render is a published document with a matching sha256\n2026-12-29T13:08:19.0477327Z ==> [1s] bash scripts/ci/tests/model_artefacts_spec_v2_uml.sh\n",
+  "test_files": {
+    "scripts/ci/tests/model_artefacts_spec_v2_uml.sh": "sha256:90e56d107bbfe958a30e3f404808a4c47b7f16c6abaab71c633085fed2803a99"
+  },
+  "tests_passed": [
+    "scripts/ci/tests/model_artefacts_spec_v2_uml.sh"
+  ]
+}

@@ -97,6 +97,7 @@ class CapabilityManifestTests(unittest.TestCase):
                 "CODING-DRILL-baseline",
                 "CODING-DRILL-benefit-measurement",
                 "CODING-DRILL-capability-gate",
+                "CODING-DRILL-ci-evidence-pin",
                 "CODING-DRILL-scope-coverage",
             ],
         )

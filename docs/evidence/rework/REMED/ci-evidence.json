@@ -1,0 +1,34 @@
+{
+  "check_id": "REMED-ci-evidence-pin",
+  "commit": "bded11bbf2ad623bb4795051c840d6cbc58665a5",
+  "exit": 0,
+  "filters": [
+    "scripts/ci/tests/branch_model.sh::BM.1",
+    "scripts/ci/tests/studio_programme_plan.sh::STUDIOPLAN.1",
+    "scripts/ci/tests/wave2_acceptance_truth.sh::W2BEH.4"
+  ],
+  "head_sha": "bded11bbf2ad623bb4795051c840d6cbc58665a5",
+  "output_digest": "sha256:bb07f6ecdf345600f6c087889d10454d6d5b135e444948d3e415ac35d20bbc9e",
+  "project": "REMED",
+  "ran_at": "2026-12-29T13:34:29Z",
+  "run_id": "52526366282",
+  "schema": "gate-evidence/v1",
+  "source_files": {
+    "scripts/ci/branch_model.py": "sha256:59674eb7513bd0a67eedd68047b9dd53a7ff203eaed390c7c00dac7555d981b2",
+    "scripts/ci/tests/studio_programme_plan.py": "sha256:648866032107979d577628460e14e60abbad9e5f01abe55146e340f5cccc700a",
+    "scripts/ci/tests/verify_project_behavioural_checks.sh": "sha256:29cab8be0051e4b55bbe720c49e3de8f50952418b562ada3f4f4912f995e38a9",
+    "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63"
+  },
+  "stderr": "",
+  "stdout": "2026-12-29T13:08:40.1553090Z ##[group]Run bash scripts/ci/tests/branch_model.sh\n2026-12-29T13:08:40.6588380Z ok: BM.1 branch refs resolve to their level; unknown and task shapes are named\n2026-12-29T13:08:50.2182037Z ==> bash scripts/ci/tests/studio_programme_plan.sh STUDIOPLAN.1\n2026-12-29T13:08:50.3094767Z ok: STUDIOPLAN.1 fixture: accepted/ready/blocked states, needs-only edge count, retired tranches, anchor title and decisions\n2026-12-29T13:09:08.3418847Z ==> bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.4\n2026-12-29T13:09:10.2093967Z ok: W2BEH.4 verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)\n",
+  "test_files": {
+    "scripts/ci/tests/branch_model.sh": "sha256:b3944237538edd0891b5d583aee89982e0c3bde70e46b65e7f3b6f5dfe81f339",
+    "scripts/ci/tests/studio_programme_plan.sh": "sha256:3777f3384f8d3ce139584dc5a84461daeb8fbd7363c7d91bd19612f6d38ef418",
+    "scripts/ci/tests/wave2_acceptance_truth.sh": "sha256:87269e4f9eaad9e5a2461f7f8d8d391f011ac80107dfb9b074cf1bc1a5b43e7d"
+  },
+  "tests_passed": [
+    "scripts/ci/tests/branch_model.sh::BM.1",
+    "scripts/ci/tests/studio_programme_plan.sh::STUDIOPLAN.1",
+    "scripts/ci/tests/wave2_acceptance_truth.sh::W2BEH.4"
+  ]
+}

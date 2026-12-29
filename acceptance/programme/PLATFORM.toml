@@ -3,7 +3,7 @@ key = "PLATFORM"
 name = "CI, runners and platform"
 evidence_class = "behavioural"
 gate = "The standing platform row carries an approved charter and a baseline; it does not close."
-gate_checks = ["PLATFORM-project", "PLATFORM-baseline", "PLATFORM-charter", "PLATFORM-pi-cadence", "PLATFORM-wsjf", "PLATFORM-demo-credits", "PLATFORM-product", "PLATFORM-artefact-standard", "PLATFORM-rework", "PLATFORM-scope-coverage", "PLATFORM-standing-gate", "PLATFORM-benefit-measurement"]
+gate_checks = ["PLATFORM-project", "PLATFORM-baseline", "PLATFORM-charter", "PLATFORM-pi-cadence", "PLATFORM-wsjf", "PLATFORM-demo-credits", "PLATFORM-product", "PLATFORM-artefact-standard", "PLATFORM-rework", "PLATFORM-scope-coverage", "PLATFORM-standing-gate", "PLATFORM-benefit-measurement", "PLATFORM-ci-evidence-pin"]
 [[check]]
 id = "PLATFORM-project"
 check = "project"
@@ -288,3 +288,13 @@ id = "PLATFORM-benefit-measurement"
 check = "benefit_measurement"
 severity = "P1"
 description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"
+
+# G7 merge-SHA CI (close plan R2): the project's behavioural scenarios ran green in CI at
+# the implementation merge SHA bded11bbf2ad623bb4795051c840d6cbc58665a5 (#4392); the recorded gate-evidence/v1
+# pin binds the test and source digests and verify-project --ci-evidence-pin validates it.
+[[check]]
+id = "PLATFORM-ci-evidence-pin"
+kind = "command"
+severity = "P0"
+description = "the PLATFORM behavioural scenarios PLATFORM.1 to PLATFORM.7 (rework_path, plan_spine) ran green in CI at the implementation merge SHA bded11bbf2ad (run 52526366282) and the recorded gate-evidence/v1 pin binds their test and source digests"
+command = "python3 -I scripts/verify-project.py --ci-evidence-pin PLATFORM --check-id PLATFORM-ci-evidence-pin --filter 'crates/actions/tests/rework_path.rs::an_existing_project_is_chartered_then_baselined' --filter 'crates/actions/tests/plan_spine.rs::a_baseline_does_not_move_when_rows_change' --filter 'crates/actions/tests/plan_spine.rs::a_project_baseline_change_cannot_self_approve' --filter 'crates/actions/tests/rework_path.rs::a_rework_verdict_reopens_a_closed_project_exactly_once' --filter 'crates/actions/tests/rework_path.rs::a_closed_project_without_the_rework_verdict_is_refused' --filter 'crates/actions/tests/rework_path.rs::an_archived_project_is_not_reopenable' --filter 'crates/actions/tests/rework_path.rs::the_reason_and_decision_reference_are_required' --merge-sha bded11bbf2ad623bb4795051c840d6cbc58665a5"

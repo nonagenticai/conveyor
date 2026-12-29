@@ -1,0 +1,36 @@
+{
+  "check_id": "CODING-DRILL-ci-evidence-pin",
+  "commit": "bded11bbf2ad623bb4795051c840d6cbc58665a5",
+  "exit": 0,
+  "filters": [
+    "crates/actions/tests/coding_jobs.rs::a_coding_job_carries_the_callers_tenant_and_verbatim_body",
+    "crates/actions/tests/coding_jobs.rs::a_granted_agent_reaches_coding_through_the_broker",
+    "crates/actions/tests/coding_jobs.rs::a_coding_job_created_from_a_run_is_recorded_on_the_run",
+    "crates/actions/tests/coding_jobs.rs::the_create_schema_mirrors_the_coding_contract",
+    "crates/actions/tests/coding_workspaces.rs::every_workspace_action_dispatches_to_its_coding_route_with_the_tenant"
+  ],
+  "head_sha": "bded11bbf2ad623bb4795051c840d6cbc58665a5",
+  "output_digest": "sha256:460409013c59ca9014d66d3c2adb8a1153c31109baff31bbe502af6913423d17",
+  "project": "CODING-DRILL",
+  "ran_at": "2026-12-29T13:34:29Z",
+  "run_id": "52526366282",
+  "schema": "gate-evidence/v1",
+  "source_files": {
+    "crates/actions/src/integrations/external.rs": "sha256:3b96f30f360f8d72347f25075a08af2d59c9a779b9f4ba7c8bd2f6beed1a4905",
+    "crates/actions/src/invoke.rs": "sha256:8daeec06b8060308181b1af0249a7464533feade283c2999ec200e1987fa7035",
+    "seed/toolkits/coding.json": "sha256:a71ea0176784fdc29898d0869ffc6f49a7f57bcc3cf283b8b89597f787b02957"
+  },
+  "stderr": "",
+  "stdout": "2026-12-29T13:21:46.7224713Z         PASS [   4.768s] ( 200/1269) conveyor-actions::integration coding_jobs::a_coding_job_carries_the_callers_tenant_and_verbatim_body\n2026-12-29T13:20:18.9224672Z         PASS [   0.046s] ( 193/1269) conveyor-actions::integration coding_jobs::the_create_schema_mirrors_the_coding_contract\n2026-12-29T13:20:21.4644842Z         PASS [   3.624s] ( 196/1269) conveyor-actions::integration coding_jobs::a_coding_job_created_from_a_run_is_recorded_on_the_run\n2026-12-29T13:21:23.0987041Z         PASS [   4.739s] ( 197/1270) conveyor-actions::integration coding_jobs::a_granted_agent_reaches_coding_through_the_broker\n2026-12-29T13:21:28.6642397Z         PASS [   6.604s] ( 201/1270) conveyor-actions::integration coding_workspaces::every_workspace_action_dispatches_to_its_coding_route_with_the_tenant\n",
+  "test_files": {
+    "crates/actions/tests/coding_jobs.rs": "sha256:257e7df8fe5776fd03ae34ba82ff37b61c2f76e1ddcb51f0ded9fabea8b55b9a",
+    "crates/actions/tests/coding_workspaces.rs": "sha256:e257ce825207a1447fe313c7f6ca98114b9294c946ca59ce9a8f825a69c2d80c"
+  },
+  "tests_passed": [
+    "crates/actions/tests/coding_jobs.rs::a_coding_job_carries_the_callers_tenant_and_verbatim_body",
+    "crates/actions/tests/coding_jobs.rs::a_granted_agent_reaches_coding_through_the_broker",
+    "crates/actions/tests/coding_jobs.rs::a_coding_job_created_from_a_run_is_recorded_on_the_run",
+    "crates/actions/tests/coding_jobs.rs::the_create_schema_mirrors_the_coding_contract",
+    "crates/actions/tests/coding_workspaces.rs::every_workspace_action_dispatches_to_its_coding_route_with_the_tenant"
+  ]
+}

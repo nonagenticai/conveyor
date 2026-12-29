@@ -23,7 +23,7 @@ key = "GEMBA-WALK"
 name = "The Gemba Walk — a separate game-style client"
 evidence_class = "behavioural"
 gate = "every §10.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip with the correct headers; the parity instrument is green with no expired exemption; accessibility budgets are met; the building map assigns every census route a home room"
-gate_checks = ["GEMBA-WALK-project", "GEMBA-WALK-baseline", "GEMBA-WALK-contract", "GEMBA-WALK-review", "GEMBA-WALK-waivers", "GEMBA-WALK-pi-cadence", "GEMBA-WALK-wsjf", "GEMBA-WALK-demo-credits", "GEMBA-WALK-product", "GEMBA-WALK-artefact-standard", "GEMBA-WALK-rework", "GEMBA-WALK-scope-coverage", "GEMBA-WALK-walk-coverage", "GEMBA-WALK-walk-grounding", "GEMBA-WALK-walk-gate", "GEMBA-WALK-motivation", "GEMBA-WALK-gate", "GEMBA-WALK-benefit-measurement"]
+gate_checks = ["GEMBA-WALK-project", "GEMBA-WALK-baseline", "GEMBA-WALK-contract", "GEMBA-WALK-review", "GEMBA-WALK-waivers", "GEMBA-WALK-pi-cadence", "GEMBA-WALK-wsjf", "GEMBA-WALK-demo-credits", "GEMBA-WALK-product", "GEMBA-WALK-artefact-standard", "GEMBA-WALK-rework", "GEMBA-WALK-scope-coverage", "GEMBA-WALK-walk-coverage", "GEMBA-WALK-walk-grounding", "GEMBA-WALK-walk-gate", "GEMBA-WALK-motivation", "GEMBA-WALK-gate", "GEMBA-WALK-benefit-measurement", "GEMBA-WALK-ci-evidence-pin"]
 
 [[check]]
 id = "GEMBA-WALK-project"
@@ -441,3 +441,13 @@ id = "GEMBA-WALK-benefit-measurement"
 check = "benefit_measurement"
 severity = "P1"
 description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"
+
+# G7 merge-SHA CI (close plan R2): the project's behavioural scenarios ran green in CI at
+# the implementation merge SHA bded11bbf2ad623bb4795051c840d6cbc58665a5 (#4392); the recorded gate-evidence/v1
+# pin binds the test and source digests and verify-project --ci-evidence-pin validates it.
+[[check]]
+id = "GEMBA-WALK-ci-evidence-pin"
+kind = "command"
+severity = "P0"
+description = "the GEMBA-WALK behavioural scenarios GEMBAWALK.4 to GEMBAWALK.16 (walk_coverage, walk_gate_decision, the walk-world and walk-game Rust tests) ran green in CI at the implementation merge SHA bded11bbf2ad (run 52526366282) and the recorded gate-evidence/v1 pin binds their test and source digests"
+command = "python3 -I scripts/verify-project.py --ci-evidence-pin GEMBA-WALK --check-id GEMBA-WALK-ci-evidence-pin --filter 'crates/walk-world/tests/nine_floor.rs::building_is_consistent' --filter 'crates/walk-world/tests/nine_floor.rs::stairs_connect_only_adjacent_floors' --filter 'crates/walk-world/tests/replay.rs::replay_is_deterministic' --filter 'crates/walk-world/tests/clock.rs::fixed_ticks_follow_elapsed_time' --filter 'crates/walk-world/tests/wasm_boundary.rs::wasm_json_roundtrip_matches_native' --filter 'crates/walk-game/tests/fixed_traversal.rs::game_stairs_follow_canonical_links_and_swept_landings' --filter 'crates/walk-game/tests/look_assets.rs::every_output_matches_its_committed_hash' --filter 'crates/walk-world/tests/command.rs::destructive_requires_approval' --filter 'scripts/ci/tests/walk_coverage.sh' --filter 'scripts/ci/tests/walk_gate_decision.sh' --merge-sha bded11bbf2ad623bb4795051c840d6cbc58665a5"

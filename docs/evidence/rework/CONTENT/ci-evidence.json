@@ -1,0 +1,33 @@
+{
+  "check_id": "",
+  "commit": "bded11bbf2ad623bb4795051c840d6cbc58665a5",
+  "exit": 0,
+  "filters": [
+    "crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1",
+    "crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes",
+    "crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability"
+  ],
+  "head_sha": "bded11bbf2ad623bb4795051c840d6cbc58665a5",
+  "output_digest": "sha256:e7d776937d50952bcb721ef89f08fb05c8d4087735cc733cff0ffb9e4da712c8",
+  "project": "CONTENT",
+  "ran_at": "2026-12-29T13:34:29Z",
+  "run_id": "52526366282",
+  "schema": "gate-evidence/v1",
+  "source_files": {
+    "crates/actions/src/content/benchmarks.rs": "sha256:a40fd6e5859ab9417fbe6f369bf78fcd4faab4f16a2c3912f5af8e2944603c59",
+    "crates/actions/src/content/evidence.rs": "sha256:a42d1c3da1dc6bfaff64dab83496887428ffc76c7d08e89ac70f5ba111b25dc8",
+    "crates/actions/src/site/page_spec.rs": "sha256:be22365bb888fe341211feafe8027f3e2077646fa4e9e013f2ae35f6492d81bc"
+  },
+  "stderr": "",
+  "stdout": "2026-12-29T13:20:46.8663403Z         PASS [   3.057s] ( 203/1268) conveyor-actions::integration content_benchmarks::benchmark_record_paired_and_comparability\n2026-12-29T13:21:58.1474538Z         PASS [   5.901s] ( 205/1270) conveyor-actions::integration content_evidence::ledger_trace_and_supersedes\n2026-12-29T13:21:29.1590541Z         PASS [   5.023s] ( 211/1270) conveyor-actions::integration content_spec::spec_v2_and_legacy_v1\n",
+  "test_files": {
+    "crates/actions/tests/content_benchmarks.rs": "sha256:524e277c9ac496fe08cb23631107d67316788a8dc2d63f88b8b35ed75471ef1f",
+    "crates/actions/tests/content_evidence.rs": "sha256:226373885a63078d3a8615bb46e372f99e60c68c72232d3046a57687754fd6a9",
+    "crates/actions/tests/content_spec.rs": "sha256:11f21e235f8b4827a98f1efb8c4397d7a1b989679704b3bfd689c6ca922b3d71"
+  },
+  "tests_passed": [
+    "crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1",
+    "crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes",
+    "crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability"
+  ]
+}
