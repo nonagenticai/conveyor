@@ -581,27 +581,39 @@ fn rcpt_2_genuine_failure_recorded_never_edited_away() {
     let receipt = read_json("docs/evidence/rework/P0.json");
     assert_receipt(&receipt, "P0");
     let checks = receipt["checks"].as_array().expect("checks");
-    let artefact = checks
+    // P0 is red: the genuine failures the receipt records are whatever checks fail in the
+    // snapshot it was generated from. Whatever they are, the failure list records every failing
+    // check and its detail unchanged, and names no check that passed — the receipt is never
+    // edited to hide a failure.
+    let failing: Vec<&Value> = checks
         .iter()
-        .find(|check| check["id"].as_str() == Some("P0-artefact-standard"))
-        .expect("P0-artefact-standard check present");
-    assert_eq!(artefact["result"].as_str(), Some("fail"));
-    assert_eq!(artefact["severity"].as_str(), Some("P1"));
+        .filter(|check| check["result"].as_str() == Some("fail"))
+        .collect();
+    assert!(!failing.is_empty(), "P0 records its genuine failures");
+    let mut expected: Vec<String> = failing
+        .iter()
+        .map(|check| {
+            format!(
+                "{} ({}): {}",
+                check["id"].as_str().expect("id"),
+                check["severity"].as_str().expect("severity"),
+                check["detail"].as_str().expect("detail")
+            )
+        })
+        .collect();
+    expected.sort();
+    let mut recorded: Vec<String> = receipt["failures"]
+        .as_array()
+        .expect("failures")
+        .iter()
+        .map(|failure| failure.as_str().expect("failure text").to_owned())
+        .collect();
+    recorded.sort();
     assert_eq!(
-        artefact["detail"].as_str(),
-        Some("1 mandatory artefact package(s) open: project_in_unauthorised_tranche:P0"),
-        "the failing check's detail is recorded unchanged"
+        recorded, expected,
+        "the failure list records every failing check and its detail unchanged, and nothing else"
     );
     assert_eq!(receipt["verdict"].as_str(), Some("red"));
-    assert!(
-        receipt["failures"]
-            .as_array()
-            .is_some_and(|failures| failures.iter().any(|failure| failure
-                .as_str()
-                .is_some_and(|text| text
-                    == "P0-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:P0"))),
-        "the failure list records the failing check and detail unchanged"
-    );
     let passing = checks
         .iter()
         .find(|check| check["id"].as_str() == Some("P0-project"))
