@@ -2,13 +2,13 @@
 //!
 //! Runs in the merged `conveyor-api` integration target (`all`), filter `walk_auth_session`.
 //!
-//! @verify=DEV.LOGOUT.1 — `POST /__dev/logout` clears `conveyor_dev` with `Max-Age=0` and
+//! DEV.LOGOUT.1 — `POST /__dev/logout` clears `conveyor_dev` with `Max-Age=0` and
 //!   answers 303 to `/` only when dev auth is enabled in a development environment; the same
 //!   path answers 404 in production (and whenever dev auth is off).
-//! @verify=WEB.SUPER.1 — an authenticated human principal with zero memberships gets 200 from
+//! Zero-membership identity — an authenticated human principal with zero memberships gets 200 from
 //!   `/api/me` (`memberships: []`, `active_tenant: null`, `is_super_admin` from
 //!   `platform_admin`), while tenant-scoped routes stay 401.
-//! @verify=WALK.SUPER.1 — the same zero-membership identity the game reads from `/api/me`.
+//! The same zero-membership identity the game reads from `/api/me` (the browser scenario tags WALK.SUPER.1 in the walk e2e spec).
 
 use crate::support;
 

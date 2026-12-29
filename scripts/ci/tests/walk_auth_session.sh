@@ -3,18 +3,18 @@
 #
 # Offline acceptance harness for the twelve @verify scenarios of issue #4430:
 #
-#   @verify=WALK.SESSION.1  the game renews an expired access token transparently (single-flight)
-#   @verify=WALK.SESSION.2  a dead session stops polling and says so
-#   @verify=WALK.SESSION.3  a page reload resumes the session (sessionStorage refresh, memory access)
-#   @verify=WALK.SIGN.OUT.1 the game's sign-out ends the local and identity-provider session
-#   @verify=WEB.SIGN.OUT.1  the console's sign-out ends the local and identity-provider session
-#   @verify=DEV.LOGOUT.1    POST /__dev/logout exists only in dev/test and clears the cookie
-#   @verify=WEB.SSE.1       the console SSE reconnects after a 401 refresh with Last-Event-ID
-#   @verify=WALK.TENANT.4   a multi-workspace player switches workspace from the signed-in game
-#   @verify=WALK.TENANT.5   the chosen workspace survives a reload
-#   @verify=WALK.TENANT.6   a stale or forged workspace is dropped and re-picked
-#   @verify=WEB.SUPER.1     a workspace-less platform admin reaches the console without tenant calls
-#   @verify=WALK.SUPER.1    the game shows a no-workspace state with Sign out and no tenant calls
+#   WALK.SESSION.1  the game renews an expired access token transparently (single-flight)
+#   WALK.SESSION.2  a dead session stops polling and says so
+#   WALK.SESSION.3  a page reload resumes the session (sessionStorage refresh, memory access)
+#   WALK.SIGN.OUT.1 the game's sign-out ends the local and identity-provider session
+#   WEB.SIGN.OUT.1  the console's sign-out ends the local and identity-provider session
+#   DEV.LOGOUT.1    POST /__dev/logout exists only in dev/test and clears the cookie
+#   WEB.SSE.1       the console SSE reconnects after a 401 refresh with Last-Event-ID
+#   WALK.TENANT.4   a multi-workspace player switches workspace from the signed-in game
+#   WALK.TENANT.5   the chosen workspace survives a reload
+#   WALK.TENANT.6   a stale or forged workspace is dropped and re-picked
+#   WEB.SUPER.1     a workspace-less platform admin reaches the console without tenant calls
+#   WALK.SUPER.1    the game shows a no-workspace state with Sign out and no tenant calls
 #
 # No server, database or network. The browser scenarios live in the Playwright specs this
 # harness also checks for presence; the bridge behaviour is run through Node directly.
@@ -89,7 +89,7 @@ PY
     then bad "$id: $fn not wired to recovery"; return; fi
   done
   check_files "$id" crates/walk-game/e2e/auth_session.spec.ts \
-    "@verify=WALK.SESSION.1" "single-flight" "tokenCalls" "toHaveLength(2)" || return
+    "verify=WALK.SESSION.1" "single-flight" "tokenCalls" "toHaveLength(2)" || return
   if require web/platform.js "status: response.status" "response.ok || !response.body" "events answered"; then :; else bad "$id: web/platform.js does not report SSE status"; return; fi
   ok "$id"
 }
@@ -102,7 +102,7 @@ session_2() {
     "end_session(Some(EXPIRED_NOTICE))" "session_remove(REFRESH_KEY)" "session_remove(TENANT_KEY)" \
     "close_stream" || return
   check_files "$id" crates/walk-game/e2e/auth_session.spec.ts \
-    "@verify=WALK.SESSION.2" "invalid_grant" "requestsLater).toBe(requestsAtEnd)" "toBe(\"signed-out\")" || return
+    "verify=WALK.SESSION.2" "invalid_grant" "requestsLater).toBe(requestsAtEnd)" "toBe(\"signed-out\")" || return
   check_files "$id" crates/walk-game/src/platform/panel.rs "notice" || return
   ok "$id"
 }
@@ -120,7 +120,7 @@ session_3() {
     bad "$id: access token stored in web storage"; return
   fi
   check_files "$id" crates/walk-game/e2e/auth_session.spec.ts \
-    "@verify=WALK.SESSION.3" "refresh-1" "refresh-2" "tokenInMemory" "not.toContain(\"access-\")" || return
+    "verify=WALK.SESSION.3" "refresh-1" "refresh-2" "tokenInMemory" "not.toContain(\"access-\")" || return
   ok "$id"
 }
 
@@ -134,7 +134,7 @@ sign_out_walk() {
     "LOGOUT_PATH" "/protocol/openid-connect/logout" "post_logout_redirect_uri" \
     "pub fn logout_url" || return
   check_files "$id" crates/walk-game/e2e/auth_session.spec.ts \
-    "@verify=WALK.SIGN.OUT.1" "protocol/openid-connect/logout" "post_logout_redirect_uri" "client_id" || return
+    "verify=WALK.SIGN.OUT.1" "protocol/openid-connect/logout" "post_logout_redirect_uri" "client_id" || return
   ok "$id"
 }
 
@@ -146,7 +146,7 @@ sign_out_web() {
   check_files "$id" apps/web/src/app.rs \
     'data-testid="sign-out"' "auth::sign_out" "clear_local_session" || return
   check_files "$id" apps/web/e2e/sign-out.spec.ts \
-    "@verify=WEB.SIGN.OUT.1" "sign-out" "conveyor.oidc.refresh" "post_logout_redirect_uri" || return
+    "verify=WEB.SIGN.OUT.1" "sign-out" "conveyor.oidc.refresh" "post_logout_redirect_uri" || return
   ok "$id"
 }
 
@@ -174,7 +174,7 @@ web_sse() {
     "pub fn recovery_generation" "pub fn recovery_started" "pub fn recovery_renewed" \
     "pub fn recovery_ended" "fn wait_for_recovery" "pub fn report_unauthorized" || return
   check_files "$id" apps/web/e2e/sign-out.spec.ts \
-    "@verify=WEB.SSE.1" "last-event-id" "access-2" "token" || return
+    "verify=WEB.SSE.1" "last-event-id" "access-2" "token" || return
   # the bridge reports the HTTP status and preserves the caller's last-event-id header
   if ! out=$(node --input-type=module -e '
     import { sse, sseClose } from "./web/platform.js";
@@ -213,7 +213,7 @@ tenant_4() {
   check_files "$id" crates/walk-game/src/platform/runtime.rs \
     "pub fn choose_tenant" "close_stream" "load_manifest" "refresh_decisions" || return
   check_files "$id" crates/walk-game/e2e/auth_session.spec.ts \
-    "@verify=WALK.TENANT.4" "platform.tenant.demo" "platform.tenant.nonagentic" "decisions.list" || return
+    "verify=WALK.TENANT.4" "platform.tenant.demo" "platform.tenant.nonagentic" "decisions.list" || return
   ok "$id"
 }
 
@@ -224,7 +224,7 @@ tenant_5() {
   check_files "$id" crates/walk-game/src/platform/runtime.rs \
     "let stored_tenant = session_get(TENANT_KEY);" "session_set(TENANT_KEY" "build_headers" || return
   check_files "$id" crates/walk-game/e2e/auth_session.spec.ts \
-    "@verify=WALK.TENANT.5" "page.reload()" "bootMe.tenant" "refresh-2" || return
+    "verify=WALK.TENANT.5" "page.reload()" "bootMe.tenant" "refresh-2" || return
   ok "$id"
 }
 
@@ -235,7 +235,7 @@ tenant_6() {
   check_files "$id" crates/walk-game/src/platform/runtime.rs \
     "stale_tenant(" "session_remove(TENANT_KEY)" "tenant_required(" || return
   check_files "$id" crates/walk-game/e2e/auth_session.spec.ts \
-    "@verify=WALK.TENANT.6" "FORGED" "active_tenant_not_permitted" "tenant-required" "platform.tenant.nonagentic" || return
+    "verify=WALK.TENANT.6" "FORGED" "active_tenant_not_permitted" "tenant-required" "platform.tenant.nonagentic" || return
   ok "$id"
 }
 
@@ -249,7 +249,7 @@ super_web() {
     "memberships.is_empty()" "is_super_admin" 'data-testid="no-workspace"' || return
   check_files "$id" apps/web/src/api.rs "pub struct Manifest" "pub async fn manifest(&self) -> Result<Manifest, ApiError>" || return
   check_files "$id" apps/web/e2e/sign-out.spec.ts \
-    "@verify=WEB.SUPER.1" "is_super_admin" "/api/actions" || return
+    "verify=WEB.SUPER.1" "is_super_admin" "/api/actions" || return
   ok "$id"
 }
 
@@ -265,7 +265,7 @@ super_walk() {
   check_files "$id" crates/walk-game/src/destinations/screen.rs \
     "runtime::Status::NoWorkspace" "dest.gate.no-workspace" "runtime::sign_out()" || return
   check_files "$id" crates/walk-game/e2e/auth_session.spec.ts \
-    "@verify=WALK.SUPER.1" "no-workspace" "platform.signout" "tenantScoped()).toBe(0)" || return
+    "verify=WALK.SUPER.1" "no-workspace" "platform.signout" "tenantScoped()).toBe(0)" || return
   ok "$id"
 }
 
