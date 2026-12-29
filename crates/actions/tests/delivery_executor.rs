@@ -12,8 +12,11 @@
 //!   the human review approval resumes → merge gate → merge → merge record → receipt;
 //! - the implementer cannot decide its own gate (`implementer_cannot_decide`);
 //! - a poll while the coding job is still running is a deferred continuation (no attempt spent),
-//!   so a job that answers "running" more than five times still succeeds, and a run past its
-//!   overall deadline fails typed `delivery_deadline_exceeded`;
+//!   so a job that answers "running" more than five times still succeeds, and a deferring poll
+//!   past the overall deadline fails the run typed `delivery_deadline_exceeded` (the deadline is
+//!   anchored on the step's first `created_at`, so polling never moves it, and it is checked only
+//!   when about to defer again, so a run parked at a human gate or settling after an outage is
+//!   never failed);
 //! - both coding jobs pin the workspace `revision` the create answered;
 //! - a test job that succeeded with zero executed tests fails the run `delivery_test_failed`;
 //! - a missing work-package spec and a release with no grants are refused typed, before any
@@ -22,10 +25,13 @@
 //!   pending defers, red, missing and stale checks fail the run typed, and a coding job is
 //!   never recorded as CI; CI is read again just before the merge, so a check that turns red
 //!   (or a head that moved) after the gate blocks the merge;
-//! - a `pulls_create` 422 adopts the open pull request GitHub already lists for the same head
-//!   and base;
-//! - gates are bound to the `head_sha` they record: an approval for another commit never counts
-//!   and an approved gate for another head never blocks a later gate;
+//! - a `pulls_create` 422 adopts the open pull request GitHub already lists for the same head,
+//!   base and head sha; a pull request with the same head/base names but another head sha is
+//!   never adopted (the 422 refusal stands);
+//! - gates are bound to the `head_sha` they record: an approval for another commit never counts,
+//!   an approved gate for another head never blocks a later gate, only a pending gate conflicts
+//!   (`delivery_gate_conflict`), and an approved gate left by an earlier failed run never blocks
+//!   the next run;
 //! - the pull request, CI and merge records each carry the synced `github_fact` they were verified
 //!   against, and a resumed dispatch repeats no recorded step, pull request or merge;
 //! - a repository with no registration, credential or required checks is refused before any call;
@@ -909,6 +915,39 @@ impl Harness {
         .expect("rewrite the gate's head sha");
     }
 
+    /// Backdate every activity row of the run by 7 h — its start, its steps, its gates and its
+    /// gate decisions — as if nothing had happened for longer than the delivery deadline.
+    async fn backdate_activity(&self, run: Uuid) {
+        for sql in [
+            "UPDATE run
+                SET started_at = now() - interval '7 hours',
+                    created_at = now() - interval '7 hours'
+              WHERE tenant_id = $1 AND id = $2",
+            "UPDATE run_step
+                SET created_at = now() - interval '7 hours',
+                    updated_at = now() - interval '7 hours',
+                    started_at = now() - interval '7 hours'
+              WHERE tenant_id = $1 AND run_id = $2",
+            "UPDATE approval
+                SET created_at = now() - interval '7 hours',
+                    updated_at = now() - interval '7 hours'
+              WHERE tenant_id = $1 AND run_id = $2",
+            "UPDATE approval_decision
+                SET created_at = now() - interval '7 hours'
+              WHERE tenant_id = $1
+                AND approval_id IN (
+                    SELECT id FROM approval WHERE tenant_id = $1 AND run_id = $2
+                )",
+        ] {
+            sqlx::query(sql)
+                .bind(self.seeded.tenant_id)
+                .bind(run)
+                .execute(&self.pg.super_pool)
+                .await
+                .expect("backdate the run's activity");
+        }
+    }
+
     /// The stored evidence of one recorded development step.
     async fn evidence(&self, step: &str) -> Value {
         sqlx::query_scalar(
@@ -1546,7 +1585,7 @@ async fn a_poll_that_answers_running_more_than_five_times_still_succeeds() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_overall_deadline_measures_active_waiting_not_gate_parked_time() {
+async fn the_overall_deadline_fires_on_a_deferring_poll_even_as_polling_continues() {
     let _serial = SERIAL.lock().await;
     let h = fixture().await;
     for _ in 0..3 {
@@ -1556,75 +1595,24 @@ async fn the_overall_deadline_measures_active_waiting_not_gate_parked_time() {
         .start_run(delivery_definition(Some(delivery_grants())))
         .await;
 
-    // First dispatch: the run starts and defers on the still-running implement job.
+    // Poll 1: the run starts its implement-poll step and defers on the still-running job.
     h.expect_deferred(run, "still running").await;
 
-    // The run row's start is 7 h old, but its step is recent activity: the deadline restarts
-    // from the latest activity and the run is not failed.
-    sqlx::query(
-        "UPDATE run
-            SET started_at = now() - interval '7 hours',
-                created_at = now() - interval '7 hours'
-          WHERE tenant_id = $1 AND id = $2",
-    )
-    .bind(h.seeded.tenant_id)
-    .bind(run)
-    .execute(&h.pg.super_pool)
-    .await
-    .expect("backdate the run's start");
-    h.expect_deferred(run, "still running").await;
-
-    // Every step is 7 h old too, but a gate row was just touched (a gate decision restarts the
-    // window): the run is still not failed.
+    // Backdate ONCE, and only the step's first `created_at`: a re-dispatched poll re-runs
+    // `start_step`, which sets `started_at`/`updated_at` to now() but never moves `created_at`.
     sqlx::query(
         "UPDATE run_step
-            SET created_at = now() - interval '7 hours',
-                updated_at = now() - interval '7 hours',
-                started_at = now() - interval '7 hours'
+            SET created_at = now() - interval '7 hours'
           WHERE tenant_id = $1 AND run_id = $2",
     )
     .bind(h.seeded.tenant_id)
     .bind(run)
     .execute(&h.pg.super_pool)
     .await
-    .expect("backdate the run's steps");
-    sqlx::query(
-        "INSERT INTO approval (tenant_id, run_id, gate, kind, status)
-         VALUES ($1, $2, 'development_projects.review', 'development', 'pending')",
-    )
-    .bind(h.seeded.tenant_id)
-    .bind(run)
-    .execute(&h.pg.super_pool)
-    .await
-    .expect("a recent gate row");
-    h.expect_deferred(run, "still running").await;
+    .expect("backdate the poll step's created_at");
 
-    // Now the gate row and the steps (touched by the dispatch just run) are 7 h old as well: no
-    // activity for longer than the deadline.
-    sqlx::query(
-        "UPDATE approval
-            SET created_at = now() - interval '7 hours',
-                updated_at = now() - interval '7 hours'
-          WHERE tenant_id = $1 AND run_id = $2",
-    )
-    .bind(h.seeded.tenant_id)
-    .bind(run)
-    .execute(&h.pg.super_pool)
-    .await
-    .expect("backdate the run's gates");
-    sqlx::query(
-        "UPDATE run_step
-            SET created_at = now() - interval '7 hours',
-                updated_at = now() - interval '7 hours',
-                started_at = now() - interval '7 hours'
-          WHERE tenant_id = $1 AND run_id = $2",
-    )
-    .bind(h.seeded.tenant_id)
-    .bind(run)
-    .execute(&h.pg.super_pool)
-    .await
-    .expect("backdate the run's steps again");
-
+    // Poll 2: the job still answers running, but the waiting on this step has passed the
+    // deadline — the poll that would defer again fails the run typed instead.
     h.execute(run).await.expect("run.execute");
     let (status, class) = h.run_row(run).await;
     assert_eq!(
@@ -1643,6 +1631,96 @@ async fn the_overall_deadline_measures_active_waiting_not_gate_parked_time() {
         "the deadline fails the run, not the poll step"
     );
     assert_eq!(steps[2].2, "running", "the poll step is left running");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_run_that_settles_after_the_deadline_window_is_not_failed() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    // Poll 1 answers running, poll 2 (the default) answers succeeded.
+    h.stub.push_implement_poll("running");
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+    h.expect_deferred(run, "still running").await;
+
+    // The step's first `created_at` is 7 h old (a worker outage or andon), but the job has
+    // finished: the dispatch is not deferring, so the deadline is never checked and the run
+    // proceeds to its gate.
+    sqlx::query(
+        "UPDATE run_step
+            SET created_at = now() - interval '7 hours'
+          WHERE tenant_id = $1 AND run_id = $2",
+    )
+    .bind(h.seeded.tenant_id)
+    .bind(run)
+    .execute(&h.pg.super_pool)
+    .await
+    .expect("backdate the poll step's created_at");
+
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(
+        (status.as_str(), class.as_deref()),
+        ("waiting_approval", None),
+        "a run whose job settled after the window is not failed by the deadline"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_gate_decision_restarts_the_deadline_window_for_the_next_deferral() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+
+    // First dispatch: the run parks at the review gate.
+    h.execute(run).await.expect("run.execute");
+    assert_eq!(h.run_row(run).await.0, "waiting_approval");
+
+    // The run sat parked at the review gate for 7 h (longer than the deadline).
+    h.backdate_activity(run).await;
+    h.approve(run, "development_projects.review").await;
+
+    // The decision restarts the window: the dispatch advances to the merge gate and parks.
+    h.execute(run).await.expect("run.execute");
+    assert_eq!(
+        h.run_row(run).await.0,
+        "waiting_approval",
+        "the review approval for the current head advances the chain"
+    );
+
+    // The merge gate is parked past the deadline too: backdate everything again, then approve.
+    h.backdate_activity(run).await;
+    h.approve(run, "development_projects.merge_gate").await;
+
+    // The head's checks are still running when the merge re-reads CI. The merge-gate decision is
+    // recent, so the deferral is allowed and the run does not fail the deadline.
+    h.stub
+        .set_checks(HEAD_SHA, vec![required("in_progress", None)]);
+    h.expect_deferred(run, "are still running").await;
+
+    // Once the decision is older than the deadline as well, the same deferral fails the run.
+    sqlx::query(
+        "UPDATE approval_decision
+            SET created_at = now() - interval '7 hours'
+          WHERE tenant_id = $1
+            AND approval_id IN (
+                SELECT id FROM approval WHERE tenant_id = $1 AND run_id = $2
+            )",
+    )
+    .bind(h.seeded.tenant_id)
+    .bind(run)
+    .execute(&h.pg.super_pool)
+    .await
+    .expect("backdate the run's gate decisions");
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(
+        (status.as_str(), class.as_deref()),
+        ("failed", Some("delivery_deadline_exceeded"))
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1901,6 +1979,63 @@ async fn a_pull_request_create_conflict_adopts_the_open_pull_request() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pull_request_conflict_with_another_head_sha_is_not_adopted() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    let lane = format!("wp/{}-1d8b9fcb-delivery", h.project_key);
+    let base = format!("project/{}", h.project_key);
+    // GitHub lists an open pull request with the same head and base names but another head sha
+    // (a fork, or a lane that moved): it is not the workspace commit and must not be adopted.
+    h.stub.github(|github| {
+        github.existing_pull = Some(json!({
+            "id": 4200,
+            "number": 42,
+            "title": "existing",
+            "body": "existing body",
+            "state": "open",
+            "head": {"ref": lane, "sha": OTHER_SHA},
+            "base": {"ref": base},
+            "merged_at": null,
+            "merge_commit_sha": null,
+            "html_url": "https://github.com/nonagenticai/conveyor/pull/42",
+        }));
+    });
+    h.stub.set_pulls_create_conflict();
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(
+        (status.as_str(), class.as_deref()),
+        ("failed", Some("delivery_action_refused")),
+        "the original 422 refusal stands when no open pull request is at the workspace commit"
+    );
+    let steps = h.steps(run).await;
+    assert_eq!(steps[5].1, "github.pulls_create");
+    assert_eq!(
+        steps[5].2, "failed",
+        "the pull request with another head sha was not adopted"
+    );
+    assert!(
+        h.development_steps().await.is_empty(),
+        "no branch, pull request or CI record is written"
+    );
+    assert!(
+        h.gate_approval(run, "development_projects.review")
+            .await
+            .is_none(),
+        "no gate opens after the refusal"
+    );
+    let message = h.run_message(run).await.expect("the refusal detail");
+    assert!(
+        message.contains("github.pulls_create") && message.contains("422"),
+        "the detail keeps the 422 refusal: {message}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn gates_are_bound_to_the_head_sha_they_judge() {
     let _serial = SERIAL.lock().await;
     let h = fixture().await;
@@ -1953,5 +2088,104 @@ async fn gates_are_bound_to_the_head_sha_they_judge() {
             .await
             .is_some(),
         "the review approval for the current head advances the chain"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_approved_gate_from_an_earlier_run_does_not_block_the_next_run() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+    let project_id: Uuid =
+        sqlx::query_scalar("SELECT project_id FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(h.seeded.tenant_id)
+            .bind(run)
+            .fetch_one(&h.pg.super_pool)
+            .await
+            .expect("the run's project");
+    // A resolved (approved) review gate for the same project at the same head, left behind by an
+    // earlier run: it is history, not a conflict, and must not block this run.
+    let prior_gate: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, run_id, project_id, gate, kind, status, meta)
+         VALUES ($1, NULL, $2, 'development_projects.review', 'development', 'approved', $3)
+         RETURNING id",
+    )
+    .bind(h.seeded.tenant_id)
+    .bind(project_id)
+    .bind(json!({"head_sha": HEAD_SHA}))
+    .fetch_one(&h.pg.super_pool)
+    .await
+    .expect("the earlier run's approved review gate");
+
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(
+        (status.as_str(), class.as_deref()),
+        ("waiting_approval", None),
+        "an approved gate from an earlier run does not conflict with this run's gate"
+    );
+    let (new_id, new_status) = h
+        .gate_approval(run, "development_projects.review")
+        .await
+        .expect("a new pending review gate for this run");
+    assert_eq!(new_status, "pending");
+    assert_ne!(
+        new_id,
+        prior_gate.to_string(),
+        "a new gate is opened rather than the earlier run's gate being adopted"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pending_gate_blocks_the_next_run_with_delivery_gate_conflict() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+    let project_id: Uuid =
+        sqlx::query_scalar("SELECT project_id FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(h.seeded.tenant_id)
+            .bind(run)
+            .fetch_one(&h.pg.super_pool)
+            .await
+            .expect("the run's project");
+    // A pending review gate for the same project that this run did not open: only one pending
+    // gate may exist per project/gate, so the run is refused `delivery_gate_conflict`.
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, run_id, project_id, gate, kind, status, meta)
+         VALUES ($1, NULL, $2, 'development_projects.review', 'development', 'pending', $3)",
+    )
+    .bind(h.seeded.tenant_id)
+    .bind(project_id)
+    .bind(json!({"head_sha": HEAD_SHA}))
+    .execute(&h.pg.super_pool)
+    .await
+    .expect("the project's pending review gate");
+
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(
+        (status.as_str(), class.as_deref()),
+        ("failed", Some("delivery_gate_conflict"))
+    );
+    assert!(
+        h.gate_approval(run, "development_projects.review")
+            .await
+            .is_none(),
+        "no gate is opened while a pending gate for the project exists"
+    );
+    let steps = h.steps(run).await;
+    assert_eq!(
+        steps.len(),
+        9,
+        "the conflict is raised before its gate step is written"
+    );
+    assert_eq!(
+        h.development_steps().await,
+        ["branch", "pull_request", "ci"],
+        "the conflict stops before any merge"
     );
 }
