@@ -740,15 +740,8 @@ async fn deciding_an_escalation_leaves_the_delivery_run_waiting() {
     let requester = support::reviewer_two_id(&pg).await;
 
     let run = started_run(&pg, &seeded, Some(seeded.user_id)).await;
-    // Park the run on the gate, as the delivery executor does when it opens one.
-    let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
-        .await
-        .expect("scope the run park");
-    store::run::transition_run_tx(&mut tx, seeded.tenant, run, RunStatus::WaitingApproval)
-        .await
-        .expect("the run parks on the delivery gate");
-    tx.commit().await.expect("commit the park");
-
+    // `open_delivery_gate` parks the running run on the gate itself (`open_gate_with_meta_tx`
+    // transitions running → waiting_approval), as the delivery executor does when it opens one.
     let gate =
         open_delivery_gate(&pg, &seeded, run, "development_projects.review", requester).await;
 
