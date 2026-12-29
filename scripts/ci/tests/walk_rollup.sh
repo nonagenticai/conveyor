@@ -265,6 +265,26 @@ PY
       grep -q 'only spec-file proxy, missing executed evidence' "$base/gate/proxy.err" \
         || fail "$mode refusal did not name the spec-file proxy"
     done
+    # The pre-merge gate accepts this build's own green suite, and refuses one failed route spec.
+    python3 scripts/build-walk-coverage.py --check --gate=suite --report "$base/gate/report.json" \
+      >/dev/null 2>"$base/gate/suite.err" \
+      || fail "--gate=suite refused a green suite: $(cat "$base/gate/suite.err")"
+    python3 - "$base/gate/report.json" "$base/gate/red.json" <<'PY'
+import json
+import sys
+
+report = json.load(open(sys.argv[1]))
+report["suites"][0]["specs"][0]["ok"] = False
+json.dump(report, open(sys.argv[2], "w"))
+PY
+    set +e
+    python3 scripts/build-walk-coverage.py --check --gate=suite --report "$base/gate/red.json" \
+      >/dev/null 2>"$base/gate/red.err"
+    rc=$?
+    set -e
+    [ "$rc" -ne 0 ] || fail "--gate=suite accepted a route whose spec failed"
+    grep -q "did not run and pass in this build's suite" "$base/gate/red.err" \
+      || fail "the --gate=suite refusal did not name the route"
     # The executed-evidence record satisfies both gates with no gaps.
     python3 scripts/build-walk-coverage.py --print --report "$base/gate/report.json" \
       --evidence "$base/gate/walk-evidence/walk-evidence.json" --require-verified --gate=P6 \
@@ -276,7 +296,7 @@ PY
   RUP-WALK.4)
     # @verify=RUP-WALK.4 — the published record carries counts, run ids and the baseline sha
     # P4: the published record carries counts, run ids and the baseline sha matching the run; the
-    # publication guard and walk.yml enforce them before writing walk-live.
+    # publication guard and walk-live.yml enforce them before writing walk-live.
     out=$(run_ok "require-walk-verified self-test" python3 scripts/ci/require-walk-verified.py --self-test)
     case "$out" in
       *"0 failing"*) ;;
@@ -347,66 +367,50 @@ PY
     [ "$rc" -ne 0 ] || fail "the guard accepted a missing executed-evidence record"
     grep -q 'missing executed-evidence record at' "$base/gate/noev.err" \
       || fail "the missing-evidence refusal did not name the missing record"
-    # The workflow publication gate must require the evidence record and matching baseline sha
-    # before build-walk-ref.sh writes walk-live, and the walk job must upload the evidence.
+    # The publication gate must require the evidence record and the live baseline sha before
+    # build-walk-ref.sh writes walk-live. The corpus runs after the deploy (walk-live.yml), never in
+    # the pre-merge walk.yml.
     python3 - <<'PY'
 import pathlib
-import re
 
-workflow = pathlib.Path(".github/workflows/walk.yml").read_text()
-corpus_start = workflow.index("\n  walk-corpus:\n")
-gate_start = workflow.index("\n  walk-gate:\n")
-publish_start = workflow.index("\n  publish:\n")
-assert corpus_start < gate_start < publish_start, \
-    "walk.yml must order walk-corpus, walk-gate, publish"
-publish = workflow[publish_start:]
-corpus_job = workflow[corpus_start:gate_start]
-walk_job = workflow[gate_start:publish_start]
-guard = publish.index("require-walk-verified.py docs/evidence/walk-coverage.json")
-ref = publish.index("build-walk-ref.sh")
-assert guard < ref, "the publish guard must run before build-walk-ref.sh"
-assert "--expected-sha \"$GITHUB_SHA\"" in publish, "publish guard must check the expected run sha"
-assert "--evidence docs/evidence/walk-evidence/walk-evidence.json" in publish, \
-    "publish guard must read the executed-evidence record"
-assert "name: walk-evidence" in publish, "publish job must download the walk-evidence artifact"
-assert "name: walk-coverage" in publish, "publish job must download the walk-coverage artifact"
-assert re.search(r"^\s+needs: \[walk-gate\]\s*$", publish, re.M), \
-    "publish job must depend on the walk-gate job"
-# The executed corpus runs on the in-cluster ARC runner (the tailnet transport is unreachable
-# from GitHub-hosted ubuntu-24.04) ONLY for trusted refs: push, workflow_dispatch, or a
-# same-repository pull_request. A fork PR (and merge_group, whose ref carries the PR workflow)
-# resolves to ubuntu-latest and the job skips before a runner is allocated, so PR-controlled
-# scripts and operator secrets never reach the self-hosted pool; walk-gate stays hosted and
-# downloads the evidence.
-runs_on = re.search(r"^\s+runs-on:\s*(.+?)\s*$", corpus_job, re.M)
-assert runs_on, "the executed corpus must declare runs-on"
-runs_expr = runs_on.group(1)
-assert "github.event.pull_request.head.repo.full_name == github.repository" in runs_expr, \
-    "the executed corpus runner must guard the self-hosted pool against fork PRs"
-assert re.search(r"'arc-medium'\s*\|\|\s*'ubuntu-latest'", runs_expr), \
-    "the executed corpus runner must fall back to ubuntu-latest for untrusted refs"
-assert "github.event_name == 'push'" in runs_expr \
-    and "github.event_name == 'workflow_dispatch'" in runs_expr, \
-    "the executed corpus runner must allow the trusted push and workflow_dispatch refs"
-if_line = re.search(r"^\s+if:\s*(.+?)\s*$", corpus_job, re.M)
-assert if_line and "github.event.pull_request.head.repo.full_name == github.repository" in if_line.group(1), \
-    "the corpus job must skip fork PRs before any runner is allocated"
-assert "name: walk-evidence" in corpus_job, "the corpus job must upload the walk-evidence record"
-assert "run-walk-gherkin.py" in corpus_job, "the corpus job must run the grounded corpus harness"
-assert "--login-file" in corpus_job, "the corpus execution must use the deployed Keycloak login"
-assert "--mode job" in corpus_job, "the corpus execution must be job-backed"
-assert re.search(r"^\s+needs: \[walk-corpus\]\s*$", walk_job, re.M), \
-    "walk-gate must depend on the walk-corpus job"
-assert "run-walk-gherkin.py" not in walk_job, \
-    "the GitHub-hosted walk-gate must not run the corpus itself"
-assert "name: walk-evidence" in walk_job, "walk-gate must download/upload the walk-evidence record"
-assert "download-artifact" in walk_job and "path: docs/evidence/walk-evidence/" in walk_job, \
-    "walk-gate must download the corpus evidence into docs/evidence/walk-evidence/"
-assert walk_job.count("--evidence ../../docs/evidence/walk-evidence/walk-evidence.json") >= 2, \
-    "the walk instrument and write steps must consume the executed-evidence record"
-print("workflow: publish guard requires executed evidence and matching baseline before build-walk-ref")
+live = pathlib.Path(".github/workflows/walk-live.yml").read_text()
+corpus_start = live.index("\n  walk-corpus:\n")
+publish_start = live.index("\n  publish:\n")
+report_start = live.index("\n  walk-live-report:\n")
+assert corpus_start < publish_start < report_start, "walk-live.yml must order corpus, publish, report"
+corpus_job = live[corpus_start:publish_start]
+publish = live[publish_start:report_start]
+assert publish.index("require-walk-verified.py docs/evidence/walk-coverage.json") \
+    < publish.index("build-walk-ref.sh"), "the publish guard must run before build-walk-ref.sh"
+for needle in (
+    '--expected-sha "$LIVE_SHA"',
+    "LIVE_SHA: ${{ needs.walk-corpus.outputs.live_sha }}",
+    "--evidence docs/evidence/walk-evidence/walk-evidence.json",
+    "name: walk-evidence",
+    "name: walk-coverage",
+    "needs: [walk-corpus]",
+    "needs.walk-corpus.result == 'success'",
+):
+    assert needle in publish, f"the publish job lost {needle!r}"
+for needle in (
+    "run-walk-gherkin.py",
+    "--mode job",
+    "--login-file",
+    '--baseline "$LIVE_SHA"',
+    "walk_live.py verdict",
+    "build-walk-coverage.py --check --require-verified --gate=P6",
+    "name: walk-evidence",
+    "name: walk-coverage",
+):
+    assert needle in corpus_job, f"the corpus job lost {needle!r}"
+before = pathlib.Path(".github/workflows/walk.yml").read_text()
+for needle in ("run-walk-gherkin.py", "name: walk-evidence", "refs/heads/walk-live\""):
+    assert needle not in before, f"the pre-merge walk.yml must not carry {needle!r}"
+assert "build-walk-coverage.py --check --gate=suite" in before, \
+    "walk-gate must run the instrument over its own suite's report"
+print("workflow: publish guard requires executed evidence and the live baseline before build-walk-ref")
 PY
-    echo "ok: RUP-WALK.4 — the published record carries counts, run ids and the baseline sha matching the run; the guard and walk.yml refuse a missing or mismatched record before walk-live"
+    echo "ok: RUP-WALK.4 — the published record carries counts, run ids and the baseline sha matching the run; the guard and walk-live.yml refuse a missing or mismatched record before walk-live"
     ;;
 
   RUP-WALK.5)

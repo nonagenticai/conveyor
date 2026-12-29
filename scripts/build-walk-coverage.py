@@ -33,7 +33,10 @@ The walk's parity claim is machine-checked, never prose. This script has two job
   executed evidence every grounded row reads `registered`. A `--gate=P6 --evidence` run computes
   `verified`/`excluded` from the executed record and is the gate.
 
-`--gate=P6` is the strict completeness mode wired at S4: an absent census row is a failure.
+`--gate=P6` is the strict completeness mode wired at S4: an absent census row is a failure. It needs
+the deployed application, so it runs after each deploy (`.github/workflows/walk-live.yml`).
+`--gate=suite` is the pre-merge form (`walk-gate`): the same refusals without the executed evidence,
+and every registered route's spec must have passed in this build's own suite. It verifies nothing.
 `--check` deliberately accepts absence — a destination owned by a not-yet-started sibling is
 `absent`, not a gap. The failure modes (including #1457's unclassified app-only action and the
 proxy-only refusal) are fixture-tested by `--self-test`.
@@ -1031,10 +1034,10 @@ def normalize_spec(file: str) -> str:
     return path
 
 
-def load_report(path: str | None) -> set[str]:
-    """The Playwright JSON report's passing spec files, relative to apps/walk."""
+def load_report(path: str | None) -> set[str] | None:
+    """The Playwright JSON report's passing spec files, relative to apps/walk; None without one."""
     if not path:
-        return set()
+        return None
     p = Path(path)
     if not p.is_file():
         sys.exit(f"build-walk-coverage: no Playwright report at {path}")
@@ -1065,6 +1068,7 @@ def build_coverage(
     route_grounding: dict[str, str] | None = None,
     action_grounding: dict[str, list[str]] | None = None,
 ) -> dict[str, Any]:
+    reported = passed is not None
     passed = passed or set()
     modules = modules if modules is not None else modules_present()
     route_grounding = route_grounding or {}
@@ -1322,7 +1326,8 @@ def build_coverage(
             "proxy_baseline": {
                 "note": "spec-file and source-seam proxy counts are retained for one baseline only; proxy status no longer marks a route or action verified",
                 "baseline_git_sha": census.get("baseline", {}).get("git_sha"),
-                "routes_proxy_verified": proxy_routes,
+                # Null, not 0, when no suite report was read (the live corpus runs no suite).
+                "routes_proxy_verified": proxy_routes if reported else None,
                 "actions_proxy_schema_rendered": proxy_actions,
             },
         },
@@ -1373,14 +1378,42 @@ def strict_gaps(coverage: dict[str, Any]) -> list[str]:
             gaps.append(
                 f"action {row['name']}: {row['status']} at P6; missing executed evidence — {reason}"
             )
+    return gaps + drift_gaps(coverage)
+
+
+def drift_gaps(coverage: dict[str, Any]) -> list[str]:
+    """Every difference between the live sources and the frozen census."""
     drift = coverage.get("drift") or {}
     if drift.get("error"):
-        gaps.append(f"drift check failed: {drift['error']}")
-    else:
-        for key in ("missing_routes", "extra_routes", "missing_actions", "extra_actions"):
-            for item in drift.get(key, []):
-                gaps.append(f"{key}: {item}")
-    return gaps
+        return [f"drift check failed: {drift['error']}"]
+    return [
+        f"{key}: {item}"
+        for key in ("missing_routes", "extra_routes", "missing_actions", "extra_actions")
+        for item in drift.get(key, [])
+    ]
+
+
+def suite_gaps(coverage: dict[str, Any]) -> list[str]:
+    """`--gate=suite`: what a build proves about itself before it is deployed.
+
+    Everything P6 refuses except the executed evidence, which can only come from the deployed
+    application (`.github/workflows/walk-live.yml`). In its place every registered route's spec
+    must have run and passed in this build's own suite report.
+    """
+    gaps = []
+    for row in coverage["routes"]:
+        if row["status"] == "absent":
+            gaps.append(f"route {row['walk']}: absent")
+        elif row["status"] == "registered" and not row["proxy_only"]:
+            gaps.append(
+                f"route {row['walk']}: its spec {row['spec']} did not run and pass in this build's suite"
+            )
+    if not (coverage.get("capability") or {}).get("schema_rendered", False):
+        gaps.append("action sheet capability: manifest/sheet/form seam missing")
+    for row in coverage["actions"]:
+        if row["status"] == "ungrounded":
+            gaps.append(f"action {row['name']}: no action-map grant and no approved exclusion")
+    return gaps + drift_gaps(coverage)
 
 
 def unverified_gaps(coverage: dict[str, Any]) -> list[str]:
@@ -1603,6 +1636,32 @@ def self_test() -> int:
        "proxy: no proxy count in summary")
     ok("verified" not in [r["status"] for r in proxy["routes"]],
        "proxy: proxy status never verified")
+
+    # The pre-merge gate: this build's own suite, never live evidence, and nothing else loosened.
+    ok(non_drift(suite_gaps(proxy)) == [], "suite: a passing spec in this build is accepted")
+    unrun = build_coverage(
+        census, registry, [], passed=set(), modules=all_caps,
+        route_grounding=route_grounding, action_grounding=action_grounding,
+    )
+    ok(any("route /x" in g and "did not run and pass" in g for g in suite_gaps(unrun)),
+       "suite: a route whose spec did not pass is refused by name")
+    ok(any("route /x: absent" in g for g in suite_gaps(base)), "suite: an absent route is refused")
+    ok(any("action sheet capability" in g for g in suite_gaps(base)),
+       "suite: a missing action-sheet seam is refused")
+    ungrounded = build_coverage(
+        census, registry, [], passed={"e2e/shell/entrance.spec.ts"}, modules=all_caps,
+        route_grounding=route_grounding, action_grounding={},
+    )
+    ok(any("action x.read: no action-map grant" in g for g in suite_gaps(ungrounded)),
+       "suite: an ungrounded action is refused")
+    ok("missing_actions: y" in suite_gaps({**proxy, "drift": {"missing_actions": ["y"]}}),
+       "suite: drift from the frozen census is refused")
+    no_report = build_coverage(
+        census, registry, [], modules=all_caps, evidence=evidence,
+        route_grounding=route_grounding, action_grounding=action_grounding,
+    )
+    ok(no_report["method"]["proxy_baseline"]["routes_proxy_verified"] is None,
+       "proxy: no suite report reads as null, not as zero")
 
     # A failed, unavailable, run-id-less, local-mode or mode-local run never verifies.
     failed = build_coverage(
@@ -2018,7 +2077,9 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--write", action="store_true", help="write the coverage record")
     mode.add_argument("--print", action="store_true", help="print the coverage record")
     mode.add_argument("--self-test", action="store_true", help="run the rule matrix")
-    parser.add_argument("--gate", choices=["P6"], help="the strict completeness gate")
+    parser.add_argument("--gate", choices=["P6", "suite"],
+                        help="P6: the strict completeness gate over live evidence; "
+                             "suite: the same without it, over this build's --report")
     parser.add_argument(
         "--require-verified",
         action="store_true",
@@ -2042,6 +2103,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.self_test:
         return self_test()
+    if args.gate == "suite" and (args.evidence or args.require_verified or not args.report):
+        parser.error("--gate=suite reads --report only; live evidence is judged by --gate=P6")
 
     SCOPE_MAP = parse_scope_map(spec_source())
 
@@ -2099,6 +2162,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.gate == "P6":
         gaps += strict_gaps(coverage)
         gaps += evidence_gaps(coverage)
+    if args.gate == "suite":
+        gaps += suite_gaps(coverage)
     if args.require_verified:
         gaps += unverified_gaps(coverage)
         gaps += evidence_gaps(coverage)

@@ -50,6 +50,9 @@ fn record_kinds(actions: &[String]) -> Vec<String> {
 
 #[derive(Clone, Debug)]
 struct KindSpecs {
+    /// The kind these contracts were described for. A reload keeps the previous kind's
+    /// contracts while the new ones load, so every consumer checks this before using them.
+    kind: String,
     list: ActionSpec,
     get: ActionSpec,
 }
@@ -63,7 +66,11 @@ async fn load_kind_specs(client: &Client, kind: &str) -> Result<KindSpecs, Strin
         .describe(&format!("{kind}.get"))
         .await
         .map_err(|error| error.to_string())?;
-    Ok(KindSpecs { list, get })
+    Ok(KindSpecs {
+        kind: kind.to_owned(),
+        list,
+        get,
+    })
 }
 
 /// A cursor walk for an action whose page envelope is the nested `page` object.
@@ -365,6 +372,10 @@ pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
                 return Ok(None);
             };
             let specs = specs?;
+            if specs.kind != kind {
+                // The previous kind's contracts are still held while this kind's describe runs.
+                return Ok(None);
+            }
             load_kind_rows(&client, &kind, &specs, &values).await
         }
     });
@@ -376,6 +387,9 @@ pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
         let Some(Ok(specs_now)) = specs.get() else {
             return;
         };
+        if specs_now.kind != kind.get() {
+            return;
+        }
         let plan = selector_plan(SelectorMode::Get, &specs_now.get.input);
         if let Some(field) = open_by_id_field(&kind.get(), &plan) {
             // A fresh map: the previous record's other selector values are not this record's.
@@ -397,6 +411,9 @@ pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
                 return Ok(None);
             };
             let specs = specs?;
+            if specs.kind != kind {
+                return Ok(None);
+            }
             load_record(&client, &kind, &specs, &values).await
         }
     });
@@ -455,6 +472,9 @@ pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
                 let Some(Ok(specs_now)) = specs.get() else {
                     return view! { <span></span> }.into_any();
                 };
+                if specs_now.kind != kind.get() {
+                    return view! { <span></span> }.into_any();
+                }
                 let plan = selector_plan(SelectorMode::List, &specs_now.list.input);
                 if !plan.needs_selector() {
                     return view! { <span></span> }.into_any();
@@ -501,6 +521,7 @@ pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
                     let get_plan = specs
                         .get()
                         .and_then(|loaded| loaded.ok())
+                        .filter(|loaded| loaded.kind == current_kind)
                         .map(|loaded| selector_plan(SelectorMode::Get, &loaded.get.input))
                         .unwrap_or_default();
                     view! {
@@ -561,6 +582,9 @@ pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
                 let Some(Ok(specs_now)) = specs.get() else {
                     return view! { <span></span> }.into_any();
                 };
+                if specs_now.kind != kind.get() {
+                    return view! { <span></span> }.into_any();
+                }
                 let plan = selector_plan(SelectorMode::Get, &specs_now.get.input);
                 let names: Vec<&str> = plan.fields.iter().map(|field| field.name.as_str()).collect();
                 if names.is_empty() || names.as_slice() == ["id"] {
@@ -600,6 +624,7 @@ pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
                     let get_plan = specs
                         .get()
                         .and_then(|loaded| loaded.ok())
+                        .filter(|loaded| loaded.kind == current_kind)
                         .map(|loaded| selector_plan(SelectorMode::Get, &loaded.get.input))
                         .unwrap_or_default();
                     // Some kinds' `get` returns a wrapper view (`cards.get` → `{ card: … }`,
