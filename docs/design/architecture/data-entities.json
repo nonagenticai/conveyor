@@ -7317,6 +7317,12 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "started_by",
+      "definition": "The app_user who started the run (`runs.create` / `cards.assign` actor).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "started_at",
       "definition": "Timestamp recorded for Started at on a row.",
       "owner": "conveyor-data-owner",
@@ -78195,6 +78201,10 @@
       "notes": "",
       "relationships": [
         {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
           "to": "capability",
           "kind": "foreign_key"
         },
@@ -78664,6 +78674,20 @@
           "constraints": [],
           "definition": "Timestamp recorded for Progress at on the Run row.",
           "glossary_term": "progress_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "started_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The app_user who started the run (`runs.create` / `cards.assign` actor); delivery gates refuse this person's decision.",
+          "glossary_term": "started_by",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

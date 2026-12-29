@@ -2017,6 +2017,7 @@ erDiagram
     programme ||--o{ project_register_item : "references"
     project ||--o{ project_register_item : "references"
     tenant ||--o{ project_register_item : "references"
+    app_user ||--o{ run : "references"
     card ||--o{ run : "references"
     process ||--o{ run : "references"
     process_step ||--o{ run : "references"
