@@ -355,10 +355,12 @@ class StatusTruthTests(unittest.TestCase):
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         p1_pass = receipt.get("verdict") == "green" and receipt.get("failures") == []
-        # At the fresh snapshot 0233ef455d the receipt is honestly red: the fresh design data
-        # leaves T0's WBS nodes without WSJF inputs, keeps the open
-        # project_in_unauthorised_tranche:T0 package and the open standard artefact packages;
-        # the Phase-G review, the scope coverage and the capability check stay green.
+        # At the 2026-12-29 record (snapshot 8098254717) the receipt is honestly red: tranche 0
+        # is authorised and T0's WBS nodes carry their WSJF inputs, so the WSJF and tranche
+        # checks pass; the open std-togaf-architecture-artifact-instance-*:T0 packages
+        # (artefact-standard) and the std-delivery-work-package-spec-*:T0 /
+        # work_package_dor_unmet:T0 packages (rework) keep it red. The Phase-G review, the
+        # scope coverage and the capability check stay green.
         self.assertEqual(receipt.get("verdict"), "red")
         failures = " ".join(receipt.get("failures") or [])
         self.assertTrue(failures, "the red receipt must record its remaining gaps")
@@ -366,8 +368,11 @@ class StatusTruthTests(unittest.TestCase):
             any("T0-review" in failure for failure in receipt["failures"]),
             receipt["failures"],
         )
-        self.assertIn("project_in_unauthorised_tranche:T0", failures)
-        self.assertIn("T0-wsjf", failures)
+        self.assertIn("T0-artefact-standard", failures)
+        self.assertIn("std-togaf-architecture-artifact-instance-", failures)
+        self.assertIn("T0-rework", failures)
+        self.assertIn("work_package_dor_unmet:T0", failures)
+        self.assertNotIn("project_in_unauthorised_tranche:T0", failures)
         self.assertTrue(
             receipt["snapshot"]["path"].startswith("docs/design/data"),
             receipt["snapshot"],
@@ -410,8 +415,8 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(meta.get("reopen_cost"))
             self.assertTrue(meta.get("reopen_decision_ref"))
             self.assertNotIn("T0-review", failures)
-            self.assertIn("project_in_unauthorised_tranche:T0", failures)
-            self.assertIn("T0-wsjf", failures)
+            self.assertIn("T0-artefact-standard", failures)
+            self.assertIn("T0-rework", failures)
 
 
 PLAN = ROOT / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"
