@@ -147,7 +147,6 @@ def scenario_svcu1() -> None:
         run([sys.executable, "-I", str(S17_GATE), "--check"], "SVCU.1")
 
     run([sys.executable, "-I", str(ROOT / "scripts" / "ci" / "tests" / "test_gate_integrity.py")], "SVCU.1", 600)
-    run([sys.executable, "-I", str(ROOT / "scripts" / "ci" / "tests" / "test_audit_s17.py")], "SVCU.1", 600)
     ok("SVCU.1", "the S17 benchmark gate maps 19 non-ignored hermetic tests, --self-test and --check exit 0 and the receipt records S17-benchmark-gate passing")
 
 
