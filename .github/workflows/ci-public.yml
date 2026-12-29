@@ -2356,7 +2356,7 @@ jobs:
           echo "shard services and media prerequisites ready"
           SHARD_SETUP
           rm -f "$RUNNER_TEMP/shard-services.status" "$RUNNER_TEMP/shard-services.log"
-          nohup bash -c 'rc=0; bash "$RUNNER_TEMP/start-shard-services.sh" || rc=$?; echo "$rc" > "$RUNNER_TEMP/shard-services.status"' \
+          nohup bash -c "rc=0; bash \"\$RUNNER_TEMP/start-shard-services.sh\" || rc=\$?; echo \"\$rc\" > \"\$RUNNER_TEMP/shard-services.status\"" \
             >"$RUNNER_TEMP/shard-services.log" 2>&1 </dev/null &
           echo $! > "$RUNNER_TEMP/shard-services.pid"
           echo "shard services launching in the background (pid $(cat "$RUNNER_TEMP/shard-services.pid"))"
