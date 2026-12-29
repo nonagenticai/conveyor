@@ -103,19 +103,32 @@ produced from a successful CI run at the merge SHA (`scripts/ci/ci_evidence_pin.
 --repo nonagenticai/conveyor --run-id <N> --merge-sha <sha>`). Adding a `--ci-evidence-pin` check to
 a manifest before such a run exists turns G7 UNKNOWN into a red exit 3; it was not done.
 
-### 2.4 Stale installed snapshot (S1, S2)
+### 2.4 Stale installed snapshot and live-record gaps (S1, S2)
 
 | id | finding | effect |
 |---|---|---|
 | S1 | REMED is absent from the installed snapshot (`programme.json` has 84 projects; seed and A3 plan have 86) | evaluator exits 2 for REMED, no gate rows |
-| S2 | BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING has `meta.tranche = null` in the snapshot (seed and A3 plan say tranche 0) | `verify-project.py` exits 2 (`the project names no tranche; the SAFe cadence cannot be resolved`), no receipt → G1/G2/G6/G9 UNKNOWN |
+| S2 | BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING's live row carries no `meta.tranche` (and no baseline, delivery contract, Phase-G review, WBS nodes, accepted deliverable, published outputs or RQ-13 requirement) | `verify-project.py` exits 2 (`the project names no tranche; the SAFe cadence cannot be resolved`), no receipt → G1/G2/G6/G9 UNKNOWN |
 
-The published design-pack bundle is still `ecc8e605` (manifest git_sha `0233ef455d`, 2026-12-27):
-the tag at origin/main `5271e6eaa0` (`bc0a0f62`) carries the same manifest. The ARCH-* receipts in
-the tree were recorded against snapshot `01b1dd79` (2026-12-28, a newer live record including the
-#4338 live acts), so `check-tranche-exit.py` marks all five ARCH receipts stale against the
-installed snapshot; re-recording them at `0233ef455d` would regress them (no baseline/contract/
-review in the older snapshot). The fix is a fresh snapshot, not a re-record.
+The installed pin is bundle `ecc8e605` (manifest git_sha `0233ef455d`, 2026-12-27). A newer staging
+bundle `3796db0d44` (manifest git_sha `5271e6eaa0`, generated 2026-12-28T11:13Z) exists on
+`refs/heads/design-pack-data`; it does **not** fix S2 — the BLOG-B-023 row there is still
+`meta = {blog: …}` with no tranche, baseline, contract, review, WBS or outputs. S2 is a live-record
+gap (the DEC-PROBES owner decision recorded tranche 0 only in the A3 plan and owner-decision doc,
+not in the programme record), not a snapshot gap.
+
+The snapshot refresh is owned elsewhere: issue #4400 (open, claimed) on branch
+`issue/4400-snapshot-refresh-20261229`; a refresh touches the pin plus 18 pinned test files and is
+not done in this lane.
+
+The ARCH-* receipts in the tree were recorded against snapshot `01b1dd79` (2026-12-28, the live
+record including the #4338 live acts), so `check-tranche-exit.py` marks all five ARCH receipts
+stale against the installed snapshot; re-recording them at `0233ef455d` would regress them (no
+baseline/contract/review in the older snapshot). The fix is the refreshed snapshot, not a re-record.
+
+The T0 G6 open item "Original governance record: not recoverable" is carried by
+`docs/evidence/closure-open-items.json` (carrier issue #3069, open) — the same string is in the
+newer bundle, so it is not snapshot staleness.
 
 ## 3. Tranche-0 exit gate
 
@@ -138,7 +151,8 @@ WEBSITE-PROSPECTS). The gate requires every member green and fresh at the snapsh
 | 4 | Project baselines taken and approved (distinct approver); charter gates approved; delivery contracts and Phase-G compliance reviews recorded | governed `projects.baseline` / `architecture.*` acts (see the dossier §3) | O2, O5, O6, O7 |
 | 5 | Mandatory artefacts approved; closure-review open items resolved; closure gate human approval decision; standing delegation `01a1ff1f-…` published | programme record / Board | O4, O7, G6 |
 | 6 | Benefit measurements / transitions where declared | `benefits.measure` / recorded benefit transitions | O8, G9 |
-| 7 | Design-pack snapshot refresh: run `docs/design/scripts/publish-data.sh --data-only` against the live record, push the bundle to `refs/heads/design-pack-data`, dispatch `design-pack-publish.yml`, then refresh `docs/evidence/design-pack-snapshot-pin.json` to the new bundle commit and its manifest sha | owner-run publisher | S1, S2, ARCH staleness, O2/O5 live-record facts |
+| 7 | Design-pack snapshot refresh: run `docs/design/scripts/publish-data.sh --data-only` against the live record, push the bundle to `refs/heads/design-pack-data`, dispatch `design-pack-publish.yml`, then refresh `docs/evidence/design-pack-snapshot-pin.json` to the new bundle commit and its manifest sha (staging bundle `3796db0d44`, git_sha `5271e6eaa0`, already exists; owned by issue #4400) | owner-run publisher | S1, ARCH staleness, O2/O5 live-record facts |
+| 7b | Record the BLOG-B-023 live record: `meta.tranche = 0` (DEC-PROBES), scope baseline, delivery contract and Phase-G review, WBS nodes with WSJF inputs, published outputs, RQ-13 requirement | programme record | S2, and the project's G1/G2/G4/G5/G6/G9 |
 | 8 | C6 task-model decision | owner decision register | — |
 
 ## 5. What this lane changed
@@ -152,6 +166,12 @@ WEBSITE-PROSPECTS). The gate requires every member green and fresh at the snapsh
   behavioural standard (DESIGN-PUBLISH G1/G2 PASS, SPEC-V2 G1/G2 PASS).
 - A3 plan: 13 tranche-0 work packages accepted with evidence (BLOG-PROGRAMME 4, CONTENT 3, T0 4,
   BLOG-B-023 2); 36 accepted in total.
+- `acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml`: the
+  `pi_cadence` check is removed (restore note in the file) because the live record row carries no
+  tranche and `verify-project.py` exits 2 without one, blocking the whole receipt;
+  `docs/evidence/rework/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.json` (honest red, 13
+  checks / 9 failures) and its scenario-run receipt are recorded; `docs/evidence/claims.json` is
+  refreshed (`verify-claims.py --projects`), BLOG-B-023 HONEST-EMPTY → UNPROVEN.
 
 ## 6. Verification at the record commit
 
