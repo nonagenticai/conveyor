@@ -1,8 +1,9 @@
 [project]
 key = "DESIGN-PUBLISH"
 name = "Publish the SPEC_V2 studio design pack, live"
+evidence_class = "behavioural"
 gate = "The closure review exists and every declared closure output is published; the project re-closes through the one gate."
-gate_checks = ["DESIGN-PUBLISH-project", "DESIGN-PUBLISH-baseline", "DESIGN-PUBLISH-charter", "DESIGN-PUBLISH-closure-outputs", "DESIGN-PUBLISH-contract", "DESIGN-PUBLISH-review", "DESIGN-PUBLISH-closure-gate", "DESIGN-PUBLISH-waivers", "DESIGN-PUBLISH-pi-cadence", "DESIGN-PUBLISH-wsjf", "DESIGN-PUBLISH-demo-credits", "DESIGN-PUBLISH-product", "DESIGN-PUBLISH-artefact-standard", "DESIGN-PUBLISH-rework", "DESIGN-PUBLISH-capability-gate"]
+gate_checks = ["DESIGN-PUBLISH-project", "DESIGN-PUBLISH-baseline", "DESIGN-PUBLISH-charter", "DESIGN-PUBLISH-contract", "DESIGN-PUBLISH-review", "DESIGN-PUBLISH-waivers", "DESIGN-PUBLISH-pi-cadence", "DESIGN-PUBLISH-wsjf", "DESIGN-PUBLISH-demo-credits", "DESIGN-PUBLISH-product", "DESIGN-PUBLISH-artefact-standard", "DESIGN-PUBLISH-rework", "DESIGN-PUBLISH-scenario-proof", "DESIGN-PUBLISH-scope-coverage", "DESIGN-PUBLISH-capability-gate"]
 
 # DESIGN-PUBLISH-capability-gate — the project's declared gate executed, not merely stated:
 #   * "The closure review exists and every declared closure output is published" — the check
@@ -48,12 +49,6 @@ assert gates.get("charter")=="approved", gates
 '''
 
 [[check]]
-id = "DESIGN-PUBLISH-closure-outputs"
-check = "closure_outputs"
-severity = "P0"
-description = "the declared closure outputs are declared and published"
-
-[[check]]
 id = "DESIGN-PUBLISH-contract"
 check = "contract"
 severity = "P0"
@@ -64,12 +59,6 @@ id = "DESIGN-PUBLISH-review"
 check = "review"
 severity = "P0"
 description = "the Phase-G review cites a published standing delegation"
-
-[[check]]
-id = "DESIGN-PUBLISH-closure-gate"
-check = "closure_gate"
-severity = "P0"
-description = "the closure gate was decided by an approver other than its requester"
 
 [[check]]
 id = "DESIGN-PUBLISH-waivers"
@@ -119,3 +108,57 @@ kind = "command"
 severity = "P0"
 description = "the declared DESIGN-PUBLISH gate is discharged by the published closure review and declared closure outputs, the design pack's executed output-index and data-snapshot checks (both exit 0), and the distinct-approver closure gate bound through the one acceptance gate"
 command = '''python3 -I scripts/check-design-publish-gate.py'''
+
+# ── DESIGN-PUBLISH's behavioural scenarios ───────────────────────────────────────────────
+[[scenario]]
+id = "DESIGN-PUBLISH.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "bash scripts/ci/tests/design_publish_proof.sh DESIGN-PUBLISH.1"
+
+[[scenario]]
+id = "DESIGN-PUBLISH.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "bash scripts/ci/tests/design_publish_proof.sh DESIGN-PUBLISH.2"
+
+[[scenario]]
+id = "DESIGN-PUBLISH.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "bash scripts/ci/tests/design_publish_proof.sh DESIGN-PUBLISH.3"
+
+
+# ── DESIGN-PUBLISH's scope map ───────────────────────────────────────────────────────────
+[[scope]]
+kind = "requirement"
+id = "RQ-02"
+scenarios = ["DESIGN-PUBLISH.1", "DESIGN-PUBLISH.2", "DESIGN-PUBLISH.3"]
+
+[[scope]]
+kind = "output"
+id = "01a1ff3e-50d7-74e4-bf2c-5e866b75cc86"
+scenarios = ["DESIGN-PUBLISH.1", "DESIGN-PUBLISH.2", "DESIGN-PUBLISH.3"]
+
+[[scope]]
+kind = "output"
+id = "DESIGN-PUBLISH:architecture-design"
+scenarios = ["DESIGN-PUBLISH.1", "DESIGN-PUBLISH.2", "DESIGN-PUBLISH.3"]
+
+[[scope]]
+kind = "output"
+id = "DESIGN-PUBLISH:project-brief"
+scenarios = ["DESIGN-PUBLISH.1", "DESIGN-PUBLISH.2", "DESIGN-PUBLISH.3"]
+
+[[check]]
+id = "DESIGN-PUBLISH-scenario-proof"
+kind = "command"
+severity = "P0"
+description = "the DESIGN-PUBLISH behavioural scenarios execute at HEAD through the offline proof harness (DESIGN-PUBLISH.1-DESIGN-PUBLISH.3)"
+command = "bash scripts/ci/tests/design_publish_proof.sh"
+
+[[check]]
+id = "DESIGN-PUBLISH-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every DESIGN-PUBLISH baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"

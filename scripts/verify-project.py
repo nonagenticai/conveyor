@@ -756,12 +756,23 @@ def check_benefit_measurement(
 # ── SAFe §8.2 — the cadence, the plan, the demo and the retro ─────────────────────────
 
 
-def _tranche_period(snapshot: Snapshot, key: str) -> tuple[dict[str, Any], int]:
+def _tranche_period(snapshot: Snapshot, key: str) -> tuple[dict[str, Any], int | None]:
+    """The project's snapshot row and its tranche number, or None when the row names no tranche.
+
+    A project registered on the A3 plan but not yet recorded in a tranche on the live row (the
+    A4 recording gap) has no tranche in the snapshot. The cadence checks then fail with a named
+    reason instead of aborting the whole receipt: the receipt is the evidence, and a gap is
+    recorded, never hidden.
+    """
     row = snapshot.project(key)
     tranche = (row.get("meta") or {}).get("tranche")
     if tranche is None:
-        fail(f"{key}: the project names no tranche; the SAFe cadence cannot be resolved")
+        return row, None
     return row, int(tranche)
+
+
+def _no_tranche(key: str) -> tuple[bool, str]:
+    return False, f"{key}: the project names no tranche; the SAFe cadence cannot be resolved"
 
 
 def _tranche_row(snapshot: Snapshot, number: int) -> dict[str, Any] | None:
@@ -815,6 +826,8 @@ def check_pi_cadence(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
     row, tranche = _tranche_period(snapshot, key)
+    if tranche is None:
+        return _no_tranche(key)
     period = f"tranche-{tranche}"
     pi = _cadences(snapshot, row, tranche, "pi")
     refinement = _cadences(snapshot, row, tranche, "refinement")
@@ -914,6 +927,8 @@ def check_lessons(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
     row, tranche = _tranche_period(snapshot, key)
+    if tranche is None:
+        return _no_tranche(key)
     period = f"tranche-{tranche}"
     retros = _cadences(snapshot, row, tranche, "retro")
     if not retros:
@@ -963,6 +978,8 @@ def check_pi_plan(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
     _, tranche = _tranche_period(snapshot, key)
+    if tranche is None:
+        return _no_tranche(key)
     period = f"tranche-{tranche}"
     programme_key = params.get("programme_key") or "P0"
     if not _published_for_period(snapshot, "pi-plan", period, programme_key):
@@ -974,6 +991,8 @@ def check_pi_objectives(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
     _, tranche = _tranche_period(snapshot, key)
+    if tranche is None:
+        return _no_tranche(key)
     period = f"tranche-{tranche}"
     programme_key = params.get("programme_key") or "P0"
     if not _published_for_period(snapshot, "pi-objectives", period, programme_key):
