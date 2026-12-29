@@ -16,12 +16,12 @@
   "source_files": {
     "docs/plans/architecture/a3-remediation-plan.json": "sha256:4c996b990fdd6566225c7e2c7dff15c3d081181f73e46513524db7f2f84c7c42",
     "scripts/check-p0-definition-set-gate.py": "sha256:2dad7d2a0bffc0b14fdce8c760f5fd8ea6834404a5fec76d3df2c7d0c7e013d6",
-    "scripts/ci/tests/test_audit_p0.py": "sha256:4dc339339ac1c6179009a73dcf64834d89efb5ac951896a383369cc03327c2e0"
+    "scripts/ci/tests/test_audit_p0.py": "sha256:c20bf5c81c8b85d0800cb98353db9e1233bf16d9079560db7e1c53b5eebc29ce"
   },
   "stderr": "",
   "stdout": "2026-12-29T02:45:19.4075533Z ok: T9CL.2 every declared scenario command of the five manifests exits 0 and prints its ok line at HEAD; the proof harness refuses an unknown filter and an ignored or missing named test\n2026-12-29T02:45:19.4075533Z ok: T9CL.2 every declared scenario command of the five manifests exits 0 and prints its ok line at HEAD; the proof harness refuses an unknown filter and an ignored or missing named test\n2026-12-29T02:45:19.4075533Z ok: T9CL.2 every declared scenario command of the five manifests exits 0 and prints its ok line at HEAD; the proof harness refuses an unknown filter and an ignored or missing named test\n",
   "test_files": {
-    "scripts/ci/tests/test_audit_p0.py": "sha256:4dc339339ac1c6179009a73dcf64834d89efb5ac951896a383369cc03327c2e0"
+    "scripts/ci/tests/test_audit_p0.py": "sha256:c20bf5c81c8b85d0800cb98353db9e1233bf16d9079560db7e1c53b5eebc29ce"
   },
   "tests_passed": [
     "scripts/ci/tests/test_audit_p0.py::DeclaredGateTests",
