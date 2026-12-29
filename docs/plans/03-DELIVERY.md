@@ -926,9 +926,9 @@ gh pr create --base main --head issue/N-<slug> \
   is docs-only; it then waives the shards and `checks-doc` while the required contexts still
   report. Shard weights use measured nextest runtimes (run 50806429469); the full four-shard
   assignment weights are 3237/3237/3294/3236 (max/min 1.02).
-- **Project PR CI budget (owner direction 2026-12-28, ADR 0044): 1 `ci-public` `pull_request`
-  run + 1 `merge_group` validation per project PR (the tranche→main roll-up), plus at most one
-  fix run after a red.** A work package never gets its own PR; its branch convention is
+- **Work-package PR CI budget — now per project PR (owner direction 2026-12-28, ADR 0044): 1
+  `ci-public` `pull_request` run + 1 `merge_group` validation per project PR (the tranche→main
+  roll-up), plus at most one fix run after a red.** A work package never gets its own PR; its branch convention is
   `wp/<project-key>-<wp8>-<slug>`, merged locally into `project/<KEY>` with no PR of its own,
   and task commits are pushed before the project PR opens and run only the free `preflight.yml`
   compile/lint loop (`wp/**`
