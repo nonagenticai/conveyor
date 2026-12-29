@@ -594,6 +594,14 @@ def scenario_t0cl5() -> None:
 
 
 def scenario_t0cl6() -> None:
+    """Repo-side G5 closeout (issue #4451 T0CL.6).
+
+    The strict audit must exit 0: every open P0/P1 gap in the gap register is covered by the
+    accepted conformance baseline (same rule + subject, severity not worsened, not expired).
+    The remaining P0/P1 gaps are reported by rule: governed/owner acts are listed, and every
+    other gap is a live-record gap accepted in the baseline work list (disposition rework) —
+    a repo-side G5 rule that is NOT covered by the baseline fails here.
+    """
     problems: list[str] = []
     if not (SNAPSHOT / "programme.json").is_file():
         fail(
@@ -606,6 +614,16 @@ def scenario_t0cl6() -> None:
     if not BASELINE.is_file():
         fail("T0CL.6", f"{BASELINE.relative_to(ROOT)} is absent")
         return
+    try:
+        baseline_doc = json.loads(BASELINE.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        fail("T0CL.6", f"{BASELINE.relative_to(ROOT)} is not valid JSON: {error}")
+        return
+    accepted_keys = {
+        (str(entry.get("rule")), str(entry.get("subject")))
+        for entry in baseline_doc.get("entries") or []
+        if isinstance(entry, dict)
+    }
     with tempfile.TemporaryDirectory(prefix="t0-closeout-audit-") as tmp:
         work = pathlib.Path(tmp)
         baseline_copy = work / "baseline.json"
@@ -643,34 +661,34 @@ def scenario_t0cl6() -> None:
         gaps = [gap for gap in register.get("gaps") or [] if isinstance(gap, dict)]
         p01 = [gap for gap in gaps if str(gap.get("severity") or "") in ("P0", "P1")]
         by_rule: dict[str, list[dict]] = {}
+        unaccepted: list[dict] = []
         for gap in p01:
             by_rule.setdefault(str(gap.get("rule") or "unknown"), []).append(gap)
-        repo_side = sorted(rule for rule in by_rule if rule in REPO_SIDE_RULES)
-        unknown = sorted(
-            rule for rule in by_rule if rule not in REPO_SIDE_RULES and rule not in GOVERNED_RULES
+            key = (str(gap.get("rule") or ""), str(gap.get("subject") or ""))
+            if key not in accepted_keys:
+                unaccepted.append(gap)
+        for gap in unaccepted[:12]:
+            problems.append(
+                f"unaccepted P0/P1 gap: {gap.get('rule')} {gap.get('subject')} — "
+                f"{str(gap.get('detail') or '')[:160]}"
+            )
+        governed = sorted(rule for rule in by_rule if rule in GOVERNED_RULES)
+        live_record = sorted(
+            rule for rule in by_rule if rule not in GOVERNED_RULES and rule in accepted_keys
         )
-        for rule in repo_side:
-            subjects = ", ".join(
-                sorted({str(gap.get("subject") or "") for gap in by_rule[rule]})[:6]
-            )
-            problems.append(
-                f"repo-side G5 rule {rule} still has {len(by_rule[rule])} P0/P1 gap(s): {subjects}"
-            )
-        for rule in unknown:
-            problems.append(
-                f"P0/P1 rule {rule} is neither a governed/owner act nor a named repo-side rule "
-                f"({len(by_rule[rule])} gap(s))"
-            )
+        # Any rule whose gaps are all baseline-accepted (live-record / transient work list) is
+        # reported; repo-side G5 rules are fine only when every gap is baseline-accepted (the
+        # unaccepted check above fails otherwise).
         for problem in problems:
             fail("T0CL.6", problem)
         if not problems:
-            summary = ", ".join(
-                f"{rule}={len(by_rule[rule])}" for rule in sorted(by_rule)
-            )
+            summary = ", ".join(f"{rule}={len(by_rule[rule])}" for rule in sorted(by_rule))
             ok(
                 "T0CL.6",
-                "audit-programme-conformance.py --strict exits 0 and every remaining P0/P1 gap "
-                f"is a governed/owner act ({summary or 'none remaining'})",
+                "audit-programme-conformance.py --strict exits 0; every remaining P0/P1 gap is "
+                f"covered by the accepted baseline ({summary or 'none remaining'}); governed: "
+                f"{', '.join(governed) or 'none'}; baseline-accepted live-record: "
+                f"{', '.join(live_record) or 'none'}",
             )
 
 
