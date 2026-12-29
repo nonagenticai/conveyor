@@ -621,6 +621,9 @@ jobs:
       - name: CI wiring fixtures
         run: bash scripts/ci/tests/ci_wiring.sh
 
+      - name: live walk corpus fixtures
+        run: bash scripts/ci/tests/walk_live.sh
+
       # #3332: the design-pack build-once, nextest artifact and proof rust-cache wiring.
       - name: CI public efficiency wiring fixtures
         run: bash scripts/ci/tests/ci_public_efficiency_wiring.sh

@@ -16,6 +16,7 @@ No network, no clock. Run with `python3 -I scripts/ci/tests/test_issue_integrity
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -671,7 +672,7 @@ def test_reopen_premature() -> None:
 # ---------------------------------------------------------------- CLI fixtures
 
 
-def run_cli(*args: str) -> subprocess.CompletedProcess:
+def run_cli(*args: str, path: str | None = None) -> subprocess.CompletedProcess:
     return subprocess.run(
         [
             sys.executable,
@@ -683,6 +684,7 @@ def run_cli(*args: str) -> subprocess.CompletedProcess:
         text=True,
         check=False,
         cwd=str(ROOT),
+        env={**os.environ, "PATH": path or os.environ["PATH"]},
     )
 
 
@@ -789,6 +791,66 @@ def test_cli_offline() -> None:
             f"hierarchy CLI exits 2 (instrument failure) on an empty record: "
             f"{empty.stdout} {empty.stderr}",
         )
+
+
+# ---------------------------------------------------------------- live proof
+
+
+def test_live_proof() -> None:
+    """A unit whose merge is not proven live is not done; the check says so and writes nothing."""
+    merge = "c" * 40
+    ref = {"number": 200, "state": "MERGED", "merged": True, "mergedAt": "2026-12-29T00:00:00Z",
+           "mergeCommit": {"oid": merge}}
+    delivered = {"closedAt": "2026-12-29T00:00:00Z", "closedByPullRequestsReferences": [ref]}
+    asked: list[str] = []
+
+    def prove(answer: bool):
+        def call(_repo: str, sha: str) -> tuple[bool, str]:
+            asked.append(sha)
+            return answer, "the last version with a complete green live run does not contain it"
+        return call
+
+    def refusal(answer: bool, pulls: list | None = None, **overrides) -> str | None:
+        subject = ii.normalise_issue(issue(9, **{**delivered, **overrides}))
+        loaded = [ii.normalise_pull(pull) for pull in pulls or []]
+        result = ii.classify_closure(subject, loaded)
+        return ii.live_proof_refusal("o/r", subject, result, loaded, prove(answer))
+
+    check(refusal(True) is None and asked == [merge], "a merge that is proven live is done")
+    text = refusal(False)
+    check(text is not None and "PR #200" in text and "does not contain" in text,
+          f"an unproven merge is refused with the PR and the reason: {text}")
+    unread = ii.normalise_issue(issue(9, **{
+        **delivered, "closedByPullRequestsReferences": [{**ref, "mergeCommit": None}]}))
+    check(ii.live_proof_refusal("o/r", unread, {"valid": True, "class": "merged_pr"}, []) is not None,
+          "an unknown merge commit is not proven")
+    asked.clear()
+    by_body = [{"number": 201, "body": "Closes #9", "state": "MERGED", "mergedAt": "2026-12-29T00:00:00Z",
+                "mergeCommit": {"oid": "d" * 40}}]
+    check(refusal(False, by_body, closedByPullRequestsReferences=[]) is not None and asked == ["d" * 40],
+          "a PR that closes the issue only in its body is judged by its merge commit")
+    check(refusal(False, closedAt="2026-12-21T00:00:00Z") is None, "a closure before the owner's decision is exempt")
+    check(refusal(False, stateReason="NOT_PLANNED", title="duplicate of #3") is None,
+          "a closure that delivers no merge has nothing to prove")
+
+    with tempfile.TemporaryDirectory() as tmp_name:
+        tmp = Path(tmp_name)
+        (tmp / "bin").mkdir()
+        log = tmp / "gh.log"
+        gh = tmp / "bin" / "gh"
+        gh.write_text(f"#!/bin/sh\necho \"$*\" >> '{log}'\necho 'HTTP 404' >&2\nexit 1\n", encoding="utf-8")
+        gh.chmod(0o755)
+        (tmp / "issues.json").write_text(json.dumps([issue(9, **delivered)]), encoding="utf-8")
+        path = f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"
+        arguments = ("--fixtures", str(tmp), "--issue", "9", "--event", "closed")
+        dry = run_cli(*arguments, path=path)
+        check(dry.returncode == 1 and "NOT DONE: not proven live" in dry.stdout
+              and "could not be read" in dry.stdout, f"the closure check refuses with the reason: {dry.stdout}")
+        applied = run_cli(*arguments, "--apply", path=path)
+        calls = log.read_text(encoding="utf-8").splitlines()
+        check(applied.returncode == 0 and "NOT DONE" in applied.stdout
+              and calls and all(line.startswith("api ") for line in calls),
+              f"the closed event says it too, and neither comments on nor reopens the issue: {calls}")
 
 
 # ---------------------------------------------------------------- workflow contract
@@ -918,6 +980,7 @@ def main() -> int:
     test_comments_and_actions()
     test_reopen_premature()
     test_cli_offline()
+    test_live_proof()
     test_workflow_static()
     self_test = subprocess.run(
         [sys.executable, "-I", str(SCRIPTS / "issue_integrity.py"), "--self-test"],

@@ -19,6 +19,10 @@
 # registered the workflow in Actions — no index entry and no schedule fire after 8.4 h, while
 # every other default-branch workflow is listed. A changed blob on the default branch is the
 # documented way to force re-parsing; only this comment changed.
+#
+# The second job is the same kind of catch-up for the live walk corpus (walk-live.yml, #4335): a
+# deployed version that has had no verdict for 3 hours, whatever the reason, turns the one
+# `walk-live-red` issue red. It has its own job so that neither job holds the other's write.
 name: assurance-catchup
 
 on:
@@ -63,3 +67,28 @@ jobs:
           args=(--stale-after-hours "$STALE_AFTER_HOURS")
           if [ "$FORCE" = "true" ]; then args+=(--force); fi
           python3 -I scripts/ci/assurance-catchup.py "${args[@]}"
+
+  walk-live-overdue:
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      # When did ci build the image of a deployed commit?
+      actions: read
+      # The walk-live-red issue and its label.
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: every deployed version has a live-corpus verdict within 3 hours
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_URL: ${{ vars.WALK_API_BASE }}/version
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/walk_live.py overdue --repo "$GITHUB_REPOSITORY" \
+            --version-url "$VERSION_URL" \
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

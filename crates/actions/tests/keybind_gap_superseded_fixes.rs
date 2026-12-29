@@ -478,6 +478,7 @@ fn write_walk_evidence(dir: &Path, name: &str, keys: &[String]) -> PathBuf {
     let path = dir.join(name);
     let record = json!({
         "schema": 1,
+        "complete": true,
         "mode": "job",
         "baseline": {"git_sha": "a".repeat(40)},
         "target": {

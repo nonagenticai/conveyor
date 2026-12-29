@@ -397,6 +397,14 @@ event; it leaves non-`unit` issues (rollups, programme issues) untouched.
   `PRODUCED_GATE_SINCE`, `PROGRAMME_VALUES_SINCE`, `story_required`) are applied with
   `issue_contract.contract_gaps(...)`; remaining DoD/scenario-contract gaps make the closure
   premature. Earlier merged deliveries are exempt.
+- **Proven live** (owner decision 2026-12-28; closures from that date). `Closes #N` closes the unit
+  at the merge, before the deploy, but the unit is not done until its merge commit is contained in a
+  live version on which the complete live corpus passed. `python3 scripts/ci/walk_live.py proof
+  --repo nonagenticai/conveyor --sha <merge>` answers it from the record `walk-live.yml` publishes;
+  missing, incomplete or unreadable is not proven. `issue_integrity.py --issue N --event closed`
+  prints `NOT DONE` with the reason and exits 1 in a dry run, and the nine-gate evaluator fails G7.
+  Neither reopens or comments: the open `walk-live-red` issue lists the merged pull requests that
+  are not proven live yet. A merge that deploys nothing is proven by the next green live run.
 - **NOT_PLANNED** is valid ONLY with an explicit recorded disposition in the title, body or
   comments. The accepted case-insensitive patterns are: `duplicate of #N`, `superseded by #N`,
   `replaced by #N`, `owner decision`, `decision #N`, `not planned because ... #N` (within 240

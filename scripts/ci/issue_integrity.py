@@ -22,6 +22,11 @@ A. Closure (`classify_closure`, the `closed` event and `--reopen-premature`)
      `board.readiness_verdict`), a completed unit created on/after `PROGRAMME_SINCE` whose
      `issue_contract.contract_gaps(...)` are non-empty is premature (`class contract_incomplete`)
      even when a merged PR exists. Early pre-contract issues are exempt.
+   - Live proof (`live_proof_refusal`, owner decision 2026-12-28): a unit completed by a merged PR
+     on/after `LIVE_PROOF_SINCE` is not done until its merge commit is contained in a live version
+     on which the complete live corpus passed (`walk_live.py proof`). `Closes #N` closes the issue
+     at the merge, before the deploy, so this never reopens or comments: the check answers
+     `NOT DONE` with the reason, and a dry run exits 1.
    - `state_reason=NOT_PLANNED` is valid ONLY with an explicit recorded disposition in the
      title, body or comments. The accepted patterns are, case-insensitive:
          duplicate of #N
@@ -82,6 +87,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import issue_contract  # noqa: E402
 import reconcile_delivery_links as rdl  # noqa: E402
+import walk_live  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -100,6 +106,7 @@ def _gh_json(args: list[str]) -> Any:
 # Forward-only dates (docs/plans/03-DELIVERY.md "Closure rule" and "Hierarchy binding").
 CLOSURE_SINCE = dt.date(2026, 12, 22)
 HIERARCHY_SINCE = dt.date(2026, 12, 22)
+LIVE_PROOF_SINCE = dt.date(2026, 12, 28)
 
 CLOSURE_MARKER = "<!-- issue-integrity:closure -->"
 HIERARCHY_MARKER = "<!-- issue-integrity:hierarchy -->"
@@ -1363,7 +1370,7 @@ query($owner:String!,$name:String!,$after:String){
         number title stateReason createdAt closedAt body
         labels(first:50){nodes{name}}
         milestone{title}
-        closedByPullRequestsReferences(first:10){nodes{number state merged mergedAt}}
+        closedByPullRequestsReferences(first:10){nodes{number state merged mergedAt mergeCommit{oid}}}
         comments(last:100){nodes{body createdAt}}
       }
     }
@@ -1389,7 +1396,7 @@ query($owner:String!,$name:String!,$number:Int!){
       number title state stateReason createdAt closedAt body
       labels(first:50){nodes{name}}
       milestone{title}
-      closedByPullRequestsReferences(first:10){nodes{number state merged mergedAt}}
+      closedByPullRequestsReferences(first:10){nodes{number state merged mergedAt mergeCommit{oid}}}
       comments(last:100){nodes{body createdAt}}
     }
   }
@@ -1455,7 +1462,7 @@ def fetch_closing_prs_for_issue_live(repo: str, issue: dict) -> list[dict]:
             "--limit",
             "30",
             "--json",
-            "number,title,body,state,mergedAt",
+            "number,title,body,state,mergedAt,mergeCommit",
         ]
     )
     return [normalise_pull(node) for node in raw if isinstance(node, dict)]
@@ -1501,6 +1508,46 @@ def records_for_repo(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
         "superseded": load_superseded_file(repo_root / "scripts" / "proof" / "superseded.json"),
         "record": None,
     }
+
+
+# --------------------------------------------------------------------------- live proof
+
+
+def closing_merge_commits(issue: dict, pulls: list[dict]) -> dict[int, str]:
+    """`{PR number: merge commit}` of the merged PRs that close this issue; an unknown commit is ""."""
+    found: dict[int, str] = {}
+    refs = [normalise_pull(ref) for ref in issue["closing_refs"] if isinstance(ref, dict)]
+    closers = [
+        pull for pull in pulls
+        if any(int(match.group(1)) == issue["number"] for match in CLOSING_REF_RE.finditer(pull["body"]))
+    ]
+    for pull in refs + closers:
+        if _is_merged_pr(pull):
+            found[pull["number"]] = found.get(pull["number"]) or pull["merge_commit"]
+    return found
+
+
+def live_proof_refusal(
+    repo: str,
+    issue: dict,
+    result: dict,
+    pulls: list[dict],
+    prove: Callable[[str, str], tuple[bool, str]] = walk_live.live_proof,
+) -> str | None:
+    """Why a validly closed unit is not done yet, or None. Unknown is not proven."""
+    if not result["valid"] or result["class"] != "merged_pr":
+        return None
+    closed = parse_date(issue["closed_at"])
+    if closed is not None and closed < LIVE_PROOF_SINCE:
+        return None
+    commits = closing_merge_commits(issue, pulls)
+    if not commits:
+        return "not proven live: the merge commit of its closing PR could not be read"
+    for number, commit in sorted(commits.items()):
+        proven, reason = prove(repo, commit)
+        if not proven:
+            return f"not proven live: PR #{number}: {reason}"
+    return None
 
 
 # --------------------------------------------------------------------------- reopen-premature
@@ -1954,13 +2001,15 @@ def main(argv: list[str] | None = None) -> int:
                 if not result["valid"]
                 else {"commented": False, "reopened": False}
             )
-            report.update({"verdict": result, "action": action})
+            not_live = live_proof_refusal(args.repo, issue, result, pulls)
+            report.update({"verdict": result, "action": action, "not_proven_live": not_live})
             _write_if(args.json_out, json.dumps(report, indent=2) + "\n")
             _write_if(
                 args.markdown_out,
                 f"# Issue #{args.issue} closure: {'valid' if result['valid'] else 'premature'}\n\n"
                 f"- class: `{result['class']}`\n- kind: `{result['kind']}`\n\n"
                 + "\n".join(f"- {reason}" for reason in result["reasons"])
+                + (f"\n- **NOT DONE** — {not_live}" if not_live else "")
                 + "\n",
             )
             print(
@@ -1969,9 +2018,11 @@ def main(argv: list[str] | None = None) -> int:
             )
             for reason in result["reasons"]:
                 print(f"  - {reason}")
+            if not_live:
+                print(f"  - NOT DONE: {not_live}")
             if args.apply:
                 return 0
-            return 0 if result["valid"] else 1
+            return 0 if result["valid"] and not not_live else 1
 
         # opened / edited / reopened: hierarchy binding.
         if args.record:

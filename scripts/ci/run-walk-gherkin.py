@@ -406,7 +406,7 @@ def report_scenarios(report_path: Path, key_scenarios: list[dict]) -> tuple[list
     return entries, None
 
 
-def execute_job(args: argparse.Namespace, evidence: Path, corpus: list[dict]) -> tuple[list[dict], list[dict], list[str]]:
+def execute_job(args: argparse.Namespace, evidence: Path, corpus: list[dict], save=lambda _rows, _entries: None) -> tuple[list[dict], list[dict], list[str]]:
     features: dict[str, list[dict]] = {}
     for scenario in corpus:
         features.setdefault(scenario["feature"], []).append(scenario)
@@ -485,10 +485,11 @@ def execute_job(args: argparse.Namespace, evidence: Path, corpus: list[dict]) ->
                 )
             failures.append(relative)
         run_rows.append(row)
+        save(run_rows, entries)
     return run_rows, entries, failures
 
 
-def execute_local(args: argparse.Namespace, evidence: Path, corpus: list[dict]) -> tuple[list[dict], list[dict], list[str]]:
+def execute_local(args: argparse.Namespace, evidence: Path, corpus: list[dict], save=lambda _rows, _entries: None) -> tuple[list[dict], list[dict], list[str]]:
     if not args.executor:
         raise Failure("--mode local needs --executor <path to conveyor-media-browser>")
     features: dict[str, list[dict]] = {}
@@ -568,6 +569,7 @@ def execute_local(args: argparse.Namespace, evidence: Path, corpus: list[dict]) 
         else:
             entries.extend(produced)
         run_rows.append(row)
+        save(run_rows, entries)
     return run_rows, entries, failures
 
 
@@ -833,6 +835,37 @@ def self_test() -> int:
         ok(rc == 0, "main local: harness exits 0 when every scenario is recorded")
         local_record = json.loads((local_evidence / "walk-evidence.json").read_text(encoding="utf-8"))
         ok(local_record["mode"] == "local", "main local: record mode")
+        ok(local_record["complete"] is True, "main local: a run that reached its end is complete")
+
+        # A run killed in its second feature keeps the first one's rows, marked incomplete.
+        (features / "two.feature").write_text(
+            (features / "one.feature").read_text(encoding="utf-8").replace("the entrance", "the exit"),
+            encoding="utf-8",
+        )
+        saved = (enqueue_feature, wait_for_job, fetch_artefacts)
+        cut = base / "evidence-cut"
+
+        def killed(_args: argparse.Namespace, ev: Path, relative: str, text: str) -> dict:
+            if relative.endswith("two.feature"):
+                raise KeyboardInterrupt
+            return stub_enqueue(_args, ev, relative, text)
+
+        try:
+            globals()["enqueue_feature"] = killed
+            globals()["wait_for_job"] = stub_wait
+            globals()["fetch_artefacts"] = stub_fetch
+            main(["--origin", "https://walk.example", "--features", str(features),
+                  "--evidence", str(cut), "--mode", "job", "--baseline", "b" * 40])
+            ok(False, "main job: the kill reached the harness")
+        except KeyboardInterrupt:
+            pass
+        finally:
+            globals()["enqueue_feature"], globals()["wait_for_job"], globals()["fetch_artefacts"] = saved
+        kept = cut / "walk-evidence.json"
+        cut_record = json.loads(kept.read_text(encoding="utf-8")) if kept.is_file() else {}
+        ok(cut_record.get("complete") is False and len(cut_record.get("features", [])) == 1
+           and [row["result"] for row in cut_record.get("scenarios", [])] == ["passed"],
+           "main job: a killed run keeps the finished feature and is marked incomplete")
         ok(local_record["baseline"]["git_sha"] == "b" * 40, "main local: baseline sha recorded")
         ok(local_record["target"]["origin"] == "https://walk.example", "main local: target origin")
         ok(local_record["scenarios"] and local_record["scenarios"][0]["result"] == "passed"
@@ -891,34 +924,44 @@ def main(argv: list[str] | None = None) -> int:
     evidence = Path(args.evidence)
     evidence.mkdir(parents=True, exist_ok=True)
 
+    secrets = secret_values(args)
+    baseline = args.baseline or git_baseline()
+    path = evidence / "walk-evidence.json"
+
+    def save(run_rows: list[dict], entries: list[dict], complete: bool = False) -> dict:
+        """Write the record so far. A killed run keeps it, and `complete` says it is not the whole."""
+        record = {
+            "schema": 1,
+            "complete": complete,
+            "mode": args.mode,
+            "baseline": {"git_sha": baseline},
+            "target": {
+                "origin": args.origin,
+                "identity": target_identity(args),
+                "login": getattr(args, "login", None) is not None,
+                "measured_at": now(),
+            },
+            "features": scrub(run_rows, secrets),
+            "scenarios": sorted(scrub(entries, secrets), key=lambda entry: entry["scenario"]),
+        }
+        # Replaced in one step: a run killed while writing leaves the previous record whole.
+        partial = path.with_suffix(".json.partial")
+        partial.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        partial.replace(path)
+        return record
+
     try:
+        save([], [])
         if args.mode == "local":
-            run_rows, entries, failures = execute_local(args, evidence, corpus)
+            run_rows, entries, failures = execute_local(args, evidence, corpus, save)
         else:
-            run_rows, entries, failures = execute_job(args, evidence, corpus)
+            run_rows, entries, failures = execute_job(args, evidence, corpus, save)
+        record = save(run_rows, entries, complete=True)
     except (Failure, OSError) as error:
         print(f"run-walk-gherkin: {error}", file=sys.stderr)
         return 2
 
-    secrets = secret_values(args)
-    run_rows, entries = scrub(run_rows, secrets), scrub(entries, secrets)
-    baseline = args.baseline or git_baseline()
-    record = {
-        "schema": 1,
-        "mode": args.mode,
-        "baseline": {"git_sha": baseline},
-        "target": {
-            "origin": args.origin,
-            "identity": target_identity(args),
-            "login": getattr(args, "login", None) is not None,
-            "measured_at": now(),
-        },
-        "features": run_rows,
-        "scenarios": sorted(entries, key=lambda entry: entry["scenario"]),
-    }
-    path = evidence / "walk-evidence.json"
-    path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-
+    run_rows, entries = record["features"], record["scenarios"]
     executed = sum(1 for entry in entries if entry.get("result") in ("passed", "failed"))
     if args.json:
         print(json.dumps(record, indent=2))
