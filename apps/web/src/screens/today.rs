@@ -116,12 +116,13 @@ pub fn Today() -> impl IntoView {
     if no_workspace {
         view! { <Platform/> }.into_any()
     } else {
-        view! { <TodayBody/> }.into_any()
+        view! { <TodayScreen/> }.into_any()
     }
 }
 
+/// The member's Today page; `TodayBody` below is its loaded-data view.
 #[component]
-fn TodayBody() -> impl IntoView {
+fn TodayScreen() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let data = load(ctx);
     let subscription = RwSignal::new(None::<sse::Subscription>);
