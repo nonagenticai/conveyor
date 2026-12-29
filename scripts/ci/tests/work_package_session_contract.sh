@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Conformance fixture for the 2026-12-27 work-package PR lineage migration (owner direction
-# 2026-12-27, ADR 0043): the session entry contract, the skill cards, the migration notice and
-# the hook/gate conflict report all state the new rule with the legacy exemption.
-#   @verify=WPS.1 the entry contract and delivery plan state the work-package PR lineage with the legacy exemption
-#   @verify=WPS.2 the delivery skills carry the work-package rule, date note and legacy exemption
-#   @verify=WPS.3 no skill states the old issue-per-branch rule as the default for new work
+# Conformance fixture for the work-package PR lineage (ADR 0043 / owner direction 2026-12-27)
+# under the accepted ADR 0044 project = one PR model (owner direction 2026-12-28, adopted
+# 2026-12-29): the session entry contract, the skill cards, the migration notice and the
+# hook/gate conflict report state the current rule, the retained work-package identity and the
+# legacy exemption.
+#   @verify=WPS.1 the entry contract and delivery plan state the project = one PR lineage (ADR 0044) and the retained work-package identity with the legacy exemption
+#   @verify=WPS.2 the delivery skills carry the current project = one PR rule, date note and legacy exemption
+#   @verify=WPS.3 no skill states the old issue-per-branch rule as the default for new work and each carries a dated rule note
 #   @verify=WPS.4 every in-flight open PR and claimed issue carries the migration notice and the ledger records it
-#   @verify=WPS.5 the conflicting hooks, workflow triggers and scripts are named in the committed report
+#   @verify=WPS.5 the conflicting hooks, workflow triggers and scripts are named in the committed report, and preflight matches the live wp/** trigger
 # Offline: no network, no gh, no clock.
 # Usage: bash scripts/ci/tests/work_package_session_contract.sh [WPS.1|WPS.2|WPS.3|WPS.4|WPS.5]
 set -euo pipefail
@@ -51,6 +53,9 @@ if wants WPS.1; then
   for f in "$CLAUDE" "$DELIVERY"; do
     for needle in \
       "owner direction 2026-12-27" \
+      "owner direction 2026-12-28" \
+      "ADR 0044" \
+      "project = one PR" \
       "0043-work-package-pr-lineage.md" \
       "work-package" \
       "wp:<uuid>" \
@@ -79,10 +84,12 @@ fi
 # --------------------------------------------------------------------------- WPS.2
 if wants WPS.2; then
   for f in "$PICKUP" "$DELIVER" "$CREATE" "$CI_FLOW"; do
-    need WPS.2 "$f" "owner direction 2026-12-27"
+    need WPS.2 "$f" "owner direction 2026-12-28"
     need WPS.2 "$f" "work-package"
     need WPS.2 "$f" "wp/<project-key>-<wp8>-<slug>"
     need WPS.2 "$f" "wp:<uuid>"
+    grep -qE 'one PR per project|one project = one PR|project = one PR|project = exactly one PR|project is \*\*one PR\*\*|project is delivered as one PR' "$f" \
+      || bad "WPS.2 $f does not state one project = one PR"
   done
   need WPS.2 "$PICKUP" "ADR 0043"
   need WPS.2 "$PICKUP" "task"
@@ -99,7 +106,7 @@ if wants WPS.3; then
   for f in "$PICKUP" "$DELIVER" "$CREATE" "$CI_FLOW" "$GIT" "$REFUSALS" "$SWEEP" "$QUEUE" "$UNIT" "$SYNC" "$BDD" "$SCOUT"; do
     if [ ! -f "$f" ]; then bad "WPS.3 $f is missing"; continue; fi
     grep -qE 'work-package|work package|work package PR' "$f" || bad "WPS.3 $f names no work package"
-    grep -qE '2026-12-27|ADR 0043' "$f" || bad "WPS.3 $f carries no 2026-12-27/ADR 0043 date note"
+    grep -qE '2026-12-27|ADR 0043|2026-12-28|ADR 0044' "$f" || bad "WPS.3 $f carries no dated delivery-rule note (2026-12-27/ADR 0043 or 2026-12-28/ADR 0044)"
     if grep -qE 'one issue = one branch|One issue = one branch|one issue, one branch, one PR|One issue is one branch' "$f"; then
       grep -qiE 'legacy|grandfathered|in.flight|transitional' "$f" \
         || bad "WPS.3 $f states the old issue-per-branch rule with no legacy exemption note"
@@ -184,7 +191,10 @@ if wants WPS.5; then
   need WPS.5 ".claude/hooks/block-unissued-pr.py" '^issue/[0-9]+-.+'
   need WPS.5 ".claude/hooks/block-unready-claim.py" '^issue/(\d+)(?:-|$)'
   need WPS.5 ".claude/hooks/block-over-cap-lane.py" 'BRANCH_PREFIX = "issue/"'
-  need WPS.5 ".github/workflows/preflight.yml" "branches: ['issue/**', 'lane/**', 'slice/**']"
+  need WPS.5 ".github/workflows/preflight.yml" "branches: ['issue/**', 'lane/**', 'slice/**', 'wp/**']"
+  if grep -qF "'project/**'" .github/workflows/preflight.yml || grep -qF "'tranche/**'" .github/workflows/preflight.yml; then
+    bad "WPS.5 .github/workflows/preflight.yml must not trigger on project/** or tranche/** (ADR 0044 per-level CI)"
+  fi
   [ "$fail" -eq 0 ] && ok "WPS.5 the conflicting hooks, workflow triggers and scripts are named in the committed report"
 fi
 
