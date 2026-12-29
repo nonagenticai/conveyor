@@ -1036,8 +1036,9 @@ else:
     emit("FAIL", "step 6 pull request", "output=%r" % (o6,))
 
 o9 = step(9).get("output") or {}
-if o9.get("verdict") == "green" and o9.get("sha") == head_sha and o9.get("run_id"):
-    emit("PASS", "step 9 CI verdict", "green at %s, run_id %s" % (head_sha[:12], o9.get("run_id")))
+e9 = o9.get("evidence") if isinstance(o9.get("evidence"), dict) else o9
+if e9.get("verdict") == "green" and e9.get("sha") == head_sha and e9.get("run_id"):
+    emit("PASS", "step 9 CI verdict", "green at %s, run_id %s" % (head_sha[:12], e9.get("run_id")))
 else:
     emit("FAIL", "step 9 CI verdict", "output=%r" % (o9,))
 
