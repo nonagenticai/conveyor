@@ -24,7 +24,7 @@
         "source_files": {},
         "test_files": {
           "crates/actions/tests/blog_seam.rs": "sha256:c04cd8953af7a7140aca62cc9f5a6cf1e1c98899cfc6c93211dae6c1a3604f96",
-          "crates/actions/tests/blog_seam_variable.rs": "sha256:de961ecc9e1993be78baecc8d25ce981ee8a5da01beeafbcfd9332175feb24ed",
+          "crates/actions/tests/blog_seam_variable.rs": "sha256:6bf919901099bdc809ee3ea3d3adc21cefb1cd7b8f1ff6c6fab3f23801c655d0",
           "crates/actions/tests/blog_verify_retrieval.rs": "sha256:10b4e1b988d41d18e8118492ab452149b9f3ffc78376eb8e7aaedf29ea329113"
         },
         "tests_passed": [
