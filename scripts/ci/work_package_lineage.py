@@ -1184,6 +1184,28 @@ def pr_project_keys(
     return keys
 
 
+def is_transitional_anchor_lane(pr: Any, issues: Any = ()) -> bool:
+    """Whether a PR is a transitional work-package anchor lane (`issue/<anchor>-<slug>`).
+
+    The documented transitional branch form (03-DELIVERY § hierarchy; CLAUDE.md): while the
+    project-PR path and the `wp/**` enforcement are not wired, a work-package anchor opens its
+    one PR from `issue/<anchor>-<slug>`. Two such anchor lanes of the same project are both
+    accepted during the transition; the one-PR-per-project refusal binds every other pair (a
+    `project/<KEY>` head, a `wp/<KEY>-…` head, or a PR carrying a wp of the project).
+    """
+    if not isinstance(pr, dict):
+        return False
+    branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
+    if not branch or branch["kind"] != "legacy_issue":
+        return False
+    issue = _find_issue(issues, branch["issue"])
+    if issue is not None:
+        labels = _labels(issue)
+        return "work-package" in labels and bool(_wp_ids_from_labels(labels))
+    # In the PR contract the open-PR list is enriched with the linked anchor's wp:<uuid> label.
+    return bool(_wp_ids_of_pr(pr))
+
+
 def multiplicity_gaps(
     resolved: dict[str, Any],
     pr: dict[str, Any],
@@ -1221,7 +1243,8 @@ def multiplicity_gaps(
     # Owner direction 2026-12-28: one project = one PR. The delivery unit is the project; its
     # work packages are commits (or nested issues) inside that one PR, so a second PR naming the
     # same project — another project/<KEY> head, a wp/<KEY>-… head, or any PR carrying a wp of
-    # the project — is refused duplicate_work_package_pr.
+    # the project — is refused duplicate_work_package_pr. The transitional anchor lanes
+    # (`issue/<anchor>-<slug>`) are accepted side by side until the project PR path is wired.
     keys: list[str] = []
     raw_keys = list(project_keys or [])
     if resolved.get("project_key"):
@@ -1233,6 +1256,7 @@ def multiplicity_gaps(
             keys.append(value)
     if keys:
         issue_index = _issue_wp_index(issues)
+        current_anchor_lane = is_transitional_anchor_lane(pr, issues)
         for other in pull_requests or []:
             if not isinstance(other, dict):
                 continue
@@ -1244,6 +1268,8 @@ def multiplicity_gaps(
             state = _string(other.get("state")).upper()
             merged = bool(other.get("merged_at")) or other.get("merged") is True
             if state == "CLOSED" and not merged:
+                continue
+            if current_anchor_lane and is_transitional_anchor_lane(other, issues):
                 continue
             other_keys = pr_project_keys(other, record, issues, issue_index)
             shared = [key for key in keys if key in other_keys]

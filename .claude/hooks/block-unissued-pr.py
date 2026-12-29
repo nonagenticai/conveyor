@@ -684,6 +684,11 @@ GENERIC_ISSUE_LABELS = frozenset(
 )
 
 
+def _is_anchor_labels(names: set[str]) -> bool:
+    """Whether a lowercased issue label set is a work-package anchor (`work-package` + `wp:…`)."""
+    return "work-package" in names and any(name.startswith("wp:") for name in names)
+
+
 def _shared_project_labels(own: set[str], other: set[str]) -> list[str]:
     """Project keys two issue label sets share: `project:<KEY>` pairs or a bare shared key."""
     keys: list[str] = []
@@ -740,6 +745,7 @@ def _project_multiplicity_denial(head: str) -> str | None:
     if info is None:
         return None
     names = {name.lower() for name in info["labels"]}
+    own_anchor = _is_anchor_labels(names)
     for row in rows:
         other_head = str(row.get("head_ref") or row.get("headRefName") or row.get("head") or "")
         other_key = _head_project_key(other_head)
@@ -751,9 +757,12 @@ def _project_multiplicity_denial(head: str) -> str | None:
         if other_legacy is not None:
             other_info = _issue_labels(int(other_legacy.group(1)))
             if other_info is not None:
-                shared = _shared_project_labels(
-                    names, {name.lower() for name in other_info["labels"]}
-                )
+                other_names = {name.lower() for name in other_info["labels"]}
+                # Transitional anchor lanes are accepted side by side until the project PR
+                # path is wired (03-DELIVERY § hierarchy).
+                if own_anchor and _is_anchor_labels(other_names):
+                    continue
+                shared = _shared_project_labels(names, other_names)
                 if shared:
                     return _duplicate_project_denial(head, shared[0], row, other_head)
         prefixed = {

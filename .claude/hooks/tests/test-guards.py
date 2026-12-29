@@ -608,11 +608,11 @@ def main() -> int:
         {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 82, "head_ref": "project/T0"}])},
     )
     add(
-        "pr-issue-anchor-sibling-open-deny",
+        "pr-issue-anchor-sibling-open-allow",
         pr_guard,
         f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}'",
         SHARED_ROOT,
-        False,
+        True,
         {
             "CONVEYOR_PR_ISSUES_JSON": json.dumps(
                 {
@@ -627,6 +627,24 @@ def main() -> int:
                 }
             ),
             "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 83, "head_ref": "issue/41-other"}]),
+        },
+    )
+    add(
+        "pr-issue-anchor-wp-sibling-deny",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        False,
+        {
+            "CONVEYOR_PR_ISSUES_JSON": json.dumps(
+                {
+                    "39": {
+                        "labels": ["work-package", "T1", "wp:11111111-0000-0000-0000-000000000000"],
+                        "state": "OPEN",
+                    },
+                }
+            ),
+            "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 84, "head_ref": "wp/T1-22222222-dep"}]),
         },
     )
 

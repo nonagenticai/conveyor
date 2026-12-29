@@ -408,6 +408,11 @@ pr_legacy_anchor = pr(
     4013, "issue/5001-legacy-anchor", "ok", include_wp=False,
     labels=["T1"], closes=("#5001", "#5002"), milestone="T2",
 )
+# A second transitional anchor lane of the same project (different work package).
+pr_legacy_anchor_sibling = pr(
+    4043, "issue/5011-legacy-anchor", "pre", include_wp=False,
+    labels=["T1"], closes=("#5011",), milestone="T2",
+)
 pr_legacy_unknown = pr(
     4014, "issue/9999-no-such-issue", None, include_wp=False, labels=["T1"],
     closes=("#9999",),
@@ -503,6 +508,7 @@ for name, payload in {
     "pr_bad8.json": pr_bad8,
     "pr_badproject.json": pr_badproject,
     "pr_legacy_anchor.json": pr_legacy_anchor,
+    "pr_legacy_anchor_sibling.json": pr_legacy_anchor_sibling,
     "pr_legacy_unknown.json": pr_legacy_unknown,
     "pr_feature.json": pr_feature,
     "pr_no_wp.json": pr_no_wp,
@@ -541,6 +547,7 @@ write("prs_project_duplicate.json", [pr_project, pr_project_second])
 write("prs_project_vs_wp.json", [pr_project])
 write("prs_same_project_siblings.json", [pr_good, pr_wp_sibling])
 write("prs_two_projects.json", [pr_good, pr_other])
+write("prs_legacy_anchor_siblings.json", [pr_legacy_anchor, pr_legacy_anchor_sibling])
 
 write("receipts.json", {"LINEAGE.1": {"result": "pass", "sha": "abc1234"}})
 write("receipts_missing.json", {})
@@ -717,7 +724,15 @@ if wants WPPR.3; then
   run_cli "$tmp/o3diff" --record "$tmp/record.json" --pr "$tmp/pr_good.json" \
     --issues "$tmp/issues.json" --prs "$tmp/prs_two_projects.json" --head-sha abc1234 --json
   expect_ready "$tmp/o3diff" "WPPR.3 PRs of different projects do not collide" || w3=0
-  [ "$w3" -eq 1 ] && ok "WPPR.3 one PR per work package and one project = one PR; a second PR (same work package or same project) or a task-owned PR/branch is refused"
+  # Transitional anchor lanes (issue/<anchor>-<slug>) of one project are accepted side by side
+  # until the project PR path is wired; a project/<KEY> PR of the same project still refuses.
+  run_cli "$tmp/o3anchors" --record "$tmp/record.json" --pr "$tmp/pr_legacy_anchor.json" \
+    --issues "$tmp/issues.json" --prs "$tmp/prs_legacy_anchor_siblings.json" --head-sha abc1234 --json
+  expect_ready "$tmp/o3anchors" "WPPR.3 two transitional anchor lanes of one project" || w3=0
+  run_cli "$tmp/o3anchorproj" --record "$tmp/record.json" --pr "$tmp/pr_legacy_anchor.json" \
+    --issues "$tmp/issues.json" --prs "$tmp/prs_project_vs_wp.json" --head-sha abc1234 --json
+  expect_refused "$tmp/o3anchorproj" duplicate_work_package_pr "WPPR.3 anchor lane where the project PR exists" || w3=0
+  [ "$w3" -eq 1 ] && ok "WPPR.3 one PR per work package and one project = one PR; a second PR (same work package or same project) or a task-owned PR/branch is refused; transitional anchor lanes are accepted side by side"
 fi
 
 # ---------------------------------------------------------------- WPPR.4
@@ -1412,6 +1427,9 @@ JSON
 cat >"$tmp/wpl-p-project.json" <<'JSON'
 {"number": 4509, "head_ref": "project/T1", "created_at": "2026-12-27T10:00:00Z", "labels": [], "state": "OPEN"}
 JSON
+cat >"$tmp/wpl-prs-anchor-sibling.json" <<'JSON'
+[{"number": 4511, "head_ref": "issue/1234-anchor", "state": "OPEN", "labels": ["wp:wp-dep"], "body": ""}]
+JSON
 cat >"$tmp/wpl-prs-project-sibling.json" <<'JSON'
 [{"number": 4506, "head_ref": "wp/T1-22222222-dep", "state": "OPEN", "labels": ["wp:wp-dep"], "body": ""}]
 JSON
@@ -1479,7 +1497,15 @@ if wants WPL.5; then
     wpl5=0
     bad "WPL.5 a PR of another project was refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5otherproj")"
   fi
-  [ "$wpl5" -eq 1 ] && ok "WPL.5 a second open PR for the same work package or the same project is refused duplicate_work_package_pr; a lone project PR and another project's PR are accepted"
+  # Transitional anchor lanes of one project are accepted side by side until the project PR
+  # path is wired.
+  run_pr_contract "$tmp/wpl-o5anchors" "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-anchor-sibling.json" \
+    "$tmp/wpl-p-labels-anchor.json" 2026-12-27
+  if [ "$RC" -ne 0 ] || ! grep -Fq 'the PR carries the delivery contract for issue #1233' "$tmp/wpl-o5anchors"; then
+    wpl5=0
+    bad "WPL.5 a transitional anchor sibling was refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5anchors")"
+  fi
+  [ "$wpl5" -eq 1 ] && ok "WPL.5 a second open PR for the same work package or the same project is refused duplicate_work_package_pr; a lone project PR, another project's PR and two transitional anchor lanes are accepted"
 fi
 
 # ---------------------------------------------------------------- WPL.6
