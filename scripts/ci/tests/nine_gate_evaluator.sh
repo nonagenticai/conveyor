@@ -3,7 +3,7 @@
 #
 # One scenario per `@verify` id. Run from anywhere in the repository:
 #   bash scripts/ci/tests/nine_gate_evaluator.sh NINEGATE.1
-#   bash scripts/ci/tests/nine_gate_evaluator.sh        # runs all five scenarios
+#   bash scripts/ci/tests/nine_gate_evaluator.sh        # runs all six scenarios
 #
 # @verify=NINEGATE.1 a fixture snapshot with a green receipt, a PROVEN claim, a clean audit, a clean
 #   closure ledger and a valid CI pin prints exactly G1..G9 for FIXTURE with a verdict in
@@ -20,6 +20,10 @@
 #   repository tree unchanged.
 # @verify=NINEGATE.5 the fixture harness is named in scripts/ci/tests/ci_wiring.sh (checks-fast) and
 #   NOT in scripts/ci/design-pack.sh's DATA list; its @verify ids are unique and complete.
+# @verify=NINEGATE.6 G9 reads the per-project benefit_measurement row when the manifest declares it
+#   (a measured transition PASSes, a post value that re-claims the baseline FAILs), keeps the
+#   benefit_baseline fallback for a manifest declaring only that check, and reports UNKNOWN
+#   naming the governed gap when the manifest declares neither.
 #
 # Offline: builds temporary snapshots, manifests, receipts and a pin; runs the real evaluator,
 # which runs the real checkers. No network, no database, no compile. Each scenario prints one
@@ -31,7 +35,7 @@ cd "$ROOT" || exit 2
 
 scenario="${1:-}"
 case "$scenario" in
-  ""|NINEGATE.1|NINEGATE.2|NINEGATE.3|NINEGATE.4|NINEGATE.5) ;;
+  ""|NINEGATE.1|NINEGATE.2|NINEGATE.3|NINEGATE.4|NINEGATE.5|NINEGATE.6) ;;
   *) echo "nine_gate_evaluator: unknown scenario $scenario" >&2; exit 2 ;;
 esac
 
@@ -745,12 +749,91 @@ def scenario_5() -> None:
     script = pathlib.Path(__file__).resolve() if "__file__" in globals() else None
     harness = ROOT / "scripts" / "ci" / "tests" / "nine_gate_evaluator.sh"
     text = harness.read_text(encoding="utf-8")
-    for number in range(1, 6):
+    for number in range(1, 7):
         if f"@verify=NINEGATE.{number}" not in text:
             fail(f"NINEGATE.5 the harness does not declare @verify=NINEGATE.{number}")
     if FAILURES:
         return
     ok("NINEGATE.5", "the harness is in ci_wiring.sh (checks-fast), absent from design-pack.sh DATA, and declares NINEGATE.1–5")
+
+
+def scenario_6() -> None:
+    """G9 reads the per-project benefit_measurement row, with the benefit_baseline fallback."""
+    benefit_profile = {
+        "id": "bp-1",
+        "project_id": "project-1",
+        "baseline": {
+            "value": 28.0,
+            "unit": "open findings",
+            "measured_at": "2026-11-22T20:00:00+00:00",
+            "method": "fixture measurement",
+            "evidence": "fixture evidence",
+        },
+    }
+    transition = {
+        "benefit_id": "bp-1",
+        "baseline_measured_at": "2026-11-22T20:00:00+00:00",
+        "enacted_at": "2026-12-04T06:00:00+00:00",
+        "post_measured_at": "2026-12-04T06:50:00+00:00",
+        "post_value": 1.0,
+        "evidence": ["fixture evidence"],
+    }
+
+    def benefit_manifest(tree: pathlib.Path, check_name: str) -> str:
+        text = manifest_for("green", tree)
+        text = text.replace(
+            'gate_checks = ["FIXTURE-baseline", "FIXTURE-scope", "FIXTURE-gate"]',
+            'gate_checks = ["FIXTURE-baseline", "FIXTURE-scope", "FIXTURE-gate", "FIXTURE-benefit"]',
+        )
+        text += (
+            '\n[[check]]\n'
+            'id = "FIXTURE-benefit"\n'
+            f'check = "{check_name}"\n'
+            'severity = "P0"\n'
+        )
+        return text
+
+    cases = (
+        ("measurement-pass", "benefit_measurement", [benefit_profile], [transition],
+         "PASS", "benefit_measurement", "measured through a recorded transition"),
+        ("measurement-fail", "benefit_measurement", [benefit_profile],
+         [dict(transition, post_value=28.0)],
+         "FAIL", "benefit_measurement", "re-claims the baseline value"),
+        ("baseline-fallback", "benefit_baseline", [benefit_profile], [],
+         "PASS", "benefit_baseline", "benefit baselines are measured"),
+        ("neither", "", [], [], "UNKNOWN", "benefit_measurement",
+         "no per-project benefit measurement checker"),
+    )
+    for tag, check_name, profiles, transitions, verdict, checker_needle, detail_needle in cases:
+        with tempfile.TemporaryDirectory(prefix=f"nine-gate-6-{tag}-") as tmp:
+            fixture = build(pathlib.Path(tmp), "green")
+            if check_name:
+                manifest_text = benefit_manifest(fixture["tree"], check_name)
+                manifest_path = fixture["manifest_dir"] / f"{KEY}.toml"
+                manifest_path.write_text(manifest_text, encoding="utf-8")
+                runs_path = fixture["evidence"] / KEY / "scenario-runs.json"
+                runs_doc = json.loads(runs_path.read_text(encoding="utf-8"))
+                runs_doc["scenario_files"][f"acceptance/programme/{KEY}.toml"] = digest(manifest_text)
+                write_json(runs_path, runs_doc)
+            msp_path = fixture["data"] / "msp.json"
+            msp_doc = json.loads(msp_path.read_text(encoding="utf-8"))
+            msp_doc["benefit_profiles"] = profiles
+            msp_doc["benefit_transitions"] = transitions
+            write_json(msp_path, msp_doc)
+            proc = run_eval(fixture)
+            doc = parse_doc(proc)
+            if doc is None:
+                continue
+            row = gate(doc, "G9")
+            if row.get("verdict") != verdict:
+                fail(f"NINEGATE.6 {tag} G9 is {row.get('verdict')}, expected {verdict}: {row.get('detail')}")
+            elif checker_needle not in str(row.get("checker") or ""):
+                fail(f"NINEGATE.6 {tag} G9 checker is {row.get('checker')!r}, expected it to name {checker_needle!r}")
+            elif detail_needle not in str(row.get("detail") or ""):
+                fail(f"NINEGATE.6 {tag} G9 detail is {row.get('detail')!r}, expected it to name {detail_needle!r}")
+    if FAILURES:
+        return
+    ok("NINEGATE.6", "G9 reads the per-project benefit_measurement row (measured transition PASS, re-claimed baseline FAIL), keeps the benefit_baseline fallback PASS, and reports UNKNOWN naming the governed gap when neither is declared")
 
 
 SCENARIOS = {
@@ -759,6 +842,7 @@ SCENARIOS = {
     "NINEGATE.3": scenario_3,
     "NINEGATE.4": scenario_4,
     "NINEGATE.5": scenario_5,
+    "NINEGATE.6": scenario_6,
 }
 selected = [ONLY] if ONLY else list(SCENARIOS)
 for identifier in selected:

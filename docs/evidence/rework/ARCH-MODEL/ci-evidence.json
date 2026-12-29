@@ -1,0 +1,43 @@
+{
+  "check_id": "ARCH-MODEL-ci-evidence-pin",
+  "commit": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+  "exit": 0,
+  "filters": [
+    "scripts/ci/tests/arch_programme_model_core.sh::CU9.1",
+    "scripts/ci/tests/arch_programme_model_bindings.sh::CU6.1",
+    "scripts/ci/tests/arch_strategy_join.sh::CU4.1",
+    "scripts/ci/tests/arch_benefits_trace.sh::CU5.1",
+    "scripts/ci/tests/arch_strategy_architect.sh::CU7.1",
+    "scripts/ci/tests/arch_trace_ends.sh::CU2.1"
+  ],
+  "head_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+  "output_digest": "sha256:ba378a1f65a637dfb43717c9a66a7cc755c16f6146e070ca6bfee5367bf6e1dd",
+  "project": "ARCH-MODEL",
+  "ran_at": "2026-12-29T03:12:14Z",
+  "run_id": "52435051886",
+  "schema": "gate-evidence/v1",
+  "source_files": {
+    "crates/actions/src/benefit_trace.rs": "sha256:b8d93036dbca8cc2aef7f3ca3bb0a0b5ea6569fda6d2b87a152968902903b19e",
+    "crates/actions/src/model/models.rs": "sha256:e63e8a66796046410a5ec70cb5d9e08ca1ff840b5cb65ec48badaaec5bfe8039",
+    "crates/actions/src/strategy.rs": "sha256:af3eaccd5ce0b4a3f723d6e83524c7ce463b25098428fe5644046d6184c20920",
+    "crates/domain/src/model.rs": "sha256:1079316c47bc20981a2dd83b0275ab049dbd791132f8aa2896d39e1e62db68e4"
+  },
+  "stderr": "",
+  "stdout": "2026-12-29T02:46:02.1246572Z ==> bash scripts/ci/tests/arch_programme_model_core.sh CU9.1\n2026-12-29T02:46:02.7550991Z ok: CU9.1 programme model core validates structurally: 159 elements (assessment=8, capability=24, course_of_action=7, driver=10, goal=12, outcome=4, principle=33, requirement=22, resource=14, stakeholder=8, value_stream=17), 233 relationships, 4 views, 230131 bytes <= 524288; COA-01..07, VS-01..03 + ST-01..14, 24 active capabilities (c-01..c-24), Motivation spine, AP-01..AP-33 PF-1 v5 uid/version grounded; endpoints and views resolve; models.validate/models.publish source present (live validate/publish results live-pending; model.programme_id column from migration 0281, live model row anchor live-pending)\n2026-12-29T02:46:02.7620295Z ==> [0s] bash scripts/ci/tests/arch_programme_model_core.sh CU9.1\n2026-12-29T02:46:03.3656400Z ==> bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1\n2026-12-29T02:46:03.6597641Z ok: CU6.1 published mirror: content_hash equals the published revision content_hash (session 30, 2026-12-25) \u2014 live models.validate/models.publish/content_hash recorded\n2026-12-29T02:46:03.6698071Z ==> [0s] bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1\n2026-12-29T02:46:05.7546511Z ==> bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.10\n2026-12-29T02:45:55.3817628Z ==> bash scripts/ci/tests/arch_strategy_join.sh CU4.1\n2026-12-29T02:45:55.4732979Z ok: CU4.1 migrations 0249/0281 carry the tenant-composite unique keys (programme and project at 0249 before their first FK, portfolio at 0281), the nullable model/strategy_set/campaign anchors, the composite model_project_fk, the at-most-one CHECKs and the partial indexes; no table is added; the migrate.rs ledger names (281, \"strategy architecture join\") and check-migration-ledger.py --check is 0; negative fixtures refused\n2026-12-29T02:45:55.4795130Z ==> [0s] bash scripts/ci/tests/arch_strategy_join.sh CU4.1\n2026-12-29T02:45:58.4006010Z ==> bash scripts/ci/tests/arch_benefits_trace.sh CU5.1\n2026-12-29T02:46:01.9118813Z ok: CU5.1 benefits.trace is a tenant read (internal, portfolio:read, effect read, idempotent) in the benefit_trace module; BenefitTraceIn carries benefit_profile_id; BenefitTraceOut/PathOut/NodeOut return the outcome, goals, drivers, principles, capabilities, value streams, campaigns and strategy sets with ids and kinds; the model walk uses realization/influence/serving and the campaign -> model_element realises trace edge; the registry mirrors list benefits.trace and check-registry-invariants.py --check is 0; benefits_trace.rs covers cu5_full_path; negative fixtures refused (Rust runtime pending preflight)\n2026-12-29T02:46:01.9180072Z ==> [3s] bash scripts/ci/tests/arch_benefits_trace.sh CU5.1\n2026-12-29T02:47:03.3537704Z ==> bash scripts/ci/tests/arch_strategy_architect.sh CU7.1\n2026-12-29T02:47:03.3974044Z ok: CU7.1 strategy-architect allowlist holds 52 machine-grantable actions across the 10 required families and no approve/decide action\n2026-12-29T02:47:03.4014844Z ==> [0s] bash scripts/ci/tests/arch_strategy_architect.sh CU7.1\n2026-12-29T02:46:15.3161508Z ==> bash scripts/ci/tests/arch_trace_ends.sh CU2.1\n2026-12-29T02:46:15.3409572Z ok: CU2.1 arch_trace_ends\n2026-12-29T02:46:15.3444011Z ==> [0s] bash scripts/ci/tests/arch_trace_ends.sh CU2.1\n",
+  "test_files": {
+    "scripts/ci/tests/arch_benefits_trace.sh": "sha256:5a5a242be981e9e6ecbf205a048f5c96ab69b1838ce4e901a68e982f713b9513",
+    "scripts/ci/tests/arch_programme_model_bindings.sh": "sha256:555e43509fb06ad25fe3f2c157bac5ec09c00e844afad039e871ac79f4d7c2f4",
+    "scripts/ci/tests/arch_programme_model_core.sh": "sha256:bff4ef401229f0a562e2f76d1edbcc924685f2e3258581ad65c38784a68b7487",
+    "scripts/ci/tests/arch_strategy_architect.sh": "sha256:8461b61dded85283e49d331084f1402f8b1145843531cd758913e149ec08d818",
+    "scripts/ci/tests/arch_strategy_join.sh": "sha256:498f341235aac5dd58a32b065917830f43fd8b75ef8041fef7ecdcf4f2d40663",
+    "scripts/ci/tests/arch_trace_ends.sh": "sha256:9c298911805a597f1acf36992e8dfeb443cb63504c3f289509d879f0dddfd60f"
+  },
+  "tests_passed": [
+    "scripts/ci/tests/arch_programme_model_core.sh::CU9.1",
+    "scripts/ci/tests/arch_programme_model_bindings.sh::CU6.1",
+    "scripts/ci/tests/arch_strategy_join.sh::CU4.1",
+    "scripts/ci/tests/arch_benefits_trace.sh::CU5.1",
+    "scripts/ci/tests/arch_strategy_architect.sh::CU7.1",
+    "scripts/ci/tests/arch_trace_ends.sh::CU2.1"
+  ]
+}

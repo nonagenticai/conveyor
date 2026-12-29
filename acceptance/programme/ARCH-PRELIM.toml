@@ -23,7 +23,7 @@ key = "ARCH-PRELIM"
 name = "ARCH-PRELIM — Preliminary foundations, governance & harness"
 evidence_class = "behavioural"
 gate = "typed ADM artefacts are model-backed, the ADM phase gate requires the mandatory approved artefacts before a phase advances, a stale model-bound artefact is reported not-evidenced, and the governance baseline (charter, procedures, waiver calendar) is prepared"
-gate_checks = ["ARCH-PRELIM-project", "ARCH-PRELIM-baseline", "ARCH-PRELIM-contract", "ARCH-PRELIM-review", "ARCH-PRELIM-waivers", "ARCH-PRELIM-pi-cadence", "ARCH-PRELIM-wsjf", "ARCH-PRELIM-demo-credits", "ARCH-PRELIM-product", "ARCH-PRELIM-artefact-standard", "ARCH-PRELIM-rework", "ARCH-PRELIM-scope-coverage"]
+gate_checks = ["ARCH-PRELIM-project", "ARCH-PRELIM-baseline", "ARCH-PRELIM-contract", "ARCH-PRELIM-review", "ARCH-PRELIM-waivers", "ARCH-PRELIM-pi-cadence", "ARCH-PRELIM-wsjf", "ARCH-PRELIM-demo-credits", "ARCH-PRELIM-product", "ARCH-PRELIM-artefact-standard", "ARCH-PRELIM-rework", "ARCH-PRELIM-scope-coverage", "ARCH-PRELIM-ci-evidence-pin"]
 
 [[check]]
 id = "ARCH-PRELIM-project"
@@ -97,6 +97,16 @@ id = "ARCH-PRELIM-scope-coverage"
 check = "scope_coverage"
 severity = "P0"
 description = "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# G7 merge-SHA CI (close plan R2): the project's behavioural scenarios ran green in CI at
+# the implementation merge SHA 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 (#4338); the recorded gate-evidence/v1
+# pin binds the test and source digests and verify-project --ci-evidence-pin validates it.
+[[check]]
+id = "ARCH-PRELIM-ci-evidence-pin"
+kind = "command"
+severity = "P0"
+description = "the ARCH-PRELIM behavioural scenarios ran green in CI at the implementation merge SHA 5271e6eaa0fe (run 52435051886) and the recorded gate-evidence/v1 pin binds their test and source digests"
+command = "python3 -I scripts/verify-project.py --ci-evidence-pin ARCH-PRELIM --check-id ARCH-PRELIM-ci-evidence-pin --filter 'scripts/ci/tests/arch_model_artefacts.sh::CU3.1' --filter 'scripts/ci/tests/t9_adm_phase_gate.sh::ADMP1.1' --filter 'scripts/ci/tests/arch_phase_model_stale.sh::PGST.1' --filter 'scripts/ci/tests/governance_followup.sh::GOVP.1' --merge-sha 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
 
 [[scenario]]
 id = "ARCHPRELIM.1"

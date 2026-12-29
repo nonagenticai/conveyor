@@ -1,0 +1,37 @@
+{
+  "check_id": "ARCH-PRELIM-ci-evidence-pin",
+  "commit": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+  "exit": 0,
+  "filters": [
+    "scripts/ci/tests/arch_model_artefacts.sh::CU3.1",
+    "scripts/ci/tests/t9_adm_phase_gate.sh::ADMP1.1",
+    "scripts/ci/tests/arch_phase_model_stale.sh::PGST.1",
+    "scripts/ci/tests/governance_followup.sh::GOVP.1"
+  ],
+  "head_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+  "output_digest": "sha256:4808564b05d7be3b98fed45c07e72528adc0dcb8458c4f086610c043e32b6042",
+  "project": "ARCH-PRELIM",
+  "ran_at": "2026-12-29T03:12:14Z",
+  "run_id": "52435051886",
+  "schema": "gate-evidence/v1",
+  "source_files": {
+    "crates/actions/src/architecture.rs": "sha256:dc14877274ebc7aa4130ed65ecd18b2ee878387f4091793e07485d57af8dda51",
+    "crates/store/src/architecture.rs": "sha256:0b75d1fb9434e34ee1303ffce94b669ea62a8d054066da3abb865251810a490c",
+    "docs/architecture/p0/artefacts/principle_derivation.json": "sha256:ecd23cec6df445d0f4d5edc98602754d23c897625e48af087febe49ca4333fda",
+    "docs/architecture/p0/artefacts/principle_realization.json": "sha256:95c0952cba027b38a77cefe1bc7c8fbbbb4edc8b2996edec596a4173d839868c"
+  },
+  "stderr": "",
+  "stdout": "2026-12-29T02:45:55.2006751Z ==> bash scripts/ci/tests/arch_model_artefacts.sh CU3.1\n2026-12-29T02:45:55.2275562Z ok: CU3.1 verified from committed source and tests\n2026-12-29T02:45:55.2313685Z ==> [0s] bash scripts/ci/tests/arch_model_artefacts.sh CU3.1\n2026-12-29T02:46:10.3471852Z ==> bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP1.1\n2026-12-29T02:46:10.3987831Z ok: ADMP1.1 committed source, tests and prepared evidence satisfy the scenario (static checks only)\n2026-12-29T02:46:10.4029125Z ==> [0s] bash scripts/ci/tests/t9_adm_phase_gate.sh ADMP1.1\n2026-12-29T02:46:10.7067536Z ==> bash scripts/ci/tests/arch_phase_model_stale.sh PGST.1\n2026-12-29T02:46:10.7320250Z ok: PGST.1 phase model staleness snapshot parity passed\n2026-12-29T02:46:10.7359121Z ==> [0s] bash scripts/ci/tests/arch_phase_model_stale.sh PGST.1\n2026-12-29T02:47:18.5970284Z ==> bash scripts/ci/tests/governance_followup.sh GOVP.1\n2026-12-29T02:47:18.6307843Z ok: GOVP.1 Design Board charter prepared (live-pending), procedures PR-ARCH-11..14 drafted with consistent catalogue/totals and resolving actions, publication prepared and pending, GOV phrases intact\n2026-12-29T02:47:18.6348908Z ==> [0s] bash scripts/ci/tests/governance_followup.sh GOVP.1\n",
+  "test_files": {
+    "scripts/ci/tests/arch_model_artefacts.sh": "sha256:e39563665a0069296affb2316d274e4fcbef1cd5953181e15b759af977412de9",
+    "scripts/ci/tests/arch_phase_model_stale.sh": "sha256:8fa3c1a52c3fa33f9748d27b7e57e8a8a6481ca5b66a09b12713c0698d8bbf16",
+    "scripts/ci/tests/governance_followup.sh": "sha256:3c3a17efbf198b3d982f8f862db68103561955a8879600d6f7f2028aaacc8bf1",
+    "scripts/ci/tests/t9_adm_phase_gate.sh": "sha256:496f28f3f2355d27ffe1bbe7bbcebd00e9a82b2aceb8246292fb085149aeb1eb"
+  },
+  "tests_passed": [
+    "scripts/ci/tests/arch_model_artefacts.sh::CU3.1",
+    "scripts/ci/tests/t9_adm_phase_gate.sh::ADMP1.1",
+    "scripts/ci/tests/arch_phase_model_stale.sh::PGST.1",
+    "scripts/ci/tests/governance_followup.sh::GOVP.1"
+  ]
+}

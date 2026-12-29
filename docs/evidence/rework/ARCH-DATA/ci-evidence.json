@@ -1,0 +1,40 @@
+{
+  "check_id": "ARCH-DATA-ci-evidence-pin",
+  "commit": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+  "exit": 0,
+  "filters": [
+    "scripts/ci/tests/data_architecture_review.sh::DATA-REV.1",
+    "scripts/ci/tests/data_governance.sh::DATA-GOV.1",
+    "scripts/ci/tests/arch_capability_catalogue.sh::CU1.2",
+    "crates/api/tests/tenant_rollup.rs::rup_tenant_4_approved_request_provisions_tenant_first_user_and_once_token",
+    "crates/actions/tests/c1.rs::c1_baseline_names_instrument_and_band"
+  ],
+  "head_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+  "output_digest": "sha256:537f28369292f952d82886e1c702be3037489038bcb680d8d8e6a5319a0e44ae",
+  "project": "ARCH-DATA",
+  "ran_at": "2026-12-29T03:12:14Z",
+  "run_id": "52435051886",
+  "schema": "gate-evidence/v1",
+  "source_files": {
+    "crates/actions/src/data_governance.rs": "sha256:f89d11551d96744abd26e4b7fd180fdac3feae4ac78ef773bde1137eb979dae9",
+    "crates/api/src/provisioning.rs": "sha256:eb87fcb07b77e8bacd6950c9dfc1be73d47e5a05d8f1b34aeda564f957e69304",
+    "docs/design/architecture/data-entities.json": "sha256:1bf79acd3b56c01a293db3948c79a69afb15e0e1c0f096f04ce13612fdfea812",
+    "docs/design/architecture/data-governance.json": "sha256:c12fe337ed34b345f8fe2fa8f4eb0a422b039d0c9ef65d950e249a847db92809"
+  },
+  "stderr": "",
+  "stdout": "2026-12-29T02:47:58.1076036Z ok: DATA-REV.1 the review names the measured full-scope landscape\n2026-12-29T02:48:02.2546862Z ok: DATA-GOV.1 the governance coverage read model counts governed tables and names every missing table\n2026-12-29T02:46:32.3320450Z ok: DATA-GOV.1 the governance coverage read model counts governed tables and names every missing table\n2026-12-29T02:43:29.5667966Z ok: DATA-GOV.1 the governance coverage read model counts governed tables and names every missing table\n2026-12-29T02:46:11.7488711Z ==> bash scripts/ci/tests/arch_capability_catalogue.sh CU1.2\n2026-12-29T02:46:11.7803891Z ok: CU1.2 \u2014 arch_capability_catalogue\n2026-12-29T02:46:11.7849105Z ==> [0s] bash scripts/ci/tests/arch_capability_catalogue.sh CU1.2\n2026-12-29T03:07:34.7973249Z         PASS [  11.948s] ( 793/1250) conveyor-api::integration tenant_rollup::rup_tenant_4_approved_request_provisions_tenant_first_user_and_once_token\n2026-12-29T02:58:16.1473740Z         PASS [   3.981s] ( 166/1248) conveyor-actions::integration c1::c1_baseline_names_instrument_and_band\n",
+  "test_files": {
+    "crates/actions/tests/c1.rs": "sha256:b5e0f7c5e647340cea79992c3cf2af464a2145d7cffdb4d94a66568792f393bc",
+    "crates/api/tests/tenant_rollup.rs": "sha256:e6527c7fa449cfc3e604fec3dbcdcc19655a8dd474b3ed18724f7cf06c6be01a",
+    "scripts/ci/tests/arch_capability_catalogue.sh": "sha256:36f6f80a5c0b6d0fd8510b1a604b7fcd92ef41aa0c50b2dc761823058c4b0ac8",
+    "scripts/ci/tests/data_architecture_review.sh": "sha256:66c59d1e4eacb13f66d33af3d3e2cf992e6b3640311fd82c9f8fb5f7a996f456",
+    "scripts/ci/tests/data_governance.sh": "sha256:7e74c4c5cd3516628044be2d1b6b9802f35bf1e7037620e44ffbc1f75e72051d"
+  },
+  "tests_passed": [
+    "scripts/ci/tests/data_architecture_review.sh::DATA-REV.1",
+    "scripts/ci/tests/data_governance.sh::DATA-GOV.1",
+    "scripts/ci/tests/arch_capability_catalogue.sh::CU1.2",
+    "crates/api/tests/tenant_rollup.rs::rup_tenant_4_approved_request_provisions_tenant_first_user_and_once_token",
+    "crates/actions/tests/c1.rs::c1_baseline_names_instrument_and_band"
+  ]
+}

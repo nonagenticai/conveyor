@@ -3,7 +3,7 @@ key = "P0"
 name = "Programme definition — vision, blueprint, plan and project briefs"
 evidence_class = "behavioural"
 gate = "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded."
-gate_checks = ["P0-project", "P0-baseline", "P0-charter", "P0-contract", "P0-review", "P0-waivers", "P0-benefit-baseline", "P0-pi-cadence", "P0-wsjf", "P0-demo-credits", "P0-lessons", "P0-pi-plan", "P0-pi-objectives", "P0-product", "P0-artefact-standard", "P0-rework", "P0-scenario-proof", "P0-scope-coverage", "P0-definition-set-gate"]
+gate_checks = ["P0-project", "P0-baseline", "P0-charter", "P0-contract", "P0-review", "P0-waivers", "P0-benefit-baseline", "P0-pi-cadence", "P0-wsjf", "P0-demo-credits", "P0-lessons", "P0-pi-plan", "P0-pi-objectives", "P0-product", "P0-artefact-standard", "P0-rework", "P0-scenario-proof", "P0-scope-coverage", "P0-definition-set-gate", "P0-ci-evidence-pin"]
 [[check]]
 id = "P0-project"
 check = "project"
@@ -168,3 +168,13 @@ id = "P0-scope-coverage"
 check = "scope_coverage"
 severity = "P0"
 description = "every P0 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# G7 merge-SHA CI (close plan R2): the project's behavioural scenarios ran green in CI at
+# the implementation merge SHA 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 (#4338); the recorded gate-evidence/v1
+# pin binds the test and source digests and verify-project --ci-evidence-pin validates it.
+[[check]]
+id = "P0-ci-evidence-pin"
+kind = "command"
+severity = "P0"
+description = "the P0 behavioural scenarios ran green in CI at the implementation merge SHA 5271e6eaa0fe (run 52435051886) and the recorded gate-evidence/v1 pin binds their test and source digests"
+command = "python3 -I scripts/verify-project.py --ci-evidence-pin P0 --check-id P0-ci-evidence-pin --filter 'scripts/ci/tests/test_audit_p0.py::DeclaredGateTests' --filter 'scripts/ci/tests/test_audit_p0.py::OutputProvenanceTests' --filter 'scripts/ci/tests/test_audit_p0.py::StatusTruthTests' --merge-sha 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"

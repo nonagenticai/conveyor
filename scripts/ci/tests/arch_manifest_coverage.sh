@@ -263,6 +263,7 @@ def scenario_runs_receipt(key: str, manifest: dict, base: pathlib.Path, *, drop=
     scenario_files = {
         f"acceptance/programme/{key}.toml": sha256_file(base / "acceptance" / "programme" / f"{key}.toml"),
         PROOF: sha256_file(base / PROOF),
+        "scripts/verify-project.py": sha256_file(base / "scripts" / "verify-project.py"),
     }
     return {
         "schema": "scenario-runs/v1",
@@ -341,6 +342,11 @@ def build_fixture(base: pathlib.Path) -> dict:
     proof_target = base / PROOF
     proof_target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ROOT / PROOF, proof_target)
+    # the ARCH-* manifests' --ci-evidence-pin check command invokes scripts/verify-project.py,
+    # so the scenario_files binding requires it in the fixture tree too
+    verify_target = base / "scripts" / "verify-project.py"
+    verify_target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / "scripts" / "verify-project.py", verify_target)
     return data
 
 
