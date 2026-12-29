@@ -1846,6 +1846,18 @@ pub async fn record_decision_tx(
     // `runs.create` / `cards.assign`). A refusal before the insert leaves no decision row and
     // keeps the gate pending for a different principal; it runs after the implementer/requester
     // rules so their refusal reasons keep precedence.
+    //
+    // Three stored states, none of which is refused silently:
+    // - a person/agent principal: excluded (the check below);
+    // - `run::SYSTEM_STARTER`: the system itself started the run (`wip.pull`'s delivery
+    //   admission, a process/workflow step) — no person to exclude, the existing rules apply;
+    // - `NULL`: no starter recorded (a pre-0338 row or a path that named no actor) — not refused
+    //   across the board, the existing rules apply.
+    //
+    // D77 (owner decision 2026-12-01) admits the sole human member of the tenant on the
+    // development review/merge/deploy gate: the same `sole_holder_waiver` the implementer and
+    // requester rules use (`decide_separation`), recorded in `via.sole_holder_waiver`. A
+    // one-person tenant must still be able to decide a delivery gate on a run they started.
     let run_starter: Option<Uuid> = match row.run_id {
         Some(run_id) if row.kind == "development" => {
             let stored: Option<Option<Uuid>> =
@@ -1854,11 +1866,13 @@ pub async fn record_decision_tx(
                     .bind(run_id)
                     .fetch_optional(&mut *conn)
                     .await?;
-            stored.flatten()
+            stored
+                .flatten()
+                .filter(|starter| !crate::run::is_system_starter(*starter))
         }
         _ => None,
     };
-    if run_starter == Some(decision.approver_id) {
+    if run_starter == Some(decision.approver_id) && !sole_holder_waiver {
         return Err(ApprovalStoreError::GateDeciderIsStarter);
     }
     // A free-text question must be answered. `approvals.request` marks one with
@@ -2183,6 +2197,39 @@ pub async fn record_meeting_decisions_tx(
         && crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id).await?
     {
         return Err(ApprovalStoreError::WorkPackageGateMeetingUnsupported);
+    }
+    // A run-scoped development gate (the delivery executor's review/merge gate) carries the same
+    // separation as the single-decision writer: the run's starter and the development project's
+    // implementer may not decide it. The meeting path excludes those seats before building its
+    // rows (`meetings::participant_excluded`); this writer refuses any row that names one
+    // anyway, so a direct caller cannot write a decision `record_decision_tx` refuses.
+    if row.kind == "development"
+        && let Some(run_id) = row.run_id
+    {
+        let stored: Option<Option<Uuid>> =
+            sqlx::query_scalar("SELECT started_by FROM run WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(run_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        let run_starter = stored
+            .flatten()
+            .filter(|starter| !crate::run::is_system_starter(*starter));
+        let implementer =
+            crate::development::implementer_for_approval_tx(&mut *conn, tenant, approval_id)
+                .await?;
+        for seat in rows {
+            // Only a human seat carries `approver_id`; a job seat is `job_binding_id`.
+            let Some(approver_id) = seat.approver_id else {
+                continue;
+            };
+            if run_starter == Some(approver_id) {
+                return Err(ApprovalStoreError::GateDeciderIsStarter);
+            }
+            if implementer == Some(approver_id) {
+                return Err(ApprovalStoreError::ImplementerCannotDecide);
+            }
+        }
     }
     for seat in rows {
         sqlx::query(

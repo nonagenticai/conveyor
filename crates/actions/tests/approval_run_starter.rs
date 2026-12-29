@@ -8,14 +8,28 @@
 //! (`store::approval::record_decision_tx`) and refuses with `gate_decider_is_starter`, after the
 //! existing implementer and requester rules.
 //!
+//! Second review round: the meeting path excludes the starter and the implementer too (and the
+//! meeting writer refuses a row that names either); a nil/service actor records the documented
+//! `SYSTEM_STARTER` sentinel rather than a silent NULL; D77's sole-holder waiver admits the
+//! tenant's sole human member on the delivery gate; and `runs.create` / `cards.assign` are
+//! proven to record the acting user as the run's starter.
+//!
 //! `cargo test -p conveyor-actions --test integration approval_run_starter`.
 
 use crate::support;
 
-use conveyor_actions::{ActionError, Authority, InvokeOutcome, InvokeRequest, invoke, registry};
+use conveyor_actions::{
+    ActionError, Authority, InvokeOutcome, InvokeRequest, Precondition, invoke, registry,
+};
 use conveyor_auth::Role;
+use conveyor_domain::executor::{ExecutorKind, Registry};
+use conveyor_domain::organisation::BindingStatus;
 use conveyor_domain::{RunStatus, TenantId};
 use conveyor_store as store;
+use conveyor_store::organisation::{
+    NewBinding, NewIndustry, NewJob, PlacementIn, industry_create_tx, job_binding_create_tx,
+    job_create_tx, job_release_publish_tx,
+};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -258,4 +272,810 @@ async fn a_run_without_a_recorded_starter_keeps_the_existing_decision_rule() {
         gate_state(&pg, &seeded, gate).await,
         ("approved".to_owned(), 1)
     );
+}
+
+/// D77 (owner decision 2026-12-01, SPEC_V2 §5.4 / §2906): a tenant with exactly one active human
+/// member may record `self_approval = allowed` on the development review/merge gate, and that
+/// human may then decide it — the sole-holder waiver admits the starter exclusion too, and the
+/// decision records `sole_holder_waiver: true` in `via`. The waiver is inert once a second human
+/// joins, and the starter exclusion then refuses again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_sole_holder_starter_decides_the_delivery_gate_under_d77() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let requester = support::reviewer_two_id(&pg).await;
+    // D77: exactly one active human member — Alice.
+    sqlx::query("DELETE FROM membership WHERE tenant_id = $1 AND user_id <> $2")
+        .bind(seeded.tenant_id)
+        .bind(seeded.user_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("prune the tenant to its sole human member");
+    for gate in [
+        "development_projects.review",
+        "development_projects.merge_gate",
+    ] {
+        call(
+            &pg,
+            seeded.tenant,
+            seeded.user_id,
+            "approval_policies.set",
+            json!({
+                "action": gate,
+                "approval": "required",
+                "self_approval": "allowed",
+            }),
+        )
+        .await
+        .unwrap_or_else(|error| {
+            panic!(
+                "the sole human records the waiver for {gate}: {}",
+                error.detail
+            )
+        });
+    }
+
+    let run = started_run(&pg, &seeded, Some(seeded.user_id)).await;
+    let review =
+        open_delivery_gate(&pg, &seeded, run, "development_projects.review", requester).await;
+    let decided = call(
+        &pg,
+        seeded.tenant,
+        seeded.user_id,
+        "approvals.decide",
+        json!({"approval_id": review, "decision": "approve"}),
+    )
+    .await
+    .expect("the sole holder decides the review gate on the run they started");
+    assert_eq!(decided.body["output"]["status"], json!("approved"));
+
+    // The waiver is recorded on the decision row itself.
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the decision read");
+    let via: Option<Value> = sqlx::query_scalar(
+        "SELECT via FROM approval_decision
+          WHERE tenant_id = $1 AND approval_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(review)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the decision's via");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        via.expect("a via document")["sole_holder_waiver"],
+        json!(true),
+        "D77 records `sole_holder_waiver: true` in via"
+    );
+
+    // A second human joins: the stored waiver is inert and the starter is refused again.
+    let reviewer = support::reviewer_id(&pg).await;
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the membership");
+    sqlx::query(
+        "INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'admin')
+         ON CONFLICT (tenant_id, user_id) DO NOTHING",
+    )
+    .bind(seeded.tenant_id)
+    .bind(reviewer)
+    .execute(&mut *tx)
+    .await
+    .expect("re-add the second human");
+    tx.commit().await.expect("commit");
+
+    let merge = open_delivery_gate(
+        &pg,
+        &seeded,
+        run,
+        "development_projects.merge_gate",
+        requester,
+    )
+    .await;
+    let refused = call(
+        &pg,
+        seeded.tenant,
+        seeded.user_id,
+        "approvals.decide",
+        json!({"approval_id": merge, "decision": "approve"}),
+    )
+    .await
+    .expect_err("the starter is refused once a second human joins");
+    assert_eq!(refused.status, 403, "{}", refused.detail);
+    assert_eq!(refused.code, "gate_decider_is_starter");
+    assert_eq!(
+        gate_state(&pg, &seeded, merge).await,
+        ("pending".to_owned(), 0)
+    );
+}
+
+/// Finding 4: a nil actor (the system itself, e.g. `wip.pull`'s delivery admission) records the
+/// documented `SYSTEM_STARTER` sentinel explicitly rather than leaving a silent NULL, and a
+/// system-started run has no person to exclude — a human decides its delivery gate as before.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_system_started_run_records_the_sentinel_and_keeps_the_existing_rule() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let requester = support::reviewer_two_id(&pg).await;
+
+    let run = started_run(&pg, &seeded, Some(Uuid::nil())).await;
+    assert_eq!(
+        read_started_by(&pg, seeded.tenant, run).await,
+        Some(store::run::SYSTEM_STARTER),
+        "a nil actor is marked system-started, not left NULL"
+    );
+
+    let gate =
+        open_delivery_gate(&pg, &seeded, run, "development_projects.review", requester).await;
+    let approved = call(
+        &pg,
+        seeded.tenant,
+        seeded.user_id,
+        "approvals.decide",
+        json!({"approval_id": gate, "decision": "approve"}),
+    )
+    .await
+    .expect("a system-started run has no person to exclude");
+    assert_eq!(approved.body["output"]["status"], json!("approved"));
+    assert_eq!(
+        gate_state(&pg, &seeded, gate).await,
+        ("approved".to_owned(), 1)
+    );
+}
+
+/// BLOCKER 2: the meeting path checks neither the run's starter nor the development project's
+/// implementer. Both seats are excluded from the meeting's vote (and the meeting writer refuses
+/// any row naming either), while an independent seat still resolves the gate.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_meeting_cannot_count_the_starter_or_the_implementer_on_a_delivery_gate() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the dev catalogue seed");
+    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+        .await
+        .expect("the production catalogue seed");
+    conveyor_actions::board::matrix::clear_cache();
+    let (project, _board, lane) = create_delivery_project(&pg, &seeded).await;
+    let implementer = support::reviewer_id(&pg).await;
+    let requester = support::reviewer_two_id(&pg).await;
+
+    // The development project whose implementing principal is `implementer`.
+    let dev: Uuid = {
+        let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope the development project");
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO development_project
+                 (tenant_id, project_id, repo, lane, implementer_id, acceptance_command)
+             VALUES ($1, $2, 'acme/starter', 'lane/starter', $3, 'true')
+             RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(project)
+        .bind(implementer)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the development project");
+        tx.commit().await.expect("commit");
+        id
+    };
+
+    // A live meeting with a majority rule and no evidence floor.
+    let scheduled = call(
+        &pg,
+        seeded.tenant,
+        seeded.user_id,
+        "meetings.schedule",
+        json!({
+            "title": format!("Starter meeting {}", Uuid::now_v7().simple()),
+            "list_id": lane,
+            "meeting_type_key": "starter_board",
+            "convener_kind": "app_user",
+            "convener_id": seeded.user_id,
+            "policy": {
+                "name": "Starter board",
+                "decision_rule": "majority",
+                "quorum": 1,
+                "agenda_sources": [],
+                "required_participation": [],
+                "evidence_minimum": 0,
+            },
+        }),
+    )
+    .await
+    .expect("meetings.schedule");
+    let meeting_id = uuid_of(&scheduled.body["output"], "id");
+    call(
+        &pg,
+        seeded.tenant,
+        seeded.user_id,
+        "meetings.open",
+        json!({"meeting_id": meeting_id}),
+    )
+    .await
+    .expect("meetings.open");
+
+    // Gate A: starter and implementer are the only seats — the close defers with no decision.
+    let run_a = started_run(&pg, &seeded, Some(seeded.user_id)).await;
+    let gate_a = open_delivery_gate_with_dev(
+        &pg,
+        &seeded,
+        run_a,
+        "development_projects.review",
+        requester,
+        dev,
+    )
+    .await;
+    let item_a = uuid_of(
+        &call(
+            &pg,
+            seeded.tenant,
+            seeded.user_id,
+            "meetings.agenda_add",
+            json!({
+                "meeting_id": meeting_id,
+                "resolved_kind": "approval",
+                "resolved_id": gate_a,
+                "evidence_refs": [],
+            }),
+        )
+        .await
+        .expect("agenda_add A")
+        .body["output"],
+        "id",
+    );
+    for participant in [seeded.user_id, implementer] {
+        seat_approves(&pg, &seeded, meeting_id, item_a, participant).await;
+    }
+
+    // The writer itself refuses a meeting row naming the starter or the implementer.
+    let via = json!({"surface": "meeting", "channel": "web", "meeting_id": meeting_id.to_string()});
+    for (participant, expected) in [
+        (seeded.user_id, "the run's starter"),
+        (implementer, "the implementer"),
+    ] {
+        let rows = [store::approval::MeetingDecisionRow {
+            approver_id: Some(participant),
+            job_binding_id: None,
+            participant_kind: "human",
+            decision: "approve",
+            note: "refused by the meeting writer",
+            via: &via,
+            decided_by_kind: "human",
+        }];
+        let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope the meeting writer");
+        let refused = store::approval::record_meeting_decisions_tx(
+            &mut tx,
+            seeded.tenant,
+            gate_a,
+            &rows,
+            true,
+        )
+        .await
+        .expect_err("the meeting writer refuses the excluded seat");
+        match (participant, refused) {
+            (p, store::ApprovalStoreError::GateDeciderIsStarter) if p == seeded.user_id => {}
+            (p, store::ApprovalStoreError::ImplementerCannotDecide) if p == implementer => {}
+            (_, other) => panic!("unexpected refusal for {expected}: {other}"),
+        }
+        let _ = tx.rollback().await;
+    }
+
+    let closed_a = call(
+        &pg,
+        seeded.tenant,
+        seeded.user_id,
+        "meetings.close_item",
+        json!({"meeting_id": meeting_id, "agenda_item_id": item_a}),
+    )
+    .await
+    .expect("close item A");
+    let closed_a_body = &closed_a.body;
+    assert_eq!(
+        closed_a_body["output"]["item"]["outcome"],
+        json!("deferred"),
+        "the excluded seats leave no counted position: {closed_a_body:?}"
+    );
+    assert_eq!(closed_a_body["output"]["decisions_written"], json!(0));
+    assert_eq!(
+        gate_state(&pg, &seeded, gate_a).await,
+        ("pending".to_owned(), 0),
+        "the excluded seats write no decision row and the gate stays pending"
+    );
+
+    // Gate B: an independent seat resolves the gate; neither excluded seat writes a row.
+    let independent: Uuid = {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO app_user (oidc_subject, email, display_name)
+             VALUES ('dev:independent', 'independent@dev.invalid', 'Independent')
+             ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL
+             DO UPDATE SET display_name = excluded.display_name
+             RETURNING id",
+        )
+        .fetch_one(&pg.owner)
+        .await
+        .expect("the independent member");
+        let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+            .await
+            .expect("scope the membership");
+        sqlx::query(
+            "INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'admin')
+             ON CONFLICT (tenant_id, user_id) DO NOTHING",
+        )
+        .bind(seeded.tenant_id)
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .expect("insert the independent membership");
+        tx.commit().await.expect("commit");
+        id
+    };
+    let run_b = started_run(&pg, &seeded, Some(seeded.user_id)).await;
+    let gate_b = open_delivery_gate_with_dev(
+        &pg,
+        &seeded,
+        run_b,
+        "development_projects.review",
+        requester,
+        dev,
+    )
+    .await;
+    let item_b = uuid_of(
+        &call(
+            &pg,
+            seeded.tenant,
+            seeded.user_id,
+            "meetings.agenda_add",
+            json!({
+                "meeting_id": meeting_id,
+                "resolved_kind": "approval",
+                "resolved_id": gate_b,
+                "evidence_refs": [],
+            }),
+        )
+        .await
+        .expect("agenda_add B")
+        .body["output"],
+        "id",
+    );
+    for participant in [seeded.user_id, implementer, independent] {
+        seat_approves(&pg, &seeded, meeting_id, item_b, participant).await;
+    }
+    let closed_b = call(
+        &pg,
+        seeded.tenant,
+        seeded.user_id,
+        "meetings.close_item",
+        json!({"meeting_id": meeting_id, "agenda_item_id": item_b}),
+    )
+    .await
+    .expect("close item B");
+    assert_eq!(
+        closed_b.body["output"]["item"]["outcome"],
+        json!("decision")
+    );
+    assert_eq!(
+        closed_b.body["output"]["approval_status"],
+        json!("approved")
+    );
+    assert_eq!(closed_b.body["output"]["decisions_written"], json!(1));
+    assert_eq!(
+        gate_state(&pg, &seeded, gate_b).await,
+        ("approved".to_owned(), 1)
+    );
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the decision read");
+    let approver: Uuid = sqlx::query_scalar(
+        "SELECT approver_id FROM approval_decision
+          WHERE tenant_id = $1 AND approval_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(gate_b)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the independent seat's decision");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        approver, independent,
+        "only the independent seat's decision row is written"
+    );
+}
+
+/// Finding 8: `runs.create` records the acting user as `run.started_by`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn runs_create_records_the_acting_user_as_the_run_starter() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let (_project, board, lane) = create_delivery_project(&pg, &seeded).await;
+    let card = create_card(&pg, &seeded, board, lane).await;
+
+    let created = call(
+        &pg,
+        seeded.tenant,
+        seeded.user_id,
+        "runs.create",
+        json!({"card_id": card}),
+    )
+    .await
+    .expect("runs.create as the acting user");
+    let run = uuid_of(&created.body["output"], "id");
+    assert_eq!(
+        read_started_by(&pg, seeded.tenant, run).await,
+        Some(seeded.user_id),
+        "runs.create records the acting user as the run's starter"
+    );
+}
+
+/// Finding 8: a nil/service actor (the system) records the documented system sentinel, not NULL.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn runs_create_as_a_nil_service_actor_records_the_system_starter() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let (_project, board, lane) = create_delivery_project(&pg, &seeded).await;
+    let card = create_card(&pg, &seeded, board, lane).await;
+
+    let mut service = request(seeded.user_id, "runs.create", json!({"card_id": card}));
+    service.actor_id = Uuid::nil();
+    service.actor_kind = "service".to_owned();
+    service.role = Role::KataExecutor;
+    let created = invoke(&pg.runtime, registry(), seeded.tenant, service)
+        .await
+        .expect("runs.create as the system actor");
+    let run = uuid_of(&created.body["output"], "id");
+    assert_eq!(
+        read_started_by(&pg, seeded.tenant, run).await,
+        Some(store::run::SYSTEM_STARTER),
+        "a nil/service actor records the system sentinel, not NULL"
+    );
+}
+
+/// Finding 8: `cards.assign` records the acting user as `run.started_by`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cards_assign_records_the_acting_user_as_the_run_starter() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let (_project, board, lane) = create_delivery_project(&pg, &seeded).await;
+    let (binding, _hash) = seed_binding(&pg, seeded.tenant, "starter-assign").await;
+    let artifact = seed_artifact(&pg, seeded.tenant).await;
+    let card = create_card(&pg, &seeded, board, lane).await;
+    let version: i64 = {
+        let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope the card version");
+        let version: i64 =
+            sqlx::query_scalar("SELECT version FROM card WHERE tenant_id = $1 AND id = $2")
+                .bind(seeded.tenant_id)
+                .bind(card)
+                .fetch_one(&mut *tx)
+                .await
+                .expect("the card's version");
+        tx.commit().await.expect("commit");
+        version
+    };
+
+    let mut assign = request(
+        seeded.user_id,
+        "cards.assign",
+        json!({
+            "card_id": card,
+            "job_binding_id": binding,
+            "note": "The handoff note for the starter recording test.",
+            "acceptance": ["the run records who started it"],
+            "artifact_ids": [artifact],
+        }),
+    );
+    assign.precondition = Some(Precondition::Version(version));
+    let assigned = invoke(&pg.runtime, registry(), seeded.tenant, assign)
+        .await
+        .expect("cards.assign as the acting user");
+    let run = uuid_of(&assigned.body["output"]["run"], "id");
+    assert_eq!(
+        read_started_by(&pg, seeded.tenant, run).await,
+        Some(seeded.user_id),
+        "cards.assign records the acting user as the run's starter"
+    );
+}
+
+// ── helpers for the second review round ─────────────────────────────────────────────────
+
+fn uuid_of(value: &Value, field: &str) -> Uuid {
+    value[field]
+        .as_str()
+        .unwrap_or_else(|| panic!("{field} is not a string in {value}"))
+        .parse()
+        .expect("a uuid")
+}
+
+/// `run.started_by` as stored (read as the runtime role in a tenant-scoped transaction).
+async fn read_started_by(pg: &support::Pg, tenant: TenantId, run: Uuid) -> Option<Uuid> {
+    let mut tx = store::begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the run starter read");
+    let starter: Option<Uuid> =
+        sqlx::query_scalar("SELECT started_by FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(run)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("read the run's starter");
+    tx.commit().await.expect("commit");
+    starter
+}
+
+/// One project created through the action, with its board and active lane.
+async fn create_delivery_project(pg: &support::Pg, seeded: &support::Seeded) -> (Uuid, Uuid, Uuid) {
+    let created = call(
+        pg,
+        seeded.tenant,
+        seeded.user_id,
+        "projects.create",
+        json!({
+            "title": format!("Starter workspace {}", Uuid::now_v7().simple()),
+            "project_type_code": "delivery",
+        }),
+    )
+    .await
+    .expect("projects.create");
+    let project = uuid_of(&created.body["output"], "id");
+    let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the board read");
+    let board: Uuid = sqlx::query_scalar(
+        "SELECT id FROM board WHERE tenant_id = $1 AND project_id = $2
+          ORDER BY created_at, id LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the project's board");
+    let lane: Uuid = sqlx::query_scalar(
+        "SELECT id FROM list WHERE tenant_id = $1 AND board_id = $2 AND kind = 'active'
+          ORDER BY position, id LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the board's active lane");
+    tx.commit().await.expect("commit");
+    (project, board, lane)
+}
+
+/// One card on the board's active lane.
+async fn create_card(pg: &support::Pg, seeded: &support::Seeded, board: Uuid, lane: Uuid) -> Uuid {
+    let created = call(
+        pg,
+        seeded.tenant,
+        seeded.user_id,
+        "cards.create",
+        json!({
+            "board_id": board,
+            "list_id": lane,
+            "name": format!("Starter card {}", Uuid::now_v7().simple()),
+            "card_type_code": "feature",
+        }),
+    )
+    .await
+    .expect("cards.create");
+    uuid_of(&created.body["output"], "id")
+}
+
+/// One active job binding on a fresh job/release (the same shape `card_handoff.rs` seeds).
+async fn seed_binding(pg: &support::Pg, tenant: TenantId, key: &str) -> (Uuid, String) {
+    let nonce = Uuid::now_v7().simple().to_string();
+    let mut tx = store::begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope");
+    let industry = industry_create_tx(
+        &mut tx,
+        tenant,
+        &NewIndustry {
+            key: format!("ind-{key}-{nonce}"),
+            name: "Industry".to_owned(),
+            meta: json!({}),
+        },
+    )
+    .await
+    .expect("industry");
+    let department_name = format!("delivery-{nonce}");
+    let department = store::actions::department_create(
+        &mut tx,
+        tenant,
+        &store::actions::NewDepartment {
+            name: &department_name,
+            parent_id: None,
+            industry_id: Some(industry.id),
+            ordinal: Some(1),
+            is_primary: true,
+        },
+    )
+    .await
+    .expect("department");
+    let job = job_create_tx(
+        &mut tx,
+        tenant,
+        &NewJob {
+            job_key: format!("{}_{}", key.replace('-', "_"), nonce),
+            industry_id: industry.id,
+            family: "engineering".to_owned(),
+            title: "Starter binding job".to_owned(),
+            status: "active".to_owned(),
+            definition: json!({"executor_kind": "internal_agent", "charter": "prove the starter"}),
+            meta: json!({}),
+            departments: vec![PlacementIn {
+                department_id: department.id,
+                ordinal: 1,
+                is_primary: true,
+            }],
+        },
+    )
+    .await
+    .expect("job");
+    let release = job_release_publish_tx(&mut tx, tenant, job.id)
+        .await
+        .expect("release");
+    let capability: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, $2, 'Starter', 'active') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(format!("cap.starter.{nonce}"))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("capability");
+    let agent: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability_agent
+             (tenant_id, capability_id, key, role, status, model_ref, prompt_ref, allowed_actions,
+              max_iterations, timeout_secs)
+         VALUES ($1, $2, $3, 'tool_agent', 'active', 'router/medium', 'agent@1', '{}', 3, 60)
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(capability)
+    .bind(format!("starter_{nonce}"))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("agent");
+    let binding = job_binding_create_tx(
+        &mut tx,
+        tenant,
+        &NewBinding {
+            job_id: job.id,
+            release_id: release.id,
+            executor_kind: ExecutorKind::internal_agent(),
+            process_id: None,
+            capability_agent_id: Some(agent),
+            capability_id: Some(capability),
+            meta: json!({"limits": {"cost_budget_usd": 1.0}}),
+            status: BindingStatus::Active,
+        },
+        &Registry::builtin(),
+    )
+    .await
+    .expect("binding");
+    tx.commit().await.expect("commit");
+    (binding.id, binding.release_hash)
+}
+
+/// One architecture artefact in the tenant, an input a handoff can name.
+async fn seed_artifact(pg: &support::Pg, tenant: TenantId) -> Uuid {
+    let mut tx = store::begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope");
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_artifact
+             (tenant_id, phase_code, plateau, artifact_kind, title)
+         VALUES ($1, 'a', 'psa', 'catalog', $2)
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(format!("Starter artefact {}", Uuid::now_v7().simple()))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("artefact");
+    tx.commit().await.expect("commit");
+    id
+}
+
+/// Open a run-scoped development gate whose meta names the development project (so the
+/// implementer resolves for the meeting exclusion).
+async fn open_delivery_gate_with_dev(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: Uuid,
+    gate: &str,
+    requester: Uuid,
+    development_project_id: Uuid,
+) -> Uuid {
+    let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the gate");
+    let approval = store::approval::open_gate_with_meta_tx(
+        &mut tx,
+        seeded.tenant,
+        run,
+        gate,
+        "development",
+        1,
+        None,
+        Some(requester),
+        json!({
+            "run_id": run.to_string(),
+            "development_project_id": development_project_id.to_string(),
+        }),
+    )
+    .await
+    .expect("open the delivery gate");
+    tx.commit().await.expect("commit the gate");
+    approval.id
+}
+
+/// Invite, accept and record an approve position for one human seat on one agenda item.
+async fn seat_approves(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    meeting_id: Uuid,
+    agenda_item_id: Uuid,
+    participant: Uuid,
+) {
+    call(
+        pg,
+        seeded.tenant,
+        seeded.user_id,
+        "meetings.invite",
+        json!({
+            "meeting_id": meeting_id,
+            "participant_kind": "app_user",
+            "participant_id": participant,
+            "seat": "member",
+        }),
+    )
+    .await
+    .expect("meetings.invite");
+    call(
+        pg,
+        seeded.tenant,
+        seeded.user_id,
+        "meetings.respond",
+        json!({
+            "meeting_id": meeting_id,
+            "participant_kind": "app_user",
+            "participant_id": participant,
+            "response": "accepted",
+        }),
+    )
+    .await
+    .expect("meetings.respond");
+    call(
+        pg,
+        seeded.tenant,
+        seeded.user_id,
+        "meetings.position",
+        json!({
+            "meeting_id": meeting_id,
+            "agenda_item_id": agenda_item_id,
+            "participant_kind": "app_user",
+            "participant_id": participant,
+            "stance": "approve",
+            "surface": "web",
+        }),
+    )
+    .await
+    .expect("meetings.position");
 }
