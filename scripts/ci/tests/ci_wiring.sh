@@ -114,6 +114,15 @@ bash scripts/ci/tests/svc_closure_batch.sh || fail=1
 bash scripts/ci/tests/blog_content_manifest_coverage.sh || fail=1
 # the BLOG-PROGRAMME and CONTENT closure packages (declared outputs + closure review + receipts).
 bash scripts/ci/tests/blog_content_projects_closure_package.sh || fail=1
+# conveyor (T0 remaining delivery, 2026-12-29): the BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING
+# acceptance manifest, proof harness, scenario-run receipt and audit test (registration as a
+# C-10 tranche-0 project, the scope map, the plan acceptance of its two work packages).
+bash scripts/ci/tests/blog_b023_acceptance_proof.sh || fail=1
+python3 -I scripts/ci/tests/test_audit_blog_b023.py || fail=1
+# the plan acceptance of the T0 work packages (the audit test's PlanAcceptanceTests); the
+# BLOG-PROGRAMME/CONTENT PlanAcceptanceTests live in test_audit_blog_programme.py, which needs
+# the design pack and is run whole-file by gate_evidence_truth.sh (PINREFRESH.1).
+python3 -I scripts/ci/tests/test_audit_t0.py || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 

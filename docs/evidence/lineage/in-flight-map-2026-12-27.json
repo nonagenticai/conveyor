@@ -556,7 +556,7 @@
     "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:inception-analysis"
    ],
    "project_key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
-   "status": "open",
+   "status": "accepted",
    "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
    "tranche": 0
   },
@@ -571,7 +571,7 @@
     "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:architecture-design"
    ],
    "project_key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
-   "status": "open",
+   "status": "accepted",
    "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -586,7 +586,7 @@
     "BLOG-PROGRAMME:inception-analysis"
    ],
    "project_key": "BLOG-PROGRAMME",
-   "status": "open",
+   "status": "accepted",
    "title": "BLOG-PROGRAMME \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
    "tranche": 0
   },
@@ -601,7 +601,7 @@
     "BLOG-PROGRAMME:evidence"
    ],
    "project_key": "BLOG-PROGRAMME",
-   "status": "open",
+   "status": "accepted",
    "title": "BLOG-PROGRAMME \u2014 Every model call ledgered and budgeted (RQ-08)",
    "tranche": 0
   },
@@ -616,7 +616,7 @@
     "BLOG-PROGRAMME:project-brief"
    ],
    "project_key": "BLOG-PROGRAMME",
-   "status": "open",
+   "status": "accepted",
    "title": "BLOG-PROGRAMME \u2014 Video/render deferred (CON-01)",
    "tranche": 0
   },
@@ -631,7 +631,7 @@
     "BLOG-PROGRAMME:architecture-design"
    ],
    "project_key": "BLOG-PROGRAMME",
-   "status": "open",
+   "status": "accepted",
    "title": "BLOG-PROGRAMME \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -850,7 +850,7 @@
     "CONTENT:inception-analysis"
    ],
    "project_key": "CONTENT",
-   "status": "open",
+   "status": "accepted",
    "title": "CONTENT \u2014 Every model call ledgered and budgeted (RQ-08)",
    "tranche": 0
   },
@@ -865,7 +865,7 @@
     "CONTENT:project-brief"
    ],
    "project_key": "CONTENT",
-   "status": "open",
+   "status": "accepted",
    "title": "CONTENT \u2014 Video/render deferred (CON-01)",
    "tranche": 0
   },
@@ -880,7 +880,7 @@
     "CONTENT:architecture-design"
    ],
    "project_key": "CONTENT",
-   "status": "open",
+   "status": "accepted",
    "title": "CONTENT \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -3498,7 +3498,7 @@
     "T0:evidence"
    ],
    "project_key": "T0",
-   "status": "open",
+   "status": "accepted",
    "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
    "tranche": 0
   },
@@ -3513,7 +3513,7 @@
     "T0:project-brief"
    ],
    "project_key": "T0",
-   "status": "open",
+   "status": "accepted",
    "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
    "tranche": 0
   },
@@ -3528,7 +3528,7 @@
     "T0:inception-analysis"
    ],
    "project_key": "T0",
-   "status": "open",
+   "status": "accepted",
    "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
    "tranche": 0
   },
@@ -3543,7 +3543,7 @@
     "T0:architecture-design"
    ],
    "project_key": "T0",
-   "status": "open",
+   "status": "accepted",
    "title": "T0 \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -4993,7 +4993,7 @@
    "owner_decisions_pending": 0,
    "path": "docs/plans/architecture/a3-remediation-plan.json",
    "projects": 86,
-   "sha256": "4c996b990fdd6566225c7e2c7dff15c3d081181f73e46513524db7f2f84c7c42",
+   "sha256": "6245c177ae6df0454628aeb5c18eba6a6059cbe1a7a17c2f1e94ea364b7feb6a",
    "tranches": 14,
    "typed_project_needs_edges": 203,
    "typed_wbs_needs_edges": 3155,

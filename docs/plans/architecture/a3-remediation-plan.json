@@ -36709,8 +36709,25 @@
     "svc-32.3",
     "svc-32.4"
    ],
-   "status": "open",
-   "title": "BLOG-PROGRAMME \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "BLOG-PROGRAMME \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output BLOG-PROGRAMME:architecture-design is delivered in docs/plans/BLOG-PROGRAMME/ and the project's behavioural scenarios BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one BLOG-PROGRAMME work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "scenarios": [
+     "BLOG-PROGRAMME.1",
+     "BLOG-PROGRAMME.2",
+     "BLOG-PROGRAMME.3",
+     "svc-32.1",
+     "svc-32.2",
+     "svc-32.3",
+     "svc-32.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "e2bf70f1-0b45-55ea-8d0b-d5a8a4d5dd3f",
@@ -36734,8 +36751,25 @@
     "svc-32.3",
     "svc-32.4"
    ],
-   "status": "open",
-   "title": "BLOG-PROGRAMME \u2014 Video/render deferred (CON-01)"
+   "status": "accepted",
+   "title": "BLOG-PROGRAMME \u2014 Video/render deferred (CON-01)",
+   "acceptance": [
+    "the declared output BLOG-PROGRAMME:project-brief is delivered in docs/plans/BLOG-PROGRAMME/ and the project's behavioural scenarios BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one BLOG-PROGRAMME work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "scenarios": [
+     "BLOG-PROGRAMME.1",
+     "BLOG-PROGRAMME.2",
+     "BLOG-PROGRAMME.3",
+     "svc-32.1",
+     "svc-32.2",
+     "svc-32.3",
+     "svc-32.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "f1c8094c-a9c8-5220-86ba-12cfd4d057eb",
@@ -36759,8 +36793,25 @@
     "svc-32.3",
     "svc-32.4"
    ],
-   "status": "open",
-   "title": "BLOG-PROGRAMME \u2014 Every model call ledgered and budgeted (RQ-08)"
+   "status": "accepted",
+   "title": "BLOG-PROGRAMME \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "acceptance": [
+    "the declared output BLOG-PROGRAMME:evidence is delivered in docs/plans/BLOG-PROGRAMME/ and the project's behavioural scenarios BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one BLOG-PROGRAMME work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "scenarios": [
+     "BLOG-PROGRAMME.1",
+     "BLOG-PROGRAMME.2",
+     "BLOG-PROGRAMME.3",
+     "svc-32.1",
+     "svc-32.2",
+     "svc-32.3",
+     "svc-32.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "15a7ec2d-ac73-5925-bc0b-34ef82b96281",
@@ -36784,8 +36835,25 @@
     "svc-32.3",
     "svc-32.4"
    ],
-   "status": "open",
-   "title": "BLOG-PROGRAMME \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)"
+   "status": "accepted",
+   "title": "BLOG-PROGRAMME \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "acceptance": [
+    "the declared output BLOG-PROGRAMME:inception-analysis is delivered in docs/plans/BLOG-PROGRAMME/ and the project's behavioural scenarios BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one BLOG-PROGRAMME work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "scenarios": [
+     "BLOG-PROGRAMME.1",
+     "BLOG-PROGRAMME.2",
+     "BLOG-PROGRAMME.3",
+     "svc-32.1",
+     "svc-32.2",
+     "svc-32.3",
+     "svc-32.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": false,
@@ -37550,8 +37618,31 @@
     "CONTENT.8",
     "CONTENT.9"
    ],
-   "status": "open",
-   "title": "CONTENT \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "CONTENT \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output CONTENT:architecture-design is delivered in docs/plans/CONTENT/ and the project's behavioural scenarios CONTENT.1, CONTENT.2, CONTENT.3, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.12, CONTENT.13 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one CONTENT work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "scenarios": [
+     "CONTENT.1",
+     "CONTENT.2",
+     "CONTENT.3",
+     "CONTENT.4",
+     "CONTENT.5",
+     "CONTENT.6",
+     "CONTENT.7",
+     "CONTENT.8",
+     "CONTENT.9",
+     "CONTENT.10",
+     "CONTENT.11",
+     "CONTENT.12",
+     "CONTENT.13"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "ca41a0f6-a36f-5175-b795-5b0462f8a493",
@@ -37581,8 +37672,31 @@
     "CONTENT.8",
     "CONTENT.9"
    ],
-   "status": "open",
-   "title": "CONTENT \u2014 Video/render deferred (CON-01)"
+   "status": "accepted",
+   "title": "CONTENT \u2014 Video/render deferred (CON-01)",
+   "acceptance": [
+    "the declared output CONTENT:project-brief is delivered in docs/plans/CONTENT/ and the project's behavioural scenarios CONTENT.1, CONTENT.2, CONTENT.3, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.12, CONTENT.13 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one CONTENT work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "scenarios": [
+     "CONTENT.1",
+     "CONTENT.2",
+     "CONTENT.3",
+     "CONTENT.4",
+     "CONTENT.5",
+     "CONTENT.6",
+     "CONTENT.7",
+     "CONTENT.8",
+     "CONTENT.9",
+     "CONTENT.10",
+     "CONTENT.11",
+     "CONTENT.12",
+     "CONTENT.13"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "0fffd312-8f43-57a7-803b-d28da9d4a8e7",
@@ -37612,8 +37726,31 @@
     "CONTENT.8",
     "CONTENT.9"
    ],
-   "status": "open",
-   "title": "CONTENT \u2014 Every model call ledgered and budgeted (RQ-08)"
+   "status": "accepted",
+   "title": "CONTENT \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "acceptance": [
+    "the declared output CONTENT:inception-analysis is delivered in docs/plans/CONTENT/ and the project's behavioural scenarios CONTENT.1, CONTENT.2, CONTENT.3, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.12, CONTENT.13 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one CONTENT work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "scenarios": [
+     "CONTENT.1",
+     "CONTENT.2",
+     "CONTENT.3",
+     "CONTENT.4",
+     "CONTENT.5",
+     "CONTENT.6",
+     "CONTENT.7",
+     "CONTENT.8",
+     "CONTENT.9",
+     "CONTENT.10",
+     "CONTENT.11",
+     "CONTENT.12",
+     "CONTENT.13"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": false,
@@ -43962,8 +44099,30 @@
     "svc-12.3",
     "svc-12.4"
    ],
-   "status": "open",
-   "title": "T0 \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "T0 \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output T0:architecture-design is evidenced in acceptance/programme/T0.toml and the project's behavioural scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4 pass (scripts/ci/tests/t0_model_contracts_proof.sh); accepted on merge of the one T0 work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
+    "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh",
+    "scenarios": [
+     "svc-10.1",
+     "svc-10.2",
+     "svc-10.3",
+     "svc-10.4",
+     "svc-11.1",
+     "svc-11.2",
+     "svc-11.3",
+     "svc-11.4",
+     "svc-12.1",
+     "svc-12.2",
+     "svc-12.3",
+     "svc-12.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
@@ -44005,8 +44164,30 @@
     "svc-12.3",
     "svc-12.4"
    ],
-   "status": "open",
-   "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)"
+   "status": "accepted",
+   "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "acceptance": [
+    "the declared output T0:project-brief is evidenced in acceptance/programme/T0.toml and the project's behavioural scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4 pass (scripts/ci/tests/t0_model_contracts_proof.sh); accepted on merge of the one T0 work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
+    "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh",
+    "scenarios": [
+     "svc-10.1",
+     "svc-10.2",
+     "svc-10.3",
+     "svc-10.4",
+     "svc-11.1",
+     "svc-11.2",
+     "svc-11.3",
+     "svc-11.4",
+     "svc-12.1",
+     "svc-12.2",
+     "svc-12.3",
+     "svc-12.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -44048,8 +44229,30 @@
     "svc-12.3",
     "svc-12.4"
    ],
-   "status": "open",
-   "title": "T0 \u2014 Decision ladder enforcement (RQ-05)"
+   "status": "accepted",
+   "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+   "acceptance": [
+    "the declared output T0:evidence is evidenced in acceptance/programme/T0.toml and the project's behavioural scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4 pass (scripts/ci/tests/t0_model_contracts_proof.sh); accepted on merge of the one T0 work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
+    "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh",
+    "scenarios": [
+     "svc-10.1",
+     "svc-10.2",
+     "svc-10.3",
+     "svc-10.4",
+     "svc-11.1",
+     "svc-11.2",
+     "svc-11.3",
+     "svc-11.4",
+     "svc-12.1",
+     "svc-12.2",
+     "svc-12.3",
+     "svc-12.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
@@ -44091,8 +44294,30 @@
     "svc-12.3",
     "svc-12.4"
    ],
-   "status": "open",
-   "title": "T0 \u2014 Three interaction surfaces only (RQ-11)"
+   "status": "accepted",
+   "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+   "acceptance": [
+    "the declared output T0:inception-analysis is evidenced in acceptance/programme/T0.toml and the project's behavioural scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4 pass (scripts/ci/tests/t0_model_contracts_proof.sh); accepted on merge of the one T0 work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
+    "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh",
+    "scenarios": [
+     "svc-10.1",
+     "svc-10.2",
+     "svc-10.3",
+     "svc-10.4",
+     "svc-11.1",
+     "svc-11.2",
+     "svc-11.3",
+     "svc-11.4",
+     "svc-12.1",
+     "svc-12.2",
+     "svc-12.3",
+     "svc-12.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": true,
@@ -48891,8 +49116,19 @@
    "scenarios": [
     "BLOG-B-023.1"
    ],
-   "status": "open",
-   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:architecture-design is evidenced in acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml and the project's behavioural scenario BLOG-B-023.1 passes (scripts/ci/tests/blog_b023_acceptance_proof.sh); accepted on merge of the one BLOG-B-023 work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_b023_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_b023_acceptance_proof.sh",
+    "scenarios": [
+     "BLOG-B-023.1"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "c8eaedea-24f5-550c-8472-0c5c80dd3270",
@@ -48910,8 +49146,19 @@
    "scenarios": [
     "BLOG-B-023.1"
    ],
-   "status": "open",
-   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)"
+   "status": "accepted",
+   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "acceptance": [
+    "the declared output BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:inception-analysis is evidenced in acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml and the project's behavioural scenario BLOG-B-023.1 passes (scripts/ci/tests/blog_b023_acceptance_proof.sh); accepted on merge of the one BLOG-B-023 work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_b023_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_b023_acceptance_proof.sh",
+    "scenarios": [
+     "BLOG-B-023.1"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefits": [],
