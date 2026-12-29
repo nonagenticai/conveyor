@@ -2077,6 +2077,670 @@
     "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
     "status": "active"
    }
+  ],
+  "behavioural_scenario_gaps": {
+   "count": 27,
+   "rule": "the projects whose scenario_status is 'no behavioural scenario yet' \u2014 printed as NOT PROVEN on every --check; the count and the project list must equal the projects carrying that status",
+   "projects": [
+    {
+     "project": "DESIGN-PUBLISH",
+     "reason": "administrative audit rows only (scripts/ci/tests/test_audit_design_publish.py)",
+     "removed_scenario_ids": [
+      "DESIGN-PUBLISH.1",
+      "DESIGN-PUBLISH.2",
+      "DESIGN-PUBLISH.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_design_publish.py"
+    },
+    {
+     "project": "P0",
+     "reason": "administrative audit rows only (scripts/ci/tests/test_audit_p0.py)",
+     "removed_scenario_ids": [
+      "P0.1",
+      "P0.2",
+      "P0.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_p0.py"
+    },
+    {
+     "project": "S02",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S02.1",
+      "S02.2",
+      "S02.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s02.py"
+    },
+    {
+     "project": "S03",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S03.1",
+      "S03.2",
+      "S03.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s03.py"
+    },
+    {
+     "project": "S04",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S04.1",
+      "S04.2",
+      "S04.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s04.py"
+    },
+    {
+     "project": "S05",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S05.1",
+      "S05.2",
+      "S05.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s05.py"
+    },
+    {
+     "project": "S06",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S06.1",
+      "S06.2",
+      "S06.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s06.py"
+    },
+    {
+     "project": "S06b",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S06b.1",
+      "S06b.2",
+      "S06b.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s06b.py"
+    },
+    {
+     "project": "S06c",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S06c.1",
+      "S06c.2",
+      "S06c.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s06c.py"
+    },
+    {
+     "project": "S06d",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S06d.1",
+      "S06d.2",
+      "S06d.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s06d.py"
+    },
+    {
+     "project": "S07",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S07.1",
+      "S07.2",
+      "S07.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s07.py"
+    },
+    {
+     "project": "S08",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S08.1",
+      "S08.2",
+      "S08.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s08.py"
+    },
+    {
+     "project": "S10",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S10.1",
+      "S10.2",
+      "S10.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s10.py"
+    },
+    {
+     "project": "S11",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S11.1",
+      "S11.2",
+      "S11.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s11.py"
+    },
+    {
+     "project": "S13",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S13.1",
+      "S13.2",
+      "S13.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s13.py"
+    },
+    {
+     "project": "S15",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S15.1",
+      "S15.2",
+      "S15.3",
+      "S15.4"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s15.py"
+    },
+    {
+     "project": "S16",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S16.1",
+      "S16.2",
+      "S16.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s16.py"
+    },
+    {
+     "project": "S18",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S18.1",
+      "S18.2",
+      "S18.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s18.py"
+    },
+    {
+     "project": "S19",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S19.1",
+      "S19.2",
+      "S19.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s19.py"
+    },
+    {
+     "project": "S20",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S20.1",
+      "S20.2",
+      "S20.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s20.py"
+    },
+    {
+     "project": "S21",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "S21.1",
+      "S21.2",
+      "S21.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_s21.py"
+    },
+    {
+     "project": "SPEC-V2",
+     "reason": "administrative audit rows only (scripts/ci/tests/test_audit_spec_v2.py)",
+     "removed_scenario_ids": [
+      "SPEC-V2.1",
+      "SPEC-V2.2",
+      "SPEC-V2.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_spec_v2.py"
+    },
+    {
+     "project": "T14",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "T14.1",
+      "T14.2",
+      "T14.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_t14.py"
+    },
+    {
+     "project": "T17",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "T17.1",
+      "T17.2",
+      "T17.3",
+      "T17.GATE.1",
+      "T17.LEDGER.1",
+      "svc-28.1",
+      "svc-28.2",
+      "svc-28.3",
+      "svc-28.4"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_t17.py"
+    },
+    {
+     "project": "T18",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "T18.1",
+      "T18.2",
+      "T18.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_t18.py"
+    },
+    {
+     "project": "T19F",
+     "reason": "acceptance manifest declares no behavioural scenario rows",
+     "removed_scenario_ids": [
+      "T19F.1",
+      "T19F.2",
+      "T19F.3"
+     ],
+     "removed_source": "scripts/ci/tests/test_audit_t19f.py"
+    },
+    {
+     "project": "T20",
+     "reason": "administrative scope-baseline rows only (scripts/ci/tests/t20_scope_baseline.sh)",
+     "removed_scenario_ids": [
+      "T20-A5.1",
+      "T20-A5.2",
+      "T20-PACK.1",
+      "T20-PORTFOLIO.1",
+      "T20-SEED.1",
+      "T20-U1.1",
+      "T20-U1.2",
+      "T20-U1.3",
+      "T20-U1.4",
+      "T20-U1.5",
+      "T20-U2.1",
+      "T20-U2.2",
+      "T20-U2.3",
+      "T20-U2.4",
+      "T20-U2.5",
+      "T20-U2.6",
+      "T20-U3.1",
+      "T20-U3.2",
+      "T20-U3.3",
+      "T20-U3.4",
+      "T20-U4.1",
+      "T20-U4.2",
+      "T20-U4.3",
+      "T20-U4.4",
+      "T20-U4.5",
+      "T20-U5.1",
+      "T20-U5.10",
+      "T20-U5.11",
+      "T20-U5.12",
+      "T20-U5.13",
+      "T20-U5.14",
+      "T20-U5.2",
+      "T20-U5.3",
+      "T20-U5.4",
+      "T20-U5.5",
+      "T20-U5.6",
+      "T20-U5.7",
+      "T20-U5.8",
+      "T20-U5.9",
+      "T20-U6.1",
+      "T20-U6.2",
+      "T20-U6.3",
+      "T20-U6.4",
+      "T20-U7.1",
+      "T20-U7.2",
+      "T20-U7.3",
+      "T20-U7.4",
+      "T20-U7.5",
+      "T20-U7.6",
+      "T20.1",
+      "T20.2",
+      "T20.3",
+      "svc-16.1",
+      "svc-16.2",
+      "svc-16.3",
+      "svc-16.4",
+      "svc-17.1",
+      "svc-17.2",
+      "svc-17.3",
+      "svc-17.4",
+      "svc-18.1",
+      "svc-18.2",
+      "svc-18.3",
+      "svc-18.4",
+      "svc-19.1",
+      "svc-19.2",
+      "svc-19.3",
+      "svc-19.4"
+     ],
+     "removed_source": "scripts/ci/tests/t20_delivery.sh"
+    }
+   ]
+  },
+  "scenario_replacements": [
+   {
+    "project": "CODING-DRILL",
+    "source": "acceptance/programme/CODING-DRILL.toml",
+    "removed": [
+     "CODING-DRILL.1",
+     "CODING-DRILL.2",
+     "CODING-DRILL.3"
+    ],
+    "replaced_by": [
+     "CODINGDRILL.1",
+     "CODINGDRILL.2",
+     "CODINGDRILL.3",
+     "CODINGDRILL.4",
+     "CODINGDRILL.5"
+    ],
+    "reason": "the archived test_audit_*.py meta/audit rows are replaced by the manifest's own behavioural [[scenario]] ids"
+   },
+   {
+    "project": "M0",
+    "source": "acceptance/programme/M0.toml",
+    "removed": [
+     "M0.1",
+     "M0.2",
+     "M0.3"
+    ],
+    "replaced_by": [
+     "M0.1",
+     "M0.3"
+    ],
+    "reason": "the archived test_audit_*.py meta/audit rows are replaced by the manifest's own behavioural [[scenario]] ids"
+   },
+   {
+    "project": "PLATFORM",
+    "source": "acceptance/programme/PLATFORM.toml",
+    "removed": [
+     "PLATFORM.1",
+     "PLATFORM.2",
+     "PLATFORM.3"
+    ],
+    "replaced_by": [
+     "PLATFORM.1",
+     "PLATFORM.2",
+     "PLATFORM.3",
+     "PLATFORM.4",
+     "PLATFORM.5",
+     "PLATFORM.6",
+     "PLATFORM.7"
+    ],
+    "reason": "the archived test_audit_*.py meta/audit rows are replaced by the manifest's own behavioural [[scenario]] ids"
+   },
+   {
+    "project": "S00",
+    "source": "acceptance/programme/S00.toml",
+    "removed": [
+     "S00.1",
+     "S00.2",
+     "S00.3"
+    ],
+    "replaced_by": [
+     "S00.1",
+     "S00.3"
+    ],
+    "reason": "the archived test_audit_*.py meta/audit rows are replaced by the manifest's own behavioural [[scenario]] ids"
+   },
+   {
+    "project": "S01",
+    "source": "acceptance/programme/S01.toml",
+    "removed": [
+     "S01.1",
+     "S01.2",
+     "S01.3"
+    ],
+    "replaced_by": [
+     "S01.1",
+     "S01.3"
+    ],
+    "reason": "the archived test_audit_*.py meta/audit rows are replaced by the manifest's own behavioural [[scenario]] ids"
+   },
+   {
+    "project": "S09",
+    "source": "acceptance/programme/S09.toml",
+    "removed": [
+     "S09.1",
+     "S09.2",
+     "S09.3"
+    ],
+    "replaced_by": [
+     "svc-36.1",
+     "svc-36.2",
+     "svc-36.3",
+     "svc-36.4"
+    ],
+    "reason": "the archived test_audit_*.py meta/audit rows are replaced by the manifest's own behavioural [[scenario]] ids"
+   },
+   {
+    "project": "S17",
+    "source": "acceptance/programme/S17.toml",
+    "removed": [
+     "S17.1",
+     "S17.2",
+     "S17.3"
+    ],
+    "replaced_by": [
+     "svc-21.1",
+     "svc-21.2",
+     "svc-21.3",
+     "svc-21.4"
+    ],
+    "reason": "the archived test_audit_*.py meta/audit rows are replaced by the manifest's own behavioural [[scenario]] ids"
+   },
+   {
+    "project": "T10",
+    "source": "acceptance/programme/T10.toml",
+    "removed": [
+     "T10.1",
+     "T10.2",
+     "T10.3"
+    ],
+    "replaced_by": [
+     "T10P1.1",
+     "T10P1.2",
+     "T10P1.3",
+     "T10P1.4",
+     "T10P1.5",
+     "T10P2.1",
+     "T10P2.2",
+     "T10P2.3",
+     "T10P2.4",
+     "T10P2.5",
+     "T10SAFE.1",
+     "T10SAFE.2",
+     "T10SAFE.3",
+     "T10SAFE.4",
+     "T10SAFE.5"
+    ],
+    "reason": "the archived test_audit_*.py meta/audit rows are replaced by the manifest's own behavioural [[scenario]] ids"
+   },
+   {
+    "project": "T11",
+    "source": "acceptance/programme/T11.toml",
+    "removed": [
+     "T11.1",
+     "T11.2",
+     "T11.3"
+    ],
+    "replaced_by": [
+     "svc-20.1",
+     "svc-20.2",
+     "svc-20.3",
+     "svc-20.4"
+    ],
+    "reason": "the archived test_audit_*.py meta/audit rows are replaced by the manifest's own behavioural [[scenario]] ids"
+   },
+   {
+    "project": "T15",
+    "source": "acceptance/programme/T15.toml",
+    "removed": [
+     "T15.1",
+     "T15.2",
+     "T15.3"
+    ],
+    "replaced_by": [
+     "svc-26.1",
+     "svc-26.2",
+     "svc-26.3",
+     "svc-26.4"
+    ],
+    "reason": "the archived test_audit_*.py meta/audit rows are replaced by the manifest's own behavioural [[scenario]] ids"
+   },
+   {
+    "project": "T19",
+    "source": "acceptance/programme/T19.toml",
+    "removed": [
+     "T19.1",
+     "T19.2",
+     "T19.3"
+    ],
+    "replaced_by": [
+     "svc-14.1",
+     "svc-14.2",
+     "svc-14.3",
+     "svc-14.4"
+    ],
+    "reason": "the archived test_audit_*.py meta/audit rows are replaced by the manifest's own behavioural [[scenario]] ids"
+   },
+   {
+    "project": "T5",
+    "source": "acceptance/programme/T5.toml",
+    "removed": [
+     "T5.1",
+     "T5.2",
+     "T5.3"
+    ],
+    "replaced_by": [
+     "svc-23.1",
+     "svc-23.2",
+     "svc-23.3",
+     "svc-23.4"
+    ],
+    "reason": "the archived test_audit_*.py meta/audit rows are replaced by the manifest's own behavioural [[scenario]] ids"
+   },
+   {
+    "project": "T6",
+    "source": "acceptance/programme/T6.toml",
+    "removed": [
+     "T6.1",
+     "T6.2",
+     "T6.3"
+    ],
+    "replaced_by": [
+     "svc-09.1",
+     "svc-09.2",
+     "svc-09.3",
+     "svc-09.4",
+     "svc-29.1",
+     "svc-29.2",
+     "svc-29.3",
+     "svc-29.4"
+    ],
+    "reason": "the archived test_audit_*.py meta/audit rows are replaced by the manifest's own behavioural [[scenario]] ids"
+   },
+   {
+    "project": "T7",
+    "source": "acceptance/programme/T7.toml",
+    "removed": [
+     "T7.1",
+     "T7.2",
+     "T7.3"
+    ],
+    "replaced_by": [
+     "svc-30.1",
+     "svc-30.2",
+     "svc-30.3",
+     "svc-30.4"
+    ],
+    "reason": "the archived test_audit_*.py meta/audit rows are replaced by the manifest's own behavioural [[scenario]] ids"
+   },
+   {
+    "project": "T8",
+    "source": "acceptance/programme/T8.toml",
+    "removed": [
+     "T8.1",
+     "T8.2",
+     "T8.3"
+    ],
+    "replaced_by": [
+     "svc-24.1",
+     "svc-24.2",
+     "svc-24.3",
+     "svc-24.4",
+     "svc-41.1",
+     "svc-41.2",
+     "svc-41.3",
+     "svc-41.4",
+     "svc-42.1",
+     "svc-42.2",
+     "svc-42.3",
+     "svc-42.4"
+    ],
+    "reason": "the archived test_audit_*.py meta/audit rows are replaced by the manifest's own behavioural [[scenario]] ids"
+   },
+   {
+    "project": "WEBSITE-PROSPECTS",
+    "source": "acceptance/programme/WEBSITE-PROSPECTS.toml",
+    "removed": [
+     "WEBSITE-PROSPECTS.1",
+     "WEBSITE-PROSPECTS.2",
+     "WEBSITE-PROSPECTS.3"
+    ],
+    "replaced_by": [
+     "WEBSITEPROSPECTS.1",
+     "WEBSITEPROSPECTS.2",
+     "WEBSITEPROSPECTS.3",
+     "WEBSITEPROSPECTS.4",
+     "WEBSITEPROSPECTS.5",
+     "WEBSITEPROSPECTS.6",
+     "WEBSITEPROSPECTS.7",
+     "WEBSITEPROSPECTS.8",
+     "WEBSITEPROSPECTS.9"
+    ],
+    "reason": "the archived test_audit_*.py meta/audit rows are replaced by the manifest's own behavioural [[scenario]] ids"
+   }
+  ],
+  "administrative_scenarios": [
+   {
+    "project": "M0",
+    "id": "M0.2",
+    "source": "acceptance/programme/M0.toml",
+    "reason": "administrative audit row (test_audit_*.py); not counted as behavioural \u2014 the project keeps its behavioural rows"
+   },
+   {
+    "project": "S00",
+    "id": "S00.2",
+    "source": "acceptance/programme/S00.toml",
+    "reason": "administrative audit row (test_audit_*.py); not counted as behavioural \u2014 the project keeps its behavioural rows"
+   },
+   {
+    "project": "S01",
+    "id": "S01.2",
+    "source": "acceptance/programme/S01.toml",
+    "reason": "administrative audit row (test_audit_*.py); not counted as behavioural \u2014 the project keeps its behavioural rows"
+   },
+   {
+    "project": "T0",
+    "id": "T0-REC.4",
+    "source": "scripts/ci/tests/programme_progress_docs.sh",
+    "reason": "documentation bookkeeping (archived programme_progress_docs.sh); not a behavioural scenario"
+   },
+   {
+    "project": "WEBSITE-PROSPECTS",
+    "id": "WEBSITEPROSPECTS.10",
+    "source": "acceptance/programme/WEBSITE-PROSPECTS.toml",
+    "reason": "administrative audit row (test_audit_*.py); not counted as behavioural \u2014 the project keeps its behavioural rows"
+   }
   ]
  },
  "measured_at": "2026-12-27",
@@ -2747,7 +3411,8 @@
      "6425f3f8-2595-5c9d-8a1e-3dc97e25ac74",
      "7594cc4f-7ba9-5653-bcce-b3a37c155c72"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -2886,7 +3551,8 @@
      "b9e20b7d-9223-5649-b4a8-8c8900d7ae4c",
      "e2e77d57-d61a-5f8a-be49-a5b4089644d4"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -3031,7 +3697,8 @@
      "195a158a-bec8-5a58-bb4b-8bb57b78bbd6",
      "004a6bf0-9401-5193-81e5-c2bd4757830c"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -3175,7 +3842,8 @@
      "37224e68-b927-58c9-aa46-c726de7e23c8",
      "14c49271-ff54-580b-bff4-5e7418191ee1"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -3316,7 +3984,8 @@
      "7198601b-2eda-5630-ad9d-634b193e073e",
      "cfdd6ef2-6ddf-57d0-8a4f-beb5d610b7ff"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -3459,7 +4128,8 @@
      "3c1bb130-52d0-52fc-949e-c2232956ec78",
      "1676f572-7613-55ae-8a13-6ee9cf522c5a"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -3554,7 +4224,8 @@
      "288a2caa-7c1d-508c-904c-acb20eff8f50",
      "a65ced33-535c-5b5d-b29b-a3d90bcdbb6f"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -3651,7 +4322,8 @@
      "f1c8094c-a9c8-5220-86ba-12cfd4d057eb",
      "15a7ec2d-ac73-5925-bc0b-34ef82b96281"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -3762,7 +4434,8 @@
      "53bfb8bc-7fad-51ce-b891-7c6a2e80183b",
      "8a2c0cf9-d193-5f7e-8d55-e159d8c7d70b"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -3898,7 +4571,8 @@
      "4e755218-e0cb-586d-99f5-3159a84079f7",
      "e2fc05bb-da6b-585c-9625-8334edc5ae75"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -3937,14 +4611,18 @@
     "CON-08"
    ],
    "scenario_ids": [
-    "CODING-DRILL.1",
-    "CODING-DRILL.2",
-    "CODING-DRILL.3"
+    "CODINGDRILL.1",
+    "CODINGDRILL.2",
+    "CODINGDRILL.3",
+    "CODINGDRILL.4",
+    "CODINGDRILL.5"
    ],
    "scenarios": [
-    "CODING-DRILL.1",
-    "CODING-DRILL.2",
-    "CODING-DRILL.3"
+    "CODINGDRILL.1",
+    "CODINGDRILL.2",
+    "CODINGDRILL.3",
+    "CODINGDRILL.4",
+    "CODINGDRILL.5"
    ],
    "status": "active",
    "supporting_components": [],
@@ -3964,7 +4642,8 @@
      "ff7412c4-441e-5483-8368-20aecfb832ec",
      "8706a81c-cdc3-5fb2-9127-e0f1bfc3c966"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -4072,7 +4751,8 @@
      "ca41a0f6-a36f-5175-b795-5b0462f8a493",
      "0fffd312-8f43-57a7-803b-d28da9d4a8e7"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -4134,16 +4814,8 @@
    "requirements": [
     "RQ-02"
    ],
-   "scenario_ids": [
-    "DESIGN-PUBLISH.1",
-    "DESIGN-PUBLISH.2",
-    "DESIGN-PUBLISH.3"
-   ],
-   "scenarios": [
-    "DESIGN-PUBLISH.1",
-    "DESIGN-PUBLISH.2",
-    "DESIGN-PUBLISH.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 0,
@@ -4161,7 +4833,8 @@
      "dbe8b400-3893-5e04-a21b-a28ad65028ce",
      "337326c8-b0c4-58ca-a4e7-acfe3d6cbb92"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -4259,7 +4932,8 @@
      "9a6b68c4-efcc-5aae-b4a6-7da0eb480336",
      "4db643db-8da2-5fbf-970b-67a2609df3ab"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -4321,12 +4995,10 @@
    ],
    "scenario_ids": [
     "M0.1",
-    "M0.2",
     "M0.3"
    ],
    "scenarios": [
     "M0.1",
-    "M0.2",
     "M0.3"
    ],
    "status": "active",
@@ -4349,7 +5021,8 @@
      "d1e69459-f94e-5cf6-99b9-147d7bd80b7d",
      "5a9177b6-7c78-55c5-92b6-cf0219f2df7b"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -4441,7 +5114,8 @@
      "b66ac71a-6dfe-5d3b-8a54-f368a43fee58",
      "93fe0ce5-d95b-5b06-bf8a-4b14ce977d3f"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -4533,7 +5207,8 @@
      "af1437dc-872a-5ef9-8a30-485bd42939db",
      "df598c32-7eb7-5ff5-8938-770148e88b4f"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -4638,7 +5313,8 @@
      "933d6b98-f5ff-5b26-9ade-486391e04516",
      "3ba30e03-b4f4-5461-b472-80441f22528e"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -4741,7 +5417,8 @@
      "20f3bda2-fa0a-5168-a3ca-5d5406cb3c57",
      "7803182c-a9e1-51c6-a1f7-0814bf0e3957"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -4860,7 +5537,8 @@
      "f1f54e46-d8bf-5b83-9cfd-54ba5493d37c",
      "89cc3318-1c22-5ebc-87d2-a5de5be06dc2"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -4966,7 +5644,8 @@
      "1d49e862-daea-5f89-9817-7e0b8e4ea0a1",
      "ea1d18f7-fb42-56fb-9d86-92784d88d5db"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -5070,7 +5749,8 @@
      "78fa5512-af4f-5e81-9731-f924aa816d21",
      "97a276a1-9e20-5a05-b2e5-566be6dd5d3e"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -5177,7 +5857,8 @@
      "7675eef3-0f8f-59a2-bd5e-ee4db124686d",
      "b63c5e37-4a33-5fd3-a2a5-c1261135559e"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -5289,7 +5970,8 @@
      "85c5c42d-f237-50a6-86e1-04b5b783a42e",
      "0428d1f5-cbaf-5a04-bf73-7fb4e0c2a1de"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -5380,7 +6062,8 @@
      "0a3eb19e-8e5d-5459-abaf-05a6dc6bc7bf",
      "46545861-92f1-5b52-8a0f-0f17f2709b21"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -5471,7 +6154,8 @@
      "111975e4-b49e-5efb-8c33-2fb864731c29",
      "2935cc38-9599-5739-ab48-b175cef77199"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -5570,7 +6254,8 @@
      "65761c07-7d5b-547e-ba17-849b508c9c29",
      "9e381513-954b-5272-ae74-92a28a6927a6"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -5653,16 +6338,8 @@
     "CON-06",
     "RQ-13"
    ],
-   "scenario_ids": [
-    "P0.1",
-    "P0.2",
-    "P0.3"
-   ],
-   "scenarios": [
-    "P0.1",
-    "P0.2",
-    "P0.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 0,
@@ -5681,7 +6358,8 @@
      "a6073943-4277-5e84-b339-f63f6db9f28b",
      "12725b2a-d560-5044-adff-8bff7bacd54e"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -5752,12 +6430,20 @@
    "scenario_ids": [
     "PLATFORM.1",
     "PLATFORM.2",
-    "PLATFORM.3"
+    "PLATFORM.3",
+    "PLATFORM.4",
+    "PLATFORM.5",
+    "PLATFORM.6",
+    "PLATFORM.7"
    ],
    "scenarios": [
     "PLATFORM.1",
     "PLATFORM.2",
-    "PLATFORM.3"
+    "PLATFORM.3",
+    "PLATFORM.4",
+    "PLATFORM.5",
+    "PLATFORM.6",
+    "PLATFORM.7"
    ],
    "status": "closed",
    "supporting_components": [],
@@ -5777,7 +6463,8 @@
      "b8e14535-8eb0-5a74-9734-721d836e60bf",
      "0433984e-b008-5364-ba44-689d1d301d23"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -5836,12 +6523,10 @@
    ],
    "scenario_ids": [
     "S00.1",
-    "S00.2",
     "S00.3"
    ],
    "scenarios": [
     "S00.1",
-    "S00.2",
     "S00.3"
    ],
    "status": "closed",
@@ -5862,7 +6547,8 @@
      "b0c8b358-e1df-5f90-83aa-28656f7dccea",
      "9f854264-bc18-58b7-8770-57c93f291c10"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -5922,12 +6608,10 @@
    ],
    "scenario_ids": [
     "S01.1",
-    "S01.2",
     "S01.3"
    ],
    "scenarios": [
     "S01.1",
-    "S01.2",
     "S01.3"
    ],
    "status": "closed",
@@ -5949,7 +6633,8 @@
      "76c55cef-34fe-59c3-842d-4a994bd85c92",
      "62549143-148f-5b80-8791-1761e344ebfc"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -6006,16 +6691,8 @@
     "CON-07",
     "CON-08"
    ],
-   "scenario_ids": [
-    "S02.1",
-    "S02.2",
-    "S02.3"
-   ],
-   "scenarios": [
-    "S02.1",
-    "S02.2",
-    "S02.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [
     "R-A01"
@@ -6038,7 +6715,8 @@
      "531f5cb6-224d-5b79-a577-c034bbb3129c",
      "9482630c-d467-591d-ba39-0923c54b8c19"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -6097,16 +6775,8 @@
     "RQ-10",
     "RQ-14"
    ],
-   "scenario_ids": [
-    "S03.1",
-    "S03.2",
-    "S03.3"
-   ],
-   "scenarios": [
-    "S03.1",
-    "S03.2",
-    "S03.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 2,
@@ -6129,7 +6799,8 @@
      "def622d1-637e-56a7-ad51-ba8d3e0ba093",
      "52b200e0-cbd3-5e76-890c-5cef28baeb9f"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -6187,16 +6858,8 @@
     "RQ-05",
     "RQ-11"
    ],
-   "scenario_ids": [
-    "S04.1",
-    "S04.2",
-    "S04.3"
-   ],
-   "scenarios": [
-    "S04.1",
-    "S04.2",
-    "S04.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "active",
    "supporting_components": [
     "R-A01"
@@ -6221,7 +6884,8 @@
      "99b6d426-d781-55ee-b929-28c4ec48ac5e",
      "7507802e-3508-507d-9b15-f249806a1e60"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -6279,16 +6943,8 @@
     "RQ-05",
     "RQ-11"
    ],
-   "scenario_ids": [
-    "S05.1",
-    "S05.2",
-    "S05.3"
-   ],
-   "scenarios": [
-    "S05.1",
-    "S05.2",
-    "S05.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 4,
@@ -6311,7 +6967,8 @@
      "a3fb5686-1996-584d-9d9f-f6256651e2e6",
      "6b56d2a4-d18f-55ab-9cac-0dfad2d2674b"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -6369,16 +7026,8 @@
     "RQ-05",
     "RQ-11"
    ],
-   "scenario_ids": [
-    "S06.1",
-    "S06.2",
-    "S06.3"
-   ],
-   "scenarios": [
-    "S06.1",
-    "S06.2",
-    "S06.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 5,
@@ -6402,7 +7051,8 @@
      "37e3d3ed-a343-52bf-a28c-0ac360387d67",
      "55759b19-9fe8-5de4-b71f-b0a74d4903e0"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -6482,7 +7132,8 @@
      "f55ab18b-6a93-53be-b1eb-193bb0b470f1",
      "1464a8c0-582b-5590-b6c9-d800e47dc4c6"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -6541,16 +7192,8 @@
     "RQ-11",
     "RQ-14"
    ],
-   "scenario_ids": [
-    "S06b.1",
-    "S06b.2",
-    "S06b.3"
-   ],
-   "scenarios": [
-    "S06b.1",
-    "S06b.2",
-    "S06b.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 6,
@@ -6575,7 +7218,8 @@
      "f9cd1942-ee6c-5d78-85f8-665d7f860f13",
      "bb9c1638-ab16-50e1-ae8a-a80380884adf"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -6634,16 +7278,8 @@
     "RQ-11",
     "RQ-14"
    ],
-   "scenario_ids": [
-    "S06c.1",
-    "S06c.2",
-    "S06c.3"
-   ],
-   "scenarios": [
-    "S06c.1",
-    "S06c.2",
-    "S06c.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 7,
@@ -6669,7 +7305,8 @@
      "7f8114db-7ca7-525c-bb45-e0d0d909bd62",
      "13fddb01-67d0-5d3b-bf00-8166c4f50ef0"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -6728,16 +7365,8 @@
     "RQ-11",
     "RQ-14"
    ],
-   "scenario_ids": [
-    "S06d.1",
-    "S06d.2",
-    "S06d.3"
-   ],
-   "scenarios": [
-    "S06d.1",
-    "S06d.2",
-    "S06d.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [
     "AS-44"
@@ -6767,7 +7396,8 @@
      "53cf0b2d-632f-58b8-a9ac-58f4da05ed78",
      "1136bd45-c9d2-5a8b-95e9-3c42d3d554a1"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -6823,16 +7453,8 @@
    "requirements": [
     "RQ-07"
    ],
-   "scenario_ids": [
-    "S07.1",
-    "S07.2",
-    "S07.3"
-   ],
-   "scenarios": [
-    "S07.1",
-    "S07.2",
-    "S07.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 4,
@@ -6853,7 +7475,8 @@
      "5775c436-8496-5c08-bcc4-0163d26924a4",
      "c4a77970-46c7-586b-bf03-9e7747136daa"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -6909,16 +7532,8 @@
    "requirements": [
     "RQ-02"
    ],
-   "scenario_ids": [
-    "S08.1",
-    "S08.2",
-    "S08.3"
-   ],
-   "scenarios": [
-    "S08.1",
-    "S08.2",
-    "S08.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 5,
@@ -6940,7 +7555,8 @@
      "2e46992d-5ad2-507f-8d49-caafc4c41e45",
      "0d672fb8-274a-58a6-81dd-5b1c54400b51"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -7001,18 +7617,12 @@
     "RQ-08"
    ],
    "scenario_ids": [
-    "S09.1",
-    "S09.2",
-    "S09.3",
     "svc-36.1",
     "svc-36.2",
     "svc-36.3",
     "svc-36.4"
    ],
    "scenarios": [
-    "S09.1",
-    "S09.2",
-    "S09.3",
     "svc-36.1",
     "svc-36.2",
     "svc-36.3",
@@ -7039,7 +7649,8 @@
      "d55a67ae-a549-5075-87e8-8a6dcc2bda19",
      "e2e99279-0e08-562c-8e2f-646818834da9"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -7098,16 +7709,8 @@
     "RQ-11",
     "RQ-14"
    ],
-   "scenario_ids": [
-    "S10.1",
-    "S10.2",
-    "S10.3"
-   ],
-   "scenarios": [
-    "S10.1",
-    "S10.2",
-    "S10.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 6,
@@ -7133,7 +7736,8 @@
      "63cd9906-50b2-514f-a8a5-135159be752e",
      "1e8a295b-4add-5686-97b3-6d9fd805f3e6"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -7190,16 +7794,8 @@
     "CON-07",
     "RQ-07"
    ],
-   "scenario_ids": [
-    "S11.1",
-    "S11.2",
-    "S11.3"
-   ],
-   "scenarios": [
-    "S11.1",
-    "S11.2",
-    "S11.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 6,
@@ -7223,7 +7819,8 @@
      "850f95a8-6ac2-5a46-a3ea-d55bcf569853",
      "cff67af0-de81-5c15-83fc-57a4da654320"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -7323,7 +7920,8 @@
      "fe8bfcf8-0df0-594d-8431-36e287d5f695",
      "798a3039-7ad5-5e76-9c1a-3ad6eadc8e93"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -7381,16 +7979,8 @@
     "RQ-05",
     "RQ-11"
    ],
-   "scenario_ids": [
-    "S13.1",
-    "S13.2",
-    "S13.3"
-   ],
-   "scenarios": [
-    "S13.1",
-    "S13.2",
-    "S13.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 8,
@@ -7415,7 +8005,8 @@
      "0193e563-e6da-5f73-851e-95736936b8f8",
      "1ccdb961-c101-549d-9ca8-594d042d605e"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -7505,7 +8096,8 @@
      "7cfbc664-a8a6-586f-b811-cc8edaa5c8ff",
      "7beec259-317d-5fe7-9b93-152250ad138a"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -7561,18 +8153,8 @@
    "requirements": [
     "RQ-07"
    ],
-   "scenario_ids": [
-    "S15.1",
-    "S15.2",
-    "S15.3",
-    "S15.4"
-   ],
-   "scenarios": [
-    "S15.1",
-    "S15.2",
-    "S15.3",
-    "S15.4"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 7,
@@ -7595,7 +8177,8 @@
      "1500ac5a-19a5-559e-9bdd-91baa11642a3",
      "45831dcb-d385-504d-b1de-b23b04e012b2"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -7653,16 +8236,8 @@
     "RQ-09",
     "RQ-10"
    ],
-   "scenario_ids": [
-    "S16.1",
-    "S16.2",
-    "S16.3"
-   ],
-   "scenarios": [
-    "S16.1",
-    "S16.2",
-    "S16.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 7,
@@ -7688,7 +8263,8 @@
      "59f30bd6-2e21-5ed0-9d05-ed5b770e4024",
      "ddc0d521-c2a4-512c-a10f-b70aed7d63a0"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -7750,9 +8326,6 @@
     "RQ-10"
    ],
    "scenario_ids": [
-    "S17.1",
-    "S17.2",
-    "S17.3",
     "S17.RECONCILE.1",
     "svc-21.1",
     "svc-21.2",
@@ -7760,9 +8333,6 @@
     "svc-21.4"
    ],
    "scenarios": [
-    "S17.1",
-    "S17.2",
-    "S17.3",
     "S17.RECONCILE.1",
     "svc-21.1",
     "svc-21.2",
@@ -7793,7 +8363,8 @@
      "efe06694-7125-5c50-a430-2bb3cb42d5a4",
      "4c822d9e-7696-515c-932a-3b0634e21e25"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -7851,16 +8422,8 @@
     "RQ-09",
     "RQ-10"
    ],
-   "scenario_ids": [
-    "S18.1",
-    "S18.2",
-    "S18.3"
-   ],
-   "scenarios": [
-    "S18.1",
-    "S18.2",
-    "S18.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 9,
@@ -7884,7 +8447,8 @@
      "02aa2910-d2a2-540c-aeeb-1e8f20346ebb",
      "c1554c45-b15f-5799-a62f-12e482b31dbd"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -7944,16 +8508,8 @@
     "RQ-09",
     "RQ-10"
    ],
-   "scenario_ids": [
-    "S19.1",
-    "S19.2",
-    "S19.3"
-   ],
-   "scenarios": [
-    "S19.1",
-    "S19.2",
-    "S19.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [
     "AS-21"
@@ -7984,7 +8540,8 @@
      "74ae4435-5d97-5242-b492-c36d07e316d9",
      "ede94070-f9d2-5cad-b971-c844b8927001"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -8042,16 +8599,8 @@
     "RQ-09",
     "RQ-10"
    ],
-   "scenario_ids": [
-    "S20.1",
-    "S20.2",
-    "S20.3"
-   ],
-   "scenarios": [
-    "S20.1",
-    "S20.2",
-    "S20.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [
     "AS-21"
@@ -8075,7 +8624,8 @@
      "df74a52a-0ebc-50bf-92a3-a15f10dad596",
      "6b8f4eb6-c720-5c79-8bc6-014995143094"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -8136,16 +8686,8 @@
     "RQ-10",
     "RQ-11"
    ],
-   "scenario_ids": [
-    "S21.1",
-    "S21.2",
-    "S21.3"
-   ],
-   "scenarios": [
-    "S21.1",
-    "S21.2",
-    "S21.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 9,
@@ -8176,7 +8718,8 @@
      "ad8042e6-fd68-5d2a-8259-959b4dd8cc11",
      "9721ff81-569c-5c35-a650-fbf9c0a6ca46"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -8236,16 +8779,8 @@
     "CON-06",
     "RQ-13"
    ],
-   "scenario_ids": [
-    "SPEC-V2.1",
-    "SPEC-V2.2",
-    "SPEC-V2.3"
-   ],
-   "scenarios": [
-    "SPEC-V2.1",
-    "SPEC-V2.2",
-    "SPEC-V2.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 0,
@@ -8264,7 +8799,8 @@
      "dd2ac9fc-2db7-5d9d-b6b1-504f2f626f69",
      "2c0fe87a-00fb-5478-8690-3afaa9b45fad"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -8354,7 +8890,6 @@
     "T0-REC.1",
     "T0-REC.2",
     "T0-REC.3",
-    "T0-REC.4",
     "T0.1",
     "T0.2",
     "T0.3",
@@ -8381,7 +8916,6 @@
     "T0-REC.1",
     "T0-REC.2",
     "T0-REC.3",
-    "T0-REC.4",
     "T0.1",
     "T0.2",
     "T0.3",
@@ -8417,7 +8951,8 @@
      "a0d47bc5-79da-55a7-a946-82b2b3162c85",
      "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -8561,7 +9096,8 @@
      "a05466ef-6f52-5c0f-a833-7fbb66120d78",
      "a22d5170-0109-5519-816a-24edb8b8d274"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -8628,9 +9164,21 @@
     "RQ-13"
    ],
    "scenario_ids": [
-    "T10.1",
-    "T10.2",
-    "T10.3",
+    "T10P1.1",
+    "T10P1.2",
+    "T10P1.3",
+    "T10P1.4",
+    "T10P1.5",
+    "T10P2.1",
+    "T10P2.2",
+    "T10P2.3",
+    "T10P2.4",
+    "T10P2.5",
+    "T10SAFE.1",
+    "T10SAFE.2",
+    "T10SAFE.3",
+    "T10SAFE.4",
+    "T10SAFE.5",
     "svc-02.1",
     "svc-02.2",
     "svc-02.3",
@@ -8641,9 +9189,21 @@
     "svc-04.4"
    ],
    "scenarios": [
-    "T10.1",
-    "T10.2",
-    "T10.3",
+    "T10P1.1",
+    "T10P1.2",
+    "T10P1.3",
+    "T10P1.4",
+    "T10P1.5",
+    "T10P2.1",
+    "T10P2.2",
+    "T10P2.3",
+    "T10P2.4",
+    "T10P2.5",
+    "T10SAFE.1",
+    "T10SAFE.2",
+    "T10SAFE.3",
+    "T10SAFE.4",
+    "T10SAFE.5",
     "svc-02.1",
     "svc-02.2",
     "svc-02.3",
@@ -8680,7 +9240,8 @@
      "278211de-5338-5c97-9af9-9fa4ee894dfb",
      "89a96d91-4460-5708-8e57-fb36c03ba9c7"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -8751,18 +9312,12 @@
     "RQ-14"
    ],
    "scenario_ids": [
-    "T11.1",
-    "T11.2",
-    "T11.3",
     "svc-20.1",
     "svc-20.2",
     "svc-20.3",
     "svc-20.4"
    ],
    "scenarios": [
-    "T11.1",
-    "T11.2",
-    "T11.3",
     "svc-20.1",
     "svc-20.2",
     "svc-20.3",
@@ -8797,7 +9352,8 @@
      "a90275f4-b8b2-51b4-8f4f-efeff63217c3",
      "8a8c5df2-fe8d-52b2-850f-22b8bf6a50af"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -8905,7 +9461,8 @@
      "46bb5a83-cd9d-5f26-bddb-61c5c03bad17",
      "d618ad8b-3c18-5b0f-ac52-6b7fb17213b1"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -9027,7 +9584,8 @@
      "3082b7a6-f005-5e78-bac2-c1a1f257bf44",
      "d34d5c59-c539-53f9-bede-101ad1b1afe1"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -9084,16 +9642,8 @@
     "CON-07",
     "RQ-07"
    ],
-   "scenario_ids": [
-    "T14.1",
-    "T14.2",
-    "T14.3"
-   ],
-   "scenarios": [
-    "T14.1",
-    "T14.2",
-    "T14.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 4,
@@ -9115,7 +9665,8 @@
      "97223ad5-2ef0-5398-8455-0e60c4fe852b",
      "f64958e9-0d2e-5100-8181-8b0fb287c17f"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -9175,18 +9726,12 @@
     "RQ-07"
    ],
    "scenario_ids": [
-    "T15.1",
-    "T15.2",
-    "T15.3",
     "svc-26.1",
     "svc-26.2",
     "svc-26.3",
     "svc-26.4"
    ],
    "scenarios": [
-    "T15.1",
-    "T15.2",
-    "T15.3",
     "svc-26.1",
     "svc-26.2",
     "svc-26.3",
@@ -9216,7 +9761,8 @@
      "88e3dd3b-4eb5-5bad-a027-3682a6b344cf",
      "af5c6e07-f373-5de9-9731-066a14635dea"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -9311,7 +9857,8 @@
      "e42b30f4-3a84-5bc8-a448-593120f0cd20",
      "f34a319c-e5c9-5f26-ae16-c0427bcf6bfc"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -9370,28 +9917,8 @@
     "CON-01",
     "RQ-08"
    ],
-   "scenario_ids": [
-    "T17.1",
-    "T17.2",
-    "T17.3",
-    "T17.GATE.1",
-    "T17.LEDGER.1",
-    "svc-28.1",
-    "svc-28.2",
-    "svc-28.3",
-    "svc-28.4"
-   ],
-   "scenarios": [
-    "T17.1",
-    "T17.2",
-    "T17.3",
-    "T17.GATE.1",
-    "T17.LEDGER.1",
-    "svc-28.1",
-    "svc-28.2",
-    "svc-28.3",
-    "svc-28.4"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [
     "AS-36"
@@ -9416,7 +9943,8 @@
      "5be1e003-e5f3-5740-844c-7aec7dc49b82",
      "f23cf839-0e8b-54cd-b090-c4856325cafb"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -9482,16 +10010,8 @@
     "RQ-05",
     "RQ-11"
    ],
-   "scenario_ids": [
-    "T18.1",
-    "T18.2",
-    "T18.3"
-   ],
-   "scenarios": [
-    "T18.1",
-    "T18.2",
-    "T18.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [],
    "tranche": 4,
@@ -9517,7 +10037,8 @@
      "1d51c3b3-f95f-5a22-a9a2-41002ad5d4a8",
      "f6f552ec-d86b-5ed2-a657-5bfb1903216d"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -9581,18 +10102,12 @@
     "RQ-06"
    ],
    "scenario_ids": [
-    "T19.1",
-    "T19.2",
-    "T19.3",
     "svc-14.1",
     "svc-14.2",
     "svc-14.3",
     "svc-14.4"
    ],
    "scenarios": [
-    "T19.1",
-    "T19.2",
-    "T19.3",
     "svc-14.1",
     "svc-14.2",
     "svc-14.3",
@@ -9622,7 +10137,8 @@
      "d1afa6fb-ebde-5a6d-81b8-165a595235cc",
      "e0fa255a-d91c-5c8d-9d61-48bd2bdc80bc"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -9684,16 +10200,8 @@
     "RQ-04",
     "RQ-06"
    ],
-   "scenario_ids": [
-    "T19F.1",
-    "T19F.2",
-    "T19F.3"
-   ],
-   "scenarios": [
-    "T19F.1",
-    "T19F.2",
-    "T19F.3"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "closed",
    "supporting_components": [
     "AS-14",
@@ -9722,7 +10230,8 @@
      "767fc8e5-a95e-53ea-87ef-36710acf273b",
      "6376f6d0-cea6-5a52-8036-854d7902684e"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -9821,7 +10330,8 @@
      "4280c919-aa09-5259-bea4-183a7b311489",
      "3e5cf5bd-f613-5581-8ed5-5fe9c5a93231"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -9891,146 +10401,8 @@
     "RQ-05",
     "RQ-06"
    ],
-   "scenario_ids": [
-    "T20-A5.1",
-    "T20-A5.2",
-    "T20-PACK.1",
-    "T20-PORTFOLIO.1",
-    "T20-SEED.1",
-    "T20-U1.1",
-    "T20-U1.2",
-    "T20-U1.3",
-    "T20-U1.4",
-    "T20-U1.5",
-    "T20-U2.1",
-    "T20-U2.2",
-    "T20-U2.3",
-    "T20-U2.4",
-    "T20-U2.5",
-    "T20-U2.6",
-    "T20-U3.1",
-    "T20-U3.2",
-    "T20-U3.3",
-    "T20-U3.4",
-    "T20-U4.1",
-    "T20-U4.2",
-    "T20-U4.3",
-    "T20-U4.4",
-    "T20-U4.5",
-    "T20-U5.1",
-    "T20-U5.10",
-    "T20-U5.11",
-    "T20-U5.12",
-    "T20-U5.13",
-    "T20-U5.14",
-    "T20-U5.2",
-    "T20-U5.3",
-    "T20-U5.4",
-    "T20-U5.5",
-    "T20-U5.6",
-    "T20-U5.7",
-    "T20-U5.8",
-    "T20-U5.9",
-    "T20-U6.1",
-    "T20-U6.2",
-    "T20-U6.3",
-    "T20-U6.4",
-    "T20-U7.1",
-    "T20-U7.2",
-    "T20-U7.3",
-    "T20-U7.4",
-    "T20-U7.5",
-    "T20-U7.6",
-    "T20.1",
-    "T20.2",
-    "T20.3",
-    "svc-16.1",
-    "svc-16.2",
-    "svc-16.3",
-    "svc-16.4",
-    "svc-17.1",
-    "svc-17.2",
-    "svc-17.3",
-    "svc-17.4",
-    "svc-18.1",
-    "svc-18.2",
-    "svc-18.3",
-    "svc-18.4",
-    "svc-19.1",
-    "svc-19.2",
-    "svc-19.3",
-    "svc-19.4"
-   ],
-   "scenarios": [
-    "T20-A5.1",
-    "T20-A5.2",
-    "T20-PACK.1",
-    "T20-PORTFOLIO.1",
-    "T20-SEED.1",
-    "T20-U1.1",
-    "T20-U1.2",
-    "T20-U1.3",
-    "T20-U1.4",
-    "T20-U1.5",
-    "T20-U2.1",
-    "T20-U2.2",
-    "T20-U2.3",
-    "T20-U2.4",
-    "T20-U2.5",
-    "T20-U2.6",
-    "T20-U3.1",
-    "T20-U3.2",
-    "T20-U3.3",
-    "T20-U3.4",
-    "T20-U4.1",
-    "T20-U4.2",
-    "T20-U4.3",
-    "T20-U4.4",
-    "T20-U4.5",
-    "T20-U5.1",
-    "T20-U5.10",
-    "T20-U5.11",
-    "T20-U5.12",
-    "T20-U5.13",
-    "T20-U5.14",
-    "T20-U5.2",
-    "T20-U5.3",
-    "T20-U5.4",
-    "T20-U5.5",
-    "T20-U5.6",
-    "T20-U5.7",
-    "T20-U5.8",
-    "T20-U5.9",
-    "T20-U6.1",
-    "T20-U6.2",
-    "T20-U6.3",
-    "T20-U6.4",
-    "T20-U7.1",
-    "T20-U7.2",
-    "T20-U7.3",
-    "T20-U7.4",
-    "T20-U7.5",
-    "T20-U7.6",
-    "T20.1",
-    "T20.2",
-    "T20.3",
-    "svc-16.1",
-    "svc-16.2",
-    "svc-16.3",
-    "svc-16.4",
-    "svc-17.1",
-    "svc-17.2",
-    "svc-17.3",
-    "svc-17.4",
-    "svc-18.1",
-    "svc-18.2",
-    "svc-18.3",
-    "svc-18.4",
-    "svc-19.1",
-    "svc-19.2",
-    "svc-19.3",
-    "svc-19.4"
-   ],
+   "scenario_ids": [],
+   "scenarios": [],
    "status": "active",
    "supporting_components": [],
    "tranche": 5,
@@ -10059,7 +10431,8 @@
      "ff02d44c-9e51-521f-abc9-17a662def0dc",
      "efaf4e29-f463-5ba2-91e2-ea71be937260"
     ]
-   }
+   },
+   "scenario_status": "no behavioural scenario yet"
   },
   {
    "architecture_contract": {
@@ -10158,7 +10531,8 @@
      "aa637b4a-1779-5a74-8d2d-56605938577f",
      "7f0d18c3-23aa-55d7-bb2c-ba634f0b248f"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -10258,7 +10632,8 @@
      "8a16e632-90b4-5142-a6a2-f2d8afaea1d5",
      "37b2c638-9528-51d0-88f9-616b384474f1"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -10321,18 +10696,12 @@
     "RQ-10"
    ],
    "scenario_ids": [
-    "T5.1",
-    "T5.2",
-    "T5.3",
     "svc-23.1",
     "svc-23.2",
     "svc-23.3",
     "svc-23.4"
    ],
    "scenarios": [
-    "T5.1",
-    "T5.2",
-    "T5.3",
     "svc-23.1",
     "svc-23.2",
     "svc-23.3",
@@ -10365,7 +10734,8 @@
      "d5a7ddb4-d560-5d77-968b-9803d55cade5",
      "977ae81a-28f1-5e40-b45f-eb43311ecf13"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -10433,9 +10803,6 @@
     "RQ-06"
    ],
    "scenario_ids": [
-    "T6.1",
-    "T6.2",
-    "T6.3",
     "svc-09.1",
     "svc-09.2",
     "svc-09.3",
@@ -10446,9 +10813,6 @@
     "svc-29.4"
    ],
    "scenarios": [
-    "T6.1",
-    "T6.2",
-    "T6.3",
     "svc-09.1",
     "svc-09.2",
     "svc-09.3",
@@ -10484,7 +10848,8 @@
      "757e9287-a3ab-5024-ba55-cbe859b7e2a7",
      "937ce3a3-923a-5591-b12e-58e804089146"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -10545,18 +10910,12 @@
     "CON-08"
    ],
    "scenario_ids": [
-    "T7.1",
-    "T7.2",
-    "T7.3",
     "svc-30.1",
     "svc-30.2",
     "svc-30.3",
     "svc-30.4"
    ],
    "scenarios": [
-    "T7.1",
-    "T7.2",
-    "T7.3",
     "svc-30.1",
     "svc-30.2",
     "svc-30.3",
@@ -10585,7 +10944,8 @@
      "87cca2a4-b636-5ccc-8fa0-e0a2ac9e6f06",
      "f639bea9-6e22-5269-b4fc-1ee62dc06e42"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -10652,9 +11012,6 @@
     "RQ-07"
    ],
    "scenario_ids": [
-    "T8.1",
-    "T8.2",
-    "T8.3",
     "svc-24.1",
     "svc-24.2",
     "svc-24.3",
@@ -10669,9 +11026,6 @@
     "svc-42.4"
    ],
    "scenarios": [
-    "T8.1",
-    "T8.2",
-    "T8.3",
     "svc-24.1",
     "svc-24.2",
     "svc-24.3",
@@ -10705,7 +11059,8 @@
      "35d21200-5a37-5260-894e-6b796187cfa9",
      "d06c9699-d425-5794-9c9e-9e123bf29cc0"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -10864,7 +11219,8 @@
      "a290efcb-6828-5861-8d76-61c71b500702",
      "d283d640-ceb2-53cb-973c-8eef9ff41d95"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -10981,7 +11337,8 @@
      "e5b0d8d0-e968-5d27-854b-fc3a2ac07bce",
      "f414b2ba-2347-5872-93a8-29230bacd6eb"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -11019,14 +11376,26 @@
     "RQ-13"
    ],
    "scenario_ids": [
-    "WEBSITE-PROSPECTS.1",
-    "WEBSITE-PROSPECTS.2",
-    "WEBSITE-PROSPECTS.3"
+    "WEBSITEPROSPECTS.1",
+    "WEBSITEPROSPECTS.2",
+    "WEBSITEPROSPECTS.3",
+    "WEBSITEPROSPECTS.4",
+    "WEBSITEPROSPECTS.5",
+    "WEBSITEPROSPECTS.6",
+    "WEBSITEPROSPECTS.7",
+    "WEBSITEPROSPECTS.8",
+    "WEBSITEPROSPECTS.9"
    ],
    "scenarios": [
-    "WEBSITE-PROSPECTS.1",
-    "WEBSITE-PROSPECTS.2",
-    "WEBSITE-PROSPECTS.3"
+    "WEBSITEPROSPECTS.1",
+    "WEBSITEPROSPECTS.2",
+    "WEBSITEPROSPECTS.3",
+    "WEBSITEPROSPECTS.4",
+    "WEBSITEPROSPECTS.5",
+    "WEBSITEPROSPECTS.6",
+    "WEBSITEPROSPECTS.7",
+    "WEBSITEPROSPECTS.8",
+    "WEBSITEPROSPECTS.9"
    ],
    "status": "active",
    "supporting_components": [],
@@ -11045,7 +11414,8 @@
      "5725a0d6-ee49-548f-8f09-d010cc8e01e2",
      "83b7a976-81f1-5028-a69d-d2914e602187"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -11124,7 +11494,8 @@
      "25d8d84d-7bae-5275-b248-f6005e819fb5",
      "eba21c6b-e9b8-596a-8205-58ba2f7fb172"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -11207,7 +11578,8 @@
      "23853636-66f6-56a4-93a6-73933a85211e",
      "7386d18a-88db-52b3-848f-fc9b2f94b4d5"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -11277,7 +11649,8 @@
      "35fcc6f3-294d-5ecb-934b-c0997c730cab",
      "c8eaedea-24f5-550c-8472-0c5c80dd3270"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -11351,7 +11724,8 @@
      "25b87376-57ed-50c1-a338-1439f9a8c904",
      "bb827093-827f-5f8f-8035-dac76775af53"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -11425,7 +11799,8 @@
      "e4069ae1-6434-5999-b305-827a5d74a805",
      "011f183b-6ceb-5283-95e6-c4c1b5dbf304"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   },
   {
    "architecture_contract": {
@@ -11516,7 +11891,8 @@
      "c6b5e8f5-05e9-5ebf-a9dc-868ab2668c2e",
      "73b28e9b-9740-5246-971e-34b84a695a86"
     ]
-   }
+   },
+   "scenario_status": "behavioural"
   }
  ],
  "scenario_inventory": [
@@ -12336,6 +12712,11 @@
    "source": "docs/plans/inception/ASSET/00-project-brief.md"
   },
   {
+   "id": "BLOG-B-023.1",
+   "project": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
    "id": "BLOG-PROGRAMME.1",
    "project": "BLOG-PROGRAMME",
    "source": "scripts/ci/tests/test_audit_blog_programme.py"
@@ -12491,19 +12872,29 @@
    "source": "acceptance/programme/C2.toml"
   },
   {
-   "id": "CODING-DRILL.1",
+   "id": "CODINGDRILL.1",
    "project": "CODING-DRILL",
-   "source": "scripts/ci/tests/test_audit_coding_drill.py"
+   "source": "acceptance/programme/CODING-DRILL.toml"
   },
   {
-   "id": "CODING-DRILL.2",
+   "id": "CODINGDRILL.2",
    "project": "CODING-DRILL",
-   "source": "scripts/ci/tests/test_audit_coding_drill.py"
+   "source": "acceptance/programme/CODING-DRILL.toml"
   },
   {
-   "id": "CODING-DRILL.3",
+   "id": "CODINGDRILL.3",
    "project": "CODING-DRILL",
-   "source": "scripts/ci/tests/test_audit_coding_drill.py"
+   "source": "acceptance/programme/CODING-DRILL.toml"
+  },
+  {
+   "id": "CODINGDRILL.4",
+   "project": "CODING-DRILL",
+   "source": "acceptance/programme/CODING-DRILL.toml"
+  },
+  {
+   "id": "CODINGDRILL.5",
+   "project": "CODING-DRILL",
+   "source": "acceptance/programme/CODING-DRILL.toml"
   },
   {
    "id": "CONTENT.1",
@@ -12611,21 +13002,6 @@
    "source": "acceptance/programme/C2.toml"
   },
   {
-   "id": "DESIGN-PUBLISH.1",
-   "project": "DESIGN-PUBLISH",
-   "source": "scripts/ci/tests/test_audit_design_publish.py"
-  },
-  {
-   "id": "DESIGN-PUBLISH.2",
-   "project": "DESIGN-PUBLISH",
-   "source": "scripts/ci/tests/test_audit_design_publish.py"
-  },
-  {
-   "id": "DESIGN-PUBLISH.3",
-   "project": "DESIGN-PUBLISH",
-   "source": "scripts/ci/tests/test_audit_design_publish.py"
-  },
-  {
    "id": "GEMBA-WALK.1",
    "project": "GEMBA-WALK",
    "source": "scripts/ci/tests/test_audit_gemba_walk.py"
@@ -12643,17 +13019,12 @@
   {
    "id": "M0.1",
    "project": "M0",
-   "source": "scripts/ci/tests/test_audit_m0.py"
-  },
-  {
-   "id": "M0.2",
-   "project": "M0",
-   "source": "scripts/ci/tests/test_audit_m0.py"
+   "source": "acceptance/programme/M0.toml"
   },
   {
    "id": "M0.3",
    "project": "M0",
-   "source": "scripts/ci/tests/test_audit_m0.py"
+   "source": "acceptance/programme/M0.toml"
   },
   {
    "id": "M1.1",
@@ -12981,139 +13352,134 @@
    "source": "docs/plans/merqi/M8/strategy-capability.md"
   },
   {
-   "id": "P0.1",
-   "project": "P0",
-   "source": "scripts/ci/tests/test_audit_p0.py"
-  },
-  {
-   "id": "P0.2",
-   "project": "P0",
-   "source": "scripts/ci/tests/test_audit_p0.py"
-  },
-  {
-   "id": "P0.3",
-   "project": "P0",
-   "source": "scripts/ci/tests/test_audit_p0.py"
+   "id": "OPENPLANNER-V2-DEMO.1",
+   "project": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
   },
   {
    "id": "PLATFORM.1",
    "project": "PLATFORM",
-   "source": "scripts/ci/tests/test_audit_platform.py"
+   "source": "acceptance/programme/PLATFORM.toml"
   },
   {
    "id": "PLATFORM.2",
    "project": "PLATFORM",
-   "source": "scripts/ci/tests/test_audit_platform.py"
+   "source": "acceptance/programme/PLATFORM.toml"
   },
   {
    "id": "PLATFORM.3",
    "project": "PLATFORM",
-   "source": "scripts/ci/tests/test_audit_platform.py"
+   "source": "acceptance/programme/PLATFORM.toml"
+  },
+  {
+   "id": "PLATFORM.4",
+   "project": "PLATFORM",
+   "source": "acceptance/programme/PLATFORM.toml"
+  },
+  {
+   "id": "PLATFORM.5",
+   "project": "PLATFORM",
+   "source": "acceptance/programme/PLATFORM.toml"
+  },
+  {
+   "id": "PLATFORM.6",
+   "project": "PLATFORM",
+   "source": "acceptance/programme/PLATFORM.toml"
+  },
+  {
+   "id": "PLATFORM.7",
+   "project": "PLATFORM",
+   "source": "acceptance/programme/PLATFORM.toml"
+  },
+  {
+   "id": "PROCESS-FLOW-PROBE.1",
+   "project": "PROCESS-FLOW-PROBE-2026-12-24",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "PROMPT-PARTS.1",
+   "project": "PROMPT-PARTS",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "REMED.1",
+   "project": "REMED",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "REMED.10",
+   "project": "REMED",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "REMED.11",
+   "project": "REMED",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "REMED.2",
+   "project": "REMED",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "REMED.3",
+   "project": "REMED",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "REMED.4",
+   "project": "REMED",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "REMED.5",
+   "project": "REMED",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "REMED.6",
+   "project": "REMED",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "REMED.7",
+   "project": "REMED",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "REMED.8",
+   "project": "REMED",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "REMED.9",
+   "project": "REMED",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
+  },
+  {
+   "id": "RESEARCH.1",
+   "project": "RESEARCH",
+   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
   },
   {
    "id": "S00.1",
    "project": "S00",
-   "source": "scripts/ci/tests/test_audit_s00.py"
-  },
-  {
-   "id": "S00.2",
-   "project": "S00",
-   "source": "scripts/ci/tests/test_audit_s00.py"
+   "source": "acceptance/programme/S00.toml"
   },
   {
    "id": "S00.3",
    "project": "S00",
-   "source": "scripts/ci/tests/test_audit_s00.py"
+   "source": "acceptance/programme/S00.toml"
   },
   {
    "id": "S01.1",
    "project": "S01",
-   "source": "scripts/ci/tests/test_audit_s01.py"
-  },
-  {
-   "id": "S01.2",
-   "project": "S01",
-   "source": "scripts/ci/tests/test_audit_s01.py"
+   "source": "acceptance/programme/S01.toml"
   },
   {
    "id": "S01.3",
    "project": "S01",
-   "source": "scripts/ci/tests/test_audit_s01.py"
-  },
-  {
-   "id": "S02.1",
-   "project": "S02",
-   "source": "scripts/ci/tests/test_audit_s02.py"
-  },
-  {
-   "id": "S02.2",
-   "project": "S02",
-   "source": "scripts/ci/tests/test_audit_s02.py"
-  },
-  {
-   "id": "S02.3",
-   "project": "S02",
-   "source": "scripts/ci/tests/test_audit_s02.py"
-  },
-  {
-   "id": "S03.1",
-   "project": "S03",
-   "source": "scripts/ci/tests/test_audit_s03.py"
-  },
-  {
-   "id": "S03.2",
-   "project": "S03",
-   "source": "scripts/ci/tests/test_audit_s03.py"
-  },
-  {
-   "id": "S03.3",
-   "project": "S03",
-   "source": "scripts/ci/tests/test_audit_s03.py"
-  },
-  {
-   "id": "S04.1",
-   "project": "S04",
-   "source": "scripts/ci/tests/test_audit_s04.py"
-  },
-  {
-   "id": "S04.2",
-   "project": "S04",
-   "source": "scripts/ci/tests/test_audit_s04.py"
-  },
-  {
-   "id": "S04.3",
-   "project": "S04",
-   "source": "scripts/ci/tests/test_audit_s04.py"
-  },
-  {
-   "id": "S05.1",
-   "project": "S05",
-   "source": "scripts/ci/tests/test_audit_s05.py"
-  },
-  {
-   "id": "S05.2",
-   "project": "S05",
-   "source": "scripts/ci/tests/test_audit_s05.py"
-  },
-  {
-   "id": "S05.3",
-   "project": "S05",
-   "source": "scripts/ci/tests/test_audit_s05.py"
-  },
-  {
-   "id": "S06.1",
-   "project": "S06",
-   "source": "scripts/ci/tests/test_audit_s06.py"
-  },
-  {
-   "id": "S06.2",
-   "project": "S06",
-   "source": "scripts/ci/tests/test_audit_s06.py"
-  },
-  {
-   "id": "S06.3",
-   "project": "S06",
-   "source": "scripts/ci/tests/test_audit_s06.py"
+   "source": "acceptance/programme/S01.toml"
   },
   {
    "id": "S06a-decision",
@@ -13141,126 +13507,6 @@
    "source": "acceptance/programme/S06a.toml"
   },
   {
-   "id": "S06b.1",
-   "project": "S06b",
-   "source": "scripts/ci/tests/test_audit_s06b.py"
-  },
-  {
-   "id": "S06b.2",
-   "project": "S06b",
-   "source": "scripts/ci/tests/test_audit_s06b.py"
-  },
-  {
-   "id": "S06b.3",
-   "project": "S06b",
-   "source": "scripts/ci/tests/test_audit_s06b.py"
-  },
-  {
-   "id": "S06c.1",
-   "project": "S06c",
-   "source": "scripts/ci/tests/test_audit_s06c.py"
-  },
-  {
-   "id": "S06c.2",
-   "project": "S06c",
-   "source": "scripts/ci/tests/test_audit_s06c.py"
-  },
-  {
-   "id": "S06c.3",
-   "project": "S06c",
-   "source": "scripts/ci/tests/test_audit_s06c.py"
-  },
-  {
-   "id": "S06d.1",
-   "project": "S06d",
-   "source": "scripts/ci/tests/test_audit_s06d.py"
-  },
-  {
-   "id": "S06d.2",
-   "project": "S06d",
-   "source": "scripts/ci/tests/test_audit_s06d.py"
-  },
-  {
-   "id": "S06d.3",
-   "project": "S06d",
-   "source": "scripts/ci/tests/test_audit_s06d.py"
-  },
-  {
-   "id": "S07.1",
-   "project": "S07",
-   "source": "scripts/ci/tests/test_audit_s07.py"
-  },
-  {
-   "id": "S07.2",
-   "project": "S07",
-   "source": "scripts/ci/tests/test_audit_s07.py"
-  },
-  {
-   "id": "S07.3",
-   "project": "S07",
-   "source": "scripts/ci/tests/test_audit_s07.py"
-  },
-  {
-   "id": "S08.1",
-   "project": "S08",
-   "source": "scripts/ci/tests/test_audit_s08.py"
-  },
-  {
-   "id": "S08.2",
-   "project": "S08",
-   "source": "scripts/ci/tests/test_audit_s08.py"
-  },
-  {
-   "id": "S08.3",
-   "project": "S08",
-   "source": "scripts/ci/tests/test_audit_s08.py"
-  },
-  {
-   "id": "S09.1",
-   "project": "S09",
-   "source": "scripts/ci/tests/test_audit_s09.py"
-  },
-  {
-   "id": "S09.2",
-   "project": "S09",
-   "source": "scripts/ci/tests/test_audit_s09.py"
-  },
-  {
-   "id": "S09.3",
-   "project": "S09",
-   "source": "scripts/ci/tests/test_audit_s09.py"
-  },
-  {
-   "id": "S10.1",
-   "project": "S10",
-   "source": "scripts/ci/tests/test_audit_s10.py"
-  },
-  {
-   "id": "S10.2",
-   "project": "S10",
-   "source": "scripts/ci/tests/test_audit_s10.py"
-  },
-  {
-   "id": "S10.3",
-   "project": "S10",
-   "source": "scripts/ci/tests/test_audit_s10.py"
-  },
-  {
-   "id": "S11.1",
-   "project": "S11",
-   "source": "scripts/ci/tests/test_audit_s11.py"
-  },
-  {
-   "id": "S11.2",
-   "project": "S11",
-   "source": "scripts/ci/tests/test_audit_s11.py"
-  },
-  {
-   "id": "S11.3",
-   "project": "S11",
-   "source": "scripts/ci/tests/test_audit_s11.py"
-  },
-  {
    "id": "S12.1",
    "project": "S12",
    "source": "scripts/ci/tests/test_audit_s12.py"
@@ -13274,21 +13520,6 @@
    "id": "S12.3",
    "project": "S12",
    "source": "scripts/ci/tests/test_audit_s12.py"
-  },
-  {
-   "id": "S13.1",
-   "project": "S13",
-   "source": "scripts/ci/tests/test_audit_s13.py"
-  },
-  {
-   "id": "S13.2",
-   "project": "S13",
-   "source": "scripts/ci/tests/test_audit_s13.py"
-  },
-  {
-   "id": "S13.3",
-   "project": "S13",
-   "source": "scripts/ci/tests/test_audit_s13.py"
   },
   {
    "id": "S14.1",
@@ -13306,134 +13537,9 @@
    "source": "scripts/ci/tests/test_audit_s14.py"
   },
   {
-   "id": "S15.1",
-   "project": "S15",
-   "source": "scripts/ci/tests/test_audit_s15.py"
-  },
-  {
-   "id": "S15.2",
-   "project": "S15",
-   "source": "scripts/ci/tests/test_audit_s15.py"
-  },
-  {
-   "id": "S15.3",
-   "project": "S15",
-   "source": "scripts/ci/tests/test_audit_s15.py"
-  },
-  {
-   "id": "S15.4",
-   "project": "S15",
-   "source": "scripts/ci/tests/s15_step5_record.py"
-  },
-  {
-   "id": "S16.1",
-   "project": "S16",
-   "source": "scripts/ci/tests/test_audit_s16.py"
-  },
-  {
-   "id": "S16.2",
-   "project": "S16",
-   "source": "scripts/ci/tests/test_audit_s16.py"
-  },
-  {
-   "id": "S16.3",
-   "project": "S16",
-   "source": "scripts/ci/tests/test_audit_s16.py"
-  },
-  {
-   "id": "S17.1",
-   "project": "S17",
-   "source": "scripts/ci/tests/test_audit_s17.py"
-  },
-  {
-   "id": "S17.2",
-   "project": "S17",
-   "source": "scripts/ci/tests/test_audit_s17.py"
-  },
-  {
-   "id": "S17.3",
-   "project": "S17",
-   "source": "scripts/ci/tests/test_audit_s17.py"
-  },
-  {
    "id": "S17.RECONCILE.1",
    "project": "S17",
    "source": "scripts/ci/tests/seed_workflows.sh"
-  },
-  {
-   "id": "S18.1",
-   "project": "S18",
-   "source": "scripts/ci/tests/test_audit_s18.py"
-  },
-  {
-   "id": "S18.2",
-   "project": "S18",
-   "source": "scripts/ci/tests/test_audit_s18.py"
-  },
-  {
-   "id": "S18.3",
-   "project": "S18",
-   "source": "scripts/ci/tests/test_audit_s18.py"
-  },
-  {
-   "id": "S19.1",
-   "project": "S19",
-   "source": "scripts/ci/tests/test_audit_s19.py"
-  },
-  {
-   "id": "S19.2",
-   "project": "S19",
-   "source": "scripts/ci/tests/test_audit_s19.py"
-  },
-  {
-   "id": "S19.3",
-   "project": "S19",
-   "source": "scripts/ci/tests/test_audit_s19.py"
-  },
-  {
-   "id": "S20.1",
-   "project": "S20",
-   "source": "scripts/ci/tests/test_audit_s20.py"
-  },
-  {
-   "id": "S20.2",
-   "project": "S20",
-   "source": "scripts/ci/tests/test_audit_s20.py"
-  },
-  {
-   "id": "S20.3",
-   "project": "S20",
-   "source": "scripts/ci/tests/test_audit_s20.py"
-  },
-  {
-   "id": "S21.1",
-   "project": "S21",
-   "source": "scripts/ci/tests/test_audit_s21.py"
-  },
-  {
-   "id": "S21.2",
-   "project": "S21",
-   "source": "scripts/ci/tests/test_audit_s21.py"
-  },
-  {
-   "id": "S21.3",
-   "project": "S21",
-   "source": "scripts/ci/tests/test_audit_s21.py"
-  },
-  {
-   "id": "SPEC-V2.1",
-   "project": "SPEC-V2",
-   "source": "scripts/ci/tests/test_audit_spec_v2.py"
-  },
-  {
-   "id": "SPEC-V2.2",
-   "project": "SPEC-V2",
-   "source": "scripts/ci/tests/test_audit_spec_v2.py"
-  },
-  {
-   "id": "SPEC-V2.3",
-   "project": "SPEC-V2",
-   "source": "scripts/ci/tests/test_audit_spec_v2.py"
   },
   {
    "id": "T0-CLAIM.1",
@@ -13481,11 +13587,6 @@
    "source": "scripts/ci/tests/test_record_generators.py"
   },
   {
-   "id": "T0-REC.4",
-   "project": "T0",
-   "source": "scripts/ci/tests/programme_progress_docs.sh"
-  },
-  {
    "id": "T0.1",
    "project": "T0",
    "source": "scripts/ci/tests/test_audit_t0.py"
@@ -13516,34 +13617,79 @@
    "source": "scripts/ci/tests/test_audit_t1.py"
   },
   {
-   "id": "T10.1",
+   "id": "T10P1.1",
    "project": "T10",
-   "source": "scripts/ci/tests/test_audit_t10.py"
+   "source": "acceptance/programme/T10.toml"
   },
   {
-   "id": "T10.2",
+   "id": "T10P1.2",
    "project": "T10",
-   "source": "scripts/ci/tests/test_audit_t10.py"
+   "source": "acceptance/programme/T10.toml"
   },
   {
-   "id": "T10.3",
+   "id": "T10P1.3",
    "project": "T10",
-   "source": "scripts/ci/tests/test_audit_t10.py"
+   "source": "acceptance/programme/T10.toml"
   },
   {
-   "id": "T11.1",
-   "project": "T11",
-   "source": "scripts/ci/tests/test_audit_t11.py"
+   "id": "T10P1.4",
+   "project": "T10",
+   "source": "acceptance/programme/T10.toml"
   },
   {
-   "id": "T11.2",
-   "project": "T11",
-   "source": "scripts/ci/tests/test_audit_t11.py"
+   "id": "T10P1.5",
+   "project": "T10",
+   "source": "acceptance/programme/T10.toml"
   },
   {
-   "id": "T11.3",
-   "project": "T11",
-   "source": "scripts/ci/tests/test_audit_t11.py"
+   "id": "T10P2.1",
+   "project": "T10",
+   "source": "acceptance/programme/T10.toml"
+  },
+  {
+   "id": "T10P2.2",
+   "project": "T10",
+   "source": "acceptance/programme/T10.toml"
+  },
+  {
+   "id": "T10P2.3",
+   "project": "T10",
+   "source": "acceptance/programme/T10.toml"
+  },
+  {
+   "id": "T10P2.4",
+   "project": "T10",
+   "source": "acceptance/programme/T10.toml"
+  },
+  {
+   "id": "T10P2.5",
+   "project": "T10",
+   "source": "acceptance/programme/T10.toml"
+  },
+  {
+   "id": "T10SAFE.1",
+   "project": "T10",
+   "source": "acceptance/programme/T10.toml"
+  },
+  {
+   "id": "T10SAFE.2",
+   "project": "T10",
+   "source": "acceptance/programme/T10.toml"
+  },
+  {
+   "id": "T10SAFE.3",
+   "project": "T10",
+   "source": "acceptance/programme/T10.toml"
+  },
+  {
+   "id": "T10SAFE.4",
+   "project": "T10",
+   "source": "acceptance/programme/T10.toml"
+  },
+  {
+   "id": "T10SAFE.5",
+   "project": "T10",
+   "source": "acceptance/programme/T10.toml"
   },
   {
    "id": "T12.1",
@@ -13576,36 +13722,6 @@
    "source": "scripts/ci/tests/test_audit_t13.py"
   },
   {
-   "id": "T14.1",
-   "project": "T14",
-   "source": "scripts/ci/tests/test_audit_t14.py"
-  },
-  {
-   "id": "T14.2",
-   "project": "T14",
-   "source": "scripts/ci/tests/test_audit_t14.py"
-  },
-  {
-   "id": "T14.3",
-   "project": "T14",
-   "source": "scripts/ci/tests/test_audit_t14.py"
-  },
-  {
-   "id": "T15.1",
-   "project": "T15",
-   "source": "scripts/ci/tests/test_audit_t15.py"
-  },
-  {
-   "id": "T15.2",
-   "project": "T15",
-   "source": "scripts/ci/tests/test_audit_t15.py"
-  },
-  {
-   "id": "T15.3",
-   "project": "T15",
-   "source": "scripts/ci/tests/test_audit_t15.py"
-  },
-  {
    "id": "T16.1",
    "project": "T16",
    "source": "scripts/ci/tests/test_audit_t16.py"
@@ -13621,76 +13737,6 @@
    "source": "scripts/ci/tests/test_audit_t16.py"
   },
   {
-   "id": "T17.1",
-   "project": "T17",
-   "source": "scripts/ci/tests/test_audit_t17.py"
-  },
-  {
-   "id": "T17.2",
-   "project": "T17",
-   "source": "scripts/ci/tests/test_audit_t17.py"
-  },
-  {
-   "id": "T17.3",
-   "project": "T17",
-   "source": "scripts/ci/tests/test_audit_t17.py"
-  },
-  {
-   "id": "T17.GATE.1",
-   "project": "T17",
-   "source": "scripts/ci/tests/t17_gate.sh"
-  },
-  {
-   "id": "T17.LEDGER.1",
-   "project": "T17",
-   "source": "scripts/ci/tests/t17_gate.sh"
-  },
-  {
-   "id": "T18.1",
-   "project": "T18",
-   "source": "scripts/ci/tests/test_audit_t18.py"
-  },
-  {
-   "id": "T18.2",
-   "project": "T18",
-   "source": "scripts/ci/tests/test_audit_t18.py"
-  },
-  {
-   "id": "T18.3",
-   "project": "T18",
-   "source": "scripts/ci/tests/test_audit_t18.py"
-  },
-  {
-   "id": "T19.1",
-   "project": "T19",
-   "source": "scripts/ci/tests/test_audit_t19.py"
-  },
-  {
-   "id": "T19.2",
-   "project": "T19",
-   "source": "scripts/ci/tests/test_audit_t19.py"
-  },
-  {
-   "id": "T19.3",
-   "project": "T19",
-   "source": "scripts/ci/tests/test_audit_t19.py"
-  },
-  {
-   "id": "T19F.1",
-   "project": "T19F",
-   "source": "scripts/ci/tests/test_audit_t19f.py"
-  },
-  {
-   "id": "T19F.2",
-   "project": "T19F",
-   "source": "scripts/ci/tests/test_audit_t19f.py"
-  },
-  {
-   "id": "T19F.3",
-   "project": "T19F",
-   "source": "scripts/ci/tests/test_audit_t19f.py"
-  },
-  {
    "id": "T2.1",
    "project": "T2",
    "source": "scripts/ci/tests/test_audit_t2.py"
@@ -13704,266 +13750,6 @@
    "id": "T2.3",
    "project": "T2",
    "source": "scripts/ci/tests/test_audit_t2.py"
-  },
-  {
-   "id": "T20-A5.1",
-   "project": "T20",
-   "source": "scripts/ci/tests/t20_delivery.sh"
-  },
-  {
-   "id": "T20-A5.2",
-   "project": "T20",
-   "source": "scripts/ci/tests/t20_delivery.sh"
-  },
-  {
-   "id": "T20-PACK.1",
-   "project": "T20",
-   "source": "scripts/ci/tests/t20_delivery.sh"
-  },
-  {
-   "id": "T20-PORTFOLIO.1",
-   "project": "T20",
-   "source": "scripts/ci/tests/t20_delivery.sh"
-  },
-  {
-   "id": "T20-SEED.1",
-   "project": "T20",
-   "source": "scripts/ci/tests/t20_delivery.sh"
-  },
-  {
-   "id": "T20-U1.1",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U1.2",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U1.3",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U1.4",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U1.5",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U2.1",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U2.2",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U2.3",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U2.4",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U2.5",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U2.6",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U3.1",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U3.2",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U3.3",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U3.4",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U4.1",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U4.2",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U4.3",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U4.4",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U4.5",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U5.1",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U5.10",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U5.11",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U5.12",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U5.13",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U5.14",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U5.2",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U5.3",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U5.4",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U5.5",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U5.6",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U5.7",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U5.8",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U5.9",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U6.1",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U6.2",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U6.3",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U6.4",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U7.1",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U7.2",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U7.3",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U7.4",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U7.5",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20-U7.6",
-   "project": "T20",
-   "source": "docs/plans/T20/bdd-pack.md"
-  },
-  {
-   "id": "T20.1",
-   "project": "T20",
-   "source": "scripts/ci/tests/test_audit_t20.py"
-  },
-  {
-   "id": "T20.2",
-   "project": "T20",
-   "source": "scripts/ci/tests/test_audit_t20.py"
-  },
-  {
-   "id": "T20.3",
-   "project": "T20",
-   "source": "scripts/ci/tests/test_audit_t20.py"
   },
   {
    "id": "T3.1",
@@ -13994,66 +13780,6 @@
    "id": "T4.3",
    "project": "T4",
    "source": "scripts/ci/tests/test_audit_t4.py"
-  },
-  {
-   "id": "T5.1",
-   "project": "T5",
-   "source": "scripts/ci/tests/test_audit_t5.py"
-  },
-  {
-   "id": "T5.2",
-   "project": "T5",
-   "source": "scripts/ci/tests/test_audit_t5.py"
-  },
-  {
-   "id": "T5.3",
-   "project": "T5",
-   "source": "scripts/ci/tests/test_audit_t5.py"
-  },
-  {
-   "id": "T6.1",
-   "project": "T6",
-   "source": "scripts/ci/tests/test_audit_t6.py"
-  },
-  {
-   "id": "T6.2",
-   "project": "T6",
-   "source": "scripts/ci/tests/test_audit_t6.py"
-  },
-  {
-   "id": "T6.3",
-   "project": "T6",
-   "source": "scripts/ci/tests/test_audit_t6.py"
-  },
-  {
-   "id": "T7.1",
-   "project": "T7",
-   "source": "scripts/ci/tests/test_audit_t7.py"
-  },
-  {
-   "id": "T7.2",
-   "project": "T7",
-   "source": "scripts/ci/tests/test_audit_t7.py"
-  },
-  {
-   "id": "T7.3",
-   "project": "T7",
-   "source": "scripts/ci/tests/test_audit_t7.py"
-  },
-  {
-   "id": "T8.1",
-   "project": "T8",
-   "source": "scripts/ci/tests/test_audit_t8.py"
-  },
-  {
-   "id": "T8.2",
-   "project": "T8",
-   "source": "scripts/ci/tests/test_audit_t8.py"
-  },
-  {
-   "id": "T8.3",
-   "project": "T8",
-   "source": "scripts/ci/tests/test_audit_t8.py"
   },
   {
    "id": "T9.1",
@@ -14111,19 +13837,49 @@
    "source": "docs/plans/web-presence.md"
   },
   {
-   "id": "WEBSITE-PROSPECTS.1",
+   "id": "WEBSITEPROSPECTS.1",
    "project": "WEBSITE-PROSPECTS",
-   "source": "scripts/ci/tests/test_audit_website_prospects.py"
+   "source": "acceptance/programme/WEBSITE-PROSPECTS.toml"
   },
   {
-   "id": "WEBSITE-PROSPECTS.2",
+   "id": "WEBSITEPROSPECTS.2",
    "project": "WEBSITE-PROSPECTS",
-   "source": "scripts/ci/tests/test_audit_website_prospects.py"
+   "source": "acceptance/programme/WEBSITE-PROSPECTS.toml"
   },
   {
-   "id": "WEBSITE-PROSPECTS.3",
+   "id": "WEBSITEPROSPECTS.3",
    "project": "WEBSITE-PROSPECTS",
-   "source": "scripts/ci/tests/test_audit_website_prospects.py"
+   "source": "acceptance/programme/WEBSITE-PROSPECTS.toml"
+  },
+  {
+   "id": "WEBSITEPROSPECTS.4",
+   "project": "WEBSITE-PROSPECTS",
+   "source": "acceptance/programme/WEBSITE-PROSPECTS.toml"
+  },
+  {
+   "id": "WEBSITEPROSPECTS.5",
+   "project": "WEBSITE-PROSPECTS",
+   "source": "acceptance/programme/WEBSITE-PROSPECTS.toml"
+  },
+  {
+   "id": "WEBSITEPROSPECTS.6",
+   "project": "WEBSITE-PROSPECTS",
+   "source": "acceptance/programme/WEBSITE-PROSPECTS.toml"
+  },
+  {
+   "id": "WEBSITEPROSPECTS.7",
+   "project": "WEBSITE-PROSPECTS",
+   "source": "acceptance/programme/WEBSITE-PROSPECTS.toml"
+  },
+  {
+   "id": "WEBSITEPROSPECTS.8",
+   "project": "WEBSITE-PROSPECTS",
+   "source": "acceptance/programme/WEBSITE-PROSPECTS.toml"
+  },
+  {
+   "id": "WEBSITEPROSPECTS.9",
+   "project": "WEBSITE-PROSPECTS",
+   "source": "acceptance/programme/WEBSITE-PROSPECTS.toml"
   },
   {
    "id": "svc-01.1",
@@ -14293,22 +14049,22 @@
   {
    "id": "svc-09.1",
    "project": "T6",
-   "source": "docs/plans/architecture/services/AS-09-delivery-project-record.md"
+   "source": "acceptance/programme/T6.toml"
   },
   {
    "id": "svc-09.2",
    "project": "T6",
-   "source": "docs/plans/architecture/services/AS-09-delivery-project-record.md"
+   "source": "acceptance/programme/T6.toml"
   },
   {
    "id": "svc-09.3",
    "project": "T6",
-   "source": "docs/plans/architecture/services/AS-09-delivery-project-record.md"
+   "source": "acceptance/programme/T6.toml"
   },
   {
    "id": "svc-09.4",
    "project": "T6",
-   "source": "docs/plans/architecture/services/AS-09-delivery-project-record.md"
+   "source": "acceptance/programme/T6.toml"
   },
   {
    "id": "svc-10.1",
@@ -14393,22 +14149,22 @@
   {
    "id": "svc-14.1",
    "project": "T19",
-   "source": "docs/plans/architecture/services/AS-14-meeting.md"
+   "source": "acceptance/programme/T19.toml"
   },
   {
    "id": "svc-14.2",
    "project": "T19",
-   "source": "docs/plans/architecture/services/AS-14-meeting.md"
+   "source": "acceptance/programme/T19.toml"
   },
   {
    "id": "svc-14.3",
    "project": "T19",
-   "source": "docs/plans/architecture/services/AS-14-meeting.md"
+   "source": "acceptance/programme/T19.toml"
   },
   {
    "id": "svc-14.4",
    "project": "T19",
-   "source": "docs/plans/architecture/services/AS-14-meeting.md"
+   "source": "acceptance/programme/T19.toml"
   },
   {
    "id": "svc-15.1",
@@ -14431,124 +14187,44 @@
    "source": "docs/plans/architecture/services/AS-15-architecture-board-sitting.md"
   },
   {
-   "id": "svc-16.1",
-   "project": "T20",
-   "source": "docs/plans/architecture/services/AS-16-position-and-authority.md"
-  },
-  {
-   "id": "svc-16.2",
-   "project": "T20",
-   "source": "docs/plans/architecture/services/AS-16-position-and-authority.md"
-  },
-  {
-   "id": "svc-16.3",
-   "project": "T20",
-   "source": "docs/plans/architecture/services/AS-16-position-and-authority.md"
-  },
-  {
-   "id": "svc-16.4",
-   "project": "T20",
-   "source": "docs/plans/architecture/services/AS-16-position-and-authority.md"
-  },
-  {
-   "id": "svc-17.1",
-   "project": "T20",
-   "source": "docs/plans/architecture/services/AS-17-raci.md"
-  },
-  {
-   "id": "svc-17.2",
-   "project": "T20",
-   "source": "docs/plans/architecture/services/AS-17-raci.md"
-  },
-  {
-   "id": "svc-17.3",
-   "project": "T20",
-   "source": "docs/plans/architecture/services/AS-17-raci.md"
-  },
-  {
-   "id": "svc-17.4",
-   "project": "T20",
-   "source": "docs/plans/architecture/services/AS-17-raci.md"
-  },
-  {
-   "id": "svc-18.1",
-   "project": "T20",
-   "source": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md"
-  },
-  {
-   "id": "svc-18.2",
-   "project": "T20",
-   "source": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md"
-  },
-  {
-   "id": "svc-18.3",
-   "project": "T20",
-   "source": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md"
-  },
-  {
-   "id": "svc-18.4",
-   "project": "T20",
-   "source": "docs/plans/architecture/services/AS-18-collaboration-and-messaging.md"
-  },
-  {
-   "id": "svc-19.1",
-   "project": "T20",
-   "source": "docs/plans/architecture/services/AS-19-queues.md"
-  },
-  {
-   "id": "svc-19.2",
-   "project": "T20",
-   "source": "docs/plans/architecture/services/AS-19-queues.md"
-  },
-  {
-   "id": "svc-19.3",
-   "project": "T20",
-   "source": "docs/plans/architecture/services/AS-19-queues.md"
-  },
-  {
-   "id": "svc-19.4",
-   "project": "T20",
-   "source": "docs/plans/architecture/services/AS-19-queues.md"
-  },
-  {
    "id": "svc-20.1",
    "project": "T11",
-   "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md"
+   "source": "acceptance/programme/T11.toml"
   },
   {
    "id": "svc-20.2",
    "project": "T11",
-   "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md"
+   "source": "acceptance/programme/T11.toml"
   },
   {
    "id": "svc-20.3",
    "project": "T11",
-   "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md"
+   "source": "acceptance/programme/T11.toml"
   },
   {
    "id": "svc-20.4",
    "project": "T11",
-   "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md"
+   "source": "acceptance/programme/T11.toml"
   },
   {
    "id": "svc-21.1",
    "project": "S17",
-   "source": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md"
+   "source": "acceptance/programme/S17.toml"
   },
   {
    "id": "svc-21.2",
    "project": "S17",
-   "source": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md"
+   "source": "acceptance/programme/S17.toml"
   },
   {
    "id": "svc-21.3",
    "project": "S17",
-   "source": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md"
+   "source": "acceptance/programme/S17.toml"
   },
   {
    "id": "svc-21.4",
    "project": "S17",
-   "source": "docs/plans/architecture/services/AS-21-eval-and-benchmark.md"
+   "source": "acceptance/programme/S17.toml"
   },
   {
    "id": "svc-22.1",
@@ -14573,42 +14249,42 @@
   {
    "id": "svc-23.1",
    "project": "T5",
-   "source": "docs/plans/architecture/services/AS-23-kata.md"
+   "source": "acceptance/programme/T5.toml"
   },
   {
    "id": "svc-23.2",
    "project": "T5",
-   "source": "docs/plans/architecture/services/AS-23-kata.md"
+   "source": "acceptance/programme/T5.toml"
   },
   {
    "id": "svc-23.3",
    "project": "T5",
-   "source": "docs/plans/architecture/services/AS-23-kata.md"
+   "source": "acceptance/programme/T5.toml"
   },
   {
    "id": "svc-23.4",
    "project": "T5",
-   "source": "docs/plans/architecture/services/AS-23-kata.md"
+   "source": "acceptance/programme/T5.toml"
   },
   {
    "id": "svc-24.1",
    "project": "T8",
-   "source": "docs/plans/architecture/services/AS-24-lessons.md"
+   "source": "acceptance/programme/T8.toml"
   },
   {
    "id": "svc-24.2",
    "project": "T8",
-   "source": "docs/plans/architecture/services/AS-24-lessons.md"
+   "source": "acceptance/programme/T8.toml"
   },
   {
    "id": "svc-24.3",
    "project": "T8",
-   "source": "docs/plans/architecture/services/AS-24-lessons.md"
+   "source": "acceptance/programme/T8.toml"
   },
   {
    "id": "svc-24.4",
    "project": "T8",
-   "source": "docs/plans/architecture/services/AS-24-lessons.md"
+   "source": "acceptance/programme/T8.toml"
   },
   {
    "id": "svc-25.1",
@@ -14633,22 +14309,22 @@
   {
    "id": "svc-26.1",
    "project": "T15",
-   "source": "docs/plans/architecture/services/AS-26-tool-authoring.md"
+   "source": "acceptance/programme/T15.toml"
   },
   {
    "id": "svc-26.2",
    "project": "T15",
-   "source": "docs/plans/architecture/services/AS-26-tool-authoring.md"
+   "source": "acceptance/programme/T15.toml"
   },
   {
    "id": "svc-26.3",
    "project": "T15",
-   "source": "docs/plans/architecture/services/AS-26-tool-authoring.md"
+   "source": "acceptance/programme/T15.toml"
   },
   {
    "id": "svc-26.4",
    "project": "T15",
-   "source": "docs/plans/architecture/services/AS-26-tool-authoring.md"
+   "source": "acceptance/programme/T15.toml"
   },
   {
    "id": "svc-27.1",
@@ -14671,64 +14347,44 @@
    "source": "docs/plans/architecture/services/AS-27-credentials-and-endpoints.md"
   },
   {
-   "id": "svc-28.1",
-   "project": "T17",
-   "source": "docs/plans/architecture/services/AS-28-procedures-and-authoring.md"
-  },
-  {
-   "id": "svc-28.2",
-   "project": "T17",
-   "source": "docs/plans/architecture/services/AS-28-procedures-and-authoring.md"
-  },
-  {
-   "id": "svc-28.3",
-   "project": "T17",
-   "source": "docs/plans/architecture/services/AS-28-procedures-and-authoring.md"
-  },
-  {
-   "id": "svc-28.4",
-   "project": "T17",
-   "source": "docs/plans/architecture/services/AS-28-procedures-and-authoring.md"
-  },
-  {
    "id": "svc-29.1",
    "project": "T6",
-   "source": "docs/plans/architecture/services/AS-29-development-execution.md"
+   "source": "acceptance/programme/T6.toml"
   },
   {
    "id": "svc-29.2",
    "project": "T6",
-   "source": "docs/plans/architecture/services/AS-29-development-execution.md"
+   "source": "acceptance/programme/T6.toml"
   },
   {
    "id": "svc-29.3",
    "project": "T6",
-   "source": "docs/plans/architecture/services/AS-29-development-execution.md"
+   "source": "acceptance/programme/T6.toml"
   },
   {
    "id": "svc-29.4",
    "project": "T6",
-   "source": "docs/plans/architecture/services/AS-29-development-execution.md"
+   "source": "acceptance/programme/T6.toml"
   },
   {
    "id": "svc-30.1",
    "project": "T7",
-   "source": "docs/plans/architecture/services/AS-30-operations.md"
+   "source": "acceptance/programme/T7.toml"
   },
   {
    "id": "svc-30.2",
    "project": "T7",
-   "source": "docs/plans/architecture/services/AS-30-operations.md"
+   "source": "acceptance/programme/T7.toml"
   },
   {
    "id": "svc-30.3",
    "project": "T7",
-   "source": "docs/plans/architecture/services/AS-30-operations.md"
+   "source": "acceptance/programme/T7.toml"
   },
   {
    "id": "svc-30.4",
    "project": "T7",
-   "source": "docs/plans/architecture/services/AS-30-operations.md"
+   "source": "acceptance/programme/T7.toml"
   },
   {
    "id": "svc-31.1",
@@ -14833,22 +14489,22 @@
   {
    "id": "svc-36.1",
    "project": "S09",
-   "source": "docs/plans/architecture/services/AS-36-documents.md"
+   "source": "acceptance/programme/S09.toml"
   },
   {
    "id": "svc-36.2",
    "project": "S09",
-   "source": "docs/plans/architecture/services/AS-36-documents.md"
+   "source": "acceptance/programme/S09.toml"
   },
   {
    "id": "svc-36.3",
    "project": "S09",
-   "source": "docs/plans/architecture/services/AS-36-documents.md"
+   "source": "acceptance/programme/S09.toml"
   },
   {
    "id": "svc-36.4",
    "project": "S09",
-   "source": "docs/plans/architecture/services/AS-36-documents.md"
+   "source": "acceptance/programme/S09.toml"
   },
   {
    "id": "svc-37.1",
@@ -14933,42 +14589,42 @@
   {
    "id": "svc-41.1",
    "project": "T8",
-   "source": "docs/plans/architecture/services/AS-41-knowledge-query.md"
+   "source": "acceptance/programme/T8.toml"
   },
   {
    "id": "svc-41.2",
    "project": "T8",
-   "source": "docs/plans/architecture/services/AS-41-knowledge-query.md"
+   "source": "acceptance/programme/T8.toml"
   },
   {
    "id": "svc-41.3",
    "project": "T8",
-   "source": "docs/plans/architecture/services/AS-41-knowledge-query.md"
+   "source": "acceptance/programme/T8.toml"
   },
   {
    "id": "svc-41.4",
    "project": "T8",
-   "source": "docs/plans/architecture/services/AS-41-knowledge-query.md"
+   "source": "acceptance/programme/T8.toml"
   },
   {
    "id": "svc-42.1",
    "project": "T8",
-   "source": "docs/plans/architecture/services/AS-42-memory.md"
+   "source": "acceptance/programme/T8.toml"
   },
   {
    "id": "svc-42.2",
    "project": "T8",
-   "source": "docs/plans/architecture/services/AS-42-memory.md"
+   "source": "acceptance/programme/T8.toml"
   },
   {
    "id": "svc-42.3",
    "project": "T8",
-   "source": "docs/plans/architecture/services/AS-42-memory.md"
+   "source": "acceptance/programme/T8.toml"
   },
   {
    "id": "svc-42.4",
    "project": "T8",
-   "source": "docs/plans/architecture/services/AS-42-memory.md"
+   "source": "acceptance/programme/T8.toml"
   },
   {
    "id": "svc-43.1",
@@ -15009,86 +14665,6 @@
    "id": "svc-44.4",
    "project": "A1",
    "source": "docs/plans/architecture/services/AS-44-channels-and-agent-capability.md"
-  },
-  {
-   "id": "RESEARCH.1",
-   "project": "RESEARCH",
-   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
-  },
-  {
-   "id": "PROMPT-PARTS.1",
-   "project": "PROMPT-PARTS",
-   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
-  },
-  {
-   "id": "BLOG-B-023.1",
-   "project": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
-   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
-  },
-  {
-   "id": "OPENPLANNER-V2-DEMO.1",
-   "project": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
-   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
-  },
-  {
-   "id": "PROCESS-FLOW-PROBE.1",
-   "project": "PROCESS-FLOW-PROBE-2026-12-24",
-   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
-  },
-  {
-   "id": "REMED.1",
-   "project": "REMED",
-   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
-  },
-  {
-   "id": "REMED.2",
-   "project": "REMED",
-   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
-  },
-  {
-   "id": "REMED.3",
-   "project": "REMED",
-   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
-  },
-  {
-   "id": "REMED.4",
-   "project": "REMED",
-   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
-  },
-  {
-   "id": "REMED.5",
-   "project": "REMED",
-   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
-  },
-  {
-   "id": "REMED.6",
-   "project": "REMED",
-   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
-  },
-  {
-   "id": "REMED.7",
-   "project": "REMED",
-   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
-  },
-  {
-   "id": "REMED.8",
-   "project": "REMED",
-   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
-  },
-  {
-   "id": "REMED.9",
-   "project": "REMED",
-   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
-  },
-  {
-   "id": "REMED.10",
-   "project": "REMED",
-   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
-  },
-  {
-   "id": "REMED.11",
-   "project": "REMED",
-   "source": "docs/plans/architecture/owner-decisions-2026-12-27.md"
   }
  ],
  "schema": "conveyor-remediation-plan/v1",
@@ -37568,9 +37144,11 @@
     "CON-07"
    ],
    "scenarios": [
-    "CODING-DRILL.1",
-    "CODING-DRILL.2",
-    "CODING-DRILL.3"
+    "CODINGDRILL.1",
+    "CODINGDRILL.2",
+    "CODINGDRILL.3",
+    "CODINGDRILL.4",
+    "CODINGDRILL.5"
    ],
    "status": "open",
    "title": "CODING-DRILL \u2014 architecture contract and scope baseline"
@@ -37587,9 +37165,11 @@
     "CON-07"
    ],
    "scenarios": [
-    "CODING-DRILL.1",
-    "CODING-DRILL.2",
-    "CODING-DRILL.3"
+    "CODINGDRILL.1",
+    "CODINGDRILL.2",
+    "CODINGDRILL.3",
+    "CODINGDRILL.4",
+    "CODINGDRILL.5"
    ],
    "status": "open",
    "title": "CODING-DRILL \u2014 One service = one database = one database user (CON-07)"
@@ -37606,9 +37186,11 @@
     "CON-08"
    ],
    "scenarios": [
-    "CODING-DRILL.1",
-    "CODING-DRILL.2",
-    "CODING-DRILL.3"
+    "CODINGDRILL.1",
+    "CODINGDRILL.2",
+    "CODINGDRILL.3",
+    "CODINGDRILL.4",
+    "CODINGDRILL.5"
    ],
    "status": "open",
    "title": "CODING-DRILL \u2014 No local Rust compilation (CON-08)"
@@ -37628,9 +37210,11 @@
     "CON-08"
    ],
    "scenarios": [
-    "CODING-DRILL.1",
-    "CODING-DRILL.2",
-    "CODING-DRILL.3"
+    "CODINGDRILL.1",
+    "CODINGDRILL.2",
+    "CODINGDRILL.3",
+    "CODINGDRILL.4",
+    "CODINGDRILL.5"
    ],
    "status": "open",
    "title": "CODING-DRILL \u2014 coding-drill \u2014 the live ladder proof: declared outputs and accepted evidence"
@@ -37901,11 +37485,7 @@
    "requirements": [
     "RQ-02"
    ],
-   "scenarios": [
-    "DESIGN-PUBLISH.1",
-    "DESIGN-PUBLISH.2",
-    "DESIGN-PUBLISH.3"
-   ],
+   "scenarios": [],
    "status": "accepted",
    "title": "DESIGN-PUBLISH \u2014 architecture contract and scope baseline",
    "acceptance": [
@@ -37935,11 +37515,7 @@
    "requirements": [
     "RQ-02"
    ],
-   "scenarios": [
-    "DESIGN-PUBLISH.1",
-    "DESIGN-PUBLISH.2",
-    "DESIGN-PUBLISH.3"
-   ],
+   "scenarios": [],
    "status": "accepted",
    "title": "DESIGN-PUBLISH \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
    "acceptance": [
@@ -37990,11 +37566,7 @@
    "requirements": [
     "RQ-02"
    ],
-   "scenarios": [
-    "DESIGN-PUBLISH.1",
-    "DESIGN-PUBLISH.2",
-    "DESIGN-PUBLISH.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "DESIGN-PUBLISH \u2014 Publish the SPEC_V2 studio design pack, live: declared outputs and accepted evidence"
   },
@@ -38181,7 +37753,6 @@
    ],
    "scenarios": [
     "M0.1",
-    "M0.2",
     "M0.3"
    ],
    "status": "open",
@@ -38202,7 +37773,6 @@
    ],
    "scenarios": [
     "M0.1",
-    "M0.2",
     "M0.3"
    ],
    "status": "open",
@@ -38223,7 +37793,6 @@
    ],
    "scenarios": [
     "M0.1",
-    "M0.2",
     "M0.3"
    ],
    "status": "open",
@@ -38263,7 +37832,6 @@
    ],
    "scenarios": [
     "M0.1",
-    "M0.2",
     "M0.3"
    ],
    "status": "open",
@@ -39873,11 +39441,7 @@
    "requirements": [
     "CON-06"
    ],
-   "scenarios": [
-    "P0.1",
-    "P0.2",
-    "P0.3"
-   ],
+   "scenarios": [],
    "status": "accepted",
    "title": "P0 \u2014 architecture contract and scope baseline",
    "acceptance": [
@@ -39907,11 +39471,7 @@
    "requirements": [
     "CON-06"
    ],
-   "scenarios": [
-    "P0.1",
-    "P0.2",
-    "P0.3"
-   ],
+   "scenarios": [],
    "status": "accepted",
    "title": "P0 \u2014 SAFe Large Solution excluded (CON-06)",
    "acceptance": [
@@ -39941,11 +39501,7 @@
    "requirements": [
     "RQ-13"
    ],
-   "scenarios": [
-    "P0.1",
-    "P0.2",
-    "P0.3"
-   ],
+   "scenarios": [],
    "status": "accepted",
    "title": "P0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
    "acceptance": [
@@ -40017,11 +39573,7 @@
     "CON-06",
     "RQ-13"
    ],
-   "scenarios": [
-    "P0.1",
-    "P0.2",
-    "P0.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "P0 \u2014 Programme definition \u2014 vision, blueprint, plan and project briefs: declared outputs and accepted evidence"
   },
@@ -40061,7 +39613,11 @@
    "scenarios": [
     "PLATFORM.1",
     "PLATFORM.2",
-    "PLATFORM.3"
+    "PLATFORM.3",
+    "PLATFORM.4",
+    "PLATFORM.5",
+    "PLATFORM.6",
+    "PLATFORM.7"
    ],
    "status": "open",
    "title": "PLATFORM \u2014 architecture contract and scope baseline"
@@ -40082,7 +39638,11 @@
    "scenarios": [
     "PLATFORM.1",
     "PLATFORM.2",
-    "PLATFORM.3"
+    "PLATFORM.3",
+    "PLATFORM.4",
+    "PLATFORM.5",
+    "PLATFORM.6",
+    "PLATFORM.7"
    ],
    "status": "open",
    "title": "PLATFORM \u2014 One service = one database = one database user (CON-07)"
@@ -40103,7 +39663,11 @@
    "scenarios": [
     "PLATFORM.1",
     "PLATFORM.2",
-    "PLATFORM.3"
+    "PLATFORM.3",
+    "PLATFORM.4",
+    "PLATFORM.5",
+    "PLATFORM.6",
+    "PLATFORM.7"
    ],
    "status": "open",
    "title": "PLATFORM \u2014 No local Rust compilation (CON-08)"
@@ -40144,7 +39708,11 @@
    "scenarios": [
     "PLATFORM.1",
     "PLATFORM.2",
-    "PLATFORM.3"
+    "PLATFORM.3",
+    "PLATFORM.4",
+    "PLATFORM.5",
+    "PLATFORM.6",
+    "PLATFORM.7"
    ],
    "status": "open",
    "title": "PLATFORM \u2014 CI, runners and platform: declared outputs and accepted evidence"
@@ -40184,7 +39752,6 @@
    ],
    "scenarios": [
     "S00.1",
-    "S00.2",
     "S00.3"
    ],
    "status": "open",
@@ -40205,7 +39772,6 @@
    ],
    "scenarios": [
     "S00.1",
-    "S00.2",
     "S00.3"
    ],
    "status": "open",
@@ -40226,7 +39792,6 @@
    ],
    "scenarios": [
     "S00.1",
-    "S00.2",
     "S00.3"
    ],
    "status": "open",
@@ -40267,7 +39832,6 @@
    ],
    "scenarios": [
     "S00.1",
-    "S00.2",
     "S00.3"
    ],
    "status": "open",
@@ -40308,7 +39872,6 @@
    ],
    "scenarios": [
     "S01.1",
-    "S01.2",
     "S01.3"
    ],
    "status": "open",
@@ -40329,7 +39892,6 @@
    ],
    "scenarios": [
     "S01.1",
-    "S01.2",
     "S01.3"
    ],
    "status": "open",
@@ -40350,7 +39912,6 @@
    ],
    "scenarios": [
     "S01.1",
-    "S01.2",
     "S01.3"
    ],
    "status": "open",
@@ -40371,7 +39932,6 @@
    ],
    "scenarios": [
     "S01.1",
-    "S01.2",
     "S01.3"
    ],
    "status": "open",
@@ -40413,7 +39973,6 @@
    ],
    "scenarios": [
     "S01.1",
-    "S01.2",
     "S01.3"
    ],
    "status": "open",
@@ -40452,11 +40011,7 @@
    "requirements": [
     "CON-07"
    ],
-   "scenarios": [
-    "S02.1",
-    "S02.2",
-    "S02.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S02 \u2014 architecture contract and scope baseline"
   },
@@ -40473,11 +40028,7 @@
    "requirements": [
     "CON-07"
    ],
-   "scenarios": [
-    "S02.1",
-    "S02.2",
-    "S02.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S02 \u2014 One service = one database = one database user (CON-07)"
   },
@@ -40494,11 +40045,7 @@
    "requirements": [
     "CON-08"
    ],
-   "scenarios": [
-    "S02.1",
-    "S02.2",
-    "S02.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S02 \u2014 No local Rust compilation (CON-08)"
   },
@@ -40535,11 +40082,7 @@
     "CON-07",
     "CON-08"
    ],
-   "scenarios": [
-    "S02.1",
-    "S02.2",
-    "S02.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S02 \u2014 Skeleton \u2014 workspace, tenancy, auth, jobs, SSE: declared outputs and accepted evidence"
   },
@@ -40576,11 +40119,7 @@
    "requirements": [
     "CON-05"
    ],
-   "scenarios": [
-    "S03.1",
-    "S03.2",
-    "S03.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S03 \u2014 architecture contract and scope baseline"
   },
@@ -40597,11 +40136,7 @@
    "requirements": [
     "CON-05"
    ],
-   "scenarios": [
-    "S03.1",
-    "S03.2",
-    "S03.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S03 \u2014 Tenant provisioning outside conveyor (CON-05)"
   },
@@ -40618,11 +40153,7 @@
    "requirements": [
     "CON-07"
    ],
-   "scenarios": [
-    "S03.1",
-    "S03.2",
-    "S03.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S03 \u2014 One service = one database = one database user (CON-07)"
   },
@@ -40639,11 +40170,7 @@
    "requirements": [
     "RQ-10"
    ],
-   "scenarios": [
-    "S03.1",
-    "S03.2",
-    "S03.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S03 \u2014 Tenant policy rows over code (RQ-10)"
   },
@@ -40660,11 +40187,7 @@
    "requirements": [
     "RQ-14"
    ],
-   "scenarios": [
-    "S03.1",
-    "S03.2",
-    "S03.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S03 \u2014 Tenant isolation structural (RQ-14)"
   },
@@ -40703,11 +40226,7 @@
     "RQ-10",
     "RQ-14"
    ],
-   "scenarios": [
-    "S03.1",
-    "S03.2",
-    "S03.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S03 \u2014 Domain and schema \u2014 aggregates, state machines, baseline domain migration: declared outputs and accepted evidence"
   },
@@ -40744,11 +40263,7 @@
    "requirements": [
     "RQ-01"
    ],
-   "scenarios": [
-    "S04.1",
-    "S04.2",
-    "S04.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S04 \u2014 architecture contract and scope baseline"
   },
@@ -40765,11 +40280,7 @@
    "requirements": [
     "RQ-01"
    ],
-   "scenarios": [
-    "S04.1",
-    "S04.2",
-    "S04.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S04 \u2014 Delivery-item standard (D69) (RQ-01)"
   },
@@ -40786,11 +40297,7 @@
    "requirements": [
     "RQ-05"
    ],
-   "scenarios": [
-    "S04.1",
-    "S04.2",
-    "S04.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S04 \u2014 Decision ladder enforcement (RQ-05)"
   },
@@ -40807,11 +40314,7 @@
    "requirements": [
     "RQ-11"
    ],
-   "scenarios": [
-    "S04.1",
-    "S04.2",
-    "S04.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S04 \u2014 Three interaction surfaces only (RQ-11)"
   },
@@ -40849,11 +40352,7 @@
     "RQ-05",
     "RQ-11"
    ],
-   "scenarios": [
-    "S04.1",
-    "S04.2",
-    "S04.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S04 \u2014 Action registry \u2014 derive, manifest, OpenAPI, MCP, invocation, external ingest: declared outputs and accepted evidence"
   },
@@ -40890,11 +40389,7 @@
    "requirements": [
     "RQ-01"
    ],
-   "scenarios": [
-    "S05.1",
-    "S05.2",
-    "S05.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S05 \u2014 architecture contract and scope baseline"
   },
@@ -40911,11 +40406,7 @@
    "requirements": [
     "RQ-01"
    ],
-   "scenarios": [
-    "S05.1",
-    "S05.2",
-    "S05.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S05 \u2014 Delivery-item standard (D69) (RQ-01)"
   },
@@ -40932,11 +40423,7 @@
    "requirements": [
     "RQ-05"
    ],
-   "scenarios": [
-    "S05.1",
-    "S05.2",
-    "S05.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S05 \u2014 Decision ladder enforcement (RQ-05)"
   },
@@ -40953,11 +40440,7 @@
    "requirements": [
     "RQ-11"
    ],
-   "scenarios": [
-    "S05.1",
-    "S05.2",
-    "S05.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S05 \u2014 Three interaction surfaces only (RQ-11)"
   },
@@ -40995,11 +40478,7 @@
     "RQ-05",
     "RQ-11"
    ],
-   "scenarios": [
-    "S05.1",
-    "S05.2",
-    "S05.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S05 \u2014 Board \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE: declared outputs and accepted evidence"
   },
@@ -41036,11 +40515,7 @@
    "requirements": [
     "RQ-01"
    ],
-   "scenarios": [
-    "S06.1",
-    "S06.2",
-    "S06.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06 \u2014 architecture contract and scope baseline"
   },
@@ -41057,11 +40532,7 @@
    "requirements": [
     "RQ-01"
    ],
-   "scenarios": [
-    "S06.1",
-    "S06.2",
-    "S06.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06 \u2014 Delivery-item standard (D69) (RQ-01)"
   },
@@ -41078,11 +40549,7 @@
    "requirements": [
     "RQ-05"
    ],
-   "scenarios": [
-    "S06.1",
-    "S06.2",
-    "S06.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06 \u2014 Decision ladder enforcement (RQ-05)"
   },
@@ -41099,11 +40566,7 @@
    "requirements": [
     "RQ-11"
    ],
-   "scenarios": [
-    "S06.1",
-    "S06.2",
-    "S06.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06 \u2014 Three interaction surfaces only (RQ-11)"
   },
@@ -41141,11 +40604,7 @@
     "RQ-05",
     "RQ-11"
    ],
-   "scenarios": [
-    "S06.1",
-    "S06.2",
-    "S06.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06 \u2014 Control plane \u2014 claims, runs, approvals, andon, comms and notifications: declared outputs and accepted evidence"
   },
@@ -41345,11 +40804,7 @@
    "requirements": [
     "CON-02"
    ],
-   "scenarios": [
-    "S06b.1",
-    "S06b.2",
-    "S06b.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06b \u2014 architecture contract and scope baseline"
   },
@@ -41366,11 +40821,7 @@
    "requirements": [
     "CON-02"
    ],
-   "scenarios": [
-    "S06b.1",
-    "S06b.2",
-    "S06b.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06b \u2014 Agent platform not absorbed (CON-02)"
   },
@@ -41387,11 +40838,7 @@
    "requirements": [
     "CON-04"
    ],
-   "scenarios": [
-    "S06b.1",
-    "S06b.2",
-    "S06b.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06b \u2014 Customer care stays agent-platform work (CON-04)"
   },
@@ -41408,11 +40855,7 @@
    "requirements": [
     "RQ-11"
    ],
-   "scenarios": [
-    "S06b.1",
-    "S06b.2",
-    "S06b.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06b \u2014 Three interaction surfaces only (RQ-11)"
   },
@@ -41429,11 +40872,7 @@
    "requirements": [
     "RQ-14"
    ],
-   "scenarios": [
-    "S06b.1",
-    "S06b.2",
-    "S06b.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06b \u2014 Tenant isolation structural (RQ-14)"
   },
@@ -41472,11 +40911,7 @@
     "RQ-11",
     "RQ-14"
    ],
-   "scenarios": [
-    "S06b.1",
-    "S06b.2",
-    "S06b.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06b \u2014 Agent direct interface \u2014 the conveyor's own MCP surface: declared outputs and accepted evidence"
   },
@@ -41513,11 +40948,7 @@
    "requirements": [
     "CON-02"
    ],
-   "scenarios": [
-    "S06c.1",
-    "S06c.2",
-    "S06c.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06c \u2014 architecture contract and scope baseline"
   },
@@ -41534,11 +40965,7 @@
    "requirements": [
     "CON-02"
    ],
-   "scenarios": [
-    "S06c.1",
-    "S06c.2",
-    "S06c.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06c \u2014 Agent platform not absorbed (CON-02)"
   },
@@ -41555,11 +40982,7 @@
    "requirements": [
     "CON-04"
    ],
-   "scenarios": [
-    "S06c.1",
-    "S06c.2",
-    "S06c.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06c \u2014 Customer care stays agent-platform work (CON-04)"
   },
@@ -41576,11 +40999,7 @@
    "requirements": [
     "RQ-11"
    ],
-   "scenarios": [
-    "S06c.1",
-    "S06c.2",
-    "S06c.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06c \u2014 Three interaction surfaces only (RQ-11)"
   },
@@ -41597,11 +41016,7 @@
    "requirements": [
     "RQ-14"
    ],
-   "scenarios": [
-    "S06c.1",
-    "S06c.2",
-    "S06c.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06c \u2014 Tenant isolation structural (RQ-14)"
   },
@@ -41640,11 +41055,7 @@
     "RQ-11",
     "RQ-14"
    ],
-   "scenarios": [
-    "S06c.1",
-    "S06c.2",
-    "S06c.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06c \u2014 MCP tasks \u2014 a long-running project asks for input: declared outputs and accepted evidence"
   },
@@ -41681,11 +41092,7 @@
    "requirements": [
     "CON-02"
    ],
-   "scenarios": [
-    "S06d.1",
-    "S06d.2",
-    "S06d.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06d \u2014 architecture contract and scope baseline"
   },
@@ -41702,11 +41109,7 @@
    "requirements": [
     "CON-02"
    ],
-   "scenarios": [
-    "S06d.1",
-    "S06d.2",
-    "S06d.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06d \u2014 Agent platform not absorbed (CON-02)"
   },
@@ -41723,11 +41126,7 @@
    "requirements": [
     "CON-04"
    ],
-   "scenarios": [
-    "S06d.1",
-    "S06d.2",
-    "S06d.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06d \u2014 Customer care stays agent-platform work (CON-04)"
   },
@@ -41744,11 +41143,7 @@
    "requirements": [
     "RQ-11"
    ],
-   "scenarios": [
-    "S06d.1",
-    "S06d.2",
-    "S06d.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06d \u2014 Three interaction surfaces only (RQ-11)"
   },
@@ -41765,11 +41160,7 @@
    "requirements": [
     "RQ-14"
    ],
-   "scenarios": [
-    "S06d.1",
-    "S06d.2",
-    "S06d.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06d \u2014 Tenant isolation structural (RQ-14)"
   },
@@ -41808,11 +41199,7 @@
     "RQ-11",
     "RQ-14"
    ],
-   "scenarios": [
-    "S06d.1",
-    "S06d.2",
-    "S06d.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S06d \u2014 Interaction connector standard \u2014 web, Telegram, MCP first: declared outputs and accepted evidence"
   },
@@ -41849,11 +41236,7 @@
    "requirements": [
     "RQ-07"
    ],
-   "scenarios": [
-    "S07.1",
-    "S07.2",
-    "S07.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S07 \u2014 architecture contract and scope baseline"
   },
@@ -41870,11 +41253,7 @@
    "requirements": [
     "RQ-07"
    ],
-   "scenarios": [
-    "S07.1",
-    "S07.2",
-    "S07.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S07 \u2014 Fail closed on missing configuration (RQ-07)"
   },
@@ -41910,11 +41289,7 @@
    "requirements": [
     "RQ-07"
    ],
-   "scenarios": [
-    "S07.1",
-    "S07.2",
-    "S07.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S07 \u2014 Requirements, catalogues, revisions, quality scoring, search: declared outputs and accepted evidence"
   },
@@ -41951,11 +41326,7 @@
    "requirements": [
     "RQ-02"
    ],
-   "scenarios": [
-    "S08.1",
-    "S08.2",
-    "S08.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S08 \u2014 architecture contract and scope baseline"
   },
@@ -41972,11 +41343,7 @@
    "requirements": [
     "RQ-02"
    ],
-   "scenarios": [
-    "S08.1",
-    "S08.2",
-    "S08.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S08 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)"
   },
@@ -42012,11 +41379,7 @@
    "requirements": [
     "RQ-02"
    ],
-   "scenarios": [
-    "S08.1",
-    "S08.2",
-    "S08.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S08 \u2014 Governance, modelling, render and export: declared outputs and accepted evidence"
   },
@@ -42054,9 +41417,6 @@
     "CON-01"
    ],
    "scenarios": [
-    "S09.1",
-    "S09.2",
-    "S09.3",
     "svc-36.1",
     "svc-36.2",
     "svc-36.3",
@@ -42079,9 +41439,6 @@
     "CON-01"
    ],
    "scenarios": [
-    "S09.1",
-    "S09.2",
-    "S09.3",
     "svc-36.1",
     "svc-36.2",
     "svc-36.3",
@@ -42104,9 +41461,6 @@
     "RQ-08"
    ],
    "scenarios": [
-    "S09.1",
-    "S09.2",
-    "S09.3",
     "svc-36.1",
     "svc-36.2",
     "svc-36.3",
@@ -42149,9 +41503,6 @@
     "RQ-08"
    ],
    "scenarios": [
-    "S09.1",
-    "S09.2",
-    "S09.3",
     "svc-36.1",
     "svc-36.2",
     "svc-36.3",
@@ -42193,11 +41544,7 @@
    "requirements": [
     "CON-02"
    ],
-   "scenarios": [
-    "S10.1",
-    "S10.2",
-    "S10.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S10 \u2014 architecture contract and scope baseline"
   },
@@ -42214,11 +41561,7 @@
    "requirements": [
     "CON-02"
    ],
-   "scenarios": [
-    "S10.1",
-    "S10.2",
-    "S10.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S10 \u2014 Agent platform not absorbed (CON-02)"
   },
@@ -42235,11 +41578,7 @@
    "requirements": [
     "CON-04"
    ],
-   "scenarios": [
-    "S10.1",
-    "S10.2",
-    "S10.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S10 \u2014 Customer care stays agent-platform work (CON-04)"
   },
@@ -42256,11 +41595,7 @@
    "requirements": [
     "RQ-11"
    ],
-   "scenarios": [
-    "S10.1",
-    "S10.2",
-    "S10.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S10 \u2014 Three interaction surfaces only (RQ-11)"
   },
@@ -42277,11 +41612,7 @@
    "requirements": [
     "RQ-14"
    ],
-   "scenarios": [
-    "S10.1",
-    "S10.2",
-    "S10.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S10 \u2014 Tenant isolation structural (RQ-14)"
   },
@@ -42320,11 +41651,7 @@
     "RQ-11",
     "RQ-14"
    ],
-   "scenarios": [
-    "S10.1",
-    "S10.2",
-    "S10.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S10 \u2014 Copilot / AG-UI \u2014 one action surface, proposals, conversations: declared outputs and accepted evidence"
   },
@@ -42361,11 +41688,7 @@
    "requirements": [
     "CON-07"
    ],
-   "scenarios": [
-    "S11.1",
-    "S11.2",
-    "S11.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S11 \u2014 architecture contract and scope baseline"
   },
@@ -42382,11 +41705,7 @@
    "requirements": [
     "CON-07"
    ],
-   "scenarios": [
-    "S11.1",
-    "S11.2",
-    "S11.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S11 \u2014 One service = one database = one database user (CON-07)"
   },
@@ -42403,11 +41722,7 @@
    "requirements": [
     "RQ-07"
    ],
-   "scenarios": [
-    "S11.1",
-    "S11.2",
-    "S11.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S11 \u2014 Fail closed on missing configuration (RQ-07)"
   },
@@ -42444,11 +41759,7 @@
     "CON-07",
     "RQ-07"
    ],
-   "scenarios": [
-    "S11.1",
-    "S11.2",
-    "S11.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S11 \u2014 Processes, steps and SOPs \u2014 executable documentation: declared outputs and accepted evidence"
   },
@@ -42631,11 +41942,7 @@
    "requirements": [
     "RQ-01"
    ],
-   "scenarios": [
-    "S13.1",
-    "S13.2",
-    "S13.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S13 \u2014 architecture contract and scope baseline"
   },
@@ -42652,11 +41959,7 @@
    "requirements": [
     "RQ-01"
    ],
-   "scenarios": [
-    "S13.1",
-    "S13.2",
-    "S13.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S13 \u2014 Delivery-item standard (D69) (RQ-01)"
   },
@@ -42673,11 +41976,7 @@
    "requirements": [
     "RQ-05"
    ],
-   "scenarios": [
-    "S13.1",
-    "S13.2",
-    "S13.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S13 \u2014 Decision ladder enforcement (RQ-05)"
   },
@@ -42694,11 +41993,7 @@
    "requirements": [
     "RQ-11"
    ],
-   "scenarios": [
-    "S13.1",
-    "S13.2",
-    "S13.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S13 \u2014 Three interaction surfaces only (RQ-11)"
   },
@@ -42736,11 +42031,7 @@
     "RQ-05",
     "RQ-11"
    ],
-   "scenarios": [
-    "S13.1",
-    "S13.2",
-    "S13.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S13 \u2014 Process engine, judge, map and care-bus \u2014 the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored: declared outputs and accepted evidence"
   },
@@ -42901,12 +42192,7 @@
    "requirements": [
     "RQ-07"
    ],
-   "scenarios": [
-    "S15.1",
-    "S15.2",
-    "S15.3",
-    "S15.4"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S15 \u2014 architecture contract and scope baseline"
   },
@@ -42923,12 +42209,7 @@
    "requirements": [
     "RQ-07"
    ],
-   "scenarios": [
-    "S15.1",
-    "S15.2",
-    "S15.3",
-    "S15.4"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S15 \u2014 Fail closed on missing configuration (RQ-07)"
   },
@@ -42964,12 +42245,7 @@
    "requirements": [
     "RQ-07"
    ],
-   "scenarios": [
-    "S15.1",
-    "S15.2",
-    "S15.3",
-    "S15.4"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S15 \u2014 Capability, knowledge and memory: declared outputs and accepted evidence"
   },
@@ -43006,11 +42282,7 @@
    "requirements": [
     "RQ-08"
    ],
-   "scenarios": [
-    "S16.1",
-    "S16.2",
-    "S16.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S16 \u2014 architecture contract and scope baseline"
   },
@@ -43027,11 +42299,7 @@
    "requirements": [
     "RQ-08"
    ],
-   "scenarios": [
-    "S16.1",
-    "S16.2",
-    "S16.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S16 \u2014 Every model call ledgered and budgeted (RQ-08)"
   },
@@ -43048,11 +42316,7 @@
    "requirements": [
     "RQ-09"
    ],
-   "scenarios": [
-    "S16.1",
-    "S16.2",
-    "S16.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S16 \u2014 Measured configuration change (RQ-09)"
   },
@@ -43069,11 +42333,7 @@
    "requirements": [
     "RQ-10"
    ],
-   "scenarios": [
-    "S16.1",
-    "S16.2",
-    "S16.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S16 \u2014 Tenant policy rows over code (RQ-10)"
   },
@@ -43111,11 +42371,7 @@
     "RQ-09",
     "RQ-10"
    ],
-   "scenarios": [
-    "S16.1",
-    "S16.2",
-    "S16.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S16 \u2014 Inference ledger and prompt audit: declared outputs and accepted evidence"
   },
@@ -43153,14 +42409,11 @@
     "RQ-08"
    ],
    "scenarios": [
-    "S17.1",
-    "S17.2",
-    "S17.3",
-    "S17.RECONCILE.1",
     "svc-21.1",
     "svc-21.2",
     "svc-21.3",
-    "svc-21.4"
+    "svc-21.4",
+    "S17.RECONCILE.1"
    ],
    "status": "open",
    "title": "S17 \u2014 architecture contract and scope baseline"
@@ -43179,14 +42432,11 @@
     "RQ-08"
    ],
    "scenarios": [
-    "S17.1",
-    "S17.2",
-    "S17.3",
-    "S17.RECONCILE.1",
     "svc-21.1",
     "svc-21.2",
     "svc-21.3",
-    "svc-21.4"
+    "svc-21.4",
+    "S17.RECONCILE.1"
    ],
    "status": "open",
    "title": "S17 \u2014 Every model call ledgered and budgeted (RQ-08)"
@@ -43205,14 +42455,11 @@
     "RQ-09"
    ],
    "scenarios": [
-    "S17.1",
-    "S17.2",
-    "S17.3",
-    "S17.RECONCILE.1",
     "svc-21.1",
     "svc-21.2",
     "svc-21.3",
-    "svc-21.4"
+    "svc-21.4",
+    "S17.RECONCILE.1"
    ],
    "status": "open",
    "title": "S17 \u2014 Measured configuration change (RQ-09)"
@@ -43231,14 +42478,11 @@
     "RQ-10"
    ],
    "scenarios": [
-    "S17.1",
-    "S17.2",
-    "S17.3",
-    "S17.RECONCILE.1",
     "svc-21.1",
     "svc-21.2",
     "svc-21.3",
-    "svc-21.4"
+    "svc-21.4",
+    "S17.RECONCILE.1"
    ],
    "status": "open",
    "title": "S17 \u2014 Tenant policy rows over code (RQ-10)"
@@ -43278,14 +42522,11 @@
     "RQ-10"
    ],
    "scenarios": [
-    "S17.1",
-    "S17.2",
-    "S17.3",
-    "S17.RECONCILE.1",
     "svc-21.1",
     "svc-21.2",
     "svc-21.3",
-    "svc-21.4"
+    "svc-21.4",
+    "S17.RECONCILE.1"
    ],
    "status": "open",
    "title": "S17 \u2014 Native benchmark harness: declared outputs and accepted evidence"
@@ -43323,11 +42564,7 @@
    "requirements": [
     "RQ-08"
    ],
-   "scenarios": [
-    "S18.1",
-    "S18.2",
-    "S18.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S18 \u2014 architecture contract and scope baseline"
   },
@@ -43344,11 +42581,7 @@
    "requirements": [
     "RQ-08"
    ],
-   "scenarios": [
-    "S18.1",
-    "S18.2",
-    "S18.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S18 \u2014 Every model call ledgered and budgeted (RQ-08)"
   },
@@ -43365,11 +42598,7 @@
    "requirements": [
     "RQ-09"
    ],
-   "scenarios": [
-    "S18.1",
-    "S18.2",
-    "S18.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S18 \u2014 Measured configuration change (RQ-09)"
   },
@@ -43386,11 +42615,7 @@
    "requirements": [
     "RQ-10"
    ],
-   "scenarios": [
-    "S18.1",
-    "S18.2",
-    "S18.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S18 \u2014 Tenant policy rows over code (RQ-10)"
   },
@@ -43428,11 +42653,7 @@
     "RQ-09",
     "RQ-10"
    ],
-   "scenarios": [
-    "S18.1",
-    "S18.2",
-    "S18.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S18 \u2014 Kata continuous improvement: declared outputs and accepted evidence"
   },
@@ -43469,11 +42690,7 @@
    "requirements": [
     "RQ-08"
    ],
-   "scenarios": [
-    "S19.1",
-    "S19.2",
-    "S19.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S19 \u2014 architecture contract and scope baseline"
   },
@@ -43490,11 +42707,7 @@
    "requirements": [
     "RQ-08"
    ],
-   "scenarios": [
-    "S19.1",
-    "S19.2",
-    "S19.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S19 \u2014 Every model call ledgered and budgeted (RQ-08)"
   },
@@ -43511,11 +42724,7 @@
    "requirements": [
     "RQ-09"
    ],
-   "scenarios": [
-    "S19.1",
-    "S19.2",
-    "S19.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S19 \u2014 Measured configuration change (RQ-09)"
   },
@@ -43532,11 +42741,7 @@
    "requirements": [
     "RQ-10"
    ],
-   "scenarios": [
-    "S19.1",
-    "S19.2",
-    "S19.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S19 \u2014 Tenant policy rows over code (RQ-10)"
   },
@@ -43574,11 +42779,7 @@
     "RQ-09",
     "RQ-10"
    ],
-   "scenarios": [
-    "S19.1",
-    "S19.2",
-    "S19.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S19 \u2014 Eval builder: declared outputs and accepted evidence"
   },
@@ -43615,11 +42816,7 @@
    "requirements": [
     "RQ-08"
    ],
-   "scenarios": [
-    "S20.1",
-    "S20.2",
-    "S20.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S20 \u2014 architecture contract and scope baseline"
   },
@@ -43636,11 +42833,7 @@
    "requirements": [
     "RQ-08"
    ],
-   "scenarios": [
-    "S20.1",
-    "S20.2",
-    "S20.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S20 \u2014 Every model call ledgered and budgeted (RQ-08)"
   },
@@ -43657,11 +42850,7 @@
    "requirements": [
     "RQ-09"
    ],
-   "scenarios": [
-    "S20.1",
-    "S20.2",
-    "S20.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S20 \u2014 Measured configuration change (RQ-09)"
   },
@@ -43678,11 +42867,7 @@
    "requirements": [
     "RQ-10"
    ],
-   "scenarios": [
-    "S20.1",
-    "S20.2",
-    "S20.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S20 \u2014 Tenant policy rows over code (RQ-10)"
   },
@@ -43720,11 +42905,7 @@
     "RQ-09",
     "RQ-10"
    ],
-   "scenarios": [
-    "S20.1",
-    "S20.2",
-    "S20.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S20 \u2014 Eval hillclimb: declared outputs and accepted evidence"
   },
@@ -43761,11 +42942,7 @@
    "requirements": [
     "RQ-01"
    ],
-   "scenarios": [
-    "S21.1",
-    "S21.2",
-    "S21.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S21 \u2014 architecture contract and scope baseline"
   },
@@ -43782,11 +42959,7 @@
    "requirements": [
     "RQ-01"
    ],
-   "scenarios": [
-    "S21.1",
-    "S21.2",
-    "S21.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S21 \u2014 Delivery-item standard (D69) (RQ-01)"
   },
@@ -43803,11 +42976,7 @@
    "requirements": [
     "RQ-05"
    ],
-   "scenarios": [
-    "S21.1",
-    "S21.2",
-    "S21.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S21 \u2014 Decision ladder enforcement (RQ-05)"
   },
@@ -43824,11 +42993,7 @@
    "requirements": [
     "RQ-08"
    ],
-   "scenarios": [
-    "S21.1",
-    "S21.2",
-    "S21.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S21 \u2014 Every model call ledgered and budgeted (RQ-08)"
   },
@@ -43845,11 +43010,7 @@
    "requirements": [
     "RQ-09"
    ],
-   "scenarios": [
-    "S21.1",
-    "S21.2",
-    "S21.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S21 \u2014 Measured configuration change (RQ-09)"
   },
@@ -43866,11 +43027,7 @@
    "requirements": [
     "RQ-10"
    ],
-   "scenarios": [
-    "S21.1",
-    "S21.2",
-    "S21.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S21 \u2014 Tenant policy rows over code (RQ-10)"
   },
@@ -43887,11 +43044,7 @@
    "requirements": [
     "RQ-11"
    ],
-   "scenarios": [
-    "S21.1",
-    "S21.2",
-    "S21.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S21 \u2014 Three interaction surfaces only (RQ-11)"
   },
@@ -43932,11 +43085,7 @@
     "RQ-10",
     "RQ-11"
    ],
-   "scenarios": [
-    "S21.1",
-    "S21.2",
-    "S21.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "S21 \u2014 Message construction (the compiled prompt): declared outputs and accepted evidence"
   },
@@ -43973,11 +43122,7 @@
    "requirements": [
     "CON-06"
    ],
-   "scenarios": [
-    "SPEC-V2.1",
-    "SPEC-V2.2",
-    "SPEC-V2.3"
-   ],
+   "scenarios": [],
    "status": "accepted",
    "title": "SPEC-V2 \u2014 architecture contract and scope baseline",
    "acceptance": [
@@ -44007,11 +43152,7 @@
    "requirements": [
     "CON-06"
    ],
-   "scenarios": [
-    "SPEC-V2.1",
-    "SPEC-V2.2",
-    "SPEC-V2.3"
-   ],
+   "scenarios": [],
    "status": "accepted",
    "title": "SPEC-V2 \u2014 SAFe Large Solution excluded (CON-06)",
    "acceptance": [
@@ -44041,11 +43182,7 @@
    "requirements": [
     "RQ-13"
    ],
-   "scenarios": [
-    "SPEC-V2.1",
-    "SPEC-V2.2",
-    "SPEC-V2.3"
-   ],
+   "scenarios": [],
    "status": "accepted",
    "title": "SPEC-V2 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
    "acceptance": [
@@ -44096,11 +43233,7 @@
     "CON-06",
     "RQ-13"
    ],
-   "scenarios": [
-    "SPEC-V2.1",
-    "SPEC-V2.2",
-    "SPEC-V2.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "SPEC-V2 \u2014 SPEC V2 \u2014 the organisational operating model: declared outputs and accepted evidence"
   },
@@ -44378,7 +43511,6 @@
     "T0-REC.1",
     "T0-REC.2",
     "T0-REC.3",
-    "T0-REC.4",
     "T0.1",
     "T0.2",
     "T0.3",
@@ -44743,9 +43875,21 @@
     "CON-06"
    ],
    "scenarios": [
-    "T10.1",
-    "T10.2",
-    "T10.3",
+    "T10P1.1",
+    "T10P1.2",
+    "T10P1.3",
+    "T10P1.4",
+    "T10P1.5",
+    "T10P2.1",
+    "T10P2.2",
+    "T10P2.3",
+    "T10P2.4",
+    "T10P2.5",
+    "T10SAFE.1",
+    "T10SAFE.2",
+    "T10SAFE.3",
+    "T10SAFE.4",
+    "T10SAFE.5",
     "svc-02.1",
     "svc-02.2",
     "svc-02.3",
@@ -44772,9 +43916,21 @@
     "CON-06"
    ],
    "scenarios": [
-    "T10.1",
-    "T10.2",
-    "T10.3",
+    "T10P1.1",
+    "T10P1.2",
+    "T10P1.3",
+    "T10P1.4",
+    "T10P1.5",
+    "T10P2.1",
+    "T10P2.2",
+    "T10P2.3",
+    "T10P2.4",
+    "T10P2.5",
+    "T10SAFE.1",
+    "T10SAFE.2",
+    "T10SAFE.3",
+    "T10SAFE.4",
+    "T10SAFE.5",
     "svc-02.1",
     "svc-02.2",
     "svc-02.3",
@@ -44801,9 +43957,21 @@
     "RQ-01"
    ],
    "scenarios": [
-    "T10.1",
-    "T10.2",
-    "T10.3",
+    "T10P1.1",
+    "T10P1.2",
+    "T10P1.3",
+    "T10P1.4",
+    "T10P1.5",
+    "T10P2.1",
+    "T10P2.2",
+    "T10P2.3",
+    "T10P2.4",
+    "T10P2.5",
+    "T10SAFE.1",
+    "T10SAFE.2",
+    "T10SAFE.3",
+    "T10SAFE.4",
+    "T10SAFE.5",
     "svc-02.1",
     "svc-02.2",
     "svc-02.3",
@@ -44830,9 +43998,21 @@
     "RQ-03"
    ],
    "scenarios": [
-    "T10.1",
-    "T10.2",
-    "T10.3",
+    "T10P1.1",
+    "T10P1.2",
+    "T10P1.3",
+    "T10P1.4",
+    "T10P1.5",
+    "T10P2.1",
+    "T10P2.2",
+    "T10P2.3",
+    "T10P2.4",
+    "T10P2.5",
+    "T10SAFE.1",
+    "T10SAFE.2",
+    "T10SAFE.3",
+    "T10SAFE.4",
+    "T10SAFE.5",
     "svc-02.1",
     "svc-02.2",
     "svc-02.3",
@@ -44859,9 +44039,21 @@
     "RQ-06"
    ],
    "scenarios": [
-    "T10.1",
-    "T10.2",
-    "T10.3",
+    "T10P1.1",
+    "T10P1.2",
+    "T10P1.3",
+    "T10P1.4",
+    "T10P1.5",
+    "T10P2.1",
+    "T10P2.2",
+    "T10P2.3",
+    "T10P2.4",
+    "T10P2.5",
+    "T10SAFE.1",
+    "T10SAFE.2",
+    "T10SAFE.3",
+    "T10SAFE.4",
+    "T10SAFE.5",
     "svc-02.1",
     "svc-02.2",
     "svc-02.3",
@@ -44888,9 +44080,21 @@
     "RQ-13"
    ],
    "scenarios": [
-    "T10.1",
-    "T10.2",
-    "T10.3",
+    "T10P1.1",
+    "T10P1.2",
+    "T10P1.3",
+    "T10P1.4",
+    "T10P1.5",
+    "T10P2.1",
+    "T10P2.2",
+    "T10P2.3",
+    "T10P2.4",
+    "T10P2.5",
+    "T10SAFE.1",
+    "T10SAFE.2",
+    "T10SAFE.3",
+    "T10SAFE.4",
+    "T10SAFE.5",
     "svc-02.1",
     "svc-02.2",
     "svc-02.3",
@@ -44940,9 +44144,21 @@
     "RQ-13"
    ],
    "scenarios": [
-    "T10.1",
-    "T10.2",
-    "T10.3",
+    "T10P1.1",
+    "T10P1.2",
+    "T10P1.3",
+    "T10P1.4",
+    "T10P1.5",
+    "T10P2.1",
+    "T10P2.2",
+    "T10P2.3",
+    "T10P2.4",
+    "T10P2.5",
+    "T10SAFE.1",
+    "T10SAFE.2",
+    "T10SAFE.3",
+    "T10SAFE.4",
+    "T10SAFE.5",
     "svc-02.1",
     "svc-02.2",
     "svc-02.3",
@@ -44989,9 +44205,6 @@
     "CON-05"
    ],
    "scenarios": [
-    "T11.1",
-    "T11.2",
-    "T11.3",
     "svc-20.1",
     "svc-20.2",
     "svc-20.3",
@@ -45014,9 +44227,6 @@
     "CON-05"
    ],
    "scenarios": [
-    "T11.1",
-    "T11.2",
-    "T11.3",
     "svc-20.1",
     "svc-20.2",
     "svc-20.3",
@@ -45039,9 +44249,6 @@
     "CON-06"
    ],
    "scenarios": [
-    "T11.1",
-    "T11.2",
-    "T11.3",
     "svc-20.1",
     "svc-20.2",
     "svc-20.3",
@@ -45064,9 +44271,6 @@
     "CON-07"
    ],
    "scenarios": [
-    "T11.1",
-    "T11.2",
-    "T11.3",
     "svc-20.1",
     "svc-20.2",
     "svc-20.3",
@@ -45089,9 +44293,6 @@
     "RQ-03"
    ],
    "scenarios": [
-    "T11.1",
-    "T11.2",
-    "T11.3",
     "svc-20.1",
     "svc-20.2",
     "svc-20.3",
@@ -45114,9 +44315,6 @@
     "RQ-08"
    ],
    "scenarios": [
-    "T11.1",
-    "T11.2",
-    "T11.3",
     "svc-20.1",
     "svc-20.2",
     "svc-20.3",
@@ -45139,9 +44337,6 @@
     "RQ-09"
    ],
    "scenarios": [
-    "T11.1",
-    "T11.2",
-    "T11.3",
     "svc-20.1",
     "svc-20.2",
     "svc-20.3",
@@ -45164,9 +44359,6 @@
     "RQ-10"
    ],
    "scenarios": [
-    "T11.1",
-    "T11.2",
-    "T11.3",
     "svc-20.1",
     "svc-20.2",
     "svc-20.3",
@@ -45189,9 +44381,6 @@
     "RQ-13"
    ],
    "scenarios": [
-    "T11.1",
-    "T11.2",
-    "T11.3",
     "svc-20.1",
     "svc-20.2",
     "svc-20.3",
@@ -45214,9 +44403,6 @@
     "RQ-14"
    ],
    "scenarios": [
-    "T11.1",
-    "T11.2",
-    "T11.3",
     "svc-20.1",
     "svc-20.2",
     "svc-20.3",
@@ -45266,9 +44452,6 @@
     "RQ-14"
    ],
    "scenarios": [
-    "T11.1",
-    "T11.2",
-    "T11.3",
     "svc-20.1",
     "svc-20.2",
     "svc-20.3",
@@ -45624,11 +44807,7 @@
    "requirements": [
     "CON-07"
    ],
-   "scenarios": [
-    "T14.1",
-    "T14.2",
-    "T14.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T14 \u2014 architecture contract and scope baseline"
   },
@@ -45645,11 +44824,7 @@
    "requirements": [
     "CON-07"
    ],
-   "scenarios": [
-    "T14.1",
-    "T14.2",
-    "T14.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T14 \u2014 One service = one database = one database user (CON-07)"
   },
@@ -45666,11 +44841,7 @@
    "requirements": [
     "RQ-07"
    ],
-   "scenarios": [
-    "T14.1",
-    "T14.2",
-    "T14.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T14 \u2014 Fail closed on missing configuration (RQ-07)"
   },
@@ -45707,11 +44878,7 @@
     "CON-07",
     "RQ-07"
    ],
-   "scenarios": [
-    "T14.1",
-    "T14.2",
-    "T14.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T14 \u2014 Estate toolkits: declared outputs and accepted evidence"
   },
@@ -45749,9 +44916,6 @@
     "CON-07"
    ],
    "scenarios": [
-    "T15.1",
-    "T15.2",
-    "T15.3",
     "svc-26.1",
     "svc-26.2",
     "svc-26.3",
@@ -45774,9 +44938,6 @@
     "CON-07"
    ],
    "scenarios": [
-    "T15.1",
-    "T15.2",
-    "T15.3",
     "svc-26.1",
     "svc-26.2",
     "svc-26.3",
@@ -45799,9 +44960,6 @@
     "RQ-07"
    ],
    "scenarios": [
-    "T15.1",
-    "T15.2",
-    "T15.3",
     "svc-26.1",
     "svc-26.2",
     "svc-26.3",
@@ -45844,9 +45002,6 @@
     "RQ-07"
    ],
    "scenarios": [
-    "T15.1",
-    "T15.2",
-    "T15.3",
     "svc-26.1",
     "svc-26.2",
     "svc-26.3",
@@ -46034,17 +45189,7 @@
    "requirements": [
     "CON-01"
    ],
-   "scenarios": [
-    "T17.1",
-    "T17.2",
-    "T17.3",
-    "T17.GATE.1",
-    "T17.LEDGER.1",
-    "svc-28.1",
-    "svc-28.2",
-    "svc-28.3",
-    "svc-28.4"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T17 \u2014 architecture contract and scope baseline"
   },
@@ -46061,17 +45206,7 @@
    "requirements": [
     "CON-01"
    ],
-   "scenarios": [
-    "T17.1",
-    "T17.2",
-    "T17.3",
-    "T17.GATE.1",
-    "T17.LEDGER.1",
-    "svc-28.1",
-    "svc-28.2",
-    "svc-28.3",
-    "svc-28.4"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T17 \u2014 Video/render deferred (CON-01)"
   },
@@ -46088,17 +45223,7 @@
    "requirements": [
     "RQ-08"
    ],
-   "scenarios": [
-    "T17.1",
-    "T17.2",
-    "T17.3",
-    "T17.GATE.1",
-    "T17.LEDGER.1",
-    "svc-28.1",
-    "svc-28.2",
-    "svc-28.3",
-    "svc-28.4"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T17 \u2014 Every model call ledgered and budgeted (RQ-08)"
   },
@@ -46135,17 +45260,7 @@
     "CON-01",
     "RQ-08"
    ],
-   "scenarios": [
-    "T17.1",
-    "T17.2",
-    "T17.3",
-    "T17.GATE.1",
-    "T17.LEDGER.1",
-    "svc-28.1",
-    "svc-28.2",
-    "svc-28.3",
-    "svc-28.4"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T17 \u2014 Tenant asset authoring: declared outputs and accepted evidence"
   },
@@ -46182,11 +45297,7 @@
    "requirements": [
     "RQ-01"
    ],
-   "scenarios": [
-    "T18.1",
-    "T18.2",
-    "T18.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T18 \u2014 architecture contract and scope baseline"
   },
@@ -46203,11 +45314,7 @@
    "requirements": [
     "RQ-01"
    ],
-   "scenarios": [
-    "T18.1",
-    "T18.2",
-    "T18.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T18 \u2014 Delivery-item standard (D69) (RQ-01)"
   },
@@ -46224,11 +45331,7 @@
    "requirements": [
     "RQ-05"
    ],
-   "scenarios": [
-    "T18.1",
-    "T18.2",
-    "T18.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T18 \u2014 Decision ladder enforcement (RQ-05)"
   },
@@ -46245,11 +45348,7 @@
    "requirements": [
     "RQ-11"
    ],
-   "scenarios": [
-    "T18.1",
-    "T18.2",
-    "T18.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T18 \u2014 Three interaction surfaces only (RQ-11)"
   },
@@ -46289,11 +45388,7 @@
     "RQ-05",
     "RQ-11"
    ],
-   "scenarios": [
-    "T18.1",
-    "T18.2",
-    "T18.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T18 \u2014 The real V2 UI: declared outputs and accepted evidence"
   },
@@ -46331,9 +45426,6 @@
     "RQ-06"
    ],
    "scenarios": [
-    "T19.1",
-    "T19.2",
-    "T19.3",
     "svc-14.1",
     "svc-14.2",
     "svc-14.3",
@@ -46356,9 +45448,6 @@
     "RQ-06"
    ],
    "scenarios": [
-    "T19.1",
-    "T19.2",
-    "T19.3",
     "svc-14.1",
     "svc-14.2",
     "svc-14.3",
@@ -46402,9 +45491,6 @@
     "RQ-06"
    ],
    "scenarios": [
-    "T19.1",
-    "T19.2",
-    "T19.3",
     "svc-14.1",
     "svc-14.2",
     "svc-14.3",
@@ -46446,11 +45532,7 @@
    "requirements": [
     "RQ-02"
    ],
-   "scenarios": [
-    "T19F.1",
-    "T19F.2",
-    "T19F.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T19F \u2014 architecture contract and scope baseline"
   },
@@ -46467,11 +45549,7 @@
    "requirements": [
     "RQ-02"
    ],
-   "scenarios": [
-    "T19F.1",
-    "T19F.2",
-    "T19F.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T19F \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)"
   },
@@ -46488,11 +45566,7 @@
    "requirements": [
     "RQ-04"
    ],
-   "scenarios": [
-    "T19F.1",
-    "T19F.2",
-    "T19F.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T19F \u2014 Requirements Catalog types and trace links (RQ-04)"
   },
@@ -46509,11 +45583,7 @@
    "requirements": [
     "RQ-06"
    ],
-   "scenarios": [
-    "T19F.1",
-    "T19F.2",
-    "T19F.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T19F \u2014 Dual control on gates (RQ-06)"
   },
@@ -46553,11 +45623,7 @@
     "RQ-04",
     "RQ-06"
    ],
-   "scenarios": [
-    "T19F.1",
-    "T19F.2",
-    "T19F.3"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T19F \u2014 Decision-forum governance (follow-on): declared outputs and accepted evidence"
   },
@@ -46742,76 +45808,7 @@
    "requirements": [
     "RQ-02"
    ],
-   "scenarios": [
-    "T20-A5.1",
-    "T20-A5.2",
-    "T20-PACK.1",
-    "T20-PORTFOLIO.1",
-    "T20-SEED.1",
-    "T20-U1.1",
-    "T20-U1.2",
-    "T20-U1.3",
-    "T20-U1.4",
-    "T20-U1.5",
-    "T20-U2.1",
-    "T20-U2.2",
-    "T20-U2.3",
-    "T20-U2.4",
-    "T20-U2.5",
-    "T20-U2.6",
-    "T20-U3.1",
-    "T20-U3.2",
-    "T20-U3.3",
-    "T20-U3.4",
-    "T20-U4.1",
-    "T20-U4.2",
-    "T20-U4.3",
-    "T20-U4.4",
-    "T20-U4.5",
-    "T20-U5.1",
-    "T20-U5.10",
-    "T20-U5.11",
-    "T20-U5.12",
-    "T20-U5.13",
-    "T20-U5.14",
-    "T20-U5.2",
-    "T20-U5.3",
-    "T20-U5.4",
-    "T20-U5.5",
-    "T20-U5.6",
-    "T20-U5.7",
-    "T20-U5.8",
-    "T20-U5.9",
-    "T20-U6.1",
-    "T20-U6.2",
-    "T20-U6.3",
-    "T20-U6.4",
-    "T20-U7.1",
-    "T20-U7.2",
-    "T20-U7.3",
-    "T20-U7.4",
-    "T20-U7.5",
-    "T20-U7.6",
-    "T20.1",
-    "T20.2",
-    "T20.3",
-    "svc-16.1",
-    "svc-16.2",
-    "svc-16.3",
-    "svc-16.4",
-    "svc-17.1",
-    "svc-17.2",
-    "svc-17.3",
-    "svc-17.4",
-    "svc-18.1",
-    "svc-18.2",
-    "svc-18.3",
-    "svc-18.4",
-    "svc-19.1",
-    "svc-19.2",
-    "svc-19.3",
-    "svc-19.4"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T20 \u2014 architecture contract and scope baseline"
   },
@@ -46828,76 +45825,7 @@
    "requirements": [
     "RQ-02"
    ],
-   "scenarios": [
-    "T20-A5.1",
-    "T20-A5.2",
-    "T20-PACK.1",
-    "T20-PORTFOLIO.1",
-    "T20-SEED.1",
-    "T20-U1.1",
-    "T20-U1.2",
-    "T20-U1.3",
-    "T20-U1.4",
-    "T20-U1.5",
-    "T20-U2.1",
-    "T20-U2.2",
-    "T20-U2.3",
-    "T20-U2.4",
-    "T20-U2.5",
-    "T20-U2.6",
-    "T20-U3.1",
-    "T20-U3.2",
-    "T20-U3.3",
-    "T20-U3.4",
-    "T20-U4.1",
-    "T20-U4.2",
-    "T20-U4.3",
-    "T20-U4.4",
-    "T20-U4.5",
-    "T20-U5.1",
-    "T20-U5.10",
-    "T20-U5.11",
-    "T20-U5.12",
-    "T20-U5.13",
-    "T20-U5.14",
-    "T20-U5.2",
-    "T20-U5.3",
-    "T20-U5.4",
-    "T20-U5.5",
-    "T20-U5.6",
-    "T20-U5.7",
-    "T20-U5.8",
-    "T20-U5.9",
-    "T20-U6.1",
-    "T20-U6.2",
-    "T20-U6.3",
-    "T20-U6.4",
-    "T20-U7.1",
-    "T20-U7.2",
-    "T20-U7.3",
-    "T20-U7.4",
-    "T20-U7.5",
-    "T20-U7.6",
-    "T20.1",
-    "T20.2",
-    "T20.3",
-    "svc-16.1",
-    "svc-16.2",
-    "svc-16.3",
-    "svc-16.4",
-    "svc-17.1",
-    "svc-17.2",
-    "svc-17.3",
-    "svc-17.4",
-    "svc-18.1",
-    "svc-18.2",
-    "svc-18.3",
-    "svc-18.4",
-    "svc-19.1",
-    "svc-19.2",
-    "svc-19.3",
-    "svc-19.4"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T20 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)"
   },
@@ -46914,76 +45842,7 @@
    "requirements": [
     "RQ-04"
    ],
-   "scenarios": [
-    "T20-A5.1",
-    "T20-A5.2",
-    "T20-PACK.1",
-    "T20-PORTFOLIO.1",
-    "T20-SEED.1",
-    "T20-U1.1",
-    "T20-U1.2",
-    "T20-U1.3",
-    "T20-U1.4",
-    "T20-U1.5",
-    "T20-U2.1",
-    "T20-U2.2",
-    "T20-U2.3",
-    "T20-U2.4",
-    "T20-U2.5",
-    "T20-U2.6",
-    "T20-U3.1",
-    "T20-U3.2",
-    "T20-U3.3",
-    "T20-U3.4",
-    "T20-U4.1",
-    "T20-U4.2",
-    "T20-U4.3",
-    "T20-U4.4",
-    "T20-U4.5",
-    "T20-U5.1",
-    "T20-U5.10",
-    "T20-U5.11",
-    "T20-U5.12",
-    "T20-U5.13",
-    "T20-U5.14",
-    "T20-U5.2",
-    "T20-U5.3",
-    "T20-U5.4",
-    "T20-U5.5",
-    "T20-U5.6",
-    "T20-U5.7",
-    "T20-U5.8",
-    "T20-U5.9",
-    "T20-U6.1",
-    "T20-U6.2",
-    "T20-U6.3",
-    "T20-U6.4",
-    "T20-U7.1",
-    "T20-U7.2",
-    "T20-U7.3",
-    "T20-U7.4",
-    "T20-U7.5",
-    "T20-U7.6",
-    "T20.1",
-    "T20.2",
-    "T20.3",
-    "svc-16.1",
-    "svc-16.2",
-    "svc-16.3",
-    "svc-16.4",
-    "svc-17.1",
-    "svc-17.2",
-    "svc-17.3",
-    "svc-17.4",
-    "svc-18.1",
-    "svc-18.2",
-    "svc-18.3",
-    "svc-18.4",
-    "svc-19.1",
-    "svc-19.2",
-    "svc-19.3",
-    "svc-19.4"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T20 \u2014 Requirements Catalog types and trace links (RQ-04)"
   },
@@ -47000,76 +45859,7 @@
    "requirements": [
     "RQ-05"
    ],
-   "scenarios": [
-    "T20-A5.1",
-    "T20-A5.2",
-    "T20-PACK.1",
-    "T20-PORTFOLIO.1",
-    "T20-SEED.1",
-    "T20-U1.1",
-    "T20-U1.2",
-    "T20-U1.3",
-    "T20-U1.4",
-    "T20-U1.5",
-    "T20-U2.1",
-    "T20-U2.2",
-    "T20-U2.3",
-    "T20-U2.4",
-    "T20-U2.5",
-    "T20-U2.6",
-    "T20-U3.1",
-    "T20-U3.2",
-    "T20-U3.3",
-    "T20-U3.4",
-    "T20-U4.1",
-    "T20-U4.2",
-    "T20-U4.3",
-    "T20-U4.4",
-    "T20-U4.5",
-    "T20-U5.1",
-    "T20-U5.10",
-    "T20-U5.11",
-    "T20-U5.12",
-    "T20-U5.13",
-    "T20-U5.14",
-    "T20-U5.2",
-    "T20-U5.3",
-    "T20-U5.4",
-    "T20-U5.5",
-    "T20-U5.6",
-    "T20-U5.7",
-    "T20-U5.8",
-    "T20-U5.9",
-    "T20-U6.1",
-    "T20-U6.2",
-    "T20-U6.3",
-    "T20-U6.4",
-    "T20-U7.1",
-    "T20-U7.2",
-    "T20-U7.3",
-    "T20-U7.4",
-    "T20-U7.5",
-    "T20-U7.6",
-    "T20.1",
-    "T20.2",
-    "T20.3",
-    "svc-16.1",
-    "svc-16.2",
-    "svc-16.3",
-    "svc-16.4",
-    "svc-17.1",
-    "svc-17.2",
-    "svc-17.3",
-    "svc-17.4",
-    "svc-18.1",
-    "svc-18.2",
-    "svc-18.3",
-    "svc-18.4",
-    "svc-19.1",
-    "svc-19.2",
-    "svc-19.3",
-    "svc-19.4"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T20 \u2014 Decision ladder enforcement (RQ-05)"
   },
@@ -47086,76 +45876,7 @@
    "requirements": [
     "RQ-06"
    ],
-   "scenarios": [
-    "T20-A5.1",
-    "T20-A5.2",
-    "T20-PACK.1",
-    "T20-PORTFOLIO.1",
-    "T20-SEED.1",
-    "T20-U1.1",
-    "T20-U1.2",
-    "T20-U1.3",
-    "T20-U1.4",
-    "T20-U1.5",
-    "T20-U2.1",
-    "T20-U2.2",
-    "T20-U2.3",
-    "T20-U2.4",
-    "T20-U2.5",
-    "T20-U2.6",
-    "T20-U3.1",
-    "T20-U3.2",
-    "T20-U3.3",
-    "T20-U3.4",
-    "T20-U4.1",
-    "T20-U4.2",
-    "T20-U4.3",
-    "T20-U4.4",
-    "T20-U4.5",
-    "T20-U5.1",
-    "T20-U5.10",
-    "T20-U5.11",
-    "T20-U5.12",
-    "T20-U5.13",
-    "T20-U5.14",
-    "T20-U5.2",
-    "T20-U5.3",
-    "T20-U5.4",
-    "T20-U5.5",
-    "T20-U5.6",
-    "T20-U5.7",
-    "T20-U5.8",
-    "T20-U5.9",
-    "T20-U6.1",
-    "T20-U6.2",
-    "T20-U6.3",
-    "T20-U6.4",
-    "T20-U7.1",
-    "T20-U7.2",
-    "T20-U7.3",
-    "T20-U7.4",
-    "T20-U7.5",
-    "T20-U7.6",
-    "T20.1",
-    "T20.2",
-    "T20.3",
-    "svc-16.1",
-    "svc-16.2",
-    "svc-16.3",
-    "svc-16.4",
-    "svc-17.1",
-    "svc-17.2",
-    "svc-17.3",
-    "svc-17.4",
-    "svc-18.1",
-    "svc-18.2",
-    "svc-18.3",
-    "svc-18.4",
-    "svc-19.1",
-    "svc-19.2",
-    "svc-19.3",
-    "svc-19.4"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T20 \u2014 Dual control on gates (RQ-06)"
   },
@@ -47196,76 +45917,7 @@
     "RQ-05",
     "RQ-06"
    ],
-   "scenarios": [
-    "T20-A5.1",
-    "T20-A5.2",
-    "T20-PACK.1",
-    "T20-PORTFOLIO.1",
-    "T20-SEED.1",
-    "T20-U1.1",
-    "T20-U1.2",
-    "T20-U1.3",
-    "T20-U1.4",
-    "T20-U1.5",
-    "T20-U2.1",
-    "T20-U2.2",
-    "T20-U2.3",
-    "T20-U2.4",
-    "T20-U2.5",
-    "T20-U2.6",
-    "T20-U3.1",
-    "T20-U3.2",
-    "T20-U3.3",
-    "T20-U3.4",
-    "T20-U4.1",
-    "T20-U4.2",
-    "T20-U4.3",
-    "T20-U4.4",
-    "T20-U4.5",
-    "T20-U5.1",
-    "T20-U5.10",
-    "T20-U5.11",
-    "T20-U5.12",
-    "T20-U5.13",
-    "T20-U5.14",
-    "T20-U5.2",
-    "T20-U5.3",
-    "T20-U5.4",
-    "T20-U5.5",
-    "T20-U5.6",
-    "T20-U5.7",
-    "T20-U5.8",
-    "T20-U5.9",
-    "T20-U6.1",
-    "T20-U6.2",
-    "T20-U6.3",
-    "T20-U6.4",
-    "T20-U7.1",
-    "T20-U7.2",
-    "T20-U7.3",
-    "T20-U7.4",
-    "T20-U7.5",
-    "T20-U7.6",
-    "T20.1",
-    "T20.2",
-    "T20.3",
-    "svc-16.1",
-    "svc-16.2",
-    "svc-16.3",
-    "svc-16.4",
-    "svc-17.1",
-    "svc-17.2",
-    "svc-17.3",
-    "svc-17.4",
-    "svc-18.1",
-    "svc-18.2",
-    "svc-18.3",
-    "svc-18.4",
-    "svc-19.1",
-    "svc-19.2",
-    "svc-19.3",
-    "svc-19.4"
-   ],
+   "scenarios": [],
    "status": "open",
    "title": "T20 \u2014 Org charts, the chain of command and RACI: declared outputs and accepted evidence"
   },
@@ -47609,9 +46261,6 @@
     "RQ-08"
    ],
    "scenarios": [
-    "T5.1",
-    "T5.2",
-    "T5.3",
     "svc-23.1",
     "svc-23.2",
     "svc-23.3",
@@ -47634,9 +46283,6 @@
     "RQ-08"
    ],
    "scenarios": [
-    "T5.1",
-    "T5.2",
-    "T5.3",
     "svc-23.1",
     "svc-23.2",
     "svc-23.3",
@@ -47659,9 +46305,6 @@
     "RQ-09"
    ],
    "scenarios": [
-    "T5.1",
-    "T5.2",
-    "T5.3",
     "svc-23.1",
     "svc-23.2",
     "svc-23.3",
@@ -47684,9 +46327,6 @@
     "RQ-10"
    ],
    "scenarios": [
-    "T5.1",
-    "T5.2",
-    "T5.3",
     "svc-23.1",
     "svc-23.2",
     "svc-23.3",
@@ -47730,9 +46370,6 @@
     "RQ-10"
    ],
    "scenarios": [
-    "T5.1",
-    "T5.2",
-    "T5.3",
     "svc-23.1",
     "svc-23.2",
     "svc-23.3",
@@ -47775,9 +46412,6 @@
     "CON-07"
    ],
    "scenarios": [
-    "T6.1",
-    "T6.2",
-    "T6.3",
     "svc-09.1",
     "svc-09.2",
     "svc-09.3",
@@ -47804,9 +46438,6 @@
     "CON-07"
    ],
    "scenarios": [
-    "T6.1",
-    "T6.2",
-    "T6.3",
     "svc-09.1",
     "svc-09.2",
     "svc-09.3",
@@ -47833,9 +46464,6 @@
     "CON-08"
    ],
    "scenarios": [
-    "T6.1",
-    "T6.2",
-    "T6.3",
     "svc-09.1",
     "svc-09.2",
     "svc-09.3",
@@ -47862,9 +46490,6 @@
     "RQ-01"
    ],
    "scenarios": [
-    "T6.1",
-    "T6.2",
-    "T6.3",
     "svc-09.1",
     "svc-09.2",
     "svc-09.3",
@@ -47891,9 +46516,6 @@
     "RQ-06"
    ],
    "scenarios": [
-    "T6.1",
-    "T6.2",
-    "T6.3",
     "svc-09.1",
     "svc-09.2",
     "svc-09.3",
@@ -47944,9 +46566,6 @@
     "RQ-06"
    ],
    "scenarios": [
-    "T6.1",
-    "T6.2",
-    "T6.3",
     "svc-09.1",
     "svc-09.2",
     "svc-09.3",
@@ -47993,9 +46612,6 @@
     "CON-07"
    ],
    "scenarios": [
-    "T7.1",
-    "T7.2",
-    "T7.3",
     "svc-30.1",
     "svc-30.2",
     "svc-30.3",
@@ -48018,9 +46634,6 @@
     "CON-07"
    ],
    "scenarios": [
-    "T7.1",
-    "T7.2",
-    "T7.3",
     "svc-30.1",
     "svc-30.2",
     "svc-30.3",
@@ -48043,9 +46656,6 @@
     "CON-08"
    ],
    "scenarios": [
-    "T7.1",
-    "T7.2",
-    "T7.3",
     "svc-30.1",
     "svc-30.2",
     "svc-30.3",
@@ -48088,9 +46698,6 @@
     "CON-08"
    ],
    "scenarios": [
-    "T7.1",
-    "T7.2",
-    "T7.3",
     "svc-30.1",
     "svc-30.2",
     "svc-30.3",
@@ -48133,9 +46740,6 @@
     "RQ-07"
    ],
    "scenarios": [
-    "T8.1",
-    "T8.2",
-    "T8.3",
     "svc-24.1",
     "svc-24.2",
     "svc-24.3",
@@ -48166,9 +46770,6 @@
     "RQ-07"
    ],
    "scenarios": [
-    "T8.1",
-    "T8.2",
-    "T8.3",
     "svc-24.1",
     "svc-24.2",
     "svc-24.3",
@@ -48218,9 +46819,6 @@
     "RQ-07"
    ],
    "scenarios": [
-    "T8.1",
-    "T8.2",
-    "T8.3",
     "svc-24.1",
     "svc-24.2",
     "svc-24.3",
@@ -48816,9 +47414,15 @@
     "RQ-13"
    ],
    "scenarios": [
-    "WEBSITE-PROSPECTS.1",
-    "WEBSITE-PROSPECTS.2",
-    "WEBSITE-PROSPECTS.3"
+    "WEBSITEPROSPECTS.1",
+    "WEBSITEPROSPECTS.2",
+    "WEBSITEPROSPECTS.3",
+    "WEBSITEPROSPECTS.4",
+    "WEBSITEPROSPECTS.5",
+    "WEBSITEPROSPECTS.6",
+    "WEBSITEPROSPECTS.7",
+    "WEBSITEPROSPECTS.8",
+    "WEBSITEPROSPECTS.9"
    ],
    "status": "open",
    "title": "WEBSITE-PROSPECTS \u2014 architecture contract and scope baseline"
@@ -48835,9 +47439,15 @@
     "RQ-13"
    ],
    "scenarios": [
-    "WEBSITE-PROSPECTS.1",
-    "WEBSITE-PROSPECTS.2",
-    "WEBSITE-PROSPECTS.3"
+    "WEBSITEPROSPECTS.1",
+    "WEBSITEPROSPECTS.2",
+    "WEBSITEPROSPECTS.3",
+    "WEBSITEPROSPECTS.4",
+    "WEBSITEPROSPECTS.5",
+    "WEBSITEPROSPECTS.6",
+    "WEBSITEPROSPECTS.7",
+    "WEBSITEPROSPECTS.8",
+    "WEBSITEPROSPECTS.9"
    ],
    "status": "open",
    "title": "WEBSITE-PROSPECTS \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)"
@@ -48856,9 +47466,15 @@
     "RQ-13"
    ],
    "scenarios": [
-    "WEBSITE-PROSPECTS.1",
-    "WEBSITE-PROSPECTS.2",
-    "WEBSITE-PROSPECTS.3"
+    "WEBSITEPROSPECTS.1",
+    "WEBSITEPROSPECTS.2",
+    "WEBSITEPROSPECTS.3",
+    "WEBSITEPROSPECTS.4",
+    "WEBSITEPROSPECTS.5",
+    "WEBSITEPROSPECTS.6",
+    "WEBSITEPROSPECTS.7",
+    "WEBSITEPROSPECTS.8",
+    "WEBSITEPROSPECTS.9"
    ],
    "status": "open",
    "title": "WEBSITE-PROSPECTS \u2014 Website prospects: declared outputs and accepted evidence"

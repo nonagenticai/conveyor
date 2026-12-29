@@ -269,15 +269,19 @@ class CapabilityManifestTests(unittest.TestCase):
         self.assertEqual(by_id["DESIGN-PUBLISH-capability-gate"]["exit"], 0)
 
         # The two DESIGN-PUBLISH work packages are declared by the A3 plan with their requirement,
-        # their declared output and the scenarios this module tags — the delivery identity of the
+        # their declared output and their requirement and declared output; the project is declared `no behavioural scenario yet` (its scenario rows are administrative audit rows), so its work packages carry no behavioural scenario trace — the delivery identity of the
         # project board (ADR 0043).
         nodes = design_publish_work_packages()
+        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        project = next(p for p in plan["projects"] if p["key"] == "DESIGN-PUBLISH")
+        self.assertEqual(project.get("scenario_status"), "no behavioural scenario yet")
+        self.assertEqual(project.get("scenario_ids"), [])
         self.assertEqual(set(nodes), set(DESIGN_PUBLISH_WORK_PACKAGES))
         for wp_id, expected in DESIGN_PUBLISH_WORK_PACKAGES.items():
             node = nodes[wp_id]
             self.assertEqual(node.get("outputs"), [expected["output"]], wp_id)
             self.assertEqual(node.get("requirements"), [expected["requirement"]], wp_id)
-            self.assertEqual(node.get("scenarios"), list(DESIGN_PUBLISH_SCENARIOS), wp_id)
+            self.assertEqual(node.get("scenarios"), [], wp_id)
             self.assertIn(node.get("status"), ("open", "accepted"), wp_id)
 
 
