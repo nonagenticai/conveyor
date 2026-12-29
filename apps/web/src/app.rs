@@ -83,7 +83,7 @@ use crate::screens::storyboard_review::{StoryboardReview, Storyboards};
 use crate::screens::strategy::{BusinessModelCanvasScreen, GoToMarketScreen, OperatingModelScreen};
 use crate::screens::studio::{StudioEditorScreen, StudioScreen};
 use crate::screens::system_architecture::SystemArchitectureScreen;
-use crate::screens::today::Today;
+use crate::screens::today::{HomeRoute, Today};
 use crate::screens::tools::Tools;
 use crate::screens::usage::Usage;
 use crate::screens::v2::{PortfolioScreen, ProgrammeScreen, WorkPackageBoardScreen};
@@ -999,21 +999,6 @@ fn IntakeDecisionPanel(
                 </div>
             })}
         </section>
-    }
-}
-
-/// Every destination route, unchanged; the canvas host mounts this whenever no surface owns
-/// the middle region.
-/// `/` is Today for a member and Platform for a workspace-less platform admin: Today's reads
-/// are all tenant-scoped and would fire without a tenant on that shell.
-#[component]
-fn HomeRoute() -> impl IntoView {
-    let ctx = expect_context::<AppCtx>();
-    let no_workspace = ctx.me.get().is_some_and(|me| me.memberships.is_empty());
-    if no_workspace {
-        view! { <Platform/> }.into_any()
-    } else {
-        view! { <Today/> }.into_any()
     }
 }
 

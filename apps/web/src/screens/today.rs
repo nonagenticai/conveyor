@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, age, error_text};
 use crate::models::{ApprovalOut, RunOut};
+use crate::screens::platform::Platform;
 use crate::screens::v2_data::{read_all_items, read_all_rows};
 use crate::screens::walk_reads::WalkReads;
 use crate::sse;
@@ -426,4 +427,17 @@ fn greeting_for(name: &str) -> String {
 
 fn short(id: &str) -> String {
     id.chars().take(8).collect()
+}
+
+/// `/` is Today for a member and Platform for a workspace-less platform admin: Today's reads
+/// are all tenant-scoped and would fire without a tenant on that shell.
+#[component]
+pub fn HomeRoute() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let no_workspace = ctx.me.get().is_some_and(|me| me.memberships.is_empty());
+    if no_workspace {
+        view! { <Platform/> }.into_any()
+    } else {
+        view! { <Today/> }.into_any()
+    }
 }
