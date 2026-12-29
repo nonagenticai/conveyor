@@ -159,6 +159,14 @@ pub fn App() -> impl IntoView {
     let ctx = AppCtx::new();
     provide_context(ctx);
     let boot = LocalResource::new(move || async move { run_boot(ctx).await });
+    // A Memo, not a raw closure: `me` is replaced on every token recovery and on sign-out.
+    // A raw `me.get()` branch would rebuild `<Shell/>` each time, remounting every screen and
+    // resetting its SSE subscription (losing Last-Event-ID and opening a fresh stream).
+    let no_workspace = Memo::new(move |_| {
+        ctx.me
+            .get()
+            .is_some_and(|me| me.memberships.is_empty() && !me.is_super_admin)
+    });
 
     view! {
         <ErrorBoundary fallback=crash_fallback>
@@ -168,11 +176,7 @@ pub fn App() -> impl IntoView {
                 }.into_any(),
                 Some(Ok(())) => view! {
                     {move || {
-                        let no_workspace = ctx
-                            .me
-                            .get()
-                            .is_some_and(|me| me.memberships.is_empty() && !me.is_super_admin);
-                        if no_workspace {
+                        if no_workspace.get() {
                             view! { <NoWorkspace/> }.into_any()
                         } else {
                             view! { <Shell/> }.into_any()
@@ -217,6 +221,12 @@ fn crash_fallback(errors: ArcRwSignal<Errors>) -> impl IntoView {
 /// is stored, otherwise redirect to Keycloak (or reload in dev-cookie mode).
 fn install_unauthorized_handler(ctx: AppCtx) {
     crate::api::on_unauthorized(move || {
+        // Clearing the session (sign-out) makes in-flight reads answer 401 with no principal.
+        // Starting a recovery/login there would navigate away from the sign-out redirect and
+        // abort it; a signed-out console has nothing to recover.
+        if ctx.me.get_untracked().is_none() {
+            return;
+        }
         if !auth::begin_recovery() {
             return;
         }
@@ -349,6 +359,8 @@ fn Fatal(error: ApiError) -> impl IntoView {
 fn Shell() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let nav_open = RwSignal::new(false);
+    // Memo so a same-valued `me` replacement during recovery does not remount the rail.
+    let chatless = Memo::new(move |_| ctx.me.get().is_some_and(|me| me.memberships.is_empty()));
     install_unauthorized_handler(ctx);
 
     // One switch, not twenty panels: the design's progressive-disclosure mechanism is a root
@@ -448,11 +460,7 @@ fn Shell() -> impl IntoView {
                     on:click=move |_| ctx.rail_open.set(false)
                 ></div>
                 {move || {
-                    let no_workspace = ctx
-                        .me
-                        .get()
-                        .is_some_and(|me| me.memberships.is_empty());
-                    (!no_workspace).then(|| view! { <ChatRail/> })
+                    (!chatless.get()).then(|| view! { <ChatRail/> })
                 }}
                 <Toast/>
                 <Palette/>

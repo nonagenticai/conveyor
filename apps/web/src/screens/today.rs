@@ -128,12 +128,17 @@ fn TodayScreen() -> impl IntoView {
     let subscription = RwSignal::new(None::<sse::Subscription>);
 
     Effect::new(move |_| {
-        let _tenant = ctx.tenant.get();
+        let tenant = ctx.tenant.get();
         subscription.update(|slot| {
             if let Some(old) = slot.take() {
                 old.abort();
             }
         });
+        // Sign-out clears the tenant before navigation; do not open a credential-less stream
+        // whose 401 would start a recovery away from the sign-out redirect.
+        if tenant.is_none() {
+            return;
+        }
         let target = data;
         match sse::subscribe(
             ctx.client(),

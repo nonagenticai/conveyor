@@ -874,8 +874,8 @@ main.content:has(> .canvas-overlay) > :not(.canvas-overlay) {
 @media (max-width: 760px) {
   .topbar {
     height: 56px;
-    padding: 0 15px;
-    gap: 8px;
+    padding: 0 12px;
+    gap: 6px;
   }
   .breadcrumb .tenant-mark,
   .breadcrumb .slash,

@@ -38,6 +38,7 @@ type Answer = { status: number; body: unknown };
 type Captured = {
   method: string;
   path: string;
+  topics: string | null;
   bearer: string | null;
   tenant: string | null;
   lastEventId: string | null;
@@ -156,6 +157,7 @@ async function installConsole(
     const row: Captured = {
       method: request.method(),
       path: url.pathname,
+      topics: url.searchParams.get("topics"),
       bearer: headers["authorization"] ?? null,
       tenant: headers["x-active-tenant"] ?? null,
       lastEventId: headers["last-event-id"] ?? null,
@@ -223,9 +225,19 @@ async function installConsole(
   return { requests, meCalls, eventsCalls, eventsStatuses, tokenForms, logoutUrls };
 }
 
-/** Boots signed out once, seeds the sessionStorage refresh token, then reloads into boot. */
+/** Seeds the tab's storage on a same-origin blank page, then boots the app once. */
 async function bootOidc(page: Page, session: { refresh: string; tenant?: string }): Promise<void> {
-  await page.goto("/");
+  // Booting "/" first and reloading after seeding races the wasm app: the first document can
+  // start resume_session after the refresh token is written and exchange it twice. A blank
+  // same-origin document gives the storage API the origin without running the app.
+  await page.route("**/__e2e-seed", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/html; charset=utf-8",
+      body: "<!doctype html><title>seed</title>",
+    }),
+  );
+  await page.goto("/__e2e-seed");
   await page.evaluate(
     ({ refresh, tenant, refreshKey, tenantKey }) => {
       localStorage.removeItem(tenantKey);
@@ -235,7 +247,8 @@ async function bootOidc(page: Page, session: { refresh: string; tenant?: string 
     },
     { refresh: session.refresh, tenant: session.tenant ?? "", refreshKey: REFRESH_KEY, tenantKey: TENANT_KEY },
   );
-  await page.reload();
+  await page.unroute("**/__e2e-seed");
+  await page.goto("/");
 }
 
 async function freshPage(browser: Browser, baseURL: string | undefined) {
@@ -371,44 +384,53 @@ test("@verify=WEB.SSE.1 the console SSE reconnects after a 401 refresh with Last
 }) => {
   const issuer = issuerFor(baseURL);
   const { context, page } = await freshPage(browser, baseURL);
+  // The Today page and the status rail each open one SSE subscription. Only the Today stream
+  // (`run,approval,document`) is the subject here; the rail's `tenant` stream stays quiet so
+  // the two subscriptions cannot interleave into the assertions.
+  const subject = "run,approval,document";
+  let subjectCalls = 0;
+  const subjectStatuses: number[] = [];
   const harness = await installConsole(context, page, issuer, {
     memberships: [NONAGENTIC],
-    events: (row, call) => {
-      if (call === 1) {
-        return {
-          status: 200,
-          body: 'id: 7\nevent: stream.live\ndata: {"last_event_id":7}\n\n',
-        };
-      }
-      if (row.bearer === "Bearer access-1") {
-        return {
-          status: 401,
-          body: {
-            type: "unauthorized",
-            status: 401,
-            title: "Unauthorized",
-            detail: "the access token has expired",
-          },
-        };
-      }
-      return { status: 200, body: "" };
+    events: (row) => {
+      if (row.topics !== subject) return { status: 200, body: "" };
+      subjectCalls += 1;
+      const answer =
+        subjectCalls === 1
+          ? { status: 200, body: 'id: 7\nevent: stream.live\ndata: {"last_event_id":7}\n\n' }
+          : row.bearer === "Bearer access-1"
+            ? {
+                status: 401,
+                body: {
+                  type: "unauthorized",
+                  status: 401,
+                  title: "Unauthorized",
+                  detail: "the access token has expired",
+                },
+              }
+            : { status: 200, body: "" };
+      subjectStatuses.push(answer.status);
+      return answer;
     },
   });
 
   await bootOidc(page, { refresh: "refresh-1", tenant: NONAGENTIC.tenantId });
   await expect(page.getByTestId("status-rail")).toBeVisible({ timeout: 20_000 });
   await expect
-    .poll(() => harness.eventsCalls.length, { timeout: 30_000 })
+    .poll(() => harness.eventsCalls.filter((row) => row.topics === subject).length, {
+      timeout: 30_000,
+    })
     .toBeGreaterThanOrEqual(3);
 
-  expect(harness.eventsCalls[0].bearer).toBe("Bearer access-1");
-  expect(harness.eventsCalls[0].lastEventId).toBeNull();
-  expect(harness.eventsCalls[1].bearer).toBe("Bearer access-1");
-  expect(harness.eventsCalls[1].lastEventId).toBe("7");
-  expect(harness.eventsStatuses[1]).toBe(401);
-  expect(harness.eventsCalls[2].bearer).toBe("Bearer access-2");
-  expect(harness.eventsCalls[2].lastEventId).toBe("7");
-  expect(harness.eventsStatuses[2]).toBe(200);
+  const calls = harness.eventsCalls.filter((row) => row.topics === subject);
+  expect(calls[0].bearer).toBe("Bearer access-1");
+  expect(calls[0].lastEventId).toBeNull();
+  expect(calls[1].bearer).toBe("Bearer access-1");
+  expect(calls[1].lastEventId).toBe("7");
+  expect(subjectStatuses[1]).toBe(401);
+  expect(calls[2].bearer).toBe("Bearer access-2");
+  expect(calls[2].lastEventId).toBe("7");
+  expect(subjectStatuses[2]).toBe(200);
 
   // One boot resume plus one 401 recovery, and the refresh rotated in sessionStorage.
   expect(harness.tokenForms).toHaveLength(2);
