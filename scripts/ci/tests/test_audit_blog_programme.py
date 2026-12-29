@@ -329,6 +329,9 @@ def load_lineage():
     )
     module = importlib.util.module_from_spec(spec)
     sys.dont_write_bytecode = True
+    # Register before exec: dataclasses resolves the module via sys.modules while the class
+    # body runs (Python <= 3.14 raises AttributeError on a module absent from sys.modules).
+    sys.modules["work_package_lineage"] = module
     spec.loader.exec_module(module)
     return module
 
