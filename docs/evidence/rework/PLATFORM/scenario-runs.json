@@ -1,0 +1,80 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "PLATFORM",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "PLATFORM.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.1",
+      "scenario_keys": [
+        "PLATFORM.1"
+      ]
+    },
+    {
+      "id": "PLATFORM.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.2",
+      "scenario_keys": [
+        "PLATFORM.2"
+      ]
+    },
+    {
+      "id": "PLATFORM.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.3",
+      "scenario_keys": [
+        "PLATFORM.3"
+      ]
+    },
+    {
+      "id": "PLATFORM.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.4",
+      "scenario_keys": [
+        "PLATFORM.4"
+      ]
+    },
+    {
+      "id": "PLATFORM.5",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.5",
+      "scenario_keys": [
+        "PLATFORM.5"
+      ]
+    },
+    {
+      "id": "PLATFORM.6",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.6",
+      "scenario_keys": [
+        "PLATFORM.6"
+      ]
+    },
+    {
+      "id": "PLATFORM.7",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.7",
+      "scenario_keys": [
+        "PLATFORM.7"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-29T02:36:54Z",
+  "source_sha": "e3ec03e76dbc9e080670cb551493de7cbca8d807",
+  "scenario_files": {
+    "acceptance/programme/PLATFORM.toml": "sha256:c6998a3b0b73ab084e92aad31325df2e78674e7e7060ec16b63280026d2f91f7",
+    "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
+    "scripts/check-platform-standing-gate.py": "sha256:3f9ee9d8481f77afe77858c523c882118768672b159cbd119b63de1da32c5cb5",
+    "scripts/ci/tests/platform_acceptance_proof.sh": "sha256:7807830dabeef83e9b87307c67eeb08df63e0aa88d5bfe75958b453be44ed6d1"
+  }
+}

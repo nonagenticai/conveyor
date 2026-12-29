@@ -283,6 +283,10 @@ for label, mutant in (
 ):
     ok(mutant != (live, gate) and wiring_gaps(*mutant) != [], f"walk-live.wiring: refuses {label}")
 
+done = subprocess.run([sys.executable, "scripts/ci/run-walk-gherkin.py", "--self-test"],
+                      capture_output=True, text=True)
+ok(done.returncode == 0, f"walk-live.runner: its self-test passes {done.stdout[-600:] if done.returncode else ''}")
+
 print(f"walk_live: {len(failures)} failing")
 sys.exit(1 if failures else 0)
 PY

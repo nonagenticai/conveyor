@@ -26,9 +26,19 @@ pub const MAX_TURNS: u8 = 32;
 pub const DEFAULT_TOOL_CALLS: u8 = 20;
 /// The tool-call ceiling.
 pub const MAX_TOOL_CALLS: u8 = 50;
-/// The wall-clock ceiling for one loop, in milliseconds (1200 s since 2026-11-29, owner ruling:
-/// the largest benchmark prompts take longer than the old 300 s at the engine's throughput).
-pub const MAX_TIMEOUT_MS: i64 = 1_200_000;
+/// The wall-clock ceiling for one loop, in milliseconds.
+///
+/// Strictly above the `inference.chat` action bound (1,200,000 ms) by a documented 60 s margin
+/// (conveyor#3769 P6): the loop must have wall clock left after a full-length model call to
+/// record its outcome instead of expiring at the same instant as the call it grants.
+pub const MAX_TIMEOUT_MS: i64 = 1_260_000;
+
+// Compile-time ordering guard (conveyor#3769 P6): a later edit cannot silently invert the
+// loop bound below the model call it grants.
+const _: () = assert!(
+    MAX_TIMEOUT_MS > 1_200_000,
+    "agent MAX_TIMEOUT_MS must strictly exceed inference.chat 1,200,000 ms"
+);
 /// The wall clock a step input gets when it names none — the pre-2026-11-29 ceiling, kept as the
 /// default so raising the bound does not silently lengthen every run that names none.
 pub const DEFAULT_TIMEOUT_MS: i64 = 300_000;

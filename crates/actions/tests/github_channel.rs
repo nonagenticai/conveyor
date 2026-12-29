@@ -337,6 +337,7 @@ async fn charter(
     implementer: Uuid,
     tag: &str,
 ) -> String {
+    support::seed_board_template(pg, seeded.tenant).await;
     let project = ok(
         pg,
         seeded.tenant,

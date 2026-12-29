@@ -4,6 +4,10 @@
 // the state change, an edit carries the row version as If-Match.
 
 import { el } from "../dom.js";
+import { detailUnavailable, notGranted } from "./unavailable.js";
+
+/** The way back from a detail. */
+const BACK = { href: "/design/requirements", text: "← All requirements" };
 
 /** @param {any} value @returns {any[]} */
 function rows(value) {
@@ -61,14 +65,7 @@ async function detail(ctx, id) {
   const section = el("section", { class: "destination" });
   // #1049: the detail read is gated like its list.
   if (!ctx.hasAction("requirements.get")) {
-    section.append(
-      el("p", { class: "eyebrow" }, el("a", { href: "/design/requirements", text: "← All requirements" })),
-      el("div", { class: "panel" },
-        el("h2", { text: "Not yet live" }),
-        el("p", { class: "field-hint", text: "requirements.get is not in this principal's manifest" }),
-      ),
-    );
-    return { element: section, title: "Requirement" };
+    return detailUnavailable(section, { back: BACK, title: "Requirement", reason: notGranted("requirements.get") });
   }
   try {
     const result = await ctx.api.invoke("requirements.get", { id });
@@ -158,8 +155,7 @@ async function detail(ctx, id) {
     }
     return { element: section, title: text(requirement, "title") };
   } catch (error) {
-    section.replaceChildren(el("p", { class: "eyebrow" }, el("a", { href: "/design/requirements", text: "← All requirements" })), ctx.shell.problemPanel(error));
-    return { element: section, title: "Requirement" };
+    return detailUnavailable(section, { back: BACK, title: "Requirement", reason: ctx.shell.problemPanel(error) });
   }
 }
 

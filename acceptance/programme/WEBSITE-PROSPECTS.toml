@@ -1,8 +1,9 @@
 [project]
 key = "WEBSITE-PROSPECTS"
 name = "Website prospects"
+evidence_class = "behavioural"
 gate = "The website-prospects CRM project holds its intake cards on its board; it publishes its prospect-pipeline epic; it carries its tranche-14 accepted decision record"
-gate_checks = ["WEBSITE-PROSPECTS-capability-gate"]
+gate_checks = ["WEBSITE-PROSPECTS-capability-gate", "WEBSITE-PROSPECTS-scope-coverage", "WEBSITE-PROSPECTS-baseline"]
 
 # WEBSITE-PROSPECTS-capability-gate — the project's declared gate (docs/decisions/0039-website-
 # prospects-decision-record.md and the prospect-pipeline epic) discharged by executable
@@ -25,8 +26,104 @@ gate_checks = ["WEBSITE-PROSPECTS-capability-gate"]
 #   * "carries its tranche-14 accepted decision record" — ADR 0039 records status Accepted, the
 #     project id, tranche 14 and the 14 intake cards.
 [[check]]
+id = "WEBSITE-PROSPECTS-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
 id = "WEBSITE-PROSPECTS-capability-gate"
 kind = "command"
 severity = "P0"
 description = "the declared WEBSITE-PROSPECTS gate is discharged by five sha256-pinned non-ignored CRM capability tests, the declared CRM action names and crm_lead process type, the CRM snapshot row and its board's intake cards, the published prospect-pipeline epic and the accepted decision record"
 command = '''python3 -I scripts/check-website-prospects-gate.py --self-test'''
+
+[[check]]
+id = "WEBSITE-PROSPECTS-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every WEBSITE-PROSPECTS baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── WEBSITE-PROSPECTS's behavioural scenarios (close plan B2 / manifest backfill) ──────────
+#
+# The A3 plan records the three acceptance-audit ids WEBSITE-PROSPECTS.1-WEBSITE-PROSPECTS.3
+# (source scripts/ci/tests/test_audit_website_prospects.py). That audit is red at HEAD: its
+# declared-gate test runs scripts/check-website-prospects-gate.py --self-test, which reads the
+# snapshot's tranche 0 for this re-baselined project against its recorded tranche-14 clause; the
+# live-status test needs the receipt green. So only its passing provenance test is bound here,
+# under the project's own WEBSITEPROSPECTS.<n> ids, together with the CRM write-path tests the
+# gate pins (asserted defined and not #[ignore]d; the Rust proofs run in preflight.yml /
+# ci-public). Each command runs scripts/ci/tests/website_prospects_acceptance_proof.sh <id>.
+
+[[scenario]]
+id = "WEBSITEPROSPECTS.1"
+surface = "code"
+description = "the CRM project board carries the five lanes and admits a lead move (crates/actions/tests/crm_write_path.rs::a_crm_project_board_carries_the_five_lanes_and_admits_a_lead_move)"
+command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.1"
+
+[[scenario]]
+id = "WEBSITEPROSPECTS.2"
+surface = "code"
+description = "a captured lead records its source, email and company name (crates/actions/tests/crm_write_path.rs::a_captured_lead_records_its_source_email_and_company_name)"
+command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.2"
+
+[[scenario]]
+id = "WEBSITEPROSPECTS.3"
+surface = "code"
+description = "the mcp channel admits the capture grant and refuses anything wider (crates/actions/tests/crm_write_path.rs::the_mcp_channel_admits_the_capture_grant_and_refuses_anything_wider)"
+command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.3"
+
+[[scenario]]
+id = "WEBSITEPROSPECTS.4"
+surface = "code"
+description = "the licence token is the mcp channel for app conveyor (crates/actions/tests/crm_write_path.rs::the_licence_token_is_the_mcp_channel_for_app_conveyor)"
+command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.4"
+
+[[scenario]]
+id = "WEBSITEPROSPECTS.5"
+surface = "code"
+description = "a connector creates a prospect and reads it back once (crates/actions/tests/crm_write_path.rs::a_connector_creates_a_prospect_and_reads_it_back_once)"
+command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.5"
+
+[[scenario]]
+id = "WEBSITEPROSPECTS.6"
+surface = "code"
+description = "the CRM vocabulary creates cards and moves a lead (crates/actions/tests/board_satellites.rs::the_crm_vocabulary_creates_cards_and_moves_a_lead)"
+command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.6"
+
+[[scenario]]
+id = "WEBSITEPROSPECTS.7"
+surface = "code"
+description = "a typed lead link round-trips and refuses invalid targets (crates/actions/tests/crm_typed_links.rs::crml_1_typed_lead_links_round_trip_and_refusals)"
+command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.7"
+
+[[scenario]]
+id = "WEBSITEPROSPECTS.8"
+surface = "code"
+description = "a cross-tenant lead link is refused (crates/actions/tests/crm_typed_links.rs::crml_1_cross_tenant_link_is_refused)"
+command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.8"
+
+[[scenario]]
+id = "WEBSITEPROSPECTS.9"
+surface = "code"
+description = "opportunity create validates typed lead links (crates/actions/tests/crm_typed_links.rs::crml_2_opportunity_validates_typed_lead_links)"
+command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.9"
+
+[[scenario]]
+id = "WEBSITEPROSPECTS.10"
+surface = "code"
+description = "every WEBSITE-PROSPECTS closure output names its real gate, commit and owner (test_audit_website_prospects.py OutputProvenanceTests)"
+command = "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.10"
+
+# ── the scope map: WEBSITE-PROSPECTS's requirement and deliverable ─────────────────────────
+
+[[scope]]
+kind = "requirement"
+id = "RQ-13"
+scenarios = ["WEBSITEPROSPECTS.1", "WEBSITEPROSPECTS.2", "WEBSITEPROSPECTS.3", "WEBSITEPROSPECTS.4", "WEBSITEPROSPECTS.5", "WEBSITEPROSPECTS.6", "WEBSITEPROSPECTS.7", "WEBSITEPROSPECTS.8", "WEBSITEPROSPECTS.9", "WEBSITEPROSPECTS.10"]
+
+[[scope]]
+kind = "output"
+id = "700bec49-4d40-5cd4-90a5-a9bb7318d97f"
+scenarios = ["WEBSITEPROSPECTS.1", "WEBSITEPROSPECTS.2", "WEBSITEPROSPECTS.3", "WEBSITEPROSPECTS.4", "WEBSITEPROSPECTS.5", "WEBSITEPROSPECTS.6", "WEBSITEPROSPECTS.7", "WEBSITEPROSPECTS.8", "WEBSITEPROSPECTS.9", "WEBSITEPROSPECTS.10"]

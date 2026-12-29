@@ -179,7 +179,7 @@
     "gate (P0): the gate check 'C1-plan' did not pass; the gate check 'C1-baseline-model' did not pass; the gate check 'C1-baseline' did not pass; the gate check 'C1-contract' did not pass; the gate check 'C1-review' did not pass; the gate check 'C1-wsjf' did not pass; the gate check 'C1-demo-credits' did not pass; the gate check 'C1-product' did not pass; the gate check 'C1-artefact-standard' did not pass; the gate check 'C1-rework' did not pass"
   ],
   "gate": "a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence",
-  "generated_at": "2026-12-28T06:48:01.892830+00:00",
+  "generated_at": "2026-12-28T18:51:53.503931+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/C1.toml",
   "name": "Measurement and improvement (the CMMI-5 loop)",
