@@ -2,8 +2,8 @@
 # prepush_actionlint.sh — the local pre-push lint stays green on main's workflows (#1815).
 #
 # @verify=LINTLOCAL.1 — the local actionlint exits 0 over every workflow (when installed).
-# @verify=LINTLOCAL.2 — the three SC2337 pipeline forms stay in the rewrite the lint names:
-#   `queue-alarm.yml`'s head-clear, `walk.yml`'s classify and `walk.yml`'s config.json check.
+# @verify=LINTLOCAL.2 — the SC2337 pipeline forms stay in the rewrite the lint names:
+#   `walk.yml`'s classify and `walk.yml`'s config.json check.
 #
 # Why a static half: the findings are version-gated (shellcheck >= 0.11 implements SC2337, the
 # GitHub runner's does not), so CI's lint cannot see them. This test pins the rewrite itself, so
@@ -19,14 +19,7 @@ cd "$ROOT"
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
-AQ=".github/workflows/queue-alarm.yml"
 WK=".github/workflows/walk.yml"
-
-grep -qF 'grep -qx queue-red < <(gh pr view' "$AQ" \
-  || fail "$AQ lost the process-substitution form of the queue-red head clear"
-if grep -qF '| grep -qx queue-red' "$AQ"; then
-  fail "$AQ returned to the piped 'grep -qx' form (SC2337)"
-fi
 
 grep -qF '<<< "$changed"' "$WK" \
   || fail "$WK lost the here-string form of the classify grep"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # #1215 P2.2 and P2.1's transport, proved without the committed pack:
 #
-#   1. a seeded regression in SOURCE (an action v2.js invokes that no registry carries) still
+#   1. a seeded regression in SOURCE (an action the app shell invokes that no registry carries) still
 #      fails the source-derived coverage check, by name, when the pack is a build output — the
 #      gate regenerates coverage from the seeded tree before checking it;
 #   2. build-design-pack-ref.sh carries the pack and never the source scripts, so a fetch of the
@@ -32,8 +32,19 @@ trap cleanup EXIT
 
 git worktree add -q --detach "$wt" HEAD
 
-# Carry the build output the gate regenerated in the parent tree. The tracked inputs
-# (actions.json, issues.json) already come from the worktree's checkout.
+# Mirror the tested tree's tracked changes over the detached HEAD checkout: a local gate can
+# run while the branch's changes are still uncommitted, and HEAD alone would test the old
+# commit instead of the tree being validated. In CI (clean checkout) the diff is empty.
+while IFS= read -r -d '' path; do
+  mkdir -p "$wt/$(dirname "$path")"
+  cp "$root/$path" "$wt/$path"
+done < <(git diff --no-renames --name-only --diff-filter=ACMR -z HEAD)
+while IFS= read -r -d '' path; do
+  rm -f "$wt/$path"
+done < <(git diff --no-renames --name-only --diff-filter=D -z HEAD)
+
+# Carry the build output the gate regenerated in the parent tree. The tracked input
+# actions.json already comes from the worktree's checkout.
 mkdir -p "$wt/docs/design/data" "$wt/docs/design/docs" "$wt/docs/evidence"
 rsync -a --delete "$root/docs/design/data/" "$wt/docs/design/data/"
 rsync -a --delete "$root/docs/design/docs/" "$wt/docs/design/docs/"
@@ -45,10 +56,10 @@ for f in \
   [ -f "$root/docs/evidence/$f" ] && cp "$root/docs/evidence/$f" "$wt/docs/evidence/$f"
 done
 
-# 1. Seed the regression in source. The coverage check derives actions_invoked from v2.js and
-#    refuses any name the registry (actions.json) does not carry.
-printf '\n// seeded regression: an action no registry carries\nC.action("seeded.bogus_action");\n' \
-  >> "$wt/docs/design/v2.js"
+# 1. Seed the regression in source. The coverage check derives actions_invoked from the app
+#    shell and refuses any name the registry (actions.json) does not carry.
+printf '\n// seeded regression: an action no registry carries\nlet _seeded = ctx.has_action("seeded.bogus_action");\n' \
+  >> "$wt/apps/web/src/app.rs"
 (
   cd "$wt"
   python3 scripts/build-coverage.py >/dev/null
@@ -68,12 +79,12 @@ echo "design_pack_ref: a seeded unknown action is refused by name (no committed 
 # 2. The ref carries the build output and nothing of the source scripts.
 commit="$(bash scripts/ci/build-design-pack-ref.sh "test: design-pack-live ref")"
 git cat-file -e "$commit:docs/design/data/coverage.json"
-git cat-file -e "$commit:docs/design/docs/documents.json"
-if git ls-tree -r --name-only "$commit" | grep -qx 'docs/design/scripts/build-docs.py'; then
+git cat-file -e "$commit:docs/design/docs/standards/index.html"
+if git ls-tree -r --name-only "$commit" | grep -qx 'docs/design/scripts/publish-standards.sh'; then
   echo "FAIL: the ref carries a source script; a fetch would overwrite the branch's copy" >&2
   exit 1
 fi
-if git ls-tree -r --name-only "$commit" | grep -qx 'docs/design/v2.js'; then
+if git ls-tree -r --name-only "$commit" | grep -qx 'docs/design/scope.js'; then
   echo "FAIL: the ref carries authored source; a fetch would overwrite the branch's copy" >&2
   exit 1
 fi

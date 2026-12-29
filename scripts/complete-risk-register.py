@@ -12,7 +12,7 @@ The live rows are read with ``registers.get`` and written with ``registers.updat
 evidence-first operator transport. Every write names the version it read, reads the row back,
 and a row that is already complete is not written again.
 
-What "complete" means (``docs/SPEC_V2.md`` §5.5; ``scripts/check-registers.py`` ``check_risks``):
+What "complete" means (``docs/SPEC_V2.md`` §5.5; the risk register ``check_risks`` rule):
 
 * an open/assessed/mitigating/accepted row carries ``probability``, ``impact``,
   ``owner_job_id``, a future ``review_at`` and a non-empty ``{cards, requirements, decisions}``

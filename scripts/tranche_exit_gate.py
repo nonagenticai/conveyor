@@ -2,7 +2,7 @@
 """Shared tranche-exit gate: membership, member receipts and the ready verdict.
 
 One implementation backs both `scripts/check-tranche-exit.py` (the CLI the programme-manager
-route and `scripts/programme-record.py` run) and `scripts/audit-programme-conformance.py`
+route and `scripts/programme-record.py` run).
 (rule `tranche_exit_unmet`). A tranche is ready only when the snapshot manifest is a real
 snapshot (non-empty `git_sha` and non-empty `generated_at`; when an expected head sha is
 supplied, `git_sha` equals it), it has at least one member project (in the snapshot's

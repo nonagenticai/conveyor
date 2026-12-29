@@ -477,8 +477,16 @@ def merge_live_issues(issues: list[dict], live: list[dict]) -> list[dict]:
 
 
 def load_issues(root: str, issues_path: str | None, use_gh: bool, gh_repo: str) -> list[dict]:
-    path = Path(issues_path) if issues_path else Path(root) / "docs/design/data/issues.json"
-    rows = json.loads(path.read_text(encoding="utf-8"))
+    if issues_path:
+        rows = json.loads(Path(issues_path).read_text(encoding="utf-8"))
+    else:
+        programme = Path(root) / "docs/design/data/programme.json"
+        if programme.is_file():
+            doc = json.loads(programme.read_text(encoding="utf-8"))
+            embedded = doc.get("issue_registry") if isinstance(doc, dict) else None
+            rows = embedded if isinstance(embedded, dict) else {"issues": []}
+        else:
+            rows = {"issues": []}
     issues = rows.get("issues", rows) if isinstance(rows, dict) else rows
     if use_gh:
         proc = subprocess.run(
@@ -665,7 +673,7 @@ def self_test() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repo", default=".", help="path inside the git repository")
-    parser.add_argument("--issues", help="issue JSON path (default docs/design/data/issues.json)")
+    parser.add_argument("--issues", help="issue JSON path (default: docs/design/data/programme.json embedded issue_registry)")
     parser.add_argument("--gh", action="store_true", help="also read open unit bodies from GitHub")
     parser.add_argument("--gh-repo", default="nonagenticai/conveyor")
     parser.add_argument(

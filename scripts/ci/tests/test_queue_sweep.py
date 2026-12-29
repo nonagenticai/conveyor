@@ -3,7 +3,7 @@
 
 # @verify=ci-flow.group-once.1 an older generation proven covered by a newer head is selected; newest/current/non-ancestor/unreadable are not
 # @verify=ci-flow.group-once.2 dry-run cancels nothing; apply cancels only selected runs and exits non-zero on a failed cancel
-# @verify=ci-flow.group-once.3 queue-alarm.yml wires the sweep job for merge_group workflow_run events
+# @verify=ci-flow.group-once.3 the sweep helper selection contract
 # @verify=ci-flow.group-once.4 03-DELIVERY.md records the live HEADGREEN ruleset tuple, the sweep and one validation per group
 
 The fixtures are the recorded live shapes: `fixtures/queue_batch/merge_group_run.json` (the

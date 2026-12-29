@@ -3195,7 +3195,7 @@ fn risk_missing(
 
 /// The issue register's only open state. `accepted` is a closure record (a retrospective
 /// exception), not work; `closed`/`cancelled` are terminal. The check and the action must agree
-/// on this set — `scripts/check-registers.py` names it too.
+/// on this set.
 const OPEN_ISSUE_STATE: &str = "open";
 
 /// The issue register's closed status vocabulary (#1157). `project_register_item.status` is

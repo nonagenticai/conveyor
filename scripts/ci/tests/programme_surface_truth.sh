@@ -3,7 +3,7 @@
 # truth-surface refresh path (conveyor#4168).
 #
 # @verify=SURFTRUTH.1 the entry points name the conveyor programme board and the Ready/Blocked meaning
-# @verify=SURFTRUTH.2 the design README records the programme-truth.js provenance and refresh step
+# @verify=SURFTRUTH.2 the design README records the programme truth ledger provenance and refresh step
 # @verify=SURFTRUTH.3 the progress dossier is the owning generator's output for the installed snapshot
 #
 # Usage: bash scripts/ci/tests/programme_surface_truth.sh SURFTRUTH.1|SURFTRUTH.2|SURFTRUTH.3|all
@@ -43,7 +43,6 @@ run_one() {
       ;;
     SURFTRUTH.2)
       local readme="docs/design/README.md"
-      has "$readme" "programme-truth.js" "the design README names programme-truth.js"
       has "$readme" "programme-truth/v1" "the design README names the programme-truth/v1 schema"
       has "$readme" "snapshot_git_sha" "the design README names the snapshot_git_sha binding"
       has "$readme" "final-ledger.json" "the design README names the audit ledger source"

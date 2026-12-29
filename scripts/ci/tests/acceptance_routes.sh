@@ -127,7 +127,7 @@ cases = {
     "cargo-guard.py test -p x --test usage_ledger": "test:rust",
     "bash scripts/ci/tests/dor_gates.sh DORGATE.1": "harness",
     "python3 -I scripts/ci/verify-claims.py --check": "script",
-    "node docs/design/scripts/check-v2.cjs": "script",
+    "node docs/design/scripts/check-data.cjs": "script",
     "bash scripts/ci/gate-affected.sh": "script",
     "live: service_endpoint.test": "produced",
 }
@@ -573,30 +573,24 @@ fi
 
 # ---------------------------------------------------------------- AROUTE.12
 if runs AROUTE.12; then
-  # The rendered row, not its source: load the panel's renderer with the typed record and assert
-  # the route and the proof state it publishes. A grep for the word "route" cannot fail on a panel
-  # that renders neither (measured 2026-12-13: it did not).
-  if node -e '
-global.window = {};
-require("./docs/design/v2.js");
-const assert = require("node:assert/strict");
-const scene = { name: "one", key: "X.1", given: ["g"], when: ["w"], then: ["t"] };
-const row = (route, dod) => window.v2ScenarioRow(scene, route, dod);
-const routed = row({ id: "X.1", route: "harness" }, { scenario: "X.1", evidenced: true });
-assert.match(routed, /data-route="harness"/);
-assert.match(routed, /data-proof="evidenced"/);
-assert.match(routed, /route<\/span> harness/);
-const refused = row({ id: "X.1", route: "refused", reason: "inline code" }, { scenario: "X.1", evidenced: false });
-assert.match(refused, /data-proof="unprovable"/);
-assert.match(refused, /inline code/);
-const open = row({ id: "X.1", route: "test:rust" }, { scenario: "X.1", evidenced: false });
-assert.match(open, /data-proof="open"/);
-assert.doesNotMatch(open, /evidenced/);
-' && grep -q 'window.v2ScenarioRow' docs/design/v2.js &&
-     grep -q 'readiness_detail' scripts/fetch-issues.sh; then
-    ok "AROUTE.12a the unit panel renders the route and the proof state"
+  # The route contract: the shared parser maps a harness, a refused and a test route to their
+  # kinds.
+  if py <<'PY'; then
+import sys
+
+sys.path.insert(0, "scripts/ci")
+import issue_contract as contract
+
+route, detail = contract.verify_route("bash scripts/ci/tests/dor_gates.sh DORGATE.1")
+assert route == "harness", (route, detail)
+route, detail = contract.verify_route("python3 -c 'print(1)'")
+assert route == "refused" and detail, (route, detail)
+route, detail = contract.verify_route("cargo test -p x --test usage_ledger a_tool")
+assert route == "test:rust", (route, detail)
+PY
+    ok "AROUTE.12a the route contract classifies harness, refused and test routes"
   else
-    bad "AROUTE.12a the panel does not render the route and the proof state"
+    bad "AROUTE.12a the route contract is missing or misclassifies a route"
   fi
 fi
 

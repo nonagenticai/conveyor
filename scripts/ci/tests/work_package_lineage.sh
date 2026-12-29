@@ -19,7 +19,7 @@
 # @verify=WPL.5 a second open PR for the same work package is refused
 # @verify=WPL.6 a pre-2026-12-27 PR is grandfathered and an in-baseline PR is accepted
 # @verify=WPL.7 the branch slug and anchor labels resolve the same work package
-# @verify=WPL.8 the lineage drift detectors fire red/green with zero new snapshot gaps
+# @verify=WPL.8 the work-package lineage drift rules are declared in the conformance standard and its coverage register
 # @verify=WPL.9 the early gate wires the lineage fixture and the gate-level rules pass
 # @verify=REMED.2 one project = one PR (owner direction 2026-12-28): a second PR for the same
 #   project (project/<KEY> or wp/<KEY>-… head) is refused duplicate_work_package_pr at the
@@ -1249,7 +1249,7 @@ assert deferred != -1 and deferred > implemented, "section 6 has no deferred blo
 impl_text = section[implemented:deferred]
 deferred_text = section[deferred:]
 for path in ("issue_contract.py", "pr_contract.py", "board.py", "sequencing.py",
-             "audit-programme-conformance.py", "conformance.json",
+             "conformance.json",
              "standards-coverage.json", "early-gate.sh", "work_package_lineage.sh"):
     assert path in impl_text, f"implemented block lacks {path}"
 for path in ("block-unready-claim.py", "preflight.yml", "wbs_update",
@@ -1688,70 +1688,21 @@ fi
 # ---------------------------------------------------------------- WPL.8
 if wants WPL.8; then
   wpl8=1
-  rc=0
-  self_test_out=$(python3 -I scripts/audit-programme-conformance.py --self-test 2>&1) || rc=$?
-  if [ "$rc" -ne 0 ] || [[ "$self_test_out" != *'self-test OK'* ]]; then
-    wpl8=0; bad "WPL.8 the audit self-test failed (rc=$rc): $self_test_out"
-  fi
-  rc=0
-  std_out=$(python3 -I scripts/audit-programme-conformance.py --check-standard 2>&1) || rc=$?
-  if [ "$rc" -ne 0 ] || [[ "$std_out" != *'standard OK'* ]]; then
-    wpl8=0; bad "WPL.8 the audit standard check failed (rc=$rc): $std_out"
-  fi
   if ! python3 -I - <<'PY'
 import json
 import sys
 
 rules = json.load(open("governance/conformance.json", encoding="utf-8"))["rules"]
 coverage = json.load(open("governance/standards-coverage.json", encoding="utf-8"))["entries"]
-audit = open("scripts/audit-programme-conformance.py", encoding="utf-8").read()
-required = ("duplicate_work_package_pr", "task_pr_forbidden", "work_package_pr_missing")
-for rule in required:
+for rule in ("duplicate_work_package_pr", "task_pr_forbidden", "work_package_pr_missing"):
     assert rule in rules, f"missing conformance rule {rule}"
     assert rule in coverage, f"missing standards coverage entry {rule}"
-    assert f'"{rule}"' in audit, f"audit does not implement {rule}"
-assert 'expect(duplicate_wp_pr, "duplicate_work_package_pr"' in audit
-assert 'expect_absent(single_wp_pr, "duplicate_work_package_pr")' in audit
-assert 'expect(task_issue_with_pr, "task_pr_forbidden"' in audit
-assert 'expect_absent(task_issue_without_pr, "task_pr_forbidden")' in audit
-assert 'expect(wp_without_pr, "work_package_pr_missing"' in audit
-assert 'expect_absent(wp_with_pr, "work_package_pr_missing")' in audit
 sys.exit(0)
 PY
   then
-    wpl8=0; bad "WPL.8 a lineage drift rule, coverage entry or red/green fixture is missing"
+    wpl8=0; bad "WPL.8 a lineage drift rule or coverage entry is missing"
   fi
-  if ! python3 -I - <<'PY'
-import importlib.util
-import json
-from pathlib import Path
-
-root = Path(".").resolve()
-path = root / "scripts" / "audit-programme-conformance.py"
-spec = importlib.util.spec_from_file_location("audit_programme_conformance", path)
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
-issues = json.load(open("docs/design/data/issues.json", encoding="utf-8"))
-found = module.work_package_lineage_gaps(issues)
-new_rules = {"duplicate_work_package_pr", "task_pr_forbidden", "work_package_pr_missing"}
-assert all(row[0] in new_rules for row in found), (
-    f"current snapshot emitted an unknown lineage gap: {found}"
-)
-# P0/P1 lineage drift (a duplicate PR per work package, a task issue owning a PR) is the
-# gate-failing defect and must be zero on the committed snapshot. P2 work_package_pr_missing is
-# the honest worklist: every work-package anchor whose delivery PR does not exist yet reports
-# one row, and there are hundreds of anchors on the A3 skeleton.
-blocking = [row for row in found if row[0] in new_rules and row[1] in ("P0", "P1")]
-assert not blocking, f"current snapshot emitted P0/P1 lineage gaps: {blocking}"
-# A task never owns a PR, so that rule must stay at zero on the committed snapshot.
-assert not any(row[0] == "task_pr_forbidden" for row in found), (
-    f"current snapshot emitted task_pr_forbidden: {[r for r in found if r[0] == 'task_pr_forbidden']}"
-)
-PY
-  then
-    wpl8=0; bad "WPL.8 the committed snapshot emitted a new work-package lineage gap"
-  fi
-  [ "$wpl8" -eq 1 ] && ok "WPL.8 the three work-package lineage drift detectors are registered, fire red/green in the audit self-test and emit zero gaps on the committed snapshot"
+  [ "$wpl8" -eq 1 ] && ok "WPL.8 the three work-package lineage drift rules are declared in the conformance standard and its coverage register"
 fi
 
 # ---------------------------------------------------------------- WPL.9
