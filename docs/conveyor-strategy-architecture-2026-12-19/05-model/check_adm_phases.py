@@ -65,9 +65,9 @@ Checks the authored Phase D / E / F / G / H / A / B package content in
     `principle_derivation` and `principle_realization` (33 AP-01..AP-33 entries each, grounded in
     the PF-1 v5 catalogue snapshot and the P0 preliminary derivation/realization views); served
     from the snapshot, no live row claimed.
-  * Phase C (ADMC.5): the measured committed-HEAD state (422 tables, 13 contexts, 5299 columns,
-    28 core entities, 2018 glossary terms, 13 tenancy_allowlist, 409 force-RLS, 1129 FK
-    relationships on 384 entities, lifecycle 262/149/11, 332 committed migration files ending 0337,
+  * Phase C (ADMC.5): the measured committed-HEAD state (422 tables, 13 contexts, 5300 columns,
+    28 core entities, 2019 glossary terms, 13 tenancy_allowlist, 409 force-RLS, 1130 FK
+    relationships on 384 entities, lifecycle 262/149/11, 333 committed migration files ending 0338,
     migrate.rs pin 337, HEAD 68cb69f25a) and three prepared diagram artefacts under the seeded
     c/hld types `conceptual_data` (10 entries CD-01..CD-10), `logical_data` (12 entries
     LD-01..LD-12) and `data_dissemination` (10 entries DD-01..DD-10: 7 external stores + 3
@@ -179,10 +179,10 @@ MODEL_COUNT_PROSE_RE = re.compile(
     r"(\d+)\s+elements\s*[/,]\s*(\d+)\s+relationships\s*[/,]\s*(\d+)\s+views"
 )
 C_MEASURED = {
-    "tables": 422, "contexts": 13, "columns": 5299, "core_entities": 28, "glossary_terms": 2018,
-    "tenancy_allowlist": 13, "force_rls_tables": 409, "fk_relationships": 1129,
-    "entities_with_fk": 384, "external_stores": 7, "committed_migration_files": 332,
-    "highest_version": 337, "migrate_rs_pin": 337,
+    "tables": 422, "contexts": 13, "columns": 5300, "core_entities": 28, "glossary_terms": 2019,
+    "tenancy_allowlist": 13, "force_rls_tables": 409, "fk_relationships": 1130,
+    "entities_with_fk": 384, "external_stores": 7, "committed_migration_files": 333,
+    "highest_version": 338, "migrate_rs_pin": 338,
 }
 C_CONTEXT_COUNTS = {"delivery": 58, "spine": 46, "work": 88, "knowledge": 99, "architecture": 39,
                     "inference": 29, "organisation": 21, "eval": 12, "operations": 10, "kata": 7,
@@ -1426,7 +1426,7 @@ def main() -> int:
     f_gap2 = next((g for g in f_gaps if isinstance(g, dict) and g.get("id") == "ADM-F-GAP-02"), None)
     if f_gap2 is not None:
         ft = str(f_gap2.get("text", ""))
-        for needle in ("68cb69f25a", "0337_capability_agent_timeout_bound_1560.sql", "capability agent timeout bound 1560", "337"):
+        for needle in ("68cb69f25a", "0338_run_started_by.sql", "run started by", "338"):
             if needle not in ft:
                 errors.append(f"phase_f ADM-F-GAP-02 text lacks the current ledger fact {needle!r}")
     forbidden_live_keys(phase_f, "phase_f", errors)
@@ -1921,10 +1921,10 @@ def main() -> int:
         for field in ("measured_at", "measurement", "highest_committed_migration", "next_free_committed_id", "note", "source"):
             if not isinstance(c_ms.get(field), str) or not c_ms[field].strip():
                 errors.append(f"phase_c.measured_state missing {field}")
-        if c_ms.get("highest_committed_migration") != "migrations/0337_capability_agent_timeout_bound_1560.sql":
-            errors.append("phase_c.measured_state.highest_committed_migration must be 0337_capability_agent_timeout_bound_1560.sql")
-        if c_ms.get("next_free_committed_id") != "0338":
-            errors.append("phase_c.measured_state.next_free_committed_id must be 0338")
+        if c_ms.get("highest_committed_migration") != "migrations/0338_run_started_by.sql":
+            errors.append("phase_c.measured_state.highest_committed_migration must be 0338_run_started_by.sql")
+        if c_ms.get("next_free_committed_id") != "0339":
+            errors.append("phase_c.measured_state.next_free_committed_id must be 0339")
         if c_ms.get("lifecycle") != C_LIFECYCLE:
             errors.append(f"phase_c.measured_state.lifecycle is {c_ms.get('lifecycle')!r}, expected {C_LIFECYCLE}")
         if c_ms.get("classification_counts") != C_CLASSIFICATION:
@@ -1959,8 +1959,8 @@ def main() -> int:
             errors.append(f"phase_c {ckey}: purpose/scope still calls migrations untracked")
         if ckey in ("conceptual_data", "logical_data") and "68cb69f25a" not in blob:
             errors.append(f"phase_c {ckey}: purpose/scope does not state committed HEAD 68cb69f25a")
-        if not (ROOT / "migrations/0337_capability_agent_timeout_bound_1560.sql").is_file():
-            errors.append("committed migration 0337_capability_agent_timeout_bound_1560.sql is missing")
+        if not (ROOT / "migrations/0338_run_started_by.sql").is_file():
+            errors.append("committed migration 0338_run_started_by.sql is missing")
         c_migrate_text = read_text(ROOT / MIGRATE_REL, errors, MIGRATE_REL)
         if not re.search(r'\(\s*288,\s*"capability domain vocabulary"', c_migrate_text):
             errors.append(f"{MIGRATE_REL}: migration 288 pin is missing")
@@ -1969,11 +1969,11 @@ def main() -> int:
         review_text = read_text(ROOT / C_REVIEW_REL, errors, C_REVIEW_REL)
         review_norm = " ".join(review_text.split())
         for needle in (
-            "422 tables in 13 bounded contexts", "5299 columns and 28 core entities",
-            "2018 glossary terms", "1129 foreign-key relationships on 384 entities",
+            "422 tables in 13 bounded contexts", "5300 columns and 28 core entities",
+            "2019 glossary terms", "1130 foreign-key relationships on 384 entities",
             "262 mutable / 149 append-only / 11 configuration lifecycle classes",
             "13 `tenancy_allowlist` tables (409 force-RLS, 13 none)",
-            "332 migration files", "0337_capability_agent_timeout_bound_1560.sql",
+            "333 migration files", "0338_run_started_by.sql",
         ):
             if needle not in review_norm:
                 errors.append(f"{C_REVIEW_REL}: missing the committed measurement statement {needle!r}")
@@ -2308,7 +2308,7 @@ def main() -> int:
     ):
         for gap in gaps_list:
             if isinstance(gap, dict) and gap.get("id") == gid:
-                if "migrations/0337_capability_agent_timeout_bound_1560.sql" not in str(gap.get("source", "")):
+                if "migrations/0338_run_started_by.sql" not in str(gap.get("source", "")):
                     errors.append(f"{label} gap {gid}: source does not cite the highest committed migration 0337")
     payload_text = json.dumps(data, ensure_ascii=False)
     for stale_range in ("0258–265", "0258–0265", "0258–0266"):
@@ -2351,7 +2351,7 @@ def main() -> int:
             "architecture_soi_missing",
             "architecture_review_missing",
             "architecture_artifact_model_stale",
-            "0337_capability_agent_timeout_bound_1560.sql",
+            "0338_run_started_by.sql",
             "0285_phase_d_technology_artifact_types.sql",
             "P-tranche-16",
             "plan | do | check | act",
@@ -2366,7 +2366,7 @@ def main() -> int:
             "`logical_data`",
             "`data_dissemination`",
             "422 tables",
-            "5299 columns",
+            "5300 columns",
             "ADM-P-GAP-01",
             "ADM-C-GAP-01",
             "Phase B — Business Architecture",

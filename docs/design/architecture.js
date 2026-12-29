@@ -2129,7 +2129,7 @@ erDiagram
       title: "Full-scope data landscape — record, external stores, objects and served record",
       spec: "data review §2–§3",
       caption:
-        "Every store the conveyor reads or writes: the 422-table record catalogue in 13 contexts (332 migration files; 409 force-RLS tables; 13 globally allowlisted), the four external service stores (24 migration files, 88 tables), strata, MinIO, the served record snapshot/pages and the execution references. The join between systems is a typed action or a pinned reference, never a cross-database join.",
+        "Every store the conveyor reads or writes: the 422-table record catalogue in 13 contexts (333 migration files; 409 force-RLS tables; 13 globally allowlisted), the four external service stores (24 migration files, 88 tables), strata, MinIO, the served record snapshot/pages and the execution references. The join between systems is a typed action or a pinned reference, never a cross-database join.",
     },
     "data-lineage-chain": {
       title: "Data lineage chain — what is recorded today and what is missing",

@@ -37,9 +37,9 @@ def ensure_design_pack() -> None:
     pack = ROOT / "docs" / "design"
     if (pack / "docs" / "outputs.js").is_file() and (pack / "data" / "manifest.json").is_file():
         return
-    installer = ROOT / "scripts" / "ci" / "install-design-pack-data.sh"
+    installer = ROOT / "scripts" / "ci" / "install-design-pack-pin.sh"
     completed = subprocess.run(
-        ["bash", str(installer), "refs/heads/design-pack-data"],
+        ["bash", str(installer)],
         cwd=ROOT,
         capture_output=True,
         text=True,

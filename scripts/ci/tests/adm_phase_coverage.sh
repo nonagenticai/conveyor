@@ -927,15 +927,15 @@ elif tag == "ADMC.4":
             error(f"implementation_migration_plan {eid} has unknown category {cat!r}")
     ms = phase_f.get("migration_state") or {}
     highest = str(ms.get("highest_committed_migration", ""))
-    if highest != "migrations/0337_capability_agent_timeout_bound_1560.sql":
-        error(f"highest committed migration is {highest!r}, expected migrations/0337_capability_agent_timeout_bound_1560.sql")
+    if highest != "migrations/0338_run_started_by.sql":
+        error(f"highest committed migration is {highest!r}, expected migrations/0338_run_started_by.sql")
     if not (ROOT / highest).is_file():
         error("highest committed migration file does not exist")
-    if ms.get("highest_version") != 337 or ms.get("next_free_id") != "0338":
-        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 337/0338")
+    if ms.get("highest_version") != 338 or ms.get("next_free_id") != "0339":
+        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 338/0339")
     migrate_text = read("crates/store/src/migrate.rs")
-    if not re.search(r'\(\s*337,\s*"capability agent timeout bound 1560"', migrate_text):
-        error("crates/store/src/migrate.rs vector does not pin migration 337")
+    if not re.search(r'\(\s*338,\s*"run started by"', migrate_text):
+        error("crates/store/src/migrate.rs vector does not pin migration 338")
     if not re.search(r'\(\s*285,\s*"phase d technology artifact types"', migrate_text):
         error("crates/store/src/migrate.rs vector does not pin migration 279")
     renumbered = ms.get("renumbered_landed") or {}
@@ -1281,15 +1281,15 @@ elif tag == "ADMC.5":
                  "conveyor-software-delivery", "architecture-reads-20261210T194140Z.json")
     # ---- Phase C measured state and seeded views ----
     ms = pc.get("measured_state") or {}
-    for key, want in (("tables", 422), ("contexts", 13), ("columns", 5299), ("core_entities", 28),
-                      ("glossary_terms", 2018), ("tenancy_allowlist", 13), ("force_rls_tables", 409),
-                      ("fk_relationships", 1129), ("entities_with_fk", 384), ("external_stores", 7),
-                      ("committed_migration_files", 332), ("highest_version", 337), ("migrate_rs_pin", 337)):
+    for key, want in (("tables", 422), ("contexts", 13), ("columns", 5300), ("core_entities", 28),
+                      ("glossary_terms", 2019), ("tenancy_allowlist", 13), ("force_rls_tables", 409),
+                      ("fk_relationships", 1130), ("entities_with_fk", 384), ("external_stores", 7),
+                      ("committed_migration_files", 333), ("highest_version", 338), ("migrate_rs_pin", 338)):
         if ms.get(key) != want:
             error(f"Phase C measured_state.{key} is {ms.get(key)!r}, expected {want!r}")
     if ms.get("measured_head") != "68cb69f25a":
         error(f"Phase C measured_head is {ms.get('measured_head')!r}, expected 68cb69f25a")
-    if ms.get("highest_committed_migration") != "migrations/0337_capability_agent_timeout_bound_1560.sql":
+    if ms.get("highest_committed_migration") != "migrations/0338_run_started_by.sql":
         error(f"Phase C highest_committed_migration is {ms.get('highest_committed_migration')!r}")
     want_contexts = {"delivery": 58, "spine": 46, "work": 88, "knowledge": 99, "architecture": 39, "inference": 29, "organisation": 21, "eval": 12, "operations": 10, "kata": 7, "benefits": 6, "benchmark": 4, "licensing": 3}
     if ms.get("context_table_counts") != want_contexts:
@@ -1330,8 +1330,8 @@ elif tag == "ADMC.5":
         error("conceptual_data must not invent an organisation-context entry (ADM-C-GAP-06)")
     for path, needle in (
         ("docs/plans/architecture/data-architecture-review.md", "422 tables in 13 bounded contexts"),
-        ("docs/plans/architecture/data-architecture-review.md", "332 migration files"),
-        ("docs/plans/architecture/data-architecture-review.md", "2018 glossary terms"),
+        ("docs/plans/architecture/data-architecture-review.md", "333 migration files"),
+        ("docs/plans/architecture/data-architecture-review.md", "2019 glossary terms"),
         ("docs/design/architecture/data-entities.json", "external_stores"),
         ("crates/store/src/migrate.rs", '"locale catalog"'),
     ):
@@ -1390,8 +1390,8 @@ elif tag == "ADMC.5":
         "`logical_data`",
         "`data_dissemination`",
         "422 tables",
-        "5299 columns",
-        "0337_capability_agent_timeout_bound_1560.sql",
+        "5300 columns",
+        "0338_run_started_by.sql",
         "68cb69f25a",
         "closed 2026-12-22",
         "open — live-pending",
@@ -1742,7 +1742,7 @@ elif tag == "ADMC.4":
     print(
         "ok: ADMC.4 Phase F carries a prepared implementation_migration_plan catalogue (26 "
         "entries: evolution phases 0-4, waves 1-4, measured migration files and the plateau "
-        "roadmap) with highest committed migration 0337_capability_agent_timeout_bound_1560.sql measured at HEAD 68cb69f25a; Phase G carries a "
+        "roadmap) with highest committed migration 0338_run_started_by.sql measured at HEAD 68cb69f25a; Phase G carries a "
         "prepared compliance_review catalogue (13 entries: six compliance levels, review/waiver/"
         "PDCA calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 live "
         "acts and contract chain); gaps are closed or live-pending with no approval or live "
@@ -1755,8 +1755,8 @@ elif tag == "ADMC.5":
         "architecture capability project plan from PROGRAMME.md (5 projects, 11 milestones, 28 "
         "work packages); Phase C carries prepared conceptual_data (10), logical_data (12) and "
         "data_dissemination (10) diagram views under the seeded c/hld types with the measured "
-        "committed-HEAD state (422 tables, 13 contexts, 5299 columns, 2018 glossary terms, 332 "
-        "committed migration files ending 0337, next free 0338); gaps are closed or live-pending "
+        "committed-HEAD state (422 tables, 13 contexts, 5300 columns, 2019 glossary terms, 333 "
+        "committed migration files ending 0338, next free 0339); gaps are closed or live-pending "
         "with no live row, profile "
         "row or approval claimed"
     )
