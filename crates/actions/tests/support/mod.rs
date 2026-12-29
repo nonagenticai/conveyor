@@ -63,6 +63,7 @@ struct Server {
 static SERVER: OnceCell<Server> = OnceCell::const_new();
 static DB_SETUP: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
+// @verify=TDB.1 shared migrated template database built once per Postgres server under an advisory lock; each test database is cloned from it
 /// The shared, already-migrated template database every per-test database is cloned from.
 const TEMPLATE_DB: &str = "conveyor_test_template";
 /// Cross-process advisory-lock keys (classid, objid) that serialise template creation on the
@@ -223,10 +224,7 @@ impl Pg {
         let admin = PgPool::connect(&server.base)
             .await
             .expect("connect to the shared test postgres server");
-        let mut conn = admin
-            .acquire()
-            .await
-            .expect("acquire admin connection");
+        let mut conn = admin.acquire().await.expect("acquire admin connection");
         sqlx::query("SELECT pg_advisory_lock($1::int, $2::int)")
             .bind(TEMPLATE_LOCK.0)
             .bind(TEMPLATE_LOCK.1)
