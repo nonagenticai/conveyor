@@ -592,9 +592,6 @@ PY
   else
     bad "AROUTE.12a the route contract is missing or misclassifies a route"
   fi
-  else
-    bad "AROUTE.12a the route contract or registry readiness_detail is missing"
-  fi
 fi
 
 if [ "$fail" -ne 0 ]; then

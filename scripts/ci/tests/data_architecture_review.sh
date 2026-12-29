@@ -245,9 +245,10 @@ allowlist = len(cat["tenancy_allowlist"])
 force = sum(1 for e in cat["entities"] if e.get("tenancy") == "force")
 migrations = len(list(pathlib.Path("migrations").glob("*.sql")))
 md = pathlib.Path("docs/design/architecture/data-architecture.md").read_text()
+columns = sum(len(e.get("columns", [])) for e in cat["entities"])
 for token, what in (
     (f"{tables} tables in {contexts} bounded contexts", f"{tables}-table catalogue in {contexts} contexts"),
-    ("5264 columns", "5264 columns"),
+    (f"{columns} columns", f"{columns} columns"),
     ("28 core entities", "28 core entities"),
 ):
     if token not in md:
