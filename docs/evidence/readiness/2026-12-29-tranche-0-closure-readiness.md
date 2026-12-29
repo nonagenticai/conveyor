@@ -112,7 +112,7 @@ a manifest before such a run exists turns G7 UNKNOWN into a red exit 3; it was n
 | id | finding | effect |
 |---|---|---|
 | S1 | REMED is absent from the installed snapshot (`programme.json` has 84 projects; seed and A3 plan have 86) | evaluator exits 2 for REMED, no gate rows |
-| S2 | BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING's live row carries no `meta.tranche` (and no baseline, delivery contract, Phase-G review, WBS nodes, accepted deliverable, published outputs or RQ-13 requirement) | `verify-project.py` records the gap as a failed `pi_cadence` check (`the project names no tranche; the SAFe cadence cannot be resolved`) instead of aborting; the receipt is written (14 checks, 10 failures) → G1/G2/G6/G9 UNKNOWN |
+| S2 | BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING's live row carries no `meta.tranche` (and no baseline, delivery contract, Phase-G review, WBS nodes, accepted deliverable, published outputs or RQ-13 requirement) | `verify-project.py` records the gap as a failed `pi_cadence` check (`the project names no tranche; the SAFe cadence cannot be resolved`) instead of aborting; the receipt is written (14 checks, 10 failures) → G1/G2/G6 FAIL, G9 UNKNOWN |
 
 The installed pin is bundle `ecc8e605` (manifest git_sha `0233ef455d`, 2026-12-27). A newer staging
 bundle `3796db0d44` (manifest git_sha `5271e6eaa0`, generated 2026-12-28T11:13Z) exists on
