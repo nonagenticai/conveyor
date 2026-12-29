@@ -74,10 +74,23 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ORIGIN = "{{WALK_ORIGIN}}"
-TERMINAL_ATTEMPT = {"succeeded", "failed", "lost"}
+# Only the JOB is final. An attempt that is `lost` (its pod died) or `failed` puts the job back to
+# `pending` while attempts are left, and the retry's result is the one that counts.
 TERMINAL_JOB = {"succeeded", "failed", "dead", "cancelled"}
+MAX_ERROR = 600
+REDACTED = "[redacted]"
+SECRET_RES = (
+    re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]+"),
+    re.compile(r"\beyJ[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){0,2}"),
+    re.compile(
+        r"(?i)\b(?:password|passwd|secret|client_secret|access_token|refresh_token|id_token|token|code)"
+        r"\s*[=:]\s*[^\s&,;]+"
+    ),
+)
 SCENARIO_RE = re.compile(r"^Scenario:\s*(.+)$")
 ROUTE_TAG_RE = re.compile(r"^@route=(.+)$")
+# The public edge refuses the default Python-urllib User-Agent (Cloudflare 1010); name the client.
+USER_AGENT = "conveyor-walk-gherkin/1"
 
 
 class Failure(Exception):
@@ -171,6 +184,39 @@ def read_login(path: str | None) -> dict | None:
     return value
 
 
+def secret_values(args: argparse.Namespace) -> list[str]:
+    """The login, the bearer and the transport host: what no log line or record may carry."""
+    values: list[str] = []
+    login = getattr(args, "login", None) or {}
+    values += [login.get("username"), login.get("password")]
+    token_file = getattr(args, "token_file", None)
+    if token_file:
+        try:
+            values.append(Path(token_file).read_text(encoding="utf-8").strip())
+        except OSError:
+            pass
+    host = os.environ.get("CONVEYOR_HOST") or ""
+    values += [host, host.rsplit("@", 1)[-1]]
+    # Longest first, so a value that contains another is replaced whole. A value of three
+    # characters or fewer would blank ordinary words.
+    return sorted({v for v in values if isinstance(v, str) and len(v) > 3}, key=len, reverse=True)
+
+
+def scrub(value: object, secrets: list[str]) -> object:
+    """`value` with every secret removed from every string in it."""
+    if isinstance(value, str):
+        for secret in secrets:
+            value = value.replace(secret, REDACTED)
+        for pattern in SECRET_RES:
+            value = pattern.sub(REDACTED, value)
+        return value
+    if isinstance(value, list):
+        return [scrub(item, secrets) for item in value]
+    if isinstance(value, dict):
+        return {key: scrub(item, secrets) for key, item in value.items()}
+    return value
+
+
 def run(command: list[str], stdin: str | None = None, timeout: int | None = None, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         command, input=stdin, capture_output=True, text=True, encoding="utf-8", timeout=timeout, env=env
@@ -261,18 +307,20 @@ def read_back(args: argparse.Namespace, job_id: str) -> dict:
 
 
 def wait_for_job(args: argparse.Namespace, job_id: str) -> tuple[dict, str | None]:
-    """Poll jobs.get until a terminal attempt; return (last read-back, failure reason)."""
+    """Poll jobs.get until the job is final; return (last read-back, failure reason)."""
     deadline = time.monotonic() + args.job_timeout
     last: dict = {}
     while True:
         last = read_back(args, job_id)
         attempt = last.get("attempt") or {}
         job = last.get("job") or {}
-        if attempt.get("status") in TERMINAL_ATTEMPT or job.get("status") in TERMINAL_JOB:
+        if job.get("status") in TERMINAL_JOB:
             return last, None
         if time.monotonic() >= deadline:
-            status = attempt.get("status") or job.get("status") or "unknown"
-            return last, f"the job did not reach a terminal attempt within {args.job_timeout}s (status {status})"
+            return last, (
+                f"the job was not final within {args.job_timeout}s (job {job.get('status') or 'unknown'}, "
+                f"attempt {attempt.get('status') or 'unknown'})"
+            )
         time.sleep(args.poll_seconds)
 
 
@@ -295,7 +343,10 @@ def fetch_artefacts(args: argparse.Namespace, evidence: Path, stem: str, job_id:
         if not isinstance(name, str) or not name:
             continue
         url = f"{base}/api/jobs/{job_id}/artefacts/{urllib.parse.quote(name)}"
-        request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+        request = urllib.request.Request(
+            url,
+            headers={"Authorization": f"Bearer {token}", "User-Agent": USER_AGENT},
+        )
         try:
             with urllib.request.urlopen(request, timeout=args.transport_timeout) as response:
                 body = response.read()
@@ -373,17 +424,27 @@ def execute_job(args: argparse.Namespace, evidence: Path, corpus: list[dict]) ->
             last, reason = wait_for_job(args, dispatched["job_id"])
             job = last.get("job") or {}
             attempt = last.get("attempt") or {}
-            row["status"] = attempt.get("status") or job.get("status") or "unknown"
+            row["status"] = job.get("status") or attempt.get("status") or "unknown"
+            row["attempts"] = job.get("attempts")
+            # The job's own reason: a refused login, a killed pod, a passed deadline. A job that
+            # succeeded on a retry keeps the first attempt's error here, which is worth seeing.
+            last_error = job.get("last_error")
+            row["last_error"] = (
+                str(scrub(str(last_error), secret_values(args)))[:MAX_ERROR] if last_error else None
+            )
             if reason:
                 row["error"] = reason
             listed = last.get("artefacts") or []
             row["artefacts"] = listed
             saved, fetch_error = fetch_artefacts(args, evidence, stem, dispatched["job_id"], listed)
             if fetch_error:
-                row["error"] = fetch_error
+                # The first error is the cause; a download that fails after it is a consequence.
+                row.setdefault("error", fetch_error)
             report = saved.get("report.json")
             if report is None:
                 why = row.get("error") or "the attempt produced no report.json artefact"
+                if row["last_error"]:
+                    why = f"{why}; the job is {row['status']}: {row['last_error']}"
                 for scenario in features[relative]:
                     entries.append(
                         {
@@ -687,6 +748,62 @@ def self_test() -> int:
            and job_entries[0]["report"] == "artefacts/one/report.json",
            "execute_job: scenario entry carries job-backed run id, result and report")
 
+        # wait_for_job: a lost attempt is not the job's end while the dispatcher retries it.
+        def drive(readings: list[dict], timeout: int = 60) -> tuple[dict, str | None, int]:
+            taken: list[dict] = []
+
+            def fake_read_back(_args: argparse.Namespace, _job_id: str) -> dict:
+                taken.append(readings[min(len(taken), len(readings) - 1)])
+                return taken[-1]
+
+            original = read_back
+            try:
+                globals()["read_back"] = fake_read_back
+                last, reason = wait_for_job(
+                    argparse.Namespace(job_timeout=timeout, poll_seconds=0), "job-9")
+            finally:
+                globals()["read_back"] = original
+            return last, reason, len(taken)
+
+        lost = {"job": {"status": "pending", "attempts": 1, "last_error": "attempt 1 died: OOMKilled"},
+                "attempt": {"attempt": 1, "status": "lost"}, "artefacts": []}
+        retried = {"job": {"status": "succeeded", "attempts": 2, "last_error": "attempt 1 died: OOMKilled"},
+                   "attempt": {"attempt": 2, "status": "succeeded"}, "artefacts": [{"name": "report.json"}]}
+        dead = {"job": {"status": "dead", "attempts": 2,
+                        "last_error": "login as walk-user with hunter22 refused; Bearer abc.def"},
+                "attempt": {"attempt": 2, "status": "lost"}, "artefacts": []}
+        last, reason, reads = drive([lost, lost, retried])
+        ok(reason is None and reads == 3 and last["job"]["status"] == "succeeded",
+           "wait: a lost attempt that is retried is waited out to the job's result")
+        last, reason, reads = drive([lost, dead])
+        ok(reason is None and reads == 2 and last["job"]["status"] == "dead",
+           "wait: a job whose attempts are spent is final")
+        _, reason, _ = drive([lost], timeout=0)
+        ok(reason is not None and "not final" in reason and "lost" in reason,
+           "wait: a job that never becomes final is named, with its attempt")
+
+        # execute_job: the job's last_error reaches the evidence, without the login or a bearer.
+        saved = (enqueue_feature, wait_for_job, fetch_artefacts)
+        secret_args = argparse.Namespace(**{
+            **vars(args), "login": {"username": "walk-user", "password": "hunter22"}})
+        ev3 = base / "evidence-dead"
+        ev3.mkdir()
+        try:
+            globals()["enqueue_feature"] = stub_enqueue
+            globals()["wait_for_job"] = lambda _args, _job_id: (dead, None)
+            globals()["fetch_artefacts"] = lambda *_args: ({}, None)
+            rows, dead_entries, dead_failures = execute_job(secret_args, ev3, corpus)
+        finally:
+            globals()["enqueue_feature"], globals()["wait_for_job"], globals()["fetch_artefacts"] = saved
+        shown = json.dumps([rows, dead_entries])
+        ok(rows[0]["status"] == "dead" and "refused" in rows[0]["last_error"],
+           "execute_job: a dead job records its last_error")
+        ok(dead_failures and dead_entries[0]["result"] == "unavailable"
+           and "refused" in dead_entries[0]["reason"],
+           "execute_job: the unavailable scenario names the job's error")
+        ok(not any(value in shown for value in ("walk-user", "hunter22", "abc.def")),
+           "execute_job: the recorded error carries no login and no bearer")
+
         # main --mode local through a stubbed executor writes the complete record with its baseline.
         executor = base / "fake-executor"
         executor.write_text(
@@ -751,7 +868,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--programme-record", default="scripts/programme-record.py", help="the acceptance transport")
     parser.add_argument("--api-base", default=os.environ.get("WALK_API_BASE"), help="API base for artefact downloads")
     parser.add_argument("--token-file", default=os.environ.get("WALK_API_TOKEN_FILE"), help="machine-channel bearer file")
-    parser.add_argument("--job-timeout", type=int, default=900, help="seconds to wait for one attempt (default 900)")
+    parser.add_argument("--job-timeout", type=int, default=1800, help="seconds to wait for one job, its retry included (default 1800)")
     parser.add_argument("--poll-seconds", type=float, default=5.0, help="jobs.get poll interval (default 5)")
     parser.add_argument("--transport-timeout", type=int, default=120, help="seconds for one transport call")
     parser.add_argument("--timeout-per-test-ms", type=int, default=30000, help="per-scenario ceiling (default 30000)")
@@ -783,6 +900,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"run-walk-gherkin: {error}", file=sys.stderr)
         return 2
 
+    secrets = secret_values(args)
+    run_rows, entries = scrub(run_rows, secrets), scrub(entries, secrets)
     baseline = args.baseline or git_baseline()
     record = {
         "schema": 1,
@@ -810,8 +929,9 @@ def main(argv: list[str] | None = None) -> int:
             f"with unavailable scenarios; record {path}"
         )
         for row in run_rows:
-            if row.get("error"):
-                print(f"run-walk-gherkin: {row['feature']}: {row['error']}", file=sys.stderr)
+            for field in ("error", "last_error"):
+                if row.get(field):
+                    print(f"run-walk-gherkin: {row['feature']}: {field}: {row[field]}", file=sys.stderr)
     return 1 if failures else 0
 
 

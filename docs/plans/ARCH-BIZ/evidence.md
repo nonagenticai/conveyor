@@ -35,16 +35,15 @@ This is the evidence register for ARCH-BIZ. Every live id below was read back fr
 
 ## Scenario evidence
 
-| Scenario | Proof harness | Receipt result | Re-run at HEAD |
+| Scenario | Proof harness | Receipt result | Proof harness at HEAD |
 |---|---|---|---|
-| ARCHBIZ.1 | `business_layer_extension.sh BA1.1` | passed, exit 0 | ok |
-| ARCHBIZ.2 | `arch_model_artefacts.sh CU3.2` | passed, exit 0 | ok |
-| ARCHBIZ.3 | `arch_capability_catalogue.sh CU1.1` | passed, exit 0 | ok |
-| ARCHBIZ.4 | `adm_phase_coverage.sh ADMC.1` | passed, exit 0 | ok |
+| ARCHBIZ.1 | `business_layer_extension.sh BA1.1` | passed, exit 0 | exits 0 (ARCM.2) |
+| ARCHBIZ.2 | `arch_model_artefacts.sh CU3.2` | passed, exit 0 | exits 0 (ARCM.2) |
+| ARCHBIZ.3 | `arch_capability_catalogue.sh CU1.1` | passed, exit 0 | exits 0 (ARCM.2) |
+| ARCHBIZ.4 | `adm_phase_coverage.sh ADMC.1` | passed, exit 0 | exits 0 (ARCM.2) |
 
-Receipt binding: the manifest and harness sha256 digests match HEAD; the receipt snapshot is
-`0233ef455da561b144e34d4ec137709d4d5d0cf8`, and the current snapshot is
-`3d38a377cf71c0afb8c06846e83e67f083e7143f`, so `ARCH-BIZ-scope-coverage` reports it stale.
+Receipt binding: the manifest and harness sha256 digests match HEAD (ARCP.2); the receipt's
+snapshot and source sha are the receipt's own fields.
 
 ## Gate evidence
 

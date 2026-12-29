@@ -318,8 +318,12 @@ test("@verify=U1.3 open issues are grouped by readiness and owning project", asy
             id: "p0-id",
             key: "P0",
             name: "Project P0",
+            // The server's `ProjectOut` always emits `description` and `version`; the web
+            // model keeps them required so a rename is a Schema error.
+            description: "",
             status: "active",
             meta: { issues: [11, 12] },
+            version: 1,
           },
         ],
         next_cursor: null,

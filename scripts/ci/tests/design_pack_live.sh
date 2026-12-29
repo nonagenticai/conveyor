@@ -91,11 +91,17 @@ import json
 import sys
 import urllib.request
 
+UA = {"User-Agent": "conveyor-design-pack-live/1"}
 base = sys.argv[1].rstrip("/")
-served = json.load(urllib.request.urlopen(f"{base}/design/docs/control.json", timeout=30))
+served = json.load(
+    urllib.request.urlopen(urllib.request.Request(f"{base}/design/docs/control.json", headers=UA), timeout=30)
+)
 ref = json.load(
     urllib.request.urlopen(
-        "https://raw.githubusercontent.com/nonagenticai/conveyor/design-pack-live/docs/design/docs/control.json",
+        urllib.request.Request(
+            "https://raw.githubusercontent.com/nonagenticai/conveyor/design-pack-live/docs/design/docs/control.json",
+            headers=UA,
+        ),
         timeout=30,
     )
 )
@@ -114,11 +120,17 @@ import json
 import sys
 import urllib.request
 
+UA = {"User-Agent": "conveyor-design-pack-live/1"}
 base = sys.argv[1].rstrip("/")
-served = json.load(urllib.request.urlopen(f"{base}/design/data/issues.json", timeout=30))
+served = json.load(
+    urllib.request.urlopen(urllib.request.Request(f"{base}/design/data/issues.json", headers=UA), timeout=30)
+)
 ref = json.load(
     urllib.request.urlopen(
-        "https://raw.githubusercontent.com/nonagenticai/conveyor/design-pack-live/docs/design/data/issues.json",
+        urllib.request.Request(
+            "https://raw.githubusercontent.com/nonagenticai/conveyor/design-pack-live/docs/design/data/issues.json",
+            headers=UA,
+        ),
         timeout=30,
     )
 )

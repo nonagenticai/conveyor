@@ -223,3 +223,92 @@ scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
 kind = "output"
 id = "ARCH-PRELIM:closure-review"
 scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+# ── the approved scope baseline's WBS nodes (the frozen baseline snapshot) ──
+# scope_coverage reads every requirement, output and benefit the approved frozen baseline
+# carries: its `wbs` nodes are outputs and must map to the declared scenarios.
+
+[[scope]]
+kind = "output"
+id = "01a2b631-28b9-740b-b687-d12bc7e30ae5"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29283-ca0b-77f4-bee7-ef687407ebb1"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-63db-7537-923e-1a3f220f19c7"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-8f6b-718a-ba93-fc8d3fb874a7"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-28d2-7cd7-88cf-a19b090b50ba"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29284-08ce-772c-b69a-9d024a4f4f1b"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-7014-71e5-989b-67a38bea59b3"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-990e-7914-82a4-ec9b28887f7d"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-29d1-71b8-9aae-2433a595d8ed"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-7ba5-7230-9190-10280b0161d1"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-29ea-795a-8ae7-817e440a25a2"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-859b-7762-948c-750832b070b1"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-2a03-7844-8508-0792265f5e88"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-2a1c-7ffe-95bf-a967f9d76b0d"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-2a36-7b77-908c-5a6a616086ae"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-2a50-750d-83a3-ec522eb6b853"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-2a69-7b3d-88fa-c741f3c853b1"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]

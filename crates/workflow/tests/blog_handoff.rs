@@ -614,6 +614,7 @@ fn drive_review_sentences(
         slug: "handoff-review".to_owned(),
         sentences: sentences.clone(),
         slice_claim_ids: vec!["c000000000001".to_owned()],
+        verbatim_claims: "none".to_owned(),
     };
     let map_value = serde_json::to_value(&map).expect("claim map serialises");
     let plan_value = serde_json::to_value(review_plan(&ReviewPlanIn {
@@ -748,7 +749,8 @@ fn drive_review_sentences(
                             "evidence": "the transfer sentence was judged",
                             "reason": "the editor failed the transfer row"
                         }],
-                        "failures_text": "- [editor_row] the transfer sentence was judged\n  reason: the editor failed the transfer row"
+                        "failures_text": "- [editor_row] the transfer sentence was judged\n  reason: the editor failed the transfer row",
+                        "word_budget_text": "not measured"
                     });
                     let mut output = target.clone();
                     output["targets"] = json!([target]);

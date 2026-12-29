@@ -4,6 +4,8 @@
 //! panel: it deepens every screen at once with ids, versions, action names and raw JSON.
 //! The theme has the same shape: one root attribute (`data-theme`) every studio token keys from.
 
+use std::collections::HashSet;
+
 use leptos::prelude::*;
 use serde_json::Value;
 
@@ -24,6 +26,9 @@ pub struct AppCtx {
     pub tenant: RwSignal<Option<String>>,
     pub me: RwSignal<Option<Me>>,
     pub manifest: RwSignal<Option<Manifest>>,
+    /// The manifest's action names as a set: `has_action` is called from every screen on every
+    /// render (712 call sites), so the lookup is O(1) instead of a linear scan.
+    pub action_index: RwSignal<HashSet<String>>,
     pub config: RwSignal<Option<Config>>,
     pub advanced: RwSignal<bool>,
     pub theme: RwSignal<Option<String>>,
@@ -59,6 +64,7 @@ impl AppCtx {
             tenant: RwSignal::new(local_get(TENANT_KEY)),
             me: RwSignal::new(None),
             manifest: RwSignal::new(None),
+            action_index: RwSignal::new(HashSet::new()),
             config: RwSignal::new(None),
             advanced: RwSignal::new(local_get(ADVANCED_KEY).as_deref() == Some("1")),
             theme: RwSignal::new(
@@ -140,11 +146,18 @@ impl AppCtx {
         self.me.get().map(|me| me.is_super_admin).unwrap_or(false)
     }
 
+    /// Store the manifest and rebuild the action-name index `has_action` reads.
+    pub fn set_manifest(&self, manifest: Manifest) {
+        let index = crate::action_index::action_index(
+            manifest.actions.iter().map(|action| action.name.clone()),
+        );
+        self.action_index.set(index);
+        self.manifest.set(Some(manifest));
+    }
+
     pub fn has_action(&self, name: &str) -> bool {
-        self.manifest
-            .get()
-            .map(|manifest| manifest.actions.iter().any(|action| action.name == name))
-            .unwrap_or(false)
+        self.action_index
+            .with(|index| crate::action_index::has_action(index, name))
     }
 
     pub fn action_names(&self) -> Vec<String> {
@@ -171,7 +184,7 @@ impl AppCtx {
                 ctx.me.set(Some(me));
             }
             if let Ok(manifest) = client.manifest().await {
-                ctx.manifest.set(Some(manifest));
+                ctx.set_manifest(manifest);
             }
         });
     }

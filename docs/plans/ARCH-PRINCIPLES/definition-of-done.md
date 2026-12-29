@@ -15,9 +15,8 @@ review_date: 2027-01-15
 
 One row per scenario of `acceptance/programme/ARCH-PRINCIPLES.toml`, with the command and the
 recorded result. The receipt `docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json` records all
-four `status: passed`, `exit: 0` at source sha
-`843619a91a910b3b93a50eab876e2c3a9826dd12` (recorded 2026-12-28T07:19:36Z); the four commands were
-re-run at this pack's HEAD and each exited 0.
+four `status: passed`, `exit: 0` (its `source_sha` and `recorded_at` are the receipt's own
+fields); the proof harness exits 0 at HEAD through ARCM.2/ARCP.2.
 
 | Scenario (@verify) | Command | Result |
 |---|---|---|

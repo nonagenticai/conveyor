@@ -3139,7 +3139,7 @@
         "id": "TECH-B-13",
         "kind": "artifact",
         "name": "Leptos web UI bundle (apps/web)",
-        "description": "conveyor-web, Leptos 0.9.0-rc1 csr/WASM; cargo-leptos 0.3.11; wasm-bindgen 0.2.130; binaryen version_123; static site copied to /out/site",
+        "description": "conveyor-web, Leptos 0.9.0-rc2 csr/WASM; cargo-leptos 0.3.11; wasm-bindgen 0.2.130; binaryen version_123; static site copied to /out/site",
         "source": "docs/decisions/0001-ui-stack.md; apps/web/Cargo.toml; Cargo.toml; Dockerfile"
       },
       {
@@ -3358,7 +3358,7 @@
           "value": {
             "category": "web-ui",
             "standard": "Leptos CSR/WASM (apps/web)",
-            "value": "leptos 0.9.0-rc1 (features csr); leptos_router 0.9.0-rc1; wasm-bindgen 0.2.130; web-sys 0.3.107; cargo-leptos 0.3.11; wasm-bindgen-cli 0.2.130; binaryen version_123; target wasm32-unknown-unknown",
+            "value": "leptos 0.9.0-rc2 (features csr); leptos_router 0.9.0-rc2; wasm-bindgen 0.2.130; web-sys 0.3.107; cargo-leptos 0.3.11; wasm-bindgen-cli 0.2.130; binaryen version_123; target wasm32-unknown-unknown",
             "status": "applied in the repository",
             "source": "docs/decisions/0001-ui-stack.md; Cargo.toml; apps/web/Cargo.toml; Dockerfile"
           }
@@ -3723,7 +3723,7 @@
               "name": "Leptos web UI bundle (apps/web)",
               "kind": "artifact",
               "set": "baseline",
-              "description": "conveyor-web, Leptos 0.9.0-rc1 csr/WASM; cargo-leptos 0.3.11; wasm-bindgen 0.2.130; binaryen version_123; static site copied to /out/site",
+              "description": "conveyor-web, Leptos 0.9.0-rc2 csr/WASM; cargo-leptos 0.3.11; wasm-bindgen 0.2.130; binaryen version_123; static site copied to /out/site",
               "model_element": "tech-b-13",
               "source": "docs/decisions/0001-ui-stack.md; apps/web/Cargo.toml; Cargo.toml; Dockerfile"
             }
@@ -4143,7 +4143,7 @@
               "application": "TECH-B-13",
               "technology": "TECH-B-11",
               "relationship": "built with",
-              "evidence": "Leptos 0.9.0-rc1 csr/WASM; cargo-leptos 0.3.11; wasm-bindgen 0.2.130",
+              "evidence": "Leptos 0.9.0-rc2 csr/WASM; cargo-leptos 0.3.11; wasm-bindgen 0.2.130",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-13"
             },
             "cell": "TECH-B-13"
@@ -5152,9 +5152,9 @@
               "services": "apps/web /design/adm Motivation & Strategy tab",
               "applications": "apps/web (Leptos WASM bundle)",
               "data": "benefit rail and strategy views",
-              "technology": "Leptos 0.9.0-rc1 csr/WASM bundle served by the single binary image (port 8930)",
+              "technology": "Leptos 0.9.0-rc2 csr/WASM bundle served by the single binary image (port 8930)",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3–§4",
-              "description": "C-U8 — Console Motivation & Strategy tab + benefit rail + Playwright: organisation Programme governance seats; marketing/sales staff and product-application audiences; functions Web presence (C-15); services apps/web /design/adm Motivation & Strategy tab; applications apps/web (Leptos WASM bundle); data benefit rail and strategy views; technology Leptos 0.9.0-rc1 csr/WASM bundle served by the single binary image (port 8930)"
+              "description": "C-U8 — Console Motivation & Strategy tab + benefit rail + Playwright: organisation Programme governance seats; marketing/sales staff and product-application audiences; functions Web presence (C-15); services apps/web /design/adm Motivation & Strategy tab; applications apps/web (Leptos WASM bundle); data benefit rail and strategy views; technology Leptos 0.9.0-rc2 csr/WASM bundle served by the single binary image (port 8930)"
             }
           },
           {

@@ -244,3 +244,87 @@ scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5
 kind = "output"
 id = "ARCH-DATA:closure-review"
 scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+# ── the approved scope baseline's WBS nodes (the frozen baseline snapshot) ──
+# scope_coverage reads every requirement, output and benefit the approved frozen baseline
+# carries: its `wbs` nodes are outputs and must map to the declared scenarios.
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e0a6-7dd1-b079-6556f482f641"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a29284-5131-7813-a75e-aaac584b8498"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-c3d5-7bb4-bd5c-80ade6d877a4"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-e0cc-769d-b293-afe50696f170"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e0c0-7909-9f9c-b355fecf3bd4"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a29284-78d2-73d6-b727-2a622a92045f"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-cd84-7454-a61c-e1862ba04dd7"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-ea4c-785b-9895-03addbc3d138"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e0dc-784a-8166-236a0564a34c"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-d715-7adf-8335-b14811d6fd6d"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e0f7-74d9-87ce-864561d8a900"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e111-7398-a9be-92763d604aac"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e12b-706e-8747-89e153319b97"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e144-793c-8c47-9477d6947b5d"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e15d-7e42-b18b-22ba7d879014"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-e177-7294-bbb7-df0520b1fb17"
+scenarios = ["ARCHDATA.1", "ARCHDATA.2", "ARCHDATA.3", "ARCHDATA.4", "ARCHDATA.5"]

@@ -671,7 +671,8 @@ pub fn bearer_for_destination(
         }
         return Ok(Some(token));
     }
-    Ok(Some(trimmed.to_owned()))
+    // A PEM key, or a document behind a byte-order mark, is malformed like an envelope with no token.
+    Ok(conveyor_store::secret::is_raw_bearer(trimmed).then(|| trimmed.to_owned()))
 }
 
 #[cfg(test)]

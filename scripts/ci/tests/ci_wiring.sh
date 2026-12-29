@@ -2128,14 +2128,13 @@ def folded_web_gaps(text: str) -> list[str]:
 def folded_walk_gaps(text: str) -> list[str]:
     gaps = []
     jobs = set(jobs_of(text))
-    if not {"walk-gate", "publish"} <= jobs:
-        gaps.append(f"walk.yml jobs are {sorted(jobs)}, want walk-gate and publish")
+    if jobs != {"walk-gate"}:
+        gaps.append(f"walk.yml jobs are {sorted(jobs)}, want only walk-gate")
     for extra in ("classify", "census", "walk"):
         if extra in jobs:
             gaps.append(f"walk.yml still has a separate {extra} job")
     try:
         gate = "\n".join(job_block(text, "walk-gate"))
-        publish = "\n".join(job_block(text, "publish"))
     except ValueError as exc:
         return gaps + [str(exc)]
     for needle, message in (
@@ -2152,14 +2151,6 @@ def folded_walk_gaps(text: str) -> list[str]:
         ("run: bash scripts/ci/walk-gate-decision.sh", "walk-gate decision script missing"),
     ):
         if needle not in gate:
-            gaps.append(message)
-    for needle, message in (
-        ("needs: [walk-gate]", "walk publish does not depend on the folded walk-gate job"),
-        ("needs.walk-gate.outputs.walk == 'true'", "walk publish lost the walk output gate"),
-        ("needs.walk-gate.outputs.merge_proven != 'true'",
-         "walk publish lost the proven-push skip"),
-    ):
-        if needle not in publish:
             gaps.append(message)
     return gaps
 
@@ -2394,6 +2385,52 @@ if not latency_skill_gaps(ci_flow_skill.replace("checks-doc", ""), queue_ops_ski
 if not latency_skill_gaps(ci_flow_skill, queue_ops_skill.replace("design-surfaces", "")):
     print("FAIL: CI-LATENCY.8 mutation control accepted queue-operations without design-surfaces")
     failures.append("CI-LATENCY.8")
+
+# ── walk-forkguard.1: the live corpus reaches the self-hosted pool only from main ───────────
+OPERATOR_SECRETS = ("WALK_API_TOKEN", "WALK_LOGIN_JSON", "CONVEYOR_SSH_KEY", "CONVEYOR_HOST")
+
+
+def walk_live_guard_gaps(live: str, premerge: str) -> list[str]:
+    """A pull request, a fork or a queue entry never reaches the estate runner or the secrets."""
+    gaps = []
+    on = "\n".join(l for l in top_block(live, "on") if not l.lstrip().startswith("#"))
+    for event in ("pull_request", "pull_request_target", "merge_group", "workflow_run"):
+        if re.search(rf"^\s+{event}:", on, re.M):
+            gaps.append(f"walk-live.yml has a {event} trigger")
+    if not re.search(r"^\s+push:\s*\n\s+branches: \[main\]\s*$", on, re.M):
+        gaps.append("walk-live.yml does not run on a push to main only")
+    if "paths:" in on:
+        gaps.append("walk-live.yml filters pushes by path; ci's image job decides what deploys")
+    for job in jobs_of(live):
+        block = "\n".join(job_block(live, job))
+        if job == "walk-corpus":
+            if "runs-on: arc-medium" not in block:
+                gaps.append("walk-corpus left the in-cluster runner (hosted runners have no tailnet)")
+            if "github.ref == 'refs/heads/main'" not in block:
+                gaps.append("walk-corpus lost its main-only guard")
+        elif "arc-" in block or any(f"secrets.{name}" in block for name in OPERATOR_SECRETS):
+            gaps.append(f"walk-live.yml job {job} uses the estate runner or an operator secret")
+    active = "\n".join(l for l in premerge.splitlines() if not l.lstrip().startswith("#"))
+    if "arc-" in active or any(f"secrets.{name}" in active for name in OPERATOR_SECRETS):
+        gaps.append("walk.yml uses the estate runner or an operator secret")
+    return gaps
+
+
+walk_live_text = Path(".github/workflows/walk-live.yml").read_text(encoding="utf-8")
+report(
+    "walk-forkguard.1",
+    walk_live_guard_gaps(walk_live_text, walk_text),
+    "the live corpus uses the self-hosted pool and the operator secrets only from main; no pull request or queue entry reaches them",
+)
+for label, old, new in (
+    ("a pull_request trigger", "on:\n  push:", "on:\n  pull_request:\n  push:"),
+    ("a lost main guard", "if: ${{ github.ref == 'refs/heads/main' && needs.walk-deploy-arrived.outputs.state",
+     "if: ${{ needs.walk-deploy-arrived.outputs.state"),
+):
+    mutant = walk_live_text.replace(old, new, 1)
+    if mutant == walk_live_text or not walk_live_guard_gaps(mutant, walk_text):
+        print(f"FAIL: walk-forkguard.1 mutation control did not refuse {label}")
+        failures.append("walk-forkguard.1")
 
 if failures:
     sys.exit(1)

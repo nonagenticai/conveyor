@@ -4722,7 +4722,7 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-24",
-      "reason": "web-only: the work_package.pr_merge action enqueues a work package's PR behind its approved gate for the delivery chain; the walk hosts no work-package PR surface",
+      "reason": "web-only: the work_package.pr_merge action merges a work package's PR behind its approved gate for the delivery chain; the walk hosts no work-package PR surface",
       "signer": "conveyor#4312 delivery author",
       "surface": "work_package.pr_merge"
     },

@@ -12,6 +12,7 @@
 //!
 //! `cargo test -p conveyor-actions --test content_evidence`.
 
+use crate::blog_support;
 use crate::support;
 
 use std::collections::BTreeMap;
@@ -181,6 +182,124 @@ async fn compose(running: &support::Running, title: &str, body: &str, meta: Valu
         .await;
     assert_eq!(status, 201, "documents.compose {title}: {response}");
     output(&response).clone()
+}
+
+/// A tenant `github.token` holding the App credential ingests with a minted installation token.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_app_credential_ingests_with_a_minted_token() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = blog_support::GitHubStub::start().await;
+    stub.set_file("docs/evidence/report.md", b"# Pinned report\n");
+    support::set_env("CONVEYOR_GITHUB_API_BASE", &stub.base);
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    conveyor_store::secret::create_secret_tx(
+        &mut tx,
+        seeded.tenant,
+        "github.token",
+        blog_support::app_credential_json().as_bytes(),
+        "tenant",
+    )
+    .await
+    .expect("seal the App credential");
+    tx.commit().await.expect("commit secret");
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "content.evidence_ingest",
+            TOKEN,
+            json!({
+                "repository": REPO,
+                "ref": "refs/heads/main",
+                "commit": COMMIT,
+                "paths": ["docs/evidence/report.md"],
+                "title": "App credential evidence",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "content.evidence_ingest: {body}");
+    assert_eq!(output(&body)["absent_paths"], json!([]));
+
+    let calls = stub.calls();
+    let mints = calls
+        .iter()
+        .filter(|call| call.path == "/app/installations/131797507/access_tokens")
+        .count();
+    assert_eq!(mints, 1, "one installation token mint");
+    let read = calls
+        .iter()
+        .find(|call| call.path.ends_with("/contents/docs/evidence/report.md"))
+        .expect("the evidence read");
+    assert_eq!(
+        read.header("authorization"),
+        Some("Bearer ghs_installation_token")
+    );
+    let key = blog_support::test_private_key_pem();
+    let key_line = key.lines().nth(1).expect("a key body line");
+    for call in &calls {
+        let wire = format!("{:?} {}", call.headers, call.body);
+        assert!(
+            !wire.contains("private_key_pem") && !wire.contains(key_line),
+            "{} {} carried the App credential",
+            call.method,
+            call.path
+        );
+    }
+    running.shutdown().await;
+}
+
+/// A `github.token` that is no usable credential is reported as such, not as a missing secret.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_malformed_credential_is_not_reported_as_missing() {
+    let _serial = SERIAL.lock().await;
+    let (pg, seeded, running) = plain_fixture().await;
+    let ingest = json!({
+        "repository": REPO,
+        "ref": "refs/heads/main",
+        "commit": COMMIT,
+        "paths": ["docs/evidence/report.md"],
+        "title": "Bad credential evidence",
+    });
+    let (status, body) = running
+        .invoke(
+            "content.evidence_ingest",
+            TOKEN,
+            ingest.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(body["type"], "github_unconfigured", "{body}");
+
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    conveyor_store::secret::create_secret_tx(
+        &mut tx,
+        seeded.tenant,
+        "github.token",
+        br#"{"app_id":1,"private_key_pem":"KEY_MARKER"}"#,
+        "tenant",
+    )
+    .await
+    .expect("seal the malformed credential");
+    tx.commit().await.expect("commit secret");
+    let (status, body) = running
+        .invoke("content.evidence_ingest", TOKEN, ingest, None, None, None)
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "publish_not_configured", "{body}");
+    assert!(!body.to_string().contains("KEY_MARKER"), "{body}");
+    running.shutdown().await;
 }
 
 // @verify=contentwp1.4

@@ -1283,6 +1283,9 @@ def main() -> int:
     # @verify=docsonly.5 another repo's -R is out of scope
     # @verify=docsonly.6 a non-pr-create command is allowed
     # @verify=docsonly.7 an unreadable repo fails open
+    # @verify=docsonly.9 --head judges the named branch, not the cwd HEAD
+    # @verify=docsonly.10 missing origin/main fails open instead of judging HEAD~1..HEAD
+    # @verify=docsonly.11 a shell-dynamic --head is judged on the cwd worktree
     docs_total = 0
 
     def docs_check(tag: str, ok: bool, detail: str = "") -> None:
@@ -1410,6 +1413,99 @@ def main() -> int:
         ok, _ = docs_only_guard.decide("gh pr create --fill", empty)
         docs_check("docsonly.7b-no-base-allow", ok, f"allowed={ok}")
 
+        # docsonly.10 — a repo with commits but no origin/main is unreadable and fails open; it
+        # is never narrowed to HEAD~1..HEAD, which would judge only the docs tail and deny.
+        nobase = tempfile.mkdtemp(prefix="docs-only-nobase-")
+        docs_repos.append(nobase)
+        subprocess.run(["git", "-C", nobase, "init", "-q", "-b", "issue/4333-nobase"],
+                       check=True, capture_output=True)
+        subprocess.run(["git", "-C", nobase, "config", "user.email", "g@e"], check=True,
+                       capture_output=True)
+        subprocess.run(["git", "-C", nobase, "config", "user.name", "g"], check=True,
+                       capture_output=True)
+        subprocess.run(["git", "-C", nobase, "config", "commit.gpgsign", "false"], check=True,
+                       capture_output=True)
+        subprocess.run(
+            ["git", "-C", nobase, "remote", "add", "origin",
+             "https://github.com/nonagenticai/conveyor.git"],
+            check=True,
+            capture_output=True,
+        )
+        code_path = os.path.join(nobase, "scripts", "ci", "base.py")
+        os.makedirs(os.path.dirname(code_path), exist_ok=True)
+        with open(code_path, "w", encoding="utf-8") as fh:
+            fh.write("x = 1\n")
+        subprocess.run(["git", "-C", nobase, "add", "-A"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", nobase, "commit", "-qm", "code base"], check=True,
+                       capture_output=True)
+        doc_path = os.path.join(nobase, "docs", "plans", "tail.md")
+        os.makedirs(os.path.dirname(doc_path), exist_ok=True)
+        with open(doc_path, "w", encoding="utf-8") as fh:
+            fh.write("# tail\n")
+        subprocess.run(["git", "-C", nobase, "add", "-A"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", nobase, "commit", "-qm", "docs tail"], check=True,
+                       capture_output=True)
+        ok, reason = docs_only_guard.decide("gh pr create --fill", nobase)
+        docs_check(
+            "docsonly.10-no-base-tail-docs-allow",
+            ok and "origin/main" in reason,
+            f"allowed={ok} {reason.splitlines()[0] if reason else ''}",
+        )
+
+        # docsonly.9 — `--head <branch>` judges that branch (resolved by git rev-parse), not the
+        # cwd's checked-out HEAD; an unresolvable head fails open with the reason recorded.
+        repo = docs_repo("issue/4333-code", [("scripts/ci/z.py", "z = 1\n")])
+        docs_repos.append(repo)
+        subprocess.run(
+            ["git", "-C", repo, "checkout", "-q", "-b", "issue/4333-head-docs",
+             "origin/main"],
+            check=True,
+            capture_output=True,
+        )
+        head_doc = os.path.join(repo, "docs", "plans", "head-note.md")
+        os.makedirs(os.path.dirname(head_doc), exist_ok=True)
+        with open(head_doc, "w", encoding="utf-8") as fh:
+            fh.write("# head note\n")
+        subprocess.run(["git", "-C", repo, "add", "-A"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", repo, "commit", "-qm", "docs head branch"], check=True,
+                       capture_output=True)
+        subprocess.run(["git", "-C", repo, "checkout", "-q", "issue/4333-code"], check=True,
+                       capture_output=True)
+        ok, reason = docs_only_guard.decide(
+            "gh pr create --head issue/4333-head-docs --fill", repo
+        )
+        docs_check(
+            "docsonly.9a-head-docs-branch-deny",
+            (not ok) and "issue/4333-head-docs" in reason,
+            f"allowed={ok} {reason.splitlines()[0] if reason else ''}",
+        )
+        subprocess.run(["git", "-C", repo, "checkout", "-q", "issue/4333-head-docs"],
+                       check=True, capture_output=True)
+        ok, reason = docs_only_guard.decide("gh pr create --head issue/4333-code --fill", repo)
+        docs_check(
+            "docsonly.9b-head-code-branch-allow",
+            ok and "code path" in reason,
+            f"allowed={ok} {reason.splitlines()[0] if reason else ''}",
+        )
+        ok, reason = docs_only_guard.decide(
+            "gh pr create --head no-such-branch-xyz --fill", repo
+        )
+        docs_check(
+            "docsonly.9c-unresolvable-head-allow",
+            ok and "no-such-branch-xyz" in reason,
+            f"allowed={ok} {reason.splitlines()[0] if reason else ''}",
+        )
+
+        # docsonly.11 — a shell-dynamic --head cannot be resolved here: the cwd worktree (now the
+        # docs-only branch) is judged, so `--head "$BRANCH"` is not a way around the guard.
+        for tag, head in (("a-var", '"$BRANCH"'), ("b-subst", '"$(git branch --show-current)"')):
+            ok, reason = docs_only_guard.decide(f"gh pr create --head {head} --fill", repo)
+            docs_check(
+                f"docsonly.11{tag}-dynamic-head-deny",
+                not ok,
+                f"allowed={ok} {reason.splitlines()[0] if reason else ''}",
+            )
+
         # Bypass shapes: a wrapper or `bash -c` does not evade the check; a heredoc mention and
         # a `--head` naming a batch branch are not a docs-only PR create.
         repo = docs_repos[0]
@@ -1424,6 +1520,8 @@ def main() -> int:
             "cat > /tmp/doc.md <<'EOF'\ngh pr create --fill\nEOF", repo
         )
         docs_check("docsonly.8b-heredoc-mention-allow", ok, f"allowed={ok}")
+        subprocess.run(["git", "-C", repo, "branch", "batch-9"], check=True,
+                       capture_output=True)
         ok, _ = docs_only_guard.decide("gh pr create --head batch-9 --fill", repo)
         docs_check("docsonly.8c-head-batch-allow", ok, f"allowed={ok}")
     finally:

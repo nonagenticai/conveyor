@@ -12,28 +12,28 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "no project baseline",
+      "detail": "baseline 01a2bbb7-fc26-7930-a601-bf5c3e547851 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e, snapshot frozen",
       "id": "ARCH-PRINCIPLES-baseline",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "no live board-approved delivery contract",
+      "detail": "contract 01a2bdcf-21a3-783b-9ab5-6234bb79332d approved by board decision 01a2bdcf-30ed-7617-aebc-db19fd78ed1f about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "ARCH-PRINCIPLES-contract",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "no Phase-G compliance review for the project's live contract",
+      "detail": "review 01a2bdcf-5e1f-7d6f-aee4-50588f4698ad (consistent) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b",
       "id": "ARCH-PRINCIPLES-review",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -84,7 +84,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "12 mandatory artefact package(s) open: project_in_unauthorised_tranche:ARCH-PRINCIPLES, std-safe-epic-arch-principles:ARCH-PRINCIPLES, std-togaf-delivery-contract-arch-principles:ARCH-PRINCIPLES, project_class_outputs:ARCH-PRINCIPLES, project_decision_record:ARCH-PRINCIPLES, std-togaf-architecture-artifact-arch-principles:ARCH-PRINCIPLES, std-togaf-architecture-artifact-instance-01a2ab50-41e3-7fe5-a97d-e6d6b4cdfa86:ARCH-PRINCIPLES, std-togaf-architecture-artifact-instance-01a2ab50-8e67-7ca7-8439-1eedcecf84ec:ARCH-PRINCIPLES, +4 more",
+      "detail": "7 mandatory artefact package(s) open: project_in_unauthorised_tranche:ARCH-PRINCIPLES, std-safe-epic-arch-principles:ARCH-PRINCIPLES, project_class_outputs:ARCH-PRINCIPLES, project_decision_record:ARCH-PRINCIPLES, std-togaf-architecture-artifact-arch-principles:ARCH-PRINCIPLES, std-togaf-architecture-artifact-instance-01a2ab50-41e3-7fe5-a97d-e6d6b4cdfa86:ARCH-PRINCIPLES, std-togaf-architecture-artifact-instance-01a2ab50-8e67-7ca7-8439-1eedcecf84ec:ARCH-PRINCIPLES",
       "id": "ARCH-PRINCIPLES-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -93,7 +93,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "6 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a29284-2cc6-7472-b4c4-5850250afeae:ARCH-PRINCIPLES (P1), std-delivery-work-package-spec-01a29284-3750-7074-9abb-025199f6a9e5:ARCH-PRINCIPLES (P1), std-delivery-work-package-spec-01a29284-484b-7baa-b074-d83481e7cca7:ARCH-PRINCIPLES (P1), project_in_unauthorised_tranche:ARCH-PRINCIPLES (P1), std-safe-epic-arch-principles:ARCH-PRINCIPLES (P1), std-togaf-delivery-contract-arch-principles:ARCH-PRINCIPLES (P1)",
+      "detail": "5 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a29284-2cc6-7472-b4c4-5850250afeae:ARCH-PRINCIPLES (P1), std-delivery-work-package-spec-01a29284-3750-7074-9abb-025199f6a9e5:ARCH-PRINCIPLES (P1), std-delivery-work-package-spec-01a29284-484b-7baa-b074-d83481e7cca7:ARCH-PRINCIPLES (P1), project_in_unauthorised_tranche:ARCH-PRINCIPLES (P1), std-safe-epic-arch-principles:ARCH-PRINCIPLES (P1)",
       "id": "ARCH-PRINCIPLES-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -102,7 +102,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "no approved, frozen scope baseline exists for project ARCH-PRINCIPLES (an approved baseline is required to measure scope coverage)",
+      "detail": "docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 01b1dd7993fc49a4d125b12f2fc19f737469fded",
       "id": "ARCH-PRINCIPLES-scope-coverage",
       "kind": "snapshot",
       "result": "fail",
@@ -111,7 +111,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'ARCH-PRINCIPLES-baseline' did not pass; the gate check 'ARCH-PRINCIPLES-contract' did not pass; the gate check 'ARCH-PRINCIPLES-review' did not pass; the gate check 'ARCH-PRINCIPLES-wsjf' did not pass; the gate check 'ARCH-PRINCIPLES-demo-credits' did not pass; the gate check 'ARCH-PRINCIPLES-artefact-standard' did not pass; the gate check 'ARCH-PRINCIPLES-rework' did not pass; the gate check 'ARCH-PRINCIPLES-scope-coverage' did not pass",
+      "detail": "the gate check 'ARCH-PRINCIPLES-wsjf' did not pass; the gate check 'ARCH-PRINCIPLES-demo-credits' did not pass; the gate check 'ARCH-PRINCIPLES-artefact-standard' did not pass; the gate check 'ARCH-PRINCIPLES-rework' did not pass; the gate check 'ARCH-PRINCIPLES-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -119,26 +119,23 @@
     }
   ],
   "failures": [
-    "ARCH-PRINCIPLES-baseline (P0): no project baseline",
-    "ARCH-PRINCIPLES-contract (P0): no live board-approved delivery contract",
-    "ARCH-PRINCIPLES-review (P0): no Phase-G compliance review for the project's live contract",
     "ARCH-PRINCIPLES-wsjf (P0): WBS nodes without WSJF inputs: 01a29285-a3a2-75b5-9ef4-319f28a55b44: every value input is zero, 01a29285-aed5-7357-bf53-3bd7321e4864: every value input is zero, 01a29285-ba79-71f6-bf67-2b16f1f39799: every value input is zero, 01a2b631-49f6-7851-80f3-52dc5c21b38b: every value input is zero, 01a29284-23ea-73f0-97d5-99ac2b445fc8: every value input is zero, 01a2b631-4a10-7a5c-9b23-d438cc386f54: every value input is zero, 01a29284-3f91-7ee5-8902-30498a255185: every value input is zero, 01a2b631-4a2c-7375-942b-e64780138524: every value input is zero, 01a2b631-4b2b-7346-9c2e-4156e5a2bf31: every value input is zero, 01a2b631-4b44-744e-8efe-73fc0068a855: every value input is zero, 01a2b631-4b5d-757b-81f6-22e83fb1c85d: every value input is zero, 01a2b631-4b76-7650-971a-3bada08f41f9: every value input is zero, 01a2b631-4b8f-7fff-b3f2-07e578885551: every value input is zero, 01a2b631-4ba9-7017-a1aa-f5083e6adabb: every value input is zero",
     "ARCH-PRINCIPLES-demo-credits (P0): no accepted deliverable to demo",
-    "ARCH-PRINCIPLES-artefact-standard (P1): 12 mandatory artefact package(s) open: project_in_unauthorised_tranche:ARCH-PRINCIPLES, std-safe-epic-arch-principles:ARCH-PRINCIPLES, std-togaf-delivery-contract-arch-principles:ARCH-PRINCIPLES, project_class_outputs:ARCH-PRINCIPLES, project_decision_record:ARCH-PRINCIPLES, std-togaf-architecture-artifact-arch-principles:ARCH-PRINCIPLES, std-togaf-architecture-artifact-instance-01a2ab50-41e3-7fe5-a97d-e6d6b4cdfa86:ARCH-PRINCIPLES, std-togaf-architecture-artifact-instance-01a2ab50-8e67-7ca7-8439-1eedcecf84ec:ARCH-PRINCIPLES, +4 more",
-    "ARCH-PRINCIPLES-rework (P0): 6 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a29284-2cc6-7472-b4c4-5850250afeae:ARCH-PRINCIPLES (P1), std-delivery-work-package-spec-01a29284-3750-7074-9abb-025199f6a9e5:ARCH-PRINCIPLES (P1), std-delivery-work-package-spec-01a29284-484b-7baa-b074-d83481e7cca7:ARCH-PRINCIPLES (P1), project_in_unauthorised_tranche:ARCH-PRINCIPLES (P1), std-safe-epic-arch-principles:ARCH-PRINCIPLES (P1), std-togaf-delivery-contract-arch-principles:ARCH-PRINCIPLES (P1)",
-    "ARCH-PRINCIPLES-scope-coverage (P0): no approved, frozen scope baseline exists for project ARCH-PRINCIPLES (an approved baseline is required to measure scope coverage)",
-    "gate (P0): the gate check 'ARCH-PRINCIPLES-baseline' did not pass; the gate check 'ARCH-PRINCIPLES-contract' did not pass; the gate check 'ARCH-PRINCIPLES-review' did not pass; the gate check 'ARCH-PRINCIPLES-wsjf' did not pass; the gate check 'ARCH-PRINCIPLES-demo-credits' did not pass; the gate check 'ARCH-PRINCIPLES-artefact-standard' did not pass; the gate check 'ARCH-PRINCIPLES-rework' did not pass; the gate check 'ARCH-PRINCIPLES-scope-coverage' did not pass"
+    "ARCH-PRINCIPLES-artefact-standard (P1): 7 mandatory artefact package(s) open: project_in_unauthorised_tranche:ARCH-PRINCIPLES, std-safe-epic-arch-principles:ARCH-PRINCIPLES, project_class_outputs:ARCH-PRINCIPLES, project_decision_record:ARCH-PRINCIPLES, std-togaf-architecture-artifact-arch-principles:ARCH-PRINCIPLES, std-togaf-architecture-artifact-instance-01a2ab50-41e3-7fe5-a97d-e6d6b4cdfa86:ARCH-PRINCIPLES, std-togaf-architecture-artifact-instance-01a2ab50-8e67-7ca7-8439-1eedcecf84ec:ARCH-PRINCIPLES",
+    "ARCH-PRINCIPLES-rework (P0): 5 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a29284-2cc6-7472-b4c4-5850250afeae:ARCH-PRINCIPLES (P1), std-delivery-work-package-spec-01a29284-3750-7074-9abb-025199f6a9e5:ARCH-PRINCIPLES (P1), std-delivery-work-package-spec-01a29284-484b-7baa-b074-d83481e7cca7:ARCH-PRINCIPLES (P1), project_in_unauthorised_tranche:ARCH-PRINCIPLES (P1), std-safe-epic-arch-principles:ARCH-PRINCIPLES (P1)",
+    "ARCH-PRINCIPLES-scope-coverage (P0): docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 01b1dd7993fc49a4d125b12f2fc19f737469fded",
+    "gate (P0): the gate check 'ARCH-PRINCIPLES-wsjf' did not pass; the gate check 'ARCH-PRINCIPLES-demo-credits' did not pass; the gate check 'ARCH-PRINCIPLES-artefact-standard' did not pass; the gate check 'ARCH-PRINCIPLES-rework' did not pass; the gate check 'ARCH-PRINCIPLES-scope-coverage' did not pass"
   ],
   "gate": "PF-1 v5 is the adopted principles catalogue (AP-01\u2026AP-33) with a derivation and a realization for every principle, and a gate cannot be decided by the principal that requested it",
-  "generated_at": "2026-12-28T18:51:52.420200+00:00",
+  "generated_at": "2026-12-28T21:13:45.681184+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-PRINCIPLES.toml",
   "name": "ARCH-PRINCIPLES \u2014 PF-1 v5 principles & citation truth",
   "project": "ARCH-PRINCIPLES",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-28T11:13:06.262915+00:00",
+    "git_sha": "01b1dd7993fc49a4d125b12f2fc19f737469fded",
     "path": "docs/design/data"
   },
   "verdict": "red",

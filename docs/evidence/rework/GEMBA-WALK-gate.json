@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "GEMBA-WALK",
   "gate": "walk",
-  "commit": "5665414b296887917d63102a170735f3af918f0e",
+  "commit": "1800b1470dad64c00146209d5c67a314c2888d45",
   "filters": [
     "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
@@ -139,8 +139,8 @@
     "apps/walk/e2e/procedures-governance/processes.spec.ts": "sha256:b32b8cccf87ce402a700e72eda93742256e0df00bcab39ef256a283334e50e2a",
     "apps/walk/e2e/procedures-governance/requirements.spec.ts": "sha256:4617e5d7efbf4c0a0ed842d07e13340d2d25a6d6f3fee9f01b9eaccdd6dd6150",
     "apps/walk/src/shell/write-outcome.test.js": "sha256:90486e2b4b31a05fb90b1d2c17074c0334746a84e3aa47ceb3f4261db44bd242",
-    "scripts/ci/tests/walk_gate_decision.sh": "sha256:73adc8dcd668acaf4cb833e3d4b85fd4c01c735268e496a28c58745a58933bc7",
-    "scripts/ci/walk-gate-decision.sh": "sha256:8e45eb0c8caa99235f1ea2a6c348fd4a7cf602ea476b153d11798b5964a8e595",
+    "scripts/ci/tests/walk_gate_decision.sh": "sha256:cf6498032925a25c7f988cc05d142c5bafdcc7a0225f0ddd6d7ce39c3067f841",
+    "scripts/ci/walk-gate-decision.sh": "sha256:621a748f4904b75b02f41769699e871dea451309aad6d21db1ade5e21bb91693",
     "apps/walk/e2e/a11y/keyboard.spec.ts": "sha256:4980a34b1c6f57cc8f084bb32903c2d33d5938b1cc2d19d92698e52d2b4c58e8",
     "apps/walk/e2e/a11y/layout.spec.ts": "sha256:39a367bf8b9658bf5af9dbfafc9d1ee89910a823e72dcde9dc6a858764214432",
     "apps/walk/src/world/index.test.js": "sha256:b96faf398ebef215de1d8a15a9c5b6cdc677807540b7cd9abdd8ac79a0213ed0"
@@ -155,8 +155,8 @@
     "apps/walk/src/api/idempotency.js": "sha256:412078f0889296711f7d0f3e05c954ea350123402978ffd977f55b5cc46619c0",
     "apps/walk/src/api/problem.js": "sha256:c31032d21ed337303752f07351152595e18583e6103e3a065fd9383c9bc49d41",
     "apps/walk/src/auth/config.js": "sha256:db0ad506a22b5e471874bcdd33308706ace5fa9484e61fc05534892081cb30f8",
-    "apps/walk/src/auth/index.js": "sha256:b3e68408896c6d803484cb35c441375d8c6ceb0e8141606a872408657b696f31",
-    "apps/walk/src/auth/pkce.js": "sha256:4a31188e212b2459318fa4bf211f73996ca86e53b5c7dee60147d202114d9b84",
+    "apps/walk/src/auth/index.js": "sha256:c25eccba5878a358f9abe83a01e5b1fb4a2c161d008a2d3511572f8eec57f64f",
+    "apps/walk/src/auth/pkce.js": "sha256:d5435acec52131aaa485832b1b527860931b8c9fe16165c0f241117318488ede",
     "apps/walk/src/destinations/adm.js": "sha256:0e9639afbbf2f35abb4bcdcd71e813e12485d94acdbd2ec873bd813e85438d9a",
     "apps/walk/src/destinations/agents.js": "sha256:c98d3c3619e5aba2b70b3c00c529f24ed62d23fe795cfec8bcc093715a9058f5",
     "apps/walk/src/destinations/approvals.js": "sha256:f14a02d1a0b4f92ef6b65a730f3140995519d1963534ad0a7ea33c8797080a6a",
@@ -234,7 +234,7 @@
     "apps/walk/src/destinations/validation.js": "sha256:12687fe6312ad6047e93744a110286f8872b3fc1a3ed6e1373d1359049c9d3f3",
     "apps/walk/src/dom.js": "sha256:de5a1fa9e4b9fba2425ecbd38cc75742d9d4fbb0be80dd0b82aa8fc59f0887cc",
     "apps/walk/src/forms/schema.js": "sha256:1bb5a575460d8f74ad02d4a001ed7c5d116eb07df86c598cfcb00aeae75623a3",
-    "apps/walk/src/main.js": "sha256:66e642cb8a2be052d4796409ed065bb0c6005d11eb265a2969f90cd5139a5a43",
+    "apps/walk/src/main.js": "sha256:2215f140c0b55c8d5387435cc6a097352427f97d25efa601b7f58b02f2cb3709",
     "apps/walk/src/panes.js": "sha256:ff11b0ca3d2d5d81444ed83df6ce1757e0ccad5625bc9ad5410fb04221c590a3",
     "apps/walk/src/router/index.js": "sha256:c96f9d634bd23c1c6a1d4cf32f64257c40d79d35e738a406ae1d7092d312b46f",
     "apps/walk/src/router/registry.js": "sha256:151a65dc9e8e6e19e41c2577b61db1708bd0ed5abb97dd34f2cda8af2642236d",
@@ -255,7 +255,7 @@
     "apps/walk/style.css": "sha256:53006aeb32e131a77110ddad9e0cbcafa4e3f45948db71fc74fc4b4241ccbf00",
     "docs/evidence/walk-census.json": "sha256:d307badfb5cf85fa5b8dab9243bdae1f5eddf3d796f50e39328636208aa30788",
     "scripts/build-v2-coverage.py": "sha256:67c9c3c5215113912d09cc68a829f119545f6414096d9aac3b87c4ab2f0d6342",
-    "scripts/build-walk-coverage.py": "sha256:47af8caa2d1c217ee69b40ed047fa9f999798e7d13ec49f6b7ac1ab2468dc833",
+    "scripts/build-walk-coverage.py": "sha256:c2b65cb355008e04c8acb29554f34b69f692683cb86e988d5becb8eb5efba1fe",
     "scripts/ci/walk-grounding-check.py": "sha256:9ac7e10a369c7161de5c02635e3c6529b859eb0cbb34714d7ae3a286cf11035c"
   },
   "runs": {
@@ -280,7 +280,7 @@
         "scripts/ci/tests/walk_gate_decision.sh": 0
       },
       "exit": 0,
-      "output_digest": "sha256:7da40f8b2437dfaab527422a0ffb99922957fe004cc656cc37e66c279ffdf460"
+      "output_digest": "sha256:85410cd7647891ec1d4ce0b9f0f1682e04004a8a57acfb8389c45780cb6402d2"
     },
     "node": {
       "commands": [
@@ -346,7 +346,7 @@
         "apps/walk/src/world/index.test.js": 0
       },
       "exit": 0,
-      "output_digest": "sha256:e04c6cebaadb318a04d18408a0f12bc84a74e0ff94c24893963bef54f5ee1325"
+      "output_digest": "sha256:91d7d9308c5b74fcbe249ea29ea33b1b89a2815f8cf7140c050ae92c37dc60b6"
     },
     "playwright": {
       "command": [
@@ -355,10 +355,10 @@
         "test"
       ],
       "exit": 0,
-      "output_digest": "sha256:977e6fe8bb24ed4de11e0d9f98be2f09c8628531d757c21f22e1fe4e2cb63cf8",
-      "report_digest": "sha256:7d91f7f7cd445b9b5f1f82bd25ec67cb86acc93aa474e4e79ea41246b095b05e"
+      "output_digest": "sha256:4008736670247ae71a017dac7a5dac23e304230d5226e4160a90201595aa1a43",
+      "report_digest": "sha256:db6f8638224b42a33a756c55e9aaa6f2156c527b876633c1c175c6c85253e2bf"
     }
   },
-  "output_digest": "sha256:467ac52b34c52a0521b13ce7c3cdc609903f0ca57cd1942307bb8cfb78f9a821",
-  "ran_at": "2026-12-28T11:46:47.578353+00:00"
+  "output_digest": "sha256:d88d89b619e5fd92a1f87a1fa8002994ec15f6bf7a73ac43d206a8ea1a9a2602",
+  "ran_at": "2026-12-29T01:32:53.965102+00:00"
 }

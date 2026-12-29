@@ -3,7 +3,8 @@
 //!
 //! The `coding` service is not in this repository, so a local axum stub answers
 //! `POST /api/workspaces`, `POST /api/jobs`, `POST /api/jobs/status` and `POST /api/github`
-//! (`CONVEYOR_EXTERNAL_CODING_URL` is process-global, so one test at a time).
+//! and the GitHub REST reads `development_projects.sync_github` makes (`CONVEYOR_EXTERNAL_CODING_URL`
+//! and `CONVEYOR_GITHUB_API_BASE` are process-global, so one test at a time).
 //!
 //! Proves:
 //! - a bound delivery run on a work-package card drives workspace → implement → test → pull
@@ -13,12 +14,18 @@
 //! - a poll while the coding job is still running is a retryable failure (the queue retries);
 //! - a missing work-package spec and a release with no grants are refused typed, before any
 //!   external call and with no step written;
+//! - the `ci` step is recorded only from GitHub's check runs at the PR head: green records it,
+//!   pending is retryable, red, missing and stale checks fail the run typed, and a coding job is
+//!   never recorded as CI;
+//! - the pull request, CI and merge records each carry the synced `github_fact` they were verified
+//!   against, and a resumed dispatch repeats no recorded step, pull request or merge;
+//! - a repository with no registration, credential or required checks is refused before any call;
 //! - a rejected gate cancels the run.
 
 use crate::support;
 use crate::support::work_package;
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use conveyor_actions::executor::ExecutorFailure;
@@ -33,10 +40,12 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 const APP_KEY: &str = "conveyor";
-/// The PR head sha the stub answers; the merge stub answers the same sha, which is the shape
-/// `development_projects.record_step` accepts without synced GitHub facts (`merge_head_mismatch`
-/// otherwise).
+/// The PR head sha the stub answers.
 const HEAD_SHA: &str = "0123456789abcdef0123456789abcdef01234567";
+/// The squash merge commit: not the head, so only a synced merge fact makes it recordable.
+const MERGE_SHA: &str = "89abcdef0123456789abcdef0123456789abcdef";
+/// Another commit, the default branch's head.
+const OTHER_SHA: &str = "fedcba9876543210fedcba9876543210fedcba98";
 
 /// `CONVEYOR_EXTERNAL_CODING_URL` is process-global: every test in this module takes turns.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -49,7 +58,36 @@ type StepRow = (i32, String, String, Value, Option<String>, Vec<String>);
 struct StubState {
     calls: Mutex<Vec<(String, Value)>>,
     implement_polls: Mutex<VecDeque<String>>,
-    merge_sha: String,
+    github: Mutex<GithubState>,
+}
+
+/// What the GitHub REST reads answer.
+struct GithubState {
+    /// The body `pulls_create` opened the pull request with.
+    opened: Option<Value>,
+    head_sha: String,
+    merged: bool,
+    /// While set, the pull list still shows a merged pull request as open.
+    merge_unlisted: bool,
+    /// The check runs by commit sha.
+    checks: BTreeMap<String, Vec<Value>>,
+}
+
+/// One check run of pull request 42.
+fn check(id: u64, name: &str, sha: &str, status: &str, conclusion: Option<&str>) -> Value {
+    json!({
+        "id": id,
+        "name": name,
+        "status": status,
+        "conclusion": conclusion,
+        "head_sha": sha,
+        "pull_requests": [{"number": 42}],
+    })
+}
+
+/// The required check, `checks`, at the PR head.
+fn required(status: &str, conclusion: Option<&str>) -> Value {
+    check(501, "checks", HEAD_SHA, status, conclusion)
 }
 
 struct DeliveryStub {
@@ -121,25 +159,31 @@ async fn github(
         .expect("calls")
         .push(("/api/github".to_owned(), body.clone()));
     match body["op"].as_str().unwrap_or_default() {
-        "pulls_create" => (
-            axum::http::StatusCode::OK,
-            axum::Json(json!({
-                "number": 42,
-                "html_url": "https://github.com/nonagenticai/conveyor/pull/42",
-                "state": "open",
-                "merged": false,
-                "head": {"sha": HEAD_SHA, "ref": body["head"]},
-                "base": {"ref": body["base"]},
-            })),
-        ),
-        "pulls_merge" => (
-            axum::http::StatusCode::OK,
-            axum::Json(json!({
-                "sha": state.merge_sha,
-                "merged": true,
-                "message": "Pull Request successfully merged",
-            })),
-        ),
+        "pulls_create" => {
+            state.github.lock().expect("github").opened = Some(body.clone());
+            (
+                axum::http::StatusCode::OK,
+                axum::Json(json!({
+                    "number": 42,
+                    "html_url": "https://github.com/nonagenticai/conveyor/pull/42",
+                    "state": "open",
+                    "merged": false,
+                    "head": {"sha": HEAD_SHA, "ref": body["head"]},
+                    "base": {"ref": body["base"]},
+                })),
+            )
+        }
+        "pulls_merge" => {
+            state.github.lock().expect("github").merged = true;
+            (
+                axum::http::StatusCode::OK,
+                axum::Json(json!({
+                    "sha": MERGE_SHA,
+                    "merged": true,
+                    "message": "Pull Request successfully merged",
+                })),
+            )
+        }
         other => (
             axum::http::StatusCode::BAD_REQUEST,
             axum::Json(json!({"error": format!("undeclared github op {other}")})),
@@ -147,18 +191,77 @@ async fn github(
     }
 }
 
+/// The GitHub REST reads of `development_projects.sync_github`, and the Actions job read that
+/// names a check's workflow run.
+async fn github_rest(
+    axum::extract::State(state): axum::extract::State<Arc<StubState>>,
+    axum::extract::Path((_owner, _repo, rest)): axum::extract::Path<(String, String, String)>,
+) -> (axum::http::StatusCode, axum::Json<Value>) {
+    let state = state.github.lock().expect("github");
+    let answer = match rest.split('/').collect::<Vec<_>>().as_slice() {
+        ["issues"] => json!([]),
+        ["branches"] => json!([{"name": "main", "commit": {"sha": OTHER_SHA}}]),
+        ["pulls"] => match &state.opened {
+            None => json!([]),
+            Some(opened) => {
+                let merged = state.merged && !state.merge_unlisted;
+                json!([{
+                    "id": 4200,
+                    "number": 42,
+                    "title": opened["title"],
+                    "body": opened["body"],
+                    "state": if merged { "closed" } else { "open" },
+                    "head": {"ref": opened["head"], "sha": state.head_sha},
+                    "base": {"ref": opened["base"]},
+                    "merged_at": merged.then_some("2026-12-28T12:00:00Z"),
+                    "merge_commit_sha": merged.then_some(MERGE_SHA),
+                    "html_url": "https://github.com/nonagenticai/conveyor/pull/42",
+                }])
+            }
+        },
+        ["commits", sha, "check-runs"] => {
+            let runs = state.checks.get(*sha).cloned().unwrap_or_default();
+            json!({"total_count": runs.len(), "check_runs": runs})
+        }
+        ["actions", "jobs", "501"] => json!({"id": 501, "run_id": 9001}),
+        _ => {
+            return (
+                axum::http::StatusCode::NOT_FOUND,
+                axum::Json(json!({"message": "Not Found"})),
+            );
+        }
+    };
+    (axum::http::StatusCode::OK, axum::Json(answer))
+}
+
 impl DeliveryStub {
-    async fn start(merge_sha: &str) -> DeliveryStub {
+    async fn start() -> DeliveryStub {
         let state = Arc::new(StubState {
             calls: Mutex::new(Vec::new()),
             implement_polls: Mutex::new(VecDeque::new()),
-            merge_sha: merge_sha.to_owned(),
+            github: Mutex::new(GithubState {
+                opened: None,
+                head_sha: HEAD_SHA.to_owned(),
+                merged: false,
+                merge_unlisted: false,
+                checks: BTreeMap::from([(
+                    HEAD_SHA.to_owned(),
+                    vec![
+                        required("completed", Some("success")),
+                        check(502, "image", HEAD_SHA, "completed", Some("skipped")),
+                    ],
+                )]),
+            }),
         });
         let app = axum::Router::new()
             .route("/api/workspaces", axum::routing::post(workspaces))
             .route("/api/jobs", axum::routing::post(jobs))
             .route("/api/jobs/status", axum::routing::post(job_status))
             .route("/api/github", axum::routing::post(github))
+            .route(
+                "/repos/{owner}/{repo}/{*rest}",
+                axum::routing::get(github_rest),
+            )
             .with_state(Arc::clone(&state));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
@@ -184,6 +287,22 @@ impl DeliveryStub {
             .filter(|(seen, _)| seen.as_str() == path)
             .map(|(_, body)| body)
             .collect()
+    }
+
+    fn github(&self, change: impl FnOnce(&mut GithubState)) {
+        change(&mut self.state.github.lock().expect("github"));
+    }
+
+    fn set_checks(&self, sha: &str, runs: Vec<Value>) {
+        self.github(|github| github.checks = BTreeMap::from([(sha.to_owned(), runs)]));
+    }
+
+    /// How often the gateway was asked for `op`.
+    fn github_ops(&self, op: &str) -> usize {
+        self.calls_to("/api/github")
+            .iter()
+            .filter(|body| body["op"] == json!(op))
+            .count()
     }
 
     fn push_implement_poll(&self, status: &str) {
@@ -236,14 +355,16 @@ struct Harness {
     reviewer: Uuid,
 }
 
-async fn fixture(merge_sha: &str) -> Harness {
+async fn fixture() -> Harness {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     conveyor_store::seed::catalogue(&pg.owner)
         .await
         .expect("the catalogue seed");
-    let stub = DeliveryStub::start(merge_sha).await;
+    let stub = DeliveryStub::start().await;
     support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
+    support::set_env("CONVEYOR_GITHUB_API_BASE", &stub.base);
+    register_repository(&pg, &seeded).await;
     let reviewer = support::reviewer_id(&pg).await;
 
     let created = work_package::call(
@@ -357,6 +478,47 @@ async fn fixture(merge_sha: &str) -> Harness {
         agent,
         reviewer,
     }
+}
+
+/// The delivery repository: registered, with a sealed credential and one required check.
+async fn register_repository(pg: &support::Pg, seeded: &support::Seeded) {
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope");
+    let secret = store::secret::create_secret_tx(
+        &mut tx,
+        seeded.tenant,
+        "github.delivery",
+        b"test-delivery-token",
+        "tenant",
+    )
+    .await
+    .expect("the sealed GitHub credential");
+    let repository = store::repository::create_repository_tx(
+        &mut tx,
+        seeded.tenant,
+        &store::repository::NewRepository {
+            provider: "github".to_owned(),
+            url: "https://github.com/nonagenticai/conveyor".to_owned(),
+            default_branch: "main".to_owned(),
+            installation_ref: None,
+            credential_secret_id: Some(secret.id),
+        },
+    )
+    .await
+    .expect("the repository row");
+    store::development::set_gate_set_tx(
+        &mut tx,
+        seeded.tenant,
+        repository.id,
+        &json!([]),
+        &json!(["checks"]),
+        false,
+        None,
+    )
+    .await
+    .expect("the repository gate set");
+    tx.commit().await.expect("commit");
 }
 
 /// One active capability and its one active executor.
@@ -564,6 +726,63 @@ impl Harness {
         Ok(outcome.body)
     }
 
+    /// Approve the run's pending gate as the distinct reviewer.
+    async fn approve(&self, run: Uuid, gate: &str) {
+        let (id, status) = self
+            .gate_approval(run, gate)
+            .await
+            .unwrap_or_else(|| panic!("no {gate} gate"));
+        assert_eq!(status, "pending", "{gate}");
+        self.decide(self.reviewer, &id, "approve")
+            .await
+            .expect("the reviewer decides");
+    }
+
+    /// The stored evidence of one recorded development step.
+    async fn evidence(&self, step: &str) -> Value {
+        sqlx::query_scalar(
+            "SELECT evidence FROM development_step
+              WHERE tenant_id = $1 AND development_project_id = $2 AND step = $3",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(Uuid::parse_str(&self.development_project_id).expect("a development project id"))
+        .bind(step)
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .unwrap_or_else(|error| panic!("the {step} evidence: {error}"))
+    }
+
+    /// Execute once and expect the queue to be asked for a retry of a still-running run.
+    async fn expect_retry(&self, run: Uuid, detail: &str) {
+        let failure = self.execute(run).await.expect_err("a retryable outcome");
+        assert!(failure.retryable, "{}", failure.detail);
+        assert!(failure.detail.contains(detail), "{}", failure.detail);
+        assert_eq!(self.run_row(run).await.0, "running", "{detail}");
+    }
+
+    /// Execute once and expect the CI step to fail the run with `class`, recording no CI, opening
+    /// no gate and merging nothing.
+    async fn expect_ci_failure(&self, run: Uuid, class: &str) {
+        self.execute(run).await.expect("run.execute");
+        let (status, seen) = self.run_row(run).await;
+        assert_eq!((status.as_str(), seen.as_deref()), ("failed", Some(class)));
+        assert_eq!(
+            self.development_steps().await,
+            ["branch", "pull_request"],
+            "{class}"
+        );
+        let steps = self.steps(run).await;
+        assert_eq!(steps.len(), 9, "{class}: the CI record is the last step");
+        assert_eq!(steps[8].2, "failed", "{class}");
+        assert!(
+            self.gate_approval(run, "development_projects.review")
+                .await
+                .is_none(),
+            "{class}: no review gate opens without green CI"
+        );
+        assert_eq!(self.stub.github_ops("pulls_merge"), 0, "{class}");
+    }
+
     async fn development_steps(&self) -> Vec<String> {
         sqlx::query_scalar(
             "SELECT step FROM development_step
@@ -583,7 +802,7 @@ impl Harness {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_bound_delivery_run_drives_the_chain_through_the_human_gates() {
     let _serial = SERIAL.lock().await;
-    let h = fixture(HEAD_SHA).await;
+    let h = fixture().await;
     let run = h
         .start_run(delivery_definition(Some(delivery_grants())))
         .await;
@@ -723,7 +942,7 @@ async fn a_bound_delivery_run_drives_the_chain_through_the_human_gates() {
     assert_eq!(steps[13].2, "succeeded");
     let receipt = &steps[13].3;
     assert_eq!(receipt["kind"], json!("delivery_receipt/v1"), "{receipt}");
-    assert_eq!(receipt["merge_sha"], json!(HEAD_SHA), "{receipt}");
+    assert_eq!(receipt["merge_sha"], json!(MERGE_SHA), "{receipt}");
     assert_eq!(receipt["pull_request"]["number"], json!(42), "{receipt}");
     assert_eq!(receipt["pull_request"]["head_sha"], json!(HEAD_SHA));
     assert_eq!(receipt["review_approval_id"], json!(review_id), "{receipt}");
@@ -736,20 +955,193 @@ async fn a_bound_delivery_run_drives_the_chain_through_the_human_gates() {
     assert_eq!(github[1]["op"], json!("pulls_merge"), "{}", github[1]);
     assert_eq!(github[1]["pull_number"], json!(42));
     assert_eq!(github[1]["repo"], json!("nonagenticai/conveyor"));
+    assert_eq!(github[1]["merge_method"], json!("squash"));
+    assert_eq!(
+        github[1]["sha"],
+        json!(HEAD_SHA),
+        "the merge is pinned to the reviewed head"
+    );
 
-    let recorded = h.development_steps().await;
-    for step in ["branch", "pull_request", "ci", "merge"] {
-        assert!(
-            recorded.contains(&step.to_owned()),
-            "missing {step}: {recorded:?}"
-        );
+    assert_eq!(
+        h.development_steps().await,
+        ["branch", "pull_request", "ci", "merge"],
+        "the chain records four steps, once each, and does not close the project"
+    );
+    // CI is GitHub's verdict at the PR head, under its workflow run, not the coding test job.
+    let ci = h.evidence("ci").await;
+    assert_eq!(ci["run_id"], json!("9001"), "{ci}");
+    assert_eq!(ci["sha"], json!(HEAD_SHA), "{ci}");
+    assert_eq!(ci["verdict"], json!("green"), "{ci}");
+    assert_eq!(ci["github_fact"]["kind"], json!("check_runs"), "{ci}");
+    assert_eq!(ci["github_fact"]["head_sha"], json!(HEAD_SHA), "{ci}");
+    // The pull request and the merge were synced before they were recorded.
+    let pull = h.evidence("pull_request").await;
+    assert_eq!(pull["github_fact"]["kind"], json!("pull_request"), "{pull}");
+    assert_eq!(pull["github_fact"]["number"], json!(42), "{pull}");
+    let merge = h.evidence("merge").await;
+    assert_eq!(merge["github_fact"]["kind"], json!("merge"), "{merge}");
+    assert_eq!(merge["github_fact"]["merge_sha"], json!(MERGE_SHA));
+    assert_eq!(merge["github_fact"]["head_sha"], json!(HEAD_SHA));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pending_github_checks_are_retryable_and_the_run_resumes_without_duplicate_steps() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    h.stub
+        .set_checks(HEAD_SHA, vec![required("in_progress", None)]);
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+
+    for _ in 0..2 {
+        h.expect_retry(run, "are still running").await;
+        assert_eq!(h.development_steps().await, ["branch", "pull_request"]);
+        let steps = h.steps(run).await;
+        assert_eq!(steps.len(), 9, "the CI record is the open step");
+        assert_eq!(steps[8].2, "running");
+    }
+
+    h.stub
+        .set_checks(HEAD_SHA, vec![required("completed", Some("success"))]);
+    h.execute(run).await.expect("run.execute");
+    assert_eq!(h.run_row(run).await.0, "waiting_approval");
+    assert_eq!(
+        h.development_steps().await,
+        ["branch", "pull_request", "ci"]
+    );
+    h.approve(run, "development_projects.review").await;
+    h.execute(run).await.expect("run.execute");
+    h.approve(run, "development_projects.merge_gate").await;
+
+    // GitHub merged the pull request but its list does not show it yet: nothing is recorded, and
+    // the next dispatch records the merge without merging again.
+    h.stub.github(|github| github.merge_unlisted = true);
+    h.expect_retry(run, "as merged yet").await;
+    assert_eq!(
+        h.development_steps().await,
+        ["branch", "pull_request", "ci"]
+    );
+    h.stub.github(|github| github.merge_unlisted = false);
+    h.execute(run).await.expect("run.execute");
+    assert_eq!(h.run_row(run).await.0, "succeeded");
+    assert_eq!(
+        h.development_steps().await,
+        ["branch", "pull_request", "ci", "merge"]
+    );
+    assert_eq!(h.steps(run).await.len(), 14, "one row per step");
+    assert_eq!(h.stub.calls_to("/api/jobs").len(), 2, "no job was repeated");
+    assert_eq!(h.stub.github_ops("pulls_create"), 1);
+    assert_eq!(h.stub.github_ops("pulls_merge"), 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_red_github_check_fails_the_run_although_the_coding_test_job_passed() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    h.stub
+        .set_checks(HEAD_SHA, vec![required("completed", Some("failure"))]);
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+
+    h.expect_ci_failure(run, "delivery_ci_red").await;
+    let steps = h.steps(run).await;
+    assert_eq!(steps[4].1, "coding_jobs.get");
+    assert_eq!(steps[4].2, "succeeded", "the coding test job passed");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_missing_required_check_fails_the_run_after_one_more_look() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    // Another check is green, but the required one never ran.
+    h.stub.set_checks(
+        HEAD_SHA,
+        vec![check(502, "image", HEAD_SHA, "completed", Some("success"))],
+    );
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+
+    h.expect_retry(run, "GitHub has no run yet").await;
+    h.expect_ci_failure(run, "delivery_ci_missing").await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn checks_of_another_sha_never_prove_the_pull_request_head() {
+    let _serial = SERIAL.lock().await;
+    // The pull request's only green check ran on another commit.
+    let h = fixture().await;
+    h.stub.set_checks(
+        OTHER_SHA,
+        vec![check(
+            501,
+            "checks",
+            OTHER_SHA,
+            "completed",
+            Some("success"),
+        )],
+    );
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+    h.expect_retry(run, "GitHub has no run yet").await;
+    h.expect_ci_failure(run, "delivery_ci_stale").await;
+
+    // The head moved while its checks ran.
+    let h = fixture().await;
+    h.stub
+        .set_checks(HEAD_SHA, vec![required("in_progress", None)]);
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+    h.expect_retry(run, "are still running").await;
+    h.stub
+        .set_checks(HEAD_SHA, vec![required("completed", Some("success"))]);
+    h.stub
+        .github(|github| github.head_sha = OTHER_SHA.to_owned());
+    h.expect_ci_failure(run, "delivery_ci_stale").await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_repository_whose_ci_cannot_be_verified_is_refused_before_any_call() {
+    let _serial = SERIAL.lock().await;
+    for (change, class) in [
+        (
+            "UPDATE dev_gate_set SET required_checks = '[]'::jsonb WHERE tenant_id = $1",
+            "delivery_required_checks_missing",
+        ),
+        (
+            "UPDATE repository SET credential_secret_id = NULL WHERE tenant_id = $1",
+            "delivery_repository_credential_missing",
+        ),
+        (
+            "UPDATE repository SET url = 'https://github.com/nonagenticai/other' WHERE tenant_id = $1",
+            "delivery_repository_unregistered",
+        ),
+    ] {
+        let h = fixture().await;
+        sqlx::query(change)
+            .bind(h.seeded.tenant_id)
+            .execute(&h.pg.super_pool)
+            .await
+            .expect(class);
+        let run = h
+            .start_run(delivery_definition(Some(delivery_grants())))
+            .await;
+        h.execute(run).await.expect("run.execute");
+        let (status, seen) = h.run_row(run).await;
+        assert_eq!((status.as_str(), seen.as_deref()), ("failed", Some(class)));
+        assert!(h.steps(run).await.is_empty(), "{class}: no step");
+        assert!(h.stub.calls().is_empty(), "{class}: no external call");
     }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_poll_while_the_coding_job_is_still_running_is_retryable() {
     let _serial = SERIAL.lock().await;
-    let h = fixture(HEAD_SHA).await;
+    let h = fixture().await;
     h.stub.push_implement_poll("running");
     let run = h
         .start_run(delivery_definition(Some(delivery_grants())))
@@ -791,7 +1183,7 @@ async fn a_poll_while_the_coding_job_is_still_running_is_retryable() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_delivery_run_without_a_work_package_spec_is_refused() {
     let _serial = SERIAL.lock().await;
-    let h = fixture(HEAD_SHA).await;
+    let h = fixture().await;
     // A plain `feature` card: no work-package spec, so no delivery run can execute on it.
     let created = work_package::call(
         &h.pg,
@@ -856,7 +1248,7 @@ async fn a_delivery_run_without_a_work_package_spec_is_refused() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_delivery_run_whose_release_grants_nothing_is_refused() {
     let _serial = SERIAL.lock().await;
-    let h = fixture(HEAD_SHA).await;
+    let h = fixture().await;
     // No `grants` member at all: the release declares no grants, so the chain is refused.
     let run = h.start_run(delivery_definition(None)).await;
 
@@ -871,7 +1263,7 @@ async fn a_delivery_run_whose_release_grants_nothing_is_refused() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_rejected_review_gate_cancels_the_delivery_run() {
     let _serial = SERIAL.lock().await;
-    let h = fixture(HEAD_SHA).await;
+    let h = fixture().await;
     let run = h
         .start_run(delivery_definition(Some(delivery_grants())))
         .await;

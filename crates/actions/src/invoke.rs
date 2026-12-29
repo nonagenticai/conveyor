@@ -1227,7 +1227,7 @@ pub(crate) fn bearer_and_source_from_secret(bytes: Vec<u8>) -> Option<(String, O
                     .get("token")
                     .and_then(Value::as_str)
                     .map(str::to_owned)
-                    .filter(|token| !token.trim().is_empty())?;
+                    .filter(|token| conveyor_store::secret::is_raw_bearer(token))?;
                 let source = value
                     .get("source")
                     .and_then(Value::as_str)
@@ -1235,7 +1235,8 @@ pub(crate) fn bearer_and_source_from_secret(bytes: Vec<u8>) -> Option<(String, O
                 Some((token, source))
             });
     }
-    Some((text, None))
+    // A PEM key, or a document behind a byte-order mark, is not a raw bearer either.
+    conveyor_store::secret::is_raw_bearer(&text).then_some((text, None))
 }
 
 /// The licence application key a gated destination expects on the tenant's token.

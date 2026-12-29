@@ -162,10 +162,17 @@ async fn archive_an_active_started_project_is_refused() {
 /// @verify=ARCA.3 — the closed → archived path is unchanged: a closed project archives.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn archive_a_closed_project_is_unchanged() {
-    let (_pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
     let id = create_project(&running, "Closed archive").await;
     let (status, body) = running
-        .invoke("projects.close", TOKEN, json!({"id": id}), None, None, None)
+        .invoke_gated(
+            &pg,
+            seeded.tenant,
+            "projects.close",
+            TOKEN,
+            json!({"id": id}),
+            None,
+        )
         .await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(

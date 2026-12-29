@@ -460,7 +460,7 @@ fn rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired() {
     // receipts re-run at the post-reset snapshot is honestly red: the artefact-standard and
     // rework checks name project_in_unauthorised_tranche:<KEY> (tranche planned) and the gate
     // aggregates them. T2's manifest also pins closed against the reopened active row.
-    const POST_RESET_SHA: &str = "4b68fda4a15a798e24dd338f5e65003be9a9d7b0";
+    const POST_RESET_SHA: &str = "0233ef455da561b144e34d4ec137709d4d5d0cf8";
     for key in ["T0", "T1", "T2", "T11"] {
         let receipt = read_json(&format!("docs/evidence/rework/{key}.json"));
         assert_receipt(&receipt, key);

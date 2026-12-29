@@ -14,10 +14,13 @@ plateau: capability
 
 # ARCH-DATA — Closure review
 
+> **Live state and evidence (read 2026-12-28, after this review was prepared).** The live record carries the approved charter (asset `01a2bbb4-cb86-7d8a-b0c0-78854340dc06`, gate `01a2bbb4-cca0-7cc7-bd83-a88b28cb8b97`), the approved scope, schedule and cost baselines (`01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2`, `01a2bbb5-24e4-764a-a875-81902e24433f`, `01a2bbb5-388a-7802-b4f5-0a801d5c84bd`), the Architecture Board decision `01a2bdce-948c-74ac-b72a-ee6975a8f48f` on the live delivery contract `01a2bdce-8687-7886-86ef-08d6220d688d` (v2, declaring `architecture.*` enacting actions) and its Phase-G compliance review `01a2bdce-bfbb-7091-8a3b-33a792a6b840` (level consistent). The scenario-run receipt `docs/evidence/rework/ARCH-DATA/scenario-runs.json` records every declared scenario passed (exit 0); its `source_sha`, `recorded_at` and `snapshot.git_sha` are the receipt's own fields. Re-probed against a fresh live snapshot at `01b1dd7993fc49a4d125b12f2fc19f737469fded` (manifest generated 2026-12-28T11:13:06Z): `docs/evidence/rework/ARCH-DATA.json` now records `ARCH-DATA-baseline`, `ARCH-DATA-contract` and `ARCH-DATA-review` as PASS and 6 failures remain (wsjf, demo-credits, artefact-standard, rework, scope-coverage, gate); scope-coverage also reports the scenario-run receipt recorded at snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8` as stale for this snapshot. The receipt is regenerated once at the final head. The WBS work packages stay open until PR #4338 merges: work-package acceptance needs the merged PR number and merge SHA. The closure gate stays closed: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: `docs/evidence/architecture-buildout/arch-closure-2026-12-28/`.
+
+
 Prepared from the live record read through `conveyor-ctl` on 2026-12-28 and the committed
 acceptance receipt. This review is **honest about what is not met**: ARCH-DATA is not closeable.
 
-## Project state
+## Project state (as read before the live acts; superseded by the live state note above)
 
 | Fact | Value |
 |---|---|
@@ -28,7 +31,7 @@ acceptance receipt. This review is **honest about what is not met**: ARCH-DATA i
 | Acceptance manifest | `acceptance/programme/ARCH-DATA.toml` (5 scenarios, 12 checks) |
 | Receipt | `docs/evidence/rework/ARCH-DATA/scenario-runs.json` (5/5 passed, exit 0) |
 
-## Gates — what is met and what is not
+## Gates — what is met and what is not (as read before the live acts; superseded by the live state note above)
 
 | Gate | Status | Live evidence |
 |---|---|---|

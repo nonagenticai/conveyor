@@ -790,20 +790,19 @@ fn p3_2_1_published_report_carries_counts_and_baseline_sha_and_refuses_unverifie
         String::from_utf8_lossy(&refused.stderr)
     );
 
-    let workflow = read_repo(".github/workflows/walk.yml");
+    let workflow = read_repo(".github/workflows/walk-live.yml");
     for needle in [
-        "github.event_name == 'push' && github.ref == 'refs/heads/main'",
+        "github.ref == 'refs/heads/main' && needs.walk-corpus.result == 'success'",
         "--check --require-verified --gate=P6",
-        "--report test-results/walk-report.json",
-        "--evidence ../../docs/evidence/walk-evidence/walk-evidence.json",
+        "--evidence docs/evidence/walk-evidence/walk-evidence.json",
         "scripts/ci/require-walk-verified.py docs/evidence/walk-coverage.json",
-        "--expected-sha \"$GITHUB_SHA\"",
+        "--expected-sha \"$LIVE_SHA\"",
         "bash scripts/build-walk-ref.sh docs/evidence/walk-coverage.json",
         "$commit:refs/heads/walk-live",
     ] {
         assert!(
             workflow.contains(needle),
-            "walk.yml lacks the publish contract {needle:?}"
+            "walk-live.yml lacks the publish contract {needle:?}"
         );
     }
     let ref_script = read_repo("scripts/build-walk-ref.sh");

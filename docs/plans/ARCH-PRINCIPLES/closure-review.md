@@ -14,10 +14,13 @@ review_date: 2027-01-15
 
 # ARCH-PRINCIPLES — Closure review (prepared, project held open)
 
+> **Live state and evidence (read 2026-12-28, after this review was prepared).** The live record carries the approved charter (asset `01a2bbb7-c28a-7424-8506-02f34b1adbff`, gate `01a2bbb7-c3a5-7f68-8047-374f7adbca5f`), the approved scope, schedule and cost baselines (`01a2bbb7-fc26-7930-a601-bf5c3e547851`, `01a2bbb8-100b-7bf0-a9d0-9c427a59b3cf`, `01a2bbb8-2512-7cf4-a91c-627c2bb6b697`), the Architecture Board decision `01a2bdcf-30ed-7617-aebc-db19fd78ed1f` on the live delivery contract `01a2bdcf-21a3-783b-9ab5-6234bb79332d` (v2, declaring `architecture.*` enacting actions) and its Phase-G compliance review `01a2bdcf-5e1f-7d6f-aee4-50588f4698ad` (level consistent). The scenario-run receipt `docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json` records every declared scenario passed (exit 0); its `source_sha`, `recorded_at` and `snapshot.git_sha` are the receipt's own fields. Re-probed against a fresh live snapshot at `01b1dd7993fc49a4d125b12f2fc19f737469fded` (manifest generated 2026-12-28T11:13:06Z): `docs/evidence/rework/ARCH-PRINCIPLES.json` now records `ARCH-PRINCIPLES-baseline`, `ARCH-PRINCIPLES-contract` and `ARCH-PRINCIPLES-review` as PASS and 6 failures remain (wsjf, demo-credits, artefact-standard, rework, scope-coverage, gate); scope-coverage also reports the scenario-run receipt recorded at snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8` as stale for this snapshot. The receipt is regenerated once at the final head. The WBS work packages stay open until PR #4338 merges: work-package acceptance needs the merged PR number and merge SHA. The closure gate stays closed: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: `docs/evidence/architecture-buildout/arch-closure-2026-12-28/`.
+
+
 Prepared from the live record read through `conveyor-ctl` and the committed files named below. The
 live project row stays `active`; this review does not close the project and claims no approval.
 
-## Project state (measured)
+## Project state (as read before the live acts; superseded by the live state note above)
 
 | Fact | Value | Source |
 |---|---|---|
@@ -29,7 +32,7 @@ live project row stays `active`; this review does not close the project and clai
 | Reviews | none (`items: []`) | `architecture.reviews_list` |
 | Baselines | none (`items: []`); `pm.get` `baselines: []`, `charter_asset_id: null`, `gates: []` | `baselines.list`, `pm.get` |
 | WBS | 14 nodes (9 phase, 2 milestone, 3 work_package), all `open` | `wbs.list` |
-| Acceptance receipt | 4/4 scenarios passed, source sha `843619a91a910b3b93a50eab876e2c3a9826dd12` | `docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json` |
+| Acceptance receipt | 4/4 scenarios passed (the receipt's own `source_sha` field) | `docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json` |
 
 ## Gates — met and not met
 

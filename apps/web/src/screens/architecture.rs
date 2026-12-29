@@ -38,7 +38,7 @@ const TABS: [(&str, &str); 6] = [
 const BOARD_KEY: &str = "architecture-board";
 
 fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
-    serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
+    serde_json::from_value(value).map_err(|error| ApiError::schema(what, error.to_string()))
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -66,6 +66,7 @@ struct ProfileRow {
 #[derive(Clone, Debug, Default, Deserialize)]
 struct StandardRow {
     #[serde(default)]
+    #[allow(dead_code)]
     id: String,
     #[serde(default)]
     key: String,
@@ -84,8 +85,10 @@ struct StandardRow {
 #[derive(Clone, Debug, Default, Deserialize)]
 struct BodyRow {
     #[serde(default)]
+    #[allow(dead_code)]
     id: String,
     #[serde(default)]
+    #[allow(dead_code)]
     key: String,
     #[serde(default)]
     name: String,
@@ -106,12 +109,14 @@ struct ProjectRow {
     #[serde(default)]
     name: String,
     #[serde(default)]
+    #[allow(dead_code)]
     status: String,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
 struct WbsRow {
     #[serde(default)]
+    #[allow(dead_code)]
     id: String,
     #[serde(default)]
     position: f64,
@@ -146,6 +151,7 @@ struct ArtifactRow {
 #[derive(Clone, Debug, Default, Deserialize)]
 struct EntryRow {
     #[serde(default)]
+    #[allow(dead_code)]
     id: String,
     #[serde(default)]
     axis_a: String,
@@ -156,6 +162,7 @@ struct EntryRow {
 #[derive(Clone, Debug, Default, Deserialize)]
 struct LinkRow {
     #[serde(default)]
+    #[allow(dead_code)]
     id: String,
     #[serde(default)]
     from_artifact_id: String,
@@ -168,6 +175,7 @@ struct LinkRow {
 #[derive(Clone, Debug, Default, Deserialize)]
 struct ContractRow {
     #[serde(default)]
+    #[allow(dead_code)]
     id: String,
     #[serde(default)]
     kind: String,
@@ -906,7 +914,6 @@ pub fn ArchitectureScreen() -> impl IntoView {
                                                     .and_then(Value::as_str)
                                                     .unwrap_or("—")
                                                     .to_owned();
-                                                let advance = advance.clone();
                                                 let phase = code.clone();
                                                 view! {
                                                     <tr>

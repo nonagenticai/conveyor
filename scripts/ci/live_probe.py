@@ -43,6 +43,8 @@ KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 VERIFY_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$")
 MAX_BODY_CHARS = 4000
 DEFAULT_TIMEOUT = 15.0
+# The public edge refuses the default Python-urllib User-Agent (Cloudflare 1010); name the client.
+DEFAULT_USER_AGENT = "conveyor-live-probe/1"
 
 
 def snapshot_sha_from_tree(tree_root: Path) -> str:
@@ -143,7 +145,10 @@ def probe_url(
     timeout: float = DEFAULT_TIMEOUT,
 ) -> dict:
     """Issue one HTTP request and report exactly what came back (never raises on HTTP)."""
-    request = urllib.request.Request(url, method=method, headers=headers or {})
+    request_headers = dict(headers or {})
+    if not any(key.lower() == "user-agent" for key in request_headers):
+        request_headers["User-Agent"] = DEFAULT_USER_AGENT
+    request = urllib.request.Request(url, method=method, headers=request_headers)
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             raw = response.read(MAX_BODY_CHARS * 4)

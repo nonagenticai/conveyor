@@ -301,15 +301,15 @@ impl ProposalState {
     /// Render a typed refusal verbatim, and the conflict diff when the answer carries one.
     fn fail(self, error: ApiError, problem: Problem) {
         self.diff.set(None);
-        if let Some(current) = problem.current.clone() {
-            if current.get("paths").is_some() {
-                self.diff.set(Some(json!({
-                    "schema": "studio.proposal-diff/1",
-                    "stale": true,
-                    "paths": current.get("paths").cloned().unwrap_or(Value::Array(Vec::new())),
-                    "conflict": current,
-                })));
-            }
+        if let Some(current) = problem.current.clone()
+            && current.get("paths").is_some()
+        {
+            self.diff.set(Some(json!({
+                "schema": "studio.proposal-diff/1",
+                "stale": true,
+                "paths": current.get("paths").cloned().unwrap_or(Value::Array(Vec::new())),
+                "conflict": current,
+            })));
         }
         // `ApiError` already carries the problem's sentence and machine code.
         self.notice.set(Some(error.to_string()));

@@ -225,6 +225,39 @@ pub fn derived_claim_ids(dossier: &Dossier, beat: &str, used: &[String]) -> Vec<
     selected
 }
 
+/// Add the claims a beat's own `{{claim:<stable-id>}}` markers name to a derived selection.
+///
+/// A fixer that receives a beat citing a claim must also receive that claim, or it cannot keep the
+/// sentence faithful. Unknown marker ids are ignored. The result stays a strict subset of a
+/// dossier with more than one claim: derived ids the beat does not name are dropped first, last
+/// one first, and only then the last marker claims.
+pub fn with_marker_claims(dossier: &Dossier, derived: &[String], beat_text: &str) -> Vec<String> {
+    let all = claim_ids(dossier);
+    let marked: Vec<&str> = crate::claim_map::claim_marker_ids(beat_text)
+        .into_iter()
+        .filter(|id| all.iter().any(|known| known == id))
+        .collect();
+    let mut selected: Vec<String> = Vec::new();
+    for id in derived
+        .iter()
+        .map(String::as_str)
+        .chain(marked.iter().copied())
+    {
+        if !selected.iter().any(|known| known == id) {
+            selected.push(id.to_owned());
+        }
+    }
+    let limit = all.len().saturating_sub(1).max(1);
+    while selected.len() > limit {
+        let dropped = selected
+            .iter()
+            .rposition(|id| !marked.contains(&id.as_str()))
+            .unwrap_or(selected.len() - 1);
+        selected.remove(dropped);
+    }
+    selected
+}
+
 /// A claim's stable id, when it has one.
 pub fn id_of(claim: &SourceClaim) -> Option<&str> {
     claim.stable_id.as_deref()

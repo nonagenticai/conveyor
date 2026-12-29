@@ -12,7 +12,7 @@ Checks the authored Phase D / E / F / G / H / A / B package content in
     and standards entry is grounded in its OWN cited source paths: every cited path exists, every
     version token the entry names occurs in a cited file, and a named item occurs in a cited
     file; the repository manifests are also cross-checked (Rust 1.100.0, axum 0.8.9, tokio
-    1.53.3, sqlx 0.9.0, rmcp 3.9.0, leptos 0.9.0-rc1, utoipa 6.0.0, pulldown-cmark 0.13.6,
+    1.53.3, sqlx 0.9.0, rmcp 3.9.0, leptos 0.9.0-rc2, utoipa 6.0.0, pulldown-cmark 0.13.6,
     pgvector/pgvector:0.8.7-pg19, edoburu/pgbouncer:v1.26.1-p0, redis 8.10.1-alpine,
     cargo-leptos 0.3.11, wasm-bindgen 0.2.130, bevy_ecs 0.20.1).
   * Phase E (ADMC.2): one reconciliation mapping every prior COA-N1..COA-N6 to a canonical
@@ -254,7 +254,7 @@ VERSION_GROUNDING = [
     ("Cargo.toml", "1.53.3"),
     ("Cargo.toml", "0.9.0"),
     ("Cargo.toml", "3.9.0"),
-    ("Cargo.toml", "0.9.0-rc1"),
+    ("Cargo.toml", "0.9.0-rc2"),
     ("Cargo.toml", "6.0.0"),
     ("Cargo.toml", "0.13.6"),
     ("compose.yaml", "0.8.7-pg19"),
