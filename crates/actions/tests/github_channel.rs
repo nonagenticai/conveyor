@@ -1201,7 +1201,7 @@ async fn sync_github_dedupes_pull_requests_across_page_boundaries() {
           WHERE repository_id = $1 AND number = $2",
     )
     .bind(repository_id)
-    .bind(i64::from(repeated))
+    .bind(repeated as i64)
     .fetch_one(&pg.super_pool)
     .await
     .expect("count the repeated PR");
