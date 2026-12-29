@@ -59,6 +59,15 @@
       "severity": "P0"
     },
     {
+      "check": "pi_cadence",
+      "description": "the project's PI has a cadence row and a backlog-refinement row",
+      "detail": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING: the project names no tranche; the SAFe cadence cannot be resolved",
+      "id": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-pi-cadence",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
       "detail": "no WBS deliverable carries the plan",
@@ -106,7 +115,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "no approved, frozen scope baseline exists for project BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (an approved baseline is required to measure scope coverage)",
+      "detail": "no approved, frozen scope baseline exists for project BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (an approved baseline is required to measure scope coverage); docs/evidence/rework/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING/scenario-runs.json: a scenario file has changed since the receipt was recorded: acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml",
       "id": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage",
       "kind": "snapshot",
       "result": "fail",
@@ -115,7 +124,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-baseline' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-contract' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-review' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-wsjf' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage' did not pass",
+      "detail": "the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-baseline' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-contract' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-review' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-pi-cadence' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-wsjf' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -126,15 +135,16 @@
     "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-baseline (P0): no project baseline",
     "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-contract (P0): no live board-approved delivery contract",
     "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-review (P0): no Phase-G compliance review for the project's live contract",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-pi-cadence (P0): BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING: the project names no tranche; the SAFe cadence cannot be resolved",
     "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-wsjf (P0): no WBS deliverable carries the plan",
     "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits (P0): no accepted deliverable to demo",
     "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard (P1): 5 mandatory artefact package(s) open: std-safe-epic-blog-b-023-visual-management-visible-without-asking:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, mandatory_artefacts:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, project_in_unauthorised_tranche:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, project_class_outputs:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, project_decision_record:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
     "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework (P0): 2 unresolved P0/P1 package(s): std-safe-epic-blog-b-023-visual-management-visible-without-asking:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1), mandatory_artefacts:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (P1)",
-    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage (P0): no approved, frozen scope baseline exists for project BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (an approved baseline is required to measure scope coverage)",
-    "gate (P0): the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-baseline' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-contract' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-review' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-wsjf' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage' did not pass"
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage (P0): no approved, frozen scope baseline exists for project BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING (an approved baseline is required to measure scope coverage); docs/evidence/rework/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING/scenario-runs.json: a scenario file has changed since the receipt was recorded: acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml",
+    "gate (P0): the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-baseline' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-contract' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-review' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-pi-cadence' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-wsjf' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework' did not pass; the gate check 'BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage' did not pass"
   ],
   "gate": "the BLOG-B-023 snapshot row is registered as a traced C-10 project in tranche 0 with its declared outputs and its two work packages accepted on the A3 plan",
-  "generated_at": "2026-12-29T07:01:33.458322+00:00",
+  "generated_at": "2026-12-29T07:11:35.730410+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml",
   "name": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Blog article \u2014 visual-management-visible-without-asking",
