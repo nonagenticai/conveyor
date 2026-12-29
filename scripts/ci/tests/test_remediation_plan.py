@@ -31,6 +31,7 @@ REQUIRED_DECISIONS = [
     *(f"OD-{n}" for n in range(33, 45)),
     "DEC-M3-DEFERRAL", "DEC-M7", "DEC-W1", "DEC-ASSET", "DEC-ORPHAN-WBS", "DEC-PROBES",
     *(f"ADR-0043-{n}" for n in range(1, 6)),
+    "OD-49",
 ]
 
 
@@ -292,11 +293,11 @@ def scenario_5() -> list[str]:
 
 
 def scenario_6() -> list[str]:
-    """The 27 owner decisions are recorded decided 2026-12-27 with answer and date."""
+    """The 28 owner decisions are recorded decided 2026-12-27 with answer and date."""
     gaps: list[str] = []
     gaps.extend(gaps_of(PLAN))
     decisions = PLAN.get("owner_decisions") or []
-    ok(len(decisions) == 27, f"owner decisions: {len(decisions)}, expected 27", gaps)
+    ok(len(decisions) == 28, f"owner decisions: {len(decisions)}, expected 28", gaps)
     by_id = {d.get("id"): d for d in decisions}
     for did in REQUIRED_DECISIONS:
         ok(did in by_id, f"owner decision {did} missing", gaps)
@@ -313,6 +314,8 @@ def scenario_6() -> list[str]:
            f"OD-27 does not name {key}", gaps)
     ok(len(((by_id.get("DEC-ORPHAN-WBS") or {}).get("blocks") or {}).get("skeleton", [])) == 9,
        "DEC-ORPHAN-WBS does not name the 9 orphan phase nodes", gaps)
+    ok((by_id.get("OD-49") or {}).get("answer") == "Record the REMED project as an owner decision — REMED — Programme remediation, tranche 0, C-04, 11 work packages",
+       "OD-49 does not carry the recorded REMED owner answer", gaps)
     # negative fixture: an unknown owner-decision status and a decided decision with no answer
     bad = copy.deepcopy(PLAN)
     bad["owner_decisions"][0]["status"] = "done"

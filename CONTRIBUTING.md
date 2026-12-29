@@ -58,8 +58,10 @@ acceptance criteria and definition of done — and links the report rather than 
   write access, comment your plan on the unit issue; a maintainer applies `status:claimed`, and the
   branch lives in your fork as `<you>:issue/<n>-<slug>`.
 - One issue = one branch `issue/<n>-<slug>` = one pull request with `Closes #<n>` (legacy form,
-  kept for in-flight pre-2026-12-27 lanes; the new work-package PR lineage is in
-  [`CLAUDE.md`](CLAUDE.md) and ADR [`0043`](docs/decisions/0043-work-package-pr-lineage.md)).
+  kept for in-flight pre-2026-12-27 lanes; the new work-package lineage is in
+  [`CLAUDE.md`](CLAUDE.md) and ADR [`0043`](docs/decisions/0043-work-package-pr-lineage.md),
+  superseded in part 2026-12-28: one project = one PR, its work packages are commits inside it
+  (ADR 0044)).
 
 ## Workflow
 
