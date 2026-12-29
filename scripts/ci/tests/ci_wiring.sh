@@ -133,6 +133,9 @@ python3 -I scripts/ci/tests/test_audit_t0.py || fail=1
 # the PR's CI actually executes them.
 bash scripts/ci/tests/service_image_cache.sh || fail=1
 bash scripts/ci/tests/dep_bot_single.sh || fail=1
+# conveyor#4416 (batch): the slow-pages read harness (@verify WMODES.1/.2, WPROG.1/.2) — runs
+# the walk destination tests, so the scenarios are executed in the PR's CI.
+bash scripts/ci/tests/walk_page_reads.sh || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 
