@@ -51,11 +51,11 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T09:58:49Z",
-  "source_sha": "ad461b84a2a7d3cd0edea3c7f893a7876d9670f6",
+  "recorded_at": "2026-12-29T10:28:58Z",
+  "source_sha": "5f34b4171ac13cad3956817db27c3e9ea60a73dc",
   "scenario_files": {
     "acceptance/programme/ARCH-DATA.toml": "sha256:e56a6551ad165efc4047d9d9a72c62f5b54ccd79cc47dd52a5941c9316717e14",
-    "scripts/verify-project.py": "sha256:d7c131fdafe21348ef8a351a1077228cdb87d5f5865ccb4d46d6c7eb81864842",
+    "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63",
     "scripts/ci/tests/arch_projects_acceptance_proof.sh": "sha256:e3b82b06a0826d5f29ada54785961fb8f626ed0b496c31737e08e1a0758184b0"
   }
 }
