@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-29T13:22:13Z"
+    "generated_at": "2026-12-29T13:50:14Z"
   },
   "issues": [
     {
@@ -14,7 +14,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4457",
       "createdAt": "2026-12-29T12:52:39Z",
-      "updatedAt": "2026-12-29T13:18:02Z",
+      "updatedAt": "2026-12-29T13:28:19Z",
       "labels": [
         {
           "name": "unit",
@@ -47,7 +47,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-29T13:05:50Z",
-          "updatedAt": "2026-12-29T13:17:58Z"
+          "updatedAt": "2026-12-29T13:28:21Z"
         }
       ],
       "readiness": {
@@ -137,21 +137,21 @@
         "dod": [
           {
             "scenario": "ODREC.7",
-            "evidence": "`bash scripts/ci/tests/owner_decisions_record.sh ODREC.7` -> exit 0, `ok: ODREC.7` at `ec89130beeab402bb0c0494ea413fe8a4fc93189`",
+            "evidence": "`bash scripts/ci/tests/owner_decisions_record.sh ODREC.7` -> exit 0, `ok: ODREC.7` at `d8e1f36a490c31b1dd0b44950217e968a0953c9f`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/owner_decisions_record.sh ODREC.7",
             "verify_column": true
           },
           {
             "scenario": "ODREC.1",
-            "evidence": "`bash scripts/ci/tests/owner_decisions_record.sh ODREC.1` -> exit 0, `ok: ODREC.1` at `ec89130beeab402bb0c0494ea413fe8a4fc93189`",
+            "evidence": "`bash scripts/ci/tests/owner_decisions_record.sh ODREC.1` -> exit 0, `ok: ODREC.1` at `d8e1f36a490c31b1dd0b44950217e968a0953c9f`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/owner_decisions_record.sh ODREC.1",
             "verify_column": true
           },
           {
             "scenario": "ODREC.8",
-            "evidence": "`bash scripts/ci/tests/owner_decisions_record.sh ODREC.8` -> exit 0, `ok: ODREC.8` at `ec89130beeab402bb0c0494ea413fe8a4fc93189`",
+            "evidence": "`bash scripts/ci/tests/owner_decisions_record.sh ODREC.8` -> exit 0, `ok: ODREC.8` at `d8e1f36a490c31b1dd0b44950217e968a0953c9f`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/owner_decisions_record.sh ODREC.8",
             "verify_column": true
@@ -1654,7 +1654,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4416",
       "createdAt": "2026-12-29T07:53:12Z",
-      "updatedAt": "2026-12-29T13:09:28Z",
+      "updatedAt": "2026-12-29T13:32:36Z",
       "labels": [
         {
           "name": "unit",
@@ -2477,7 +2477,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4400",
       "createdAt": "2026-12-29T06:37:25Z",
-      "updatedAt": "2026-12-29T13:09:20Z",
+      "updatedAt": "2026-12-29T13:48:37Z",
       "labels": [
         {
           "name": "unit",
@@ -2594,28 +2594,28 @@
         "dod": [
           {
             "scenario": "RREFRESH2.P1",
-            "evidence": "PASS \u2014 `ok: RREFRESH2.P1` (exit 0) at `ee7e365ad9`: pin names bundle `1ad0891c9c` (2,279 outputs, manifest `fcafc973\u2026`, generated_at `2026-12-29T11:45:22Z`)",
+            "evidence": "PASS \u2014 `ok: RREFRESH2.P1` (exit 0) at `1ceddb7857`: pin names bundle `1ad0891c9c` (2,279 outputs, manifest `fcafc973\u2026`, generated_at `2026-12-29T11:45:22Z`)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/snapshot_refresh_2026_12_29.sh RREFRESH2.P1",
             "verify_column": true
           },
           {
             "scenario": "RREFRESH2.P2",
-            "evidence": "PASS \u2014 `ok: RREFRESH2.P2` (exit 0) at `ee7e365ad9`: claims ledger 2,279 outputs, receipts at snapshot `8098254717`, shortcut register matches",
+            "evidence": "PASS \u2014 `ok: RREFRESH2.P2` (exit 0) at `1ceddb7857`: claims ledger 2,279 outputs, receipts at snapshot `8098254717`, shortcut register matches",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/snapshot_refresh_2026_12_29.sh RREFRESH2.P2",
             "verify_column": true
           },
           {
             "scenario": "RREFRESH2.P3",
-            "evidence": "PASS \u2014 `ok: RREFRESH2.P3` (exit 0) at `ee7e365ad9`: page \u00a75 states 2,279 of 2,279 documents, 411 contracts (159/171), 85 projects (5 closed, 75 active), 24 unassigned",
+            "evidence": "PASS \u2014 `ok: RREFRESH2.P3` (exit 0) at `1ceddb7857`: page \u00a75 states 2,279 of 2,279 documents, 411 contracts (159/171), 85 projects (5 closed, 75 active), 24 unassigned",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/snapshot_refresh_2026_12_29.sh RREFRESH2.P3",
             "verify_column": true
           },
           {
             "scenario": "RREFRESH2.P4",
-            "evidence": "PASS \u2014 `ok: RREFRESH2.P4` (exit 0) at `ee7e365ad9`: check-study-freshness --snapshot parity (104 figures) and study_remeasure.sh exit 0",
+            "evidence": "PASS \u2014 `ok: RREFRESH2.P4` (exit 0) at `1ceddb7857`: check-study-freshness --snapshot parity (104 figures) and study_remeasure.sh exit 0",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/snapshot_refresh_2026_12_29.sh RREFRESH2.P4",
             "verify_column": true
@@ -2803,7 +2803,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4394",
       "createdAt": "2026-12-29T05:56:00Z",
-      "updatedAt": "2026-12-29T11:52:10Z",
+      "updatedAt": "2026-12-29T13:34:06Z",
       "labels": [
         {
           "name": "walk-live-red",
@@ -3296,12 +3296,12 @@
     {
       "number": 4371,
       "title": "Batch A: fold #3766, #4330 follow-up (c0de), #3905 triage note and betterleaks v2 wiring onto the ARCH carrier branch",
-      "state": "OPEN",
-      "state_reason": null,
-      "stateReason": null,
+      "state": "CLOSED",
+      "state_reason": "completed",
+      "stateReason": "COMPLETED",
       "url": "https://github.com/nonagenticai/conveyor/issues/4371",
       "createdAt": "2026-12-28T17:51:18Z",
-      "updatedAt": "2026-12-29T03:30:54Z",
+      "updatedAt": "2026-12-29T13:48:54Z",
       "labels": [
         {
           "name": "unit",
@@ -3320,17 +3320,17 @@
           "color": "B60205"
         }
       ],
-      "merged": false,
-      "mergedAt": null,
+      "merged": true,
+      "mergedAt": "2026-12-29T13:48:52Z",
       "prs": [
         {
           "number": 4392,
           "url": "https://github.com/nonagenticai/conveyor/pull/4392",
-          "state": "OPEN",
-          "merged": false,
-          "mergedAt": null,
+          "state": "MERGED",
+          "merged": true,
+          "mergedAt": "2026-12-29T13:48:52Z",
           "createdAt": "2026-12-29T03:30:53Z",
-          "updatedAt": "2026-12-29T12:03:52Z"
+          "updatedAt": "2026-12-29T13:48:55Z"
         }
       ],
       "readiness": {
@@ -12297,7 +12297,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4261",
       "createdAt": "2026-12-27T16:44:07Z",
-      "updatedAt": "2026-12-29T13:14:40Z",
+      "updatedAt": "2026-12-29T13:24:12Z",
       "labels": [
         {
           "name": "status:claimed",
@@ -12330,7 +12330,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-29T13:14:38Z",
-          "updatedAt": "2026-12-29T13:14:39Z"
+          "updatedAt": "2026-12-29T13:23:30Z"
         }
       ]
     },
@@ -12342,7 +12342,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4260",
       "createdAt": "2026-12-27T16:44:06Z",
-      "updatedAt": "2026-12-29T13:14:44Z",
+      "updatedAt": "2026-12-29T13:46:34Z",
       "labels": [
         {
           "name": "status:claimed",
@@ -12376,6 +12376,15 @@
           "mergedAt": "2026-12-27T20:04:37Z",
           "createdAt": "2026-12-27T19:48:35Z",
           "updatedAt": "2026-12-27T20:04:40Z"
+        },
+        {
+          "number": 4472,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4472",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T13:46:32Z",
+          "updatedAt": "2026-12-29T13:46:33Z"
         }
       ]
     },

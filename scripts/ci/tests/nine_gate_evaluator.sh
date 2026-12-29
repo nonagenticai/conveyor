@@ -8,7 +8,7 @@
 # @verify=NINEGATE.1 a fixture snapshot with a green receipt, a PROVEN claim, a clean audit, a clean
 #   closure ledger and a valid CI pin prints exactly G1..G9 for FIXTURE with a verdict in
 #   {PASS, FAIL, UNKNOWN}, a checker and evidence (exit code, receipt path, snapshot sha); the
-#   summary counts equal the gate verdicts.
+#   summary counts equal the gate verdicts, and the manifest's benefit_measurement check passes G9.
 # @verify=NINEGATE.2 a failing composed check is FAIL naming its checker: G1 from verify-project.py
 #   exit 1 (no approved baseline), G4 from the claims ledger row project:FIXTURE UNPROVEN, G5 from
 #   the audit gap rule closed_without_closure_review for FIXTURE.
@@ -19,7 +19,9 @@
 #   verify-project receipt, tranche-exit report written to --out), exits 0 and leaves the
 #   repository tree unchanged.
 # @verify=NINEGATE.5 the fixture harness is named in scripts/ci/tests/ci_wiring.sh (checks-fast) and
-#   NOT in scripts/ci/design-pack.sh's DATA list; its @verify ids are unique and complete.
+#   NOT in scripts/ci/design-pack.sh's DATA list, while the evaluator itself (nine_gate_evaluator.py)
+#   is wired in DATA against the real T0 snapshot (conveyor#4330, close plan B5); its @verify ids
+#   are unique and complete.
 #
 # Offline: builds temporary snapshots, manifests, receipts and a pin; runs the real evaluator,
 # which runs the real checkers. No network, no database, no compile. Each scenario prints one
@@ -99,7 +101,7 @@ key = "FIXTURE"
 name = "Nine-gate fixture"
 gate = "the fixture behaviour is delivered and proved"
 evidence_class = "behavioural"
-gate_checks = ["FIXTURE-baseline", "FIXTURE-scope", "FIXTURE-gate"]
+gate_checks = ["FIXTURE-baseline", "FIXTURE-scope", "FIXTURE-gate", "FIXTURE-benefit"]
 
 [[check]]
 id = "FIXTURE-baseline"
@@ -117,6 +119,12 @@ kind = "command"
 severity = "P0"
 description = "the fixture test is proved by a recorded CI evidence pin"
 command = \'\'\'python3 -I scripts/verify-project.py --ci-evidence-pin FIXTURE --check-id FIXTURE-gate --tree-root {tree} --filter '{FILTER}' || exit 1\'\'\'
+
+[[check]]
+id = "FIXTURE-benefit"
+check = "benefit_measurement"
+severity = "P0"
+description = "the project's own benefit is measured through a recorded transition (#4290 G9)"
 
 [[scenario]]
 verify = "FIX.1"
@@ -277,6 +285,30 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "title": f"The {kind} register row",
             }
             for kind in ("risk", "issue", "assumption", "dependency")
+        ]
+        msp["benefit_profiles"] = [
+            {
+                "id": "bp-fixture",
+                "project_id": "project-1",
+                "baseline": {
+                    "value": 5,
+                    "unit": "decisions/week",
+                    "measured_at": "2026-12-01",
+                    "method": "action ledger count",
+                    "evidence": "fixture-evidence",
+                },
+            }
+        ]
+        msp["benefit_transitions"] = [
+            {
+                "id": "bt-fixture",
+                "benefit_id": "bp-fixture",
+                "baseline_measured_at": "2026-12-01",
+                "enacted_at": "2026-12-10",
+                "post_measured_at": "2026-12-27",
+                "post_value": 7,
+                "evidence": ["fixture-evidence"],
+            }
         ]
     elif mode != "red":
         msp["project_baselines"] = [baseline_doc()]
@@ -612,7 +644,7 @@ def scenario_1() -> None:
                 fail(f"NINEGATE.1 {gate_id} carries no exit code or receipt path")
         expected = {
             "G1": "PASS", "G2": "PASS", "G3": "PASS", "G4": "PASS", "G5": "PASS",
-            "G6": "PASS", "G7": "PASS", "G8": "PASS", "G9": "UNKNOWN",
+            "G6": "PASS", "G7": "PASS", "G8": "PASS", "G9": "PASS",
         }
         for gate_id, verdict in expected.items():
             if gates[gate_id]["verdict"] != verdict:
@@ -740,9 +772,13 @@ def scenario_5() -> None:
     if "nine_gate_evaluator.sh" not in wiring:
         fail("NINEGATE.5 scripts/ci/tests/ci_wiring.sh does not name nine_gate_evaluator.sh")
     design_pack = (ROOT / "scripts" / "ci" / "design-pack.sh").read_text(encoding="utf-8")
-    if "nine_gate_evaluator" in design_pack:
-        fail("NINEGATE.5 scripts/ci/design-pack.sh's DATA list names the nine-gate fixture")
-    script = pathlib.Path(__file__).resolve() if "__file__" in globals() else None
+    # The fixture HARNESS stays out of the DATA list (checks-fast runs it via ci_wiring.sh);
+    # the evaluator SCRIPT itself is wired in DATA against the real T0 snapshot (conveyor#4330).
+    # Match the harness path, not the bare stem: the bare stem also names the evaluator script.
+    if "nine_gate_evaluator.sh" in design_pack:
+        fail("NINEGATE.5 scripts/ci/design-pack.sh's DATA list names the nine-gate fixture harness")
+    if "nine_gate_evaluator.py --project T0" not in design_pack:
+        fail("NINEGATE.5 scripts/ci/design-pack.sh's DATA list does not run nine_gate_evaluator.py against the real T0 snapshot")
     harness = ROOT / "scripts" / "ci" / "tests" / "nine_gate_evaluator.sh"
     text = harness.read_text(encoding="utf-8")
     for number in range(1, 6):
@@ -750,7 +786,7 @@ def scenario_5() -> None:
             fail(f"NINEGATE.5 the harness does not declare @verify=NINEGATE.{number}")
     if FAILURES:
         return
-    ok("NINEGATE.5", "the harness is in ci_wiring.sh (checks-fast), absent from design-pack.sh DATA, and declares NINEGATE.1–5")
+    ok("NINEGATE.5", "the fixture harness is in ci_wiring.sh (checks-fast) and absent from design-pack.sh DATA, the evaluator is wired in DATA for T0, and the harness declares NINEGATE.1–5")
 
 
 SCENARIOS = {

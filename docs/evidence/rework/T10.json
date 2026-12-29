@@ -233,7 +233,7 @@
     {
       "check": "scope_coverage",
       "description": "the approved scope baseline output maps to declared @verify scenarios, and every declared scenario has a passing keyed run in docs/evidence/rework/T10/scenario-runs.json at the snapshot git_sha",
-      "detail": "1 baseline item(s) map to 15 @verify scenario(s); 15 passing keyed scenario run(s) at source 2697d3105f3be4aa5f1611316d39e8678799f082 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T10P1.1, T10P1.2, T10P1.3, T10P1.4, T10P1.5, T10P2.1, T10P2.2, T10P2.3, T10P2.4, T10P2.5, T10SAFE.1, T10SAFE.2, T10SAFE.3, T10SAFE.4, T10SAFE.5",
+      "detail": "1 baseline item(s) map to 15 @verify scenario(s); 15 passing keyed scenario run(s) at source a0abe2bb5ae518e5949d1616b1f5c7465346f720 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T10P1.1, T10P1.2, T10P1.3, T10P1.4, T10P1.5, T10P2.1, T10P2.2, T10P2.3, T10P2.4, T10P2.5, T10SAFE.1, T10SAFE.2, T10SAFE.3, T10SAFE.4, T10SAFE.5",
       "id": "T10-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -256,7 +256,7 @@
     "gate (P0): the gate check 'T10-wsjf' did not pass; the gate check 'T10-artefact-standard' did not pass; the gate check 'T10-rework' did not pass"
   ],
   "gate": "PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized",
-  "generated_at": "2026-12-28T07:49:03.436371+00:00",
+  "generated_at": "2026-12-29T04:03:09.112465+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T10.toml",
   "name": "SAFe cadence and MSP tranches",

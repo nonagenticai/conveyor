@@ -165,6 +165,8 @@ async fn charter(
     implementer: Uuid,
     tag: &str,
 ) -> Value {
+    // A chartered project builds its board from the tenant's `standard` board template.
+    support::seed_board_template(pg, tenant).await;
     ok(
         pg,
         tenant,
@@ -1481,6 +1483,8 @@ async fn unit(
     lane: &str,
     issue_ref: &str,
 ) -> Value {
+    // A chartered project builds its board from the tenant's `standard` board template.
+    support::seed_board_template(pg, tenant).await;
     ok(
         pg,
         tenant,
@@ -1544,6 +1548,235 @@ async fn charter_is_idempotent_by_key() {
     .await
     .expect("count the chartered units");
     assert_eq!(count, 1, "a replay writes no second unit");
+}
+
+/// A chartered development project carries a board like a created one: its lanes take a card
+/// and that card starts a run (the C1 live delivery drill fixture).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_chartered_project_carries_a_board_that_takes_a_card_and_a_run() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    // The catalogue supplies the `standard` board template the charter's board is built from;
+    // the delivery card type names the work-package card.
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    support::work_package::seed_delivery_card_type(&pg, &alice).await;
+
+    let chartered = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        json!({
+            "title": format!("Chartered board {}", Uuid::now_v7().simple()),
+            "repo": "nonagenticai/conveyor",
+            "lane": format!("issue/80-board-{}", Uuid::now_v7().simple()),
+            "implementer_id": alice.user_id,
+            "acceptance_command": "cargo test -p conveyor-actions --test development_project",
+        }),
+    )
+    .await;
+    let project_id = chartered["project_id"]
+        .as_str()
+        .expect("the chartered project's ordinary project id");
+
+    let view = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "projects.get",
+        json!({"id": project_id}),
+    )
+    .await;
+    let boards = view["boards"]
+        .as_array()
+        .expect("the chartered project's boards");
+    assert_eq!(boards.len(), 1, "a chartered project has one board: {view}");
+    let board = boards[0]["id"].as_str().expect("a board id").to_owned();
+
+    let board_view = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "boards.get",
+        json!({"id": board}),
+    )
+    .await;
+    let lane = board_view["lists"]
+        .as_array()
+        .expect("the board's lanes")
+        .iter()
+        .find(|row| row["list"]["kind"] == "active")
+        .map(|row| row["list"]["id"].as_str().expect("a lane id").to_owned())
+        .unwrap_or_else(|| panic!("no active lane in {board_view}"));
+
+    let card = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "cards.create",
+        json!({
+            "board_id": board,
+            "list_id": lane,
+            "name": format!("Chartered card {}", Uuid::now_v7().simple()),
+            "card_type_code": "delivery",
+        }),
+    )
+    .await;
+    let card_id = card["id"].as_str().expect("a card id").to_owned();
+    let spec = support::work_package::put_spec(
+        &pg,
+        &alice,
+        &card_id,
+        support::work_package::ONE_SCENARIO,
+        None,
+    )
+    .await;
+    assert_eq!(spec.status, 200, "cards.spec_put: {}", spec.body);
+    let run =
+        support::work_package::run_to_success(&pg, &alice, &card_id, &["one-spec-per-card"]).await;
+    assert!(!run.is_empty(), "the card started a run");
+}
+
+/// The board and lane counts of one project, read with raw SQL.
+async fn board_counts(pg: &support::Pg, tenant: TenantId, project_id: Uuid) -> (i64, i64) {
+    let mut tx = store::begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope the board count");
+    let boards: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM board WHERE tenant_id = $1 AND project_id = $2")
+            .bind(tenant.as_uuid())
+            .bind(project_id)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("count the project's boards");
+    let lanes: i64 = sqlx::query_scalar(
+        "SELECT count(*)
+           FROM list l
+           JOIN board b ON b.id = l.board_id AND b.tenant_id = l.tenant_id
+          WHERE b.tenant_id = $1 AND b.project_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count the project's lanes");
+    (boards, lanes)
+}
+
+/// A replay of a chartered project heals a missing board: older chartered projects (before the
+/// board fix) have no board row, and replaying `development_projects.charter` with the same key
+/// recreates it from the tenant's template while returning the same row. A second replay is
+/// idempotent — one board, the template's lanes, same row.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn charter_replay_repairs_a_missing_board_and_is_idempotent() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-replay-board", "alice", "Alice").await;
+    let implementer = coder(&pg, alice.tenant).await;
+    let key = format!("issue-80-replay-board-{}", Uuid::now_v7().simple());
+    let lane = format!("issue/80-replay-board-{}", Uuid::now_v7().simple());
+    let issue = issue_ref("nonagenticai/conveyor");
+
+    let first = unit(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        implementer,
+        &key,
+        "nonagenticai/conveyor",
+        &lane,
+        &issue,
+    )
+    .await;
+    let project_id = Uuid::parse_str(
+        first["project_id"]
+            .as_str()
+            .expect("the chartered project's ordinary project id"),
+    )
+    .expect("a project uuid");
+
+    // Simulate an older board-less charter: delete the board (its lanes first — `list` has no
+    // cascade) so the project is back to the pre-fix state.
+    let mut tx = store::begin_scoped(&pg.owner, alice.tenant)
+        .await
+        .expect("scope the board delete");
+    sqlx::query(
+        "DELETE FROM list
+          WHERE tenant_id = $1
+            AND board_id IN (SELECT id FROM board WHERE tenant_id = $1 AND project_id = $2)",
+    )
+    .bind(alice.tenant.as_uuid())
+    .bind(project_id)
+    .execute(&mut *tx)
+    .await
+    .expect("delete the project's lanes");
+    sqlx::query("DELETE FROM board WHERE tenant_id = $1 AND project_id = $2")
+        .bind(alice.tenant.as_uuid())
+        .bind(project_id)
+        .execute(&mut *tx)
+        .await
+        .expect("delete the project's board");
+    tx.commit().await.expect("commit the board delete");
+
+    assert_eq!(
+        board_counts(&pg, alice.tenant, project_id).await,
+        (0, 0),
+        "the board and its lanes are gone before the replay"
+    );
+
+    let replay = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        json!({
+            "title": format!("unit {key}"),
+            "key": key,
+            "repo": "nonagenticai/conveyor",
+            "lane": lane,
+            "issue_ref": issue,
+            "implementer_id": implementer,
+            "acceptance_command": "cargo test -p conveyor-actions --test development_project",
+        }),
+    )
+    .await;
+    assert_eq!(replay["id"], first["id"], "the replay returns the same row");
+    assert_eq!(
+        replay["project_id"], first["project_id"],
+        "the replay names the same project"
+    );
+    assert_eq!(
+        board_counts(&pg, alice.tenant, project_id).await,
+        (1, 5),
+        "the replay recreates the board with the template's five lanes"
+    );
+
+    let second_replay = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        json!({
+            "title": format!("unit {key}"),
+            "key": key,
+            "repo": "nonagenticai/conveyor",
+            "lane": lane,
+            "issue_ref": issue,
+            "implementer_id": implementer,
+            "acceptance_command": "cargo test -p conveyor-actions --test development_project",
+        }),
+    )
+    .await;
+    assert_eq!(
+        second_replay["id"], first["id"],
+        "a second replay returns the same row"
+    );
+    assert_eq!(
+        board_counts(&pg, alice.tenant, project_id).await,
+        (1, 5),
+        "a second replay is idempotent: one board, the same five lanes"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1891,6 +2124,7 @@ async fn active_project_tranche(
 async fn charter_inherits_programme_and_tranche_from_its_parent() {
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-hier-parent", "alice", "Alice").await;
+    support::seed_board_template(&pg, alice.tenant).await;
     let implementer = coder(&pg, alice.tenant).await;
     let programme = programme_fixture(&pg, &alice, "Parent programme").await;
     let tranche = tranche_fixture(&pg, &alice, programme, 1).await;
@@ -1938,6 +2172,7 @@ async fn charter_inherits_programme_and_tranche_from_its_parent() {
 async fn charter_with_an_explicit_tranche_persists_the_hierarchy() {
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-hier-explicit", "alice", "Alice").await;
+    support::seed_board_template(&pg, alice.tenant).await;
     let implementer = coder(&pg, alice.tenant).await;
     let programme = programme_fixture(&pg, &alice, "Explicit programme").await;
     let tranche = tranche_fixture(&pg, &alice, programme, 4).await;
@@ -2100,6 +2335,7 @@ async fn charter_refuses_a_mismatched_tranche_or_programme() {
 async fn charter_replay_checks_the_hierarchy() {
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-hier-replay", "alice", "Alice").await;
+    support::seed_board_template(&pg, alice.tenant).await;
     let implementer = coder(&pg, alice.tenant).await;
     let programme = programme_fixture(&pg, &alice, "Replay programme").await;
     let tranche = tranche_fixture(&pg, &alice, programme, 7).await;

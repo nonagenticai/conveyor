@@ -8,8 +8,9 @@
 //!
 //! * [`catalog`] — the two wire constants, the 18 Basic Catalog component builders, the four
 //!   envelope constructors and the `@path` binding helper.
-//! * [`validate`] — the document rules (version, one envelope, ids, references, acyclicity,
-//!   named button events, URLs, data paths, canonical `{locale, direction}` metadata).
+//! * [`validate`] — the document rules (version, one envelope, the 64-component and 64 KiB
+//!   caps, ids, references, acyclicity, root reachability, no `deleteSurface`, named button
+//!   events, URLs, data paths, canonical `{locale, direction}` metadata).
 //! * [`emit`] — one deterministic emitter per surface kind: `intake`, `question`, `definition`,
 //!   `meeting`, `approval`, `outputs`, `progress`, `agent_roster`.
 

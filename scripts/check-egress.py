@@ -53,6 +53,9 @@ ALLOW: dict[str, str] = {
     # estate's connect-time address policy (loopback/link-local/metadata refused), reporting a
     # typed result and writing nothing.
     "crates/actions/src/service_endpoint/probe.rs": "declared transport: tenant service-endpoint probe",
+    # conveyor#3769 P5/P7: exact-host gating for the model attribution headers; builds the
+    # redirect-none client used by external invocations and never issues an ad-hoc request.
+    "crates/actions/src/service_endpoint/attribution.rs": "declared transport: model attribution host gate (redirect-none client builder)",
     # conveyor#2711 F9: `analyse.environment` — one bounded GET-only transport for target
     # health/login-chain checks, the Keycloak/Mailpit reads and the private-network gate; it
     # writes nothing on refusal and owns its own 15 s timeout.
