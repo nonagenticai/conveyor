@@ -4037,8 +4037,10 @@ jobs:
         env:
           # One cache tag per image row: the 8 matrix rows run in parallel, so a shared tag
           # would have every row overwrite the others' cache (the same per-row lesson as the
-          # concurrency group above).
-          CACHE_REF: ghcr.io/${{ github.repository_owner }}/${IMAGE}:buildcache
+          # concurrency group above). An `env:` value is not shell-expanded, so the row's image
+          # must be an Actions expression: a literal `${IMAGE}` is an invalid reference, and
+          # `ignore-error` does not cover a cache exporter that cannot be configured.
+          CACHE_REF: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:buildcache
         run: |
           set -euo pipefail
           docker buildx build --file docker/Dockerfile.service \

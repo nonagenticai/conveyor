@@ -79,7 +79,7 @@ if runs svcimgcache.2; then
     done
     [ "$cargo_ok" = 1 ] && ok "publish-buildx-cache-flags"
 
-    if grep -Fq 'CACHE_REF: ghcr.io/${{ github.repository_owner }}/${IMAGE}:buildcache' <<<"$block"; then
+    if grep -Fq 'CACHE_REF: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:buildcache' <<<"$block"; then
       ok "cache-ref-per-image-row"
     else
       bad "cache-ref-per-image-row: CACHE_REF is not one tag per matrix image"
