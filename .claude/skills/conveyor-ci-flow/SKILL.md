@@ -67,17 +67,32 @@ are pushed before the PR opens and pay only the free `preflight.yml` loop. A `pr
 compile loop and is **not counted**. Never push to probe.
 
 **No local Rust compilation.** The compile/lint verdict is `preflight.yml`: it runs
-automatically on a push to `issue/**`, `lane/**`, `slice/**` (the free GitHub-hosted compile
+automatically on a push to `issue/**`, `lane/**`, `slice/**`, `wp/**` (the free GitHub-hosted compile
 loop; it writes no required status and runs fmt + clippy only, no tests and no service images
 — docs/scripts-only diffs exit 0 without compiling; #3332), or `gh workflow run preflight.yml
---ref <branch>`. `wp/**` is the target trigger for work-package branches (owner direction
-2026-12-27, ADR 0043) and lands with the gate-wiring/CI-budget lane (#3832); until then a
-work-package anchor push uses the transitional `issue/<anchor>-<slug>` branch or the dispatch. Read one
+--ref <branch>`. `wp/**` is the preflight trigger for work-package branches (owner direction
+2026-12-27, ADR 0043; landed in #3832). Read one
 bounded conclusion (≤10 min). `~/.claude/scripts/cargo-guard.py` is
 interactive-only on m4 and never a gate route. `scripts/ci/gate-affected.sh` stays the repo's
 diff-scoped pre-PR gate. Install the checked-in hooks once per clone with
 `bash scripts/install-hooks.sh` (`.githooks/pre-commit` -> `scripts/ci/early-gate.sh`, offline
 static checks that take several seconds; the wall time varies with machine load).
+
+## Work-package PR budget
+
+Per work-package PR the budget is **1 `ci-public` `pull_request` run + 1 `merge_group`
+validation**, plus **at most one fix run** after a red (ADR 0043, #3832). The work-package branch
+convention is `wp/<project-key>-<wp8>-<slug>`; task commits push to that branch before the PR
+opens and run only the free `preflight.yml` compile/lint loop (`wp/**` alongside `issue/**`,
+`lane/**`, `slice/**`), never `ci-public`. A newer push to the same PR branch supersedes the
+in-flight `pull_request` run through the per-PR concurrency group (`cancel-in-progress: true`);
+`push` to `main` and `merge_group` runs keep per-run groups with `cancel-in-progress: false` and
+are never cancelled. A `pull_request` `edited` body-edit run keeps its own per-run group (never
+cancels the code suite) and skips its `pr-contract` steps only when an in-flight non-edited code
+run at the same head has not started its `pr-contract` job; a superseded `web` `pull_request` run
+skips the Playwright suite via the head-freshness guard. Offline proof:
+`bash scripts/ci/tests/work_package_ci_budget.sh all` (WPCB.1–WPCB.6), invoked by
+`scripts/ci/tests/ci_wiring.sh`.
 
 ## Proven-push skip (#2684)
 
