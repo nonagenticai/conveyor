@@ -1,0 +1,30 @@
+{
+ "approvals": 1,
+ "card_id": null,
+ "created_at": "2026-12-29T07:13:08.806206Z",
+ "decisions": [],
+ "description": "Archive the open architecture_task card 'P3.M2.2 \u2014 DU4 contract migration 0228 drop business_capability (#3165)' (01a29284-8ba1-7a8d-a38f-b95a82a91cb2) on ARCH-DATA: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2",
+   "kind": "baseline"
+  }
+ ],
+ "expires_at": null,
+ "gate": "cards.archive",
+ "id": "01a2c0a5-5083-7659-9d6c-9e1e7ed8d8f4",
+ "kind": "action",
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "proposed_input": {
+  "id": "01a29284-8ba1-7a8d-a38f-b95a82a91cb2"
+ },
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "approved",
+ "target": "card/01a29284-8ba1-7a8d-a38f-b95a82a91cb2/archive",
+ "version": 2
+}
+---ERR---

@@ -15,17 +15,16 @@ review_date: 2027-01-15
 
 ## 1. The rule
 
-While this set is draft version 1, corrections are versioned edits. Once the scope baseline is
-approved live, a change to the WBS, the scope, the declared outputs or the dependency typing is a
-**change request**, never an edit in place: an approved artefact is superseded (version +1),
-never rewritten.
+Once the scope baseline is approved live, a change to the WBS, the scope, the declared outputs or
+the dependency typing is a **change request**, never an edit in place: an approved artefact is
+superseded (version +1), never rewritten.
 
 ## 2. Current change register
 
-**No change request is recorded, and none can be raised yet** — no approved scope baseline
-exists to cite (`baselines.list` → `items: []`; `pm.get.baselines []`). The live record holds no
-`project_register_item(kind='change')` for `01a29282-86e1-788b-8aaf-0b0dae1aa37d` from this
-pack.
+The scope baseline is approved (`01a2bbb5-e770-776e-acc0-33ba7eff8c23`, snapshot frozen). The
+closure change request `01a2c08e-31a9-7075-a799-256d3264855f` was requested and approved on
+2026-12-29, together with the four registers (risk, issue, assumption, dependency). The project
+closed on 2026-12-29 (version 6, `measured_status: built`).
 
 ## 3. Decisions already recorded that shaped the scope
 
@@ -35,8 +34,8 @@ pack.
 | OD-35 | 2026-12-27 | Fold Strategy contract into M8 / C-18 | same |
 | A3 re-baseline | 2026-12-27 | ARCH-MODEL re-baselined: tranche 17 → 0, disposition `re-baselined`, requirements RQ-04, RQ-12 | `docs/plans/architecture/a3-remediation-plan.json` (`measured_at: 2026-12-27`) |
 
-These are owner decisions recorded in the plan; they are not change requests against a baseline
-that does not exist.
+These are owner decisions recorded in the plan; the closure change
+`01a2c08e-31a9-7075-a799-256d3264855f` is the approved change of this project.
 
 ## 4. The request
 
@@ -62,13 +61,15 @@ and the decision is made through the change — the gate is a decision point, no
 
 A change updates, in the same act: the WBS row(s) it touches, the scope lists (if changed), the
 risk register (rows added and closed), the dependency register (rows re-typed) and the artefact
-register (the rows' versions). The change register has no open row at this draft; the first
-`CR-ARCHMODEL-00n` is opened by whichever act needs it.
+register (the rows' versions). The closure change
+`01a2c08e-31a9-7075-a799-256d3264855f` and its inputs and outputs are recorded under
+`docs/evidence/architecture-buildout/arch-closure-2026-12-29/ARCH-MODEL/`.
 
-## 7. What is not claimed
+## 7. Residual open audit packages
 
-- No approved baseline, change row, decision id or approval is asserted here.
-- The recorded owner decisions in §3 are cited from the plan files, not from a change register.
+The project closed on 2026-12-29. The re-probed receipt remains red on the programme-wide
+standards-audit packages (product, artefact-standard 8, rework 10, gate, closed-on-red), which
+remain open audit packages in `docs/evidence/rework/ARCH-MODEL.json`.
 
 ## Links
 

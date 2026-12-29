@@ -15,8 +15,8 @@ review_date: 2027-01-15
 
 > This document satisfies the `project-wbs`, `project-baseline` and `project-registers` outputs of
 > the ARCH-PRINCIPLES project. The facts are read from the live record (`wbs.list`, `pm.get`,
-> `baselines.list`) and the A3 plan (`docs/plans/architecture/a3-remediation-plan.json`). No
-> baseline id, approval or accepted WBS is asserted.
+> `baselines.list`) and the A3 plan (`docs/plans/architecture/a3-remediation-plan.json`) in the
+> closed state of 2026-12-29.
 
 ## 1. Status and authority
 
@@ -24,12 +24,14 @@ review_date: 2027-01-15
   `plan_status: active`); A3 remediation plan key `ARCH-PRINCIPLES`
   (`docs/plans/architecture/a3-remediation-plan.json`).
 - **Live project record.** `development_projects` `01a29282-42d1-725f-b781-b520b50b6b6b`, key
-  `ARCH-PRINCIPLES`, status `active`, version 4, tranche 0, ADM phase `preliminary`,
-  `measured_status` `proposed`, capability C-19, requirements RQ-04 and RQ-06.
-- **Baseline state.** `pm.get` returns `baselines: []`, `charter_asset_id: null`, `gates: []`;
-  `baselines.list` returns `items: []`. **No scope baseline is approved.**
+  `ARCH-PRINCIPLES`, status `closed`, version 6, tranche 0, ADM phase `preliminary`,
+  `measured_status` `built`, capability C-19, requirements RQ-04 and RQ-06.
+- **Baseline state.** Scope baseline `01a2bbb7-fc26-7930-a601-bf5c3e547851` approved (snapshot
+  frozen); schedule `01a2bbb8-100b-7bf0-a9d0-9c427a59b3cf`, cost
+  `01a2bbb8-2512-7cf4-a91c-627c2bb6b697`; charter asset `01a2bbb7-c28a-7424-8506-02f34b1adbff`;
+  closure gate `01a2c0b2-6fb8-710d-a1dc-4f24ad4965c6` approved.
 
-## 2. WBS — live record (`wbs.list`, 14 nodes, all `open`)
+## 2. WBS — live record (`wbs.list`, 14 nodes, 3 work packages accepted)
 
 | Node | Kind | Title |
 |---|---|---|
@@ -48,10 +50,10 @@ review_date: 2027-01-15
 | `01a29285-ba79-71f6-bf67-2b16f1f39799` | work_package | P2.M2.1 — P-U3 derivation/realization refresh, phase-gate refusal and evidence truth (#3161) |
 | `01a29285-aed5-7357-bf53-3bd7321e4864` | work_package | P2.M1.2 — refactor compliance reviews that cite old P# IDs (R-03) (#3120) |
 
-Every node is `status: open`; each work package carries `acceptance` criteria with `met: false`.
-The WSJF fields on the live nodes are all zero (`business_value: 0`, `risk_reduction: 0`,
-`time_criticality: 0`, `job_size: 1`, `wsjf: 0.0`); the manifest's `wsjf` check requires the four
-typed inputs — this is an open item for the delivery record.
+All three work packages were accepted on 2026-12-29 and the deliverable
+`01a2c09e-3016-7a6e-9997-5e5af66c1107` is accepted with demo credit
+`01a2c09e-cdc4-7ea3-9c23-6a822fb3fdfa`. The WSJF inputs were recorded on the WBS (14 updates);
+the `ARCH-PRINCIPLES-wsjf` check passes.
 
 ## 3. WBS — A3 plan nodes (`a3-remediation-plan.json`, key `ARCH-PRINCIPLES`)
 
@@ -64,10 +66,9 @@ typed inputs — this is an open item for the delivery record.
 | `1676f572-7613-55ae-8a13-6ee9cf522c5a` | work_package | Dual control on gates (RQ-06) | `d08722ba-…` |
 | `39642203-164f-5576-a858-63353598c1b3` | deliverable | declared outputs and accepted evidence | `d08722ba-…` |
 
-All six nodes are `status: open`. The three work packages are anchored on GitHub as #3873, #3874
-and #3875 (open).
+The three work packages were discharged on 2026-12-29 (anchors #3873, #3874 and #3875).
 
-## 4. Scope baseline (draft — not approved)
+## 4. Scope baseline (approved 2026-12-29)
 
 **In scope:** the PF-1 v5 catalogue (`AP-01…AP-33`), the hash-bound snapshot and SPEC §3
 projection, the citation lint, the derivation/realization artefacts, the phase-gate refusal and
@@ -90,7 +91,8 @@ A change to either list is a change request (`change-control.md`).
 | R-AP-2 | A principle lacks derivation/realization | PU3.1/PU3.2 refuse; `arch_principles_derivation.sh` |
 | R-AP-3 | Requester approves its own artefact | `409 requester_is_approver`; distinct-approver test |
 | R-AP-4 | Compliance review cites retired id | R-03 refactor (#3299–#3316 under #3120); no waiver |
-| R-AP-5 | Delivery record not closed | open anchors #3873, #3874, #3875 |
+| R-AP-5 | Delivery record not closed | closed 2026-12-29 — anchors #3873, #3874, #3875 discharged; closure gate `01a2c0b2-6fb8-710d-a1dc-4f24ad4965c6` approved |
+| R-AP-6 | Programme-wide standards-audit packages open (product, artefact-standard 6, rework 6) | recorded in `docs/evidence/rework/ARCH-PRINCIPLES.json` |
 
 **Assumption register.**
 
@@ -115,4 +117,4 @@ A change to either list is a change request (`change-control.md`).
 - A3 plan: `docs/plans/architecture/a3-remediation-plan.json`
 - Acceptance manifest: `acceptance/programme/ARCH-PRINCIPLES.toml`
 - Change control: `docs/plans/ARCH-PRINCIPLES/change-control.md`
-- Work-package anchors: #3873, #3874, #3875 (open)
+- Work-package anchors: #3873, #3874, #3875 (discharged 2026-12-29)

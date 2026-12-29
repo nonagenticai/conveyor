@@ -15,10 +15,14 @@ review_date: 2027-01-15
 # ARCH-PRINCIPLES — Artefact register
 
 The typed catalogue of the ARCH-PRINCIPLES project set. The live record is the
-`development_projects` row `01a29282-42d1-725f-b781-b520b50b6b6b` (active, version 4, tranche 0,
-ADM phase preliminary, `measured_status` proposed). Its 18 declared outputs are listed in the
+`development_projects` row `01a29282-42d1-725f-b781-b520b50b6b6b` (closed, version 6, tranche 0,
+ADM phase preliminary, `measured_status` built). Its 18 declared outputs are listed in the
 contract request `01a2b65a-cf52-71c9-8c50-31e84489f43a` and in
 `docs/plans/architecture/a3-remediation-plan.json` (`projects[ARCH-PRINCIPLES].declared_outputs`).
+The four mandatory documents were published on 2026-12-29: project-brief
+`01a2c0aa-0924-72ed-85eb-59f42a47ba8b`, project-wbs `01a2c0aa-1e2a-7538-9137-dfb0255b0f0c`,
+project-registers `01a2c0aa-3444-75d5-980f-d342663246df`, closure-review
+`01a2c0aa-4959-746a-a6ed-62af697bf74f`.
 
 ## Register
 
@@ -50,12 +54,16 @@ contract request `01a2b65a-cf52-71c9-8c50-31e84489f43a` and in
 | Principles catalogue (PF-1 v5) | `architecture_artifact` `01a29265-dc42-7a32-9421-fda93f18518e` (document `01a2757c-9199-7578-9358-31365340f499`, project `PLATFORM` `01a1d039-0d39-79ce-84b6-1173b94bc67f`) | approved 2026-12-20 | `docs/architecture/principles/catalogue.v5.json` |
 | Principle derivation diagram | `architecture_artifact` `01a2ab50-41e3-7fe5-a97d-e6d6b4cdfa86` (document `01a2ab50-2a98-7636-a8f9-bd530949c1f2`) | approved 2026-12-25 | `architecture.artifacts_list` |
 | Principle realization diagram | `architecture_artifact` `01a2ab50-8e67-7ca7-8439-1eedcecf84ec` (document `01a2ab50-7b27-72cc-a981-ebaa054d61b4`) | approved 2026-12-25 | `architecture.artifacts_list` |
-| Contract request (SoAW) | `architecture_contract` `01a2b65a-cf52-71c9-8c50-31e84489f43a` | draft, `approval_id: null` | `architecture.contracts_list` |
-| Reviews | none | `items: []` | `architecture.reviews_list` |
-| Baselines | none | `items: []` | `baselines.list` |
+| Contract request (SoAW) | `architecture_contract` `01a2b65a-cf52-71c9-8c50-31e84489f43a` | draft row | `architecture.contracts_list` |
+| Delivery contract | `architecture_contract` `01a2bdcf-21a3-783b-9ab5-6234bb79332d` | approved by board decision `01a2bdcf-30ed-7617-aebc-db19fd78ed1f` | `architecture.contracts_list` |
+| Reviews | `01a2bdcf-5e1f-7d6f-aee4-50588f4698ad` | level consistent | `architecture.reviews_list` |
+| Baselines | scope `01a2bbb7-fc26-7930-a601-bf5c3e547851` (schedule `01a2bbb8-100b-7bf0-a9d0-9c427a59b3cf`, cost `01a2bbb8-2512-7cf4-a91c-627c2bb6b697`) | approved, snapshot frozen | `baselines.list` |
+| Closure | closure gate `01a2c0b2-6fb8-710d-a1dc-4f24ad4965c6` approved; `projects.close` approval `01a2c0b2-96f3-749a-af9c-d8909a53a505` | closed 2026-12-29, version 6, `measured_status: built` | `docs/evidence/architecture-buildout/arch-closure-2026-12-29/ARCH-PRINCIPLES/` |
 
-The 18 declared outputs are **not** published as live documents: this pack is the prepared
-closure package. A row is published only when the live record says so.
+The four mandatory documents were published on 2026-12-29 (project-brief, project-wbs,
+project-registers, closure-review); the other pack documents are carried by this closure package.
+The re-probed receipt remains red on the programme-wide standards-audit packages (product,
+artefact-standard 6, rework 6, gate, closed-on-red).
 
 ## Coverage — which document satisfies which output
 

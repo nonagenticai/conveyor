@@ -23,7 +23,7 @@ maturity/skills surface, published RCDA procedures with an architecture runway b
 skills and runtime agent wiring, mandatory artefact metadata enforcement, and closed ADM phase
 coverage gaps.
 
-## Current state — measured 2026-12-28
+## Current state — measured 2026-12-29
 
 Every live fact below was read back with `conveyor-ctl` (`pm.get`, `projects.get`, `wbs.list`,
 `architecture.contracts_list`, `architecture.artifacts_list`, `architecture.reviews_list`,
@@ -31,14 +31,14 @@ Every live fact below was read back with `conveyor-ctl` (`pm.get`, `projects.get
 
 | Part | State | Evidence |
 |---|---|---|
-| Project row | `active`, version 4, key `ARCH-PRELIM`, id `01a29281-ea0a-765f-8ef6-2b5f0d015b7e` | `projects.get` |
-| Placement | tranche 0, track `architecture`, `measured_status: proposed`, `plan_status: active` | `projects.get.meta` |
+| Project row | `closed`, version 6, key `ARCH-PRELIM`, id `01a29281-ea0a-765f-8ef6-2b5f0d015b7e` | `projects.get` |
+| Placement | tranche 0, track `architecture`, `measured_status: built`, `plan_status: active` | `projects.get.meta` |
 | Contracts | 5 rows: 4 `live` approved + 1 `draft` (preliminary SoAW `01a2b65a-bcfe-75d6-95a9-64e409ee9872`) | `architecture.contracts_list` |
 | Architecture artefacts | 20 rows, all `approved`, `model_binding: unbacked`, reviewer `01a1e8a7-8b23-76a9-9114-aafb95f7a545` | `architecture.artifacts_list` |
-| Compliance reviews | none — `items: []` | `architecture.reviews_list` |
-| Baselines | none — `items: []`; `pm.get.baselines: []` | `baselines.list`, `pm.get` |
-| Charter asset / gates | `charter_asset_id: null`, `gates: []` | `pm.get` |
-| WBS | 17 nodes (9 phase, 2 milestone, 6 work_package), all `open` | `wbs.list`, `pm.get.wbs` |
+| Compliance reviews | `01a2bbb7-8237-7d5c-8594-82248cb1e536` (level consistent) | `architecture.reviews_list` |
+| Baselines | scope `01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd`, schedule `01a2bbb6-d9e0-7d52-8f8e-3b3610c63e05`, cost `01a2bbb6-f45c-7caf-9fad-0f2d9c473c88` — approved, snapshot frozen | `baselines.list`, `pm.get` |
+| Charter asset / gates | charter asset `01a2bbb6-8bf9-78ee-9164-062582658c78`; closure gate `01a2c0b2-0a47-725c-8c38-21c14ad281fe` approved | `pm.get` |
+| WBS | 17 nodes (9 phase, 2 milestone, 6 work_package); 6 work packages accepted | `wbs.list`, `pm.get.wbs` |
 | Board | one board `01a29281-eac5-7de5-8bb3-d59e0d761530` ("Board") | `projects.get.boards` |
 
 Repository state read in this worktree:
@@ -56,7 +56,8 @@ Repository state read in this worktree:
 - `docs/architecture/arch-prelim/manifest.json` (`model-artefacts/v1`, `project_key` ARCH-PRELIM,
   `project_id` `01a29281-ea0a-765f-8ef6-2b5f0d015b7e`, order 61): 3 models, 6 artefacts.
 - `acceptance/programme/ARCH-PRELIM.toml`: 4 scenarios, 12 gate checks, scope map.
-- `docs/evidence/rework/ARCH-PRELIM/scenario-runs.json`: 4/4 passed, recorded 2026-12-28T07:19:19Z.
+- `docs/evidence/rework/ARCH-PRELIM/scenario-runs.json`: 4/4 passed, recorded 2026-12-29T07:29:21Z
+  at snapshot `5271e6eaa0…`.
 
 ## Design decisions carried by the live contracts
 
@@ -77,15 +78,16 @@ Repository state read in this worktree:
    `graph_hash`/`content_hash`; a draft or stale binding is refused (`arch_model_artefacts.sh
    CU3.1`, `arch_phase_model_stale.sh PGST.1`).
 
-## Gap risks
+## Gap risks (closed 2026-12-29)
 
 | Risk | Why the gap is real | What the record does |
 |---|---|---|
-| Baseline not approved | `baselines.list` empty; `measured_status: proposed` | A4 re-baseline prepared, acceptance unsigned (`a4-owner-decision-request-2026-12-26.md`) |
-| Review not recorded | `architecture.reviews_list` empty | Compliance review is a declared output; no level invented here |
-| WBS open | 17 live nodes `open`, acceptance `met: false` | Work-package anchors #3871, #3872 carry the work |
-| Charter live-pending | Design Board charter `prepared` | Recorded honestly; no live row claimed |
-| Draft preliminary SoAW | `01a2b65a-bcfe-75d6-95a9-64e409ee9872` `draft` | The four live contracts are the approved chain |
+| Baseline approved | `01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd` (schedule `01a2bbb6-d9e0-7d52-8f8e-3b3610c63e05`, cost `01a2bbb6-f45c-7caf-9fad-0f2d9c473c88`) | closed 2026-12-29; snapshot frozen |
+| Review recorded | `01a2bbb7-8237-7d5c-8594-82248cb1e536` (level consistent) | closed 2026-12-29 |
+| WBS accepted | 6 live work packages accepted; deliverable `01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9` accepted | closed 2026-12-29; anchors #3871, #3872 discharged |
+| Charter live-pending | Design Board charter `prepared` | recorded honestly; no live row claimed |
+| Draft preliminary SoAW | `01a2b65a-bcfe-75d6-95a9-64e409ee9872` `draft` | the four live contracts are the approved chain |
+| Programme-wide standards-audit packages | product (1 open P0), artefact-standard (24), rework (9), gate, closed-on-red | open audit packages in `docs/evidence/rework/ARCH-PRELIM.json` |
 
 ## Exclusions
 
@@ -101,6 +103,8 @@ contract body). Benefits are empty. No approval, baseline or verdict is manufact
 
 ## Recommendation
 
-The project is viable and its behavioural acceptance is green (4/4 scenarios). It is **not
-closable**: the baseline is unapproved, no compliance review is recorded, the WBS is open and no
-closure gate exists. Keep the row `active` and carry the work under anchors #3871 and #3872.
+**Closed (2026-12-29).** The project is viable and its behavioural acceptance is green (4/4
+scenarios). The baseline, Phase-G compliance review, WBS acceptance and closure gate
+(`01a2c0b2-0a47-725c-8c38-21c14ad281fe`) are recorded; the project closed at version 6 with
+`measured_status: built` and anchors #3871 and #3872 were discharged. The programme-wide
+standards-audit packages remain open as audit packages.

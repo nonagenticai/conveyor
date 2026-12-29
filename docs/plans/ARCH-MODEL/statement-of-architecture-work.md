@@ -13,9 +13,15 @@ review_date: 2027-01-15
 
 # ARCH-MODEL — Statement of Architecture Work
 
-## Live contract (read 2026-12-28)
+## Live contract (closed 2026-12-29)
 
-`architecture.contracts_list` for the project returns exactly one contract:
+The live contract is the approved delivery contract `01a2bdce-d5a1-78f8-9833-0d2bd545c344`
+(v2, declaring `architecture.*` enacting actions), approved by the Architecture Board decision
+`01a2bdce-e4ac-77cd-b6d3-e533754150fb` and reviewed in the Phase-G compliance review
+`01a2bdcf-0dff-7726-a3ec-945f831d1cb5` (level consistent). The earlier
+`statement_of_architecture_work` row `01a2b65a-a979-74f9-9901-3c96b2186b61` (`phase_code: a`,
+`status: draft`, version 1, `requested_by: 01a1cf1e-09dd-7580-99cc-de395f3e86cc`) remains a draft
+row:
 
 | Field | Value |
 |---|---|
@@ -26,7 +32,6 @@ review_date: 2027-01-15
 | version | 1 |
 | title | Architecture contract — ARCH-MODEL ARCH-MODEL — Motivation & Strategy model core and trace |
 | requested_by | `01a1cf1e-09dd-7580-99cc-de395f3e86cc` |
-| approval_id / approved_at / approved_by | null / null / null |
 | review_date | 2027-01-15 |
 | scope | capability-level delivery of C-18 (Strategy and motivation modelling); owns no application-service, component, interface or data subject |
 | purpose | ARCH-MODEL — Motivation & Strategy model core and trace — delivers the Strategy and motivation modelling capability (C-18); gate: not recorded in seed |
@@ -35,9 +40,6 @@ review_date: 2027-01-15
 | requirements | RQ-04, RQ-12 |
 | compliance_gate | artefact `compliance_review`, phase `g`, gate null, status `pending-baseline (A4)` |
 | source | A3 remediation plan (`conveyor-remediation-plan/v1`) |
-
-The contract is a draft: it has no approval and no Board decision. No approved delivery contract
-exists (`architecture.contracts_list` returns no `delivery_contract` row).
 
 ## Assignment
 
@@ -61,7 +63,7 @@ interfaces.
 
 | Role | Responsibility |
 |---|---|
-| Board | reviews the set; approves the contract when recorded — the decision and approval are not recorded |
+| Board | reviews the set; approved the delivery contract (`01a2bdce-e4ac-77cd-b6d3-e533754150fb`); recorded the Phase-G compliance review (`01a2bdcf-0dff-7726-a3ec-945f831d1cb5`, consistent) |
 | programme-architect | owns the architecture set, the artefact register and the contract; never signs its own contract |
 | programme-manager | owns the WBS, baseline, registers and the closure review |
 | business-analyst | owns the brief, the inception analysis and the BDD pack |
@@ -80,10 +82,11 @@ closure-review. Each maps to its document in `artifact-register.md`.
 
 The manifest `acceptance/programme/ARCH-MODEL.toml` states the gate and binds six scenarios
 ARCHMODEL.1–6 to `scripts/ci/tests/arch_projects_acceptance_proof.sh`. The receipt
-`docs/evidence/rework/ARCH-MODEL/scenario-runs.json` records all six passed (exit 0) at
-source_sha `843619a91a910b3b93a50eab876e2c3a9826dd12`. The manifest's 12 gate checks include the
-live-record acts not yet met (approved baseline, board-approved contract, Phase-G review, WBS
-acceptance) — see `closure-review.md`.
+`docs/evidence/rework/ARCH-MODEL/scenario-runs.json` records all six passed (exit 0) at snapshot
+`5271e6eaa0…`, source_sha `1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11`. The closure acts (approved
+baseline, board-approved contract, Phase-G review, WBS acceptance, closure gate) are recorded;
+the re-probed receipt remains red on the programme-wide standards-audit packages — see
+`closure-review.md`.
 
 ## Constraints and assumptions
 
@@ -96,9 +99,11 @@ acceptance) — see `closure-review.md`.
 
 ## Contract
 
-This document is the Phase-A Statement of Architecture Work. The live row is the draft contract
-`01a2b65a-a979-74f9-9901-3c96b2186b61`; a Board decision and a distinct approver are not recorded.
-The Phase-G compliance review reads the live delivery contract, not this statement.
+This document is the Phase-A Statement of Architecture Work. The live contract is the approved
+delivery contract `01a2bdce-d5a1-78f8-9833-0d2bd545c344` (Board decision
+`01a2bdce-e4ac-77cd-b6d3-e533754150fb`); the Phase-G compliance review
+`01a2bdcf-0dff-7726-a3ec-945f831d1cb5` (level consistent) reads that contract. The project
+closed on 2026-12-29 (version 6, `measured_status: built`).
 
 ## Versioning
 

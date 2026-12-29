@@ -13,16 +13,16 @@ plateau: HLD
 
 # ARCH-DATA — Delivery contract
 
-> **Prepared, not approved.** No live `architecture_contract` row of kind `delivery_contract`
-> exists for ARCH-DATA; `architecture.contracts_list` returns only the draft
-> `statement_of_architecture_work` `01a2b65a-92f6-77ab-ab49-c9a7f39eaacb`. The Board decision,
-> distinct-approver approval and Phase-G review are **to record**. This document asserts no live
-> contract, verdict or approval.
+> **Approved (2026-12-29).** The live contract is the delivery contract
+> `01a2bdce-8687-7886-86ef-08d6220d688d` (v2, declaring `architecture.*` enacting actions),
+> approved by the Architecture Board decision `01a2bdce-948c-74ac-b72a-ee6975a8f48f` and
+> reviewed in the Phase-G compliance review `01a2bdce-bfbb-7091-8a3b-33a792a6b840` (level
+> consistent).
 
 ## 1. Record and assignment
 
 **Live project.** `development_projects` row `01a29282-637c-76e6-8ce2-c2f8c39a71f4` — `ARCH-DATA`,
-`active`, version 4, tranche 0, ADM phase c, `measured_status: proposed`. Its 18 declared outputs
+`closed`, version 6, tranche 0, ADM phase c, `measured_status: built`. Its 18 declared outputs
 are catalogued in `docs/plans/ARCH-DATA/artifact-register.md`.
 
 **Assignment.** This contract derives from the Statement of Architecture Work
@@ -70,12 +70,15 @@ the five scenarios in the manifest's `[[scope]]` rows.
 
 `acceptance/programme/ARCH-DATA.toml` declares 12 checks (`ARCH-DATA-project`, `-baseline`,
 `-contract`, `-review`, `-waivers`, `-pi-cadence`, `-wsjf`, `-demo-credits`, `-product`,
-`-artefact-standard`, `-rework`, `-scope-coverage`). The baseline, contract and review checks read
-live rows that do not yet exist; they are met only when the live record carries them.
+`-artefact-standard`, `-rework`, `-scope-coverage`). The re-probed receipt
+`docs/evidence/rework/ARCH-DATA.json` adds `gate` and `closed-on-red`: 14 checks, 9 pass and 5
+fail on the programme-wide standards-audit packages (product, artefact-standard, rework, gate,
+closed-on-red).
 
 ## 3. Evidence status
 
 The executed receipt `docs/evidence/rework/ARCH-DATA/scenario-runs.json` records all five
-scenarios `passed`, exit 0, at snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8` and source
-`843619a91a910b3b93a50eab876e2c3a9826dd12`, `recorded_at` 2026-12-28T07:19:13Z. Scenario evidence
-does not substitute for the live contract, baseline and review rows; those remain open.
+scenarios `passed`, exit 0, at snapshot `5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5` and source
+`1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11`, `recorded_at` 2026-12-29T07:29:21Z. The live
+contract, baseline and review rows exist; the project closed on 2026-12-29 (version 6,
+`measured_status: built`).

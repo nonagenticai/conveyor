@@ -1,0 +1,12 @@
+{
+ "body": "Before PR #4338 merged, the ARCH-BIZ WBS work packages carried no accepted evidence. The acceptance is recorded with the typed work_package_acceptance/v1 evidence (pr_number 4338, merge_sha, per-scenario results) after the merge.",
+ "code": "ARCH-BIZ-I1",
+ "kind": "issue",
+ "meta": {
+  "owner": "programme-manager"
+ },
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "review_at": "2027-01-15",
+ "status": "open",
+ "title": "ARCH-BIZ live record: the WBS work packages and deliverable are open until PR #4338 merges"
+}
