@@ -94,10 +94,11 @@ impl CaptureFile {
             std::process::id()
         );
         let mut directories = Vec::new();
-        if let Ok(configured) = std::env::var("CONVEYOR_PROBE_SCRATCH_DIR") {
-            if !configured.trim().is_empty() {
-                directories.push(PathBuf::from(configured));
-            }
+        if let Some(configured) = std::env::var("CONVEYOR_PROBE_SCRATCH_DIR")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+        {
+            directories.push(PathBuf::from(configured));
         }
         let temp = std::env::temp_dir();
         if !directories.contains(&temp) {
