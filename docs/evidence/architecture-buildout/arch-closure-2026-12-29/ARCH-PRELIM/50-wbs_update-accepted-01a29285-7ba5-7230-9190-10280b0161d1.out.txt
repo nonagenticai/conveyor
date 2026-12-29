@@ -1,0 +1,209 @@
+{
+ "acceptance": [
+  {
+   "criterion": "The RCDA procedure drafts PR-ARCH-09 and PR-ARCH-10 are published in the tenant through the governed procedures route with BDD acceptance, and a live architecture-runway enabler backlog uses `nonfunctional_requirement`, `enabler_kind` and `trace_link`.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3155 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (RCDAP.1, RCDAP.2) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3155.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3155\nGoal: The RCDA procedure drafts PR-ARCH-09 and PR-ARCH-10 are published in the tenant through the governed procedures route with BDD acceptance, and a live architecture-runway enabler backlog uses `nonfunctional_requirement`, `enabler_kind` and `trace_link`.\nUnit: PRELIM-RCDA \u00b7 Wave: 1 \u00b7 Project: ARCH-PRELIM \u00b7 Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=RCDAP.1 \u2014 bash scripts/ci/tests/rcda_procedure_publication.sh RCDAP.1\n- @verify=RCDAP.2 \u2014 bash scripts/ci/tests/rcda_procedure_publication.sh RCDAP.2\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3112: delivered `rcda-practice.md` \u00a72/\u00a74 (PR #3128, head `062c9e1b78`) records these gaps; no ordering",
+ "business_value": 8,
+ "card_id": "01a29283-f345-7862-b687-136370406435",
+ "created_at": "2026-12-20T08:15:50.747464Z",
+ "evidence": {
+  "evidence": {
+   "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+   "pr_number": 4338,
+   "scenarios": {
+    "ARCHBIZ.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.6": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "WALK-BROWSER.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    }
+   }
+  },
+  "schema": "work_package_acceptance/v1",
+  "status": "accepted",
+  "work_package_id": "01a29285-7ba5-7230-9190-10280b0161d1"
+ },
+ "id": "01a29285-7ba5-7230-9190-10280b0161d1",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   },
+   {
+    "issue": "#3112",
+    "relation": "related",
+    "why": "delivered `rcda-practice.md` \u00a72/\u00a74 (PR #3128, head `062c9e1b78`) records these gaps; no ordering"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3155",
+  "issues": [
+   "#3155"
+  ],
+  "milestone": "M1",
+  "primary_issue": "#3155",
+  "project_key": "ARCH-PRELIM",
+  "unit": "PRELIM-RCDA",
+  "verify_scenarios": [
+   "RCDAP.1",
+   "RCDAP.2"
+  ],
+  "wave": 1,
+  "wp_code": "P1.M1.3"
+ },
+ "parent_id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+ "position": 3.0,
+ "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+ "risk_reduction": 5,
+ "status": "accepted",
+ "time_criticality": 6,
+ "title": "P1.M1.3 \u2014 publish the RCDA procedure drafts and exercise the architecture runway backlog (#3155)",
+ "updated_at": "2026-12-29T07:04:56.881643Z",
+ "version": 3,
+ "wsjf": 3.8
+}
+---ERR---

@@ -27,7 +27,7 @@ def ensure_design_pack() -> None:
 
     The scenario-attest job checks out only the head commit; docs/design/data and
     docs/design/docs are build outputs and absent there. Install the published
-    design-pack-data bundle so the assertions read the real index and pages instead
+    pinned design-pack bundle (docs/evidence/design-pack-snapshot-pin.json) so the assertions read the real index and pages instead
     of failing on a missing build artefact.
     """
     pack = ROOT / "docs" / "design"
@@ -93,7 +93,11 @@ class CapabilityManifestTests(unittest.TestCase):
         self.assertTrue(str(project.get("gate") or "").strip())
         self.assertEqual(
             sorted(project.get("gate_checks") or []),
-            ["CODING-DRILL-capability-gate", "CODING-DRILL-scope-coverage"],
+            [
+                "CODING-DRILL-baseline",
+                "CODING-DRILL-capability-gate",
+                "CODING-DRILL-scope-coverage",
+            ],
         )
         check = next(r for r in manifest["check"] if r.get("id") == "CODING-DRILL-capability-gate")
         self.assertEqual(check.get("kind"), "command")

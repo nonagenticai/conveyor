@@ -1,0 +1,19 @@
+{
+ "action": "cards.archive",
+ "description": "Archive the open architecture_task card 'P3.M1.2 \u2014 database-is-the-truth refactor \u2014 drop the capability seed import, add the trace meta column, drop business_capability, archive the retired seed script and fold DP-1\u2026DP-13 (R-02/R-04/R-12/R-14/R-15/R-16/R-17) (#3117)' (01a29284-6584-7acc-aa80-86a64a0e4789) on ARCH-DATA: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2",
+   "kind": "baseline"
+  }
+ ],
+ "gate": "cards.archive",
+ "input": {
+  "id": "01a29284-6584-7acc-aa80-86a64a0e4789"
+ },
+ "kind": "action",
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "proposed_input": {
+  "id": "01a29284-6584-7acc-aa80-86a64a0e4789"
+ }
+}

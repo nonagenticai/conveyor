@@ -51,11 +51,14 @@ body for each anchor:
 | #3869 | Requirements Catalog types and trace links (RQ-04) | RQ-04 trace links (ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.6) |
 | #3870 | Strategy claim evidence and person approval (M8) (RQ-12) | RQ-12 strategy joins, trace and allowlist (ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5) |
 
-## Not claimed
+## Closed state
 
-No story is delivered, accepted or closed: the anchors are OPEN and the live WBS nodes are all
-`open`. The scenario receipt (`docs/evidence/rework/ARCH-MODEL/scenario-runs.json`) records the
-six scenarios passing offline at HEAD; that is a passing proof, not an accepted work package.
+The three anchors #3868, #3869, #3870 were discharged on 2026-12-29 and the live WBS work
+packages are accepted. The scenario receipt
+(`docs/evidence/rework/ARCH-MODEL/scenario-runs.json`) records the six scenarios passing at
+snapshot `5271e6eaa0…`; the project closed on 2026-12-29 (version 6, `measured_status: built`).
+The re-probed receipt remains red on the programme-wide standards-audit packages, which remain
+open audit packages.
 
 ## Links
 

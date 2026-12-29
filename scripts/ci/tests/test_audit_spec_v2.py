@@ -32,7 +32,7 @@ def ensure_design_pack() -> None:
 
     The scenario-attest job checks out only the head commit; docs/design/data and
     docs/design/docs are build outputs and absent there. Install the published
-    design-pack-data bundle so the assertions read the real index and pages instead
+    pinned design-pack bundle (docs/evidence/design-pack-snapshot-pin.json) so the assertions read the real index and pages instead
     of failing on a missing build artefact.
     """
     pack = ROOT / "docs" / "design"
@@ -117,6 +117,9 @@ def load_by_path(name: str, path: Path):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     sys.dont_write_bytecode = True
+    # Register before exec: dataclasses resolves the module via sys.modules while the class
+    # body runs (Python <= 3.14 raises AttributeError on a module absent from sys.modules).
+    sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
 

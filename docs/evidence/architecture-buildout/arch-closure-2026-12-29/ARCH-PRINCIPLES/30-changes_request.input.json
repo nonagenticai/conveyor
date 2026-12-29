@@ -1,0 +1,12 @@
+{
+ "baseline_id": "01a2bbb7-fc26-7930-a601-bf5c3e547851",
+ "body": "Accept the ARCH-PRINCIPLES T0 work packages and the deliverable against the approved scope baseline 01a2bbb7-fc26-7930-a601-bf5c3e547851: the work is delivered by PR #4338 (merged), whose behavioural acceptance passes (ARCHPRINCIPLES.1, ARCHPRINCIPLES.2, ARCHPRINCIPLES.3, ARCHPRINCIPLES.4) at the merge commit. The change cites the baseline it amends because the baseline is approved and frozen.",
+ "impact": {
+  "cost": "no cost change",
+  "risk": "reduces delivery risk: the T0 work packages are accepted on evidence",
+  "schedule": "no schedule change; the work is complete at the PR merge",
+  "scope": "Accept the ARCH-PRINCIPLES T0 WBS work packages and the deliverable; no new scope is added beyond the approved baseline."
+ },
+ "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+ "title": "Accept the ARCH-PRINCIPLES T0 work packages and record the deliverable (PR #4338)"
+}

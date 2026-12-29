@@ -40,7 +40,7 @@ def ensure_design_pack() -> None:
 
     The scenario-attest job checks out only the head commit; docs/design/data and
     docs/design/docs are build outputs and absent there. Install the published
-    design-pack-data bundle so the provenance assertions read the real index and
+    pinned design-pack bundle (docs/evidence/design-pack-snapshot-pin.json) so the provenance assertions read the real index and
     pages instead of failing on a missing build artefact.
     """
     if OUTPUTS_JS.is_file() and (PACK / "data" / "manifest.json").is_file():

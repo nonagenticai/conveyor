@@ -3,7 +3,7 @@ key = "WEBSITE-PROSPECTS"
 name = "Website prospects"
 evidence_class = "behavioural"
 gate = "The website-prospects CRM project holds its intake cards on its board; it publishes its prospect-pipeline epic; it carries its tranche-14 accepted decision record"
-gate_checks = ["WEBSITE-PROSPECTS-capability-gate", "WEBSITE-PROSPECTS-scope-coverage"]
+gate_checks = ["WEBSITE-PROSPECTS-capability-gate", "WEBSITE-PROSPECTS-scope-coverage", "WEBSITE-PROSPECTS-baseline"]
 
 # WEBSITE-PROSPECTS-capability-gate — the project's declared gate (docs/decisions/0039-website-
 # prospects-decision-record.md and the prospect-pipeline epic) discharged by executable
@@ -25,6 +25,13 @@ gate_checks = ["WEBSITE-PROSPECTS-capability-gate", "WEBSITE-PROSPECTS-scope-cov
 #     01a2759c-7411-7649-a805-2b907fe2e422 titled "Epic — WEBSITE-PROSPECTS the prospect pipeline";
 #   * "carries its tranche-14 accepted decision record" — ADR 0039 records status Accepted, the
 #     project id, tranche 14 and the 14 intake cards.
+[[check]]
+id = "WEBSITE-PROSPECTS-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
 [[check]]
 id = "WEBSITE-PROSPECTS-capability-gate"
 kind = "command"

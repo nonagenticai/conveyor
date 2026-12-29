@@ -1,0 +1,54 @@
+{
+ "artifact_kind": "catalog",
+ "artifact_type_id": "01a1f2c1-1406-747c-a7e8-b30353a58eaf",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": "01a2bdd2-ff8d-7d06-859c-d35fb3459b3f",
+ "entries": [
+  {
+   "axis_a": "GO-01",
+   "axis_b": "",
+   "position": 0,
+   "value": {
+    "requirement_names": [
+     "Typed ADM artefacts and phase gates (D63)"
+    ],
+    "serves": [
+     "RQ-02"
+    ]
+   }
+  },
+  {
+   "axis_a": "GO-09",
+   "axis_b": "",
+   "position": 1,
+   "value": {
+    "requirement_names": [
+     "Typed ADM artefacts and phase gates (D63)"
+    ],
+    "serves": [
+     "RQ-02"
+    ]
+   }
+  }
+ ],
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "purpose": "The objectives the ARCH-BIZ requirements serve, from the A2 trace matrix.",
+ "scope": "ARCH-BIZ: GO-01, GO-09",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "title": "ARCH-BIZ \u2014 Drivers, Goals and Objectives"
+}

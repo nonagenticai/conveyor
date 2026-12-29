@@ -1,0 +1,21 @@
+{
+ "action": "projects.close",
+ "description": "Close ARCH-PRINCIPLES after the T0 delivery and the live closure chain.",
+ "evidence": [
+  {
+   "id": "01a2bbb7-fc26-7930-a601-bf5c3e547851",
+   "kind": "baseline"
+  }
+ ],
+ "gate": "projects.close",
+ "input": {
+  "id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+  "reason": "Close ARCH-PRINCIPLES after the T0 delivery (PR #4338)"
+ },
+ "kind": "action",
+ "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+ "proposed_input": {
+  "id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+  "reason": "Close ARCH-PRINCIPLES after the T0 delivery (PR #4338)"
+ }
+}

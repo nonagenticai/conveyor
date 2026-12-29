@@ -1,0 +1,12 @@
+{
+ "baseline_id": "01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd",
+ "body": "Accept the ARCH-PRELIM T0 work packages and the deliverable against the approved scope baseline 01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd: the work is delivered by PR #4338 (merged), whose behavioural acceptance passes (ARCHPRELIM.1, ARCHPRELIM.2, ARCHPRELIM.3, ARCHPRELIM.4) at the merge commit. The change cites the baseline it amends because the baseline is approved and frozen.",
+ "impact": {
+  "cost": "no cost change",
+  "risk": "reduces delivery risk: the T0 work packages are accepted on evidence",
+  "schedule": "no schedule change; the work is complete at the PR merge",
+  "scope": "Accept the ARCH-PRELIM T0 WBS work packages and the deliverable; no new scope is added beyond the approved baseline."
+ },
+ "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+ "title": "Accept the ARCH-PRELIM T0 work packages and record the deliverable (PR #4338)"
+}

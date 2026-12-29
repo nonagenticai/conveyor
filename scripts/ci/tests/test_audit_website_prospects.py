@@ -31,7 +31,7 @@ def ensure_design_pack() -> None:
 
     The scenario-attest job checks out only the head commit; docs/design/data and
     docs/design/docs are build outputs and absent there. Install the published
-    design-pack-data bundle so the assertions read the real index and pages instead
+    pinned design-pack bundle (docs/evidence/design-pack-snapshot-pin.json) so the assertions read the real index and pages instead
     of failing on a missing build artefact.
     """
     pack = ROOT / "docs" / "design"
@@ -292,7 +292,7 @@ class DeclaredGateTests(unittest.TestCase):
         original_manifest = module.MANIFEST
         with tempfile.TemporaryDirectory() as tmp:
             text = MANIFEST.read_text(encoding="utf-8").replace(
-                'gate_checks = ["WEBSITE-PROSPECTS-capability-gate", "WEBSITE-PROSPECTS-scope-coverage"]',
+                'gate_checks = ["WEBSITE-PROSPECTS-capability-gate", "WEBSITE-PROSPECTS-scope-coverage", "WEBSITE-PROSPECTS-baseline"]',
                 "gate_checks = []",
             )
             path = Path(tmp) / "WEBSITE-PROSPECTS.toml"

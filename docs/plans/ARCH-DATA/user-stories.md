@@ -70,4 +70,5 @@ code convention.
 | ARCHDATA.5 | `ARCHDATA.5` | RQ-14 | `c1_baseline_model_decision.sh C1BL.1` |
 
 The tracked work-package anchors for the delivery are #3863 (contract and scope baseline), #3864
-(CON-05), #3865 (CON-07), #3866 (RQ-10) and #3867 (RQ-14), all open.
+(CON-05), #3865 (CON-07), #3866 (RQ-10) and #3867 (RQ-14); all five were discharged and the
+project closed on 2026-12-29.

@@ -15,14 +15,16 @@ plateau: HLD
 # ARCH-DATA — Artefact register
 
 The typed catalogue of the ARCH-DATA project set. The live project row is
-`01a29282-637c-76e6-8ce2-c2f8c39a71f4` (`ARCH-DATA`, active, version 4, tranche 0, ADM phase c).
-Its 18 declared outputs are the A3 plan's `declared_outputs` list; the closure output is
-`closure-review`.
+`01a29282-637c-76e6-8ce2-c2f8c39a71f4` (`ARCH-DATA`, closed, version 6, tranche 0, ADM phase c,
+`measured_status: built`). Its 18 declared outputs are the A3 plan's `declared_outputs` list; the
+closure output is `closure-review`.
 
-## Register — declared outputs (draft in this pack)
+## Register — declared outputs (closed 2026-12-29)
 
-No live document id is asserted for the 18 pack outputs; they are not published. Each row is
-draft version 1; publication and live ids are **to record**.
+The four mandatory documents were published on 2026-12-29: project-brief
+`01a2c0a9-0b39-7775-8949-8bcec7fa3510`, project-wbs `01a2c0a9-20ce-77e6-8cb1-b5dc4d29af7b`,
+project-registers `01a2c0a9-35da-7777-a091-b34298fb0375`, closure-review
+`01a2c0a9-4aac-73b0-89f0-136ff45eb712`. The pack rows are version 1; the project is closed.
 
 | ID | Output | Document | Phase / plateau | Status | Owner |
 |---|---|---|---|---|---|
@@ -31,9 +33,9 @@ draft version 1; publication and live ids are **to record**.
 | A2 | architecture-analysis | `docs/plans/ARCH-DATA/architecture-analysis.md` | C / HLD | draft | programme-architect |
 | A3 | architecture-design | `docs/plans/ARCH-DATA/architecture-design.md` | C / HLD | draft | programme-architect |
 | A4 | architecture-artifact | the four live approved rows below + `docs/plans/ARCH-DATA/architecture-design.md` | C / HLD | approved (live) | programme-architect |
-| A5 | statement-of-architecture-work | `docs/plans/ARCH-DATA/statement-of-architecture-work.md`; live contract `01a2b65a-92f6-77ab-ab49-c9a7f39eaacb` (draft) | C / HLD | prepared | programme-architect |
-| A6 | delivery-contract | `docs/plans/ARCH-DATA/delivery-contract.md` | F / HLD | prepared | programme-architect |
-| A7 | compliance-review | `docs/plans/ARCH-DATA/compliance-review.md` | G / capability | prepared | programme-architect |
+| A5 | statement-of-architecture-work | `docs/plans/ARCH-DATA/statement-of-architecture-work.md`; live contract `01a2bdce-8687-7886-86ef-08d6220d688d` (approved) | C / HLD | prepared | programme-architect |
+| A6 | delivery-contract | `docs/plans/ARCH-DATA/delivery-contract.md`; live contract `01a2bdce-8687-7886-86ef-08d6220d688d` | F / HLD | prepared | programme-architect |
+| A7 | compliance-review | `docs/plans/ARCH-DATA/compliance-review.md`; live review `01a2bdce-bfbb-7091-8a3b-33a792a6b840` | G / capability | prepared | programme-architect |
 | A8 | project-wbs | `docs/plans/ARCH-DATA/project-wbs-baseline-registers.md` (WBS) | C / HLD | draft | project-manager |
 | A9 | project-baseline | `docs/plans/ARCH-DATA/project-wbs-baseline-registers.md` (baseline) | C / HLD | draft | project-manager |
 | A10 | project-registers | `docs/plans/ARCH-DATA/project-wbs-baseline-registers.md` (registers) + this file | C / HLD | draft | pmo-lead |
@@ -71,9 +73,9 @@ The catalog row is the mandatory `data_entity_catalog` at c/hld
 | architecture-analysis | `docs/plans/ARCH-DATA/architecture-analysis.md` | C-22, requirements, contract profile, live read-back |
 | architecture-design | `docs/plans/ARCH-DATA/architecture-design.md` | Phase-C data design, decisions D-AD1–D-AD7 |
 | architecture-artifact | live approved rows above | four approved T9 rows; no markdown-only claim |
-| statement-of-architecture-work | `docs/plans/ARCH-DATA/statement-of-architecture-work.md` | prepared; live contract is draft |
-| delivery-contract | `docs/plans/ARCH-DATA/delivery-contract.md` | prepared; no live delivery contract |
-| compliance-review | `docs/plans/ARCH-DATA/compliance-review.md` | prepared; no live review recorded |
+| statement-of-architecture-work | `docs/plans/ARCH-DATA/statement-of-architecture-work.md` | closed; live delivery contract `01a2bdce-8687-7886-86ef-08d6220d688d` approved |
+| delivery-contract | `docs/plans/ARCH-DATA/delivery-contract.md` | closed; live contract `01a2bdce-8687-7886-86ef-08d6220d688d` approved |
+| compliance-review | `docs/plans/ARCH-DATA/compliance-review.md` | closed; live review `01a2bdce-bfbb-7091-8a3b-33a792a6b840` recorded |
 | project-wbs / project-baseline / project-registers | `docs/plans/ARCH-DATA/project-wbs-baseline-registers.md` | WBS, baseline and registers |
 | change-control | `docs/plans/ARCH-DATA/change-control.md` | change rule and pending re-baseline |
 | user-stories | `docs/plans/ARCH-DATA/user-stories.md` | one story per acceptance scenario |
@@ -81,7 +83,7 @@ The catalog row is the mandatory `data_entity_catalog` at c/hld
 | definition-of-ready | `docs/plans/ARCH-DATA/definition-of-ready.md` | INVEST rows |
 | definition-of-done | `docs/plans/ARCH-DATA/definition-of-done.md` | one row per scenario with command and result |
 | evidence | `docs/plans/ARCH-DATA/evidence.md` | live read-backs and executed receipt |
-| closure-review | `docs/plans/ARCH-DATA/closure-review.md` | honest closure state, open items #3863–#3867 |
+| closure-review | `docs/plans/ARCH-DATA/closure-review.md` | closed 2026-12-29; open items None |
 
 ## Links
 

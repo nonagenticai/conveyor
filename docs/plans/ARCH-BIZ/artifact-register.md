@@ -15,9 +15,12 @@ plateau: hld
 # ARCH-BIZ — Artefact register
 
 The typed catalogue of the ARCH-BIZ project set. The live record is the `development_projects` row
-`01a29282-a9f9-7212-8798-0311e8be4fc7`, active, ADM phase b, tranche 0. Its 18 declared outputs
-(`docs/plans/architecture/a3-remediation-plan.json`, project key `ARCH-BIZ`) are catalogued below
-in the plan's order. Every row is draft version 1 in this pack unless a live artefact is named.
+`01a29282-a9f9-7212-8798-0311e8be4fc7`, closed (version 6, `measured_status: built`), ADM phase b,
+tranche 0. Its 18 declared outputs (`docs/plans/architecture/a3-remediation-plan.json`, project
+key `ARCH-BIZ`) are catalogued below in the plan's order. The four mandatory documents were
+published on 2026-12-29: project-brief `01a2c0a8-b571-71fc-bd81-507b87bd83ef`, project-wbs
+`01a2c0a8-c969-77fc-b44d-73e6a6263316`, project-registers
+`01a2c0a8-dd7d-77cb-9489-125efe3d450b`, closure-review `01a2c0a8-f406-725a-a427-503d66bbafee`.
 
 ## Declared outputs
 
@@ -64,6 +67,9 @@ model `models/business_hld.archimate.json` to five artefact files under
 ## Coverage
 
 All 18 declared outputs map to a document in this folder. The typed artefacts cover the mandatory
-`business_capability_map` and three optional Phase B views plus the Phase F plan. No approved
-scope baseline, contract approval or compliance review is asserted here; those are open
-work-package anchors #3861 and #3862.
+`business_capability_map` and three optional Phase B views plus the Phase F plan. The closure
+chain approved 4 profile artefacts (`driver_goal_objective`, `requirements_catalog`,
+`solution_concept`, `stakeholder_map`); the scope baseline
+`01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a`, the delivery contract
+`01a2bdd2-ff8d-7d06-859c-d35fb3459b3f` and the Phase-G compliance review
+`01a2bdd3-3057-701f-9b0c-ff44dcc4bc72` are approved, and the project is closed.

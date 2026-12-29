@@ -1,0 +1,34 @@
+{
+ "acceptance": [
+  {
+   "criterion": "Work package P2.M2.1 (#3161) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  }
+ ],
+ "body": "Every AP entry carries at least one benefit/goal derivation edge (B1\u2013B6) and at least one realization path existing at HEAD; architecture.phases_advance refuses a mismatched principles_catalog; and retired programme-seed evidence is re-pointed to real generators with coverage.json stated as a build product. Delivers #3161.",
+ "business_value": 6,
+ "card_id": null,
+ "created_at": "2026-12-20T08:14:30.048454Z",
+ "evidence": [],
+ "id": "01a29284-3f91-7ee5-8902-30498a255185",
+ "job_size": 5,
+ "kind": "milestone",
+ "meta": {
+  "issues": [
+   "#3161"
+  ],
+  "milestone": "M2",
+  "project_key": "ARCH-PRINCIPLES"
+ },
+ "parent_id": null,
+ "position": 2.0,
+ "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+ "risk_reduction": 3,
+ "status": "open",
+ "time_criticality": 4,
+ "title": "M2 \u2014 Derivation, realization and evidence truth",
+ "updated_at": "2026-12-29T06:51:03.997035Z",
+ "version": 2,
+ "wsjf": 2.6
+}
+---ERR---

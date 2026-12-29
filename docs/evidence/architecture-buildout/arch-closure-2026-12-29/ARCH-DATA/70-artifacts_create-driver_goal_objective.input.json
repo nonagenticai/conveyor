@@ -1,0 +1,152 @@
+{
+ "artifact_kind": "catalog",
+ "artifact_type_id": "01a1f2c1-1406-747c-a7e8-b30353a58eaf",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": "01a2bdce-8687-7886-86ef-08d6220d688d",
+ "entries": [
+  {
+   "axis_a": "GO-01",
+   "axis_b": "",
+   "position": 0,
+   "value": {
+    "requirement_names": [
+     "Tenant provisioning outside conveyor",
+     "One service = one database = one database user",
+     "Tenant policy rows over code",
+     "Tenant isolation structural"
+    ],
+    "serves": [
+     "CON-05",
+     "CON-07",
+     "RQ-10",
+     "RQ-14"
+    ]
+   }
+  },
+  {
+   "axis_a": "GO-02",
+   "axis_b": "",
+   "position": 1,
+   "value": {
+    "requirement_names": [
+     "Tenant provisioning outside conveyor",
+     "One service = one database = one database user",
+     "Tenant policy rows over code",
+     "Tenant isolation structural"
+    ],
+    "serves": [
+     "CON-05",
+     "CON-07",
+     "RQ-10",
+     "RQ-14"
+    ]
+   }
+  },
+  {
+   "axis_a": "GO-03",
+   "axis_b": "",
+   "position": 2,
+   "value": {
+    "requirement_names": [
+     "One service = one database = one database user"
+    ],
+    "serves": [
+     "CON-07"
+    ]
+   }
+  },
+  {
+   "axis_a": "GO-05",
+   "axis_b": "",
+   "position": 3,
+   "value": {
+    "requirement_names": [
+     "One service = one database = one database user",
+     "Tenant policy rows over code"
+    ],
+    "serves": [
+     "CON-07",
+     "RQ-10"
+    ]
+   }
+  },
+  {
+   "axis_a": "GO-06",
+   "axis_b": "",
+   "position": 4,
+   "value": {
+    "requirement_names": [
+     "Tenant policy rows over code"
+    ],
+    "serves": [
+     "RQ-10"
+    ]
+   }
+  },
+  {
+   "axis_a": "GO-07",
+   "axis_b": "",
+   "position": 5,
+   "value": {
+    "requirement_names": [
+     "One service = one database = one database user"
+    ],
+    "serves": [
+     "CON-07"
+    ]
+   }
+  },
+  {
+   "axis_a": "GO-11",
+   "axis_b": "",
+   "position": 6,
+   "value": {
+    "requirement_names": [
+     "Tenant isolation structural"
+    ],
+    "serves": [
+     "RQ-14"
+    ]
+   }
+  },
+  {
+   "axis_a": "GO-12",
+   "axis_b": "",
+   "position": 7,
+   "value": {
+    "requirement_names": [
+     "Tenant provisioning outside conveyor",
+     "One service = one database = one database user",
+     "Tenant policy rows over code",
+     "Tenant isolation structural"
+    ],
+    "serves": [
+     "CON-05",
+     "CON-07",
+     "RQ-10",
+     "RQ-14"
+    ]
+   }
+  }
+ ],
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "purpose": "The objectives the ARCH-DATA requirements serve, from the A2 trace matrix.",
+ "scope": "ARCH-DATA: GO-01, GO-02, GO-03, GO-05, GO-06, GO-07, GO-11, GO-12",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "title": "ARCH-DATA \u2014 Drivers, Goals and Objectives"
+}

@@ -1,0 +1,19 @@
+{
+ "action": "cards.archive",
+ "description": "Archive the open architecture_task card 'P3.M2.1 \u2014 C-U4 0226 join anchors, strict campaign.create and campaign.get|list (#3159)' (01a29284-8255-7147-b997-09ab4fea2587) on ARCH-DATA: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2",
+   "kind": "baseline"
+  }
+ ],
+ "gate": "cards.archive",
+ "input": {
+  "id": "01a29284-8255-7147-b997-09ab4fea2587"
+ },
+ "kind": "action",
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "proposed_input": {
+  "id": "01a29284-8255-7147-b997-09ab4fea2587"
+ }
+}

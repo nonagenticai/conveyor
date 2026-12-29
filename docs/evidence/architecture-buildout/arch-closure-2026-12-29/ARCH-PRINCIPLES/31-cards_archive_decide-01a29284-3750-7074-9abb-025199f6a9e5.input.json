@@ -1,0 +1,6 @@
+{
+ "approval_id": "01a2c0a8-3c80-73e2-838b-4ef2633d5ff0",
+ "decision": "approve",
+ "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+ "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545) under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: archive the open architecture_task card 'P2.M1.2 \u2014 refactor compliance reviews that cite old P# IDs from written reports into GitHub issues (R-03) (#3120)' (01a29284-3750-7074-9abb-025199f6a9e5) on ARCH-PRINCIPLES (closure_open_cards, B14)."
+}
