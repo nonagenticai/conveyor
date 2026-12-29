@@ -105,10 +105,13 @@ pub const MAX_CALLS: usize = 160;
 pub const REFRESH_TIMEOUT: Duration = Duration::from_secs(90);
 
 /// How long a reader that already has a cached snapshot waits for an in-flight refresh before
-/// it is served that snapshot marked stale (stale-while-revalidate). The refresh keeps running
-/// in the background and stores its result for the next reader. A cold reader with a usable
-/// committed registry is served the file immediately and never waits.
-pub const REFRESH_WAIT: Duration = Duration::from_secs(15);
+/// it is served that snapshot marked stale (stale-while-revalidate). An unchanged registry
+/// answers in one conditional request, well inside this wait; a changed one needs the whole
+/// sweep, measured at 31-32 s, so a longer wait delays the reader and still ends stale. At 15 s
+/// the walk's `/issues` page took most of its 20 s budget before it could draw (2026-12-29). The
+/// refresh keeps running in the background and stores its result for the next reader. A cold
+/// reader with a usable committed registry is served the file immediately and never waits.
+pub const REFRESH_WAIT: Duration = Duration::from_secs(5);
 
 /// How long a cold reader with no usable data at all (no cached snapshot and no committed
 /// registry rows) waits for the first GitHub refresh before answering a clear error. The
