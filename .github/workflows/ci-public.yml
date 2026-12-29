@@ -2175,14 +2175,73 @@ jobs:
             echo "needs_s3=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # The ubuntu-latest image ships ~10 GB of toolchains this job never uses. On a large PR the
+      # remaining disk is not enough to LINK the test binaries (measured 2026-12-08 on #1868:
+      # "couldn't create a temp dir: No space left on device", "ld terminated with signal 7").
+      # Reclaiming them is cheaper and more reliable than shrinking the suite.
+      # Still red on 2026-12-13 with this step in place: run 49156094128 job 151217728376 logged
+      # "0 GB free on / (threshold 8 GB)", and run 49161736466 shards 3/4 died `cc` link failure and
+      # "rustc-LLVM ERROR: IO failure on output stream: No space left on device". The suite builds
+      # the Rust workspace only and invokes no node/npm/npx, so the image's global node modules are
+      # dead weight here too (it removes `/usr/local/lib/node_modules`, never the `node` binary).
+      # `scripts/ci/tests/checks_shard_disk_reclaim.sh` pins this step and its paths.
+      - name: reclaim the runner disk (toolchains this job does not use)
+        run: |
+          set -euo pipefail
+          df -h /
+          # #3332: this step ran serially on every job (~173 s x 542 jobs/day). Skip when
+          # the runner already has enough free space, skip paths that are already absent,
+          # and remove the independent paths in parallel instead of one long rm + docker prune.
+          # The cargo cache (~/.cargo / $CARGO_HOME) is never in this list: the build depends on it.
+          free_kb=$(df -Pk / | awk 'NR==2 {print $4}')
+          min_free_kb=$((40 * 1024 * 1024))
+          if [ "${free_kb:-0}" -ge "$min_free_kb" ]; then
+            echo "reclaim: ${free_kb} KiB free on / >= ${min_free_kb} KiB; skipping toolchain removal"
+            df -h /
+            exit 0
+          fi
+          paths=(/usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
+            /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
+            /usr/share/miniconda /usr/local/aws /opt/microsoft /usr/lib/mono \
+            /usr/local/lib/node_modules /usr/share/az_* /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL)
+          present=()
+          for path in "${paths[@]}"; do
+            if compgen -G "$path" >/dev/null; then
+              while IFS= read -r hit; do present+=("$hit"); done < <(compgen -G "$path")
+            fi
+          done
+          if [ "${#present[@]}" -eq 0 ]; then
+            echo "reclaim: toolchain paths are already absent; nothing to remove"
+            df -h /
+            exit 0
+          fi
+          pids=()
+          for path in "${present[@]}"; do
+            sudo rm -rf -- "$path" &
+            pids+=("$!")
+          done
+          docker image prune -af >/dev/null 2>&1 &
+          pids+=("$!")
+          rc=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || rc=1
+          done
+          if [ "$rc" -ne 0 ]; then
+            echo "::warning::reclaim: one or more cleanups failed (best effort)"
+          fi
+          df -h /
+
       # #4509: per-shard fixed setup is three independent pieces — media prerequisites, image
       # pulls and container starts — plus the archive download that follows. Measured
       # 2026-12-29 (run 52543024166): media 17.6 s + Postgres/Redis 15.6 s + RustFS 11.2 s ran
-      # serially BEFORE the 39 s archive download. Launch them in the background here so they
-      # overlap the toolchain and download steps; `wait for shard services` below checks the
-      # status file and runs the same script in the foreground if the background job did not
-      # survive the step boundary. The pulls still go through the bounded retry helper before
-      # any container starts (see `docker_pull_retry.sh`).
+      # serially BEFORE the 39 s archive download. Launch them in the background here (after the
+      # gate-reclaim.1 reclaim step, never before it: disk is freed before the images are pulled
+      # and Postgres writes its data) so they overlap the toolchain and download steps;
+      # `wait for shard services` below checks the status file and runs the same script in the
+      # foreground if the background job did not survive the step boundary. The pulls still go
+      # through the bounded retry helper before any container starts (see
+      # `docker_pull_retry.sh`).
       - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
         env:
           NEEDS_S3: ${{ steps.s3-proof.outputs.needs_s3 == 'true' }}
@@ -2364,63 +2423,6 @@ jobs:
       # #4509: the pinned-toolchain install + Dockerfile assertion (see checks-build) now runs
       # inside the background shard-services setup launched above, so it overlaps the download.
 
-      # The ubuntu-latest image ships ~10 GB of toolchains this job never uses. On a large PR the
-      # remaining disk is not enough to LINK the test binaries (measured 2026-12-08 on #1868:
-      # "couldn't create a temp dir: No space left on device", "ld terminated with signal 7").
-      # Reclaiming them is cheaper and more reliable than shrinking the suite.
-      # Still red on 2026-12-13 with this step in place: run 49156094128 job 151217728376 logged
-      # "0 GB free on / (threshold 8 GB)", and run 49161736466 shards 3/4 died `cc` link failure and
-      # "rustc-LLVM ERROR: IO failure on output stream: No space left on device". The suite builds
-      # the Rust workspace only and invokes no node/npm/npx, so the image's global node modules are
-      # dead weight here too (it removes `/usr/local/lib/node_modules`, never the `node` binary).
-      # `scripts/ci/tests/checks_shard_disk_reclaim.sh` pins this step and its paths.
-      - name: reclaim the runner disk (toolchains this job does not use)
-        run: |
-          set -euo pipefail
-          df -h /
-          # #3332: this step ran serially on every job (~173 s x 542 jobs/day). Skip when
-          # the runner already has enough free space, skip paths that are already absent,
-          # and remove the independent paths in parallel instead of one long rm + docker prune.
-          # The cargo cache (~/.cargo / $CARGO_HOME) is never in this list: the build depends on it.
-          free_kb=$(df -Pk / | awk 'NR==2 {print $4}')
-          min_free_kb=$((40 * 1024 * 1024))
-          if [ "${free_kb:-0}" -ge "$min_free_kb" ]; then
-            echo "reclaim: ${free_kb} KiB free on / >= ${min_free_kb} KiB; skipping toolchain removal"
-            df -h /
-            exit 0
-          fi
-          paths=(/usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
-            /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
-            /usr/share/miniconda /usr/local/aws /opt/microsoft /usr/lib/mono \
-            /usr/local/lib/node_modules /usr/share/az_* /usr/local/.ghcup \
-            /opt/hostedtoolcache/CodeQL)
-          present=()
-          for path in "${paths[@]}"; do
-            if compgen -G "$path" >/dev/null; then
-              while IFS= read -r hit; do present+=("$hit"); done < <(compgen -G "$path")
-            fi
-          done
-          if [ "${#present[@]}" -eq 0 ]; then
-            echo "reclaim: toolchain paths are already absent; nothing to remove"
-            df -h /
-            exit 0
-          fi
-          pids=()
-          for path in "${present[@]}"; do
-            sudo rm -rf -- "$path" &
-            pids+=("$!")
-          done
-          docker image prune -af >/dev/null 2>&1 &
-          pids+=("$!")
-          rc=0
-          for pid in "${pids[@]}"; do
-            wait "$pid" || rc=1
-          done
-          if [ "$rc" -ne 0 ]; then
-            echo "::warning::reclaim: one or more cleanups failed (best effort)"
-          fi
-          df -h /
-
       # #2935 DI-4.2 / #2961 RUP-SHORTCUT.8: the real media fixtures compose through
       # ffmpeg/ffprobe and the real-browser tests need Chrome (the retained /opt/google
       # binary named by CHROME_BIN). #4509: the ffmpeg install and the version checks now run
@@ -2450,7 +2452,11 @@ jobs:
       # #4509: wait for the background shard-services/media setup launched after checkout. The
       # status file is written by the background wrapper; if the runner reaped the background
       # process at the step boundary (no status and the pid is gone) run the same script in the
-      # foreground so the shard still gets its services.
+      # foreground so the shard still gets its services. The bound is generous on purpose: the
+      # image pulls are the network edge and eight shards pull concurrently — run 52573558290
+      # (2026-12-29) took 232 s on shard 3 and over 250 s on shards 1 and 2, so a 240 s cap
+      # failed two shards while their pulls were still progressing. The job timeout (120 min)
+      # remains the outer bound; a real stall still fails with the log tail named below.
       - name: wait for shard services and media prerequisites
         env:
           NEEDS_S3: ${{ steps.s3-proof.outputs.needs_s3 == 'true' }}
@@ -2469,7 +2475,7 @@ jobs:
             fi
             sleep 0.5
           done
-          for _ in $(seq 1 240); do
+          for _ in $(seq 1 1200); do
             [ -f "$status" ] && break
             sleep 1
           done

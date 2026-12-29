@@ -10,8 +10,9 @@
 #   @verify=shardservices.1 every service is pulled, started and awaited in parallel
 #   @verify=shardservices.2 a shard without the S3 wire proof does not start RustFS
 #   @verify=shardservices.3 a pull failure stops before any container starts and exits non-zero
-#   @verify=shardservices.4 the workflow launches the script in the background and the wait
-#                           step falls back to the foreground when the background died
+#   @verify=shardservices.4 the workflow reclaims disk before launching the script in the
+#                           background, the wait step falls back to the foreground when the
+#                           background died, and the wait bound tolerates slow image pulls
 #
 # Offline: no real docker, network, apt or clock.
 set -euo pipefail
@@ -197,11 +198,25 @@ launch = at("start Postgres 19 and Redis")
 download = at("download the compile-once archive")
 wait = at("wait for shard services")
 suite = at("nextest run")
-if not (0 <= launch < download < wait < suite):
+reclaim = at("reclaim the runner disk")
+if not (0 <= reclaim < launch < download < wait < suite):
     problems.append(
-        f"step order is not launch({launch}) < download({download}) "
+        f"step order is not reclaim({reclaim}) < launch({launch}) < download({download}) "
         f"< wait({wait}) < nextest run({suite})"
     )
+# The wait loop must not fail a shard whose pulls are merely slow: the measured slow case
+# (run 52573558290) passed 250 s, so require at least 600 s of bounded wait.
+wait_match = re.search(
+    r"- name: wait for shard services and media prerequisites\n"
+    r"(?:.*\n)*?"
+    r"\s*for _ in \$\(seq 1 (\d+)\); do\n"
+    r"\s*\[ -f \"\$status\" \] && break\n"
+    r"\s*sleep 1\b",
+    text_block,
+)
+if wait_match is None or int(wait_match.group(1)) < 600:
+    bound = wait_match.group(1) if wait_match else "missing"
+    problems.append(f"the wait-step bound is {bound}s; want at least 600s for slow image pulls")
 if "toolchain follows rust-toolchain.toml" in names:
     problems.append("the shard toolchain install is still a foreground step before the download")
 if problems:
