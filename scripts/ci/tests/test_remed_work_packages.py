@@ -73,8 +73,8 @@ def scenario(verify_id: str, plan: dict) -> list[str]:
            f"node {wp_id} scenarios are {node.get('scenarios')!r}, expected ['{verify_id}']", gaps)
         ok("RQ-01" in (node.get("requirements") or []),
            f"node {wp_id} lacks the RQ-01 requirement trace", gaps)
-        ok(node.get("status") == "open",
-           f"node {wp_id} status is {node.get('status')!r}, expected open", gaps)
+        ok(node.get("status") in ("open", "accepted"),
+           f"node {wp_id} status is {node.get('status')!r}, expected open or accepted", gaps)
     ok(wp_id in ((remed or {}).get("wbs") or {}).get("work_packages", []),
        f"REMED wbs.work_packages omits {wp_id}", gaps)
 

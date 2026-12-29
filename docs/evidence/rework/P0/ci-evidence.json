@@ -14,7 +14,7 @@
   "run_id": "52435051886",
   "schema": "gate-evidence/v1",
   "source_files": {
-    "docs/plans/architecture/a3-remediation-plan.json": "sha256:dfecb7d496b4f7e3cc3192ad372530f1ab73a691fa81e92cc519e8a99cadd141",
+    "docs/plans/architecture/a3-remediation-plan.json": "sha256:49fc970999ad7bc7f5020b7a9c20b84cd541485da5b28f940891df7b254846b1",
     "scripts/check-p0-definition-set-gate.py": "sha256:2dad7d2a0bffc0b14fdce8c760f5fd8ea6834404a5fec76d3df2c7d0c7e013d6",
     "scripts/ci/tests/test_audit_p0.py": "sha256:c20bf5c81c8b85d0800cb98353db9e1233bf16d9079560db7e1c53b5eebc29ce"
   },

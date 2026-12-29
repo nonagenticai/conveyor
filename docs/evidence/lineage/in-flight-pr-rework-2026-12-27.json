@@ -6,7 +6,7 @@
  "effective_since": "2026-12-27T00:00:00Z",
  "plan": {
   "path": "docs/plans/architecture/a3-remediation-plan.json",
-  "sha256": "dfecb7d496b4f7e3cc3192ad372530f1ab73a691fa81e92cc519e8a99cadd141",
+  "sha256": "49fc970999ad7bc7f5020b7a9c20b84cd541485da5b28f940891df7b254846b1",
   "projects": 86,
   "work_packages": 321
  },

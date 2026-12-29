@@ -18,7 +18,7 @@
   "source_files": {
     "crates/actions/src/data_governance.rs": "sha256:f89d11551d96744abd26e4b7fd180fdac3feae4ac78ef773bde1137eb979dae9",
     "crates/api/src/provisioning.rs": "sha256:eb87fcb07b77e8bacd6950c9dfc1be73d47e5a05d8f1b34aeda564f957e69304",
-    "docs/design/architecture/data-entities.json": "sha256:1bf79acd3b56c01a293db3948c79a69afb15e0e1c0f096f04ce13612fdfea812",
+    "docs/design/architecture/data-entities.json": "sha256:14df941e1ec8fabb380850c5aaf8b222e287bfc1f4c2b41bf073113643a42274",
     "docs/design/architecture/data-governance.json": "sha256:c12fe337ed34b345f8fe2fa8f4eb0a422b039d0c9ef65d950e249a847db92809"
   },
   "stderr": "",
@@ -27,7 +27,7 @@
     "crates/actions/tests/c1.rs": "sha256:b5e0f7c5e647340cea79992c3cf2af464a2145d7cffdb4d94a66568792f393bc",
     "crates/api/tests/tenant_rollup.rs": "sha256:e6527c7fa449cfc3e604fec3dbcdcc19655a8dd474b3ed18724f7cf06c6be01a",
     "scripts/ci/tests/arch_capability_catalogue.sh": "sha256:36f6f80a5c0b6d0fd8510b1a604b7fcd92ef41aa0c50b2dc761823058c4b0ac8",
-    "scripts/ci/tests/data_architecture_review.sh": "sha256:66c59d1e4eacb13f66d33af3d3e2cf992e6b3640311fd82c9f8fb5f7a996f456",
+    "scripts/ci/tests/data_architecture_review.sh": "sha256:af294f40055234645463facc21fac71b639ab8ac1cdb3b51b9f26b98f08ec9cb",
     "scripts/ci/tests/data_governance.sh": "sha256:7e74c4c5cd3516628044be2d1b6b9802f35bf1e7037620e44ffbc1f75e72051d"
   },
   "tests_passed": [

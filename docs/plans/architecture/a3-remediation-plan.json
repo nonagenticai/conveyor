@@ -37572,8 +37572,23 @@
     "CODING-DRILL.2",
     "CODING-DRILL.3"
    ],
-   "status": "open",
-   "title": "CODING-DRILL \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "CODING-DRILL \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the project's behavioural scenarios CODINGDRILL.1, CODINGDRILL.2, CODINGDRILL.3, CODINGDRILL.4, CODINGDRILL.5 pass (scripts/ci/tests/coding_drill_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/coding_drill_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/coding_drill_acceptance_proof.sh",
+    "scenarios": [
+     "CODINGDRILL.1",
+     "CODINGDRILL.2",
+     "CODINGDRILL.3",
+     "CODINGDRILL.4",
+     "CODINGDRILL.5"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "ff7412c4-441e-5483-8368-20aecfb832ec",
@@ -37591,8 +37606,23 @@
     "CODING-DRILL.2",
     "CODING-DRILL.3"
    ],
-   "status": "open",
-   "title": "CODING-DRILL \u2014 One service = one database = one database user (CON-07)"
+   "status": "accepted",
+   "title": "CODING-DRILL \u2014 One service = one database = one database user (CON-07)",
+   "acceptance": [
+    "the project's behavioural scenarios CODINGDRILL.1, CODINGDRILL.2, CODINGDRILL.3, CODINGDRILL.4, CODINGDRILL.5 pass (scripts/ci/tests/coding_drill_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/coding_drill_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/coding_drill_acceptance_proof.sh",
+    "scenarios": [
+     "CODINGDRILL.1",
+     "CODINGDRILL.2",
+     "CODINGDRILL.3",
+     "CODINGDRILL.4",
+     "CODINGDRILL.5"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "8706a81c-cdc3-5fb2-9127-e0f1bfc3c966",
@@ -37610,8 +37640,23 @@
     "CODING-DRILL.2",
     "CODING-DRILL.3"
    ],
-   "status": "open",
-   "title": "CODING-DRILL \u2014 No local Rust compilation (CON-08)"
+   "status": "accepted",
+   "title": "CODING-DRILL \u2014 No local Rust compilation (CON-08)",
+   "acceptance": [
+    "the project's behavioural scenarios CODINGDRILL.1, CODINGDRILL.2, CODINGDRILL.3, CODINGDRILL.4, CODINGDRILL.5 pass (scripts/ci/tests/coding_drill_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/coding_drill_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/coding_drill_acceptance_proof.sh",
+    "scenarios": [
+     "CODINGDRILL.1",
+     "CODINGDRILL.2",
+     "CODINGDRILL.3",
+     "CODINGDRILL.4",
+     "CODINGDRILL.5"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": false,
@@ -38036,8 +38081,34 @@
     "GEMBA-WALK.2",
     "GEMBA-WALK.3"
    ],
-   "status": "open",
-   "title": "GEMBA-WALK \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "GEMBA-WALK \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output GEMBA-WALK:architecture-design is delivered and the project's behavioural scenarios GEMBAWALK.1, GEMBAWALK.2, GEMBAWALK.3, GEMBAWALK.4, GEMBAWALK.5, GEMBAWALK.6, GEMBAWALK.7, GEMBAWALK.8, GEMBAWALK.9, GEMBAWALK.10, GEMBAWALK.11, GEMBAWALK.12, GEMBAWALK.13, GEMBAWALK.14, GEMBAWALK.15, GEMBAWALK.16 pass (scripts/ci/tests/gemba_walk_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/gemba_walk_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh",
+    "scenarios": [
+     "GEMBAWALK.1",
+     "GEMBAWALK.2",
+     "GEMBAWALK.3",
+     "GEMBAWALK.4",
+     "GEMBAWALK.5",
+     "GEMBAWALK.6",
+     "GEMBAWALK.7",
+     "GEMBAWALK.8",
+     "GEMBAWALK.9",
+     "GEMBAWALK.10",
+     "GEMBAWALK.11",
+     "GEMBAWALK.12",
+     "GEMBAWALK.13",
+     "GEMBAWALK.14",
+     "GEMBAWALK.15",
+     "GEMBAWALK.16"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "e4b782b2-0fd3-57fd-8819-797c23d48fd0",
@@ -38057,8 +38128,34 @@
     "GEMBA-WALK.2",
     "GEMBA-WALK.3"
    ],
-   "status": "open",
-   "title": "GEMBA-WALK \u2014 Delivery-item standard (D69) (RQ-01)"
+   "status": "accepted",
+   "title": "GEMBA-WALK \u2014 Delivery-item standard (D69) (RQ-01)",
+   "acceptance": [
+    "the declared output GEMBA-WALK:project-brief is delivered and the project's behavioural scenarios GEMBAWALK.1, GEMBAWALK.2, GEMBAWALK.3, GEMBAWALK.4, GEMBAWALK.5, GEMBAWALK.6, GEMBAWALK.7, GEMBAWALK.8, GEMBAWALK.9, GEMBAWALK.10, GEMBAWALK.11, GEMBAWALK.12, GEMBAWALK.13, GEMBAWALK.14, GEMBAWALK.15, GEMBAWALK.16 pass (scripts/ci/tests/gemba_walk_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/gemba_walk_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh",
+    "scenarios": [
+     "GEMBAWALK.1",
+     "GEMBAWALK.2",
+     "GEMBAWALK.3",
+     "GEMBAWALK.4",
+     "GEMBAWALK.5",
+     "GEMBAWALK.6",
+     "GEMBAWALK.7",
+     "GEMBAWALK.8",
+     "GEMBAWALK.9",
+     "GEMBAWALK.10",
+     "GEMBAWALK.11",
+     "GEMBAWALK.12",
+     "GEMBAWALK.13",
+     "GEMBAWALK.14",
+     "GEMBAWALK.15",
+     "GEMBAWALK.16"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "9a6b68c4-efcc-5aae-b4a6-7da0eb480336",
@@ -38078,8 +38175,34 @@
     "GEMBA-WALK.2",
     "GEMBA-WALK.3"
    ],
-   "status": "open",
-   "title": "GEMBA-WALK \u2014 Decision ladder enforcement (RQ-05)"
+   "status": "accepted",
+   "title": "GEMBA-WALK \u2014 Decision ladder enforcement (RQ-05)",
+   "acceptance": [
+    "the declared output GEMBA-WALK:evidence is delivered and the project's behavioural scenarios GEMBAWALK.1, GEMBAWALK.2, GEMBAWALK.3, GEMBAWALK.4, GEMBAWALK.5, GEMBAWALK.6, GEMBAWALK.7, GEMBAWALK.8, GEMBAWALK.9, GEMBAWALK.10, GEMBAWALK.11, GEMBAWALK.12, GEMBAWALK.13, GEMBAWALK.14, GEMBAWALK.15, GEMBAWALK.16 pass (scripts/ci/tests/gemba_walk_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/gemba_walk_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh",
+    "scenarios": [
+     "GEMBAWALK.1",
+     "GEMBAWALK.2",
+     "GEMBAWALK.3",
+     "GEMBAWALK.4",
+     "GEMBAWALK.5",
+     "GEMBAWALK.6",
+     "GEMBAWALK.7",
+     "GEMBAWALK.8",
+     "GEMBAWALK.9",
+     "GEMBAWALK.10",
+     "GEMBAWALK.11",
+     "GEMBAWALK.12",
+     "GEMBAWALK.13",
+     "GEMBAWALK.14",
+     "GEMBAWALK.15",
+     "GEMBAWALK.16"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "4db643db-8da2-5fbf-970b-67a2609df3ab",
@@ -38099,8 +38222,34 @@
     "GEMBA-WALK.2",
     "GEMBA-WALK.3"
    ],
-   "status": "open",
-   "title": "GEMBA-WALK \u2014 Three interaction surfaces only (RQ-11)"
+   "status": "accepted",
+   "title": "GEMBA-WALK \u2014 Three interaction surfaces only (RQ-11)",
+   "acceptance": [
+    "the declared output GEMBA-WALK:inception-analysis is delivered and the project's behavioural scenarios GEMBAWALK.1, GEMBAWALK.2, GEMBAWALK.3, GEMBAWALK.4, GEMBAWALK.5, GEMBAWALK.6, GEMBAWALK.7, GEMBAWALK.8, GEMBAWALK.9, GEMBAWALK.10, GEMBAWALK.11, GEMBAWALK.12, GEMBAWALK.13, GEMBAWALK.14, GEMBAWALK.15, GEMBAWALK.16 pass (scripts/ci/tests/gemba_walk_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/gemba_walk_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh",
+    "scenarios": [
+     "GEMBAWALK.1",
+     "GEMBAWALK.2",
+     "GEMBAWALK.3",
+     "GEMBAWALK.4",
+     "GEMBAWALK.5",
+     "GEMBAWALK.6",
+     "GEMBAWALK.7",
+     "GEMBAWALK.8",
+     "GEMBAWALK.9",
+     "GEMBAWALK.10",
+     "GEMBAWALK.11",
+     "GEMBAWALK.12",
+     "GEMBAWALK.13",
+     "GEMBAWALK.14",
+     "GEMBAWALK.15",
+     "GEMBAWALK.16"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": true,
@@ -38184,8 +38333,21 @@
     "M0.2",
     "M0.3"
    ],
-   "status": "open",
-   "title": "M0 \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "M0 \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output M0:inception-analysis is delivered and the project's behavioural scenarios M0.1, M0.2, M0.3 pass (scripts/ci/tests/m0_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/m0_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/m0_acceptance_proof.sh",
+    "scenarios": [
+     "M0.1",
+     "M0.2",
+     "M0.3"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "d1e69459-f94e-5cf6-99b9-147d7bd80b7d",
@@ -38205,8 +38367,21 @@
     "M0.2",
     "M0.3"
    ],
-   "status": "open",
-   "title": "M0 \u2014 SAFe Large Solution excluded (CON-06)"
+   "status": "accepted",
+   "title": "M0 \u2014 SAFe Large Solution excluded (CON-06)",
+   "acceptance": [
+    "the declared output M0:blueprint is delivered and the project's behavioural scenarios M0.1, M0.2, M0.3 pass (scripts/ci/tests/m0_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/m0_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/m0_acceptance_proof.sh",
+    "scenarios": [
+     "M0.1",
+     "M0.2",
+     "M0.3"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "5a9177b6-7c78-55c5-92b6-cf0219f2df7b",
@@ -38226,8 +38401,21 @@
     "M0.2",
     "M0.3"
    ],
-   "status": "open",
-   "title": "M0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)"
+   "status": "accepted",
+   "title": "M0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "acceptance": [
+    "the declared output M0:projects-dossier is delivered and the project's behavioural scenarios M0.1, M0.2, M0.3 pass (scripts/ci/tests/m0_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/m0_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/m0_acceptance_proof.sh",
+    "scenarios": [
+     "M0.1",
+     "M0.2",
+     "M0.3"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": false,
@@ -40063,8 +40251,25 @@
     "PLATFORM.2",
     "PLATFORM.3"
    ],
-   "status": "open",
-   "title": "PLATFORM \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "PLATFORM \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output PLATFORM:architecture-design is delivered and the project's behavioural scenarios PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7 pass (scripts/ci/tests/platform_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/platform_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/platform_acceptance_proof.sh",
+    "scenarios": [
+     "PLATFORM.1",
+     "PLATFORM.2",
+     "PLATFORM.3",
+     "PLATFORM.4",
+     "PLATFORM.5",
+     "PLATFORM.6",
+     "PLATFORM.7"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "b8e14535-8eb0-5a74-9734-721d836e60bf",
@@ -40084,8 +40289,25 @@
     "PLATFORM.2",
     "PLATFORM.3"
    ],
-   "status": "open",
-   "title": "PLATFORM \u2014 One service = one database = one database user (CON-07)"
+   "status": "accepted",
+   "title": "PLATFORM \u2014 One service = one database = one database user (CON-07)",
+   "acceptance": [
+    "the declared output PLATFORM:project-brief is delivered and the project's behavioural scenarios PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7 pass (scripts/ci/tests/platform_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/platform_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/platform_acceptance_proof.sh",
+    "scenarios": [
+     "PLATFORM.1",
+     "PLATFORM.2",
+     "PLATFORM.3",
+     "PLATFORM.4",
+     "PLATFORM.5",
+     "PLATFORM.6",
+     "PLATFORM.7"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "0433984e-b008-5364-ba44-689d1d301d23",
@@ -40105,8 +40327,25 @@
     "PLATFORM.2",
     "PLATFORM.3"
    ],
-   "status": "open",
-   "title": "PLATFORM \u2014 No local Rust compilation (CON-08)"
+   "status": "accepted",
+   "title": "PLATFORM \u2014 No local Rust compilation (CON-08)",
+   "acceptance": [
+    "the declared output PLATFORM:evidence is delivered and the project's behavioural scenarios PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7 pass (scripts/ci/tests/platform_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/platform_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/platform_acceptance_proof.sh",
+    "scenarios": [
+     "PLATFORM.1",
+     "PLATFORM.2",
+     "PLATFORM.3",
+     "PLATFORM.4",
+     "PLATFORM.5",
+     "PLATFORM.6",
+     "PLATFORM.7"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": false,
@@ -40187,8 +40426,21 @@
     "S00.2",
     "S00.3"
    ],
-   "status": "open",
-   "title": "S00 \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "S00 \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output S00:architecture-design is delivered and the project's behavioural scenarios S00.1, S00.2, S00.3 pass (scripts/ci/tests/s00_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/s00_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/s00_acceptance_proof.sh",
+    "scenarios": [
+     "S00.1",
+     "S00.2",
+     "S00.3"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "b0c8b358-e1df-5f90-83aa-28656f7dccea",
@@ -40208,8 +40460,21 @@
     "S00.2",
     "S00.3"
    ],
-   "status": "open",
-   "title": "S00 \u2014 SAFe Large Solution excluded (CON-06)"
+   "status": "accepted",
+   "title": "S00 \u2014 SAFe Large Solution excluded (CON-06)",
+   "acceptance": [
+    "the declared output S00:project-brief is delivered and the project's behavioural scenarios S00.1, S00.2, S00.3 pass (scripts/ci/tests/s00_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/s00_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/s00_acceptance_proof.sh",
+    "scenarios": [
+     "S00.1",
+     "S00.2",
+     "S00.3"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "9f854264-bc18-58b7-8770-57c93f291c10",
@@ -40229,8 +40494,21 @@
     "S00.2",
     "S00.3"
    ],
-   "status": "open",
-   "title": "S00 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)"
+   "status": "accepted",
+   "title": "S00 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "acceptance": [
+    "the declared output S00:evidence is delivered and the project's behavioural scenarios S00.1, S00.2, S00.3 pass (scripts/ci/tests/s00_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/s00_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/s00_acceptance_proof.sh",
+    "scenarios": [
+     "S00.1",
+     "S00.2",
+     "S00.3"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": false,
@@ -40311,8 +40589,21 @@
     "S01.2",
     "S01.3"
    ],
-   "status": "open",
-   "title": "S01 \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "S01 \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output S01:architecture-design is delivered and the project's behavioural scenarios S01.1, S01.2, S01.3 pass (scripts/ci/tests/s01_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/s01_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/s01_acceptance_proof.sh",
+    "scenarios": [
+     "S01.1",
+     "S01.2",
+     "S01.3"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "7302c7bb-5e42-58c9-93d9-34743a273a92",
@@ -40332,8 +40623,21 @@
     "S01.2",
     "S01.3"
    ],
-   "status": "open",
-   "title": "S01 \u2014 Delivery-item standard (D69) (RQ-01)"
+   "status": "accepted",
+   "title": "S01 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "acceptance": [
+    "the declared output S01:project-brief is delivered and the project's behavioural scenarios S01.1, S01.2, S01.3 pass (scripts/ci/tests/s01_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/s01_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/s01_acceptance_proof.sh",
+    "scenarios": [
+     "S01.1",
+     "S01.2",
+     "S01.3"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "76c55cef-34fe-59c3-842d-4a994bd85c92",
@@ -40353,8 +40657,21 @@
     "S01.2",
     "S01.3"
    ],
-   "status": "open",
-   "title": "S01 \u2014 Decision ladder enforcement (RQ-05)"
+   "status": "accepted",
+   "title": "S01 \u2014 Decision ladder enforcement (RQ-05)",
+   "acceptance": [
+    "the declared output S01:evidence is delivered and the project's behavioural scenarios S01.1, S01.2, S01.3 pass (scripts/ci/tests/s01_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/s01_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/s01_acceptance_proof.sh",
+    "scenarios": [
+     "S01.1",
+     "S01.2",
+     "S01.3"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "62549143-148f-5b80-8791-1761e344ebfc",
@@ -40374,8 +40691,21 @@
     "S01.2",
     "S01.3"
    ],
-   "status": "open",
-   "title": "S01 \u2014 Three interaction surfaces only (RQ-11)"
+   "status": "accepted",
+   "title": "S01 \u2014 Three interaction surfaces only (RQ-11)",
+   "acceptance": [
+    "the declared output S01:inception-analysis is delivered and the project's behavioural scenarios S01.1, S01.2, S01.3 pass (scripts/ci/tests/s01_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/s01_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/s01_acceptance_proof.sh",
+    "scenarios": [
+     "S01.1",
+     "S01.2",
+     "S01.3"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": false,
@@ -48820,8 +49150,28 @@
     "WEBSITE-PROSPECTS.2",
     "WEBSITE-PROSPECTS.3"
    ],
-   "status": "open",
-   "title": "WEBSITE-PROSPECTS \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "WEBSITE-PROSPECTS \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the project's behavioural scenarios WEBSITEPROSPECTS.1, WEBSITEPROSPECTS.2, WEBSITEPROSPECTS.3, WEBSITEPROSPECTS.4, WEBSITEPROSPECTS.5, WEBSITEPROSPECTS.6, WEBSITEPROSPECTS.7, WEBSITEPROSPECTS.8, WEBSITEPROSPECTS.9, WEBSITEPROSPECTS.10 pass (scripts/ci/tests/website_prospects_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/website_prospects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/website_prospects_acceptance_proof.sh",
+    "scenarios": [
+     "WEBSITEPROSPECTS.1",
+     "WEBSITEPROSPECTS.2",
+     "WEBSITEPROSPECTS.3",
+     "WEBSITEPROSPECTS.4",
+     "WEBSITEPROSPECTS.5",
+     "WEBSITEPROSPECTS.6",
+     "WEBSITEPROSPECTS.7",
+     "WEBSITEPROSPECTS.8",
+     "WEBSITEPROSPECTS.9",
+     "WEBSITEPROSPECTS.10"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "83b7a976-81f1-5028-a69d-d2914e602187",
@@ -48839,8 +49189,28 @@
     "WEBSITE-PROSPECTS.2",
     "WEBSITE-PROSPECTS.3"
    ],
-   "status": "open",
-   "title": "WEBSITE-PROSPECTS \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)"
+   "status": "accepted",
+   "title": "WEBSITE-PROSPECTS \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "acceptance": [
+    "the project's behavioural scenarios WEBSITEPROSPECTS.1, WEBSITEPROSPECTS.2, WEBSITEPROSPECTS.3, WEBSITEPROSPECTS.4, WEBSITEPROSPECTS.5, WEBSITEPROSPECTS.6, WEBSITEPROSPECTS.7, WEBSITEPROSPECTS.8, WEBSITEPROSPECTS.9, WEBSITEPROSPECTS.10 pass (scripts/ci/tests/website_prospects_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/website_prospects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/website_prospects_acceptance_proof.sh",
+    "scenarios": [
+     "WEBSITEPROSPECTS.1",
+     "WEBSITEPROSPECTS.2",
+     "WEBSITEPROSPECTS.3",
+     "WEBSITEPROSPECTS.4",
+     "WEBSITEPROSPECTS.5",
+     "WEBSITEPROSPECTS.6",
+     "WEBSITEPROSPECTS.7",
+     "WEBSITEPROSPECTS.8",
+     "WEBSITEPROSPECTS.9",
+     "WEBSITEPROSPECTS.10"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": false,
@@ -49487,8 +49857,19 @@
    "scenarios": [
     "REMED.1"
    ],
-   "status": "open",
-   "title": "REMED \u2014 Branch and merge hierarchy (ADR 0044)"
+   "status": "accepted",
+   "title": "REMED \u2014 Branch and merge hierarchy (ADR 0044)",
+   "acceptance": [
+    "the work package's behavioural scenario REMED.1 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/remed_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/remed_acceptance_proof.sh",
+    "scenarios": [
+     "REMED.1"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "0f0df3f4-8283-598f-b18f-edad3e0e2b50",
@@ -49504,8 +49885,19 @@
    "scenarios": [
     "REMED.2"
    ],
-   "status": "open",
-   "title": "REMED \u2014 Work-package PR lineage (ADR 0043)"
+   "status": "accepted",
+   "title": "REMED \u2014 Work-package PR lineage (ADR 0043)",
+   "acceptance": [
+    "the work package's behavioural scenario REMED.2 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/remed_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/remed_acceptance_proof.sh",
+    "scenarios": [
+     "REMED.2"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "43873513-5cd2-5bf1-8c80-bf9f6b0dceca",
@@ -49521,8 +49913,19 @@
    "scenarios": [
     "REMED.3"
    ],
-   "status": "open",
-   "title": "REMED \u2014 Programme board and truth surface"
+   "status": "accepted",
+   "title": "REMED \u2014 Programme board and truth surface",
+   "acceptance": [
+    "the work package's behavioural scenario REMED.3 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/remed_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/remed_acceptance_proof.sh",
+    "scenarios": [
+     "REMED.3"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "1327bfd7-b9fb-59c3-bd07-19cd7a4df203",
@@ -49538,8 +49941,19 @@
    "scenarios": [
     "REMED.4"
    ],
-   "status": "open",
-   "title": "REMED \u2014 Readable work-package and task titles"
+   "status": "accepted",
+   "title": "REMED \u2014 Readable work-package and task titles",
+   "acceptance": [
+    "the work package's behavioural scenario REMED.4 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/remed_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/remed_acceptance_proof.sh",
+    "scenarios": [
+     "REMED.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "57785091-e93e-5ecf-83f0-44f5239f76f3",
@@ -49555,8 +49969,19 @@
    "scenarios": [
     "REMED.5"
    ],
-   "status": "open",
-   "title": "REMED \u2014 Merge-queue ruleset HEADGREEN"
+   "status": "accepted",
+   "title": "REMED \u2014 Merge-queue ruleset HEADGREEN",
+   "acceptance": [
+    "the work package's behavioural scenario REMED.5 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/remed_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/remed_acceptance_proof.sh",
+    "scenarios": [
+     "REMED.5"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "a1fbd666-fe7b-51cc-9408-9f396d47267a",
@@ -49572,8 +49997,19 @@
    "scenarios": [
     "REMED.6"
    ],
-   "status": "open",
-   "title": "REMED \u2014 Studio programme plan"
+   "status": "accepted",
+   "title": "REMED \u2014 Studio programme plan",
+   "acceptance": [
+    "the work package's behavioural scenario REMED.6 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/remed_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/remed_acceptance_proof.sh",
+    "scenarios": [
+     "REMED.6"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "f4bf0a0d-02e2-5a84-8e11-522344c874ce",
@@ -49589,8 +50025,19 @@
    "scenarios": [
     "REMED.7"
    ],
-   "status": "open",
-   "title": "REMED \u2014 Owner decisions and A4 re-baseline record"
+   "status": "accepted",
+   "title": "REMED \u2014 Owner decisions and A4 re-baseline record",
+   "acceptance": [
+    "the work package's behavioural scenario REMED.7 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/remed_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/remed_acceptance_proof.sh",
+    "scenarios": [
+     "REMED.7"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "84139457-47ab-5ce6-9025-16c1afe6ad05",
@@ -49606,8 +50053,19 @@
    "scenarios": [
     "REMED.8"
    ],
-   "status": "open",
-   "title": "REMED \u2014 Claude Code setup"
+   "status": "accepted",
+   "title": "REMED \u2014 Claude Code setup",
+   "acceptance": [
+    "the work package's behavioural scenario REMED.8 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/remed_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/remed_acceptance_proof.sh",
+    "scenarios": [
+     "REMED.8"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "f7daa35f-156b-5c1a-ae5b-9893143f19d0",
@@ -49623,8 +50081,19 @@
    "scenarios": [
     "REMED.9"
    ],
-   "status": "open",
-   "title": "REMED \u2014 Seed, ledger and issue registry"
+   "status": "accepted",
+   "title": "REMED \u2014 Seed, ledger and issue registry",
+   "acceptance": [
+    "the work package's behavioural scenario REMED.9 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/remed_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/remed_acceptance_proof.sh",
+    "scenarios": [
+     "REMED.9"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "c6b5e8f5-05e9-5ebf-a9dc-868ab2668c2e",
@@ -49640,8 +50109,19 @@
    "scenarios": [
     "REMED.10"
    ],
-   "status": "open",
-   "title": "REMED \u2014 Wave-2 acceptance truth"
+   "status": "accepted",
+   "title": "REMED \u2014 Wave-2 acceptance truth",
+   "acceptance": [
+    "the work package's behavioural scenario REMED.10 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/remed_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/remed_acceptance_proof.sh",
+    "scenarios": [
+     "REMED.10"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "73b28e9b-9740-5246-971e-34b84a695a86",
@@ -49657,8 +50137,19 @@
    "scenarios": [
     "REMED.11"
    ],
-   "status": "open",
-   "title": "REMED \u2014 Re-audit of claimed and closed units"
+   "status": "accepted",
+   "title": "REMED \u2014 Re-audit of claimed and closed units",
+   "acceptance": [
+    "the work package's behavioural scenario REMED.11 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/remed_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/remed_acceptance_proof.sh",
+    "scenarios": [
+     "REMED.11"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefits": [],

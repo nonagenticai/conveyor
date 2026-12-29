@@ -809,7 +809,7 @@
    "in_flight_items": [],
    "outputs": [],
    "project_key": "CODING-DRILL",
-   "status": "open",
+   "status": "accepted",
    "title": "CODING-DRILL \u2014 No local Rust compilation (CON-08)",
    "tranche": 0
   },
@@ -822,7 +822,7 @@
    "in_flight_items": [],
    "outputs": [],
    "project_key": "CODING-DRILL",
-   "status": "open",
+   "status": "accepted",
    "title": "CODING-DRILL \u2014 One service = one database = one database user (CON-07)",
    "tranche": 0
   },
@@ -835,7 +835,7 @@
    "in_flight_items": [],
    "outputs": [],
    "project_key": "CODING-DRILL",
-   "status": "open",
+   "status": "accepted",
    "title": "CODING-DRILL \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -925,7 +925,7 @@
     "GEMBA-WALK:evidence"
    ],
    "project_key": "GEMBA-WALK",
-   "status": "open",
+   "status": "accepted",
    "title": "GEMBA-WALK \u2014 Decision ladder enforcement (RQ-05)",
    "tranche": 0
   },
@@ -940,7 +940,7 @@
     "GEMBA-WALK:project-brief"
    ],
    "project_key": "GEMBA-WALK",
-   "status": "open",
+   "status": "accepted",
    "title": "GEMBA-WALK \u2014 Delivery-item standard (D69) (RQ-01)",
    "tranche": 0
   },
@@ -955,7 +955,7 @@
     "GEMBA-WALK:inception-analysis"
    ],
    "project_key": "GEMBA-WALK",
-   "status": "open",
+   "status": "accepted",
    "title": "GEMBA-WALK \u2014 Three interaction surfaces only (RQ-11)",
    "tranche": 0
   },
@@ -970,7 +970,7 @@
     "GEMBA-WALK:architecture-design"
    ],
    "project_key": "GEMBA-WALK",
-   "status": "open",
+   "status": "accepted",
    "title": "GEMBA-WALK \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -985,7 +985,7 @@
     "M0:projects-dossier"
    ],
    "project_key": "M0",
-   "status": "open",
+   "status": "accepted",
    "title": "M0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
    "tranche": 0
   },
@@ -1000,7 +1000,7 @@
     "M0:blueprint"
    ],
    "project_key": "M0",
-   "status": "open",
+   "status": "accepted",
    "title": "M0 \u2014 SAFe Large Solution excluded (CON-06)",
    "tranche": 0
   },
@@ -1015,7 +1015,7 @@
     "M0:inception-analysis"
    ],
    "project_key": "M0",
-   "status": "open",
+   "status": "accepted",
    "title": "M0 \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -1585,7 +1585,7 @@
     "PLATFORM:evidence"
    ],
    "project_key": "PLATFORM",
-   "status": "open",
+   "status": "accepted",
    "title": "PLATFORM \u2014 No local Rust compilation (CON-08)",
    "tranche": 0
   },
@@ -1600,7 +1600,7 @@
     "PLATFORM:project-brief"
    ],
    "project_key": "PLATFORM",
-   "status": "open",
+   "status": "accepted",
    "title": "PLATFORM \u2014 One service = one database = one database user (CON-07)",
    "tranche": 0
   },
@@ -1615,7 +1615,7 @@
     "PLATFORM:architecture-design"
    ],
    "project_key": "PLATFORM",
-   "status": "open",
+   "status": "accepted",
    "title": "PLATFORM \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -1748,7 +1748,7 @@
    "in_flight_items": [],
    "outputs": [],
    "project_key": "REMED",
-   "status": "open",
+   "status": "accepted",
    "title": "REMED \u2014 Branch and merge hierarchy (ADR 0044)",
    "tranche": 0
   },
@@ -1761,7 +1761,7 @@
    "in_flight_items": [],
    "outputs": [],
    "project_key": "REMED",
-   "status": "open",
+   "status": "accepted",
    "title": "REMED \u2014 Claude Code setup",
    "tranche": 0
   },
@@ -1774,7 +1774,7 @@
    "in_flight_items": [],
    "outputs": [],
    "project_key": "REMED",
-   "status": "open",
+   "status": "accepted",
    "title": "REMED \u2014 Merge-queue ruleset HEADGREEN",
    "tranche": 0
   },
@@ -1787,7 +1787,7 @@
    "in_flight_items": [],
    "outputs": [],
    "project_key": "REMED",
-   "status": "open",
+   "status": "accepted",
    "title": "REMED \u2014 Owner decisions and A4 re-baseline record",
    "tranche": 0
   },
@@ -1800,7 +1800,7 @@
    "in_flight_items": [],
    "outputs": [],
    "project_key": "REMED",
-   "status": "open",
+   "status": "accepted",
    "title": "REMED \u2014 Programme board and truth surface",
    "tranche": 0
   },
@@ -1813,7 +1813,7 @@
    "in_flight_items": [],
    "outputs": [],
    "project_key": "REMED",
-   "status": "open",
+   "status": "accepted",
    "title": "REMED \u2014 Re-audit of claimed and closed units",
    "tranche": 0
   },
@@ -1826,7 +1826,7 @@
    "in_flight_items": [],
    "outputs": [],
    "project_key": "REMED",
-   "status": "open",
+   "status": "accepted",
    "title": "REMED \u2014 Readable work-package and task titles",
    "tranche": 0
   },
@@ -1839,7 +1839,7 @@
    "in_flight_items": [],
    "outputs": [],
    "project_key": "REMED",
-   "status": "open",
+   "status": "accepted",
    "title": "REMED \u2014 Seed, ledger and issue registry",
    "tranche": 0
   },
@@ -1852,7 +1852,7 @@
    "in_flight_items": [],
    "outputs": [],
    "project_key": "REMED",
-   "status": "open",
+   "status": "accepted",
    "title": "REMED \u2014 Studio programme plan",
    "tranche": 0
   },
@@ -1865,7 +1865,7 @@
    "in_flight_items": [],
    "outputs": [],
    "project_key": "REMED",
-   "status": "open",
+   "status": "accepted",
    "title": "REMED \u2014 Wave-2 acceptance truth",
    "tranche": 0
   },
@@ -1878,7 +1878,7 @@
    "in_flight_items": [],
    "outputs": [],
    "project_key": "REMED",
-   "status": "open",
+   "status": "accepted",
    "title": "REMED \u2014 Work-package PR lineage (ADR 0043)",
    "tranche": 0
   },
@@ -1923,7 +1923,7 @@
     "S00:evidence"
    ],
    "project_key": "S00",
-   "status": "open",
+   "status": "accepted",
    "title": "S00 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
    "tranche": 0
   },
@@ -1938,7 +1938,7 @@
     "S00:project-brief"
    ],
    "project_key": "S00",
-   "status": "open",
+   "status": "accepted",
    "title": "S00 \u2014 SAFe Large Solution excluded (CON-06)",
    "tranche": 0
   },
@@ -1953,7 +1953,7 @@
     "S00:architecture-design"
    ],
    "project_key": "S00",
-   "status": "open",
+   "status": "accepted",
    "title": "S00 \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -1968,7 +1968,7 @@
     "S01:evidence"
    ],
    "project_key": "S01",
-   "status": "open",
+   "status": "accepted",
    "title": "S01 \u2014 Decision ladder enforcement (RQ-05)",
    "tranche": 0
   },
@@ -1983,7 +1983,7 @@
     "S01:project-brief"
    ],
    "project_key": "S01",
-   "status": "open",
+   "status": "accepted",
    "title": "S01 \u2014 Delivery-item standard (D69) (RQ-01)",
    "tranche": 0
   },
@@ -1998,7 +1998,7 @@
     "S01:inception-analysis"
    ],
    "project_key": "S01",
-   "status": "open",
+   "status": "accepted",
    "title": "S01 \u2014 Three interaction surfaces only (RQ-11)",
    "tranche": 0
   },
@@ -2013,7 +2013,7 @@
     "S01:architecture-design"
    ],
    "project_key": "S01",
-   "status": "open",
+   "status": "accepted",
    "title": "S01 \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -4966,7 +4966,7 @@
    "in_flight_items": [],
    "outputs": [],
    "project_key": "WEBSITE-PROSPECTS",
-   "status": "open",
+   "status": "accepted",
    "title": "WEBSITE-PROSPECTS \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
    "tranche": 0
   },
@@ -4979,7 +4979,7 @@
    "in_flight_items": [],
    "outputs": [],
    "project_key": "WEBSITE-PROSPECTS",
-   "status": "open",
+   "status": "accepted",
    "title": "WEBSITE-PROSPECTS \u2014 architecture contract and scope baseline",
    "tranche": 0
   }
@@ -4993,7 +4993,7 @@
    "owner_decisions_pending": 0,
    "path": "docs/plans/architecture/a3-remediation-plan.json",
    "projects": 86,
-   "sha256": "dfecb7d496b4f7e3cc3192ad372530f1ab73a691fa81e92cc519e8a99cadd141",
+   "sha256": "49fc970999ad7bc7f5020b7a9c20b84cd541485da5b28f940891df7b254846b1",
    "tranches": 14,
    "typed_project_needs_edges": 203,
    "typed_wbs_needs_edges": 3155,
