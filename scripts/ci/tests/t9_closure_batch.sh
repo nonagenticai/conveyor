@@ -61,7 +61,7 @@ PROJECTS = {
     "P0": {
         "id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
         "harness": "scripts/ci/tests/p0_programme_definition_proof.sh",
-        "scenarios": ["P0.1", "P0.2", "P0.3"],
+        "scenarios": ["P0.1", "P0.2", "P0.3", "P0.4"],
         "requirements": ["CON-06", "RQ-13"],
         "outputs": ["01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7"],
         "active_no_closure": True,
@@ -290,6 +290,26 @@ def build_fixture(base: pathlib.Path, key: str, manifest: dict) -> tuple[pathlib
     manifest_path = base / "acceptance" / "programme" / f"{key}.toml"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ACC / f"{key}.toml", manifest_path)
+    # A live-surface scenario row requires a fresh proven live-probe/v1 receipt at the
+    # fixture snapshot (verify-project check_live_probe); write one for the fixture only.
+    live_rows = [
+        row for row in manifest.get("scenario") or []
+        if str(row.get("surface") or "") == "live"
+    ]
+    if live_rows:
+        probe_rel = str(
+            live_rows[0].get("probe") or f"docs/evidence/rework/{key}/live-probe.json"
+        )
+        write_json(base / probe_rel, {
+            "schema": "live-probe/v1",
+            "project": key,
+            "surface": "https://conveyor.nonagentic.ai/design/",
+            "snapshot": {"git_sha": SNAPSHOT_SHA},
+            "proven": True,
+            "status": "passed",
+            "read_back": {"status": 200, "body": "ok"},
+            "scenario_keys": [str(row.get("id")) for row in live_rows],
+        })
     return data, manifest_path
 
 

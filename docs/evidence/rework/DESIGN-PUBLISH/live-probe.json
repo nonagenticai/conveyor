@@ -1,0 +1,26 @@
+{
+  "commit": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+  "error": null,
+  "head_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+  "http_status": 200,
+  "method": "GET",
+  "probed_at": "2026-12-29T15:56:13Z",
+  "project": "DESIGN-PUBLISH",
+  "proven": true,
+  "read_back": {
+    "body": "window.CONVEYOR_OUTPUTS = {\"generated_at\":\"2026-12-29T15:48:59.306082+00:00\",\"outputs\":[{\"attachments\":[],\"author\":\"georgiedekker\",\"category\":\"evidence\",\"id\":\"01a2660d-5701-7407-b589-6fa3d1c8ef6d\",\"path\":\"docs/output-01a2660d-5701-7407-b589-6fa3d1c8ef6d.html\",\"project_id\":\"01a1d039-0d36-782b-8b18-ff07a64dedbe\",\"project_key\":\"T11\",\"project_name\":\"Metrics, metering and maturity\",\"provenance\":{\"commit\":\"3b660425ab8904ef5a39a66ee9829cfa4fbd9cd5\",\"gate\":\"01a2660d-71e4-7148-aab9-101a6da58970\",\"hash\":\"827173681b6bdda1999030943f60e8c0bca667b3a80b8cb705ae8ca106300b2d\",\"kind\":\"evidence\",\"owner\":\"georgiedekker\",\"status\":\"active\",\"version\":1},\"published_at\":\"2026-12-11T17:54:29.030371+00:00\",\"title\":\"Evidence \u2014 T11 (retrospective, 2026-11-21)\",\"unit\":null,\"updated_at\":\"2026-12-11T17:54:29.030371+00:00\"},{\"attachments\":[],\"author\":\"georgiedekker\",\"category\":\"decision\",\"id\":\"01a2660d-8425-7690-b8a6-9d5dc9971493\",\"path\":\"docs/output-01a2660d-8425-7690-b8a6-9d5dc9971493.html\",\"project_id\":\"01a1dcb8-d24b-76de-b901-56fd56e001bc\",\"project_key\":\"P0\",\"project_name\":\"Programme definition \u2014 vision, blueprint, plan and project briefs\",\"provenance\":{\"commit\":\"3b660425ab8904ef5a39a66ee9829cfa4fbd9cd5\",\"gate\":\"01a2660d-9eb6-7cf7-aca5-48649624a3db\",\"hash\":\"308a9de5831e38521d7c9a87fda4775d404ab23f4b65558a9d8d40359477afd7\",\"kind\":\"decision\",\"owner\":\"georgiedekker\",\"status\":\"active\",\"version\":1},\"published_at\":\"2026-12-11T17:54:34.593670+00:00\",\"title\":\"Conformance baseline v5 \u2014 acceptance (2026-11-21)\",\"unit\":\"#526\",\"updated_at\":\"2026-12-11T17:54:34.593670+00:00\"},{\"attachments\":[],\"author\":\"georgiedekker\",\"category\":\"decision\",\"id\":\"01a2660d-b0ba-761f-a05b-b70e29770cc1\",\"path\":\"docs/output-01a2660d-b0ba-761f-a05b-b70e29770cc1.html\",\"project_id\":null,\"project_key\":null,\"project_name\":null,\"provenance\":{\"commit\":\"3b660425ab8904ef5a39a66ee9829cfa4fbd9cd5\",\"gate\":\"01a2660d-cdde-76e0-8754-73555ed815e5\",\"hash\":\"ff12f9a63a90862fbd7193733b947af7057d4d35182b0dc97b189fcc087768ae\",\"kind\":\"decision\",\"owner\":\"georgiedekker\",\"status\":\"active\",\"version\":1},\"published_at\":\"2026-12-11T17:54:39.848042+00:00\",\"title\":\"Conformance baseline v6 \u2014 acceptance (2026-11-21)\",\"unit\":\"#526\",\"updated_at\":\"2026-12-11T17:54:39.848042+00:00\"},{\"attachments\":[],\"author\":\"georgiedekker\",\"category\":\"closure-review\",\"id\":\"01a2660d-e03f-7139-85e0-8cf31674417a\",\"path\":\"docs/output-01a2660d-e03f-7139-85e0-8cf31674417a.html\",\"project_id\":\"01a1d039-0d33-7282-b7b0-6dde32c38ab1\",\"project_key\":\"T2\",\"project_name\":\"Decision ladder\",\"provenance\":{\"commit\":\"3b660425ab8904ef5a39a66ee9829cfa4fbd9cd5\",\"gate\":\"01a2660d-fc32-7812-b265-2fbd262c5337\",\"hash\":\"5313e035d71b3ed25a9f1f99828c9652139c0575d0d58741673ebe2483ad176d\",\"kind\":\"closure-review\",\"owner\":\"georgiedekker\",\"status\":\"active\",\"version\":1},\"published_at\":\"2026-12-11T17:54:44.832624+00:00\",\"title\":\"Closure review \u2014 T2 (retrospective, 2026-11-21)\",\"unit\":null,\"updated_at\":\"2026-12-11T17:54:44.832624+00:00\"},{\"attachments\":[],\"author\":\"georgiedekker\",\"category\":\"evidence\",\"id\":\"01a2660e-0e15-7357-b557-a71891951b93\",\"path\":\"docs/output-01a2660e-0e15-7357-b557-a71891951b93.html\",\"project_id\":\"01a1d039-0d33-7282-b7b0-6dde32c38ab1\",\"project_key\":\"T2\",\"project_name\":\"Decision ladder\",\"provenance\":{\"commit\":\"3b660425ab8904ef5a39a66ee9829cfa4fbd9cd5\",\"gate\":\"01a2660e-2977-7685-a182-7cccc0f7311a\",\"hash\":\"1aa9f8a65d3443f70341c95d50a0204693c1da65250a8d951d3271c3a126e056\",\"kind\":\"evidence\",\"owner\":\"georgiedekker\",\"status\":\"active\",\"version\":1},\"published_at\":\"2026-12-11T17:54:50.765924+00:00\",\"title\":\"Evidence \u2014 T2 (retrospective, 2026-11-21)\",\"unit\":null,\"updated_at\":\"2026-12-11T17:54:50.765924+00:00\"},{\"attachments\":[],\"author\":\"georgiedekker\",\"category\":\"closure-review\",\"id\":\"01a2660e-3d09-703c-bebe-bb1910bd1973\",\"path\":\"docs/output-01a2660e-3d09-703c-bebe-bb1910bd1973.html\",\"project_id\":\"01a1d039-0d28-743b-86c7-0d0698ed69c1\",\"project_key\":\"S03\",\"project_name\":\"Domain and schema \u2014 aggregates, state machines, baseline domain migration\",\"provenance\":{\"commit\":",
+    "content_type": "application/javascript; charset=utf-8",
+    "status": 200
+  },
+  "scenario_keys": [
+    "DESIGN-PUBLISH.4"
+  ],
+  "schema": "live-probe/v1",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "status": "passed",
+  "surface": "https://conveyor.nonagentic.ai/design/docs/outputs.js",
+  "tenant": "scratch-public-design",
+  "url": "https://conveyor.nonagentic.ai/design/docs/outputs.js"
+}

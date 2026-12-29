@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# P0 (#4328) — the programme definition acceptance scenarios P0.1-P0.3
+# P0 (#4328) — the programme definition acceptance scenarios P0.1-P0.4
 #
 # @verify=P0.1 — the declared gate is discharged by an executable capability check
 # @verify=P0.2 — every closure output names its real gate and commit
 # @verify=P0.3 — the live status is corrected to the measured state
+# @verify=P0.4 — the live design site serves the declared P0 definition set with complete provenance
 #
 # Offline: asserts each named Rust test is defined and not #[ignore]d and that the design
 # declares the scenario; runs the named offline shell harness or audit unittest and requires
@@ -25,6 +26,7 @@ ROWS=(
   "P0.1|py|scripts/ci/tests/test_audit_p0.py|DeclaredGateTests|scripts/ci/tests/test_audit_p0.py|the declared gate is discharged by an executable capability check"
   "P0.2|py|scripts/ci/tests/test_audit_p0.py|OutputProvenanceTests|scripts/ci/tests/test_audit_p0.py|every closure output names its real gate and commit"
   "P0.3|py|scripts/ci/tests/test_audit_p0.py|StatusTruthTests|scripts/ci/tests/test_audit_p0.py|the live status is corrected to the measured state"
+  "P0.4|shell|scripts/ci/tests/programme_design_live_read.sh|P0.4|scripts/ci/tests/programme_design_live_read.sh|the live design site serves the declared P0 definition set with complete provenance"
 )
 
 not_ignored() { # <file> <fn-name>: exit 0 when the test is not #[ignore]d

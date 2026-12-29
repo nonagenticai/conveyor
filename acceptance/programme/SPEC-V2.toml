@@ -115,6 +115,82 @@ surface = "code"
 description = "the live status is corrected to the measured state"
 command = "bash scripts/ci/tests/spec_v2_proof.sh SPEC-V2.3"
 
+# The 12 named Rust tests the declared gate binds (scripts/check-spec-v2-acceptance-gate.py):
+# the closure review and declared outputs gate the close, and the project re-closes through the
+# one gate. Each command asserts the named test is defined and not #[ignore]d; the Rust proof
+# itself runs in preflight.yml / ci-public.
+[[scenario]]
+id = "SPEC-V2.4"
+surface = "code"
+description = "a missing closure review blocks close (crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close)"
+command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.4"
+
+[[scenario]]
+id = "SPEC-V2.5"
+surface = "code"
+description = "an unpublished expected output blocks close (crates/actions/tests/closure_gate.rs::an_expected_output_blocks_close)"
+command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.5"
+
+[[scenario]]
+id = "SPEC-V2.6"
+surface = "code"
+description = "every declared output published lets a project close (crates/actions/tests/closure_gate.rs::all_outputs_published_close_proceeds)"
+command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.6"
+
+[[scenario]]
+id = "SPEC-V2.7"
+surface = "code"
+description = "a draft, deleted or foreign output does not count toward close (crates/actions/tests/closure_gate.rs::a_draft_deleted_or_foreign_output_does_not_count)"
+command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.7"
+
+[[scenario]]
+id = "SPEC-V2.8"
+surface = "code"
+description = "the p0 class without the tranche review is refused (crates/actions/tests/closure_gate.rs::the_p0_class_without_the_tranche_review_is_refused)"
+command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.8"
+
+[[scenario]]
+id = "SPEC-V2.9"
+surface = "code"
+description = "a close appends one project updated event (crates/actions/tests/closure_gate.rs::a_close_appends_one_project_updated_event)"
+command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.9"
+
+[[scenario]]
+id = "SPEC-V2.10"
+surface = "code"
+description = "a project closed with a human closure decision (crates/actions/tests/closure_evidence.rs::gemba_walk_closed_with_a_human_closure_decision)"
+command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.10"
+
+[[scenario]]
+id = "SPEC-V2.11"
+surface = "code"
+description = "a programme project closes through the one gate (crates/actions/tests/programme_close.rs::a_programme_project_closes_through_the_one_gate)"
+command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.11"
+
+[[scenario]]
+id = "SPEC-V2.12"
+surface = "code"
+description = "close refuses without a closure gate (crates/actions/tests/programme_close.rs::close_refuses_without_a_closure_gate)"
+command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.12"
+
+[[scenario]]
+id = "SPEC-V2.13"
+surface = "code"
+description = "close refuses a pending closure (crates/actions/tests/programme_close.rs::close_refuses_a_pending_closure)"
+command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.13"
+
+[[scenario]]
+id = "SPEC-V2.14"
+surface = "code"
+description = "a human decision on the superseding gate closes (crates/actions/tests/close_gate.rs::a_human_decision_on_the_superseding_gate_closes)"
+command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.14"
+
+[[scenario]]
+id = "SPEC-V2.15"
+surface = "code"
+description = "a project closes only after the closure gate (crates/api/tests/pm_close_gate.rs::a_project_closes_only_after_the_closure_gate)"
+command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh SPEC-V2.15"
+
 
 # ── SPEC-V2's scope map ──────────────────────────────────────────────────────────────────
 [[scope]]
@@ -151,8 +227,8 @@ scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
 id = "SPEC-V2-scenario-proof"
 kind = "command"
 severity = "P0"
-description = "the SPEC-V2 behavioural scenarios execute at HEAD through the offline proof harness (SPEC-V2.1-SPEC-V2.3)"
-command = "bash scripts/ci/tests/spec_v2_proof.sh"
+description = "the SPEC-V2 behavioural scenarios execute at HEAD through the offline proof harness (SPEC-V2.1-SPEC-V2.15: the 3 audit scenarios and the 12 gate-bound Rust tests)"
+command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh"
 
 [[check]]
 id = "SPEC-V2-scope-coverage"

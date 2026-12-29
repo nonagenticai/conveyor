@@ -3,7 +3,7 @@ key = "P0"
 name = "Programme definition — vision, blueprint, plan and project briefs"
 evidence_class = "behavioural"
 gate = "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded."
-gate_checks = ["P0-project", "P0-baseline", "P0-charter", "P0-contract", "P0-review", "P0-waivers", "P0-benefit-baseline", "P0-pi-cadence", "P0-wsjf", "P0-demo-credits", "P0-lessons", "P0-pi-plan", "P0-pi-objectives", "P0-product", "P0-artefact-standard", "P0-rework", "P0-scenario-proof", "P0-scope-coverage", "P0-definition-set-gate", "P0-ci-evidence-pin", "P0-benefit-measurement"]
+gate_checks = ["P0-project", "P0-baseline", "P0-charter", "P0-contract", "P0-review", "P0-waivers", "P0-benefit-baseline", "P0-pi-cadence", "P0-wsjf", "P0-demo-credits", "P0-lessons", "P0-pi-plan", "P0-pi-objectives", "P0-product", "P0-artefact-standard", "P0-rework", "P0-scenario-proof", "P0-scope-coverage", "P0-definition-set-gate", "P0-ci-evidence-pin", "P0-benefit-measurement", "P0-live-probe"]
 [[check]]
 id = "P0-project"
 check = "project"
@@ -139,6 +139,13 @@ surface = "code"
 description = "the live status is corrected to the measured state"
 command = "bash scripts/ci/tests/p0_programme_definition_proof.sh P0.3"
 
+[[scenario]]
+id = "P0.4"
+surface = "live"
+probe = "docs/evidence/rework/P0/live-probe.json"
+description = "the live design site serves /design/ and /design/docs/outputs.js, the published P0 outputs cover all 38 declared p0-class categories, provenance is complete, and the closure-review page answers 200 with matching data-provenance"
+command = "bash scripts/ci/tests/p0_programme_definition_proof.sh P0.4"
+
 
 # ── P0's scope map ───────────────────────────────────────────────────────────────────────
 [[scope]]
@@ -160,8 +167,15 @@ scenarios = ["P0.1", "P0.2", "P0.3"]
 id = "P0-scenario-proof"
 kind = "command"
 severity = "P0"
-description = "the P0 behavioural scenarios execute at HEAD through the offline proof harness (P0.1-P0.3)"
+description = "the P0 behavioural scenarios execute at HEAD through the offline proof harness (P0.1-P0.3) and the live read (P0.4)"
 command = "bash scripts/ci/tests/p0_programme_definition_proof.sh"
+
+[[check]]
+id = "P0-live-probe"
+check = "live_probe"
+scenario_keys = ["P0.4"]
+severity = "P0"
+description = "a fresh proven live-probe/v1 receipt at the snapshot SHA backs the live read of the design site for P0.4"
 
 [[check]]
 id = "P0-scope-coverage"
