@@ -187,7 +187,7 @@ command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.6"
 [[scenario]]
 id = "GEMBAWALK.7"
 surface = "code"
-description = "the six gate clauses map to 55 named existing checks and tests (check-gemba-walk-gate.py --self-test)"
+description = "the six gate clauses map to 55 named existing checks and tests (the gate script self-test)"
 command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.7"
 
 [[scenario]]

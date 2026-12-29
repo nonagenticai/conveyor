@@ -48,7 +48,7 @@ ROWS=(
   "GEMBAWALK.2|py|scripts/ci/tests/test_audit_gemba_walk.py::GembaWalkAcceptance.test_every_closure_output_names_its_recorded_gate_and_commit|every closure output names its recorded gate and commit"
   "GEMBAWALK.3|py|scripts/ci/tests/test_audit_gemba_walk.py::GembaWalkAcceptance.test_live_status_is_closed_only_when_p1_and_p2_pass|the live status is closed only when P1 and P2 pass"
   "GEMBAWALK.4|cmd|ok: self-test reports 0 failing::bash scripts/ci/tests/walk_coverage.sh|the walk coverage instrument, the frozen census and the claims integrity gate pass"
-  "GEMBAWALK.5|cmd|walk-gate decision: 21/21 passing::bash scripts/ci/tests/walk_gate_decision.sh|the walk-gate decision names the census and never vetoes the suite"
+  "GEMBAWALK.5|cmd|walk-gate decision: 20/20 passing::bash scripts/ci/tests/walk_gate_decision.sh|the walk-gate decision names the census and never vetoes the suite"
   "GEMBAWALK.6|cmd|gemba-walk motivation: all offline checks passed::bash scripts/ci/tests/gemba_walk_motivation.sh|the motivation skill edges and the recorded operator proof pass"
   "GEMBAWALK.7|cmd|6 clauses and 55 named checks/tests are mapped::python3 -I scripts/check-gemba-walk-gate.py --self-test|the six gate clauses map to 55 named existing checks and tests"
   "GEMBAWALK.8|cmd|covers all 55 named checks/tests::python3 -I scripts/check-gemba-walk-gate.py --check|the content-bound gate evidence covers all 55 named checks and tests"

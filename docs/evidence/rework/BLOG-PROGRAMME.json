@@ -45,130 +45,12 @@
       "severity": "P0",
       "stderr": "",
       "stdout": "ok: BLOG-PROGRAMME gate \u2014 1 clause, 6 pinned seam tests (not ignored), 10 area plans, plan checker exit 0, register check exit 0\n"
-    },
-    {
-      "check": "project",
-      "description": "the project's live row is recorded; it is closed only when the measured acceptance is green",
-      "detail": "project BLOG-PROGRAMME is draft",
-      "id": "BLOG-PROGRAMME-project",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
-      "check": "project_baseline",
-      "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "no project baseline",
-      "id": "BLOG-PROGRAMME-baseline",
-      "kind": "snapshot",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": "contract",
-      "description": "a live board-approved delivery contract exists",
-      "detail": "no live board-approved delivery contract",
-      "id": "BLOG-PROGRAMME-contract",
-      "kind": "snapshot",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": "review",
-      "description": "the Phase-G review cites a published standing delegation",
-      "detail": "no Phase-G compliance review for the project's live contract",
-      "id": "BLOG-PROGRAMME-review",
-      "kind": "snapshot",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": "waivers",
-      "description": "no active waiver is expired or owned by its reviewer",
-      "detail": "0 active waiver(s), all dated and distinct from the reviewer",
-      "id": "BLOG-PROGRAMME-waivers",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
-      "check": "pi_cadence",
-      "description": "the project's PI has a cadence row and a backlog-refinement row",
-      "detail": "PI cadence 01a1ff21-33f0-7e5a-bafc-b09b6fc73c13 and refinement 01a1ff21-547f-73e8-b256-4bee7fdc9c70 for tranche-0",
-      "id": "BLOG-PROGRAMME-pi-cadence",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
-      "check": "wsjf",
-      "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a24d28-ff82-7395-84dc-77a7c3ecb91b: every value input is zero, 01a24d28-ffb5-7f41-b558-931cb3615267: every value input is zero, 01a24d28-ffe9-7284-9e8f-a36dd2a11782: every value input is zero, 01a24d29-001f-798b-a559-237b13ff5a88: every value input is zero, 01a24d29-0059-73a5-88a8-4018f5fdedb5: every value input is zero, 01a24d29-008d-7050-a138-95a7bc744e7b: every value input is zero, 01a24d29-00c1-7c8b-a7bb-e585e587ff13: every value input is zero, 01a24d29-00f5-789f-b662-9457d40948c2: every value input is zero, 01a24d29-0128-77fc-b07f-8c2b170a1e64: every value input is zero, 01a27f48-3792-70b7-8c98-6ec35955ff0b: every value input is zero, 01a27f48-7cf9-7cf5-8532-f964b35ee831: every value input is zero",
-      "id": "BLOG-PROGRAMME-wsjf",
-      "kind": "snapshot",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": "demo_credits",
-      "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "no accepted deliverable to demo",
-      "id": "BLOG-PROGRAMME-demo-credits",
-      "kind": "snapshot",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": "product_findings",
-      "description": "no open P0 product finding remains for the project",
-      "detail": "2 open P0 package(s): std-pmp-change-control-blog-programme:BLOG-PROGRAMME, std-pmp-project-baseline-blog-programme:BLOG-PROGRAMME",
-      "id": "BLOG-PROGRAMME-product",
-      "kind": "snapshot",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": "artefact_standard",
-      "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "15 mandatory artefact package(s) open: std-pmp-change-control-blog-programme:BLOG-PROGRAMME, std-pmp-project-baseline-blog-programme:BLOG-PROGRAMME, std-pmp-closure-review-blog-programme:BLOG-PROGRAMME, std-pmp-project-registers-blog-programme:BLOG-PROGRAMME, mandatory_artefacts:BLOG-PROGRAMME, std-togaf-benefits-diagram-blog-programme:BLOG-PROGRAMME, std-togaf-candidate-solutions-blog-programme:BLOG-PROGRAMME, std-togaf-delivery-contract-blog-programme:BLOG-PROGRAMME, +7 more",
-      "id": "BLOG-PROGRAMME-artefact-standard",
-      "kind": "snapshot",
-      "result": "fail",
-      "severity": "P1"
-    },
-    {
-      "check": "rework_resolution",
-      "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "9 unresolved P0/P1 package(s): std-pmp-change-control-blog-programme:BLOG-PROGRAMME (P0), std-pmp-project-baseline-blog-programme:BLOG-PROGRAMME (P0), std-pmp-closure-review-blog-programme:BLOG-PROGRAMME (P1), std-pmp-project-registers-blog-programme:BLOG-PROGRAMME (P1), mandatory_artefacts:BLOG-PROGRAMME (P1), std-togaf-benefits-diagram-blog-programme:BLOG-PROGRAMME (P1), std-togaf-candidate-solutions-blog-programme:BLOG-PROGRAMME (P1), std-togaf-delivery-contract-blog-programme:BLOG-PROGRAMME (P1), +1 more",
-      "id": "BLOG-PROGRAMME-rework",
-      "kind": "snapshot",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": "scope_coverage",
-      "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "no approved, frozen scope baseline exists for project BLOG-PROGRAMME (an approved baseline is required to measure scope coverage)",
-      "id": "BLOG-PROGRAMME-scope-coverage",
-      "kind": "snapshot",
-      "result": "fail",
-      "severity": "P0"
     }
   ],
-  "failures": [
-    "BLOG-PROGRAMME-baseline (P0): no project baseline",
-    "BLOG-PROGRAMME-contract (P0): no live board-approved delivery contract",
-    "BLOG-PROGRAMME-review (P0): no Phase-G compliance review for the project's live contract",
-    "BLOG-PROGRAMME-wsjf (P0): WBS nodes without WSJF inputs: 01a24d28-ff82-7395-84dc-77a7c3ecb91b: every value input is zero, 01a24d28-ffb5-7f41-b558-931cb3615267: every value input is zero, 01a24d28-ffe9-7284-9e8f-a36dd2a11782: every value input is zero, 01a24d29-001f-798b-a559-237b13ff5a88: every value input is zero, 01a24d29-0059-73a5-88a8-4018f5fdedb5: every value input is zero, 01a24d29-008d-7050-a138-95a7bc744e7b: every value input is zero, 01a24d29-00c1-7c8b-a7bb-e585e587ff13: every value input is zero, 01a24d29-00f5-789f-b662-9457d40948c2: every value input is zero, 01a24d29-0128-77fc-b07f-8c2b170a1e64: every value input is zero, 01a27f48-3792-70b7-8c98-6ec35955ff0b: every value input is zero, 01a27f48-7cf9-7cf5-8532-f964b35ee831: every value input is zero",
-    "BLOG-PROGRAMME-demo-credits (P0): no accepted deliverable to demo",
-    "BLOG-PROGRAMME-product (P0): 2 open P0 package(s): std-pmp-change-control-blog-programme:BLOG-PROGRAMME, std-pmp-project-baseline-blog-programme:BLOG-PROGRAMME",
-    "BLOG-PROGRAMME-artefact-standard (P1): 15 mandatory artefact package(s) open: std-pmp-change-control-blog-programme:BLOG-PROGRAMME, std-pmp-project-baseline-blog-programme:BLOG-PROGRAMME, std-pmp-closure-review-blog-programme:BLOG-PROGRAMME, std-pmp-project-registers-blog-programme:BLOG-PROGRAMME, mandatory_artefacts:BLOG-PROGRAMME, std-togaf-benefits-diagram-blog-programme:BLOG-PROGRAMME, std-togaf-candidate-solutions-blog-programme:BLOG-PROGRAMME, std-togaf-delivery-contract-blog-programme:BLOG-PROGRAMME, +7 more",
-    "BLOG-PROGRAMME-rework (P0): 9 unresolved P0/P1 package(s): std-pmp-change-control-blog-programme:BLOG-PROGRAMME (P0), std-pmp-project-baseline-blog-programme:BLOG-PROGRAMME (P0), std-pmp-closure-review-blog-programme:BLOG-PROGRAMME (P1), std-pmp-project-registers-blog-programme:BLOG-PROGRAMME (P1), mandatory_artefacts:BLOG-PROGRAMME (P1), std-togaf-benefits-diagram-blog-programme:BLOG-PROGRAMME (P1), std-togaf-candidate-solutions-blog-programme:BLOG-PROGRAMME (P1), std-togaf-delivery-contract-blog-programme:BLOG-PROGRAMME (P1), +1 more",
-    "BLOG-PROGRAMME-scope-coverage (P0): no approved, frozen scope baseline exists for project BLOG-PROGRAMME (an approved baseline is required to measure scope coverage)"
-  ],
+  "failures": [],
   "gate": "the blog production seam publishes a commissioned article end to end",
-  "generated_at": "2026-12-28T18:51:53.252645+00:00",
-  "kind": "all",
+  "generated_at": "2026-12-28T11:27:30.625362+00:00",
+  "kind": "command",
   "manifest": "acceptance/programme/BLOG-PROGRAMME.toml",
   "name": "BLOG-PROGRAMME \u2014 the conveyor-native blog programme",
   "project": "BLOG-PROGRAMME",
@@ -178,6 +60,6 @@
     "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

@@ -22,13 +22,13 @@
       "check": null,
       "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d39-79ce-84b6-1173b94bc67f\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
       "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+      "exit": 1,
       "id": "PLATFORM-charter",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
+      "stderr": "FAILED: CONVEYOR_SSH_KEY is required for the real transport\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    d=json.loads(s[s.find(\"{\"):])\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py\", line 371, in loads\n    return _default_decoder.decode(s)\n           ~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)\n",
       "stdout": ""
     },
     {
@@ -88,7 +88,7 @@
     {
       "check": "scope_coverage",
       "description": "every PLATFORM baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "4 baseline item(s) map to 7 @verify scenario(s); 7 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7",
+      "detail": "4 baseline item(s) map to 7 @verify scenario(s); 7 passing keyed scenario run(s) at source e3ec03e76dbc9e080670cb551493de7cbca8d807 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7",
       "id": "PLATFORM-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -136,7 +136,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'PLATFORM-wsjf' did not pass; the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass; the gate check 'PLATFORM-standing-gate' did not pass",
+      "detail": "the gate check 'PLATFORM-charter' did not pass; the gate check 'PLATFORM-wsjf' did not pass; the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass; the gate check 'PLATFORM-standing-gate' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -144,14 +144,15 @@
     }
   ],
   "failures": [
+    "PLATFORM-charter (P0): exit 1: 15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 358, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/Homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py\", line 376, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
     "PLATFORM-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-315c-7f4d-aed6-ecbb0ba66799: every value input is zero, 01a2b634-3177-774e-9e84-c216d3f30dd2: every value input is zero, 01a2b634-3190-749c-9eb8-5fd61044c31c: every value input is zero, 01a2b634-31a9-7532-8c65-8e39946133eb: every value input is zero, 01a2b634-31c2-79de-bba2-a291e2de332f: every value input is zero, 01a2b634-31db-7835-9417-f6a62d14c82a: every value input is zero, 01a2b634-31f4-7adc-b598-3fd07786b660: every value input is zero, 01a2b634-320f-76b7-9bf6-698a82624508: every value input is zero, 01a2b634-3228-74b3-8bee-31d03591fe94: every value input is zero",
     "PLATFORM-artefact-standard (P1): 17 mandatory artefact package(s) open: tranche_exit_unmet:tranche-14, tranche_exit_unmet:tranche-16, tranche_review_without_authorisation:tranche-14, tranche_review_without_authorisation:tranche-16, benefit_profile_incomplete:programme, project_in_unauthorised_tranche:PLATFORM, std-msp-benefit-evaluation-b10:PLATFORM, std-msp-benefit-evaluation-b11:PLATFORM, +9 more",
     "PLATFORM-rework (P0): 7 unresolved P0/P1 package(s): tranche_exit_unmet:tranche-14 (P0), tranche_exit_unmet:tranche-16 (P0), tranche_review_without_authorisation:tranche-14 (P0), tranche_review_without_authorisation:tranche-16 (P0), std-delivery-tranche-summary-tranche-17:PLATFORM (P1), benefit_profile_incomplete:programme (P1), project_in_unauthorised_tranche:PLATFORM (P1)",
     "PLATFORM-standing-gate (P0): exit 1: platform-gate: crates/actions/tests/rework_path.rs changed since it was pinned (906a0324163b != 726266baf96d); update docs/evidence/rework/PLATFORM/test-pins.json in the same change",
-    "gate (P0): the gate check 'PLATFORM-wsjf' did not pass; the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass; the gate check 'PLATFORM-standing-gate' did not pass"
+    "gate (P0): the gate check 'PLATFORM-charter' did not pass; the gate check 'PLATFORM-wsjf' did not pass; the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass; the gate check 'PLATFORM-standing-gate' did not pass"
   ],
   "gate": "The standing platform row carries an approved charter and a baseline; it does not close.",
-  "generated_at": "2026-12-28T18:52:43.529608+00:00",
+  "generated_at": "2026-12-29T02:40:02.629363+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/PLATFORM.toml",
   "name": "CI, runners and platform",
