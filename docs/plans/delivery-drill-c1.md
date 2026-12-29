@@ -95,6 +95,15 @@ which the decision writer refuses `403 human_only_gate`; see the `conveyor-gate-
    - a **lint/marker step** that fails independently of the test suite (e.g. a lint rule, or a
      marker check on a tracked file).
 
+   **The scratch repository is a Rust crate.** The delivery executor's `coding_jobs.create` sends
+   no `profile`, so the coding service runs its default profile, `rust`: the check job runs
+   `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --doc`
+   and `cargo nextest` over the workspace. The repository's root therefore carries `Cargo.toml`
+   and `Cargo.lock` with a **library target** (`src/lib.rs` — the doctest step refuses a
+   binary-only package with `no library targets found`) and at least one `#[test]` (a test step
+   that executes zero tests is `unavailable`, not a pass). The CI test step runs the same suite
+   (`cargo test --locked`).
+
    That lets the two failure scenarios be independent: the WP-fail-test lane breaks the test step
    (the coding test job fails, no PR), while the WP-fail-ci lane keeps the tests green and breaks
    only the lint/marker step (the coding test job passes, the PR opens, GitHub's `checks` check
