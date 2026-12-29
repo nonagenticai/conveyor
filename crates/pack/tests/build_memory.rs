@@ -17,7 +17,16 @@ use std::cell::Cell;
 use conveyor_domain::TenantId;
 use conveyor_pack::live::{SiteArgs, site_view};
 use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
 use uuid::Uuid;
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(64);
+    for byte in Sha256::digest(bytes) {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
+}
 
 thread_local! {
     static TRACKING: Cell<bool> = const { Cell::new(false) };
@@ -141,5 +150,77 @@ async fn the_view_build_does_not_copy_its_inputs() {
         peak < limit,
         "extra heap {peak} bytes must stay under 4× the published snapshot size \
          ({published} bytes, limit {limit})"
+    );
+}
+
+/// @verify=APIMEM.2 — the published wrapper masks private text and carries the redacted
+/// payload's own hash (the public-API counterpart of the unit test's deep-equality check).
+#[tokio::test]
+async fn the_published_wrapper_masks_private_text_and_hashes_its_redacted_payload() {
+    let email = "alice@example.com".to_owned();
+    let token = format!("ghp_{}", "C".repeat(30));
+    let issues = json!({
+        "schema": "issue-registry/v1",
+        "provenance": {"tenant": "memred", "source": "github:nonagenticai/conveyor"},
+        "issues": [
+            {"number": 1, "title": format!("email {email}"), "state": "OPEN", "labels": [], "url": "https://example.test/issues/1"},
+            {"number": 2, "title": format!("token {token}"), "state": "CLOSED", "labels": [], "url": "https://example.test/issues/2"}
+        ]
+    });
+    let rework = json!({"schema": "conveyor-rework/v1", "note": format!("owner said {token}")});
+
+    let db = common::TestDb::fresh().await;
+    let tenant_uuid: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('memred', 'Masked tenant') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("tenant");
+    let tenant = TenantId::from_uuid(tenant_uuid).expect("tenant id");
+    let view = site_view(
+        &db.runtime,
+        SiteArgs {
+            tenant,
+            tenant_slug: "memred",
+            issues,
+            rework: Some(rework),
+            feedback_url: "https://example.test/feedback",
+            git_sha: "0123456789abcdef0123456789abcdef01234567",
+            build_time: "2026-12-29T06:00:00Z",
+        },
+    )
+    .await
+    .expect("the live view");
+
+    let js = &view.snapshot_js;
+    assert!(!js.contains(&email), "the wrapper leaks the email");
+    assert!(!js.contains(&token), "the wrapper leaks the token");
+    assert!(js.contains("***@redacted"), "the email is visibly masked");
+    assert!(
+        js.contains("[redacted-token]"),
+        "the token is visibly masked"
+    );
+
+    let wrapper = js
+        .strip_prefix("window.CONVEYOR_SNAPSHOT = ")
+        .and_then(|rest| rest.strip_suffix(";\n"))
+        .expect("the wrapper's exact shape");
+    let mut payload: Value = serde_json::from_str(wrapper).expect("the wrapper is JSON");
+    let recorded = payload["payload_sha256"]
+        .as_str()
+        .expect("the wrapper carries its payload hash")
+        .to_owned();
+    payload
+        .as_object_mut()
+        .expect("the wrapper is an object")
+        .remove("payload_sha256");
+    let computed = sha256_hex(
+        serde_json::to_string(&payload)
+            .expect("payload json")
+            .as_bytes(),
+    );
+    assert_eq!(
+        recorded, computed,
+        "the payload hash is the redacted payload's own hash"
     );
 }
