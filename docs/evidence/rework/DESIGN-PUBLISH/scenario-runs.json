@@ -31,14 +31,24 @@
       "scenario_keys": [
         "DESIGN-PUBLISH.3"
       ]
+    },
+    {
+      "id": "DESIGN-PUBLISH.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/design_publish_proof.sh DESIGN-PUBLISH.4",
+      "scenario_keys": [
+        "DESIGN-PUBLISH.4"
+      ]
     }
   ],
-  "recorded_at": "2026-12-29T06:48:54Z",
-  "source_sha": "58c3504e49bac0a2c2c319685af42099c5f0515c",
+  "recorded_at": "2026-12-29T16:02:31Z",
+  "source_sha": "0ee5a102fcb11d9b7d0cce212ee6b98c9ebb859b",
   "scenario_files": {
-    "acceptance/programme/DESIGN-PUBLISH.toml": "sha256:f31c1496b9ed1ed2d11dc65c8bdf53800af478d65c8679b9ababeea91d0867f1",
+    "acceptance/programme/DESIGN-PUBLISH.toml": "sha256:2183cae138b0a0036723d5c9e489b418af843a350e096d6e7f03d55ea96dc4a4",
     "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
-    "scripts/check-design-publish-gate.py": "sha256:8f2a3f7b522da3ed061139c92e25e9b927db4c6e68142c376c84eaee1e1c95ef",
-    "scripts/ci/tests/design_publish_proof.sh": "sha256:09588122249172b1c3f6416ec2585c2e0d2f383f25786ad3ffc0faf67096d1af"
+    "scripts/check-design-publish-gate.py": "sha256:db86361f68f2f2d5ef3c37edaa813bec222a8b94c6830572d0e8df1b1a804bd2",
+    "scripts/ci/tests/design_publish_proof.sh": "sha256:afc9b59f36a072c7a200a83aa75cf5d3beccd878c0f08859c10a96a45f668f52",
+    "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63"
   }
 }

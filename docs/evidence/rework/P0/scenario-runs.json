@@ -31,15 +31,24 @@
       "scenario_keys": [
         "P0.3"
       ]
+    },
+    {
+      "id": "P0.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/p0_programme_definition_proof.sh P0.4",
+      "scenario_keys": [
+        "P0.4"
+      ]
     }
   ],
-  "recorded_at": "2026-12-29T10:25:06Z",
-  "source_sha": "f1043db8bb9289fb1ef70859829ebb38d0574b01",
+  "recorded_at": "2026-12-29T16:03:34Z",
+  "source_sha": "0ee5a102fcb11d9b7d0cce212ee6b98c9ebb859b",
   "scenario_files": {
-    "acceptance/programme/P0.toml": "sha256:a0eaa1a688a53a794ea39cf1c86066e0da80eb48431439d766ed91180842efd6",
+    "acceptance/programme/P0.toml": "sha256:138e5da04e71ea7e15b1745a669355fdf568e231ed1ee480bbf5c393854d8ea7",
     "scripts/programme-record.py": "sha256:c67e0390d3ce5d0d096c48572b83625ab96d6c4fce0d5f4be4828b6d879cd419",
     "scripts/check-p0-definition-set-gate.py": "sha256:2dad7d2a0bffc0b14fdce8c760f5fd8ea6834404a5fec76d3df2c7d0c7e013d6",
-    "scripts/ci/tests/p0_programme_definition_proof.sh": "sha256:552def1fcf5bf58c124cc1b9451396c39a01485bab5ca9efb76decbcf7bc1cf6",
+    "scripts/ci/tests/p0_programme_definition_proof.sh": "sha256:06f6ee54433ef7460e9229f45ade5e67017e2843d4f6d22fb16d8c3ec02611cb",
     "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63"
   }
 }
