@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-DATA",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "arch-data-solution_concept-v1",
+  "model": "models/data_hld.archimate.json",
+  "view": "view-solution-concept",
+  "title": "ARCH-DATA — Solution Concept (data architecture)",
+  "purpose": "The solution concept of ARCH-DATA: the data architecture owner and governance process, the data architecture and ownership service and outcome, the ADM architecture data object, and the five capabilities ARCH-DATA contributes to (C-07, C-08, C-09, C-17, C-22).",
+  "scope": "ARCH-DATA — Capability catalogue, data truth & portfolio — delivers the Data architecture and ownership capability (C-22); the approved solution_concept diagram row grounded in its approved capability entries; prepared package content, not a live architecture_artifact.",
+  "stakeholders": [
+    "programme-architect",
+    "programme-manager",
+    "architecture-board"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

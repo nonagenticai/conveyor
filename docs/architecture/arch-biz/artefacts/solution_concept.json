@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "ARCH-BIZ",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "arch-biz-solution_concept-v1",
+  "model": "models/business_hld.archimate.json",
+  "view": "view-solution-concept",
+  "title": "ARCH-BIZ — Solution Concept (Phase B, HLD)",
+  "purpose": "The solution concept of ARCH-BIZ: the business architecture roles, processes, services and capabilities that deliver the Enterprise architecture design (ADM) capability (C-02) — the Phase B business layer, strategy artefacts and live ADM gate.",
+  "scope": "ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate — delivers the Enterprise architecture design (ADM) capability (C-02); the approved solution_concept diagram row grounded in the project's approved capability entry; prepared package content, not a live architecture_artifact.",
+  "stakeholders": [
+    "programme-architect",
+    "programme-manager",
+    "architecture-board"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

@@ -9,7 +9,7 @@
 #   python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --strict --fail-on P0,P1 \
 #     --accept-baseline --baseline docs/evidence/conformance-baseline.json --accepted-by ... \
 #     --approver ... --acceptance-ref ... --delegation-ref ...
-# over the live 2026-12-28 record snapshot (manifest sha256 00052fbe…, snapshot 5271e6eaa0…); the
+# over the live 2026-12-29T07:24Z record snapshot (manifest sha256 00052fbe…, snapshot 5271e6eaa0…); the
 # previous acceptance was for the 2026-12-27 snapshot (manifest sha256 cf9b3b7a…, 0233ef455d…).
 # Offline; the installed-snapshot half of BASELINE.ACCEPT.2 is skipped with a statement when
 # docs/design/data/manifest.json is absent.

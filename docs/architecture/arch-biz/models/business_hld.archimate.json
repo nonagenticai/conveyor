@@ -10012,6 +10012,254 @@
         "brel-240",
         "brel-241"
       ]
+    },
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "Conveyor — solution concept (Phase B, HLD)",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "br-04",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "br-03",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "br-05",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "br-16",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "bp-02",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "bp-03",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "bp-04",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "bp-19",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "bs-02",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "bs-18",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "bs-19",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "bs-20",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "bs-22",
+          "bounds": {
+            "x": 1080,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "c-02",
+          "bounds": {
+            "x": 40,
+            "y": 400,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        },
+        {
+          "element": "c-18",
+          "bounds": {
+            "x": 300,
+            "y": 400,
+            "w": 220,
+            "h": 80
+          },
+          "position": 14
+        },
+        {
+          "element": "c-19",
+          "bounds": {
+            "x": 560,
+            "y": 400,
+            "w": 220,
+            "h": 80
+          },
+          "position": 15
+        },
+        {
+          "element": "c-20",
+          "bounds": {
+            "x": 820,
+            "y": 400,
+            "w": 220,
+            "h": 80
+          },
+          "position": 16
+        },
+        {
+          "element": "c-22",
+          "bounds": {
+            "x": 1080,
+            "y": 400,
+            "w": 220,
+            "h": 80
+          },
+          "position": 17
+        },
+        {
+          "element": "bo-07",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 18
+        },
+        {
+          "element": "bo-08",
+          "bounds": {
+            "x": 300,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 19
+        },
+        {
+          "element": "bo-09",
+          "bounds": {
+            "x": 560,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 20
+        }
+      ],
+      "connections": [
+        "brel-063",
+        "brel-065",
+        "brel-066",
+        "brel-067",
+        "brel-069",
+        "brel-070",
+        "brel-084",
+        "brel-144",
+        "brel-145",
+        "brel-147",
+        "brel-148",
+        "brel-149",
+        "brel-152",
+        "brel-154",
+        "brel-155",
+        "brel-157",
+        "brel-239",
+        "brel-247",
+        "brel-284",
+        "brel-287",
+        "brel-290",
+        "brel-298",
+        "brel-305",
+        "brel-314"
+      ]
     }
   ]
 }

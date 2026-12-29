@@ -3,7 +3,7 @@
 #
 # @verify=CLAIMS27.1 the claim ledger parses and its tagged test passes
 # @verify=CLM.SYNC the claims ledger covers the current published output set
-# Current snapshot: 2281 published outputs (live-record bundle ecc8e60520, generated 2026-12-27T08:55:44Z).
+# Current snapshot: 2281 published outputs (live-record bundle 54c833bcda, generated 2026-12-29T07:24:36Z).
 # @verify=CLM.PUBLISH design-pack-publish succeeds on main with the current bundle
 # @verify=CLM.REGISTER the committed shortcut register matches the live snapshot rebuild
 # @verify=CLM-B72.SYNC the claims ledger covers the 2,203-output snapshot

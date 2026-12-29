@@ -569,7 +569,7 @@ def output_count_problems(rows, figures):
     return problems
 
 
-STUDY_DIR_2026_12_28 = "docs/evidence/study-snapshot-2026-12-29"  # the 2026-12-28 live-record snapshot refresh measure
+STUDY_DIR_2026_12_28 = "docs/evidence/study-snapshot-2026-12-29"  # the 2026-12-29 live-record snapshot refresh measure
 REFRESH_EVIDENCE = "docs/evidence/rework/4400/snapshot-refresh"
 REFRESH_PIN = "docs/evidence/design-pack-snapshot-pin.json"
 PRIOR_REFRESH_OUTPUTS = 2220  # the #3610 bundle's outputs; the 2026-12-25 refresh moves past it
