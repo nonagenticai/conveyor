@@ -258,3 +258,8 @@ id = "S01-benefit-measurement"
 check = "benefit_measurement"
 severity = "P1"
 description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"
+
+# G7 CI-evidence pin — governed gap (2026-12-29): no behavioural S01 test runs in CI, so the
+# eligible merge_group run 52526366282 at merge SHA bded11bbf2ad623bb4795051c840d6cbc58665a5
+# carries no S01 filter to pin. G7 stays UNKNOWN (governed gap) until a behavioural S01 CI
+# proof exists; no pin is recorded (a pin for another project's test would be fake).

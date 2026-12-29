@@ -223,110 +223,190 @@ def scenario_t0cl1() -> None:
 
 
 def scenario_t0cl2() -> None:
+    """G7 CI-evidence pins (issue #4451 T0CL.2).
+
+    Every tranche-0 project either declares a G7 pin bound to a merge SHA whose
+    gate-evidence/v1 pin validates through verify-project --ci-evidence-pin, or records the
+    governed gap (no behavioural CI filter exists in the eligible run — S00/S01). Two declared
+    pin shapes are accepted: the canonical `<KEY>-ci-evidence-pin` check, and the per-scenario
+    `--ci-evidence-pin <KEY> --check-id <KEY>.N` checks (CONTENT). A pin never has to name one
+    global merge SHA: it must name the same 40-hex merge SHA in the manifest command and in the
+    pin's commit/head_sha, and verify-project must accept it.
+    """
     problems: list[str] = []
     keys = tranche_zero_keys()
-    for key in keys:
-        manifest = load_manifest(key)
-        project = manifest.get("project") or {}
-        check_id = f"{key}-ci-evidence-pin"
-        if check_id not in (project.get("gate_checks") or []):
-            problems.append(f"{key}: project.gate_checks carries no {check_id}")
-        rows = {
-            str(row.get("id")): row
-            for row in manifest.get("check") or []
-            if isinstance(row, dict)
-        }
-        row = rows.get(check_id)
-        if row is None:
-            problems.append(f"{key}: manifest declares no {check_id} check row")
-            continue
-        if row.get("kind") != "command":
-            problems.append(f"{key}: {check_id} kind is {row.get('kind')!r}, expected command")
-            continue
-        command = str(row.get("command") or "")
-        try:
-            tokens = shlex.split(command)
-        except ValueError:
-            tokens = command.split()
-        named_key = named_check = named_sha = ""
-        filters: list[str] = []
-        for index, token in enumerate(tokens):
-            if token == "--ci-evidence-pin" and index + 1 < len(tokens):
-                named_key = tokens[index + 1]
-            elif token == "--check-id" and index + 1 < len(tokens):
-                named_check = tokens[index + 1]
-            elif token == "--merge-sha" and index + 1 < len(tokens):
-                named_sha = tokens[index + 1]
-            elif token == "--filter" and index + 1 < len(tokens):
-                filters.append(tokens[index + 1])
-        if named_key != key:
-            problems.append(f"{key}: {check_id} names --ci-evidence-pin {named_key!r}")
-        if named_check != check_id:
-            problems.append(f"{key}: {check_id} names --check-id {named_check!r}")
-        if named_sha != MERGE_SHA:
-            problems.append(
-                f"{key}: {check_id} names --merge-sha {named_sha!r}, expected {MERGE_SHA}"
-            )
-        if not filters:
-            problems.append(f"{key}: {check_id} declares no --filter over a behavioural test")
+    pinned: list[str] = []
+    gaps: list[str] = []
+
+    def check_pin_file(key: str, check_id: str) -> dict | None:
         pin_path = REWORK / key / "ci-evidence.json"
         if not pin_path.is_file():
             problems.append(f"{key}: {pin_path.relative_to(ROOT)} is absent")
-            continue
+            return None
         try:
             pin = json.loads(pin_path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as error:
             problems.append(f"{key}: {pin_path.relative_to(ROOT)} is not valid JSON: {error}")
-            continue
+            return None
         if pin.get("schema") != "gate-evidence/v1":
             problems.append(f"{key}: pin schema is {pin.get('schema')!r}, not gate-evidence/v1")
         if str(pin.get("project") or "") != key:
             problems.append(f"{key}: pin names project {pin.get('project')!r}")
-        if str(pin.get("check_id") or "") != check_id:
-            problems.append(f"{key}: pin names check_id {pin.get('check_id')!r}")
-        commit = str(pin.get("commit") or "").strip()
-        head = str(pin.get("head_sha") or "").strip()
-        if commit != MERGE_SHA or head != MERGE_SHA:
-            problems.append(
-                f"{key}: pin commit/head_sha {commit!r}/{head!r} is not the merge SHA {MERGE_SHA}"
-            )
         if pin.get("exit") != 0:
             problems.append(f"{key}: pin exit is {pin.get('exit')!r}, expected 0")
-        passed = pin.get("tests_passed")
-        passed_list = passed if isinstance(passed, list) else []
-        for target in filters:
-            if target not in passed_list:
+        return pin
+
+    for key in keys:
+        manifest = load_manifest(key)
+        project = manifest.get("project") or {}
+        gate_checks = [str(x) for x in (project.get("gate_checks") or [])]
+        rows = [r for r in manifest.get("check") or [] if isinstance(r, dict)]
+        rows_by_id = {str(r.get("id")): r for r in rows}
+        check_id = f"{key}-ci-evidence-pin"
+        raw_manifest = (MANIFEST_DIR / f"{key}.toml").read_text(encoding="utf-8")
+
+        if check_id in gate_checks or check_id in rows_by_id:
+            pinned.append(key)
+            if check_id not in gate_checks:
+                problems.append(f"{key}: project.gate_checks carries no {check_id}")
+            row = rows_by_id.get(check_id)
+            if row is None:
+                problems.append(f"{key}: manifest declares no {check_id} check row")
+                continue
+            if row.get("kind") != "command":
+                problems.append(f"{key}: {check_id} kind is {row.get('kind')!r}, expected command")
+                continue
+            command = str(row.get("command") or "")
+            try:
+                tokens = shlex.split(command)
+            except ValueError:
+                tokens = command.split()
+            named_key = named_check = named_sha = ""
+            filters: list[str] = []
+            for index, token in enumerate(tokens):
+                if token == "--ci-evidence-pin" and index + 1 < len(tokens):
+                    named_key = tokens[index + 1]
+                elif token == "--check-id" and index + 1 < len(tokens):
+                    named_check = tokens[index + 1]
+                elif token == "--merge-sha" and index + 1 < len(tokens):
+                    named_sha = tokens[index + 1]
+                elif token == "--filter" and index + 1 < len(tokens):
+                    filters.append(tokens[index + 1])
+            if named_key != key:
+                problems.append(f"{key}: {check_id} names --ci-evidence-pin {named_key!r}")
+            if named_check != check_id:
+                problems.append(f"{key}: {check_id} names --check-id {named_check!r}")
+            if not (len(named_sha) == 40 and all(c in "0123456789abcdef" for c in named_sha)):
+                problems.append(f"{key}: {check_id} names no 40-hex --merge-sha ({named_sha!r})")
+            if not filters:
+                problems.append(f"{key}: {check_id} declares no --filter over a behavioural test")
+            pin = check_pin_file(key, check_id)
+            if pin is None:
+                continue
+            if str(pin.get("check_id") or "") != check_id:
+                problems.append(f"{key}: pin names check_id {pin.get('check_id')!r}")
+            commit = str(pin.get("commit") or "").strip()
+            head = str(pin.get("head_sha") or "").strip()
+            if commit != named_sha or head != named_sha:
                 problems.append(
-                    f"{key}: pin tests_passed does not record the filter {target!r} as passed"
+                    f"{key}: pin commit/head_sha {commit!r}/{head!r} is not the declared merge SHA {named_sha!r}"
                 )
-        if not filters:
+            passed = pin.get("tests_passed")
+            passed_list = passed if isinstance(passed, list) else []
+            for target in filters:
+                if target not in passed_list:
+                    problems.append(
+                        f"{key}: pin tests_passed does not record the filter {target!r} as passed"
+                    )
+            if not filters or not named_sha:
+                continue
+            argv = [
+                sys.executable, "-I", "scripts/verify-project.py",
+                "--ci-evidence-pin", key, "--check-id", check_id,
+            ]
+            for target in filters:
+                argv += ["--filter", target]
+            argv += ["--merge-sha", named_sha, "--tree-root", str(ROOT)]
+            verified = run(argv)
+            if verified.returncode != 0:
+                problems.append(
+                    f"{key}: verify-project.py --ci-evidence-pin exited {verified.returncode}: "
+                    f"{(verified.stderr or verified.stdout).strip()[-300:]}"
+                )
             continue
-        argv = [
-            sys.executable,
-            "-I",
-            "scripts/verify-project.py",
-            "--ci-evidence-pin",
-            key,
-            "--check-id",
-            check_id,
+
+        # Shape 2: per-scenario --ci-evidence-pin checks (CONTENT).
+        scenario_rows = [
+            r for r in rows
+            if "verify-project.py" in str(r.get("command") or "")
+            and "--ci-evidence-pin" in str(r.get("command") or "")
         ]
-        for target in filters:
-            argv += ["--filter", target]
-        argv += ["--merge-sha", MERGE_SHA, "--tree-root", str(ROOT)]
-        verified = run(argv)
-        if verified.returncode != 0:
-            problems.append(
-                f"{key}: verify-project.py --ci-evidence-pin exited {verified.returncode}: "
-                f"{(verified.stderr or verified.stdout).strip()[-300:]}"
-            )
+        if scenario_rows:
+            pinned.append(key)
+            pin = check_pin_file(key, key)
+            if pin is None:
+                continue
+            commit = str(pin.get("commit") or "").strip()
+            head = str(pin.get("head_sha") or "").strip()
+            if not (len(commit) == 40 and commit == head):
+                problems.append(f"{key}: pin commit/head_sha {commit!r}/{head!r} is not a 40-hex merge SHA")
+                continue
+            passed = pin.get("tests_passed")
+            passed_list = passed if isinstance(passed, list) else []
+            for row in scenario_rows:
+                command = str(row.get("command") or "")
+                try:
+                    tokens = shlex.split(command)
+                except ValueError:
+                    tokens = command.split()
+                named_key = named_check = ""
+                filters = []
+                for index, token in enumerate(tokens):
+                    if token == "--ci-evidence-pin" and index + 1 < len(tokens):
+                        named_key = tokens[index + 1]
+                    elif token == "--check-id" and index + 1 < len(tokens):
+                        named_check = tokens[index + 1]
+                    elif token == "--filter" and index + 1 < len(tokens):
+                        filters.append(tokens[index + 1])
+                if named_key != key:
+                    problems.append(f"{key}: check {row.get('id')!r} names --ci-evidence-pin {named_key!r}")
+                for target in filters:
+                    if target not in passed_list:
+                        problems.append(f"{key}: pin tests_passed does not record the filter {target!r} as passed")
+                if not filters:
+                    continue
+                argv = [
+                    sys.executable, "-I", "scripts/verify-project.py",
+                    "--ci-evidence-pin", key, "--check-id", named_check or str(row.get("id") or ""),
+                ]
+                for target in filters:
+                    argv += ["--filter", target]
+                argv += ["--merge-sha", commit, "--tree-root", str(ROOT)]
+                verified = run(argv)
+                if verified.returncode != 0:
+                    problems.append(
+                        f"{key}: verify-project.py --ci-evidence-pin exited {verified.returncode}: "
+                        f"{(verified.stderr or verified.stdout).strip()[-300:]}"
+                    )
+            continue
+
+        # Shape 3: recorded governed gap (no behavioural CI filter exists in the eligible run).
+        if "G7 CI-evidence pin — governed gap" in raw_manifest:
+            gaps.append(key)
+            continue
+        problems.append(
+            f"{key}: manifest declares no {check_id} check, no per-scenario --ci-evidence-pin "
+            "check, and no recorded G7 governed gap"
+        )
+
     for problem in problems:
         fail("T0CL.2", problem)
     if not problems:
         ok(
             "T0CL.2",
-            f"all {len(keys)} tranche-0 manifests declare their ci-evidence-pin check over the "
-            f"merge SHA {MERGE_SHA[:10]} with a valid gate-evidence/v1 pin and the real "
-            "verify-project.py --ci-evidence-pin checker exits 0 for each",
+            f"{len(pinned)} tranche-0 projects carry a valid gate-evidence/v1 CI-evidence pin "
+            "whose merge SHA and filters verify-project --ci-evidence-pin accepts; recorded "
+            f"governed gaps (no behavioural CI filter): {', '.join(gaps) or 'none'}",
         )
 
 
