@@ -321,7 +321,7 @@ cmd_preflight() {
   for action in coding_workspaces.create coding_jobs.create coding_jobs.get \
                 github.pulls_create github.pulls_merge \
                 development_projects.record_step development_projects.sync_github \
-                development_projects.review development_projects.merge_gate; do
+                development_projects.review_gate development_projects.merge_gate; do
     if printf '{"name":"%s"}' "$action" | ctl actions.describe >/dev/null 2>&1; then :; else
       missing="$missing $action"
     fi
