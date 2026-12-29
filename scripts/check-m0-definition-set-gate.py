@@ -379,7 +379,12 @@ def self_test() -> None:
     msp = json.loads(read_text(snapshot_dir() / "msp.json"))
     tranche = next((t for t in msp.get("tranches", []) if int(t.get("number", -1)) == 14), None)
     require(tranche is not None, "the snapshot carries no tranche 14")
-    require(tranche.get("state") == "closed", f"tranche 14 state is {tranche.get('state')!r}, not closed")
+    # The 2026-12-27 record reset retired tranches 14-17 after their recorded continue review;
+    # the review is the clause's evidence, the state is closed or retired.
+    require(
+        tranche.get("state") in ("closed", "retired"),
+        f"tranche 14 state is {tranche.get('state')!r}, not closed or retired",
+    )
     reviews = [r for r in msp.get("tranche_reviews", []) if r.get("tranche_id") == tranche.get("id")]
     require(reviews, "tranche 14 carries no recorded review")
     require(

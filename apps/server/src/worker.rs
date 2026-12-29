@@ -1554,7 +1554,11 @@ async fn run_execute(
     conveyor_actions::executor::execute_run(pool, tenant, app_key, run_id)
         .await
         .map_err(|failure| {
-            if failure.retryable {
+            if failure.deferred {
+                // A still-moving poll (a coding job, GitHub checks, a pull request or merge not
+                // listed yet): come back on the SAME attempt, spending none of the job's retries.
+                JobFailure::deferred(failure.detail, RETRY_AFTER)
+            } else if failure.retryable {
                 JobFailure::retryable(failure.detail)
             } else {
                 JobFailure::permanent(failure.detail)

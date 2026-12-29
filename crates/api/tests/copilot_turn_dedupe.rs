@@ -394,7 +394,8 @@ async fn surface_submit_retry_reuses_turn() {
         "name": "feedback",
         "source_component_id": "feedback-send",
         "context": {"feedback": "looks good"},
-        "client_turn_id": "c-8"
+        "client_turn_id": "c-8",
+        "timestamp": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
     });
     let (status, first) = running
         .http(

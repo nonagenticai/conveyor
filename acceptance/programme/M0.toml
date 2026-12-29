@@ -1,8 +1,9 @@
 [project]
 key = "M0"
 name = "Programme registration — merqi consolidation increment"
+evidence_class = "behavioural"
 gate = "the definition set is published and adopted at the tranche-14 review; no M1–M7 unit is claimed before it"
-gate_checks = ["M0-definition-set-gate"]
+gate_checks = ["M0-definition-set-gate", "M0-scope-coverage", "M0-baseline"]
 
 # M0-definition-set-gate — the project's declared gate (seed/programme.json meta.gate) executed,
 # not merely grepped:
@@ -17,8 +18,148 @@ gate_checks = ["M0-definition-set-gate"]
 #     docs/evidence/rework/M0/test-pins.json). The check does not run the script's build-docs
 #     scenario; it re-executes the offline assertions itself.
 [[check]]
+id = "M0-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
 id = "M0-definition-set-gate"
 kind = "command"
 severity = "P0"
 description = "the declared M0 gate is discharged by executed registration assertions (seed rows, tranche plan, frozen seed counts, check-output-standard.py exit 0, output classes, index), the snapshot's closed tranche 14 with a continue review, and the sha256-pinned ten-scenario registration script"
 command = '''python3 -I scripts/check-m0-definition-set-gate.py --self-test'''
+
+[[check]]
+id = "M0-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every M0 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── M0's behavioural scenarios ───────────────────────────────────────────────────────────
+#
+# Each [[scenario]] command is the offline proof harness for the named committed proof
+# (scripts/ci/tests/m0_acceptance_proof.sh <id>): a committed offline check that runs and
+# must exit 0 with its success marker, a committed audit unittest run by its test class, or a
+# named Rust test asserted defined and not #[ignore]d (the Rust proof runs in preflight/ci).
+
+[[scenario]]
+id = "M0.1"
+surface = "code"
+description = "the merqi M0 registration definition set holds across its ten scenarios (pack, doctrine, produce evidence, seed row, tranches, frozen seed counts, output standard, output set, index, design-pack build)"
+command = "bash scripts/ci/tests/m0_acceptance_proof.sh M0.1"
+
+[[scenario]]
+id = "M0.2"
+surface = "code"
+description = "every M0 output names its real gate, commit, owner and existing page"
+command = "bash scripts/ci/tests/m0_acceptance_proof.sh M0.2"
+
+[[scenario]]
+id = "M0.3"
+surface = "code"
+description = "the frozen programme seed matches the live rows and a unit never rewrites it"
+command = "bash scripts/ci/tests/m0_acceptance_proof.sh M0.3"
+
+# ── the scope map: M0's requirements and declared outputs ────────────────────────────────
+
+[[scope]]
+kind = "requirement"
+id = "CON-06"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-13"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "7ad18ba5-7573-5995-b8e0-1da4c6038ef4"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:blueprint"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:projects-dossier"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:programme-plan"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:tranche-plan"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:tranche-review"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:governance"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:reuse-map"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:brief-template"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:stakeholder-profiles"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:benefits-strategy"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:realization-plan"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:benefit-profile"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:benefits-map"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:project-brief"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:inception-analysis"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:evidence"
+scenarios = ["M0.1", "M0.2", "M0.3"]
+
+[[scope]]
+kind = "output"
+id = "M0:closure-review"
+scenarios = ["M0.1", "M0.2", "M0.3"]

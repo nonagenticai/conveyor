@@ -277,7 +277,7 @@
     "gate (P0): the gate check 'M5B-brief' did not pass; the gate check 'M5B.1' did not pass; the gate check 'M5B.2' did not pass; the gate check 'M5B.3' did not pass; the gate check 'M5B.4' did not pass; the gate check 'M5B.5' did not pass; the gate check 'M5B-baseline' did not pass; the gate check 'M5B-contract' did not pass; the gate check 'M5B-review' did not pass; the gate check 'M5B-wsjf' did not pass; the gate check 'M5B-demo-credits' did not pass; the gate check 'M5B-product' did not pass; the gate check 'M5B-artefact-standard' did not pass; the gate check 'M5B-rework' did not pass"
   ],
   "gate": "production QC, campaign performance and market/audience analysis report as governed documents",
-  "generated_at": "2026-12-28T06:49:53.768617+00:00",
+  "generated_at": "2026-12-28T18:52:31.002036+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M5B.toml",
   "name": "Content analysis",

@@ -518,6 +518,25 @@ pub async fn seed(pg: &Pg, slug: &str, login: &str, name: &str) -> Seeded {
     }
 }
 
+/// Seed the `standard` `board_template` catalogue row for one tenant.
+///
+/// `projects.create` and `development_projects.charter` both build a new project's board and
+/// lanes from this row (`409 board-template-missing` without it). `seed::catalogue` seeds it
+/// only for the dev tenants; a test that hand-seeds another tenant calls this before charting
+/// or creating a project.
+pub async fn seed_board_template(pg: &Pg, tenant: TenantId) {
+    sqlx::query(
+        "INSERT INTO catalogue_entry (tenant_id, kind, code, label, meta, sort)
+         VALUES ($1, 'board_template', 'standard', 'Standard board',
+                 '{\"lists\": [\"intake\", \"active\", \"waiting\", \"done\", \"archive\"]}'::jsonb, 0)
+         ON CONFLICT (tenant_id, kind, code) DO NOTHING",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&pg.super_pool)
+    .await
+    .expect("seed the standard board template");
+}
+
 /// The id of the reviewer principal [`seed`] provisions. A fixture that opens a gate directly
 /// uses this as `requested_by` so the deciding user is not the requester (SPEC_V2 §5.4).
 pub async fn reviewer_id(pg: &Pg) -> Uuid {
@@ -2074,6 +2093,10 @@ pub static LAYA_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 /// destination hatch). The variable is process-global across the whole integration binary, so
 /// all probe/endpoint test modules share this one lock rather than each holding a private mutex.
 pub static PROBE_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Serializes every test that points `CONVEYOR_INTERNAL_INFERENCE_ROUTER_URL` (or checks the
+/// attribution gating with it) at a stub. Process-global across the merged binary.
+pub static ROUTER_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// A laya stub: one answer document (re-settable) at `/v1/systemone`, with a call counter.
 ///
