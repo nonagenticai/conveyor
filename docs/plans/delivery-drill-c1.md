@@ -79,8 +79,8 @@ which the decision writer refuses `403 human_only_gate`; see the `conveyor-gate-
    repository needs George's yes first** (the gateway's repository allowlist and App installation
    must cover it; the gateway refuses public repositories and the default branch). Until that
    answer is yes, the fallback is an **existing repository the gateway already serves** (e.g.
-   `nonagenticai/conveyor`) with the scratch branches `project/DELIVERY-DRILL-PASS` /
-   `project/DELIVERY-DRILL-FAIL-TEST` / `project/DELIVERY-DRILL-FAIL-CI` (bases) and their lanes,
+   `nonagenticai/conveyor`) with the scratch branches `project/delivery-drill-pass` /
+   `project/delivery-drill-fail-test` / `project/delivery-drill-fail-ci` (bases) and their lanes,
    and the repository's **existing** registered row and gate set: do not create a second
    registration for the same URL (`repositories.create` answers `409 UrlTaken`), and do not call
    `dev.gate_set_set` on it (a repository that already has development projects delivering
@@ -119,7 +119,7 @@ which the decision writer refuses `403 human_only_gate`; see the `conveyor-gate-
      executor turns into a failed run `delivery_action_refused` at position 7 (`branch`); and a
      second run on the same project hits `delivery_gate_conflict` at position 10 because
      `find_gate` finds the first run's gate for the project. **So the drill uses THREE scratch
-     projects** — `DELIVERY-DRILL-PASS`, `DELIVERY-DRILL-FAIL-TEST` and `DELIVERY-DRILL-FAIL-CI`
+     projects** — `delivery-drill-pass`, `delivery-drill-fail-test` and `delivery-drill-fail-ci`
      — each chartered, each with its own board, card, lane and base branch, all on the same
      registered repository and binding. (Each failure work package is a second work package on
      the *drill*, not on one development project.)
@@ -144,10 +144,10 @@ the scenario.
 
 | Thing | WP-pass | WP-fail-test | WP-fail-ci |
 |---|---|---|---|
-| Project key | `DELIVERY-DRILL-PASS` (`DRILL_KEY_PASS`) | `DELIVERY-DRILL-FAIL-TEST` (`DRILL_KEY_FAIL_TEST`) | `DELIVERY-DRILL-FAIL-CI` (`DRILL_KEY_FAIL_CI`) |
+| Project key | `delivery-drill-pass` (`DRILL_KEY_PASS`) | `delivery-drill-fail-test` (`DRILL_KEY_FAIL_TEST`) | `delivery-drill-fail-ci` (`DRILL_KEY_FAIL_CI`) — a project key is a `Code` (lowercase letters, digits, `_`, `-`); the base branch is `project/<key>` |
 | Project type | `development` (the charter's `project_type_code`) | same | same |
 | `repo_url` | `https://github.com/<owner>/<repo>` (`DRILL_REPO`) | same | same |
-| Base branch | `project/DELIVERY-DRILL-PASS` | `project/DELIVERY-DRILL-FAIL-TEST` | `project/DELIVERY-DRILL-FAIL-CI` |
+| Base branch | `project/delivery-drill-pass` | `project/delivery-drill-fail-test` | `project/delivery-drill-fail-ci` |
 | Development project | chartered on the same key: `repo`, lane `wp/DELIVERY-DRILL-PASS-1d8b9fcb-delivery` (`DRILL_LANE_PASS`), `implementer_id` = a tenant member (`DRILL_IMPLEMENTER_ID`), `acceptance_command`, `gate_set: ["review","merge","deploy"]` | lane `wp/DELIVERY-DRILL-FAIL-TEST-1d8b9fcb-delivery` (`DRILL_LANE_FAIL_TEST`), same repo / implementer / gate set | lane `wp/DELIVERY-DRILL-FAIL-CI-1d8b9fcb-delivery` (`DRILL_LANE_FAIL_CI`), same repo / implementer / gate set |
 | Card | a work-package card on that project's board: stored INVEST spec (all six criteria met), Gherkin scenario `@verify=C1-PASS`, `scenario_keys: ["the-delivery-chain-delivers-a-passing-work-package"]` (the scenario-name slug, read back from `cards.spec_get`) | stored INVEST spec, `@verify=C1-FAIL-TEST`, `scenario_keys: ["a-failing-test-on-the-lane-stops-the-pull-request"]` | stored INVEST spec, `@verify=C1-FAIL-CI`, `scenario_keys: ["a-red-required-check-at-the-pull-request-head-stops-the-merge"]` |
 | Lane head | one green commit ahead of the base that keeps the required check green | one commit ahead of the base that adds a failing test (the coding `test` job fails; the required check would also go red, but no PR is opened) | one commit ahead of the base that keeps the tests green and breaks the lint/marker step of the required check `DRILL_CHECK` |
@@ -228,8 +228,8 @@ action: "dev.gate_set_set", input: {repository_id, protected_paths: [], required
    `DRILL_CHECK`. This runs **before** the charters: `dev.gate_set_set` refuses a service
    principal `403 gate_set_immutable` once any development project delivers through the repository
    (`implementers_for_repository_tx` non-empty and `actor_kind != "user"`).
-2. For **each** of `DELIVERY-DRILL-PASS`, `DELIVERY-DRILL-FAIL-TEST` and
-   `DELIVERY-DRILL-FAIL-CI`: `development_projects.charter {title, key, repo, lane,
+2. For **each** of `delivery-drill-pass`, `delivery-drill-fail-test` and
+   `delivery-drill-fail-ci`: `development_projects.charter {title, key, repo, lane,
    implementer_id, acceptance_command, gate_set: ["review","merge","deploy"]}`; `projects.get
    {id: project_id}` for the board; `boards.get {id: board_id}` for the intake lane.
    **Postcondition:** each project key matches, `project_type_code` is `development`, `repo_url`
@@ -256,16 +256,16 @@ action: "dev.gate_set_set", input: {repository_id, protected_paths: [], required
 
 Prints the exact commands for the scratch repository. **The operator prepares and pushes every
 lane before any run** — the conveyor has no path that writes the change:
-- create `project/DELIVERY-DRILL-PASS`, `project/DELIVERY-DRILL-FAIL-TEST` and
-  `project/DELIVERY-DRILL-FAIL-CI` from `main` if absent (each project's PR base);
+- create `project/delivery-drill-pass`, `project/delivery-drill-fail-test` and
+  `project/delivery-drill-fail-ci` from `main` if absent (each project's PR base);
 - WP-pass: branch `wp/DELIVERY-DRILL-PASS-1d8b9fcb-delivery` from
-  `project/DELIVERY-DRILL-PASS`, add one commit that keeps the tests and the required check
+  `project/delivery-drill-pass`, add one commit that keeps the tests and the required check
   green, push the lane;
 - WP-fail-test: branch `wp/DELIVERY-DRILL-FAIL-TEST-1d8b9fcb-delivery` from
-  `project/DELIVERY-DRILL-FAIL-TEST`, push one commit that **adds a failing test** — the coding
+  `project/delivery-drill-fail-test`, push one commit that **adds a failing test** — the coding
   service's `test` job over the lane fails (`delivery_test_failed` at step 5, no PR);
 - WP-fail-ci: branch `wp/DELIVERY-DRILL-FAIL-CI-1d8b9fcb-delivery` from
-  `project/DELIVERY-DRILL-FAIL-CI`, push one commit that **keeps the tests green** and breaks the
+  `project/delivery-drill-fail-ci`, push one commit that **keeps the tests green** and breaks the
   lint/marker step of the required check `DRILL_CHECK` — the coding `test` job passes, the PR
   opens, and GitHub's required check at the PR head goes red (`delivery_ci_red` at step 9).
 
@@ -299,8 +299,8 @@ test suite fails and the WP-fail-ci lane's test suite passes while its lint/mark
 - `approve` + `wait` (third): **postcondition (terminal):** status `succeeded`; 14 steps, all
   `succeeded`, actions in the order of §2; step 12 `github.pulls_merge` output carries the merge
   sha; step 13 `development_projects.record_step` (`merge`); step 14 `delivery.receipt` output:
-  `kind: "delivery_receipt/v1"`, `run_id`, `card_id`, `project_key: "DELIVERY-DRILL-PASS"`,
-  `development_project_id`, `repo`, `base: "project/DELIVERY-DRILL-PASS"`, `lane`, `workspace_id` =
+  `kind: "delivery_receipt/v1"`, `run_id`, `card_id`, `project_key: "delivery-drill-pass"`,
+  `development_project_id`, `repo`, `base: "project/delivery-drill-pass"`, `lane`, `workspace_id` =
   step 1's id, `implement_job_id` = step 2's id, `test_job_id` = step 4's id,
   `pull_request: {number, url, head_sha}` = step 6's, `review_approval_id` = step 10's
   `approval_id`, `merge_approval_id` = step 11's `approval_id` (the two distinct),
@@ -392,8 +392,8 @@ step 9 with the PR open and unmerged (a run that failed `delivery_test_failed` F
    published closure outputs and an approved deploy gate the chain does not run. Do not force
    either.
 5. Operator git: close the open WP-fail-ci pull request (`gh pr close`; WP-fail-test opened
-   none) and delete the scratch branches (`project/DELIVERY-DRILL-PASS`,
-   `project/DELIVERY-DRILL-FAIL-TEST`, `project/DELIVERY-DRILL-FAIL-CI` and the three lanes) on
+   none) and delete the scratch branches (`project/delivery-drill-pass`,
+   `project/delivery-drill-fail-test`, `project/delivery-drill-fail-ci` and the three lanes) on
    the scratch repository.
 6. Remove the state file (`rm -f "$STATE"`).
 

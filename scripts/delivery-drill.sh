@@ -25,11 +25,11 @@
 #
 # Three scratch projects carry three work packages (development_project is 1:1 with project and
 # development_step is one row per step, so one chartered project carries one work package):
-#   WP-pass       key DELIVERY-DRILL-PASS       -> run succeeds through both human gates
-#   WP-fail-test  key DELIVERY-DRILL-FAIL-TEST  -> the lane adds a failing test; the coding test
+#   WP-pass       key delivery-drill-pass       -> run succeeds through both human gates
+#   WP-fail-test  key delivery-drill-fail-test  -> the lane adds a failing test; the coding test
 #                                                 job fails -> delivery_test_failed at step 5,
 #                                                 no pull request is created
-#   WP-fail-ci    key DELIVERY-DRILL-FAIL-CI    -> the lane keeps the tests green and breaks the
+#   WP-fail-ci    key delivery-drill-fail-ci    -> the lane keeps the tests green and breaks the
 #                                                 required check's lint/marker step; the PR
 #                                                 opens -> delivery_ci_red at step 9, PR open and
 #                                                 not merged
@@ -68,7 +68,7 @@
 #   DRILL_IMPLEMENTER_ID                  a tenant member uuid: the development project's implementer
 #   DRILL_GITHUB_CREDENTIAL_FILE          path to the GitHub credential (a PAT or the App JSON)
 #   DRILL_KEY_PASS / DRILL_KEY_FAIL_TEST / DRILL_KEY_FAIL_CI   project keys
-#                                         (DELIVERY-DRILL-PASS / -FAIL-TEST / -FAIL-CI)
+#                                         (delivery-drill-pass / -fail-test / -fail-ci; a project key is a lowercase Code)
 #   DRILL_LANE_PASS / DRILL_LANE_FAIL_TEST / DRILL_LANE_FAIL_CI  development lanes
 #                                         (wp/<KEY>-1d8b9fcb-delivery)
 #   DRILL_BINDING_JOB (backend_engineer)  the seeded delivery job whose release is bound
@@ -83,9 +83,9 @@ CONVEYOR_NAMESPACE=${CONVEYOR_NAMESPACE:-conveyor}
 CONVEYOR_DEPLOY=${CONVEYOR_DEPLOY:-deploy/conveyor-worker}
 CONVEYOR_API=${CONVEYOR_API:-https://conveyor.nonagentic.ai}
 STATE=${STATE:-/tmp/delivery-drill.state}
-DRILL_KEY_PASS=${DRILL_KEY_PASS:-DELIVERY-DRILL-PASS}
-DRILL_KEY_FAIL_TEST=${DRILL_KEY_FAIL_TEST:-DELIVERY-DRILL-FAIL-TEST}
-DRILL_KEY_FAIL_CI=${DRILL_KEY_FAIL_CI:-DELIVERY-DRILL-FAIL-CI}
+DRILL_KEY_PASS=${DRILL_KEY_PASS:-delivery-drill-pass}
+DRILL_KEY_FAIL_TEST=${DRILL_KEY_FAIL_TEST:-delivery-drill-fail-test}
+DRILL_KEY_FAIL_CI=${DRILL_KEY_FAIL_CI:-delivery-drill-fail-ci}
 DRILL_LANE_PASS=${DRILL_LANE_PASS:-wp/DELIVERY-DRILL-PASS-1d8b9fcb-delivery}
 DRILL_LANE_FAIL_TEST=${DRILL_LANE_FAIL_TEST:-wp/DELIVERY-DRILL-FAIL-TEST-1d8b9fcb-delivery}
 DRILL_LANE_FAIL_CI=${DRILL_LANE_FAIL_CI:-wp/DELIVERY-DRILL-FAIL-CI-1d8b9fcb-delivery}
@@ -257,7 +257,36 @@ PY
   fi
   [ -n "$APPROVER_TOKEN" ] || die "APPROVER_TOKEN is unset (a human user token for the approver; the admin CLI records actor_kind=service and is refused human_only_gate)"
   curl -fsS -X POST "$CONVEYOR_API/api/actions/approvals.decide/invocations" \
-    -H "Authorization: Bearer $APPROVER_TOKEN" -H 'content-type: application/json' -d "$body"
+    -H "Authorization: Bearer $APPROVER_TOKEN" -H 'content-type: application/json' \
+    -H "X-Active-Tenant: $TENANT" -d "$body"
+}
+
+# Whether an approval is already approved (a resumed gates step must not re-decide it: the
+# decision writer refuses an approval that is no longer pending).
+approval_is_approved() { # approval_id
+  local id="$1" page cursor=""
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    if [ -n "$cursor" ]; then
+      page=$(printf '{"status":"approved","limit":200,"cursor":"%s"}' "$cursor" | ctl approvals.list 2>/dev/null) || return 1
+    else
+      page=$(printf '{"status":"approved","limit":200}' | ctl approvals.list 2>/dev/null) || return 1
+    fi
+    [ -n "$page" ] || return 1
+    if printf '%s' "$page" | python3 -I -c '
+import json, sys
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    sys.exit(1)
+sys.exit(0 if any(i.get("id") == sys.argv[1] for i in d.get("items") or []) else 1)
+' "$id"; then
+      return 0
+    fi
+    cursor=$(printf '%s' "$page" | jfield next_cursor)
+    [ -n "$cursor" ] || return 1
+  done
+  return 1
 }
 
 # A dotted-path read of a JSON document on stdin (empty output when absent).
@@ -620,9 +649,13 @@ cmd_gates() {
   gateset_input=$(need GATESET_INPUT) || exit 1
   repo_id=$(need REPO_ID) || exit 1
 
-  say "== approvals.decide $gateset_approval (dev.gate_set_set change gate, human)"
-  decide "$gateset_approval" approve "delivery drill C1: approve the repository gate set change" >/dev/null \
-    || die "approvals.decide failed for $gateset_approval"
+  if approval_is_approved "$gateset_approval"; then
+    say "== $gateset_approval is already approved (dev.gate_set_set change gate)"
+  else
+    say "== approvals.decide $gateset_approval (dev.gate_set_set change gate, human)"
+    decide "$gateset_approval" approve "delivery drill C1: approve the repository gate set change" >/dev/null \
+      || die "approvals.decide failed for $gateset_approval"
+  fi
   say "== dev.gate_set_set under $gateset_approval"
   printf '%s' "$gateset_input" | ctl_gated dev.gate_set_set "$gateset_approval" >/dev/null \
     || die "dev.gate_set_set refused (a service principal is refused gate_set_immutable once a development project delivers through the repository)"
@@ -737,8 +770,12 @@ for item in d.get("items", []):
         print(item.get("id", "")); break
 ' "$binding_id")
   [ -n "$binding_approval" ] || die "no pending job_binding gate names binding $binding_id"
-  decide "$binding_approval" approve "delivery drill C1: activate the delivery job binding" >/dev/null \
-    || die "approvals.decide failed for $binding_approval"
+  if approval_is_approved "$binding_approval"; then
+    say "== $binding_approval is already approved (job_binding gate)"
+  else
+    decide "$binding_approval" approve "delivery drill C1: activate the delivery job binding" >/dev/null \
+      || die "approvals.decide failed for $binding_approval"
+  fi
   local binding
   binding=$(printf '{"id":"%s"}' "$binding_id" | ctl job_bindings.get) || die "job_bindings.get failed"
   binding_version=$(printf '%s' "$binding" | jfield version)
