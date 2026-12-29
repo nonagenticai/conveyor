@@ -83,7 +83,7 @@ use crate::screens::storyboard_review::{StoryboardReview, Storyboards};
 use crate::screens::strategy::{BusinessModelCanvasScreen, GoToMarketScreen, OperatingModelScreen};
 use crate::screens::studio::{StudioEditorScreen, StudioScreen};
 use crate::screens::system_architecture::SystemArchitectureScreen;
-use crate::screens::today::{HomeRoute, Today};
+use crate::screens::today::Today;
 use crate::screens::tools::Tools;
 use crate::screens::usage::Usage;
 use crate::screens::v2::{PortfolioScreen, ProgrammeScreen, WorkPackageBoardScreen};
@@ -1006,7 +1006,7 @@ fn IntakeDecisionPanel(
 fn DestinationRoutes() -> impl IntoView {
     view! {
         <Routes fallback=|| view! { <p class="muted">"No such page."</p> }>
-            <Route path=path!("/") view=HomeRoute/>
+            <Route path=path!("/") view=Today/>
             <Route path=path!("/boards") view=BoardIndex/>
             <Route path=path!("/board/:board_id") view=BoardScreen/>
             <Route path=path!("/card/:card_id") view=Cockpit/>

@@ -108,8 +108,20 @@ fn load(ctx: AppCtx) -> LocalResource<Result<TodayData, ApiError>> {
     })
 }
 
+/// `/` renders Today for a member; a workspace-less platform admin has no tenant to read.
 #[component]
 pub fn Today() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let no_workspace = ctx.me.get().is_some_and(|me| me.memberships.is_empty());
+    if no_workspace {
+        view! { <Platform/> }.into_any()
+    } else {
+        view! { <TodayBody/> }.into_any()
+    }
+}
+
+#[component]
+fn TodayBody() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let data = load(ctx);
     let subscription = RwSignal::new(None::<sse::Subscription>);
@@ -427,17 +439,4 @@ fn greeting_for(name: &str) -> String {
 
 fn short(id: &str) -> String {
     id.chars().take(8).collect()
-}
-
-/// `/` is Today for a member and Platform for a workspace-less platform admin: Today's reads
-/// are all tenant-scoped and would fire without a tenant on that shell.
-#[component]
-pub fn HomeRoute() -> impl IntoView {
-    let ctx = expect_context::<AppCtx>();
-    let no_workspace = ctx.me.get().is_some_and(|me| me.memberships.is_empty());
-    if no_workspace {
-        view! { <Platform/> }.into_any()
-    } else {
-        view! { <Today/> }.into_any()
-    }
 }

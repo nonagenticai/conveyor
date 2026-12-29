@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-29",
-    "git_sha": "ca352d18f7dc1ef03331dff614dfa646c365b092",
+    "git_sha": "3b660425ab8904ef5a39a66ee9829cfa4fbd9cd5",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -52,7 +52,7 @@
       "route": "/",
       "walk": "/",
       "room": "portfolio",
-      "view": "HomeRoute",
+      "view": "Today",
       "owner": "G0"
     },
     {
