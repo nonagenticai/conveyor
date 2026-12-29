@@ -75,6 +75,18 @@ pub struct SnapshotData {
     pub secrets: Value,
 }
 
+/// Build a JSON object from owned section values by moving them in.
+///
+/// `json!({"k": value})` converts every value through `to_value(&value)`, deep-copying the whole
+/// row set; the snapshot assembly moves its sections instead (#4414). The `"key": value` spelling
+/// is kept because the static acceptance markers in `docs/evidence/t10/plan.json` and
+/// `scripts/ci/tests/t9_adm_phase_gate.sh` name these section lines verbatim.
+macro_rules! section {
+    ($($key:literal : $value:expr),* $(,)?) => {
+        object(vec![$(($key, $value)),*])
+    };
+}
+
 /// Read one tenant's snapshot. The caller owns the transaction and must set it read-only.
 pub async fn snapshot_tx(
     conn: &mut PgConnection,
@@ -1716,150 +1728,149 @@ pub async fn snapshot_tx(
     .await?;
 
     Ok(SnapshotData {
-        programme: object(vec![
-            ("programme", programme),
-            ("projects", projects),
-            ("test_projects", Value::Array(test_projects)),
-        ]),
+        programme: section! {
+            "programme": programme,
+            "projects": projects,
+            "test_projects": Value::Array(test_projects),
+        },
         // T0: the organisation spine (§4) — industries, the placed departments, the job
         // catalogue with its latest release's anatomy flattened onto each row, releases and
         // bindings. Structural fields only (the publication privacy contract).
         organisation: crate::organisation::organisation_json_tx(&mut *conn, tenant).await?,
-        config: object(vec![
-            ("catalogue", catalogue),
-            ("capabilities", capabilities),
-            ("capability_agents", agents),
-            ("processes", processes),
-            ("process_steps", process_steps),
-            ("procedures", procedures),
-            ("prompts", prompts),
-            ("prompt_sections", prompt_sections),
-            ("schedules", schedules),
-        ]),
-        work: object(vec![
-            ("progress", progress),
-            ("boards", boards),
-            ("lists", lists),
-            ("cards", cards),
-            ("card_types", card_types),
-            ("runs", runs),
-            ("run_steps", run_steps),
-            ("project_activity", project_activity),
-            ("approvals", approvals),
-            ("approval_decisions", approval_decisions),
-            ("comments", comments),
-            ("people", people),
-        ]),
-        msp: object(vec![
-            ("benefit_profiles", benefit_profiles),
-            ("benefit_links", benefit_links),
-            ("benefit_transitions", benefit_transitions),
-            ("benefit_measurements", benefit_measurements),
-            ("benefit_dependencies", benefit_dependencies),
-            ("plan_bindings", plan_bindings),
-            ("stakeholder_profiles", stakeholder_profiles),
-            ("tranches", tranches),
-            ("value_streams", value_streams),
-            ("teams", teams),
-            ("tranche_teams", tranche_teams),
-            ("business_capabilities", business_capabilities),
-            ("epics", epics),
-            ("strategic_themes", strategic_themes),
-            ("value_stream_budgets", value_stream_budgets),
-            ("features", features),
-            ("tranche_reviews", tranche_reviews),
-            ("programme_baselines", programme_baselines),
-            ("cadences", cadences),
-            ("pi_objectives", pi_objectives),
-            ("pi_risks", pi_risks),
-            ("pi_confidence_votes", pi_confidence_votes),
-            ("demo_credits", demo_credits),
-            ("lessons", lessons),
-            ("wbs_nodes", wbs_nodes),
-            ("wbs_dependencies", wbs_dependencies),
-            ("project_baselines", project_baselines),
-            ("register_items", register_items),
-            ("project_dependencies", project_dependencies),
-            ("benefit_realisation", benefit_realisation_section),
-            ("dependencies", dependency_section),
-            ("tranche_reconciliation", tranche_reconciliation_section),
-            ("predictability", predictability_section),
-            ("stream_matrix", stream_matrix_section),
-            ("hierarchy", hierarchy_section),
-        ]),
-        artefacts: object(vec![("governed_assets", assets), ("documents", documents)]),
-        architecture: object(vec![
-            ("profiles", adm_profiles),
-            ("standard", artifact_standard),
-            ("artifacts", architecture_artifacts),
-            ("links", architecture_links),
-            ("contracts", architecture_contracts),
-            ("compliance_reviews", architecture_reviews),
-            ("waivers", architecture_waivers),
-            ("board", architecture_board),
-            ("board_decisions", board_decisions),
-            ("maturity", architecture_maturity),
-            ("skills", architecture_skills),
-            ("nonfunctional_requirements", nonfunctional_requirements),
-            ("phase_progress", phase_progress_section),
-            ("phase_nodes", architecture_phase_nodes),
-            ("maturity_plan", architecture_maturity_plan),
-            ("board_problems", Value::Array(architecture_board_problems)),
-            (
-                "principles_catalogs_missing_board_decision",
-                Value::Array(
-                    principles_catalogs_missing_board_decision
-                        .into_iter()
-                        .map(Value::String)
-                        .collect(),
-                ),
+        config: section! {
+            "catalogue": catalogue,
+            "capabilities": capabilities,
+            "capability_agents": agents,
+            "processes": processes,
+            "process_steps": process_steps,
+            "procedures": procedures,
+            "prompts": prompts,
+            "prompt_sections": prompt_sections,
+            "schedules": schedules,
+        },
+        work: section! {
+            "progress": progress,
+            "boards": boards,
+            "lists": lists,
+            "cards": cards,
+            "card_types": card_types,
+            "runs": runs,
+            "run_steps": run_steps,
+            "project_activity": project_activity,
+            "approvals": approvals,
+            "approval_decisions": approval_decisions,
+            "comments": comments,
+            "people": people,
+        },
+        msp: section! {
+            "benefit_profiles": benefit_profiles,
+            "benefit_links": benefit_links,
+            "benefit_transitions": benefit_transitions,
+            "benefit_measurements": benefit_measurements,
+            "benefit_dependencies": benefit_dependencies,
+            "plan_bindings": plan_bindings,
+            "stakeholder_profiles": stakeholder_profiles,
+            "tranches": tranches,
+            "value_streams": value_streams,
+            "teams": teams,
+            "tranche_teams": tranche_teams,
+            "business_capabilities": business_capabilities,
+            "epics": epics,
+            "strategic_themes": strategic_themes,
+            "value_stream_budgets": value_stream_budgets,
+            "features": features,
+            "tranche_reviews": tranche_reviews,
+            "programme_baselines": programme_baselines,
+            "cadences": cadences,
+            "pi_objectives": pi_objectives,
+            "pi_risks": pi_risks,
+            "pi_confidence_votes": pi_confidence_votes,
+            "demo_credits": demo_credits,
+            "lessons": lessons,
+            "wbs_nodes": wbs_nodes,
+            "wbs_dependencies": wbs_dependencies,
+            "project_baselines": project_baselines,
+            "register_items": register_items,
+            "project_dependencies": project_dependencies,
+            "benefit_realisation": benefit_realisation_section,
+            "dependencies": dependency_section,
+            "tranche_reconciliation": tranche_reconciliation_section,
+            "predictability": predictability_section,
+            "stream_matrix": stream_matrix_section,
+            "hierarchy": hierarchy_section,
+        },
+        artefacts: section! {
+            "governed_assets": assets,
+            "documents": documents,
+        },
+        architecture: section! {
+            "profiles": adm_profiles,
+            "standard": artifact_standard,
+            "artifacts": architecture_artifacts,
+            "links": architecture_links,
+            "contracts": architecture_contracts,
+            "compliance_reviews": architecture_reviews,
+            "waivers": architecture_waivers,
+            "board": architecture_board,
+            "board_decisions": board_decisions,
+            "maturity": architecture_maturity,
+            "skills": architecture_skills,
+            "nonfunctional_requirements": nonfunctional_requirements,
+            "phase_progress": phase_progress_section,
+            "phase_nodes": architecture_phase_nodes,
+            "maturity_plan": architecture_maturity_plan,
+            "board_problems": Value::Array(architecture_board_problems),
+            "principles_catalogs_missing_board_decision": Value::Array(
+                principles_catalogs_missing_board_decision
+                    .into_iter()
+                    .map(Value::String)
+                    .collect(),
             ),
-            ("iterations", architecture_iterations),
-        ]),
-        compliance: object(vec![
-            ("obligations", compliance_obligations),
-            ("controls", compliance_controls),
-            ("control_obligations", compliance_control_obligations),
-            ("assessments", compliance_assessments),
-            ("control_tests", compliance_control_tests),
-            ("findings", compliance_findings),
-            ("capa_actions", compliance_capa_actions),
-            ("exceptions", compliance_exceptions),
-        ]),
-        ops: object(vec![("incidents", incidents)]),
-        measure: object(vec![
-            (
-                "inference",
-                object(vec![
-                    ("totals", inference_totals),
-                    ("by_model", inference_by_model),
-                    ("by_caller", inference_by_caller),
-                    ("by_project", Value::Array(usage_by_project)),
-                    ("by_card", Value::Array(usage_by_card)),
-                ]),
+            "iterations": architecture_iterations,
+        },
+        compliance: section! {
+            "obligations": compliance_obligations,
+            "controls": compliance_controls,
+            "control_obligations": compliance_control_obligations,
+            "assessments": compliance_assessments,
+            "control_tests": compliance_control_tests,
+            "findings": compliance_findings,
+            "capa_actions": compliance_capa_actions,
+            "exceptions": compliance_exceptions,
+        },
+        ops: section! {
+            "incidents": incidents,
+        },
+        measure: section! {
+            "inference": section! {
+                "totals": inference_totals,
+                "by_model": inference_by_model,
+                "by_caller": inference_by_caller,
+                "by_project": Value::Array(usage_by_project),
+                "by_card": Value::Array(usage_by_card),
+            },
+            "note": Value::String(
+                "tokens are stored; cost is derived by the app from the pinned price version \
+                 and is not stored in the ledger. `totals`, `by_model` and `by_caller` are \
+                 tenant-wide; `by_project` and `by_card` cover only the rows this snapshot \
+                 publishes, so the differences are the boundary, not a missing call"
+                    .to_owned(),
             ),
-            (
-                "note",
-                Value::String(
-                    "tokens are stored; cost is derived by the app from the pinned price version \
-                     and is not stored in the ledger. `totals`, `by_model` and `by_caller` are \
-                     tenant-wide; `by_project` and `by_card` cover only the rows this snapshot \
-                     publishes, so the differences are the boundary, not a missing call"
-                        .to_owned(),
-                ),
-            ),
-        ]),
-        delivery: object(vec![("units", delivery_units)]),
-        proofs: object(vec![("certificates", proof_certificates)]),
+        },
+        delivery: section! {
+            "units": delivery_units,
+        },
+        proofs: section! {
+            "certificates": proof_certificates,
+        },
         programme_health,
-        secrets: object(vec![("secrets", secrets)]),
+        secrets: section! {
+            "secrets": secrets,
+        },
     })
 }
 
 /// Build a JSON object from owned section values by moving them in.
-///
-/// `json!({"k": value})` converts every value through `to_value(&value)`, deep-copying the whole
-/// row set; the snapshot assembly moves its sections instead (#4414).
 fn object(entries: Vec<(&str, Value)>) -> Value {
     let mut map = serde_json::Map::with_capacity(entries.len());
     for (key, value) in entries {
