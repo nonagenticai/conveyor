@@ -38,7 +38,8 @@
 # The second job, walk-live-overdue, is not about pull requests. It stands here because this is the
 # frequent schedule the repository keeps, and because push covers a dropped fire: a deployed version
 # that has had no live-corpus verdict for 1 hour, or for 6 while a run is still under way, turns the
-# one `walk-live-red` issue red (walk-live.yml, #4335). It holds none of the sweep's writes.
+# one `walk-live-red` issue red (walk-live.yml, #4335). Then it keeps the one list of issues that are
+# closed while their work is not proven live. It holds none of the sweep's writes.
 
 # The default workflow token is read-only on this repo, so every write is granted per job, never
 # at workflow level.
@@ -109,8 +110,10 @@ jobs:
       contents: read
       # When did ci build the image of a deployed commit?
       actions: read
-      # The walk-live-red issue and its label.
+      # The walk-live-red issue, the list of unproven closures, and their labels.
       issues: write
+      # Which pull request closed an issue, and which roll-up brought it to main?
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -127,3 +130,14 @@ jobs:
             --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           python3 scripts/ci/walk_live.py overdue "${args[@]}"
+      - name: closed issues whose work is not proven live are on one list
+        # Also when the step above found an overdue version: that is when this list matters.
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(--repo "$GITHUB_REPOSITORY")
+          if [ "$DRY_RUN" != "true" ]; then args+=(--apply); fi
+          python3 scripts/ci/issue_integrity.py --unproven-closures "${args[@]}"

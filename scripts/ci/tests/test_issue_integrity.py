@@ -15,6 +15,7 @@ No network, no clock. Run with `python3 -I scripts/ci/tests/test_issue_integrity
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 import re
@@ -925,6 +926,106 @@ def test_live_proof() -> None:
               f"the closed event says it too, and neither comments on nor reopens the issue: {calls}")
 
 
+def test_unproven_closures() -> None:
+    """The scheduled list of closed issues that are not proven live: complete, inert, and quiet."""
+    now = dt.datetime(2026, 12, 30, 12, tzinfo=dt.timezone.utc)
+
+    def closed(number: int, at: str, label: str = "unit", **more) -> dict:
+        return ii.normalise_issue({**issue(number, closedAt=at, labels=[{"name": label}]), **more})
+
+    def merged(number: int, body: str, oid: str, base: str = "main", head: str = "x") -> dict:
+        return ii.normalise_pull({"number": number, "state": "MERGED", "mergedAt": "2026-12-29T01:00:00Z",
+                                  "mergeCommit": {"oid": oid * 40}, "body": body, "baseRefName": base,
+                                  "headRefName": head})
+
+    late, asked = "2026-12-30T08:59:00Z", []
+
+    def listed(issues: list[dict], merges: list[dict], found: list[dict] | None = None):
+        asked.clear()
+        rows, fresh = ii.unproven_closures(
+            "o/r", issues, merges, now, lambda _repo, sha: (sha[0] == "a", "not in it"),
+            search=lambda _repo, subject: asked.append(subject["number"]) or found or [],
+            read_pull=lambda _repo, _number: None, rollups=lambda _repo, _head: [])
+        return [subject["number"] for subject, _ in rows], fresh
+
+    pulls = [merged(1, "Closes #11", "a"), merged(2, "Closes #12", "b"), merged(3, "Closes #13", "b"),
+             merged(4, "Closes #14", "c", "project/T0"), merged(5, "", "a", "main", "project/T0")]
+    check(listed([closed(11, late), closed(12, late), closed(13, late, "work-package"), closed(14, late)], pulls)
+          == ([12, 13], 0) and not asked,
+          "the list holds the units and work packages whose merge, or roll-up, is not proven live")
+    check(listed([closed(12, "2026-12-30T09:01:00Z")], pulls) == ([], 1), "a closure of the last 3 hours is too fresh")
+    check(listed([closed(12, "2026-12-27T23:00:00Z")], pulls) == ([], 0), "a closure before the decision is exempt")
+    check(listed([closed(15, late)], pulls, [merged(6, "Closes #15", "a")]) == ([], 0) and asked == [15]
+          and listed([closed(15, late)], pulls) == ([15], 0),
+          "an issue without a PR in the bulk read is searched for before it is listed")
+
+    rows = [(closed(12, late, title="@everyone `x` #77\nsee"), "PR #2: not in it")]
+    body = ii.unproven_body(rows, "Proven: none.")
+    outside = "".join(body.split("`")[::2])
+    check("issue 12: @everyone" in body and "@" not in outside and "#" not in outside,
+          f"the list mentions and links nothing: {body}")
+    many = ii.unproven_body(rows * 5000, "Proven: none.")
+    check(len(many) < 65_536 and " more\n" in many, "a long list fits in an issue and says what it left out")
+
+    calls: list[list[str]] = []
+
+    def kept(rows: list, issues: list[dict], apply: bool = True) -> tuple[str, list[str]]:
+        calls.clear()
+
+        def gh(args: list[str]) -> str:
+            calls.append(args)
+            return json.dumps(issues) if args[:2] == ["issue", "list"] else "url"
+        said = ii.keep_unproven_list("o/r", rows, "Proven: none.", apply, gh)
+        return said, [" ".join(args[:3]) for args in calls[1:]]
+
+    def ours(state: str, text: str = body) -> list[dict]:
+        return [{"number": 90, "state": state, "body": text}]
+
+    check([row.rsplit(" ", 1)[0] for row in kept(rows, [])[1]] == ["label create", "issue create"],
+          "the first finding makes the one tracking issue")
+    check(kept(rows, ours("OPEN"))[1] == [] and kept([], [])[1] == [] and kept([], ours("CLOSED"))[1] == [],
+          "nothing is written when nothing changed")
+    check(kept(rows, ours("OPEN", ii.UNPROVEN_MARKER))[1] == ["issue edit 90"], "a changed list is updated in place")
+    check(kept(rows, ours("CLOSED"))[1] == ["issue edit 90", "issue reopen 90"]
+          and kept([], ours("OPEN"))[1] == ["issue edit 90", "issue close 90"],
+          "the tracking issue, and no other, is closed and opened again")
+    check(all(kept(rows, state, False)[1] == [] and "dry run" in kept(rows, state, False)[0]
+              for state in ([], ours("CLOSED"))), "without --apply nothing is written")
+
+    real = ii.walk_live.published_record, ii.walk_live.published_version
+
+    def no_record(message: str):
+        def read(_repo: str):
+            raise ii.walk_live.GitHubError(message)
+        return read
+
+    try:
+        ii.walk_live.published_record = no_record("gh: Not Found (HTTP 404)")
+        check(ii.local_prover("o/r")[0]("o/r", "a" * 40)[0] is False, "without any published run nothing is proven")
+        ii.walk_live.published_record = no_record("HTTP 502")
+        try:
+            ii.local_prover("o/r")
+            check(False, "a failed read is no verdict")
+        except ii.InstrumentFailure:
+            check(True, "a failed read is no verdict")
+        head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True,
+                              cwd=str(ROOT)).stdout.strip()
+        ii.walk_live.published_record = lambda _repo: {}
+        ii.walk_live.published_version = lambda _repo, _record: (head, "")
+        prove, _ = ii.local_prover("o/r")
+        check(prove("o/r", head)[0] and not prove("o/r", "f" * 40)[0], "a commit is proven when that version holds it")
+    finally:
+        ii.walk_live.published_record, ii.walk_live.published_version = real
+
+    pages = [[{"updatedAt": "2026-12-30"}], [{"updatedAt": "2026-12-27T00:00:00Z"}], [{"updatedAt": "2026-12-26"}]]
+    real_json, left = ii._gh_json, list(pages)
+    ii._gh_json = lambda _args: {"data": {"repository": {"pullRequests": {
+        "nodes": [{"number": 1, **node} for node in left.pop(0)],
+        "pageInfo": {"hasNextPage": bool(left), "endCursor": "x"}}}}}
+    try:
+        check(len(ii.fetch_recent_merges_live("o/r")) == 2 and len(left) == 1, "older merges are not read")
+    finally:
+        ii._gh_json = real_json
 
 
 def main() -> int:
@@ -934,6 +1035,7 @@ def main() -> int:
     test_reopen_premature()
     test_cli_offline()
     test_live_proof()
+    test_unproven_closures()
     self_test = subprocess.run(
         [sys.executable, "-I", str(SCRIPTS / "issue_integrity.py"), "--self-test"],
         capture_output=True,

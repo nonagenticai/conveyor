@@ -577,8 +577,13 @@ late = jobs(flow).get("walk-live-overdue", "")
 ok("walk_live.py overdue" in late and "issues: write" in late and "contents: write" not in late
    and "schedule:" in flow, "walk-live.wiring: an existing scheduled workflow looks for a missing verdict")
 ok("DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}" in late
-   and late.count("--dry-run") == late.count("python3 scripts/ci/"),
+   and late.count('if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi') == 1
+   and late.count('if [ "$DRY_RUN" != "true" ]; then args+=(--apply); fi') == 1
+   and late.count("DRY_RUN: ${{") == late.count("python3 scripts/ci/") == 2,
    "walk-live.wiring: every step of that job honours the dry run of merge-flow")
+ok("if: ${{ !cancelled() }}" in late.partition("issue_integrity.py --unproven-closures")[0].partition("walk_live.py overdue")[2]
+   and "pull-requests: read" in late and "|| true" not in late,
+   "walk-live.wiring: the list of unproven closures is kept there, also after an overdue version")
 
 print(f"walk_live: {len(failures)} failing")
 sys.exit(1 if failures else 0)
