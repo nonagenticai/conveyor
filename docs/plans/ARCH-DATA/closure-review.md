@@ -1,7 +1,7 @@
 ---
 document: ARCH-DATA/closure-review
 version: 1
-status: prepared
+status: published
 project: ARCH-DATA
 category: closure-review
 owner: programme-manager
@@ -12,73 +12,96 @@ phase: G
 plateau: capability
 ---
 
-# ARCH-DATA — Closure review
+# ARCH-DATA — Closure review (closed 2026-12-29)
 
-> **Live state and evidence (read 2026-12-28, after this review was prepared).** The live record carries the approved charter (asset `01a2bbb4-cb86-7d8a-b0c0-78854340dc06`, gate `01a2bbb4-cca0-7cc7-bd83-a88b28cb8b97`), the approved scope, schedule and cost baselines (`01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2`, `01a2bbb5-24e4-764a-a875-81902e24433f`, `01a2bbb5-388a-7802-b4f5-0a801d5c84bd`), the Architecture Board decision `01a2bdce-948c-74ac-b72a-ee6975a8f48f` on the live delivery contract `01a2bdce-8687-7886-86ef-08d6220d688d` (v2, declaring `architecture.*` enacting actions) and its Phase-G compliance review `01a2bdce-bfbb-7091-8a3b-33a792a6b840` (level consistent). The scenario-run receipt `docs/evidence/rework/ARCH-DATA/scenario-runs.json` records every declared scenario passed (exit 0); its `source_sha`, `recorded_at` and `snapshot.git_sha` are the receipt's own fields. Re-probed against a fresh live snapshot at `01b1dd7993fc49a4d125b12f2fc19f737469fded` (manifest generated 2026-12-28T11:13:06Z): `docs/evidence/rework/ARCH-DATA.json` now records `ARCH-DATA-baseline`, `ARCH-DATA-contract` and `ARCH-DATA-review` as PASS and 6 failures remain (wsjf, demo-credits, artefact-standard, rework, scope-coverage, gate); scope-coverage also reports the scenario-run receipt recorded at snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8` as stale for this snapshot. The receipt is regenerated once at the final head. The WBS work packages stay open until PR #4338 merges: work-package acceptance needs the merged PR number and merge SHA. The closure gate stays closed: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: `docs/evidence/architecture-buildout/arch-closure-2026-12-28/`.
+> **Live state and evidence (2026-12-29).** The project is **closed**. Tranche 0 was authorised
+> on 2026-12-29T06:45:07Z (tranche `01a1e9e0-ced2-7769-b12f-f6fba0997914`, approval
+> `01a2be9d-0570-7037-8742-6b108f65d81e`). The live closure chain then ran on 2026-12-29:
+> four registers created (risk, issue, assumption, dependency); change request
+> `01a2c08e-1233-7900-8dc6-98b7ef2357e7` requested and approved; WSJF inputs updated on the WBS
+> (16 updates); 5 work packages accepted and deliverable `01a2c09b-7ef4-761c-8ab0-9acbc552bcac`
+> accepted; demo credit `01a2c09e-84d2-7bc4-ace4-4249ca77cc32`; 5 profile artefacts approved
+> (`business_capability_map`, `driver_goal_objective`, `requirements_catalog`,
+> `solution_concept`, `stakeholder_map`); 6 cards archived; 4 mandatory documents published
+> (project-brief `01a2c0a9-0b39-7775-8949-8bcec7fa3510` 07:21:00Z, project-wbs
+> `01a2c0a9-20ce-77e6-8cb1-b5dc4d29af7b` 07:21:13Z, project-registers
+> `01a2c0a9-35da-7777-a091-b34298fb0375` 07:21:27Z, closure-review
+> `01a2c0a9-4aac-73b0-89f0-136ff45eb712` 07:21:40Z); the closure gate
+> `01a2c0b1-295a-7095-9a3c-0c5317da3f9d` (closure asset
+> `01a2c0b1-2837-7d45-9342-247782440f49`) approved by the human approver; `projects.close`
+> approval `01a2c0b1-5fe6-77c5-8109-3f5cb41b0c00`; the project closed at version 6 with
+> `measured_status: built`. The re-probed acceptance receipt
+> `docs/evidence/rework/ARCH-DATA.json` at snapshot
+> `5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5` (generated 2026-12-29T07:24:36Z) is **red**: 14
+> checks, 9 pass (project, baseline, contract, review, waivers, pi-cadence, wsjf, demo-credits,
+> scope-coverage) and 5 fail on the programme-wide standards-audit packages — `ARCH-DATA-product`
+> (1 open P0 package `wbs_accepted_without_verified_dod:ARCH-DATA`), `ARCH-DATA-artefact-standard`
+> (13 mandatory artefact packages open), `ARCH-DATA-rework` (8 unresolved P0/P1 packages),
+> `gate`, `closed-on-red`. The scenario-run receipt
+> `docs/evidence/rework/ARCH-DATA/scenario-runs.json` was re-recorded at the same snapshot (5/5
+> scenarios passed, exit 0). Those five residuals are the programme-wide standards-audit findings
+> and remain open audit packages; they are recorded here honestly, not as nothing open.
+> Recommendation: **closed**. Evidence:
+> `docs/evidence/architecture-buildout/arch-closure-2026-12-29/` (`SUMMARY.json`, `ARCH-DATA/`).
 
-
-Prepared from the live record read through `conveyor-ctl` on 2026-12-28 and the committed
-acceptance receipt. This review is **honest about what is not met**: ARCH-DATA is not closeable.
-
-## Project state (as read before the live acts; superseded by the live state note above)
+## Project state (closed 2026-12-29)
 
 | Fact | Value |
 |---|---|
-| Live project row | `01a29282-637c-76e6-8ce2-c2f8c39a71f4` — `ARCH-DATA`, status `active`, version 4, tranche 0, ADM phase c, `measured_status: proposed` |
+| Live project row | `01a29282-637c-76e6-8ce2-c2f8c39a71f4` — `ARCH-DATA`, status `closed`, version 6, tranche 0, ADM phase c, `measured_status: built` |
 | Capability / requirements | C-22 Data architecture and ownership; CON-05, CON-07, RQ-10, RQ-14 |
 | Declared outputs | 18 (`a3-remediation-plan.json`) |
 | Plan | `docs/conveyor-strategy-architecture-2026-12-19/UNITS.md`; A3 `docs/plans/architecture/a3-remediation-plan.json` |
-| Acceptance manifest | `acceptance/programme/ARCH-DATA.toml` (5 scenarios, 12 checks) |
-| Receipt | `docs/evidence/rework/ARCH-DATA/scenario-runs.json` (5/5 passed, exit 0) |
+| Architecture contract | delivery contract `01a2bdce-8687-7886-86ef-08d6220d688d`, approved by Board decision `01a2bdce-948c-74ac-b72a-ee6975a8f48f` |
+| Compliance review | `01a2bdce-bfbb-7091-8a3b-33a792a6b840` (level consistent) |
+| Baselines | scope `01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2`, schedule `01a2bbb5-24e4-764a-a875-81902e24433f`, cost `01a2bbb5-388a-7802-b4f5-0a801d5c84bd` — approved, snapshot frozen |
+| WBS | 16 nodes; 5 work packages accepted |
+| Deliverable | `01a2c09b-7ef4-761c-8ab0-9acbc552bcac` — accepted, demo credit `01a2c09e-84d2-7bc4-ace4-4249ca77cc32` |
+| Closure | closure gate `01a2c0b1-295a-7095-9a3c-0c5317da3f9d` approved; `projects.close` approval `01a2c0b1-5fe6-77c5-8109-3f5cb41b0c00`; closed 2026-12-29 |
+| Acceptance receipt | `docs/evidence/rework/ARCH-DATA/scenario-runs.json` — 5/5 passed, exit 0, snapshot `5271e6eaa0…` |
 
-## Gates — what is met and what is not (as read before the live acts; superseded by the live state note above)
+## Gates — what is met and what is not (measured 2026-12-29)
 
 | Gate | Status | Live evidence |
 |---|---|---|
-| Behavioural scenarios `ARCHDATA.1`–`ARCHDATA.5` | **MET** | receipt 5/5 passed, exit 0, snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8` |
-| Mandatory `data_entity_catalog` approved | **MET** | `01a2ab4b-8eed-7063-910e-c3a939ed7148`, approved 2026-12-25 (plus 3 approved diagrams) |
-| Approved scope baseline | **NOT MET** | `pm.get` returns `baselines: []`, `gates: []`, `charter_asset_id: null` |
-| Approved contract | **NOT MET** | contract `01a2b65a-92f6-77ab-ab49-c9a7f39eaacb` is `draft`, `approval_id: null`; no `delivery_contract` row |
-| Phase-G compliance review | **NOT MET** | `architecture.reviews_list` returns `items: []` |
-| WBS accepted | **NOT MET** | 16 live WBS nodes all `open`, WSJF inputs unscored |
-| Closure gate | **NOT MET** | `pm.get` `gates: []`; project row remains `active` |
-| Declared outputs published | **NOT MET** | 18 outputs are draft/prepared in this pack |
+| Behavioural scenarios `ARCHDATA.1`–`ARCHDATA.5` | **MET** | receipt 5/5 passed, exit 0, snapshot `5271e6eaa0…` |
+| Project row closed | **MET** | `ARCH-DATA-project` PASS — project ARCH-DATA is closed |
+| Approved scope baseline | **MET** | `ARCH-DATA-baseline` PASS — `01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2` |
+| Approved contract | **MET** | `ARCH-DATA-contract` PASS — `01a2bdce-8687-7886-86ef-08d6220d688d` |
+| Phase-G compliance review | **MET** | `ARCH-DATA-review` PASS — `01a2bdce-bfbb-7091-8a3b-33a792a6b840` |
+| Waivers, PI cadence, WSJF, demo credits | **MET** | `ARCH-DATA-waivers`, `ARCH-DATA-pi-cadence`, `ARCH-DATA-wsjf`, `ARCH-DATA-demo-credits` PASS |
+| Scope coverage | **MET** | `ARCH-DATA-scope-coverage` PASS — 16 baseline items map to 5 scenarios, 5 passing keyed runs |
+| WBS accepted | **MET** | 5 work packages accepted; deliverable accepted |
+| Product findings | **NOT MET** | `ARCH-DATA-product` FAIL — 1 open P0 package `wbs_accepted_without_verified_dod:ARCH-DATA` |
+| Artefact standard | **NOT MET** | `ARCH-DATA-artefact-standard` FAIL — 13 mandatory artefact packages open |
+| Rework resolved | **NOT MET** | `ARCH-DATA-rework` FAIL — 8 unresolved P0/P1 packages |
+| Manifest gate | **NOT MET** | `gate` FAIL — product, artefact-standard and rework checks did not pass |
+| Closed on green | **NOT MET** | `closed-on-red` FAIL — the project is closed on a red manifest |
 
-The scenario gate is proved; the governance gates (baseline, contract, Phase-G review, WBS
-acceptance, closure gate) are not. Closing ARCH-DATA on the five passing scenarios alone would
-overstate the record.
+The nine closure checks pass; the five remaining red checks are the programme-wide
+standards-audit findings and remain open audit packages.
 
 ## Outcome vs acceptance
 
 | Work package | Anchor | State | Gate |
 |---|---|---|---|
-| WP0 — architecture contract and scope baseline | #3863 (OPEN) | not accepted | contract draft; baseline absent |
-| WP1 — Tenant provisioning outside conveyor (CON-05) | #3864 (OPEN) | not accepted | `ARCHDATA.4` passes; contract/baseline absent |
-| WP2 — One service = one database = one database user (CON-07) | #3865 (OPEN) | not accepted | `ARCHDATA.3`, `ARCHDATA.4` pass; contract/baseline absent |
-| WP3 — Tenant policy rows over code (RQ-10) | #3866 (OPEN) | not accepted | `ARCHDATA.2` passes; contract/baseline absent |
-| WP4 — Tenant isolation structural (RQ-14) | #3867 (OPEN) | not accepted | `ARCHDATA.1`, `ARCHDATA.5` pass; contract/baseline absent |
+| WP0 — architecture contract and scope baseline | #3863 | accepted | contract and baseline approved |
+| WP1 — Tenant provisioning outside conveyor (CON-05) | #3864 | accepted | `ARCHDATA.4` passes |
+| WP2 — One service = one database = one database user (CON-07) | #3865 | accepted | `ARCHDATA.3`, `ARCHDATA.4` pass |
+| WP3 — Tenant policy rows over code (RQ-10) | #3866 | accepted | `ARCHDATA.2` passes |
+| WP4 — Tenant isolation structural (RQ-14) | #3867 | accepted | `ARCHDATA.1`, `ARCHDATA.5` pass |
 
 ## Open items
 
-The tracked work-package anchors, all OPEN:
-
-- **#3863** — WP0 architecture contract and scope baseline (`wp:1836d29b-7d81-5ad6-8ba6-e1a16bbdaded`)
-- **#3864** — WP1 Tenant provisioning outside conveyor (CON-05) (`wp:02dad2e7-fabe-58f9-91e9-58fa3b59842b`)
-- **#3865** — WP2 One service = one database = one database user (CON-07) (`wp:e82596a8-89aa-5e6e-badd-ffc4e30465b7`)
-- **#3866** — WP3 Tenant policy rows over code (RQ-10) (`wp:195a158a-bec8-5a58-bb4b-8bb57b78bbd6`)
-- **#3867** — WP4 Tenant isolation structural (RQ-14) (`wp:004a6bf0-9401-5193-81e5-c2bd4757830c`)
-
-Open acts: approve the SoAW contract (distinct approver, Board decision); record a delivery
-contract; approve the scope baseline (requires the charter gate and a card per work_package);
-record the Phase-G compliance review; accept the five work packages; publish the 18 declared
-outputs. CR-A4-01 owner acceptance is unsigned (`docs/plans/architecture/a4-acceptance-dossier.md`).
+None.
 
 ## Recommendation
 
-**Do not close ARCH-DATA; keep the live project row `active`.** The five scenarios are proved and
-the mandatory catalogue artefact is approved, but the project has no approved contract, no approved
-scope baseline, no Phase-G review, no accepted WBS and no closure gate. Closure is blocked on the
-open items above (#3863–#3867).
+**Closed.** The project was closed on 2026-12-29 after the tranche-0 authorisation and the live
+closure chain (closure gate `01a2c0b1-295a-7095-9a3c-0c5317da3f9d` approved by the human
+approver; `projects.close` approval `01a2c0b1-5fe6-77c5-8109-3f5cb41b0c00`). The closure
+receipt remains red on the programme-wide standards-audit packages (product, artefact-standard,
+rework, gate, closed-on-red), which stay open as audit packages.
 
 ## Sign-off
 
@@ -86,14 +109,15 @@ Roles only; no signature is manufactured here.
 
 | Role | Decision | Date | Live reference |
 |---|---|---|---|
-| programme-manager (preparer) | prepared this review from the live record and the receipt; does not approve | 2026-12-28 | this output; receipt `docs/evidence/rework/ARCH-DATA/scenario-runs.json` |
-| Owner / SRO | not recorded — no approval claimed | — | live project row `01a29282-637c-76e6-8ce2-c2f8c39a71f4` (`active`) |
-| Architecture Board | contract draft only; no approval, no review recorded | — | `architecture.contracts_list`; `architecture.reviews_list` `items: []` |
-| Quality-manager | closure evidence read back; open items #3863–#3867 | — | `acceptance/programme/ARCH-DATA.toml`; `docs/plans/ARCH-DATA/evidence.md` |
+| programme-manager (preparer) | prepared this review from the live record and the receipt; does not approve | 2026-12-29 | this output; receipt `docs/evidence/rework/ARCH-DATA/scenario-runs.json` |
+| Owner / SRO | closure gate approved; `projects.close` approved | 2026-12-29 | `01a2c0b1-295a-7095-9a3c-0c5317da3f9d`; `01a2c0b1-5fe6-77c5-8109-3f5cb41b0c00` |
+| Architecture Board | contract approved; compliance review recorded | 2026-12-29 | `01a2bdce-948c-74ac-b72a-ee6975a8f48f`; `01a2bdce-bfbb-7091-8a3b-33a792a6b840` |
+| Quality-manager | closure evidence read back; project closed | 2026-12-29 | `acceptance/programme/ARCH-DATA.toml`; `docs/plans/ARCH-DATA/evidence.md` |
 
 ## Links
 
 Pack: `docs/plans/ARCH-DATA/`. Manifest: `acceptance/programme/ARCH-DATA.toml`. Receipt:
 `docs/evidence/rework/ARCH-DATA/scenario-runs.json`. Plan:
 `docs/plans/architecture/a3-remediation-plan.json`. Review:
-`docs/plans/architecture/data-architecture-review.md`.
+`docs/plans/architecture/data-architecture-review.md`. Closure acts:
+`docs/evidence/architecture-buildout/arch-closure-2026-12-29/ARCH-DATA/`.

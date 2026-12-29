@@ -1,0 +1,79 @@
+{
+ "acceptance": [
+  {
+   "criterion": "Every `AP-01\u2026AP-20` entry carries at least one benefit or goal derivation edge (B1\u2013B6) and at least one realization path that exists at HEAD, `architecture.phases_advance` refuses a `principles_catalog` whose keys, count or snapshot hash mismatch, and retired programme-seed evidence is re-pointed to real generators with `coverage.json` stated as a build product.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3161 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (PU3.1, PU3.2, PU3.3, PU3.4, PU3.5, PU3.6, PU3.7) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3161.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3161\nGoal: Every `AP-01\u2026AP-20` entry carries at least one benefit or goal derivation edge (B1\u2013B6) and at least one realization path that exists at HEAD, `architecture.phases_advance` refuses a `principles_catalog` whose keys, count or snapshot hash mismatch, and retired programme-seed evidence is re-pointed to real generators with `coverage.json` stated as a build product.\nUnit: P-U3 \u00b7 Wave: 3 \u00b7 Project: ARCH-PRINCIPLES \u00b7 Milestone: M2\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=PU3.1 \u2014 bash scripts/ci/tests/arch_principles_derivation.sh PU3.1\n- @verify=PU3.2 \u2014 bash scripts/ci/tests/arch_principles_derivation.sh PU3.2\n- @verify=PU3.3 \u2014 bash scripts/ci/tests/arch_principles_derivation.sh PU3.3\n- @verify=PU3.4 \u2014 bash scripts/ci/tests/arch_principles_derivation.sh PU3.4\n- @verify=PU3.5 \u2014 bash scripts/ci/tests/arch_principles_derivation.sh PU3.5\n- @verify=PU3.6 \u2014 bash scripts/ci/tests/arch_principles_derivation.sh PU3.6\n- @verify=PU3.7 \u2014 bash scripts/ci/tests/arch_principles_derivation.sh PU3.7\nDependencies (from issue contract):\n- blocked-by #3158: P-U2 \u2014 the `AP-##` namespace migration, P0 model/views re-key and `check-principles.py` must land before the derivation/realization refresh and gate hardening build on them (`01 \u00a75` dependency order; `UNITS.md` \u00a73 wave 3)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3146: P-U1 \u2014 publishes the PF-1 v5 catalogue whose 20 entries this unit derives and realizes (R-01)\n- related #3117: carries R-02 (`DP-1\u2026DP-13` fold), R-16 (archive retired script) and the trace meta column; no ordering\n- related #3120: R-03 \u2014 live compliance reviews still citing old `P#` are refactored from written reports into GitHub issues, not waived",
+ "business_value": 8,
+ "card_id": "01a29284-484b-7baa-b074-d83481e7cca7",
+ "created_at": "2026-12-20T08:16:06.835560Z",
+ "evidence": [],
+ "id": "01a29285-ba79-71f6-bf67-2b16f1f39799",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3158",
+    "relation": "blocked-by",
+    "why": "P-U2 \u2014 the `AP-##` namespace migration, P0 model/views re-key and `check-principles.py` must land before the derivation/realization refresh and gate hardening build on them (`01 \u00a75` dependency order; `UNITS.md` \u00a73 wave 3)"
+   },
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   },
+   {
+    "issue": "#3146",
+    "relation": "related",
+    "why": "P-U1 \u2014 publishes the PF-1 v5 catalogue whose 20 entries this unit derives and realizes (R-01)"
+   },
+   {
+    "issue": "#3117",
+    "relation": "related",
+    "why": "carries R-02 (`DP-1\u2026DP-13` fold), R-16 (archive retired script) and the trace meta column; no ordering"
+   },
+   {
+    "issue": "#3120",
+    "relation": "related",
+    "why": "R-03 \u2014 live compliance reviews still citing old `P#` are refactored from written reports into GitHub issues, not waived"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3161",
+  "issues": [
+   "#3161"
+  ],
+  "milestone": "M2",
+  "primary_issue": "#3161",
+  "project_key": "ARCH-PRINCIPLES",
+  "unit": "P-U3",
+  "verify_scenarios": [
+   "PU3.1",
+   "PU3.2",
+   "PU3.3",
+   "PU3.4",
+   "PU3.5",
+   "PU3.6",
+   "PU3.7"
+  ],
+  "wave": 3,
+  "wp_code": "P2.M2.1"
+ },
+ "parent_id": "01a29284-3f91-7ee5-8902-30498a255185",
+ "position": 1.0,
+ "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+ "risk_reduction": 5,
+ "status": "open",
+ "time_criticality": 6,
+ "title": "P2.M2.1 \u2014 P-U3 derivation/realization refresh, phase-gate refusal and evidence truth (#3161)",
+ "updated_at": "2026-12-29T06:50:59.731858Z",
+ "version": 2,
+ "wsjf": 3.8
+}
+---ERR---

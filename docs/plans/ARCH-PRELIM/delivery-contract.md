@@ -23,7 +23,7 @@ the requester), approval id `01a2b151-ce88-7987-b7f9-120a99927ae0` (read 2026-12
 capability buildout after Phase F (Migration Planning)".
 
 **Live project:** `development_projects` `01a29281-ea0a-765f-8ef6-2b5f0d015b7e` — `ARCH-PRELIM`,
-`active`, version 4, tranche 0, ADM phase `preliminary`.
+`closed`, version 6, tranche 0, ADM phase `preliminary`, `measured_status: built`.
 
 **Contract chain** (contract body): `request_for_architecture -> statement_of_architecture_work
 -> delivery_contract -> statement_of_intent`; predecessor `statement_of_architecture_work`
@@ -69,17 +69,24 @@ edge between contract ends and the approved body is immutable.
   decision about this contract; `architecture.contracts_approve` refuses the requester
   (`409 requester_is_approver`).
 
-## 5. Compliance status (measured 2026-12-28)
+## 5. Compliance status (closed 2026-12-29)
 
-`architecture.reviews_list` returns `items: []` — **no compliance review is recorded** for this
-project. No level is asserted here. `baselines.list` returns `items: []` — no approved baseline.
-The draft preliminary SoAW `01a2b65a-bcfe-75d6-95a9-64e409ee9872` body records
-`compliance_gate.status: pending-baseline (A4)`.
+The Phase-G compliance review `01a2bbb7-8237-7d5c-8594-82248cb1e536` is recorded against this
+delivery contract (level consistent); the approved Board decision is
+`01a2b151-ce88-7987-b7f9-120a99927ae0`. The scope baseline
+`01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd` is approved (snapshot frozen). The draft preliminary SoAW
+`01a2b65a-bcfe-75d6-95a9-64e409ee9872` body records `compliance_gate.status: pending-baseline (A4)`
+and remains a draft row.
 
-## 6. Not claimed
+## 6. Closed state
 
-No compliance verdict, no waiver, no baseline and no closure gate is claimed. Open work-package
-anchors: #3871, #3872.
+The project closed on 2026-12-29 through the closure gate
+`01a2c0b2-0a47-725c-8c38-21c14ad281fe` (approved by the human approver) and `projects.close`
+approval `01a2c0b2-2eab-70d7-b53a-7236cce8060b`; status `closed`, version 6,
+`measured_status: built`. The work-package anchors #3871 and #3872 were discharged (6 work
+packages accepted; deliverable `01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9` accepted with demo credit
+`01a2c09e-b1eb-7fbc-94e7-6192739b2fff`). The re-probed receipt remains red on the programme-wide
+standards-audit packages (product, artefact-standard 24, rework 9, gate, closed-on-red).
 
 ## Links
 

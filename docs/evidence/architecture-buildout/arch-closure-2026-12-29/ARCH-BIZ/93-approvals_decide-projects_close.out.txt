@@ -1,0 +1,31 @@
+{
+ "approvals": 1,
+ "card_id": null,
+ "created_at": "2026-12-29T07:25:06.719465Z",
+ "decisions": [],
+ "description": "Close ARCH-BIZ after the T0 delivery and the live closure chain.",
+ "evidence": [
+  {
+   "id": "01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a",
+   "kind": "baseline"
+  }
+ ],
+ "expires_at": null,
+ "gate": "projects.close",
+ "id": "01a2c0b0-454c-7395-9221-2226e241f4b0",
+ "kind": "action",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "proposed_input": {
+  "id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+  "reason": "Close ARCH-BIZ after the T0 delivery (PR #4338)"
+ },
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "approved",
+ "target": "project/01a29282-a9f9-7212-8798-0311e8be4fc7/close",
+ "version": 2
+}
+---ERR---

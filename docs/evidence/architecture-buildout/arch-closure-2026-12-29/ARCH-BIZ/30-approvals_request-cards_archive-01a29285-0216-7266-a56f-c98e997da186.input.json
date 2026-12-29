@@ -1,0 +1,19 @@
+{
+ "action": "cards.archive",
+ "description": "Archive the open architecture_task card 'P5.M1.2 \u2014 extend the profile with the plateau kind and transition/Implementation & Migration elements (Table B #7) (#3115)' (01a29285-0216-7266-a56f-c98e997da186) on ARCH-BIZ: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a",
+   "kind": "baseline"
+  }
+ ],
+ "gate": "cards.archive",
+ "input": {
+  "id": "01a29285-0216-7266-a56f-c98e997da186"
+ },
+ "kind": "action",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "proposed_input": {
+  "id": "01a29285-0216-7266-a56f-c98e997da186"
+ }
+}

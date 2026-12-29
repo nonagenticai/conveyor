@@ -14,8 +14,8 @@ plateau: HLD
 # ARCH-DATA — Definition of Done
 
 One row per canonical scenario, with the command and the result read from
-`docs/evidence/rework/ARCH-DATA/scenario-runs.json` (recorded 2026-12-28T07:19:13Z; snapshot
-`0233ef455da561b144e34d4ec137709d4d5d0cf8`; source `843619a91a910b3b93a50eab876e2c3a9826dd12`).
+`docs/evidence/rework/ARCH-DATA/scenario-runs.json` (recorded 2026-12-29T07:29:21Z; snapshot
+`5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5`; source `1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11`).
 Every command is `bash scripts/ci/tests/arch_projects_acceptance_proof.sh <id>`.
 
 | Scenario | Command | Result | Exit | Receipt |
@@ -31,20 +31,20 @@ The receipt's `scenario_files` pins `acceptance/programme/ARCH-DATA.toml`
 `scripts/ci/tests/arch_projects_acceptance_proof.sh`
 (`sha256:e3b82b06a0826d5f29ada54785961fb8f626ed0b496c31737e08e1a0758184b0`).
 
-## Project-level Definition of Done
+## Project-level Definition of Done (closed 2026-12-29)
 
 | Item | Status | Evidence |
 |---|---|---|
-| 5 behavioural scenarios pass at the snapshot | **MET** | receipt, 5/5 exit 0 |
+| 5 behavioural scenarios pass at the snapshot | **MET** | receipt, 5/5 exit 0 at snapshot `5271e6eaa0…` |
 | 4 mandatory/diagram architecture artefacts approved | **MET** | `architecture.artifacts_list`: 4 approved rows, incl. mandatory `data_entity_catalog` `01a2ab4b-8eed-7063-910e-c3a939ed7148` |
-| SoAW contract approved | **NOT MET** | contract `01a2b65a-92f6-77ab-ab49-c9a7f39eaacb` is `draft`, `approval_id: null` |
-| Live delivery contract exists | **NOT MET** | `architecture.contracts_list` has no `delivery_contract` row |
-| Scope baseline approved | **NOT MET** | `pm.get` `baselines: []`, `gates: []`, `charter_asset_id: null` |
-| Phase-G compliance review recorded | **NOT MET** | `architecture.reviews_list` `items: []` |
-| WBS accepted | **NOT MET** | 16 live WBS nodes all `open`, WSJF inputs unscored |
-| Five work packages accepted | **NOT MET** | anchors #3863–#3867 all OPEN |
-| Declared outputs published | **NOT MET** | 18 outputs are draft/prepared in this pack; no live publication claimed |
-| Closure gate | **NOT MET** | `pm.get` `gates: []`; live project row `active` |
+| Delivery contract approved | **MET** | `01a2bdce-8687-7886-86ef-08d6220d688d`, approved by board decision `01a2bdce-948c-74ac-b72a-ee6975a8f48f` |
+| Scope baseline approved | **MET** | `01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2` (schedule `01a2bbb5-24e4-764a-a875-81902e24433f`, cost `01a2bbb5-388a-7802-b4f5-0a801d5c84bd`), snapshot frozen |
+| Phase-G compliance review recorded | **MET** | `01a2bdce-bfbb-7091-8a3b-33a792a6b840` (level consistent) |
+| WBS accepted | **MET** | 16 WBS nodes; 5 work packages accepted on 2026-12-29 |
+| Five work packages accepted | **MET** | anchors #3863–#3867 discharged |
+| Declared outputs published | **MET** | 4 mandatory documents published 2026-12-29 (project-brief `01a2c0a9-0b39-7775-8949-8bcec7fa3510`, project-wbs `01a2c0a9-20ce-77e6-8cb1-b5dc4d29af7b`, project-registers `01a2c0a9-35da-7777-a091-b34298fb0375`, closure-review `01a2c0a9-4aac-73b0-89f0-136ff45eb712`) |
+| Closure gate | **MET** | closure gate `01a2c0b1-295a-7095-9a3c-0c5317da3f9d` approved; `projects.close` approval `01a2c0b1-5fe6-77c5-8109-3f5cb41b0c00`; live project row `closed`, version 6, `measured_status: built` |
+| Programme-wide standards-audit packages | **NOT MET** | `ARCH-DATA-product`, `-artefact-standard` (13), `-rework` (8), `gate`, `closed-on-red` remain red in `docs/evidence/rework/ARCH-DATA.json` |
 
-The scenario DoD is met; the project-level DoD is not. A closure review may not claim the project
-done on the five passing scenarios alone.
+The scenario DoD and the project-level closure DoD are met; the re-probed receipt remains red on
+the programme-wide standards-audit packages, which remain open audit packages.

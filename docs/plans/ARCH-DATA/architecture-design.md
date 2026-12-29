@@ -87,5 +87,6 @@ Three approved Phase-C diagrams accompany the catalogue: Conceptual Data Diagram
 ## Boundaries
 
 No second store, no replacement of the record database, no application-service ownership. The
-design is read by the Phase-G compliance review once a delivery contract is approved; that
-review does not yet exist (`architecture.reviews_list` is empty).
+design is read by the Phase-G compliance review `01a2bdce-bfbb-7091-8a3b-33a792a6b840` (level
+consistent) against the approved delivery contract `01a2bdce-8687-7886-86ef-08d6220d688d`; the
+project closed on 2026-12-29 (version 6, `measured_status: built`).

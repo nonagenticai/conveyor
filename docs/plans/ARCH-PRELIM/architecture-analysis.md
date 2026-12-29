@@ -15,10 +15,12 @@ plateau: psa + hld
 
 ## Current state
 
-Read back 2026-12-28 with `conveyor-ctl` against project `01a29281-ea0a-765f-8ef6-2b5f0d015b7e`:
-the project is `active` at ADM phase `preliminary`, plateau `psa`, tranche 0, with 5 contracts
-(4 live approved, 1 draft), 20 approved `architecture_artifact` rows, 0 compliance reviews, 0
-baselines, and 17 open WBS nodes. The repository carries the companion model manifest
+Read back 2026-12-29 with `conveyor-ctl` against project `01a29281-ea0a-765f-8ef6-2b5f0d015b7e`:
+the project is `closed` at ADM phase `preliminary`, plateau `psa`, tranche 0 (`measured_status:
+built`), with 5 contracts (4 live approved, 1 draft), 20 approved `architecture_artifact` rows,
+1 compliance review (`01a2bbb7-8237-7d5c-8594-82248cb1e536`, consistent), approved baselines
+(scope `01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd`, snapshot frozen) and 17 WBS nodes with 6 work
+packages accepted. The repository carries the companion model manifest
 `docs/architecture/arch-prelim/manifest.json` (3 models, 6 artefacts).
 
 ## Capability and requirement
@@ -73,16 +75,17 @@ live record.
 Draft, not approved: `01a2b65a-bcfe-75d6-95a9-64e409ee9872` (statement_of_architecture_work,
 phase preliminary, version 1).
 
-## Gaps measured
+## Closure state and residual gaps
 
-| Gap | Measurement |
+| Item | Measurement (closed 2026-12-29) |
 |---|---|
-| No compliance review | `architecture.reviews_list` returns `items: []` |
-| No approved baseline | `baselines.list` `items: []`; `pm.get.baselines: []` |
-| No charter asset, no gates | `pm.get.charter_asset_id: null`, `pm.get.gates: []` |
-| WBS not accepted | 17 live WBS nodes `open`; acceptance criteria `met: false` |
+| Compliance review | `01a2bbb7-8237-7d5c-8594-82248cb1e536` (level consistent) |
+| Scope baseline | `01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd` approved, snapshot frozen (schedule `01a2bbb6-d9e0-7d52-8f8e-3b3610c63e05`, cost `01a2bbb6-f45c-7caf-9fad-0f2d9c473c88`) |
+| Charter asset / gates | charter asset `01a2bbb6-8bf9-78ee-9164-062582658c78`; closure gate `01a2c0b2-0a47-725c-8c38-21c14ad281fe` approved |
+| WBS accepted | 6 work packages accepted; deliverable `01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9` accepted |
 | Artefact bindings unbacked | all 20 rows `model_binding: unbacked`; the companion manifest exists beside them |
 | No contract link on artefacts | all 20 rows `contract_id: null` |
+| Programme-wide standards-audit packages | product (1 open P0), artefact-standard (24), rework (9), gate, closed-on-red — open audit packages |
 
 ## Reuse decisions
 

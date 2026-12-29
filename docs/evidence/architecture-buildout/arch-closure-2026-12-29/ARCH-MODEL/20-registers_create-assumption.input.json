@@ -1,0 +1,11 @@
+{
+ "body": "The approved frozen scope baseline 01a2bbb5-e770-776e-acc0-33ba7eff8c23 of ARCH-MODEL lists the work packages and deliverable delivered by PR #4338; the T0 acceptance amends no baseline scope beyond it.",
+ "code": "ARCH-MODEL-A1",
+ "kind": "assumption",
+ "meta": {
+  "owner": "programme-manager"
+ },
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "status": "open",
+ "title": "ARCH-MODEL delivery assumption: the approved scope baseline covers the T0 work packages and the deliverable"
+}

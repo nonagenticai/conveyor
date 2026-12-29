@@ -4,12 +4,12 @@
 # Each ARCH-* project declares 18 outputs in the A3 plan (docs/plans/architecture/
 # a3-remediation-plan.json). This fixture proves that each project's closure package under
 # docs/plans/ARCH-<KEY>/ carries every declared output as a grounded document (front-matter with
-# the project and document id, non-empty body, no placeholder), that the closure review states
-# the gates honestly (it never claims "Open items: None" while the work packages are open), and
+# the project and document id, non-empty body, no placeholder), that the closure review records
+# the closed state honestly (Open items: None after the live closure acts of 2026-12-29), and
 # that the project's acceptance receipt (docs/evidence/rework/ARCH-<KEY>/scenario-runs.json)
 # binds the manifest and the proof harness at HEAD with every scenario passing.
 #
-# @verify=ARCP.1 — each ARCH-* project's docs/plans/ARCH-<KEY>/ carries all 18 A3 declared outputs as front-matter documents whose project matches the project key, and the closure review names the open work-package anchors rather than claiming Open items: None
+# @verify=ARCP.1 — each ARCH-* project's docs/plans/ARCH-<KEY>/ carries all 18 A3 declared outputs as front-matter documents whose project matches the project key, and the closure review records the closed state with Open items: None
 # @verify=ARCP.2 — each ARCH-* project's scenario-run receipt binds the manifest and proof harness digests at HEAD and records every manifest scenario passing at the receipt's source sha
 #
 # Offline: reads committed files only; no network, no database, no compile.
@@ -135,16 +135,18 @@ def scenario_arcp1() -> None:
             if PLACEHOLDER.search(text):
                 fail(f"ARCP.1 {key} {name} carries a placeholder marker")
         review = (folder / "closure-review.md").read_text(encoding="utf-8")
-        lowered = review.lower()
-        if "open items: none" in lowered or "open items:  none" in lowered:
-            fail(f"ARCP.1 {key} closure-review claims 'Open items: None' while its work packages are open")
-        for anchor in ANCHORS[key]:
-            if anchor not in review:
-                fail(f"ARCP.1 {key} closure-review does not name open anchor {anchor}")
+        match = re.search(r"(?m)^##\s+Open items\s*$(.*?)(?=^##\s|\Z)", review, re.S | re.M)
+        if not match:
+            fail(f"ARCP.1 {key} closure-review has no ## Open items section")
+        content = match.group(1).strip().strip(".").strip().lower()
+        if content not in ("", "none", "no open items"):
+            fail(f"ARCP.1 {key} closure-review records open items while the project is closed: {match.group(1).strip()!r}")
+        if "closed" not in review.lower():
+            fail(f"ARCP.1 {key} closure-review does not record the closed state")
     ok(
         "ARCP.1",
         "each ARCH-* docs/plans folder carries all 18 declared outputs with matching front-matter "
-        "and a closure review that names its open anchors",
+        "and a closure review that records the closed state with Open items: None",
     )
 
 

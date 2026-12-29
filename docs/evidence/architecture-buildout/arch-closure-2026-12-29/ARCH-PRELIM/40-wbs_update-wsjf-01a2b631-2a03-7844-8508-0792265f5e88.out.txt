@@ -1,0 +1,25 @@
+{
+ "acceptance": [],
+ "body": "",
+ "business_value": 5,
+ "card_id": null,
+ "created_at": "2026-12-27T06:30:03.525131Z",
+ "evidence": [],
+ "id": "01a2b631-2a03-7844-8508-0792265f5e88",
+ "job_size": 8,
+ "kind": "phase",
+ "meta": {
+  "phase_code": "d"
+ },
+ "parent_id": null,
+ "position": 4.0,
+ "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+ "risk_reduction": 2,
+ "status": "open",
+ "time_criticality": 3,
+ "title": "Phase d",
+ "updated_at": "2026-12-29T06:50:40.087459Z",
+ "version": 2,
+ "wsjf": 1.25
+}
+---ERR---

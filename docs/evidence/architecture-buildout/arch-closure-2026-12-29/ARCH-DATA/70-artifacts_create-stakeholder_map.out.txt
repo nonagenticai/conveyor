@@ -1,0 +1,119 @@
+{
+ "artifact_kind": "matrix",
+ "artifact_type_id": "01a1f2c1-13ea-7764-afc8-4f6322e0ad3e",
+ "artifact_version": 1,
+ "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": "01a2bdce-8687-7886-86ef-08d6220d688d",
+ "document_id": null,
+ "entries": [
+  {
+   "artifact_id": "01a2c0aa-dc47-7bc7-bf9e-eb076fe3ac53",
+   "axis_a": "SRO",
+   "axis_b": "the C-22 capability delivered on live evidence",
+   "id": "01a2c0aa-dc7c-7154-beda-eb8fbc645b0e",
+   "position": 0,
+   "value": {
+    "engagement": "decide",
+    "influence": "high",
+    "interest": "high"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-dc47-7bc7-bf9e-eb076fe3ac53",
+   "axis_a": "Architecture Board",
+   "axis_b": "the data architecture contract, data_entity_catalog and Phase-G compliance",
+   "id": "01a2c0aa-dc96-770a-a8e0-9d7bee94ae54",
+   "position": 1,
+   "value": {
+    "engagement": "approve",
+    "influence": "high",
+    "interest": "high"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-dc47-7bc7-bf9e-eb076fe3ac53",
+   "axis_a": "programme architect",
+   "axis_b": "the data architecture contract and Phase-G compliance",
+   "id": "01a2c0aa-dcaf-7ee1-ac20-ccb7c492f572",
+   "position": 2,
+   "value": {
+    "engagement": "consult",
+    "influence": "high",
+    "interest": "high"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-dc47-7bc7-bf9e-eb076fe3ac53",
+   "axis_a": "data owners and stewards",
+   "axis_b": "catalogue, ownership, classification and retention",
+   "id": "01a2c0aa-dcc9-7fb8-a327-e58a9c90fc1c",
+   "position": 3,
+   "value": {
+    "engagement": "consult",
+    "influence": "medium",
+    "interest": "high"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-dc47-7bc7-bf9e-eb076fe3ac53",
+   "axis_a": "delivery teams",
+   "axis_b": "tenant provisioning, structural isolation, database-is-the-truth",
+   "id": "01a2c0aa-dce3-7c45-adc2-4029b1c2c95d",
+   "position": 4,
+   "value": {
+    "engagement": "consult",
+    "influence": "medium",
+    "interest": "medium"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-dc47-7bc7-bf9e-eb076fe3ac53",
+   "axis_a": "T11 / C2 / S03 / T9",
+   "axis_b": "the other projects tracing C-22 and the four requirements",
+   "id": "01a2c0aa-dcfd-704e-b847-116d2e554804",
+   "position": 5,
+   "value": {
+    "engagement": "inform",
+    "influence": "low",
+    "interest": "medium"
+   },
+   "version": 1
+  }
+ ],
+ "id": "01a2c0aa-dc47-7bc7-bf9e-eb076fe3ac53",
+ "meta": {},
+ "model_binding": "unbacked",
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "purpose": "The stakeholders of ARCH-DATA, their engagement and influence (project brief \u00a7Stakeholders).",
+ "reviewed_at": null,
+ "reviewer_id": null,
+ "scope": "ARCH-DATA: 6 stakeholders",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "status": "draft",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "ARCH-DATA \u2014 Stakeholder Map",
+ "version": 1
+}
+---ERR---

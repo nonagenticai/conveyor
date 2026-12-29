@@ -23,18 +23,18 @@ and the four T9 board-and-contracts P1 findings are owned and delivered. It serv
 and requirement RQ-02 (`docs/plans/architecture/capability-model.md:81`;
 `docs/design/data/architecture.json`).
 
-## Current state (live record, read 2026-12-28)
+## Current state (live record, closed 2026-12-29)
 
 | Part | Measured state | Source |
 |---|---|---|
-| Project row | `active`, version 4, ADM phase `b`, tranche 0, `measured_status` proposed | `projects.get`, `pm.get` |
-| Architecture contract | 1 draft `statement_of_architecture_work` `01a2b65a-76f8-77e2-9f3b-baf83ce988de` (phase b, v1); no approved contract | `architecture.contracts_list` |
-| Typed architecture artefacts | 5 approved rows, all `model_binding` unbacked, `contract_id` null, v2 | `architecture.artifacts_list` |
-| Compliance reviews | 0 | `architecture.reviews_list` |
-| Baselines | 0; `charter_asset_id` null; `gates` [] | `baselines.list`, `pm.get` |
-| WBS | 18 nodes (9 phase, 7 work_package, 2 milestone), all open | `wbs.list` |
-| Project gate | `verify-project.py --project ARCH-BIZ`: 13 checks, 9 failures | `python3 scripts/verify-project.py --project ARCH-BIZ` |
-| Acceptance receipt | ARCHBIZ.1–4 passed; recorded at snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8`, stale against snapshot `3d38a377cf71c0afb8c06846e83e67f083e7143f` | `docs/evidence/rework/ARCH-BIZ/scenario-runs.json` |
+| Project row | `closed`, version 6, ADM phase `b`, tranche 0, `measured_status` built | `projects.get`, `pm.get` |
+| Architecture contract | delivery contract `01a2bdd2-ff8d-7d06-859c-d35fb3459b3f`, approved by board decision `01a2bdd3-0d2a-7f88-97b3-78c534df8801` | `architecture.contracts_list` |
+| Typed architecture artefacts | 5 approved rows, all `model_binding` unbacked, `contract_id` null, v2; 4 profile artefacts approved in the closure chain | `architecture.artifacts_list` |
+| Compliance reviews | 1 (`01a2bdd3-3057-701f-9b0c-ff44dcc4bc72`, consistent) | `architecture.reviews_list` |
+| Baselines | 3 approved (scope `01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a`, schedule, cost); closure gate `01a2c0b0-15e6-7b8d-b8fa-241c895d5405` | `baselines.list`, `pm.get` |
+| WBS | 18 nodes (9 phase, 7 work_package, 2 milestone); 7 work packages accepted | `wbs.list` |
+| Project gate | re-probed at snapshot `5271e6eaa0…`: 14 checks, 9 pass, 5 standards-audit residuals red | `docs/evidence/rework/ARCH-BIZ.json` |
+| Acceptance receipt | ARCHBIZ.1–4 passed at snapshot `5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5` | `docs/evidence/rework/ARCH-BIZ/scenario-runs.json` |
 
 ## Design decisions the plan settles
 
@@ -52,11 +52,12 @@ and requirement RQ-02 (`docs/plans/architecture/capability-model.md:81`;
 
 ## Gap risks
 
-- The five approved artefacts carry `model_binding: unbacked` and no contract; the typed model
-  manifest `docs/architecture/arch-biz/manifest.json` is package content only.
-- `ARCH-BIZ-wsjf` fails: 9 WBS nodes have every WSJF value input at zero.
-- `ARCH-BIZ-artefact-standard` names 8 open mandatory artefact packages; `ARCH-BIZ-rework` names
-  8 unresolved P0/P1 packages (7 `std-delivery-work-package-spec` + `mandatory_artefacts`).
+- The five approved artefacts carry `model_binding: unbacked`; the typed model manifest
+  `docs/architecture/arch-biz/manifest.json` is package content only.
+- `ARCH-BIZ-wsjf` passes: every WBS node carries the four WSJF inputs.
+- `ARCH-BIZ-artefact-standard` names 13 open mandatory artefact packages; `ARCH-BIZ-rework` names
+  10 unresolved P0/P1 packages. These programme-wide standards-audit residuals remain open audit
+  packages.
 
 ## Exclusions
 
@@ -70,5 +71,7 @@ tranche 0; the programme's governed actions are the only live write path.
 
 ## Recommendation
 
-Proceed on the two tracked work-package anchors #3861 and #3862: approve the scope baseline and
-the architecture contract first, then the Phase-G compliance review. Keep the live row `active`.
+**Closed (2026-12-29).** The two tracked work-package anchors #3861 and #3862 are discharged; the
+scope baseline and architecture contract are approved, the Phase-G compliance review is recorded,
+and the project closed at version 6 with `measured_status: built`. The programme-wide
+standards-audit packages remain open as audit packages.

@@ -63,11 +63,13 @@ content live act".
 - The mandatory `business_capability_map` is approved on the live record as
   `01a2ac6a-f663-793b-9315-e2577f130dbf`; its scope names 21 active capability entries.
 - The Phase B diagram rows exist as live approved artefacts, but every row is `unbacked` (no
-  published model binding) and references no contract; `architecture.reviews_list` is empty.
-- `verify-project.py --project ARCH-BIZ` reports 13 checks, 9 failures: no baseline, no live
-  board-approved delivery contract, no Phase-G review, zero WSJF inputs on 9 WBS nodes, no demo
-  credit, 8 open mandatory artefact packages, 8 unresolved P0/P1 rework packages, and scope
-  coverage blocked by the absent approved baseline (receipt stale against snapshot `3d38a377cf71`).
+  published model binding) and references no contract; the Phase-G compliance review
+  `01a2bdd3-3057-701f-9b0c-ff44dcc4bc72` is recorded (level consistent) against the approved
+  delivery contract `01a2bdd2-ff8d-7d06-859c-d35fb3459b3f`.
+- The re-probed receipt `docs/evidence/rework/ARCH-BIZ.json` at snapshot
+  `5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5` reports 14 checks, 9 pass and 5 fail: the
+  programme-wide standards-audit residuals (product, artefact-standard 13 packages, rework 10
+  packages, gate, closed-on-red). The project is closed (version 6, `measured_status: built`).
 
 ## Acceptance analysis
 

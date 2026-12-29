@@ -1,0 +1,73 @@
+{
+ "artifact_kind": "catalog",
+ "artifact_type_id": "01a1f2c1-1406-747c-a7e8-b30353a58eaf",
+ "artifact_version": 1,
+ "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": "01a2bdd2-ff8d-7d06-859c-d35fb3459b3f",
+ "document_id": null,
+ "entries": [
+  {
+   "artifact_id": "01a2c0aa-7669-7ac5-ae37-ef6f42034f82",
+   "axis_a": "GO-01",
+   "axis_b": "",
+   "id": "01a2c0aa-769f-7479-9022-e4af9b3eaad8",
+   "position": 0,
+   "value": {
+    "requirement_names": [
+     "Typed ADM artefacts and phase gates (D63)"
+    ],
+    "serves": [
+     "RQ-02"
+    ]
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-7669-7ac5-ae37-ef6f42034f82",
+   "axis_a": "GO-09",
+   "axis_b": "",
+   "id": "01a2c0aa-76b9-7e2c-86e9-22568390cfbb",
+   "position": 1,
+   "value": {
+    "requirement_names": [
+     "Typed ADM artefacts and phase gates (D63)"
+    ],
+    "serves": [
+     "RQ-02"
+    ]
+   },
+   "version": 1
+  }
+ ],
+ "id": "01a2c0aa-7669-7ac5-ae37-ef6f42034f82",
+ "meta": {},
+ "model_binding": "unbacked",
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "purpose": "The objectives the ARCH-BIZ requirements serve, from the A2 trace matrix.",
+ "reviewed_at": null,
+ "reviewer_id": null,
+ "scope": "ARCH-BIZ: GO-01, GO-09",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "status": "draft",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "ARCH-BIZ \u2014 Drivers, Goals and Objectives",
+ "version": 1
+}
+---ERR---
