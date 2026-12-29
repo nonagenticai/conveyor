@@ -89,6 +89,7 @@ archived_test_harnesses=(
   publish_audit.sh
   queue_alarm_test.sh
   queue_sweep.sh
+  sequencing_conformance.sh
   register_review.sh
   rework_dod.sh
   seed_status_drift.sh

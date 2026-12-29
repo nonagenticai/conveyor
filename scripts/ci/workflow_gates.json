@@ -65,7 +65,7 @@
     },
     "preflight.yml": {
       "class": "pr-path-non-required",
-      "reason": "Push to issue/**, lane/** and slice/** branches plus workflow_dispatch compile/lint loop; not a required status context.",
+      "reason": "Push to issue/**, lane/**, slice/** and wp/** (ADR 0043 work-package branches) plus workflow_dispatch compile/lint loop; not a required status context.",
       "required_contexts": []
     },
     "proof.yml": {
@@ -96,6 +96,11 @@
       "required_contexts": [
         "web-gate"
       ]
+    },
+    "walk-live.yml": {
+      "class": "non-pr-event",
+      "reason": "Main push and workflow_dispatch only: the executed walk corpus on the deployed application, after the deploy; no PR trigger and no required context.",
+      "required_contexts": []
     }
   }
 }

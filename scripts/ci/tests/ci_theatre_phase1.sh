@@ -84,8 +84,6 @@ scripts/ci/tests/bevy_game_world_gaps.sh
 scripts/ci/tests/board_repair.sh
 scripts/ci/tests/bug0157_reaudit_2070.sh
 scripts/ci/tests/byo-mode-removed.sh
-scripts/ci/tests/c1_baseline_model_decision.sh
-scripts/ci/tests/c2_registration.sh
 scripts/ci/tests/ci-cost_reaudit_2635.sh
 scripts/ci/tests/ci-shard-split_reaudit_2546.sh
 scripts/ci/tests/claim-r2-r4_reaudit_2549.sh
@@ -152,13 +150,9 @@ scripts/ci/tests/gemba_walk_record.sh
 scripts/ci/tests/gemba_walk_reopen_record.sh
 scripts/ci/tests/guard_bypasses.sh
 scripts/ci/tests/guard_dor_hermetic.sh
-scripts/ci/tests/hook_hierarchy.sh
 scripts/ci/tests/image-prep_reaudit_2744.sh
-scripts/ci/tests/in_flight_map.sh
-scripts/ci/tests/in_flight_pr_rework.sh
 scripts/ci/tests/issue_contract_detail.py
 scripts/ci/tests/issue_contract_tranche.sh
-scripts/ci/tests/issue_structure_rework.sh
 scripts/ci/tests/keybind_gap_wave2-closures.sh
 scripts/ci/tests/knowledge_read_models.sh
 scripts/ci/tests/lane_truth_merged.sh
@@ -229,21 +223,23 @@ scripts/ci/tests/shard_disk_reaudit_1907.sh
 scripts/ci/tests/spec-analyse-verbs_reaudit_1994.sh
 scripts/ci/tests/studio_verification.sh
 scripts/ci/tests/study_snapshot_2026_12_26.sh
+scripts/ci/tests/studio_programme_plan.sh
+scripts/ci/tests/studio_programme_plan.py
+scripts/ci/tests/records_batch.sh
+scripts/ci/tests/orphan_sweep_batch.sh
+scripts/ci/tests/sequencing_conformance.sh
 scripts/ci/tests/t0_record_actions.sh
 scripts/ci/tests/t12-evidence_reaudit_2244.sh
-scripts/ci/tests/t13_tool_platform_proof.sh
 scripts/ci/tests/t14_estate_toolkit_truth.sh
 scripts/ci/tests/t15_publish_contract.sh
 scripts/ci/tests/t18_surface_gate.sh
 scripts/ci/tests/t20_tranche_review_copy.sh
 scripts/ci/tests/tenant_self_dev_arming.sh
 scripts/ci/tests/test_apply_agent_wiring.py
-scripts/ci/tests/test_audit_blog_programme.py
 scripts/ci/tests/test_audit_coding_drill.py
 scripts/ci/tests/test_audit_design_publish.py
 scripts/ci/tests/test_audit_m0.py
 scripts/ci/tests/test_audit_m2.py
-scripts/ci/tests/test_audit_p0.py
 scripts/ci/tests/test_audit_platform.py
 scripts/ci/tests/test_audit_s00.py
 scripts/ci/tests/test_audit_s01.py
@@ -278,12 +274,10 @@ scripts/ci/tests/test_audit_t18.py
 scripts/ci/tests/test_audit_t19.py
 scripts/ci/tests/test_audit_t19f.py
 scripts/ci/tests/test_audit_t20.py
-scripts/ci/tests/test_audit_t3.py
 scripts/ci/tests/test_audit_t5.py
 scripts/ci/tests/test_audit_t6.py
 scripts/ci/tests/test_audit_t7.py
 scripts/ci/tests/test_audit_t8.py
-scripts/ci/tests/test_audit_t9.py
 scripts/ci/tests/test_audit_website_prospects.py
 scripts/ci/tests/test_classify_paths.py
 scripts/ci/tests/test_content_plan.py
@@ -324,7 +318,6 @@ scripts/ci/tests/web_validation_coverage.sh
 scripts/ci/tests/wip_cap.sh
 scripts/ci/tests/work_package_session_contract.sh
 scripts/ci/tests/workflow_gates.sh
-scripts/ci/tests/wp_anchor_issues.sh
 scripts/ci/tests/ws-search_reaudit_2770.sh
 """.split() if p]
 arch_root = "archive/ci-theatre/"
@@ -399,17 +392,12 @@ import subprocess
 import sys
 
 moved = [p for p in """
-scripts/ci/check-workflow-gates.py
-scripts/ci/in_flight_map.py
-scripts/ci/in_flight_pr_rework.py
-scripts/ci/issue_structure_rework.py
 scripts/ci/test_author_delivery_optional.py
 scripts/ci/test_check_category.py
 scripts/ci/test_compose_artefact_bodies.py
 scripts/ci/test_publish_artefact_bodies.py
 scripts/ci/test_scheduled_absences.py
 scripts/ci/work_package_migration_notice.py
-scripts/ci/wp_anchor_issues.py
 """.split() if p]
 arch_root = "archive/ci-theatre/"
 tracked = set(subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8", "replace").split("\0"))

@@ -1,0 +1,132 @@
+{
+  "items": [
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-28T08:15:36.704629Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-28T08:15:39.128241Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the taker georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the ARCH-PRINCIPLES cost baseline 01a2bbb8-2512-7cf4-a91c-627c2bb6b697 freezes the project's existing WBS and register with an empty insert.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the cost baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2bbb8-25db-724a-bb97-2503d39a7d4c",
+      "kind": "pm",
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-28T08:15:31.289254Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-28T08:15:33.970952Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the taker georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the ARCH-PRINCIPLES schedule baseline 01a2bbb8-100b-7bf0-a9d0-9c427a59b3cf freezes the project's existing WBS and register with an empty insert.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the schedule baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2bbb8-10fa-71ed-943d-efcab4fb0ff4",
+      "kind": "pm",
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-28T08:15:26.178786Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-28T08:15:28.688211Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the taker georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the ARCH-PRINCIPLES scope baseline 01a2bbb7-fc26-7930-a601-bf5c3e547851 freezes the project's existing WBS and register with an empty insert.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the scope baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2bbb7-fcf7-7793-8d66-324c704f03f8",
+      "kind": "pm",
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-28T08:15:11.642135Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-28T08:15:23.015286Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the distinct approver conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545), not the requester georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e), under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the ARCH-PRINCIPLES charter asset 01a2bbb7-c28a-7424-8506-02f34b1adbff records the project's charter and scope.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Approve the charter for ARCH-PRINCIPLES",
+      "expires_at": null,
+      "gate": "charter",
+      "id": "01a2bbb7-c3a5-7f68-8047-374f7adbca5f",
+      "kind": "pm",
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    }
+  ]
+}

@@ -208,3 +208,58 @@ async fn repository_credential_is_preferred_for_reads() {
         "the repository App credential wins over the deployment read token"
     );
 }
+
+/// `GITHUB_READ_TOKEN` accepts the App credential: a repository without its own credential is read
+/// with a minted installation token.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_app_credential_read_token_mints_an_installation_token() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    github.add_open_pull(7, "blog/x", "head-sha-7");
+    let mut sources = github.sources();
+    sources.github_read_token = Some(blog_support::app_credential_json());
+
+    let outcome = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.pr_status",
+            seeded.user_id,
+            json!({"repository_id": repository_id, "pr_number": 7}),
+        ),
+        Default::default(),
+        sources,
+    )
+    .await
+    .unwrap_or_else(|error| panic!("blog.pr_status refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+
+    let calls = github.calls();
+    let mints = calls
+        .iter()
+        .filter(|call| call.path == "/app/installations/131797507/access_tokens")
+        .count();
+    assert_eq!(mints, 1, "one installation token mint");
+    let read = calls
+        .iter()
+        .find(|call| call.path.ends_with("/pulls/7"))
+        .expect("the PR read");
+    assert_eq!(
+        read.header("authorization"),
+        Some("Bearer ghs_installation_token")
+    );
+    let key = blog_support::test_private_key_pem();
+    let key_line = key.lines().nth(1).expect("a key body line");
+    for call in &calls {
+        let wire = format!("{:?} {}", call.headers, call.body);
+        assert!(
+            !wire.contains("private_key_pem") && !wire.contains(key_line),
+            "{} {} carried the App credential",
+            call.method,
+            call.path
+        );
+    }
+}

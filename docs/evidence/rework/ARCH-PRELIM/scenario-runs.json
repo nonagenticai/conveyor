@@ -1,0 +1,51 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "ARCH-PRELIM",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "ARCHPRELIM.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.1",
+      "scenario_keys": [
+        "ARCHPRELIM.1"
+      ]
+    },
+    {
+      "id": "ARCHPRELIM.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.2",
+      "scenario_keys": [
+        "ARCHPRELIM.2"
+      ]
+    },
+    {
+      "id": "ARCHPRELIM.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.3",
+      "scenario_keys": [
+        "ARCHPRELIM.3"
+      ]
+    },
+    {
+      "id": "ARCHPRELIM.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.4",
+      "scenario_keys": [
+        "ARCHPRELIM.4"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-28T21:03:23Z",
+  "source_sha": "a0abe2bb5ae518e5949d1616b1f5c7465346f720",
+  "scenario_files": {
+    "acceptance/programme/ARCH-PRELIM.toml": "sha256:d4de685893f3fba9b4d1ec03c3af90d7a1eabe51ec71b19ce31f7ba9da187b53",
+    "scripts/ci/tests/arch_projects_acceptance_proof.sh": "sha256:216db7949aa58d9f31bad802a4e76b87775db4357ce17c3658b0e4b49437e5e9"
+  }
+}

@@ -1022,7 +1022,7 @@ fn RequestsPanel() -> impl IntoView {
                 )
                 .await?;
             let page: Page<Value> = serde_json::from_value(invocation.output)
-                .map_err(|error| ApiError::Network(format!("collaboration requests: {error}")))?;
+                .map_err(|error| ApiError::schema("collaboration requests", error.to_string()))?;
             Ok((page.items, page.next_cursor))
         }
     });
@@ -1061,7 +1061,7 @@ fn RequestsPanel() -> impl IntoView {
             {
                 Ok(invocation) => {
                     match serde_json::from_value::<Page<Value>>(invocation.output).map_err(
-                        |error| ApiError::Network(format!("collaboration requests: {error}")),
+                        |error| ApiError::schema("collaboration requests", error.to_string()),
                     ) {
                         Ok(page) => {
                             // Page one moved on: drop this stale page rather than append it.

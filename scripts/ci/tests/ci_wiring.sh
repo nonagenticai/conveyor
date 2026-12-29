@@ -89,6 +89,31 @@ grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_reba
 # map + the scope_coverage pass on a fixture snapshot); wired through this roll-up because the
 # design-pack DATA list is a design input.
 bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
+# conveyor#3832: the work-package PR CI budget contract (one ci-public pull_request run per
+# work-package PR plus one merge_group validation and at most one fix run, the wp/** preflight
+# trigger, the same-head body-edit dedupe and required-check parity).
+bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
+# conveyor#4317: the T0 project-completion harness (scenario-runs receipt at the snapshot pin,
+# the four T0 work packages mapped to the 12 scenarios, the lineage drift detector and PB.1-PB.14).
+bash scripts/ci/tests/t0_project_completion.sh || fail=1
+# conveyor (close plan P1.3 / B2): the five ARCH-* acceptance-manifest backfill — the manifests,
+# their offline proof harness and the scope_coverage pass on a fixture snapshot.
+bash scripts/ci/tests/arch_manifest_coverage.sh || fail=1
+# the five ARCH-* closure packages (declared outputs + closure review + scenario-run receipts).
+bash scripts/ci/tests/arch_projects_closure_package.sh || fail=1
+
+# conveyor#4328: the T9 closure batch — the T9/P0/T3/T1/T2 behavioural manifests, their
+# proof harnesses, the scenario-run receipts and the rebuilt claims ledger.
+bash scripts/ci/tests/t9_closure_batch.sh || fail=1
+# conveyor#4332: the svc closure batch fixture (twelve behavioural manifests, the T13/T16
+# scenario commands, the scenario-run receipts and the rebuilt claims ledger); wired through
+# this roll-up because the design-pack DATA list is a design input.
+bash scripts/ci/tests/svc_closure_batch.sh || fail=1
+# conveyor (T0 delivery #4339): the BLOG-PROGRAMME and CONTENT acceptance-manifest backfill —
+# the manifests, their offline proof harness and the scope_coverage pass on a fixture snapshot.
+bash scripts/ci/tests/blog_content_manifest_coverage.sh || fail=1
+# the BLOG-PROGRAMME and CONTENT closure packages (declared outputs + closure review + receipts).
+bash scripts/ci/tests/blog_content_projects_closure_package.sh || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 
@@ -652,20 +677,25 @@ from pathlib import Path
 lines = Path(sys.argv[1]).read_text().splitlines()
 step_id, out = sys.argv[2], sys.argv[3]
 starts = [i for i, l in enumerate(lines) if l.strip() == f"- id: {step_id}"]
-if len(starts) != 1:
-    raise SystemExit(f"expected one step - id: {step_id}, found {len(starts)}")
-j = starts[0]
-while j < len(lines) and lines[j].strip() != "run: |":
-    j += 1
-if j >= len(lines):
-    raise SystemExit("step has no run: | block")
-indent = len(lines[j]) - len(lines[j].lstrip())
-k = j + 1
-body = []
-while k < len(lines) and (lines[k].strip() == "" or len(lines[k]) - len(lines[k].lstrip()) > indent):
-    body.append(lines[k][indent + 2 :] if lines[k].strip() else "")
-    k += 1
-Path(out).write_text("\n".join(body) + "\n")
+if not starts:
+    raise SystemExit(f"expected a step - id: {step_id}, found 0")
+bodies = []
+for start in starts:
+    j = start
+    while j < len(lines) and lines[j].strip() != "run: |":
+        j += 1
+    if j >= len(lines):
+        raise SystemExit("step has no run: | block")
+    indent = len(lines[j]) - len(lines[j].lstrip())
+    k = j + 1
+    body = []
+    while k < len(lines) and (lines[k].strip() == "" or len(lines[k]) - len(lines[k].lstrip()) > indent):
+        body.append(lines[k][indent + 2 :] if lines[k].strip() else "")
+        k += 1
+    bodies.append("\n".join(body) + "\n")
+if any(body != bodies[0] for body in bodies[1:]):
+    raise SystemExit(f"the {step_id} step copies differ across jobs")
+Path(out).write_text(bodies[0])
 PYSTEP
 }
 
@@ -712,7 +742,7 @@ text = Path(sys.argv[1]).read_text()
 old = 'mb="$(git merge-base "origin/$mq_base" "$MQ_HEAD" 2>/dev/null)"'
 if old not in text:
     raise SystemExit("mutation anchor not found")
-Path(sys.argv[2]).write_text(text.replace(old, 'mb="$MQ_BASE"', 1))
+Path(sys.argv[2]).write_text(text.replace(old, 'mb="$MQ_BASE"'))
 PYMUT
   g_mut="$(gate_fixture "$tmpd/old-$key.yml" "$tmpd/gate-mut-$key" "$code" "$key")" \
     || { echo "FAIL: $wname mutant fixture did not run"; fail=1; }
@@ -1772,14 +1802,13 @@ def folded_web_gaps(text: str) -> list[str]:
 def folded_walk_gaps(text: str) -> list[str]:
     gaps = []
     jobs = set(jobs_of(text))
-    if not {"walk-gate", "publish"} <= jobs:
-        gaps.append(f"walk.yml jobs are {sorted(jobs)}, want walk-gate and publish")
+    if jobs != {"walk-gate"}:
+        gaps.append(f"walk.yml jobs are {sorted(jobs)}, want only walk-gate")
     for extra in ("classify", "census", "walk"):
         if extra in jobs:
             gaps.append(f"walk.yml still has a separate {extra} job")
     try:
         gate = "\n".join(job_block(text, "walk-gate"))
-        publish = "\n".join(job_block(text, "publish"))
     except ValueError as exc:
         return gaps + [str(exc)]
     for needle, message in (
@@ -1796,14 +1825,6 @@ def folded_walk_gaps(text: str) -> list[str]:
         ("run: bash scripts/ci/walk-gate-decision.sh", "walk-gate decision script missing"),
     ):
         if needle not in gate:
-            gaps.append(message)
-    for needle, message in (
-        ("needs: [walk-gate]", "walk publish does not depend on the folded walk-gate job"),
-        ("needs.walk-gate.outputs.walk == 'true'", "walk publish lost the walk output gate"),
-        ("needs.walk-gate.outputs.merge_proven != 'true'",
-         "walk publish lost the proven-push skip"),
-    ):
-        if needle not in publish:
             gaps.append(message)
     return gaps
 
@@ -2018,6 +2039,52 @@ if not latency_skill_gaps(ci_flow_skill.replace("checks-doc", ""), queue_ops_ski
 if not latency_skill_gaps(ci_flow_skill, queue_ops_skill.replace("checks-doc", "")):
     print("FAIL: CI-LATENCY.8 mutation control accepted queue-operations without checks-doc")
     failures.append("CI-LATENCY.8")
+
+# ── walk-forkguard.1: the live corpus reaches the self-hosted pool only from main ───────────
+OPERATOR_SECRETS = ("WALK_API_TOKEN", "WALK_LOGIN_JSON", "CONVEYOR_SSH_KEY", "CONVEYOR_HOST")
+
+
+def walk_live_guard_gaps(live: str, premerge: str) -> list[str]:
+    """A pull request, a fork or a queue entry never reaches the estate runner or the secrets."""
+    gaps = []
+    on = "\n".join(l for l in top_block(live, "on") if not l.lstrip().startswith("#"))
+    for event in ("pull_request", "pull_request_target", "merge_group", "workflow_run"):
+        if re.search(rf"^\s+{event}:", on, re.M):
+            gaps.append(f"walk-live.yml has a {event} trigger")
+    if not re.search(r"^\s+push:\s*\n\s+branches: \[main\]\s*$", on, re.M):
+        gaps.append("walk-live.yml does not run on a push to main only")
+    if "paths:" in on:
+        gaps.append("walk-live.yml filters pushes by path; ci's image job decides what deploys")
+    for job in jobs_of(live):
+        block = "\n".join(job_block(live, job))
+        if job == "walk-corpus":
+            if "runs-on: arc-medium" not in block:
+                gaps.append("walk-corpus left the in-cluster runner (hosted runners have no tailnet)")
+            if "github.ref == 'refs/heads/main'" not in block:
+                gaps.append("walk-corpus lost its main-only guard")
+        elif "arc-" in block or any(f"secrets.{name}" in block for name in OPERATOR_SECRETS):
+            gaps.append(f"walk-live.yml job {job} uses the estate runner or an operator secret")
+    active = "\n".join(l for l in premerge.splitlines() if not l.lstrip().startswith("#"))
+    if "arc-" in active or any(f"secrets.{name}" in active for name in OPERATOR_SECRETS):
+        gaps.append("walk.yml uses the estate runner or an operator secret")
+    return gaps
+
+
+walk_live_text = Path(".github/workflows/walk-live.yml").read_text(encoding="utf-8")
+report(
+    "walk-forkguard.1",
+    walk_live_guard_gaps(walk_live_text, walk_text),
+    "the live corpus uses the self-hosted pool and the operator secrets only from main; no pull request or queue entry reaches them",
+)
+for label, old, new in (
+    ("a pull_request trigger", "on:\n  push:", "on:\n  pull_request:\n  push:"),
+    ("a lost main guard", "if: ${{ github.ref == 'refs/heads/main' && needs.walk-deploy-arrived.outputs.state",
+     "if: ${{ needs.walk-deploy-arrived.outputs.state"),
+):
+    mutant = walk_live_text.replace(old, new, 1)
+    if mutant == walk_live_text or not walk_live_guard_gaps(mutant, walk_text):
+        print(f"FAIL: walk-forkguard.1 mutation control did not refuse {label}")
+        failures.append("walk-forkguard.1")
 
 if failures:
     sys.exit(1)

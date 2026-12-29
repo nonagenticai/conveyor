@@ -66,6 +66,11 @@ One project = one PR; its work packages are commits (or nested issues) inside it
 are pushed before the PR opens and pay only the free `preflight.yml` loop. A `preflight` dispatch is the
 compile loop and is **not counted**. Never push to probe.
 
+**Work-package PR budget** (ADR 0043, #3832): one `ci-public` `pull_request` run per
+`wp/<project-key>-<wp8>-<slug>` PR, one `merge_group` validation and at most one fix run; a
+push to a `wp/**` branch runs only the free `preflight.yml` trigger, and a same-head
+`edited` run skips `pr-contract` only when an in-flight code run will read the live body.
+
 **No local Rust compilation.** The compile/lint verdict is `preflight.yml`: it runs
 automatically on a push to `issue/**`, `lane/**`, `slice/**` (the free GitHub-hosted compile
 loop; it writes no required status and runs fmt + clippy only, no tests and no service images

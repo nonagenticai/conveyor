@@ -717,7 +717,7 @@ def refresh_claims(ledger: dict, root: pathlib.Path, kinds: tuple[str, ...]) -> 
             continue
         claim = declarations.get(row.get("id"))
         if claim:
-            for key in ("claim", "probe", "title", "source", "subject"):
+            for key in ("claim", "probe", "title", "source", "subject", "manifest"):
                 if key in claim:
                     row[key] = claim[key]
         row["claimed_status"] = statuses.get(
@@ -796,7 +796,7 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
             # Every non-PROVEN published output is a gap owned by the unit that closes it
             # (the same #2997 owner the existing output rows carry); a fresh output row
             # without one fails --check's owner rule.
-            if claim["kind"] == "output" and fresh["verdict"] != "PROVEN":
+            if fresh["verdict"] not in ("PROVEN", "HONEST-EMPTY"):
                 fresh["remediation_issue"] = PROJECT_REMEDIATION
             rows.append(fresh)
             continue
@@ -858,7 +858,7 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
         ):
             claim.pop("receipt", None)
             claim["execution"] = recorded_execution
-        if claim["kind"] == "output" and kept["verdict"] != "PROVEN" and not kept["remediation_issue"]:
+        if kept["verdict"] not in ("PROVEN", "HONEST-EMPTY") and not kept["remediation_issue"]:
             kept["remediation_issue"] = PROJECT_REMEDIATION
         rebuilt = {
             **claim,
@@ -4213,7 +4213,10 @@ def _derive_project_row(
     problems = claim_truth.project_proof_problems(root, key, receipt, now, window)
     if problems:
         row["verdict"] = "UNPROVEN"
-        row["reason"] = problems[0]
+        # Name every blocker, not only the first: a red acceptance receipt can sit in front of
+        # the tightened behavioural-proof rule, and a reader must see both reasons the project
+        # is not PROVEN (the red receipt and the missing behavioural evidence).
+        row["reason"] = "; ".join(problems)
         return True
     generated = parse_time(receipt.get("generated_at"))
     evidence["recorded_at"] = generated.isoformat()

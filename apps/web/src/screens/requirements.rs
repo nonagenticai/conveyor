@@ -109,7 +109,7 @@ struct DetailData {
 }
 
 fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
-    serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
+    serde_json::from_value(value).map_err(|error| ApiError::schema(what, error.to_string()))
 }
 
 fn load_list(

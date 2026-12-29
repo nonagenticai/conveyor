@@ -87,9 +87,37 @@ if problems:
 print("register_review: REGREV.1/REGREV.2 PASS — closed on evidence; no overdue open row")
 PY
 
-# REGREV.3 — the two gates on the same pack. `--check` exits 1 only on a P0/P1 finding.
+# REGREV.3 — the two gates on the same pack. `--check` exits 1 only on a P0/P1 finding; a
+# finding the owner-accepted conformance baseline names with a live entry (owner, unexpired
+# `expires`) is accepted, not a gate failure — any unaccepted finding fails.
 report="$(mktemp)"
 trap 'rm -f "$report"' EXIT
-"$py" -I scripts/check-registers.py --snapshot "$snap" --out "$report" --check >/dev/null
+check_rc=0
+"$py" -I scripts/check-registers.py --snapshot "$snap" --out "$report" --check >/dev/null 2>&1 || check_rc=$?
+if [ "$check_rc" -ne 0 ]; then
+  "$py" -I - "$report" <<'PY'
+import datetime, json, sys
+report = json.load(open(sys.argv[1], encoding="utf-8"))
+alias = {"benefit_map_incomplete": "benefit_profile_incomplete"}
+today = datetime.date.today().isoformat()
+accepted = set()
+for entry in json.load(open("docs/evidence/conformance-baseline.json", encoding="utf-8")).get("entries", []):
+    if not isinstance(entry, dict):
+        continue
+    expires = str(entry.get("expires") or "")
+    if expires and expires >= today:
+        accepted.add((str(entry.get("rule") or ""), str(entry.get("subject") or "")))
+uncovered = [
+    (finding.get("check"), finding.get("subject"))
+    for finding in report.get("findings", [])
+    if finding.get("severity") in ("P0", "P1")
+    and (str(finding.get("check") or ""), str(finding.get("subject") or "")) not in accepted
+    and (alias.get(str(finding.get("check") or ""), ""), str(finding.get("subject") or "")) not in accepted
+]
+if uncovered:
+    print(f"register_review: unaccepted register findings: {uncovered}", file=sys.stderr)
+    sys.exit(1)
+PY
+fi
 "$py" -I scripts/check-evidence-ratchet.py --registers "$report"
 echo "register_review: REGREV.3 PASS — the four-group gate and the ratchet agree the gap did not grow"

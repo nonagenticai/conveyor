@@ -27,7 +27,7 @@ use conveyor_domain::{AssetStatus, Project};
 use conveyor_store::{
     TenantId, approval as approval_store, architecture as architecture_store, card as card_store,
     document as document_store, governance as governance_store, project as project_store,
-    spine as spine_store,
+    run as run_store, spine as spine_store,
 };
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -483,11 +483,11 @@ pub(crate) async fn assert_delegation_ref(
 /// attach to the programme's projects. A project with a closure decision (a standalone one, or
 /// every programme project) closes only when every declared closure output is published, the
 /// decision was taken by a distinct actor over an approved closure asset, and (v1-close-1) its
-/// mandatory artefact set is complete and it owns no open P0. A programme project additionally
-/// closes only when its tranche is authorised and — for a delivery project — the charter, the
-/// scope baseline, a live board-approved delivery contract and its Phase-G compliance review
-/// (or an active waiver) all exist. The refusal writes nothing; the caller checks before its
-/// update.
+/// mandatory artefact set is complete, it owns no open P0 and it owns no open card or live run
+/// (G6 closure truth, conveyor#4295). A programme project additionally closes only when its
+/// tranche is authorised and — for a delivery project — the charter, the scope baseline, a live
+/// board-approved delivery contract and its Phase-G compliance review (or an active waiver) all
+/// exist. The refusal writes nothing; the caller checks before its update.
 pub(crate) async fn assert_project_can_close(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -664,6 +664,7 @@ pub(crate) async fn assert_project_can_close(
     if project.programme_id.is_none() {
         assert_mandatory_artefacts(&mut *tx, tenant, &project, gate.requested_by).await?;
         assert_no_open_p0(&mut *tx, tenant, &project).await?;
+        assert_no_open_work(&mut *tx, tenant, &project).await?;
         return Ok(());
     }
 
@@ -744,6 +745,7 @@ pub(crate) async fn assert_project_can_close(
     // order above is unchanged; a standalone project with a closure gate met them at its branch.
     assert_mandatory_artefacts(&mut *tx, tenant, &project, gate.requested_by).await?;
     assert_no_open_p0(&mut *tx, tenant, &project).await?;
+    assert_no_open_work(&mut *tx, tenant, &project).await?;
 
     // v1-p83-6 (PMP §8.4): the plan the closure freezes must itself be complete — the schedule
     // and cost baselines approved, at least one deliverable accepted, and the four running
@@ -1224,6 +1226,88 @@ async fn assert_no_open_p0(
             open.join(", ")
         ),
     ))
+}
+
+/// Refuse with `409 closure_open_cards` / `409 closure_open_runs` while the project owns an open
+/// card or a live run (G6 closure truth: "no open card or run", conveyor#4295).
+///
+/// The open cards are the project's non-archived cards on its boards in a lane whose kind is not
+/// `done` or `archive`, minus the project's own start card: every project is born with one in its
+/// intake lane, the start seam owns it (`projects.start` / `projects.execute`), and a tenant
+/// without a published start process records a pending start and can never move that card out of
+/// intake — counting it would make closure impossible for a legitimate configuration (the same
+/// exclusion `wip.pull`'s compensation makes). A live start run is still caught by the run rule
+/// below, which has no exclusion.
+///
+/// The live runs are every run of the project in `queued`, `running` or `waiting_approval`,
+/// card-scoped or project-scoped, root or child (`live_project_run_tx` only reads card-less root
+/// runs). Both definitions match `scripts/build-programme-progress.py`'s `open_cards` and
+/// `open_runs`, so a project the progress reader reports as having open work cannot close.
+async fn assert_no_open_work(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    project: &Project,
+) -> Result<(), ActionError> {
+    let preferred = project
+        .meta
+        .get(crate::board::projects::START_META_CARD_ID)
+        .and_then(Value::as_str)
+        .and_then(|raw| raw.parse::<Uuid>().ok());
+    let start_card = project_store::project_start_card_tx(
+        &mut *tx,
+        tenant,
+        project.id,
+        crate::board::projects::START_CARD_TYPE_CODE,
+        preferred,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "close gate: read the project's start card");
+        ActionError::internal()
+    })?;
+    let cards = card_store::open_cards_for_project_tx(&mut *tx, tenant, project.id, start_card)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "close gate: read the project's open cards");
+            ActionError::internal()
+        })?;
+    if !cards.is_empty() {
+        let open: Vec<String> = cards
+            .iter()
+            .map(|(id, name)| format!("{name} ({id})"))
+            .collect();
+        return Err(ActionError::new(
+            409,
+            "closure_open_cards",
+            format!(
+                "project {} has open cards (open: {})",
+                project.key,
+                open.join(", ")
+            ),
+        ));
+    }
+    let runs = run_store::live_runs_for_project_tx(&mut *tx, tenant, project.id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "close gate: read the project's live runs");
+            ActionError::internal()
+        })?;
+    if !runs.is_empty() {
+        let live: Vec<String> = runs
+            .iter()
+            .map(|(id, status)| format!("{id} ({status})"))
+            .collect();
+        return Err(ActionError::new(
+            409,
+            "closure_open_runs",
+            format!(
+                "project {} has live runs (open: {})",
+                project.key,
+                live.join(", ")
+            ),
+        ));
+    }
+    Ok(())
 }
 
 /// A dependency is met when its project is closed or archived. `archived` covers a superseded

@@ -1,0 +1,67 @@
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "adm_phase": "a",
+    "adm_phase_source": "seed/snapshot meta.adm_phase",
+    "benefits": [],
+    "boundary": "capability-level delivery of C-18 (Strategy and motivation modelling); owns no application-service, component, interface or data subject",
+    "canonical_components": [],
+    "canonical_interfaces": [],
+    "capability": "C-18",
+    "compliance_gate": {
+      "artefact": "compliance_review",
+      "gate": null,
+      "phase": "g",
+      "status": "pending-baseline (A4)"
+    },
+    "declared_outputs": [
+      "ARCH-MODEL:project-brief",
+      "ARCH-MODEL:inception-analysis",
+      "ARCH-MODEL:architecture-analysis",
+      "ARCH-MODEL:architecture-design",
+      "ARCH-MODEL:architecture-artifact",
+      "ARCH-MODEL:statement-of-architecture-work",
+      "ARCH-MODEL:delivery-contract",
+      "ARCH-MODEL:compliance-review",
+      "ARCH-MODEL:project-wbs",
+      "ARCH-MODEL:project-baseline",
+      "ARCH-MODEL:project-registers",
+      "ARCH-MODEL:change-control",
+      "ARCH-MODEL:user-stories",
+      "ARCH-MODEL:acceptance-criteria",
+      "ARCH-MODEL:definition-of-ready",
+      "ARCH-MODEL:definition-of-done",
+      "ARCH-MODEL:evidence",
+      "ARCH-MODEL:closure-review"
+    ],
+    "mandatory_artefacts": [
+      "driver_goal_objective",
+      "requirements_catalog",
+      "solution_concept",
+      "stakeholder_map"
+    ],
+    "plateau": "psa",
+    "requirements": [
+      "RQ-04",
+      "RQ-12"
+    ],
+    "source": "A3 remediation plan (conveyor-remediation-plan/v1)"
+  },
+  "enacting_actions": [],
+  "id": "01a2b65a-a979-74f9-9901-3c96b2186b61",
+  "kind": "statement_of_architecture_work",
+  "phase_code": "a",
+  "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+  "purpose": "ARCH-MODEL — Motivation & Strategy model core and trace — delivers the Strategy and motivation modelling capability (C-18); gate: not recorded in seed",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "review_date": "2027-01-15",
+  "scope": "capability-level delivery of C-18 (Strategy and motivation modelling); owns no application-service, component, interface or data subject",
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": null,
+  "title": "Architecture contract — ARCH-MODEL ARCH-MODEL — Motivation & Strategy model core and trace",
+  "version": 1
+}

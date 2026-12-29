@@ -163,8 +163,8 @@ fn rup_c2_5_c2_registration_documents_and_seed_count_gates_are_coherent() {
         .expect("seed/programme.json registers C2");
     assert_eq!(
         c2["meta"]["tranche"].as_i64(),
-        Some(15),
-        "C2 is registered at tranche 15"
+        Some(5),
+        "C2 is registered at tranche 5"
     );
     assert_eq!(
         c2["meta"]["track"], "maturity",

@@ -42,7 +42,7 @@ fn load(ctx: AppCtx) -> LocalResource<Result<Vec<FeedbackRow>, ApiError>> {
             .await?
             .output;
         let data: FeedbackData = serde_json::from_value(value)
-            .map_err(|error| ApiError::Network(format!("feedback: {error}")))?;
+            .map_err(|error| ApiError::schema("feedback", error.to_string()))?;
         Ok(data.items)
     })
 }

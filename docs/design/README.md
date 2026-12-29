@@ -16,7 +16,6 @@ branch never carries them.
 | Path | Role |
 |---|---|
 | `data/actions.json` | the compiled action-registry dump (tracked input) |
-| `data/issues.json` | the committed fallback for the issue registry; served live at `/design/data/issues.json` |
 | `data/*` (build output) | snapshot data written by `publish-data.sh` / installed from the pinned design-pack bundle: `snapshot.js`, `programme.json`, `msp.json`, `architecture.json`, `standards.json`, `coverage.json`, `manifest.json`, … |
 | `docs/standards/` (build output) | one standards artefact page per row in `standards.json` |
 | `docs/outputs.js`, `docs/output-*.html` (build output) | the published output index and pages |
@@ -41,14 +40,9 @@ The app serves the `/design` subtree from the image root and the live-pack root
 The issue registry is served live by the app (`crates/api/src/issues.rs`, a 30 s cache) from the
 public tenant's registered repository — the explicit `CONVEYOR_PUBLIC_REPOSITORY` binding when
 the tenant has several repositories, otherwise the single/default binding. An ambiguous binding is
-surfaced as a payload `warning` (`issue-registry-repository-ambiguous`) and the fallback is marked
-stale; it is never silently guessed. The committed `data/issues.json` is the **build-time
-fallback**: the app reads it from the git-synced design-pack root (`CONVEYOR_DESIGN_PACK_ROOT`,
-`/pack/current/docs`) first and then the image root (`CONVEYOR_WEB_ROOT`, `/srv/site`). The
-`issue-registry` workflow (`.github/workflows/issue-registry.yml`) refreshes that fallback on a
-schedule, on every push to main and on issue changes, landing the result through one auto-merged
-refresh pull request (#3041); `scripts/fetch-issues.sh` remains runnable by hand to reproduce a
-refresh.
+surfaced as a payload `warning` (`issue-registry-repository-ambiguous`); it is never silently
+guessed. The committed fallback, its refresh workflow and its fetch script were removed by the
+CI-theatre cut: when the repository cannot be read the snapshot publishes no issue links.
 
 ## Generators and gates
 
@@ -59,6 +53,8 @@ refresh.
   Playwright specs and writes `docs/evidence/v2-coverage.{json,md}`.
 - `scripts/generate-standards.py` and `docs/design/scripts/publish-standards.sh` build the
   standards record and its pages.
+- The seed toolkit catalogue (`seed/toolkits/`) carries 16 published and 2 draft toolkits;
+  the studio fixture and ribbon counts follow that seed.
 - `scripts/check-data-architecture.py` validates the data-architecture catalogue and the canonical
   ERD; `scripts/check-architecture-diagram-renders.py` validates the diagram renders.
 - `scripts/check-standards-served.py` holds the standards record and its served pages to one set.
@@ -73,3 +69,19 @@ A separate client is specified here: [GEMBA-WALK-SPEC.md](GEMBA-WALK-SPEC.md) sp
 Walk at `https://game.nonagentic.ai/` (ADR 0021/0024, D67/D68), and
 [GEMBA-WALK-ECS.md](GEMBA-WALK-ECS.md) its `bevy_ecs` world layer in `crates/walk-world`. Its
 inception set is [`docs/plans/inception/GEMBA-WALK/`](../plans/inception/GEMBA-WALK/README.md).
+
+## Programme truth ledger (`programme-truth.js`)
+
+`docs/design/programme-truth.js` (`window.CONVEYOR_PROGRAMME_TRUTH`, schema `programme-truth/v1`)
+was a static projection of the 2026-12-25 evidence-audit ledger (`final-ledger.json`, not in this
+repository) over the live design snapshot: `snapshot_git_sha`
+`9881ea20ab0057c52ea82ca6874d13d18b2c3a61`, 83 projects, 54 work packages. The studio's
+"Programme truth — what is done and what is still todo" panel (`v2.js`) rendered it and showed
+`audit ledger HISTORICAL — snapshot mismatch` whenever `snapshot_git_sha` differed from the live
+snapshot's `git_sha`. Both the projection and the studio panel were archived with the studio mock
+UI under `archive/ci-theatre/docs/design/`.
+
+The design pack itself (the live snapshot the app reads from `docs/design/data/`) is a build
+output: `docs/design/scripts/publish-data.sh --data-only` writes the bundle, it is pushed to
+`refs/heads/design-pack-data`, and `.github/workflows/design-pack-publish.yml` installs it,
+rebuilds the source-derived half and force-updates `refs/heads/design-pack-live`.

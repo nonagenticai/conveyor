@@ -372,6 +372,13 @@ else
   echo "    skip: scripts/check-registry-invariants.py not present"
 fi
 
+echo "==> web wire models"
+if [ -f scripts/check-web-wire-models.py ]; then
+  python3 scripts/check-web-wire-models.py --repo . --quiet
+else
+  echo "    skip: scripts/check-web-wire-models.py not present"
+fi
+
 echo "==> betterleaks"
 if command -v betterleaks >/dev/null 2>&1; then
   if [ "$REQUIRE_BETTERLEAKS" = 1 ]; then

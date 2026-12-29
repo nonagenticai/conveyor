@@ -85,7 +85,7 @@ struct Catalogue {
 
 fn catalogue_from(output: Value) -> Result<Catalogue, ApiError> {
     serde_json::from_value(output)
-        .map_err(|error| ApiError::Network(format!("produce.blueprints: {error}")))
+        .map_err(|error| ApiError::schema("produce.blueprints", error.to_string()))
 }
 
 /// The pre-filled input object: one `{}` per phase the caller must supply. A phase with committed

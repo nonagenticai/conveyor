@@ -1204,6 +1204,9 @@ fi
 if [ -f scripts/check-registry-invariants.py ]; then
   check5_specs+=("registry invariants|python3 scripts/check-registry-invariants.py --repo . --quiet")
 fi
+if [ -f scripts/check-web-wire-models.py ]; then
+  check5_specs+=("web wire models|python3 scripts/check-web-wire-models.py --repo . --quiet")
+fi
 check5_specs+=("collect_units|python3 scripts/proof/collect_units.py --self-test")
 check5_specs+=("release-fetch retry|python3 scripts/ci/check-release-fetch.py --self-test")
 if [ -f scripts/ci/check-release-fetch.py ]; then

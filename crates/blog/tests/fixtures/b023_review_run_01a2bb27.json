@@ -1,0 +1,194 @@
+{
+  "source": "blog.review run 01a2bb27-b451-7b24-b6eb-40edb002c8eb (failed review_terminal_fail)",
+  "dossier_toml": "[meta]\nslug = \"visual-management-visible-without-asking\"\ntitle = \"A design document dated 2026-12-02 proposes that Conveyor makes the state of AI work visible on boards without asking anyone; no measurement yet shows visibility shortens feedback or reduces rework.\"\nseries = \"origins\"\nrqs = [\"RQ-8:context\"]\n\n[[source]]\nid = \"imai-gemba-kaizen\"\nkind = \"secondary\"\nurl = \"https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/\"\ndocument_id = \"4ace3da9-4fbd-5526-bdc8-86a41ba4c4e9\"\n\n[[source.claim]]\ntext = \"Visual Management is a term defined in the Lean Enterprise Institute lexicon.\"\nkind = \"secondary\"\nsections = \"https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/\"\nurl = \"https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/\"\nstable_id = \"c85027da84a82\"\n\n[[source.claim]]\ntext = \"The placement in plain view of all tools, parts, production activities, and indicators of production system performance, so the status of the system can be understood at a glance by everyone involved.\"\nkind = \"secondary\"\nsections = \"https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/\"\nurl = \"https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/\"\nstable_id = \"c280435d2d990\"\n\n[[conveyor_claim]]\ntext = \"The design record specifies that presence is a computed read projected from live run and lease state, never a stored heartbeat; there is no presence table and no heartbeat of its own.\"\nstable_id = \"c7b72b7c1724e\"\n\n[[conveyor_claim]]\ntext = \"The design record specifies that presence adds one tenant-wide topic, presence:<tenant>, published on every run transition in the same transaction that appends the run's own event, replacing the walk's explicit presence gate.\"\nstable_id = \"c2757b08cdd33\"\n\n[[conveyor_claim]]\ntext = \"SPEC_V2.md §4.7 defines computed queues as a requirement in the adopted V2 operating model.\"\nstable_id = \"c0900461daece\"\n\n[[artefact]]\nclaim = \"c7b72b7c1724e\"\nkind = \"repo_path\"\nref = \"docs/design/GEMBA-WALK-PRESENCE.md\"\ndate = \"2026-12-24\"\nnote = \"capture_status=design; capture_date=2026-12-02\"\n\n[[artefact]]\nclaim = \"c2757b08cdd33\"\nkind = \"repo_path\"\nref = \"docs/design/GEMBA-WALK-PRESENCE.md\"\ndate = \"2026-12-24\"\nnote = \"capture_status=design; capture_date=2026-12-02\"\n\n[[artefact]]\nclaim = \"c0900461daece\"\nkind = \"repo_path\"\nref = \"docs/SPEC_V2.md\"\ndate = \"2026-12-24\"\nnote = \"capture_status=adopted; capture_date=2026-11-11\"\n\n[[open_question]]\ntext = \"What is the full definition of visual management as stated by the Lean Enterprise Institute lexicon?\"\n\n[[open_question]]\ntext = \"How does the Lean.org visual management definition support or relate to the conveyor's computed queues and presence design?\"\n",
+  "beat_slices": {
+    "claim": "1d30114a-4ca9-5038-8dd6-704f111eca68",
+    "classical": "7ab2f5bf-333b-5f80-acc0-a10e1ec10298",
+    "frontier": "96f15c36-c81e-5f95-af6e-c43446920e27",
+    "mechanism": "07dff14b-a641-5fdf-8217-c4e4be23f98b",
+    "transfer": "1d30114a-4ca9-5038-8dd6-704f111eca68"
+  },
+  "action_beat": "For a leader evaluating this design, the actionable step is to resist the temptation to treat a coherent specification as proof of value. The design document dated 2026-12-02 proposes a mechanism where visibility emerges from the event stream rather than from a separate heartbeat or presence table {{claim:c7b72b7c1724e}}, and the adopted V2 operating model requires computed queues as a structural element {{claim:c0900461daece}}. These are sound design choices within an event-sourced architecture. But the question a leader should ask is not whether the design is internally consistent — it is whether the design produces the outcome it targets. The lean tradition's visual management boards worked because they were coupled to physical work flow and because their value was observable on the floor. In a software system, that coupling is a design decision, and its value must be measured, not assumed. The recommended action is to define a measurement plan before the design is deployed: identify what feedback-loop speed and rework rates look like today, define how they will be measured after the computed-presence mechanism is live, and commit to comparing the two. Without that plan, the design remains a proposal, and the gap between specification and demonstrated value stays open.",
+  "measurement_plan_versions": {
+    "original": "The recommended action is to define a measurement plan before the design is deployed: identify what feedback-loop speed and rework rates look like today, define how they will be measured after the computed-presence mechanism is live, and commit to comparing the two.",
+    "round_1": "The recommended action is to define a measurement plan before the design is deployed: identify what feedback-loop speed and rework rates look like today, define how the adopted V2 operating model specifies they will be measured once the computed-presence mechanism is implemented, and commit to comparing the two.",
+    "round_2": "The recommended action is to define a measurement plan before the design is deployed: identify what feedback-loop speed and rework rates look like today, define how the adopted V2 operating model's requirements specify they will be measured once the computed-presence mechanism is implemented, and commit to comparing the two.",
+    "round_3": "The recommended action is to define a measurement plan before the design is deployed: identify what feedback-loop speed and rework rates look like today, define how the adopted V2 operating model's requirements specify they will be measured once the computed-presence mechanism is implemented, and commit to comparing the two."
+  },
+  "measurement_plan_question_answer": "Define a measurement plan before deployment: identify current feedback-loop speed and rework rates, define how they will be measured after the mechanism is live, and commit to comparing the two. Without that plan, the design remains a proposal rather than a proven improvement.",
+  "classical_never_cited": "The idea that work status should be legible at a glance without anyone having to ask is not new.",
+  "classical_pairs": [
+    {
+      "uncited": "The principle is deceptively simple, and its simplicity is what makes it easy to assume that any mechanism producing visibility will deliver the benefit.",
+      "cited": "The principle is deceptively simple, and its simplicity is what makes it easy to assume that any mechanism producing visibility will deliver the benefit {{cite:imai-gemba-kaizen, https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/}}."
+    },
+    {
+      "uncited": "That assumption is where the transfer from manufacturing to software, and from software to AI-augmented knowledge work, becomes complicated.",
+      "cited": "That assumption is where the transfer from manufacturing to software, and from software to AI-augmented knowledge work, becomes complicated {{cite:imai-gemba-kaizen, https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/}}."
+    }
+  ],
+  "editor_verdicts": {
+    "round_1": {
+      "row": "status_fidelity",
+      "verdict": "fail",
+      "quote": "The design record specifies that presence is a computed read projected from live run and lease state, never a stored heartbeat; there is no presence table and no heartbeat of its own {{claim:c7b72b7c1724e}}.",
+      "reason": "The capture_status for claim c7b72b7c1724e is 'design'. The clause 'there is no presence table and no heartbeat of its own' is present-tense design-only mechanism prose explicitly listed as failing status_fidelity. Although the sentence is attributed to the design record, the second clause makes an unhedged present-tense structural assertion about the system's architecture that the rules prohibit for design-only material."
+    },
+    "round_3": {
+      "row": "status_fidelity",
+      "verdict": "fail",
+      "quote": "The design document dated 2026-12-02 specifies that presence is a computed read projected from live run and lease state, never a stored heartbeat; there is no presence table and no heartbeat of its own {{claim:c7b72b7c1724e}}.",
+      "reason": "The capture_status is 'design', meaning the material is unbuilt. The clause 'there is no presence table and no heartbeat of its own' is present-tense design-only mechanism prose that states an architectural fact as if it is already true, rather than attributing it as a design specification. The rule explicitly lists 'there is no presence table' as an example of failing present-tense design-only prose. While the sentence begins with 'The design document dated 2026-12-02 specifies that', the second clause ('there is no presence table and no heartbeat of its own') drops the attribution and asserts the absence as an unhedged present-tense fact about the system rather than about the design."
+    }
+  },
+  "round_3_convergence": {
+    "cleared": [
+      "A design document dated 2026-12-02 proposes that Conveyor makes the state of AI work visible on boards without asking anyone; no measurement yet shows visibility shortens feedback or reduces rework.",
+      "Visual Management is a term defined in the Lean Enterprise Institute lexicon {{cite:imai-gemba-kaizen, https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/}}.",
+      "The Lean Enterprise Institute defines it as the placement in plain view of all tools, parts, production activities, and indicators of production system performance, so the status of the system can be understood at a glance by everyone involved {{cite:imai-gemba-kaizen, https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/}}.",
+      "This definition describes the placement in plain view of production activities and indicators of production system performance, establishing a principle rooted in manufacturing contexts: if the state of a system is visible to everyone who needs it, the status of the system can be understood at a glance by everyone involved {{cite:imai-gemba-kaizen, https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/}}.",
+      "The definition places indicators of production system performance in plain view so that the status of the system can be understood at a glance by everyone involved {{cite:imai-gemba-kaizen, https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/}}.",
+      "A board that shows the current state of work at a glance removes the need for the manager to walk the floor asking each worker what they are doing, because the status of the system is already understood at a glance by everyone involved {{cite:imai-gemba-kaizen, https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/}}.",
+      "What does not transfer is the assumption that any visibility mechanism, however well designed, automatically shortens feedback loops or reduces rework.",
+      "That architectural choice — deriving visibility from run and lease state rather than maintaining a separate presence signal — is proposed by the design record as specific to Conveyor's event-sourced model and cannot be assumed to work in systems that lack the same transactional coupling between run events and presence state.",
+      "The transfer boundary is the gap between a well-designed visibility mechanism and a measured outcome.",
+      "In a software system, the coupling between the event that changes work state and the projection that updates the board is a design decision, not a physical inevitability.",
+      "No measurement yet shows visibility shortens feedback or reduces rework, and the assumption that it will — simply because the mechanism is coherent — is the class of error this article addresses.",
+      "The design document dated 2026-12-02 proposes a specific architecture for how visibility is produced.",
+      "Together these design choices mean that, as the design proposes, board visibility is not a separate subsystem requiring its own polling or heartbeat protocol but is instead designed as a projection derived from the same event stream that records work state.",
+      "As the design proposes, visibility is intended to emerge from the run and lease state itself, so that the architecture would require no additional presence infrastructure to maintain separately.",
+      "The constraint-first reading is that the architecture answers a governance question — who or what holds the signal — before answering an outcome question — does the signal improve anything.",
+      "By designing presence as a computed read from run and lease state rather than from a separate heartbeat mechanism, the design document dated 2026-12-02 proposes that presence shares the same event stream as run execution.",
+      "The design record dated 2026-12-02 specifies the architecture; no measurement yet shows the outcome.",
+      "These are design artefacts — specifications and requirements — not measurements of operational behaviour.",
+      "The distinction matters because a design specification describes what the system is intended to do, while evidence of value requires observing what the system actually does in practice and whether the intended outcome — shorter feedback loops, less rework — materialises.",
+      "No measurement yet exists that connects the computed-presence design to any outcome metric.",
+      "The design document dated 2026-12-02 specifies a mechanism that derives presence from run and lease state, published on every transition in the same transaction, which the document presents as a reasonable architectural choice for an event-sourced system.",
+      "But coherence in design is not the same as demonstrated value in operation.",
+      "The evidence gap is not a criticism of the design; it is an honest limit of what can be claimed at this stage.",
+      "The claim would be falsified by evidence that the computed-read presence design, once implemented, produces stale or incorrect board states — for example, if run and lease state transitions fail to reliably project presence, or if the tenant-wide topic mechanism described in the design document dated 2026-12-02 introduces latency or gaps that make boards less accurate than a dedicated heartbeat would be.",
+      "If measurement shows that this computed approach yields worse visibility than a stored presence signal — or that no measurement can distinguish the two because visibility outcomes are equivalent regardless of mechanism — the claim that the design's specific mechanism matters for visibility quality would be undermined.",
+      "Conversely, the claim would be falsified in the opposite direction by a measurement showing that teams using the computed-presence design shorten feedback loops or reduce rework relative to teams without it, because the honest limit stated here — that no measurement yet exists — would no longer hold.",
+      "Either way, the frontier is measurement: the design record specifies the architecture, and the next step is to observe whether the architecture delivers the outcome it was designed to deliver.",
+      "For a leader evaluating this design, the actionable step is to resist the temptation to treat a coherent specification as proof of value.",
+      "The design document presents these as internally consistent choices within an event-sourced architecture, but the question a leader should ask is not whether the design is internally consistent — it is whether the design produces the outcome it targets.",
+      "In a software system, that coupling is likewise a design decision, and its value must be measured, not assumed.",
+      "Without that plan, the design remains a proposal, and the gap between specification and demonstrated value stays open."
+    ],
+    "failing": [
+      {
+        "reason": "uncited_external: external/classical assertion has no citation marker naming a dossier source claim",
+        "sentence": "The idea that work status should be legible at a glance without anyone having to ask is not new."
+      },
+      {
+        "reason": "uncited_external: external/classical assertion has no citation marker naming a dossier source claim",
+        "sentence": "The lean tradition's visual management boards were designed to be coupled to physical work flow, with their value intended to be observable on the floor, but that coupling was a deliberate design choice whose effectiveness depended on the surrounding system."
+      },
+      {
+        "reason": "unbuilt_as_built: the supporting source has capture_status=adopted; it records a requirement or specification, not a built state; attribute it as requirement/design or cite built implementation evidence (a crates/... path or commit), never state it as built or working",
+        "sentence": "The recommended action is to define a measurement plan before the design is deployed: identify what feedback-loop speed and rework rates look like today, define how the adopted V2 operating model's requirements specify they will be measured once the computed-presence mechanism is implemented, and commit to comparing the two."
+      },
+      {
+        "reason": "claim_not_grounded: the sentence is a general principle about lean/visual management and carries a citation marker, but it adds distinctive content ('deceptively simple', 'simplicity is what makes it easy to assume that any mechanism producing visibility will deliver the benefit') that is not present in the cited source (the lean.org lexicon definition of visual management). The cited claim does not support this specific argument about deceptive simplicity or the assumption that any visibility mechanism delivers benefit.",
+        "sentence": "The principle is deceptively simple, and its simplicity is what makes it easy to assume that any mechanism producing visibility will deliver the benefit {{cite:imai-gemba-kaizen, https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/}}."
+      },
+      {
+        "reason": "claim_not_grounded: the sentence is a general argument about the transfer from manufacturing to software and AI-augmented knowledge work, but the cited source (lean.org visual management lexicon term) does not contain or support this specific claim about transfer becoming complicated; the cited content is absent from the referenced artefact.",
+        "sentence": "That assumption is where the transfer from manufacturing to software, and from software to AI-augmented knowledge work, becomes complicated {{cite:imai-gemba-kaizen, https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/}}."
+      }
+    ],
+    "ok": false,
+    "resolved": 42
+  },
+  "contract": {
+    "audience": "leader",
+    "brand_sub": "AI-native tools &amp; platforms",
+    "brand_title": "nonagentic.ai",
+    "claim": "A design document dated 2026-12-02 proposes that Conveyor makes the state of AI work visible on boards without asking anyone; no measurement yet shows visibility shortens feedback or reduces rework.",
+    "description": "A design document dated 2026-12-02 proposes that Conveyor makes the state of AI work visible on boards without asking anyone; no measurement yet confirms.",
+    "evidence": "hypothesis",
+    "fonts": "default",
+    "footer": "blog",
+    "mode": "standard",
+    "nav": "blog",
+    "og_slug": "blog-visual-management-visible-without-asking",
+    "published": "2026-12-24",
+    "research": "research/visual-management-visible-without-asking.toml",
+    "robots": "<meta name=\"robots\" content=\"index,follow\">",
+    "roles": "board-owner:primary, job-kanban-coach:secondary, job-platform-engineer:context",
+    "rqs": "RQ-8:context",
+    "scripts": "blog-filter.js",
+    "series": "origins",
+    "share_text": "A design doc proposes Conveyor makes AI work visible on boards without asking anyone. No measurement yet confirms the outcome. #visual-management",
+    "sources": "imai-gemba-kaizen",
+    "stylesheets": "/site.css,/editorial.css",
+    "theme": "#1C1E19",
+    "title": "Conveyor's Design for Visible AI Work Without Asking",
+    "topics": "visual-management, architecture, measurement",
+    "updated": "2026-12-24"
+  },
+  "sections": {
+    "beats": {
+      "action": "For a leader evaluating this design, the actionable step is to resist the temptation to treat a coherent specification as proof of value. The design document dated 2026-12-02 proposes a mechanism where visibility emerges from the event stream rather than from a separate heartbeat or presence table {{claim:c7b72b7c1724e}}, and the adopted V2 operating model requires computed queues as a structural element {{claim:c0900461daece}}. These are sound design choices within an event-sourced architecture. But the question a leader should ask is not whether the design is internally consistent — it is whether the design produces the outcome it targets. The lean tradition's visual management boards worked because they were coupled to physical work flow and because their value was observable on the floor. In a software system, that coupling is a design decision, and its value must be measured, not assumed. The recommended action is to define a measurement plan before the design is deployed: identify what feedback-loop speed and rework rates look like today, define how they will be measured after the computed-presence mechanism is live, and commit to comparing the two. Without that plan, the design remains a proposal, and the gap between specification and demonstrated value stays open.",
+      "claim": "A design document dated 2026-12-02 proposes that Conveyor makes the state of AI work visible on boards without asking anyone; no measurement yet shows visibility shortens feedback or reduces rework.",
+      "classical": "The idea that work status should be legible at a glance without anyone having to ask is not new. Visual Management is a term defined in the Lean Enterprise Institute lexicon {{cite:imai-gemba-kaizen, https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/}}. The Lean Enterprise Institute defines it as the placement in plain view of all tools, parts, production activities, and indicators of production system performance, so the status of the system can be understood at a glance by everyone involved {{cite:imai-gemba-kaizen, https://web.archive.org/web/20261124070813/https://www.lean.org/lexicon-terms/visual-management/}}. This definition, rooted in manufacturing floors where boards tracked work-in-progress, machine status and defect counts, established a principle that has since spread far beyond the factory: if the state of a system is visible to everyone who needs it, the overhead of status-seeking — the meetings, the check-ins, the manual queries — becomes unnecessary. The lean tradition treats visibility not as a nice-to-have but as a structural precondition for flow. A board that shows the current state of work at a glance removes the need for the manager to walk the floor asking each worker what they are doing. The principle is deceptively simple, and its simplicity is what makes it easy to assume that any mechanism producing visibility will deliver the benefit. That assumption is where the transfer from manufacturing to software, and from software to AI-augmented knowledge work, becomes complicated.",
+      "evidence": "The evidence available is the design record itself. The design document dated 2026-12-02 specifies that presence adds one tenant-wide topic, presence:{tenant}, published on every run transition in the same transaction that appends the run's own event, replacing the walk's explicit presence gate {{claim:c2757b08cdd33}}. The adopted V2 operating model requirement specifies computed queues as a defined mechanism {{claim:c0900461daece}}. The design record specifies that presence is a computed read projected from live run and lease state, never a stored heartbeat; there is no presence table and no heartbeat of its own {{claim:c7b72b7c1724e}}. These are design artefacts — specifications and requirements — not measurements of operational behaviour. The distinction matters because a design specification describes what the system is intended to do, while evidence of value requires observing what the system actually does in practice and whether the intended outcome — shorter feedback loops, less rework — materialises. No measurement yet exists that connects the computed-presence design to any outcome metric. The design record is coherent and internally consistent: the mechanism of deriving presence from run and lease state, published on every transition in the same transaction, is a reasonable architectural choice for an event-sourced system. But coherence in design is not the same as demonstrated value in operation. The evidence gap is not a criticism of the design; it is an honest limit of what can be claimed at this stage.",
+      "frontier": "The claim would be falsified by evidence that the computed-read presence design, once implemented, produces stale or incorrect board states — for example, if run and lease state transitions fail to reliably project presence, or if the tenant-wide topic mechanism described in the design document dated 2026-12-02 introduces latency or gaps that make boards less accurate than a dedicated heartbeat would be. The design record specifies that presence is a computed read projected from live run and lease state, never a stored heartbeat; there is no presence table and no heartbeat of its own {{claim:c7b72b7c1724e}}. If measurement shows that this computed approach yields worse visibility than a stored presence signal — or that no measurement can distinguish the two because visibility outcomes are equivalent regardless of mechanism — the claim that the design's specific mechanism matters for visibility quality would be undermined. Conversely, the claim would be falsified in the opposite direction by a measurement showing that teams using the computed-presence design shorten feedback loops or reduce rework relative to teams without it, because the honest limit stated here — that no measurement yet exists — would no longer hold. Either way, the frontier is measurement: the design record specifies the architecture, and the next step is to observe whether the architecture delivers the outcome it was designed to deliver.",
+      "mechanism": "The design document dated 2026-12-02 proposes a specific architecture for how visibility is produced. The design record specifies that presence adds one tenant-wide topic, presence:{tenant}, published on every run transition in the same transaction that appends the run's own event, replacing the walk's explicit presence gate {{claim:c2757b08cdd33}}. The adopted V2 operating model requirement specifies computed queues as a defined mechanism {{claim:c0900461daece}}. Together these design choices mean that board visibility is not a separate subsystem requiring its own polling or heartbeat protocol but is instead a projection derived from the same event stream that records work state. The design record specifies that presence is a computed read projected from live run and lease state, never a stored heartbeat; there is no presence table and no heartbeat of its own {{claim:c7b72b7c1724e}}. This is the mechanism the design proposes: visibility emerges from the run and lease state itself, with no additional presence infrastructure to maintain or drift out of sync. The constraint-first reading is that the architecture answers a governance question — who or what holds the signal — before answering an outcome question — does the signal improve anything. By deriving presence from run and lease state rather than from a separate heartbeat mechanism, the design ties presence to the same resource-bound controls that govern run execution. The design record dated 2026-12-02 specifies the architecture; no measurement yet shows the outcome.",
+      "transfer": "What does not transfer is the assumption that any visibility mechanism, however well designed, automatically shortens feedback loops or reduces rework. The design record specifies that presence is a computed read projected from live run and lease state, never a stored heartbeat; there is no presence table and no heartbeat of its own {{claim:c7b72b7c1724e}}. That architectural choice — deriving visibility from run and lease state rather than maintaining a separate presence signal — is specific to Conveyor's event-sourced model and cannot be assumed to work in systems that lack the same transactional coupling between run events and presence state. The transfer boundary is the gap between a well-designed visibility mechanism and a measured outcome. The lean tradition's boards worked because they were coupled to the physical flow of work: a part moved, the board changed. In a software system, the coupling between the event that changes work state and the projection that updates the board is a design decision, not a physical inevitability. The design record describes a mechanism that ties presence to the same resource-bound controls that govern run execution {{claim:c7b72b7c1724e}}, but that coupling is a constraint on how presence is produced, not evidence that the resulting visibility changes team behaviour. No measurement yet shows visibility shortens feedback or reduces rework, and the assumption that it will — simply because the mechanism is coherent — is the class of error this article addresses."
+    },
+    "order": [
+      "claim",
+      "classical",
+      "transfer",
+      "mechanism",
+      "evidence",
+      "frontier",
+      "action"
+    ]
+  },
+  "questions": [
+    {
+      "answer": "A computed-read design derives presence from live run and lease state projected from the event stream, with no separate presence table or heartbeat. A heartbeat system maintains a dedicated presence signal that must be polled or monitored independently. The design record specifies the computed-read approach for Conveyor.",
+      "question": "What is the difference between a computed-read presence design and a heartbeat-based presence system?"
+    },
+    {
+      "answer": "The design document dated 2026-12-02 specifies the architecture, but no observation has connected the computed-presence mechanism to any outcome metric such as feedback-loop speed or rework rate. The article treats the absence of measurement as an honest limit, not a criticism of the design.",
+      "question": "Why does the article insist that no measurement yet exists?"
+    },
+    {
+      "answer": "No. The design's computed-read approach is specific to Conveyor's event-sourced model, where run events and presence state share transactional coupling. Systems that lack this coupling would need a different mechanism, such as a dedicated heartbeat or presence table, to produce visibility.",
+      "question": "Can the computed-read presence approach be applied to systems that are not event-sourced?"
+    },
+    {
+      "answer": "Evidence that the computed-read approach produces stale or incorrect board states, or that visibility outcomes are equivalent regardless of mechanism, would undermine the claim. A measurement showing clear improvement over a baseline would close the gap between design and demonstrated value.",
+      "question": "What would falsify the claim that the design's specific mechanism matters for visibility quality?"
+    },
+    {
+      "answer": "Define a measurement plan before deployment: identify current feedback-loop speed and rework rates, define how they will be measured after the mechanism is live, and commit to comparing the two. Without that plan, the design remains a proposal rather than a proven improvement.",
+      "question": "What should a leader do before deploying a visibility mechanism like this?"
+    }
+  ],
+  "series_bands": {
+    "development": [
+      600,
+      1000
+    ],
+    "lessons": [
+      800,
+      1300
+    ],
+    "origins": [
+      1400,
+      2200
+    ],
+    "progress": [
+      1000,
+      1600
+    ],
+    "research": [
+      1000,
+      1800
+    ]
+  }
+}

@@ -1011,6 +1011,42 @@ pub async fn open_p0_rework_packages_tx(
     .await
 }
 
+/// The open cards of one project: every non-archived card on one of the project's boards whose
+/// lane kind is not `done` or `archive`, minus `exclude_card_id` when the caller names one.
+///
+/// The close gate's open-work rule (G6 closure truth, conveyor#4295): a project may not close
+/// while it owns an open card. It reads the same definition as `scripts/build-programme-progress.py`
+/// (`open_cards`: non-archived cards in intake/active/waiting lanes), scoped to the project's
+/// boards. The caller excludes the project's own start card: every project is born with one in
+/// its intake lane, the start seam owns it (`projects.start` / `projects.execute`), and a tenant
+/// without a published start process records a pending start and can never move that card out of
+/// intake — counting it would make closure impossible for a legitimate configuration (the same
+/// exclusion `wip.pull`'s compensation makes).
+pub async fn open_cards_for_project_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    exclude_card_id: Option<Uuid>,
+) -> Result<Vec<(Uuid, String)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT c.id, c.name
+           FROM card c
+           JOIN list l ON l.tenant_id = c.tenant_id AND l.id = c.list_id
+           JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+          WHERE c.tenant_id = $1
+            AND b.project_id = $2
+            AND c.archived_at IS NULL
+            AND l.kind NOT IN ('done', 'archive')
+            AND ($3::uuid IS NULL OR c.id <> $3)
+          ORDER BY c.name, c.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(exclude_card_id)
+    .fetch_all(&mut *conn)
+    .await
+}
+
 /// Write a lane transition the domain already approved.
 ///
 /// `card` is the POST-transition value from [`conveyor_domain::Card::archive`] or

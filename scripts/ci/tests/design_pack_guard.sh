@@ -8,6 +8,7 @@
 #
 # @verify=adrcarry.1 — a branch adding an ADR source derives its governed_asset row in the pinned
 # snapshot under the carry flag.
+# @verify=adrcarry.2 — a branch editing an ADR source refreshes the pinned row's content hash.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -123,4 +124,45 @@ for label, rows in (
     assert meta.get("deciders") == ["the programme owner"], meta
     assert meta.get("source") == "docs/decisions/9999-carry-fixture-adr.md", meta
 ADRCHECK
-echo "design_pack_guard: the builder carries a new ADR source into the pinned snapshot"
+
+# @verify=adrcarry.2 — an ADR source the branch EDITS keeps its pinned row's content hash in step:
+# the carry refreshes the existing row's meta, status and title in both halves (the pinned base
+# snapshot carries the old file's hash, which check-registers refuses as adr_content_mismatch).
+cat > "$tmp/docs/decisions/9999-carry-fixture-adr.md" <<'ADR'
+# 9999 — Carry fixture ADR (amended)
+
+**Status:** Proposed · Date: 2026-12-24 - **Scope:** the pinned snapshot carry test.
+
+The fixture ADR proves an edited source file refreshes its snapshot row.
+ADR
+if ! PACK_CARRY_REGISTER=1 bash docs/design/scripts/publish-standards.sh > "$tmp/adr-refresh.log" 2>&1; then
+  echo "FAIL: the builder refused the ADR carry refresh" >&2
+  cat "$tmp/adr-refresh.log" >&2
+  exit 1
+fi
+python3 - "$tmp/docs/design/data/artefacts.json" "$tmp/docs/design/data/snapshot.js" \
+  "$tmp/docs/decisions/9999-carry-fixture-adr.md" <<'ADRCHECK'
+import hashlib
+import json
+import sys
+
+artefacts = json.load(open(sys.argv[1], encoding="utf-8"))
+text = open(sys.argv[2], encoding="utf-8").read()
+prefix = "window.CONVEYOR_SNAPSHOT = "
+assert text.startswith(prefix) and text.rstrip().endswith(";")
+payload = json.loads(text[len(prefix):].rstrip().rstrip(";"))
+expected = hashlib.sha256(open(sys.argv[3], "rb").read()).hexdigest()
+for label, rows in (
+    ("artefacts.json", artefacts.get("governed_assets") or []),
+    ("snapshot.js", (payload.get("artefacts") or {}).get("governed_assets") or []),
+):
+    rows = [r for r in rows if r.get("key") == "adr-9999"]
+    assert len(rows) == 1, f"{label} carries {len(rows)} adr-9999 rows"
+    row = rows[0]
+    assert row.get("status") == "draft", row
+    assert row.get("title") == "Carry fixture ADR (amended)", row
+    meta = row.get("meta") or {}
+    assert meta.get("content_sha256") == expected, f"{label} content hash not refreshed: {meta}"
+    assert meta.get("decided_at") == "2026-12-24", meta
+ADRCHECK
+echo "design_pack_guard: the builder carries a new ADR source and refreshes a changed ADR source into the pinned snapshot"

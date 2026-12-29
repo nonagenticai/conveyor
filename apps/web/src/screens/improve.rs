@@ -24,7 +24,8 @@ use leptos::prelude::*;
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
-use crate::api::{ApiError, InvokeOptions};
+use crate::api::InvokeOptions;
+use crate::components::error_text;
 use crate::components::{Empty, StatusPill, short_id};
 use crate::screens::v2_data::read_all_rows;
 use crate::state::AppCtx;
@@ -240,19 +241,6 @@ fn text(row: &Value, key: &str) -> String {
         .and_then(Value::as_str)
         .map(str::to_owned)
         .unwrap_or_else(|| "—".to_owned())
-}
-
-fn error_text(error: &ApiError) -> String {
-    match error {
-        ApiError::Invalid { detail, errors } if !errors.is_empty() => {
-            let fields: Vec<String> = errors
-                .iter()
-                .map(|error| format!("{}: {} [{}]", error.field, error.detail, error.code))
-                .collect();
-            format!("{detail} · {}", fields.join(" · "))
-        }
-        other => other.to_string(),
-    }
 }
 
 fn kata_id(row: &Value) -> String {
@@ -1263,7 +1251,7 @@ fn six_gets_panel(
         let targets: Vec<String> = form
             .stretch_targets
             .get()
-            .split(|ch: char| ch == '\n' || ch == ',')
+            .split(['\n', ','])
             .map(str::trim)
             .filter(|target| !target.is_empty())
             .map(str::to_owned)

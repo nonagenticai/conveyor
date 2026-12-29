@@ -390,6 +390,7 @@
         "documents.revision_get",
         "documents.revision_list",
         "surfaces.show",
+        "verify.command",
         "tools.call"
       ]
     },
@@ -413,6 +414,7 @@
         "documents.revision_list",
         "approvals.request",
         "surfaces.show",
+        "verify.command",
         "tools.call"
       ]
     },

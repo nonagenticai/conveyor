@@ -2,8 +2,8 @@
 # Fixture for unit #1775: the T20 delivery pack, read from the tree, never from the live record.
 #
 #   T20-PACK.1      the fourteen plan documents, the 18-row artefact register and its pointers
-#   T20-SEED.1      seed/programme.json's T20 at tranche 10; tranche 10's exit text names the
-#                   projects it covers; both seed files parse
+#   T20-SEED.1      seed/programme.json's T20 at tranche 5; the tranche rows' projects name the
+#                   projects they cover; both seed files parse
 #   T20-PORTFOLIO.1 the design's portfolio scope kind, portfolio-root resolution and the
 #                   "design only — no migration" statement
 #   T20-A5.1        the governance-chain driver profile: it compiles, imports without a live
@@ -113,10 +113,10 @@ if programme is not None:
         bad("seed/programme.json has no T20 project")
     else:
         tranche = (t20.get("meta") or {}).get("tranche")
-        if tranche == 10:
-            ok("seed/programme.json's T20 carries meta.tranche == 10")
+        if tranche == 5:
+            ok("seed/programme.json's T20 carries meta.tranche == 5")
         else:
-            bad(f"seed/programme.json's T20 meta.tranche is {tranche!r}, not 10")
+            bad(f"seed/programme.json's T20 meta.tranche is {tranche!r}, not 5")
 
 try:
     definition = json.loads(
@@ -129,17 +129,29 @@ except Exception as exc:  # noqa: BLE001 - the fixture must report, not crash
 
 if definition is not None:
     tranche = next(
-        (t for t in definition.get("tranches", []) if t.get("number") == 10), None
+        (t for t in definition.get("tranches", []) if t.get("number") == 5), None
     )
     if tranche is None:
+        bad("seed/programme-definition.json has no tranche 5")
+    else:
+        projects = tranche.get("projects") or []
+        missing = [name for name in ("T20",) if name not in projects]
+        if missing:
+            bad(f"tranche 5's projects do not name: {', '.join(missing)}")
+        else:
+            ok("tranche 5's projects name T20")
+    tranche10 = next(
+        (t for t in definition.get("tranches", []) if t.get("number") == 10), None
+    )
+    if tranche10 is None:
         bad("seed/programme-definition.json has no tranche 10")
     else:
-        exit_text = tranche.get("exit") or ""
-        missing = [name for name in ("S12", "T5", "T20") if name not in exit_text]
+        projects10 = tranche10.get("projects") or []
+        missing = [name for name in ("S12", "T5") if name not in projects10]
         if missing:
-            bad(f"tranche 10's exit text does not name: {', '.join(missing)}")
+            bad(f"tranche 10's projects do not name: {', '.join(missing)}")
         else:
-            ok("tranche 10's exit text names S12, T5 and T20")
+            ok("tranche 10's projects name S12 and T5")
 
 sys.exit(1 if failed else 0)
 PY

@@ -120,6 +120,7 @@ fn refusal_text(error: &ApiError) -> String {
             Some(id) => format!("{status}: {detail} · request {id}"),
             None => format!("{status}: {detail}"),
         },
+        ApiError::Schema { .. } => error.to_string(),
         ApiError::Network(detail) => detail.clone(),
     }
 }

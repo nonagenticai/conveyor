@@ -456,6 +456,11 @@ fn spec_10_6_1_redis_bus_is_nudge_never_record() {
 #[test]
 fn rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired() {
     let root = repo_root();
+    // After the 2026-12-27 re-baseline tranches 0-13 remain `planned`, so each of these
+    // receipts re-run at the post-reset snapshot is honestly red: the artefact-standard and
+    // rework checks name project_in_unauthorised_tranche:<KEY> (tranche planned) and the gate
+    // aggregates them. T2's manifest also pins closed against the reopened active row.
+    const POST_RESET_SHA: &str = "0233ef455da561b144e34d4ec137709d4d5d0cf8";
     for key in ["T0", "T1", "T2", "T11"] {
         let receipt = read_json(&format!("docs/evidence/rework/{key}.json"));
         assert_receipt(&receipt, key);
@@ -470,26 +475,44 @@ fn rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired() {
             .iter()
             .find(|check| check["id"].as_str() == Some(rework_id.as_str()))
             .unwrap_or_else(|| panic!("{key}: rework check present"));
+        let gap = format!("project_in_unauthorised_tranche:{key}");
+        assert_eq!(
+            receipt["snapshot"]["git_sha"].as_str(),
+            Some(POST_RESET_SHA),
+            "{key}: receipt measured at the post-reset snapshot"
+        );
         assert_eq!(
             receipt["verdict"].as_str(),
-            Some("green"),
-            "{key}: receipt is green"
+            Some("red"),
+            "{key}: receipt is honestly red after the reset"
         );
         assert!(
             receipt["failures"]
                 .as_array()
-                .is_some_and(|failures| failures.is_empty()),
-            "{key}: receipt has zero failures"
+                .is_some_and(|failures| !failures.is_empty()),
+            "{key}: receipt records its post-reset failures"
         );
         assert_eq!(
             artefact_standard["result"].as_str(),
-            Some("pass"),
-            "{key}: artefact-standard check passes"
+            Some("fail"),
+            "{key}: artefact-standard check fails on the post-reset tranche gap"
+        );
+        assert!(
+            artefact_standard["detail"]
+                .as_str()
+                .is_some_and(|detail| detail.contains(gap.as_str())),
+            "{key}: artefact-standard detail names {gap}"
         );
         assert_eq!(
             rework["result"].as_str(),
-            Some("pass"),
-            "{key}: rework check passes"
+            Some("fail"),
+            "{key}: rework check fails on the post-reset tranche gap"
+        );
+        assert!(
+            rework["detail"]
+                .as_str()
+                .is_some_and(|detail| detail.contains(gap.as_str())),
+            "{key}: rework detail names {gap}"
         );
         assert!(
             root.join(format!("acceptance/programme/{key}.toml"))
@@ -556,7 +579,7 @@ fn rcpt_2_genuine_failure_recorded_never_edited_away() {
     assert_eq!(artefact["severity"].as_str(), Some("P1"));
     assert_eq!(
         artefact["detail"].as_str(),
-        Some("1 mandatory artefact package(s) open: std-safe-epic-p0:P0"),
+        Some("1 mandatory artefact package(s) open: project_in_unauthorised_tranche:P0"),
         "the failing check's detail is recorded unchanged"
     );
     assert_eq!(receipt["verdict"].as_str(), Some("red"));
@@ -566,7 +589,7 @@ fn rcpt_2_genuine_failure_recorded_never_edited_away() {
             .is_some_and(|failures| failures.iter().any(|failure| failure
                 .as_str()
                 .is_some_and(|text| text
-                    == "P0-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-p0:P0"))),
+                    == "P0-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:P0"))),
         "the failure list records the failing check and detail unchanged"
     );
     let passing = checks
@@ -1068,7 +1091,7 @@ fn seed_def_adm_phase_present() {
 fn seed_def_embedded_parses() {
     let definition = definition_export().expect("the embedded definition parses");
     assert_eq!(definition.version, 1);
-    assert_eq!(definition.projects.len(), 75);
+    assert_eq!(definition.projects.len(), 86);
     let blog = definition
         .projects
         .get("BLOG-PROGRAMME")
@@ -1088,6 +1111,6 @@ fn seed_def_embedded_parses() {
         committed["projects"]
             .as_object()
             .map(|projects| projects.len()),
-        Some(75)
+        Some(86)
     );
 }

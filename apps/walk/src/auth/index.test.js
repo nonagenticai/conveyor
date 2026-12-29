@@ -108,3 +108,38 @@ test("a signed-in boot ignores signin=1", async () => {
     stub.restore();
   }
 });
+
+
+// @verify=walklogin.2 — the non-secret session marker re-authenticates silently on a full load.
+test("a session marker re-authenticates silently on a full load without storing a token", async () => {
+  const stub = browser("https://walk.example.test/issues?filter=open");
+  try {
+    stub.store.set("conveyor.walk.session", "1");
+    const auth = new Auth(config);
+    const me = await auth.boot();
+    assert.equal(me, null);
+    assert.equal(auth.redirecting, true);
+    assert.equal(stub.assigned.length, 1, "boot starts one silent sign-in redirect");
+    const authorize = new URL(stub.assigned[0]);
+    assert.equal(authorize.origin, "https://auth.example.test");
+    assert.equal(authorize.searchParams.get("redirect_uri"), "https://walk.example.test/");
+    assert.equal(stub.store.get("conveyor.walk.return"), "/issues?filter=open");
+    for (const [key, value] of stub.store) {
+      assert.doesNotMatch(String(value), /access_token|Bearer/i, `${key} must not hold a token`);
+    }
+  } finally {
+    stub.restore();
+  }
+});
+
+test("no session marker and no signin param leaves the page signed out without a redirect", async () => {
+  const stub = browser("https://walk.example.test/issues");
+  try {
+    const auth = new Auth(config);
+    assert.equal(await auth.boot(), null);
+    assert.equal(auth.redirecting, false);
+    assert.equal(stub.assigned.length, 0);
+  } finally {
+    stub.restore();
+  }
+});

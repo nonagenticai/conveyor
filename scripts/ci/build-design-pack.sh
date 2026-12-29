@@ -102,6 +102,13 @@ target.write_text(
 )
 PY
 
+# 4a. The A3 plan projection: `docs/design/programme-plan.js` is the studio's programme view
+#     (work packages with their Ready/Blocked needs-graph state, tranches 0-13 and retired 14-17,
+#     the owner decisions and the Projects board link). It is derived from the tracked
+#     `docs/plans/architecture/a3-remediation-plan.json` and deterministic (no clock, no network),
+#     so every pack build follows the plan at main instead of a committed copy that can lag it.
+python3 scripts/build-programme-plan.py >/dev/null
+
 # 4b. The proof extraction index (#2423 P2): a build output derived from the committed
 #     `proof/generated/**/manifest.json` files, written BEFORE the final manifest rehash so the
 #     rehash names it. It depends on no database and no clock: two runs are byte-identical.

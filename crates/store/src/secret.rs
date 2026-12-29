@@ -52,6 +52,30 @@ pub const NONCE_LEN: usize = 24;
 /// The Poly1305 tag length.
 pub const TAG_LEN: usize = 16;
 
+/// Whether an opened secret is a raw bearer token rather than a structured credential.
+///
+/// A sealed secret may hold a JSON document (a GitHub App credential with its private key, a minted
+/// licence envelope) or a PEM key. Every path that puts a stored value in an `Authorization` header
+/// asks this first. The check is on content, not on a leading `{` alone: a byte-order mark or a JSON
+/// wrapper would hide that. Blank text is not a bearer either.
+#[must_use]
+pub fn is_raw_bearer(text: &str) -> bool {
+    let trimmed = text.trim();
+    if trimmed.is_empty()
+        || trimmed.starts_with('{')
+        || ["\u{feff}", "-----BEGIN", "private_key"]
+            .iter()
+            .any(|marker| trimmed.contains(*marker))
+    {
+        return false;
+    }
+    // A random secret may start with `[` or `"`; only a value that parses is a document.
+    !matches!(
+        serde_json::from_str::<serde_json::Value>(trimmed),
+        Ok(serde_json::Value::Array(_) | serde_json::Value::String(_))
+    )
+}
+
 /// Why a seal, an open or a secret row failed.
 #[derive(Debug, thiserror::Error)]
 pub enum SecretError {
@@ -465,4 +489,38 @@ pub async fn open_named_tx(
             .await?;
     let (ciphertext, key_id) = row.ok_or(SecretError::NotFound)?;
     sealer()?.open(tenant, &ciphertext, &key_id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_raw_bearer;
+
+    #[test]
+    fn a_structured_credential_is_not_a_raw_bearer() {
+        for value in [
+            "",
+            "  \n",
+            r#"{"app_id":1,"private_key_pem":"KEY_MARKER"}"#,
+            "\n {\"token\":\"t\"}",
+            "\u{feff}{\"app_id\":1}",
+            "\u{feff}ghp_token",
+            r#"["KEY_MARKER"]"#,
+            r#""KEY_MARKER""#,
+            r#"x{"private_key_pem":"KEY_MARKER"}"#,
+            "-----BEGIN KEY_MARKER",
+            "\u{feff}-----BEGIN KEY_MARKER",
+        ] {
+            assert!(!is_raw_bearer(value), "{value:?}");
+        }
+        for value in [
+            "ghp_token",
+            " ghp_token\n",
+            "12345",
+            "a.b.c",
+            "[x9\"{",
+            "p{w}",
+        ] {
+            assert!(is_raw_bearer(value), "{value:?}");
+        }
+    }
 }

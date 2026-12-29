@@ -7,11 +7,12 @@
 # @verify=MQFLOW.4 an unreadable classic protection falls back to aggregate checks and checks-fast; a failed aggregate context blocks
 # @verify=MQFLOW.5 a PR already carrying a mergeQueueEntry is reported queued without enqueueing again
 # @verify=MQFLOW.6 the enqueue mutation answering already-in-queue is verified via mergeQueueEntry and treated as success
+# @verify=MQFLOW.7 the conflict check uses each PR's own baseRefName and only a main-based PR is enqueued
 
 Offline: a fake `gh` on PATH records every call and serves fixture JSON, and a real temp git repo
 (bare origin + checkout) is the merge-tree fixture. No network, no auth, no compile.
 
-Usage: python3 scripts/ci/tests/test_merge_flow.py [MQFLOW.1|MQFLOW.2|MQFLOW.3|MQFLOW.4|MQFLOW.5|MQFLOW.6|all]
+Usage: python3 scripts/ci/tests/test_merge_flow.py [MQFLOW.1|MQFLOW.2|MQFLOW.3|MQFLOW.4|MQFLOW.5|MQFLOW.6|MQFLOW.7|all]
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ DESCRIPTIONS = {
     "MQFLOW.4": "an unreadable classic protection falls back to aggregate checks and checks-fast and is fail-closed",
     "MQFLOW.5": "a PR already carrying a mergeQueueEntry is reported queued without enqueueing again",
     "MQFLOW.6": "the enqueue mutation answering already-in-queue is verified via mergeQueueEntry and treated as success",
+    "MQFLOW.7": "the conflict check uses each PR's own baseRefName and only a main-based PR is enqueued",
 }
 
 FAKE_GH = r'''#!/usr/bin/env python3
@@ -260,9 +262,9 @@ def build_git(tmp: Path) -> dict:
     }
 
 
-def prl(n: int, sha: str, ref: str) -> dict:
-    return {"number": n, "headRefOid": sha, "headRefName": ref, "isDraft": False,
-            "isCrossRepository": False, "mergeable": "MERGEABLE"}
+def prl(n: int, sha: str, ref: str, base: str = "main") -> dict:
+    return {"number": n, "headRefOid": sha, "headRefName": ref, "baseRefName": base,
+            "isDraft": False, "isCrossRepository": False, "mergeable": "MERGEABLE"}
 
 
 def pr_view(sha: str, ref: str, mergeable: str = "MERGEABLE") -> dict:
@@ -532,14 +534,76 @@ def scenario_6(tmp: Path) -> None:
     assert state["queue"].get("202") is not None, "mergeQueueEntry not verified/non-null"
 
 
+# @verify=MQFLOW.7
+# ── MQFLOW.7 ───────────────────────────────────────────────────────────────────────────────────
+def scenario_7(tmp: Path) -> None:
+    """ADR 0044: conflicts are checked against each PR's own base; only main has a merge queue."""
+    fx = build_git(tmp)
+    work = fx["work"]
+
+    def commit_push(branch: str, start: str, files: dict[str, str], msg: str, push: str) -> str:
+        git(work, "checkout", "-q", "-b", branch, start)
+        for name, body in files.items():
+            (work / name).write_text(body)
+        git(work, "add", "-A")
+        git(work, "commit", "-q", "-m", msg)
+        sha = git(work, "rev-parse", "HEAD")
+        git(work, "push", "-q", "origin", f"{sha}:{push}")
+        return sha
+
+    # A project/T1 branch at main_tip, a conflicting and a clean work-package PR into it.
+    git(work, "checkout", "-q", "-b", "project/T1", fx["main_tip"])
+    git(work, "push", "-q", "origin", "project/T1:refs/heads/project/T1")
+    sha_conflict = commit_push("wpconflict", fx["main_tip"], {"p.txt": "wp side\n"},
+                               "wp conflict", "refs/pull/401/head")
+    git(work, "checkout", "-q", "project/T1")
+    (work / "p.txt").write_text("project side\n")
+    git(work, "add", "-A")
+    git(work, "commit", "-q", "-m", "project advance")
+    git(work, "push", "-q", "origin", "project/T1:refs/heads/project/T1")
+    sha_clean = commit_push("wpclean", fx["main_tip"], {"q.txt": "q\n"},
+                            "wp clean", "refs/pull/402/head")
+
+    sha202 = fx["sha202"]
+    st = base_state(
+        prs=[prl(401, sha_conflict, "wp/T1-11111111-conflict", "project/T1"),
+             prl(402, sha_clean, "wp/T1-22222222-clean", "project/T1"),
+             prl(202, sha202, "issue/202-ready")],
+        pr_views={"401": pr_view(sha_conflict, "wp/T1-11111111-conflict"),
+                  "402": pr_view(sha_clean, "wp/T1-22222222-clean"),
+                  "202": pr_view(sha202, "issue/202-ready")},
+        check_runs={sha202: check_runs_for(sha202)},
+    )
+    env, sp, cp = make_env(tmp, st)
+
+    r = run_sweep(fx, env)
+    assert r.returncode == 0, f"sweep exited {r.returncode}: {r.stderr}"
+    enq = [c for c in calls(cp) if c["op"] == "enqueue"]
+    assert len(enq) == 1 and enq[0]["pr"] == "202", f"expected only #202 enqueued, got {enq}"
+    assert "PR #401: conflict" in r.stdout and "p.txt" in r.stdout, r.stdout
+    assert "project/T1" in r.stdout, r.stdout
+    assert "PR #402: no-queue" in r.stdout, r.stdout
+    assert "PR #202: enqueued" in r.stdout, r.stdout
+    state = json.loads(sp.read_text())
+    body = state["comments"].get("401", [""])[0]
+    assert "project/T1" in body and "p.txt" in body, body
+    runs401 = [x for x in state["check_runs"][sha_conflict] if x["name"] == "merge-conflict"]
+    assert runs401 and runs401[0]["conclusion"] == "failure", runs401
+    runs402 = [x for x in state["check_runs"][sha_clean] if x["name"] == "merge-conflict"]
+    assert runs402 and runs402[0]["conclusion"] == "success", runs402
+    assert state["queue"].get("402") is None, "a project/T1 PR was enqueued"
+    assert state["queue"].get("202") is not None, "the main-based PR was not enqueued"
+
+
 SCENARIOS = {"MQFLOW.1": scenario_1, "MQFLOW.2": scenario_2, "MQFLOW.3": scenario_3,
-             "MQFLOW.4": scenario_4, "MQFLOW.5": scenario_5, "MQFLOW.6": scenario_6}
+             "MQFLOW.4": scenario_4, "MQFLOW.5": scenario_5, "MQFLOW.6": scenario_6,
+             "MQFLOW.7": scenario_7}
 
 
 def main(argv: list[str]) -> int:
     want = argv[1] if len(argv) > 1 else "all"
     if want != "all" and want not in SCENARIOS:
-        print(f"usage: {argv[0]} MQFLOW.1|MQFLOW.2|MQFLOW.3|MQFLOW.4|MQFLOW.5|MQFLOW.6|all", file=sys.stderr)
+        print(f"usage: {argv[0]} MQFLOW.1|MQFLOW.2|MQFLOW.3|MQFLOW.4|MQFLOW.5|MQFLOW.6|MQFLOW.7|all", file=sys.stderr)
         return 2
     selected = list(SCENARIOS) if want == "all" else [want]
     failed = 0

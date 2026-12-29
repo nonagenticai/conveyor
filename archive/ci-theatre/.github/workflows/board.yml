@@ -119,8 +119,10 @@ jobs:
       # gets the gap list and the repair command where the claim is read. A not-ready verdict is
       # carried by the label and the comment, so the run stays green; exit 2 (the instrument
       # could not see its subject) is the only failure, exactly as issue-dor.yml treats its own.
-      - name: A branch on a not-ready unit names its gaps
-        if: ${{ github.event_name == 'create' && github.event.ref_type == 'branch' && startsWith(github.event.ref, 'issue/') }}
+      # A work-package branch `wp/<project-key>-<wp8>-<slug>` (ADR 0043) is a lane too: the same
+      # step fires and `board.py --branch-claim` resolves it through its work-package anchor.
+      - name: A branch on a not-ready unit or work package names its gaps
+        if: ${{ github.event_name == 'create' && github.event.ref_type == 'branch' && (startsWith(github.event.ref, 'issue/') || startsWith(github.event.ref, 'wp/')) }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}

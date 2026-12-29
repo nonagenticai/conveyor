@@ -32,6 +32,23 @@ from typing import Any, Callable
 
 SCHEMA = "tranche-exit/v1"
 GATED_REVIEW_DECISIONS = ("continue", "close")
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def receipt_label(evidence_dir: Path | str, key: str) -> str:
+    """Where a missing receipt was looked for, as the published record may carry it.
+
+    The reason text is copied into the derived rework register and the published pack, so it is
+    repo-relative when the evidence directory is inside the checkout and never an absolute
+    checkout path: a developer home directory or `/home/runner` trips check-data's home-path
+    scan, and the reader cannot use a path from another machine anyway.
+    """
+    path = (Path(evidence_dir) / f"{key}.json").resolve()
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        directory = Path(evidence_dir).name or "rework"
+        return f"{directory}/{key}.json"
 
 
 def members(projects: list[dict[str, Any]], tranche: int) -> list[dict[str, Any]]:
@@ -181,7 +198,7 @@ def judge_snapshot_docs(
         return json.loads(path.read_text(encoding="utf-8"))
 
     def missing(key: str) -> str:
-        return f"no receipt at {evidence / (key + '.json')}"
+        return f"no receipt at {receipt_label(evidence, key)}"
 
     report = judge_members(
         members(projects or [], tranche),

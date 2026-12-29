@@ -52,6 +52,7 @@ CAPABILITY_MODEL = "docs/plans/architecture/capability-model.md"
 ADM_PHASES = "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
 SEED_PROGRAMME = "seed/programme.json"
 SEED_DEFINITION = "seed/programme-definition.json"
+PLAN = "docs/plans/architecture/a3-remediation-plan.json"
 ACTIONS = "docs/design/data/actions.json"
 PROGRAMME_MANIFEST = "programme/manifest.json"
 OWNER_REGISTER = "docs/plans/owner-direction-register-2026-12-26.md"
@@ -61,6 +62,7 @@ A1_REGISTER_SHA256 = "986af2bdd8adfc1e01a7b081be65a3c438e32f31f6f97f3b5d43e12ac8
 A1_REGISTER_REF = "owner-decisions-2026-12-27"
 BASELINE_MAIN = "2546fb7273fe9d1bac4915834cae18fdc2582eb2"
 BASELINE_CAPABILITY_MODEL_BLOB = "bced8385175d734b46a5cd87c583fa508cef2576"
+BASELINE_SEED_PROGRAMME_BLOB = "c382eff3b2006de1169caa9b80b54e8abd20450a"
 BENEFITS_STRATEGY = "docs/plans/benefits/BENEFITS-STRATEGY.md"
 EXPECTED_SEED_BASELINE_VALUES = {
     "B1": 0.15861, "B2": 18.0, "B3": 0.0, "B4": 0.0, "B5": 1.0,
@@ -213,6 +215,15 @@ def check_matrix(matrix: object, root: Path) -> list[str]:
     seed_by = {p["key"]: p for p in seed}
     definition = read_json(root / SEED_DEFINITION) or {}
     names = capability_names(root)
+    # The A3 re-baselined plan (when present) is the authority for a project's tranche: the
+    # seed carries the re-baselined tranche and the A2 matrix records the pre-rebaseline
+    # `tranche_before`. Without the plan the matrix and the seed must agree directly.
+    plan = read_json(root / PLAN) if (root / PLAN).is_file() else {}
+    plan_projects: dict[str, dict] = {}
+    if isinstance(plan, dict):
+        for entry in plan.get("projects") or []:
+            if isinstance(entry, dict) and entry.get("key"):
+                plan_projects[entry["key"]] = entry
 
     caps = matrix.get("capabilities")
     cap_owners = matrix.get("capability_owners")
@@ -310,6 +321,13 @@ def check_matrix(matrix: object, root: Path) -> list[str]:
     missing_seed = sorted(set(seed_by) - set(projects))
     if missing_seed:
         gaps.append(f"untraced seed projects: {missing_seed}")
+    if plan_projects:
+        missing_plan = sorted(set(seed_by) - set(plan_projects))
+        extra_plan = sorted(set(plan_projects) - set(seed_by))
+        if missing_plan:
+            gaps.append(f"seed projects absent from the A3 plan: {missing_plan[:5]}")
+        if extra_plan:
+            gaps.append(f"A3 plan projects absent from seed: {extra_plan[:5]}")
     for key in ARCH_PROJECTS:
         if key not in projects:
             gaps.append(f"untraced architecture project: {key}")
@@ -335,7 +353,22 @@ def check_matrix(matrix: object, root: Path) -> list[str]:
             if want != got:
                 gaps.append(f"{key}: declared outputs differ from seed/programme.json")
             tranche = (seed_by[key].get("meta") or {}).get("tranche")
-            if proj.get("tranche") != tranche:
+            if key in plan_projects:
+                a3 = plan_projects[key]
+                if tranche != a3.get("tranche"):
+                    gaps.append(
+                        f"{key}: seed tranche {tranche!r} differs from the A3 plan tranche {a3.get('tranche')!r}"
+                    )
+                # A project newly registered by the re-baseline has no pre-rebaseline tranche
+                # (`tranche_before` null): its A2 matrix tranche is the re-baselined tranche.
+                before = a3.get("tranche_before")
+                if before is None:
+                    before = a3.get("tranche")
+                if proj.get("tranche") != before:
+                    gaps.append(
+                        f"{key}: tranche {proj.get('tranche')!r} differs from the A3 plan tranche_before {before!r}"
+                    )
+            elif proj.get("tranche") != tranche:
                 gaps.append(f"{key}: tranche {proj.get('tranche')!r} differs from seed {tranche!r}")
 
     # --- trace rows -------------------------------------------------------------------
@@ -868,20 +901,73 @@ def check_trace_coverage(root: Path) -> list[str]:
     if not isinstance(cov, dict):
         return ["baseline_trace_coverage is missing from the trace matrix"]
     seed = (read_json(root / SEED_PROGRAMME) or {}).get("projects") or []
-    universe = {p.get("key") for p in seed if isinstance(p, dict) and p.get("key")}
+    current_universe = {p.get("key") for p in seed if isinstance(p, dict) and p.get("key")}
+    # F-01 is a measurement at BASELINE_MAIN of the baseline seed's projects. The A3 re-baseline
+    # added the five ARCH-* projects after that baseline, so the coverage universe is the pinned
+    # baseline seed blob, not the current seed's full key set; the current seed must still carry
+    # every baseline project (a dropped baseline project is a gap).
+    seed_blob = cov.get("seed_programme_blob")
+    if seed_blob != BASELINE_SEED_PROGRAMME_BLOB:
+        gaps.append(
+            f"baseline_trace_coverage.seed_programme_blob {seed_blob!r} != pinned {BASELINE_SEED_PROGRAMME_BLOB}"
+        )
+    resolved_seed_blob = None
+    try:
+        srev = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--verify",
+             f"{BASELINE_MAIN}:{SEED_PROGRAMME}"],
+            capture_output=True, text=True, timeout=30,
+        )
+    except Exception:
+        srev = None
+    if srev is None or srev.returncode != 0:
+        gaps.append(
+            f"baseline seed blob cannot be resolved from pinned {BASELINE_MAIN}:{SEED_PROGRAMME} (git history unavailable)"
+        )
+    else:
+        resolved_seed_blob = srev.stdout.strip()
+        if resolved_seed_blob != BASELINE_SEED_PROGRAMME_BLOB:
+            gaps.append(
+                f"baseline {BASELINE_MAIN}:{SEED_PROGRAMME} resolves to {resolved_seed_blob}, expected pinned {BASELINE_SEED_PROGRAMME_BLOB}"
+            )
+    baseline_universe: set[str] | None = None
+    if resolved_seed_blob == BASELINE_SEED_PROGRAMME_BLOB:
+        try:
+            sproc = subprocess.run(
+                ["git", "-C", str(root), "cat-file", "-p", BASELINE_SEED_PROGRAMME_BLOB],
+                capture_output=True, text=True, timeout=30,
+            )
+        except Exception:
+            sproc = None
+        if sproc is None or sproc.returncode != 0:
+            gaps.append(f"baseline seed blob {BASELINE_SEED_PROGRAMME_BLOB} is unavailable")
+        else:
+            try:
+                baseline_doc = json.loads(sproc.stdout)
+            except json.JSONDecodeError:
+                baseline_doc = {}
+            baseline_universe = {
+                p.get("key")
+                for p in (baseline_doc.get("projects") or [])
+                if isinstance(p, dict) and p.get("key")
+            }
+    universe = baseline_universe if baseline_universe is not None else current_universe
+    dropped = sorted(universe - current_universe)
+    if dropped:
+        gaps.append(f"seed/programme.json dropped baseline project(s): {dropped[:6]}")
     named = set(cov.get("named") or [])
     absent = set(cov.get("absent") or [])
     endpoints = set(cov.get("range_endpoints") or [])
     expanded_keys = set(cov.get("range_expanded_keys") or [])
     if cov.get("seed_projects") != len(universe):
         gaps.append(
-            f"baseline_trace_coverage.seed_projects {cov.get('seed_projects')!r} differs from seed/programme.json {len(universe)}"
+            f"baseline_trace_coverage.seed_projects {cov.get('seed_projects')!r} differs from the baseline seed {len(universe)}"
         )
     if named & absent:
         gaps.append(f"baseline_trace_coverage named and absent overlap: {sorted(named & absent)[:6]}")
     if named | absent != universe:
         gaps.append(
-            f"baseline_trace_coverage named∪absent differs from the seed projects: {sorted((named | absent) ^ universe)[:6]}"
+            f"baseline_trace_coverage named∪absent differs from the baseline seed projects: {sorted((named | absent) ^ universe)[:6]}"
         )
     if cov.get("range_expanded_named") != len(named):
         gaps.append(

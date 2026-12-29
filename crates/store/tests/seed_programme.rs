@@ -23,7 +23,7 @@ async fn seed_programme_is_idempotent() {
     assert_eq!(first.len(), 1, "one tenant targeted");
     let (slug, counts) = &first[0];
     assert_eq!(slug, "prog");
-    assert_eq!(counts.created, 76, "the programme and its 75 projects");
+    assert_eq!(counts.created, 87, "the programme and its 86 projects");
     assert_eq!(counts.updated, 0);
     assert_eq!(counts.skipped, 0);
 
@@ -33,7 +33,7 @@ async fn seed_programme_is_idempotent() {
     let counts = second[0].1;
     assert_eq!(counts.created, 0, "a second run creates nothing");
     assert_eq!(counts.updated, 0, "a second run updates nothing");
-    assert_eq!(counts.skipped, 76);
+    assert_eq!(counts.skipped, 87);
 
     let programmes: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM programme WHERE tenant_id = $1 AND name = 'conveyor buildout'",
@@ -52,7 +52,7 @@ async fn seed_programme_is_idempotent() {
     .fetch_one(&db.super_pool)
     .await
     .expect("count projects");
-    assert_eq!(projects, 75);
+    assert_eq!(projects, 86);
 
     let versions: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM project
@@ -158,7 +158,7 @@ async fn seed_programme_preserves_meta_the_seed_does_not_own() {
         second[0].1.updated, 0,
         "the seed does not rewrite its own rows"
     );
-    assert_eq!(second[0].1.skipped, 76);
+    assert_eq!(second[0].1.skipped, 87);
 
     let (plan, note): (Option<String>, Option<String>) = sqlx::query_as(
         "SELECT meta ->> 'plan', meta ->> 'owner_note'
@@ -225,7 +225,7 @@ async fn seed_programme_tx_is_idempotent_and_rolls_back_whole() {
         .await
         .expect("scoped tx");
     let first = seed_programme_tx(&mut tx, tenant).await.expect("first run");
-    assert_eq!(first.created, 76, "the programme and its 75 projects");
+    assert_eq!(first.created, 87, "the programme and its 86 projects");
     assert_eq!(first.skipped, 0);
     tx.commit().await.expect("commit");
 
@@ -237,7 +237,7 @@ async fn seed_programme_tx_is_idempotent_and_rolls_back_whole() {
         .expect("second run");
     assert_eq!(second.created, 0, "a second run creates nothing");
     assert_eq!(second.updated, 0, "a second run updates nothing");
-    assert_eq!(second.skipped, 76);
+    assert_eq!(second.skipped, 87);
     tx.commit().await.expect("commit");
 
     // A rollback publishes nothing: the caller owns the transaction.
@@ -254,7 +254,7 @@ async fn seed_programme_tx_is_idempotent_and_rolls_back_whole() {
     let pending = seed_programme_tx(&mut tx, other_tenant)
         .await
         .expect("pending run");
-    assert_eq!(pending.created, 76);
+    assert_eq!(pending.created, 87);
     tx.rollback().await.expect("rollback");
     let after: i64 = sqlx::query_scalar("SELECT count(*) FROM project WHERE tenant_id = $1")
         .bind(other.tenant)
@@ -271,7 +271,7 @@ async fn seed_programme_tx_is_idempotent_and_rolls_back_whole() {
 /// seed, and a re-seed leaves the unit alone. The snapshot's `delivery` section is the row
 /// path; `seed/programme.json` stays the frozen bootstrap.
 ///
-/// @verify=M2.8 — the M2 project is a live row with its definition fields (phase A, tranche 14,
+/// @verify=M2.8 — the M2 project is a live row with its definition fields (phase A, tranche 1,
 /// the brief plan, this unit as its open issue) and no `development_projects` charter.
 #[tokio::test]
 async fn the_frozen_seed_matches_the_live_rows_and_a_unit_never_rewrites_it() {
@@ -280,7 +280,7 @@ async fn the_frozen_seed_matches_the_live_rows_and_a_unit_never_rewrites_it() {
     let first = seed_programme(&db.super_pool, Some("parity"))
         .await
         .expect("seed the programme");
-    assert_eq!(first[0].1.created, 76);
+    assert_eq!(first[0].1.created, 87);
 
     // #2104 M2 (playbook §4/§5): the M2 row is live with its definition fields, and a docs-only
     // project takes no development_projects charter.
@@ -293,7 +293,7 @@ async fn the_frozen_seed_matches_the_live_rows_and_a_unit_never_rewrites_it() {
     // Owner direction 2026-12-10: merqi is deferred, so M2 is seeded paused.
     assert_eq!(status, "paused");
     assert_eq!(meta["adm_phase"], serde_json::json!("A"));
-    assert_eq!(meta["tranche"], serde_json::json!(14));
+    assert_eq!(meta["tranche"], serde_json::json!(1));
     assert_eq!(
         meta["plan"],
         serde_json::json!("docs/plans/merqi/M0/briefs/M2-target-architecture.md")
@@ -414,7 +414,7 @@ async fn content_project_registered() {
     let first = seed_programme(&db.super_pool, Some("content"))
         .await
         .expect("seed the programme");
-    assert_eq!(first[0].1.created, 76, "the programme and its 75 projects");
+    assert_eq!(first[0].1.created, 87, "the programme and its 86 projects");
 
     let projects: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM project
@@ -424,7 +424,7 @@ async fn content_project_registered() {
     .fetch_one(&db.super_pool)
     .await
     .expect("count the seeded projects");
-    assert_eq!(projects, 75, "the register carries the pinned 75 projects");
+    assert_eq!(projects, 86, "the register carries the pinned 86 projects");
 
     let (name, programme_stage, status, repo_url, meta): (
         String,
@@ -449,7 +449,7 @@ async fn content_project_registered() {
         serde_json::json!("docs/plans/content-production.md")
     );
     assert_eq!(meta["track"], serde_json::json!("content"));
-    assert_eq!(meta["tranche"], serde_json::json!(15));
+    assert_eq!(meta["tranche"], serde_json::json!(0));
     assert_eq!(meta["adm_phase"], serde_json::json!("A"));
     assert_eq!(meta["measured_status"], serde_json::json!("proposed"));
     assert_eq!(meta["plan_status"], serde_json::json!("planned"));
@@ -552,7 +552,7 @@ async fn seed_programme_maintains_active_tranche_memberships() {
     .fetch_one(&db.super_pool)
     .await
     .expect("count tranche-bound projects");
-    assert_eq!(bound, 75, "every seeded project binds its meta.tranche");
+    assert_eq!(bound, 86, "every seeded project binds its meta.tranche");
 
     let active: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM project_tranche_membership

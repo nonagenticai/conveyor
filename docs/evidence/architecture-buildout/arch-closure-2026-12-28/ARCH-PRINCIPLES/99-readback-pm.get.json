@@ -1,0 +1,141 @@
+{
+  "baselines": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_id": null,
+      "id": "01a2bbb8-2512-7cf4-a91c-627c2bb6b697",
+      "kind": "cost",
+      "taken_at": "2026-12-28T08:15:36.704629Z"
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_id": null,
+      "id": "01a2bbb8-100b-7bf0-a9d0-9c427a59b3cf",
+      "kind": "schedule",
+      "taken_at": "2026-12-28T08:15:31.289254Z"
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_id": null,
+      "id": "01a2bbb7-fc26-7930-a601-bf5c3e547851",
+      "kind": "scope",
+      "taken_at": "2026-12-28T08:15:26.178786Z"
+    }
+  ],
+  "charter_asset_id": "01a2bbb7-c28a-7424-8506-02f34b1adbff",
+  "gates": [
+    {
+      "gate": "baseline",
+      "id": "01a2bbb8-25db-724a-bb97-2503d39a7d4c",
+      "status": "approved"
+    },
+    {
+      "gate": "baseline",
+      "id": "01a2bbb8-10fa-71ed-943d-efcab4fb0ff4",
+      "status": "approved"
+    },
+    {
+      "gate": "baseline",
+      "id": "01a2bbb7-fcf7-7793-8d66-324c704f03f8",
+      "status": "approved"
+    },
+    {
+      "gate": "charter",
+      "id": "01a2bbb7-c3a5-7f68-8047-374f7adbca5f",
+      "status": "approved"
+    }
+  ],
+  "project": {
+    "id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+    "key": "ARCH-PRINCIPLES",
+    "name": "ARCH-PRINCIPLES — PF-1 v5 principles & citation truth",
+    "status": "active",
+    "version": 4
+  },
+  "wbs": [
+    {
+      "id": "01a2b631-49f6-7851-80f3-52dc5c21b38b",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase preliminary"
+    },
+    {
+      "id": "01a29284-23ea-73f0-97d5-99ac2b445fc8",
+      "kind": "milestone",
+      "status": "open",
+      "title": "M1 — PF-1 v5 published and citations re-keyed"
+    },
+    {
+      "id": "01a29285-a3a2-75b5-9ef4-319f28a55b44",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P2.M1.1 — P-U1 re-author PF-1 v5 principles catalogue (AP-01…AP-33) with repo re-key (#3146, absorbs #3158)"
+    },
+    {
+      "id": "01a29285-ba79-71f6-bf67-2b16f1f39799",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P2.M2.1 — P-U3 derivation/realization refresh, phase-gate refusal and evidence truth (#3161)"
+    },
+    {
+      "id": "01a2b631-4a10-7a5c-9b23-d438cc386f54",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase a"
+    },
+    {
+      "id": "01a29284-3f91-7ee5-8902-30498a255185",
+      "kind": "milestone",
+      "status": "open",
+      "title": "M2 — Derivation, realization and evidence truth"
+    },
+    {
+      "id": "01a29285-aed5-7357-bf53-3bd7321e4864",
+      "kind": "work_package",
+      "status": "open",
+      "title": "P2.M1.2 — refactor compliance reviews that cite old P# IDs from written reports into GitHub issues (R-03) (#3120)"
+    },
+    {
+      "id": "01a2b631-4a2c-7375-942b-e64780138524",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase b"
+    },
+    {
+      "id": "01a2b631-4b2b-7346-9c2e-4156e5a2bf31",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase c"
+    },
+    {
+      "id": "01a2b631-4b44-744e-8efe-73fc0068a855",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase d"
+    },
+    {
+      "id": "01a2b631-4b5d-757b-81f6-22e83fb1c85d",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase e"
+    },
+    {
+      "id": "01a2b631-4b76-7650-971a-3bada08f41f9",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase f"
+    },
+    {
+      "id": "01a2b631-4b8f-7fff-b3f2-07e578885551",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase g"
+    },
+    {
+      "id": "01a2b631-4ba9-7017-a1aa-f5083e6adabb",
+      "kind": "phase",
+      "status": "open",
+      "title": "Phase h"
+    }
+  ]
+}

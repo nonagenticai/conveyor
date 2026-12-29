@@ -289,7 +289,7 @@ pub fn WorkPackagePanel(
                     Ok(invocation) => {
                         serde_json::from_value::<WorkPackageSpecOut>(invocation.output)
                             .map(Some)
-                            .map_err(|error| ApiError::Network(format!("spec: {error}")))
+                            .map_err(|error| ApiError::schema("spec", error.to_string()))
                     }
                 }
             }

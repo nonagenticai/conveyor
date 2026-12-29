@@ -532,5 +532,25 @@ class CLI(unittest.TestCase):
         self.assertEqual(len(cancels), 2, cancels)
 
 
+class DeliveryRecord(unittest.TestCase):
+    """ci-flow.group-once.4: the CI budget records the live HEADGREEN/build-1 ruleset."""
+
+    def test_ci_budget_records_the_live_headgreen_build_one_ruleset(self):
+        doc = (ROOT / "docs/plans/03-DELIVERY.md").read_text(encoding="utf-8")
+        section = doc.split("## CI budget", 1)[1].split("\n## ", 1)[0]
+        for token in (
+            "Ruleset 27178695",
+            "**HEADGREEN**",
+            "`max_entries_to_build: 1`",
+            "2026-12-27",
+            "ADR-0043-5",
+            "rollback",
+            "ALLGREEN",
+            "`max_entries_to_build: 3`",
+        ):
+            self.assertIn(token, section)
+        self.assertNotIn("change is deferred while the queue is non-empty", section)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

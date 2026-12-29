@@ -68,8 +68,11 @@ import json
 import sys
 import urllib.request
 
+UA = {"User-Agent": "conveyor-record-pages-live/1"}
 base = sys.argv[1].rstrip("/")
-record = json.load(urllib.request.urlopen(f"{base}/design/data/standards.json", timeout=30))
+record = json.load(
+    urllib.request.urlopen(urllib.request.Request(f"{base}/design/data/standards.json", headers=UA), timeout=30)
+)
 wanted = {
     str(artefact.get("id")): str((artefact.get("document") or {}).get("sha256"))
     for artefact in record.get("artefacts") or []
@@ -82,7 +85,8 @@ if len(wanted) != 3:
     )
 for artefact_id, expected in sorted(wanted.items()):
     body = urllib.request.urlopen(
-        f"{base}/design/docs/standards/{artefact_id}.html", timeout=30
+        urllib.request.Request(f"{base}/design/docs/standards/{artefact_id}.html", headers=UA),
+        timeout=30,
     ).read()
     actual = hashlib.sha256(body).hexdigest()
     if actual != expected:

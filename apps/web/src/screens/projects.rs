@@ -40,6 +40,7 @@ fn string(value: &Value, key: &str) -> String {
 #[derive(Clone, Debug, Default, Deserialize)]
 struct WbsRow {
     #[serde(default)]
+    #[allow(dead_code)]
     id: String,
     #[serde(default)]
     kind: String,
@@ -50,6 +51,7 @@ struct WbsRow {
     #[serde(default)]
     card_id: Option<String>,
     #[serde(default)]
+    #[allow(dead_code)]
     updated_at: Option<String>,
 }
 
@@ -91,8 +93,7 @@ pub fn ProjectsIndex() -> impl IntoView {
             let projects = load_projects(&client).await?;
             let programmes: Vec<ProgrammeOut> = if read_programmes {
                 read_all_items::<ProgrammeOut>(&client, "programmes.list", json!({ "limit": 200 }))
-                    .await
-                    .unwrap_or_default()
+                    .await?
             } else {
                 Vec::new()
             };
@@ -381,37 +382,31 @@ pub fn ProjectWorkspace() -> impl IntoView {
             if id.is_empty() {
                 return Err(ApiError::NotFound("no project id in the route".to_owned()));
             }
-            let view: ProjectView = serde_json::from_value(
-                client
-                    .get(&format!("/api/projects/{id}"))
-                    .await
-                    .map_err(|error| ApiError::Network(format!("the project: {error}")))?,
-            )
-            .map_err(|error| ApiError::Network(format!("the project: {error}")))?;
+            let view: ProjectView =
+                serde_json::from_value(client.get(&format!("/api/projects/{id}")).await?)
+                    .map_err(|error| ApiError::schema("the project", error.to_string()))?;
             let programmes: Vec<ProgrammeOut> = if read_programmes {
                 read_all_items::<ProgrammeOut>(&client, "programmes.list", json!({ "limit": 200 }))
-                    .await
-                    .unwrap_or_default()
+                    .await?
             } else {
                 Vec::new()
             };
             let wbs: Vec<WbsRow> = if read_wbs {
-                client
+                let invocation = client
                     .invoke("wbs.list", json!({ "project_id": id }), options())
-                    .await
-                    .ok()
-                    .and_then(|invocation| {
-                        invocation
-                            .output
-                            .get("items")
-                            .and_then(Value::as_array)
-                            .map(|rows| {
-                                rows.iter()
-                                    .filter_map(|row| serde_json::from_value(row.clone()).ok())
-                                    .collect()
-                            })
+                    .await?;
+                let rows = invocation
+                    .output
+                    .get("items")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                rows.into_iter()
+                    .map(|row| {
+                        serde_json::from_value(row)
+                            .map_err(|error| ApiError::schema("wbs.list rows", error.to_string()))
                     })
-                    .unwrap_or_default()
+                    .collect::<Result<Vec<WbsRow>, ApiError>>()?
             } else {
                 Vec::new()
             };

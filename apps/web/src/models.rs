@@ -3,6 +3,11 @@
 //! These mirror the server's view structs field for field; a field the UI does not read is
 //! still parsed where it is cheap, so a response change is a compile error rather than a
 //! silently empty panel. Every optional/default is deliberate: the server omits `None`.
+//!
+//! `#[serde(default)]` is kept for `Option` fields the server may omit (and for hand-built
+//! JSON projections); a non-optional field the server struct always emits stays required, so
+//! a server rename fails visibly as `ApiError::Schema` instead of silently defaulting. The
+//! host-side `scripts/check-web-wire-models.py` compares these structs with the server views.
 #![allow(dead_code)]
 
 use chrono::{DateTime, Utc};
@@ -131,7 +136,6 @@ pub struct InviteView {
     pub invited_by: Option<String>,
     #[serde(default)]
     pub created_at: Option<DateTime<Utc>>,
-    #[serde(default)]
     pub version: i64,
 }
 
@@ -189,7 +193,6 @@ pub struct MemberView {
     pub role: String,
     #[serde(default)]
     pub department_id: Option<String>,
-    #[serde(default)]
     pub version: i64,
     #[serde(default)]
     pub created_at: Option<DateTime<Utc>>,
@@ -202,7 +205,6 @@ pub struct ProjectOut {
     pub id: String,
     pub key: String,
     pub name: String,
-    #[serde(default)]
     pub description: String,
     pub status: String,
     #[serde(default)]
@@ -217,9 +219,7 @@ pub struct ProjectOut {
     pub owner_user_id: Option<String>,
     #[serde(default)]
     pub repo_url: Option<String>,
-    #[serde(default)]
     pub meta: Value,
-    #[serde(default)]
     pub version: i64,
 }
 
@@ -228,11 +228,9 @@ pub struct ProjectOut {
 pub struct ProgrammeOut {
     pub id: String,
     pub name: String,
-    #[serde(default)]
     pub status: String,
     #[serde(default)]
     pub owner_user_id: Option<String>,
-    #[serde(default)]
     pub version: i64,
     #[serde(default)]
     pub created_at: Option<DateTime<Utc>>,
@@ -243,17 +241,12 @@ pub struct ProgrammeOut {
 /// `portfolios.list` — one first-class portfolio (D78).
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct PortfolioOut {
-    #[serde(default)]
     pub id: String,
-    #[serde(default)]
     pub key: String,
-    #[serde(default)]
     pub name: String,
-    #[serde(default)]
     pub status: String,
     #[serde(default)]
     pub owner_user_id: Option<String>,
-    #[serde(default)]
     pub version: i64,
 }
 
@@ -262,7 +255,6 @@ pub struct BoardOut {
     pub id: String,
     pub project_id: String,
     pub name: String,
-    #[serde(default)]
     pub version: i64,
 }
 
@@ -300,13 +292,11 @@ pub struct ListOut {
     pub board_id: String,
     pub name: String,
     pub kind: String,
-    #[serde(default)]
     pub position: f64,
     #[serde(default)]
     pub color: Option<String>,
     #[serde(default)]
     pub wip_limit: Option<i32>,
-    #[serde(default)]
     pub version: i64,
 }
 
@@ -322,9 +312,7 @@ pub struct LabelOut {
     pub id: String,
     pub board_id: String,
     pub name: String,
-    #[serde(default)]
     pub color: String,
-    #[serde(default)]
     pub version: i64,
 }
 
@@ -335,11 +323,8 @@ pub struct BoardMemberOut {
     pub user_id: String,
     pub display_name: String,
     pub role: String,
-    #[serde(default)]
     pub can_comment: bool,
-    #[serde(default)]
     pub watching: bool,
-    #[serde(default)]
     pub version: i64,
 }
 
@@ -362,9 +347,7 @@ pub struct CardOut {
     pub list_id: String,
     pub card_type_code: String,
     pub name: String,
-    #[serde(default)]
     pub description: String,
-    #[serde(default)]
     pub position: f64,
     #[serde(default)]
     pub parent_card_id: Option<String>,
@@ -382,9 +365,7 @@ pub struct CardOut {
     pub prev_list_id: Option<String>,
     #[serde(default)]
     pub list_changed_at: Option<DateTime<Utc>>,
-    #[serde(default)]
     pub meta: Value,
-    #[serde(default)]
     pub version: i64,
     #[serde(default)]
     pub created_at: Option<DateTime<Utc>>,
@@ -430,7 +411,6 @@ pub struct CommentOut {
     pub body: String,
     #[serde(default)]
     pub edited_at: Option<DateTime<Utc>>,
-    #[serde(default)]
     pub version: i64,
     #[serde(default)]
     pub created_at: Option<DateTime<Utc>>,
@@ -459,9 +439,7 @@ pub struct CardView {
 #[derive(Clone, Debug, Deserialize)]
 pub struct WorkPackageSpecOut {
     pub spec: WorkPackageSpecView,
-    #[serde(default)]
     pub scenarios: Vec<ScenarioOut>,
-    #[serde(default)]
     pub dod: Vec<DodRowOut>,
     /// The recorded `card_done` waiver reason; the DoD rows stay unverified when one exists.
     #[serde(default)]
@@ -519,7 +497,6 @@ pub struct RunOut {
     #[serde(default)]
     pub project_id: Option<String>,
     pub status: String,
-    #[serde(default)]
     pub attempt: i32,
     #[serde(default)]
     pub error_class: Option<String>,
@@ -529,7 +506,6 @@ pub struct RunOut {
     pub started_at: Option<DateTime<Utc>>,
     #[serde(default)]
     pub finished_at: Option<DateTime<Utc>>,
-    #[serde(default)]
     pub version: i64,
     /// The executor kind pinned at creation (T18-3c).
     #[serde(default)]
@@ -543,7 +519,6 @@ pub struct RunOut {
     #[serde(default)]
     pub created_at: Option<DateTime<Utc>>,
     /// The §5.8 scenario plan the run executes (conveyor#1099).
-    #[serde(default)]
     pub scenario_keys: Vec<String>,
     /// The `work_package_spec.version` the plan was taken from.
     #[serde(default)]
@@ -599,7 +574,6 @@ pub struct ApprovalOut {
     #[serde(default)]
     pub proposed_answer: Option<String>,
     /// Whether a decision must carry an answer in its note (`meta.requires_answer`).
-    #[serde(default)]
     pub requires_answer: bool,
     /// The input the approved call will run with.
     #[serde(default)]
@@ -612,18 +586,14 @@ pub struct ApprovalOut {
     pub requested_by: Option<String>,
     #[serde(default)]
     pub requested_by_label: Option<String>,
-    #[serde(default)]
     pub required_decisions: u16,
-    #[serde(default)]
     pub approvals: u16,
     #[serde(default)]
     pub expires_at: Option<DateTime<Utc>>,
-    #[serde(default)]
     pub version: i64,
     #[serde(default)]
     pub created_at: Option<DateTime<Utc>>,
     /// Every decision recorded on the gate, oldest first (the S12 read).
-    #[serde(default)]
     pub decisions: Vec<ApprovalDecision>,
 }
 
@@ -635,7 +605,6 @@ pub struct ApprovalDecision {
     pub approver: String,
     /// `approve | reject`.
     pub decision: String,
-    #[serde(default)]
     pub note: String,
     /// `human | triage_agent | rule | agent`.
     pub decided_by_kind: String,

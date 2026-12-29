@@ -8,30 +8,117 @@ long-lived shared local worktree. The remaining buildout is done locally on a sh
 the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C-U4 model chain**. The TOGAF
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
-> **State 2026-12-25 (session 31, measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
-> `origin/main` `e1da7b1dc8` merged into the lane at `6244962f7e`; lane HEAD `499906c6a1` (last code
-> commit `489193801d`; GEMBA-WALK gate evidence `499906c6a1`; **no push this session**). Owner answers
-> 2026-12-25: model revision cap **512 KiB**; CONTENT WP3 + WP5 built; ERP invoice bridge wired;
-> plateau rows authored; no GitHub publish and no live writes this session.
-> Data architecture 370 tables / 4613 columns / 28 core / 13 contexts / 1754 glossary terms /
-> 357 force-RLS. **1420 actions** / 221 families. Migrations: **286 files** through
-> `0291_sales_acceptance_invoice_bridge.sql` (lane block `0280`–`0289` + `0291`); next free **0292**.
-> Claims **3819 rows** (3,121 PROVEN / 695 UNPROVEN / 2 HONEST-EMPTY / 1 MISSING); 606 write
-> bindings / 209 residuals.
-> Coverage: **82 project rows** — built 16, planned 14, unproven 50, standing 1, archived 1;
-> proof PROVEN 19 / UNPROVEN 39 / NONE 24; open units 37 with / 45 without; zero-measured 37,
-> zero-actions 48 (`docs/design/data/coverage.json`).
-> **Session-31 local work:** 512 KiB cap; invoice bridge migration 0290 + `erp.invoice_from_acceptance`;
-> CONTENT WP3 (`media.qa_page`, `content.qa_record`, `content.build_verify`) and WP5 (prompt pack,
-> `content_publication` card type + `content.publication` workflow, `content.page_list/get`,
-> `/content` workbench screen, walk route); registry 1419 / served-spec 1485 ops / walk census
-> 89 routes; claims 3819; **42 ADM gap rows closed / 11 open**; ARCH-BIZ/DATA/PRELIM/PRINCIPLES
-> companion projects for the fresh snapshot (peer `t10-safe-record-closure` cherry-picked `489193801d`
-> as `25c8c0a989`; #3654 coverage green on bundle `ff33a12d02`). The 13 design-pack data failures from
-> the pre-fix run were fixed and each re-run green, including `RUP-SHORTCUT.6` after the GEMBA-WALK
-> gate evidence refresh `499906c6a1` (55/55). Full `design-pack --data` rerun pending at ship time.
-> Live-pending: CONVEYOR-STRATEGY publish after the cap raise, 8 content role texts in
-> `role-text.json`, prepared live acts, 11 open ADM rows; preflight pending (no push).
+> **State 2026-12-27 (session 33, re-scoped; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
+> The owner closed `#3817` as superseded by `#3840` / PR `#3845` (ported into the records batch
+> `#4228`) and opened the batch PRs `#4222` (wave-2 acceptance truth), `#4228` (records batch,
+> design-pack-publish reds) and `#4235` (capability/plan harness align for the CU0.2 red). Branch
+> `issue/3182-pf1-v5-page-successor` merged `origin/main` `e33e2d909c` (`8bbbdb56c3`) and was
+> re-scoped (`99c5413d92`) to the architecture-buildout delta only: 43 record/claims/acceptance
+> files restored to `origin/main`; the superseded `#3817` refresh evidence and the proof-rule
+> `claim_truth.py` change dropped. Kept (33 files): session-32 live-acts evidence + the `2cea1ac7`
+> release receipt; session-33 closure evidence; the 2026-12-26 source-deck provenance pack, gap
+> register and A1–A10 practice draft (`docs/plans/architecture/preliminary/architecture-capability-practice.md`,
+> status draft, Board review pending) with `ARCHPRAC.1–3` wired into design-pack DATA; STATE /
+> NEXT-SESSION / TOGAF inventory ledgers (326 migrations / 0331; 1537 actions; 419 tables / 5264
+> columns re-measured). Architecture harness matrix at the re-scoped HEAD: all 23 commands pass
+> (PF5PAGE.1–3, D100REG.1–2, PT2GOV.1–3, CU1.8, CU0.1, CU0.3, PGST.1–2, WFK.1–2, CADR.1–4,
+> REF.1–3, ARCHPRAC). Live `refs/heads/design-pack-data` is `d3242e46` (2,260 outputs, snapshot
+> `4b68fda4a15`); main's remaining design-pack-publish reds are `#4228` (T10 stale receipt,
+> `choice_analysis`) and `#4235` (`CU0.2`). No push, PR edit or GitHub/live write this session.
+> Evidence: `docs/evidence/architecture-buildout/session-33-closure-evidence-2026-12-26/`.
+
+## Session 33 next steps (ship time, 2026-12-27)
+
+1. **Ship the re-scoped branch as one PR** from `issue/3182-pf1-v5-page-successor`: body in
+   `/tmp/s33-pr-body-v3.md` (linked issue `#3339` — the only one of the three closable units
+   whose `@verify` ids bind a single test file and can fall back to a cited successful recorded
+   run; `PGST.*` and `CADR.*` each bind three/two files and would be refused `ambiguous verify
+   id` as the linked issue). `Closes #3339 #3338 #3340` plus the historical `Closes` lines for the
+   7 claim commits the merged history carries (`#3817 #3654 #3723 #3731 #3733 #3734 #3737`), as
+   batch PR `#4222` declares them.
+2. **Merge-time gates:** preflight compile/lint; after `#4222`/`#4228`/`#4235` land (the branch is
+   disjoint from their files) the design-pack-publish run should go green; verify
+   `check-study-freshness.py --live` at the deployed SHA.
+3. **Close `#3338`, `#3339`, `#3340`** with the PR's `Closes` lines; keep `#3182`/`#3183`/`#3185`/
+   `#3186` and the live-pending P-series refactors open with the reasons in the pack.
+4. **Board review** for the draft `architecture-capability-practice.md` (status draft; owner
+   programme-architect; reviewer Board; review_date 2027-01-15); ADM-H-GAP-02 Design Board and
+   ADM-F-GAP-03 plateau remain live-pending.
+
+## Session 32 next steps (2026-12-26) — superseded locally by session 33
+
+The three next steps below were executed locally in session 33; the design-pack red fixes were
+re-scoped back to `origin/main` on 2026-12-27 and are owned by the batches `#4222`/`#4228`/`#4235`
+(publish and study-freshness live run remain ship-time after merge).
+
+1. **Resolve the design-pack-publish red at `2cea1ac7` and re-run the publish.**
+   - Run 52007246998 failed step "one atomic ref update, never a pull request" (163/166 checks
+     passed, 3 failed):
+     - `python3 -I scripts/verify-claims.py --check` → `claims: FAIL project:T10: PROVEN project
+       receipt is not proof: the acceptance receipt is stale: it names snapshot
+       3d38a377cf71c0afb8c06846e83e67f083e7143f, the installed snapshot
+       9657884d89bd6a1acd5ec9a572afd4d056f942e8` — refresh the T10 acceptance receipt to the
+       installed snapshot `9657884d…` (do not edit the gate to accept the stale receipt).
+     - `bash scripts/ci/tests/choice_analysis.sh` → `AssertionError: (12, 15)`.
+     - `bash scripts/ci/tests/studio_roadmap.sh REM.2` → `7 passed, 1 failed` (REM.2 requires the
+       claim ledger to pass verify-claims).
+   - State while red: `design-pack-live` = `71a6b6299d0ac8ea48bdb2c7f5a57d0f7040b24b` (`from
+     c84e2d7b4edbf5a24890da7dba40a37901246a61`), `design-pack-data` =
+     `063767246987903d73630c34479132585f5d4c1e`, no `refs/tags/design-pack-data-at/2cea1ac…` tag;
+     live bundle 317 governed assets / 122 ADR rows (expected 315 / 121), 2227 documents / 83
+     projects / 321 contracts; staging bundle 2258 documents / 84 projects / 326 contracts.
+   - Re-run `design-pack-publish`, then **refresh the study snapshot** evidence:
+     `check-study-freshness.py --live` exit 1 DRIFT — 20 figures vs `study-snapshot-2026-12-24`
+     (worktree `e0e8c653`) and 16 figures vs `study-snapshot-2026-12-26` (origin/main `4b68fda4`);
+     live 2258 documents / 317 governed assets / 326 contracts / 84 projects vs evidence
+     2227/315/321/83 (origin/main) and 2220/315/319/82 (worktree). Evidence:
+     `s32-deploy-publish.json`.
+2. **Phase-advance prerequisites (live-pending, exact reasons).** `architecture.phases_advance` is
+   refused for every phase: no ADM phase WBS nodes exist on any ARCH-* project (ARCH-PRELIM 8,
+   ARCH-BIZ 9, ARCH-DATA 7, ARCH-MODEL 10, ARCH-PRINCIPLES 5; all milestone/work_package;
+   `materialise_adm_phases_tx` only via projects create/update/programme_meta/pm.charter/pm.plan);
+   every earlier phase node must be accepted; each (project, phase) needs an approved
+   `architecture.phases_advance` approval gate (none exists); each phase's mandatory approved
+   artefacts must be on the same project (`principles_catalog` is not approved on any project; f
+   `implementation_migration_plan` is on ARCH-BIZ while the F-04 delivery_contract is on
+   ARCH-PRELIM; g needs live delivery_contract + compliance review + statement_of_intent on one
+   project and no compliance review exists). Other live-pending items: ADM-F-GAP-03 plateau (no
+   plateau `artifact_type`; Board Q5/Q8 open), ADM-H-GAP-01 `changes.request` (no approved
+   baseline on ARCH-PRELIM), ADM-H-GAP-02 Design Board (owner-supplied
+   `commissioning_authority`/`members`/`decision_limits` missing; board_decide refuses a stub),
+   ADM-G-GAP-05 waiver cycle (owner acts; no live waiver; deviation review needs chosen contract,
+   distinct reviewer, level/findings/evidence, owner_user_id, reason, impacts, future
+   reassessment_at), ADM-G-GAP-06/07 compliance-coverage templates (102 live contracts without a
+   compliance review at plan read), ADM-B-GAP-02 notation (optional; owner decision).
+3. **P-series authoritative metadata gaps (`#3312 T0`, `#3315 T19`, `#3313 T12`).** All three are
+   live-pending because `change_initiative` has no authoritative source (nothing written; no
+   metadata invented): T12 also lacks `purpose`, `stakeholders`, `scope` (empty/`[]`); T0 and T19
+   have committed stakeholder sources (`docs/evidence/rework/tranche-0/rework-content-T0.json`,
+   `tranche-4/rework-content-T19.json`) but not `change_initiative`; T19's second artifact and 9
+   document updates were skipped; draft successors remain draft (reviewer_id null, no approval
+   references). T0/T19 contracts are live v2; T12 contract none. An authoritative
+   `change_initiative` source or owner decision is needed before re-running. `#3301 S06c` and
+   `#3308 S16` remain live-pending: no live reviewed-record target carries the retired citation
+   (stale citation is only in committed local rework-batch snapshots, targeting T0 SoAW contract
+   `01a1ff45-b2ce-7276-8a88-cf3d744e7976`, handled by #3312). SPEC-V2 (`#3311`) is completed.
+4. **Content workbench delivery/QA next acts.** The content page exists live: document
+   `01a2b447-36b6-719d-80e8-f4c188460474` (`Conveyor — one Rust application`, `site.page_spec/2`,
+   route `/`, `content/pages/home.md`, 5 blocks) with render plan `b0b8c3f7-72f8-5e77-87f8-a60f6b30f85d`
+   (`page_plan_sha` `2038429f3497f9391f2dd3bac24fa8ca09599b02b824d9e735d79c0df1570132`, branch
+   `content/content-pages-home-md`, files `content/index.json` + `content/pages/home.md`,
+   idempotent). Live readback: `review_status: draft`, `delivery: null`, `qa_artifacts: []`,
+   `pr_link: null`. Next acts: run `content.qa_record` browser QA over the page path/viewport
+   matrix, `content.build_verify` on a configured profile, delivery to the repo PR/branch, and
+   review approval; 8 content capability agents are active (`01a2b448-…`) and 7/7 action probes
+   passed. Note `site.inventory` is still unmapped without domains (baseline).
+5. **#3186 benefit baseline (B10 / BL-04).** Profile `01a27f47-4899-7328-aeee-80f416ff1699` is
+   draft v5 with placeholder baseline 0.0; `benefits.baseline` was refused 409
+   `benefit_change_required` and has no change_id input — an approved change request is required
+   before setting a real baseline; two baseline measurement rows exist (`01a29799-d353-7d2c-96d8-914977a11519`,
+   `01a27f96-e359-7e51-98be-0c698af557b1`); no value/target/profile/approval invented.
+6. **No waived items.** No live waiver exists (`architecture.waivers_list` items `[]`); no
+   compliance-waiver or deviation was waived in session 32 and none is to be assumed. Do not
+   invent owner/reviewer/waiver inputs; collect the owner/Board inputs named in item 2 first.
 
 ## Scope boundary — the standard's own evolution
 
@@ -49,7 +136,7 @@ for the standard's own evolution.
 
 | Field | Value |
 |---|---|
-| Branch | `lane/architecture-buildout` (origin `origin/main` `6ab2aa739b`; pushed claim marker `f70a444c07`) |
+| Branch | `lane/architecture-buildout` (origin `origin/main` `6ab2aa739b` at capture; pushed claim marker `f70a444c07`; PR #3780 merged as `2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb`; `origin/main` `4b68fda4a1` at session-32 measurement; local worktree HEAD `e0e8c653d3` — sync before next work) |
 | Worktree | `.worktrees/architecture-buildout` (under the conveyor repo) |
 | Tracking issue | #3176 |
 | Local hook libs | `.githooks/{lib-prepush-remote.sh,lib-rust-gate.sh,lib-secret-scan.sh,prepush-remote-runner.sh}` are gitignored symlinks to `<repo>/.git/hooks/…` (same pattern as `.worktrees/issue-3146-pf1-v5-principles/.githooks/`). Recreate them if the worktree is re-created. |

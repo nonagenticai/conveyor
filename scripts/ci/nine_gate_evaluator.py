@@ -23,6 +23,8 @@ The evaluator COMPOSES the existing checkers and never duplicates their rules:
   G6  closure truth                         verify-project.py closure rows + closure-open-items.py
                                              over a retained owner-state input (registry or owners
                                              supplement; an absent input is UNKNOWN, never a pass)
+                                             + the composed engine close check (programme.rs
+                                             assert_project_can_close and the #4295 open-card/open-run rule)
   G7  merge-SHA CI                          verify-project.py --ci-evidence-pin with --merge-sha
   G8  order                                 sequencing.py + issue_contract.active_tranche +
                                              check-tranche-exit.py
@@ -30,8 +32,8 @@ The evaluator COMPOSES the existing checkers and never duplicates their rules:
 
 A gate whose checker is missing or fail-open is UNKNOWN, never PASS: no unique authorised active
 tranche (G3/G8), no per-project benefit measurement checker (G9), no ci-evidence-pin check in the
-manifest (G7), no behavioural check in the manifest (G2), the engine close check not composable
-from Python (G6), no retained closure owner-state input (G6). The evaluator is read-only on the
+manifest (G7), no behavioural check in the manifest (G2), the snapshot lacks the data the engine
+close composition reads (G6), no retained closure owner-state input (G6). The evaluator is read-only on the
 repository: the tranche report and the freshly-run receipts go to `--out` (default a temporary
 directory) and the repository's committed receipts are read, never rewritten. The removed
 conformance audit is not called: G3 and G5 compute their verdicts from the retained snapshot,
@@ -460,6 +462,337 @@ def _conformance_gaps(
     return gaps
 
 
+_VERIFY_PROJECT_MODULE = None
+
+
+def _load_verify_project():
+    """Load `scripts/verify-project.py` by path once (Snapshot, checks, rework register)."""
+    global _VERIFY_PROJECT_MODULE
+    if _VERIFY_PROJECT_MODULE is not None:
+        return _VERIFY_PROJECT_MODULE
+    import importlib.util
+
+    path = ROOT / "scripts" / "verify-project.py"
+    spec = importlib.util.spec_from_file_location("nine_gate_verify_project", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    _VERIFY_PROJECT_MODULE = module
+    return module
+
+
+def _register_row_is_live(row: dict[str, Any]) -> bool:
+    """The engine's `register_row_is_live` (crates/actions/src/programme.rs)."""
+    status = str(row.get("status") or "").strip().lower()
+    if status in ("archived", "closed", "cancelled", "retired"):
+        return False
+    kind = str(row.get("kind") or "")
+    if kind == "risk":
+        return status in ("open", "assessed", "mitigating", "accepted")
+    if kind == "issue":
+        return status == "open"
+    return bool(status)
+
+
+def _closure_engine_composition(
+    snapshot: Path, key: str, receipt: dict[str, Any] | None = None
+) -> tuple[str, str, list[dict[str, Any]]]:
+    """Compose the engine close refusal (`assert_project_can_close` + #4295) from the snapshot.
+
+    Read-only: reads the snapshot's own rows (programme.json, work.json, msp.json,
+    architecture.json, artefacts.json and the published outputs index) and evaluates the
+    preconditions the engine checks before `projects.close`:
+
+    * the declared closure outputs are published;
+    * every published closure review carries no open item (a missing `## Open items` section
+      refuses);
+    * the latest closure gate is approved by a distinct approver, carries a human approval
+      decision, names an approved closure asset whose owner is not the approver, and (programme
+      project) cites a published standing delegation;
+    * the project's tranche is authorised or closed;
+    * the charter gate is approved; the scope, schedule and cost baselines are approved; a
+      deliverable is accepted; the four running registers (risk, issue, assumption, dependency)
+      are live (an archived or folded project is exempt from the v1-p83-6 plan-completeness set);
+    * a live board-approved delivery contract, its Phase-G compliance review (or an active
+      waiver), and the receipt's composed mandatory-artefact / open-P0 / rework rows when the
+      manifest declares them;
+    * no open card (non-archived card in a lane whose kind is not done/archive, minus the
+      project's own start card) and no live run (queued, running, waiting_approval).
+
+    Returns (verdict, detail, components): PASS when every composed precondition holds, FAIL
+    naming each failed precondition, UNKNOWN when the snapshot lacks the data to evaluate them.
+    """
+    data = Path(snapshot)
+    needed = ("programme.json", "work.json", "msp.json", "architecture.json", "artefacts.json")
+    missing = [name for name in needed if not (data / name).is_file()]
+    if missing:
+        return (
+            UNKNOWN,
+            f"the snapshot lacks {', '.join(missing)}; the engine close preconditions cannot be composed",
+            [],
+        )
+    try:
+        vp = _load_verify_project()
+        snap = vp.Snapshot(data)
+        ct = vp.load_claim_truth()
+    except Exception as error:  # noqa: BLE001 — an unloadable verifier is UNKNOWN, never PASS
+        return UNKNOWN, f"verify-project/claim_truth could not be loaded: {error}", []
+    row = snap.projects.get(key)
+    if not isinstance(row, dict):
+        return FAIL, f"the snapshot has no project row {key}", []
+    project_id = str(row.get("id") or "")
+    meta = row.get("meta") if isinstance(row.get("meta"), dict) else {}
+    work = snap.work if isinstance(snap.work, dict) else {}
+    approvals = [a for a in (work.get("approvals") or []) if isinstance(a, dict)]
+    decisions = [d for d in (work.get("approval_decisions") or []) if isinstance(d, dict)]
+    msp = snap.msp if isinstance(snap.msp, dict) else {}
+    problems: list[str] = []
+
+    # 1. closure outputs published
+    declared_outputs = meta.get("closure_outputs") or []
+    if isinstance(declared_outputs, list) and declared_outputs:
+        unpublished = sorted(
+            str(c) for c in declared_outputs if not snap.published(project_id, str(c))
+        )
+        if unpublished:
+            problems.append("closure outputs not published: " + ", ".join(unpublished))
+
+    # 2. the published closure reviews carry no open item
+    root = data.parents[2] if len(data.parents) > 2 else data.parent
+    reviews = ct.load_closure_reviews(root, key, project_id)
+    review_problem = ct.closure_review_problem(reviews)
+    if review_problem:
+        problems.append(review_problem)
+    for review in reviews:
+        if not review.get("published"):
+            continue
+        source = review.get("html")
+        if not isinstance(source, str):
+            continue
+        items = ct.closure_review_open_items(source)
+        if items:
+            text = f"closure review {review.get('id')} lists an open item: {items[0]}"
+            if text not in problems:
+                problems.append(text)
+
+    # 3. closure gate: distinct approver, human decision, approved closure asset, delegation
+    gate = ct.closure_gate_result(project_id, approvals, decisions)
+    if not gate.ok:
+        problems.append(gate.problem or "no approved closure gate for the project")
+    else:
+        gate_id = str(gate.gate_id or "")
+        gate_row = snap.approval_by_id(gate_id) or {}
+        gate_meta = gate_row.get("meta") if isinstance(gate_row.get("meta"), dict) else {}
+        gate_decisions = snap.decisions(gate_id)
+        human = any(
+            str(d.get("decision") or "").lower() == "approve"
+            and str(d.get("decided_by_kind") or "") == "human"
+            for d in gate_decisions
+        )
+        if not human:
+            kinds = sorted(
+                {str(d.get("decided_by_kind") or "unknown") for d in gate_decisions}
+            ) or ["none"]
+            problems.append(
+                f"the closure gate {gate_id} carries no human approval decision "
+                f"(decisions recorded: {', '.join(kinds)})"
+            )
+        asset_id = str(gate_meta.get("closure_asset_id") or "")
+        assets = snap.artefacts.get("governed_assets") if isinstance(snap.artefacts, dict) else []
+        asset = (
+            next(
+                (
+                    a
+                    for a in (assets or [])
+                    if isinstance(a, dict) and str(a.get("id")) == asset_id
+                ),
+                None,
+            )
+            if asset_id
+            else None
+        )
+        if asset is None:
+            problems.append("the closure gate names no closure asset in the snapshot")
+        else:
+            if str(asset.get("status") or "") != "approved":
+                problems.append(
+                    f"the closure asset {asset_id} is {asset.get('status') or 'unknown'}, not approved"
+                )
+            approver = str(gate.approver_id or "")
+            if approver and str(asset.get("owner_user_id") or "") == approver:
+                problems.append("the closure author approved their own closure")
+        if row.get("programme_id"):
+            delegation = str(gate_meta.get("delegation_ref") or "")
+            if not delegation:
+                problems.append("the closure gate cites no standing delegation (delegation_ref)")
+            elif not snap.published_id(delegation):
+                problems.append(
+                    f"the closure gate's delegation_ref {delegation} is not a published output"
+                )
+
+    # 4. the project's tranche is authorised (or closed)
+    if row.get("programme_id"):
+        number = meta.get("tranche")
+        tranches = {
+            t.get("number"): t for t in (msp.get("tranches") or []) if isinstance(t, dict)
+        }
+        state = str((tranches.get(number) or {}).get("state") or "")
+        if state not in ("closed", "authorised", "in_review"):
+            problems.append(
+                f"the project's tranche {number} is {state or 'absent'}; the close requires "
+                "an authorised or closed tranche"
+            )
+
+    # 5. charter gate approved
+    charter = [
+        a
+        for a in approvals
+        if str(a.get("project_id")) == project_id
+        and str(a.get("gate")) == "charter"
+        and str(a.get("status")) == "approved"
+    ]
+    if not charter:
+        problems.append("the project has no approved charter gate")
+
+    # 6-8. baselines, accepted deliverable, registers
+    baselines = [
+        b
+        for b in (msp.get("project_baselines") or [])
+        if isinstance(b, dict) and str(b.get("project_id")) == project_id
+    ]
+
+    def approved_baseline(kind: str) -> bool:
+        return any(str(b.get("kind")) == kind and b.get("approved_by") for b in baselines)
+
+    if not approved_baseline("scope"):
+        problems.append("the project has no approved scope baseline")
+    exempt = str(meta.get("measured_status") or "") == "archived" or str(
+        meta.get("viability") or ""
+    ) in ("fold", "close-by-decision")
+    if not exempt:
+        for kind in ("schedule", "cost"):
+            if not approved_baseline(kind):
+                problems.append(f"the project has no approved {kind} baseline")
+        wbs = [
+            n
+            for n in (msp.get("wbs_nodes") or [])
+            if isinstance(n, dict) and str(n.get("project_id")) == project_id
+        ]
+        if not any(
+            str(n.get("kind")) == "deliverable" and str(n.get("status")) == "accepted"
+            for n in wbs
+        ):
+            problems.append("the project has no accepted deliverable")
+        registers = [
+            r
+            for r in (msp.get("register_items") or [])
+            if isinstance(r, dict) and str(r.get("project_id")) == project_id
+        ]
+        missing_registers = [
+            kind
+            for kind in ("risk", "issue", "assumption", "dependency")
+            if not any(
+                str(r.get("kind")) == kind and _register_row_is_live(r) for r in registers
+            )
+        ]
+        if missing_registers:
+            problems.append(
+                "the project's registers are incomplete (missing: "
+                + ", ".join(missing_registers)
+                + ")"
+            )
+
+    # 9-10. contract, compliance review, waivers (verify-project checks over the snapshot)
+    for check_name, label in (
+        ("check_contract", "delivery contract"),
+        ("check_review", "Phase-G compliance review"),
+        ("check_waivers", "waiver"),
+    ):
+        fn = getattr(vp, check_name, None)
+        if fn is None:
+            continue
+        try:
+            passed, detail = fn(snap, key, {})
+        except SystemExit:
+            passed, detail = False, f"{label} check refused"
+        except Exception as error:  # noqa: BLE001
+            return UNKNOWN, f"the {label} composition failed: {error}", []
+        if not passed:
+            problems.append(f"{label}: {detail}")
+
+    # 11. the receipt's composed mandatory-artefact / open-P0 / rework rows, when declared
+    if isinstance(receipt, dict):
+        for row in receipt.get("checks") or []:
+            if not isinstance(row, dict):
+                continue
+            kind = str(row.get("check") or "")
+            if kind not in ("artefact_standard", "product_findings", "rework_resolution"):
+                continue
+            if str(row.get("result") or "").lower() != "pass":
+                problems.append(
+                    f"{row.get('id') or kind}: {_tail(str(row.get('detail') or ''), 200)}"
+                )
+
+    # 12. no open card or live run (#4295)
+    boards = {
+        str(b.get("id"))
+        for b in (work.get("boards") or [])
+        if isinstance(b, dict) and str(b.get("project_id")) == project_id
+    }
+    list_kinds = {
+        str(l.get("id")): str(l.get("kind"))
+        for l in (work.get("lists") or [])
+        if isinstance(l, dict)
+    }
+    start_types = {
+        str(t.get("id"))
+        for t in (work.get("card_types") or [])
+        if isinstance(t, dict) and str(t.get("code")) == "project_start_request_analysis"
+    }
+    open_cards = [
+        c
+        for c in (work.get("cards") or [])
+        if isinstance(c, dict)
+        and str(c.get("board_id")) in boards
+        and not c.get("archived_at")
+        and list_kinds.get(str(c.get("list_id"))) not in ("done", "archive")
+        and str(c.get("card_type_id")) not in start_types
+    ]
+    if open_cards:
+        problems.append(
+            "the project has open cards: "
+            + ", ".join(str(c.get("name") or c.get("id")) for c in open_cards[:5])
+        )
+    live_runs = [
+        r
+        for r in (work.get("runs") or [])
+        if isinstance(r, dict)
+        and str(r.get("project_id")) == project_id
+        and str(r.get("status")) in ("queued", "running", "waiting_approval")
+    ]
+    if live_runs:
+        problems.append(
+            "the project has live runs: " + ", ".join(str(r.get("id")) for r in live_runs[:5])
+        )
+
+    components = [
+        {
+            "checker": "programme.rs assert_project_can_close (composed)",
+            "exit": 1 if problems else 0,
+            "path": None,
+            "detail": problems[0] if problems else "all composed close preconditions hold",
+        }
+    ]
+    if problems:
+        return FAIL, "; ".join(problems), components
+    return (
+        PASS,
+        "the composed engine close preconditions hold (closure outputs, closure review, closure "
+        "gate with a human decision and delegation, tranche, charter, baselines, deliverable, "
+        "registers, contract, artefacts, no open card or run)",
+        components,
+    )
+
+
 def _run_closure_open_items(args: argparse.Namespace) -> dict[str, Any]:
     registry = Path(args.closure_registry)
     owners = Path(args.closure_owners)
@@ -819,17 +1152,29 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                                 components=components)
         elif not closure_input_available:
             gates["G6"] = _gate(UNKNOWN, "closure-open-items.py", sha=sha,
-                                detail="no retained closure owner-state input (registry or owners supplement); the engine close check (assert_project_can_close) and the open-card/open-run close refusal (#4295) are not composable from Python",
+                                detail="no retained closure owner-state input (registry or owners supplement); closure-open-items fails closed for issue carriers",
                                 components=components)
         elif closure_result["exit"] != 0:
             gates["G6"] = _gate(FAIL, "closure-open-items.py", exit_code=closure_result["exit"], sha=sha,
                                 detail=f"closure-open-items --check exit {closure_result['exit']}: {_tail(closure_result['stderr'] or closure_result['stdout'], 200)}",
                                 components=components)
         else:
-            gates["G6"] = _gate(UNKNOWN, "programme.rs assert_project_can_close",
-                                exit_code=closure_result["exit"], receipt=receipt_display, sha=sha,
-                                detail="composed closure checks pass; the engine close check (assert_project_can_close) and the open-card/open-run close refusal (#4295) are not composable from Python",
-                                components=components)
+            composed_verdict, composed_detail, composed_components = _closure_engine_composition(
+                snapshot, key, receipt
+            )
+            components = components + composed_components
+            if composed_verdict == PASS:
+                gates["G6"] = _gate(PASS, "programme.rs assert_project_can_close (composed)",
+                                    exit_code=closure_result["exit"], receipt=receipt_display, sha=sha,
+                                    detail=composed_detail, components=components)
+            elif composed_verdict == FAIL:
+                gates["G6"] = _gate(FAIL, "programme.rs assert_project_can_close (composed)",
+                                    exit_code=1, receipt=receipt_display, sha=sha,
+                                    detail=composed_detail, components=components)
+            else:
+                gates["G6"] = _gate(UNKNOWN, "programme.rs assert_project_can_close (composed)",
+                                    exit_code=closure_result["exit"], receipt=receipt_display, sha=sha,
+                                    detail=composed_detail, components=components)
 
         # ── G7 merge-SHA CI ──────────────────────────────────────────────────────────
         pins = _pin_invocations(manifest, key)

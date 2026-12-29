@@ -1,0 +1,7 @@
+
+---STDERR---
+error: architecture.board_decide refused (404): no governance body in this tenant
+command terminated with exit code 1
+FAILED: architecture.board_decide: transport exited 1
+
+---RC 1---

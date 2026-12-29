@@ -753,6 +753,14 @@
       "class": "write",
       "target": "crates/actions/tests/development_closure_receipt.rs::an_unreproducible_live_check_is_refused"
     },
+    "development_projects.pr_merge": {
+      "class": "write",
+      "target": "crates/actions/tests/development_pr_actions.rs::pr_merge_requires_the_ci_verdict_the_review_gate_and_the_merge_gate"
+    },
+    "development_projects.pr_open": {
+      "class": "write",
+      "target": "crates/actions/tests/development_pr_actions.rs::pr_open_calls_the_gateway_and_records_the_pull_request_step"
+    },
     "development_projects.record_step": {
       "class": "write",
       "target": "crates/actions/tests/development_project.rs::a_development_project_records_every_step_from_lane_to_live_verify"
@@ -1709,6 +1717,10 @@
       "class": "write",
       "target": "crates/actions/tests/named_verbs.rs::programme_config_set_writes_under_the_precondition"
     },
+    "programme_definition_jobs.set": {
+      "class": "write",
+      "target": "crates/actions/tests/work_package_lineage_record.rs::programme_definition_jobs_set_records_the_four_jobs_idempotently"
+    },
     "programme_lessons.propose": {
       "class": "write",
       "target": "crates/actions/tests/demo_credit.rs::a_credit_and_a_lesson_round_trip"
@@ -2533,6 +2545,10 @@
       "class": "write",
       "target": "crates/actions/tests/vo_lines.rs::line_text_is_verbatim_and_speed_is_bounded"
     },
+    "wbs.cards_backfill": {
+      "class": "write",
+      "target": "crates/actions/tests/wp_cards_backfill.rs::backfill_creates_a_card_for_every_cardless_work_package_and_records_it"
+    },
     "wbs.create": {
       "class": "write",
       "target": "crates/actions/tests/plan_spine.rs::a_wbs_create_after_a_baseline_requires_an_approved_change"
@@ -2540,6 +2556,10 @@
     "wbs.delete": {
       "class": "destructive",
       "target": "crates/actions/tests/plan_spine.rs::a_wbs_create_after_a_baseline_requires_an_approved_change"
+    },
+    "wbs.dependencies_set": {
+      "class": "write",
+      "target": "crates/actions/tests/work_package_lineage_record.rs::wbs_dependency_edges_set_and_list_round_trip"
     },
     "wbs.update": {
       "class": "write",
@@ -2560,6 +2580,14 @@
     "webhooks.update": {
       "class": "write",
       "target": "crates/api/tests/webhook_shape.rs::webhook_crud_is_write_once_and_the_card_move_envelope_is_exact"
+    },
+    "work_package.pr_merge": {
+      "class": "write",
+      "target": "crates/actions/tests/work_package_pr.rs::merge_enqueues_the_pr_behind_an_approved_gate"
+    },
+    "work_package.pr_open": {
+      "class": "write",
+      "target": "crates/actions/tests/work_package_pr.rs::open_pr_opens_the_work_package_pr_and_adopts_a_repeat"
     },
     "workflow_runs.cancel": {
       "class": "write",
