@@ -784,7 +784,7 @@ struct RecoveryState {
 
 thread_local! {
     static RECOVERY: RefCell<RecoveryState> = RefCell::new(RecoveryState::default());
-    static RECOVERY_WAKERS: RefCell<Vec<Waker>> = RefCell::new(Vec::new());
+    static RECOVERY_WAKERS: RefCell<Vec<Waker>> = const { RefCell::new(Vec::new()) };
 }
 
 /// The current recovery generation: a stream captures it before reporting a 401 so it waits for
