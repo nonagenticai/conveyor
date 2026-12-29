@@ -381,8 +381,9 @@ need = [("coding.workspace_create", "write"), ("coding.jobs_create", "write"),
 rank = {"read": 0, "write": 1, "spend": 2, "destructive": 3}
 try:
     rows = json.load(sys.stdin)
-except Exception:
-    rows = []
+except Exception as error:
+    print("job_releases.list answered unreadable JSON: %s" % error)
+    sys.exit(0)
 if isinstance(rows, dict):
     rows = rows.get("items", [])
 published = [r for r in rows if r.get("status") == "published"]
@@ -394,10 +395,16 @@ anatomy = (rel.get("release_snapshot") or {}).get("anatomy") or {}
 problems = []
 if anatomy.get("executor_kind") != "delivery":
     problems.append("executor_kind is %r, not delivery (update the job definition from seed/organisation.json and publish a release)" % anatomy.get("executor_kind"))
-if not anatomy.get("grants_declared"):
+raw_grants = anatomy.get("grants")
+if not raw_grants:
     problems.append("the anatomy declares no grants")
 grants = {}
-for g in anatomy.get("grants") or []:
+if raw_grants is not None and not isinstance(raw_grants, list):
+    problems.append("grants is %s, not a list (anatomy_invalid)" % type(raw_grants).__name__)
+for g in raw_grants if isinstance(raw_grants, list) else []:
+    if not isinstance(g, dict):
+        problems.append("grant %r is not an object (anatomy_invalid)" % (g,))
+        continue
     if g.get("enabled", True):
         grants[g.get("op")] = g.get("max_side_effect", "read")
 for op, effect in need:
@@ -545,6 +552,11 @@ PY
 
 charter_project() { # key lane label -> saves DEV_<label>, PROJECT_<label>, BOARD_<label>, INTAKE_<label>
   local key="$1" lane="$2" label="$3" title="Delivery drill C1 — $3" out dev_id project_id
+  if [ -n "$(state_get "DEV_$label")" ] && [ -n "$(state_get "PROJECT_$label")" ] \
+     && [ -n "$(state_get "BOARD_$label")" ] && [ -n "$(state_get "INTAKE_$label")" ]; then
+    say "== $key already chartered (development project $(state_get "DEV_$label"))"
+    return 0
+  fi
   say "== development_projects.charter ($key, lane $lane)"
   out=$(json_doc title="$title" "key=$key" "repo=$DRILL_REPO" "lane=$lane" \
     "implementer_id=\"$DRILL_IMPLEMENTER_ID\"" "acceptance_command=\"$DRILL_ACCEPTANCE\"" \
@@ -593,6 +605,10 @@ for row in d.get("lists") or []:
 
 card_and_spec() { # label card_name feature verify_key
   local label="$1" card_name="$2" feature="$3" verify_key="$4"
+  if [ -n "$(state_get "CARD_$label")" ] && [ -n "$(state_get "SCENARIO_$label")" ]; then
+    say "== card $(state_get "CARD_$label") already created (@verify=$verify_key)"
+    return 0
+  fi
   local board intake card_out card_id
   board=$(need "BOARD_$label") || exit 1
   intake=$(need "INTAKE_$label") || exit 1
@@ -649,19 +665,28 @@ cmd_gates() {
   gateset_input=$(need GATESET_INPUT) || exit 1
   repo_id=$(need REPO_ID) || exit 1
 
-  if approval_is_approved "$gateset_approval"; then
-    say "== $gateset_approval is already approved (dev.gate_set_set change gate)"
-  else
-    say "== approvals.decide $gateset_approval (dev.gate_set_set change gate, human)"
-    decide "$gateset_approval" approve "delivery drill C1: approve the repository gate set change" >/dev/null \
-      || die "approvals.decide failed for $gateset_approval"
-  fi
-  say "== dev.gate_set_set under $gateset_approval"
-  printf '%s' "$gateset_input" | ctl_gated dev.gate_set_set "$gateset_approval" >/dev/null \
-    || die "dev.gate_set_set refused (a service principal is refused gate_set_immutable once a development project delivers through the repository)"
   local gate_out
   gate_out=$(printf '{"repository_id":"%s"}' "$repo_id" | ctl dev.gate_set_get) || die "dev.gate_set_get failed"
-  printf '%s' "$gate_out" | python3 -I -c '
+  if printf '%s' "$gate_out" | python3 -I -c '
+import json, sys
+d = json.load(sys.stdin)
+checks = d.get("required_checks") or []
+sys.exit(0 if d.get("configured") and sys.argv[1] in checks else 1)
+' "$DRILL_CHECK"; then
+    say "== gate set already configured: required_checks includes $DRILL_CHECK (dev.gate_set_set is immutable once a development project delivers through the repository)"
+  else
+    if approval_is_approved "$gateset_approval"; then
+      say "== $gateset_approval is already approved (dev.gate_set_set change gate)"
+    else
+      say "== approvals.decide $gateset_approval (dev.gate_set_set change gate, human)"
+      decide "$gateset_approval" approve "delivery drill C1: approve the repository gate set change" >/dev/null \
+        || die "approvals.decide failed for $gateset_approval"
+    fi
+    say "== dev.gate_set_set under $gateset_approval"
+    printf '%s' "$gateset_input" | ctl_gated dev.gate_set_set "$gateset_approval" >/dev/null \
+      || die "dev.gate_set_set refused (a service principal is refused gate_set_immutable once a development project delivers through the repository)"
+    gate_out=$(printf '{"repository_id":"%s"}' "$repo_id" | ctl dev.gate_set_get) || die "dev.gate_set_get failed"
+    printf '%s' "$gate_out" | python3 -I -c '
 import json, sys
 d = json.load(sys.stdin)
 checks = d.get("required_checks") or []
@@ -669,7 +694,8 @@ if not d.get("configured") or sys.argv[1] not in checks:
     sys.stderr.write("dev.gate_set_get: configured=%r required_checks=%r\n" % (d.get("configured"), checks))
     sys.exit(1)
 ' "$DRILL_CHECK" || die "dev.gate_set_get did not read back $DRILL_CHECK"
-  say "== gate set configured: required_checks includes $DRILL_CHECK"
+    say "== gate set configured: required_checks includes $DRILL_CHECK"
+  fi
 
   charter_project "$DRILL_KEY_PASS" "$DRILL_LANE_PASS" PASS
   charter_project "$DRILL_KEY_FAIL_TEST" "$DRILL_LANE_FAIL_TEST" FAIL_TEST
@@ -751,13 +777,18 @@ for item in d.get("items", []):
   [ -n "$agent_id" ] || die "no active capability agent for capability $cap_id"
   state_set CAPABILITY_ID "$cap_id"; state_set AGENT_ID "$agent_id"
 
-  say "== job_bindings.create (job $job_id, release $release_id, executor_kind delivery)"
-  binding_out=$(json_doc "job_id=\"$job_id\"" "release_id=\"$release_id\"" executor_kind=delivery \
-    "capability_id=\"$cap_id\"" "capability_agent_id=\"$agent_id\"" | ctl job_bindings.create) \
-    || die "job_bindings.create refused (the release's executor_kind must be delivery and the five grants present)"
-  binding_id=$(printf '%s' "$binding_out" | jfield id)
-  [ -n "$binding_id" ] || die "job_bindings.create answered without an id"
-  state_set BINDING_ID "$binding_id"
+  binding_id=$(state_get BINDING_ID)
+  if [ -n "$binding_id" ]; then
+    say "== job binding $binding_id already created (resume)"
+  else
+    say "== job_bindings.create (job $job_id, release $release_id, executor_kind delivery)"
+    binding_out=$(json_doc "job_id=\"$job_id\"" "release_id=\"$release_id\"" executor_kind=delivery \
+      "capability_id=\"$cap_id\"" "capability_agent_id=\"$agent_id\"" | ctl job_bindings.create) \
+      || die "job_bindings.create refused (the release's executor_kind must be delivery and the five grants present)"
+    binding_id=$(printf '%s' "$binding_out" | jfield id)
+    [ -n "$binding_id" ] || die "job_bindings.create answered without an id"
+    state_set BINDING_ID "$binding_id"
+  fi
 
   say "== find and decide the job_binding activation gate"
   local pending binding_approval
@@ -766,7 +797,9 @@ for item in d.get("items", []):
 import json, sys
 d = json.load(sys.stdin)
 for item in d.get("items", []):
-    if item.get("gate") == "job_binding" and sys.argv[1] in (item.get("description") or ""):
+    gate = item.get("gate") or ""
+    if (item.get("kind") == "job_binding" or gate in ("job_binding", "job_bindings.create")) \
+            and sys.argv[1] in (item.get("description") or ""):
         print(item.get("id", "")); break
 ' "$binding_id")
   [ -n "$binding_approval" ] || die "no pending job_binding gate names binding $binding_id"
@@ -1592,8 +1625,10 @@ w("approvals_request_dev_gate_set_set.json", {"id": "appr-gateset", "gate": "dev
 w("approvals_decide_appr-gateset.json", {"id": "appr-gateset", "status": "approved"})
 w("dev_gate_set_set_repo-1.json", {"repository_id": "repo-1", "configured": True, "status": "configured",
                                    "required_checks": ["checks"]})
-w("dev_gate_set_get_repo-1.json", {"repository_id": "repo-1", "configured": True, "status": "configured",
-                                   "required_checks": ["checks"]})
+w("dev_gate_set_get_repo-1.1.json", {"repository_id": "repo-1", "configured": False, "status": "unset",
+                                     "required_checks": []})
+w("dev_gate_set_get_repo-1.2.json", {"repository_id": "repo-1", "configured": True, "status": "configured",
+                                     "required_checks": ["checks"]})
 w("development_projects_charter.1.json", {"id": "dev-pass", "project_id": "proj-pass", "repo": "acme/drill",
     "lane": "wp/DELIVERY-DRILL-PASS-1d8b9fcb-delivery", "implementer_id": "user-impl",
     "gate_set": ["review", "merge", "deploy"], "status": "chartered", "version": 1})
@@ -1646,7 +1681,7 @@ w("capability_agents_list_cap-1.json", {"items": [{"id": "agent-1", "key": "back
 w("job_bindings_create_job-be.json", {"id": "bind-1", "job_id": "job-be", "release_id": "rel-1",
     "release_hash": "hash-1", "executor_kind": "delivery", "status": "draft", "version": 1,
     "capability_id": "cap-1", "capability_agent_id": "agent-1"})
-w("approvals_list_status_pending.json", {"items": [{"id": "appr-binding", "gate": "job_binding",
+w("approvals_list_status_pending.json", {"items": [{"id": "appr-binding", "gate": "job_bindings.create",
     "kind": "job_binding", "status": "pending",
     "description": "Activate job binding bind-1 — delivery on release hash-1"}], "next_cursor": None})
 w("approvals_decide_appr-binding.json", {"id": "appr-binding", "status": "approved"})
