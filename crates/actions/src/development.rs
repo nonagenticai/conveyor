@@ -1499,6 +1499,35 @@ async fn development_projects_charter(
                         ),
                     ));
                 }
+                // Older chartered projects predate the board fix: a replay repairs a missing
+                // board from the tenant's template (the same helper the create path uses, which
+                // is idempotent by board name and lane kind). A project that already has its
+                // board is left untouched, so a tenant without a template is unaffected; a
+                // project with no board and no template keeps replaying as before rather than
+                // refusing — the replay names the same row and returns it.
+                let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, project.id)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, "read the chartered project's boards");
+                        ActionError::internal()
+                    })?;
+                if boards.is_empty() {
+                    match crate::board::projects::insert_board_from_template(
+                        &mut *tx, &ctx, project.id, None,
+                    )
+                    .await
+                    {
+                        Ok(()) => {}
+                        Err(error) if error.code == "board-template-missing" => {
+                            tracing::warn!(
+                                project_id = %project.id,
+                                "development_projects.charter: replay found no board and no board \
+                                 template to repair it from"
+                            );
+                        }
+                        Err(error) => return Err(error),
+                    }
+                }
                 return Ok(HandlerOutput::ok(policy_from_row(&existing)));
             }
             key

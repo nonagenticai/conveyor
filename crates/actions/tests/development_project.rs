@@ -1639,6 +1639,146 @@ async fn a_chartered_project_carries_a_board_that_takes_a_card_and_a_run() {
     assert!(!run.is_empty(), "the card started a run");
 }
 
+/// The board and lane counts of one project, read with raw SQL.
+async fn board_counts(pg: &support::Pg, tenant: TenantId, project_id: Uuid) -> (i64, i64) {
+    let mut tx = store::begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope the board count");
+    let boards: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM board WHERE tenant_id = $1 AND project_id = $2")
+            .bind(tenant.as_uuid())
+            .bind(project_id)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("count the project's boards");
+    let lanes: i64 = sqlx::query_scalar(
+        "SELECT count(*)
+           FROM list l
+           JOIN board b ON b.id = l.board_id AND b.tenant_id = l.tenant_id
+          WHERE b.tenant_id = $1 AND b.project_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count the project's lanes");
+    (boards, lanes)
+}
+
+/// A replay of a chartered project heals a missing board: older chartered projects (before the
+/// board fix) have no board row, and replaying `development_projects.charter` with the same key
+/// recreates it from the tenant's template while returning the same row. A second replay is
+/// idempotent — one board, the template's lanes, same row.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn charter_replay_repairs_a_missing_board_and_is_idempotent() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-replay-board", "alice", "Alice").await;
+    let implementer = coder(&pg, alice.tenant).await;
+    let key = format!("issue-80-replay-board-{}", Uuid::now_v7().simple());
+    let lane = format!("issue/80-replay-board-{}", Uuid::now_v7().simple());
+    let issue = issue_ref("nonagenticai/conveyor");
+
+    let first = unit(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        implementer,
+        &key,
+        "nonagenticai/conveyor",
+        &lane,
+        &issue,
+    )
+    .await;
+    let project_id = Uuid::parse_str(
+        first["project_id"]
+            .as_str()
+            .expect("the chartered project's ordinary project id"),
+    )
+    .expect("a project uuid");
+
+    // Simulate an older board-less charter: delete the board (its lanes first — `list` has no
+    // cascade) so the project is back to the pre-fix state.
+    let mut tx = store::begin_scoped(&pg.owner, alice.tenant)
+        .await
+        .expect("scope the board delete");
+    sqlx::query(
+        "DELETE FROM list
+          WHERE tenant_id = $1
+            AND board_id IN (SELECT id FROM board WHERE tenant_id = $1 AND project_id = $2)",
+    )
+    .bind(alice.tenant.as_uuid())
+    .bind(project_id)
+    .execute(&mut *tx)
+    .await
+    .expect("delete the project's lanes");
+    sqlx::query("DELETE FROM board WHERE tenant_id = $1 AND project_id = $2")
+        .bind(alice.tenant.as_uuid())
+        .bind(project_id)
+        .execute(&mut *tx)
+        .await
+        .expect("delete the project's board");
+    tx.commit().await.expect("commit the board delete");
+
+    assert_eq!(
+        board_counts(&pg, alice.tenant, project_id).await,
+        (0, 0),
+        "the board and its lanes are gone before the replay"
+    );
+
+    let replay = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        json!({
+            "title": format!("unit {key}"),
+            "key": key,
+            "repo": "nonagenticai/conveyor",
+            "lane": lane,
+            "issue_ref": issue,
+            "implementer_id": implementer,
+            "acceptance_command": "cargo test -p conveyor-actions --test development_project",
+        }),
+    )
+    .await;
+    assert_eq!(replay["id"], first["id"], "the replay returns the same row");
+    assert_eq!(
+        replay["project_id"], first["project_id"],
+        "the replay names the same project"
+    );
+    assert_eq!(
+        board_counts(&pg, alice.tenant, project_id).await,
+        (1, 5),
+        "the replay recreates the board with the template's five lanes"
+    );
+
+    let second_replay = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        json!({
+            "title": format!("unit {key}"),
+            "key": key,
+            "repo": "nonagenticai/conveyor",
+            "lane": lane,
+            "issue_ref": issue,
+            "implementer_id": implementer,
+            "acceptance_command": "cargo test -p conveyor-actions --test development_project",
+        }),
+    )
+    .await;
+    assert_eq!(
+        second_replay["id"], first["id"],
+        "a second replay returns the same row"
+    );
+    assert_eq!(
+        board_counts(&pg, alice.tenant, project_id).await,
+        (1, 5),
+        "a second replay is idempotent: one board, the same five lanes"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn charter_refuses_a_mismatched_replay() {
     let pg = support::Pg::fresh().await;
