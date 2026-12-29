@@ -1,8 +1,9 @@
 [project]
 key = "S15"
 name = "Capability, knowledge and memory"
+evidence_class = "behavioural"
 gate = "At the end, a card's run resolves its capability and executor, the capability's readiness is reported before the run starts, a cited passage is retrieved from a pinned `strata` pack, work-package memory is written, consolidated into `strata_rag`, and recalled by `source_id`."
-gate_checks = ["S15-project", "S15-baseline", "S15-charter", "S15-contract", "S15-review", "S15-waivers", "S15-pi-cadence", "S15-pi-plan", "S15-pi-objectives", "S15-wsjf", "S15-demo-credits", "S15-lessons", "S15-product", "S15-artefact-standard", "S15-rework", "S15-capability-gate"]
+gate_checks = ["S15-project", "S15-baseline", "S15-charter", "S15-contract", "S15-review", "S15-waivers", "S15-pi-cadence", "S15-pi-plan", "S15-pi-objectives", "S15-wsjf", "S15-demo-credits", "S15-lessons", "S15-product", "S15-artefact-standard", "S15-rework", "S15-scope-coverage", "S15-capability-gate"]
 [[check]]
 id = "S15-project"
 check = "project"
@@ -111,3 +112,163 @@ kind = "command"
 severity = "P0"
 description = "the named executable tests exercise the declared gate clause by clause: a card's run resolves its capability and executor; readiness is reported before the run starts; a cited passage is retrieved from a pinned `strata` pack; work-package memory is written, consolidated into `strata_rag`, and recalled by `source_id`."
 command = "python3 -I scripts/check-s15-capability-gate.py --self-test"
+
+[[check]]
+id = "S15-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S15 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S15's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S15.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s15.py"
+
+[[scenario]]
+id = "S15.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s15.py"
+
+[[scenario]]
+id = "S15.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s15.py"
+
+[[scenario]]
+id = "S15.4"
+surface = "code"
+description = "the S15 index row and slice record carry the measured step-5 state"
+command = "python3 scripts/ci/tests/s15_step5_record.py"
+
+# ── the scope map: S15's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a22912-553c-741d-b96a-814d2b8f3df3"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22912-4e1e-72ec-9f2e-14ca3ea04593"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22912-4660-76cb-ab7f-b99c2e928fa8"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22912-3f06-7c43-ae4d-da2167d556a9"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "01a22912-5d78-79aa-8d9a-c5b2534a8544"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-07"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:project-brief"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:evidence"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:inception-analysis"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:architecture-analysis"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:architecture-design"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:architecture-artifact"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:statement-of-architecture-work"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:delivery-contract"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:compliance-review"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:project-wbs"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:project-baseline"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:project-registers"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:change-control"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:user-stories"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:acceptance-criteria"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:definition-of-ready"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:definition-of-done"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]
+
+[[scope]]
+kind = "output"
+id = "S15:closure-review"
+scenarios = ["S15.1", "S15.2", "S15.3", "S15.4"]

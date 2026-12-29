@@ -1,8 +1,9 @@
 [project]
 key = "S12"
 name = "UI build-out"
+evidence_class = "behavioural"
 gate = "S12 is accepted when every spec asserts empty state, error state and happy path — a spec that only asserts the happy path fails review — and the coverage table has no orphan."
-gate_checks = ["S12-project", "S12-baseline", "S12-charter", "S12-contract", "S12-review", "S12-waivers", "S12-pi-cadence", "S12-pi-plan", "S12-pi-objectives", "S12-lessons", "S12-wsjf", "S12-demo-credits", "S12-product", "S12-artefact-standard", "S12-rework", "S12-ui-gate"]
+gate_checks = ["S12-project", "S12-baseline", "S12-charter", "S12-contract", "S12-review", "S12-waivers", "S12-pi-cadence", "S12-pi-plan", "S12-pi-objectives", "S12-lessons", "S12-wsjf", "S12-demo-credits", "S12-product", "S12-artefact-standard", "S12-rework", "S12-scope-coverage", "S12-ui-gate"]
 [[check]]
 id = "S12-project"
 check = "project"
@@ -113,3 +114,162 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: every screen spec asserts empty state, error state and happy path; a spec that only asserts the happy path fails review; and the coverage table has no orphan."
 command = "python3 -I scripts/check-s12-ui-gate.py --self-test"
+
+[[check]]
+id = "S12-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S12 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S12's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S12.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s12.py"
+
+[[scenario]]
+id = "S12.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s12.py"
+
+[[scenario]]
+id = "S12.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s12.py"
+
+# ── the scope map: S12's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a22b5b-687d-738a-8d50-c75ac6e773a1"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22b5b-5ccc-7034-9f59-211128f8cc92"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22b5b-5131-7432-8e1f-56eb5fe54789"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "01a22b5b-751a-7aac-93cb-3687396cbb08"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-01"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-05"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-11"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:project-brief"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:evidence"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:inception-analysis"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:architecture-analysis"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:architecture-design"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:architecture-artifact"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:statement-of-architecture-work"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:delivery-contract"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:compliance-review"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:project-wbs"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:project-baseline"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:project-registers"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:change-control"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:user-stories"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:acceptance-criteria"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:definition-of-ready"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:definition-of-done"
+scenarios = ["S12.1", "S12.2", "S12.3"]
+
+[[scope]]
+kind = "output"
+id = "S12:closure-review"
+scenarios = ["S12.1", "S12.2", "S12.3"]

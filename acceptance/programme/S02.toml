@@ -1,8 +1,9 @@
 [project]
 key = "S02"
 name = "Skeleton — workspace, tenancy, auth, jobs, SSE"
+evidence_class = "behavioural"
 gate = "The A–D artefacts and the delivery contract exist, the brief and the evidence are published, the P2 long-job proof is landed, and the project closes through the one gate."
-gate_checks = ["S02-project", "S02-baseline", "S02-charter", "S02-contract", "S02-review", "S02-waivers", "S02-pi-cadence", "S02-pi-plan", "S02-pi-objectives", "S02-wsjf", "S02-demo-credits", "S02-lessons", "S02-product", "S02-artefact-standard", "S02-rework", "S02-skeleton-gate"]
+gate_checks = ["S02-project", "S02-baseline", "S02-charter", "S02-contract", "S02-review", "S02-waivers", "S02-pi-cadence", "S02-pi-plan", "S02-pi-objectives", "S02-wsjf", "S02-demo-credits", "S02-lessons", "S02-product", "S02-artefact-standard", "S02-rework", "S02-scope-coverage", "S02-skeleton-gate"]
 [[check]]
 id = "S02-project"
 check = "project"
@@ -112,3 +113,142 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause — the A–D artefacts and the delivery contract exist, the brief and the evidence are published, the P2 long-job proof is landed, and the project closes through the one gate — and the S02 platform capability gate (two tenants isolated, login works, SSE replay, append-only audit)"
 command = "python3 -I scripts/check-s02-skeleton-gate.py --self-test"
+
+[[check]]
+id = "S02-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S02 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S02's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S02.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s02.py"
+
+[[scenario]]
+id = "S02.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s02.py"
+
+[[scenario]]
+id = "S02.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s02.py"
+
+# ── the scope map: S02's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "output"
+id = "01a1ff85-f9d6-75b3-93cf-65b5df192376"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-07"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-08"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:project-brief"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:evidence"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:inception-analysis"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:architecture-analysis"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:architecture-design"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:architecture-artifact"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:statement-of-architecture-work"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:delivery-contract"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:compliance-review"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:project-wbs"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:project-baseline"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:project-registers"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:change-control"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:user-stories"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:acceptance-criteria"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:definition-of-ready"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:definition-of-done"
+scenarios = ["S02.1", "S02.2", "S02.3"]
+
+[[scope]]
+kind = "output"
+id = "S02:closure-review"
+scenarios = ["S02.1", "S02.2", "S02.3"]

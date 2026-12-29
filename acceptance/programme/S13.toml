@@ -1,8 +1,9 @@
 [project]
 key = "S13"
 name = "Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored"
+evidence_class = "behavioural"
 gate = "Green when the process limb passes with the gate parked and resumed and the coach child proving the run tree; the judge proves accept, reject-rerun, the two-reject BLOCK and the outage wait; the bus proves duplicate idempotency, re-delivery after `FLUSHALL` and the DLQ; the default catalogue is exactly 280; the dispositions have no `delta:` row; and with Redis stopped the Postgres-only limb still passes."
-gate_checks = ["S13-project", "S13-baseline", "S13-charter", "S13-contract", "S13-review", "S13-waivers", "S13-pi-cadence", "S13-pi-plan", "S13-pi-objectives", "S13-lessons", "S13-wsjf", "S13-demo-credits", "S13-product", "S13-artefact-standard", "S13-rework", "S13-process-gate"]
+gate_checks = ["S13-project", "S13-baseline", "S13-charter", "S13-contract", "S13-review", "S13-waivers", "S13-pi-cadence", "S13-pi-plan", "S13-pi-objectives", "S13-lessons", "S13-wsjf", "S13-demo-credits", "S13-product", "S13-artefact-standard", "S13-rework", "S13-scope-coverage", "S13-process-gate"]
 [[check]]
 id = "S13-project"
 check = "project"
@@ -113,3 +114,167 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause — the process limb with the gate parked and resumed and the coach child proving the run tree; the judge's accept, reject-rerun, two-reject BLOCK and outage wait; the bus's duplicate idempotency, FLUSHALL re-delivery and DLQ; the default catalogue's 280 matrix processes; the 348-row disposition ledger with no delta row; and the Redis-absent Postgres-only limb"
 command = "python3 -I scripts/check-s13-process-gate.py --self-test"
+
+[[check]]
+id = "S13-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S13 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S13's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S13.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s13.py"
+
+[[scenario]]
+id = "S13.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s13.py"
+
+[[scenario]]
+id = "S13.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s13.py"
+
+# ── the scope map: S13's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a22939-008c-7945-a1f7-a6adc2540cd6"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22938-f9d9-7102-9084-871eefd66dd7"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22938-f36e-7593-a6c2-3b06249f5fe2"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22938-eb6b-7098-a992-3c42c4f46ddc"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "01a22939-075b-7bb2-8b22-730b744bc4eb"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-01"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-05"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-11"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:project-brief"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:evidence"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:inception-analysis"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:architecture-analysis"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:architecture-design"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:architecture-artifact"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:statement-of-architecture-work"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:delivery-contract"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:compliance-review"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:project-wbs"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:project-baseline"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:project-registers"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:change-control"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:user-stories"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:acceptance-criteria"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:definition-of-ready"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:definition-of-done"
+scenarios = ["S13.1", "S13.2", "S13.3"]
+
+[[scope]]
+kind = "output"
+id = "S13:closure-review"
+scenarios = ["S13.1", "S13.2", "S13.3"]

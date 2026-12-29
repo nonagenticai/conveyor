@@ -1,8 +1,9 @@
 [project]
 key = "S18"
 name = "Kata continuous improvement"
+evidence_class = "behavioural"
 gate = "The end-to-end proof is one real katas-tenant iteration: a candidate `capability_agent` version, one run, a comparison against the promoted baseline under a metric declared on the run before it starts (`graded` or `all_cases`), and a recorded keep/revert — with the screen showing the same numbers."
-gate_checks = ["S18-project", "S18-baseline", "S18-charter", "S18-contract", "S18-review", "S18-waivers", "S18-pi-cadence", "S18-pi-plan", "S18-pi-objectives", "S18-lessons", "S18-wsjf", "S18-demo-credits", "S18-product", "S18-artefact-standard", "S18-rework", "S18-kata-gate"]
+gate_checks = ["S18-project", "S18-baseline", "S18-charter", "S18-contract", "S18-review", "S18-waivers", "S18-pi-cadence", "S18-pi-plan", "S18-pi-objectives", "S18-lessons", "S18-wsjf", "S18-demo-credits", "S18-product", "S18-artefact-standard", "S18-rework", "S18-scope-coverage", "S18-kata-gate"]
 [[check]]
 id = "S18-project"
 check = "project"
@@ -111,3 +112,162 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: one real katas-tenant iteration — a candidate `capability_agent` version, one run, a comparison against the promoted baseline under a metric declared on the run before it starts (`graded` or `all_cases`), and a recorded keep/revert — with the screen showing the same numbers."
 command = "python3 -I scripts/check-s18-kata-gate.py --self-test"
+
+[[check]]
+id = "S18-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S18 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S18's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S18.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s18.py"
+
+[[scenario]]
+id = "S18.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s18.py"
+
+[[scenario]]
+id = "S18.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s18.py"
+
+# ── the scope map: S18's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a22b25-8d42-7a8f-afb7-ae0fa5599563"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22b25-7cba-71b1-9338-c918c477b398"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22b25-6e29-729a-a228-1a66c579660d"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "01a22b25-9cdd-76c8-897b-4c7ea4bb209e"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-08"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-09"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-10"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:project-brief"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:evidence"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:inception-analysis"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:architecture-analysis"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:architecture-design"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:architecture-artifact"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:statement-of-architecture-work"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:delivery-contract"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:compliance-review"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:project-wbs"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:project-baseline"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:project-registers"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:change-control"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:user-stories"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:acceptance-criteria"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:definition-of-ready"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:definition-of-done"
+scenarios = ["S18.1", "S18.2", "S18.3"]
+
+[[scope]]
+kind = "output"
+id = "S18:closure-review"
+scenarios = ["S18.1", "S18.2", "S18.3"]

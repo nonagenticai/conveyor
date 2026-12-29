@@ -1,8 +1,9 @@
 [project]
 key = "S08"
 name = "Governance, modelling, render and export"
+evidence_class = "behavioural"
 gate = "S08's gate is golden SVG/PNG/PDF/XMI fixtures, and Part A's round-trip is the governance floor."
-gate_checks = ["S08-project", "S08-baseline", "S08-charter", "S08-contract", "S08-review", "S08-waivers", "S08-pi-cadence", "S08-pi-plan", "S08-pi-objectives", "S08-wsjf", "S08-demo-credits", "S08-lessons", "S08-product", "S08-artefact-standard", "S08-rework", "S08-render-export-gate"]
+gate_checks = ["S08-project", "S08-baseline", "S08-charter", "S08-contract", "S08-review", "S08-waivers", "S08-pi-cadence", "S08-pi-plan", "S08-pi-objectives", "S08-wsjf", "S08-demo-credits", "S08-lessons", "S08-product", "S08-artefact-standard", "S08-rework", "S08-scope-coverage", "S08-render-export-gate"]
 [[check]]
 id = "S08-project"
 check = "project"
@@ -113,3 +114,142 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: golden SVG/PNG/PDF/XMI fixtures, and Part A's round-trip is the governance floor"
 command = "python3 -I scripts/check-s08-render-export-gate.py --self-test"
+
+[[check]]
+id = "S08-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S08 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S08's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S08.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s08.py"
+
+[[scenario]]
+id = "S08.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s08.py"
+
+[[scenario]]
+id = "S08.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s08.py"
+
+# ── the scope map: S08's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a22836-c594-7d66-8158-9f8efa7242aa"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "01a22836-d22e-7ffb-b162-d0271366e5d9"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-02"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:project-brief"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:evidence"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:inception-analysis"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:architecture-analysis"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:architecture-design"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:architecture-artifact"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:statement-of-architecture-work"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:delivery-contract"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:compliance-review"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:project-wbs"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:project-baseline"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:project-registers"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:change-control"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:user-stories"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:acceptance-criteria"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:definition-of-ready"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:definition-of-done"
+scenarios = ["S08.1", "S08.2", "S08.3"]
+
+[[scope]]
+kind = "output"
+id = "S08:closure-review"
+scenarios = ["S08.1", "S08.2", "S08.3"]

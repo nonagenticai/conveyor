@@ -1,8 +1,9 @@
 [project]
 key = "S20"
 name = "Eval hillclimb"
+evidence_class = "behavioural"
 gate = "S20 is accepted when its gate is green: one RLS-forced table with `0029` in the ledger and no spend column, no round before the plan is signed, the train/test split immovable by a climb, a grader fix re-grading stored transcripts into a new run, the comparison refusing across versions, graders or splits, the revert rules in the domain machine, a fourth content round refused after a stall, the cost walk's gates registered before round 1, the final report naming the winner, the served surface matching the lock, and `rbuild --gate`."
-gate_checks = ["S20-project", "S20-baseline", "S20-charter", "S20-contract", "S20-review", "S20-waivers", "S20-pi-cadence", "S20-pi-plan", "S20-pi-objectives", "S20-lessons", "S20-wsjf", "S20-demo-credits", "S20-product", "S20-artefact-standard", "S20-rework", "S20-eval-gate"]
+gate_checks = ["S20-project", "S20-baseline", "S20-charter", "S20-contract", "S20-review", "S20-waivers", "S20-pi-cadence", "S20-pi-plan", "S20-pi-objectives", "S20-lessons", "S20-wsjf", "S20-demo-credits", "S20-product", "S20-artefact-standard", "S20-rework", "S20-scope-coverage", "S20-eval-gate"]
 [[check]]
 id = "S20-project"
 check = "project"
@@ -113,3 +114,167 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: one RLS-forced table with 0029 in the ledger and no spend column, no round before the plan is signed, the train/test split immovable by a climb, a grader fix re-grading stored transcripts into a new run, the comparison refusing across versions, graders or splits, the revert rules in the domain machine, a fourth content round refused after a stall, the cost walk's gates registered before round 1, the final report naming the winner, the served surface matching the lock, and the current preflight/gate-affected route replacing the retired rbuild --gate"
 command = "python3 -I scripts/check-s20-eval-gate.py --self-test"
+
+[[check]]
+id = "S20-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S20 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S20's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S20.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s20.py"
+
+[[scenario]]
+id = "S20.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s20.py"
+
+[[scenario]]
+id = "S20.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s20.py"
+
+# ── the scope map: S20's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a22b2f-ce7f-7ba3-824c-f66d42876088"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22b2f-bf59-7d19-926f-90a755b5dc79"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22b2f-afe4-7b0a-8da8-cf2552cbcf2e"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22b2f-a067-7449-b2d2-ce762e314e03"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "01a22b2f-de76-7f9e-965c-393fa91636df"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-08"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-09"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-10"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:project-brief"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:evidence"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:inception-analysis"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:architecture-analysis"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:architecture-design"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:architecture-artifact"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:statement-of-architecture-work"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:delivery-contract"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:compliance-review"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:project-wbs"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:project-baseline"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:project-registers"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:change-control"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:user-stories"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:acceptance-criteria"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:definition-of-ready"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:definition-of-done"
+scenarios = ["S20.1", "S20.2", "S20.3"]
+
+[[scope]]
+kind = "output"
+id = "S20:closure-review"
+scenarios = ["S20.1", "S20.2", "S20.3"]

@@ -1,8 +1,9 @@
 [project]
 key = "S21"
 name = "Message construction"
+evidence_class = "behavioural"
 gate = "S21 is accepted when a step whose recipe requires `procedure` and whose run has none fails by name before a model call, the same recipe and the same facts compile byte-identically, changing the card changes the hash while changing an unrelated tenant's card does not, an over-budget section refuses with the measured size and never truncates, and the prompt audit can name the compiled text it audited by `(prompt_ref, prompt_sha256)`."
-gate_checks = ["S21-project", "S21-baseline", "S21-charter", "S21-contract", "S21-review", "S21-waivers", "S21-pi-cadence", "S21-pi-plan", "S21-pi-objectives", "S21-lessons", "S21-wsjf", "S21-demo-credits", "S21-product", "S21-artefact-standard", "S21-rework", "S21-prompt-gate"]
+gate_checks = ["S21-project", "S21-baseline", "S21-charter", "S21-contract", "S21-review", "S21-waivers", "S21-pi-cadence", "S21-pi-plan", "S21-pi-objectives", "S21-lessons", "S21-wsjf", "S21-demo-credits", "S21-product", "S21-artefact-standard", "S21-rework", "S21-scope-coverage", "S21-prompt-gate"]
 [[check]]
 id = "S21-project"
 check = "project"
@@ -111,3 +112,182 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: a required procedure with no source fails by name before a model call; the same recipe and facts compile byte-identically; a card change moves the hash and an unrelated tenant's card does not; an over-budget section refuses with the measured size and never truncates; and the prompt audit names the compiled text by (prompt_ref, prompt_sha256)."
 command = "python3 -I scripts/check-s21-prompt-gate.py --self-test"
+
+[[check]]
+id = "S21-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S21 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S21's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S21.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s21.py"
+
+[[scenario]]
+id = "S21.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s21.py"
+
+[[scenario]]
+id = "S21.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s21.py"
+
+# ── the scope map: S21's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a22b3c-edc4-79ac-aa7d-a61871c94ae0"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22b3c-ded1-7504-923e-739fa38e75c1"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22b3c-ce2d-7c6c-9e83-f86005827dbb"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22b3c-bf43-748e-8eaf-be417201b017"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "01a22b3c-fc6a-7753-b0cd-b880259bbcbf"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-01"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-05"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-08"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-09"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-10"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-11"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:project-brief"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:evidence"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:inception-analysis"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:architecture-analysis"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:architecture-design"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:architecture-artifact"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:statement-of-architecture-work"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:delivery-contract"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:compliance-review"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:project-wbs"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:project-baseline"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:project-registers"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:change-control"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:user-stories"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:acceptance-criteria"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:definition-of-ready"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:definition-of-done"
+scenarios = ["S21.1", "S21.2", "S21.3"]
+
+[[scope]]
+kind = "output"
+id = "S21:closure-review"
+scenarios = ["S21.1", "S21.2", "S21.3"]

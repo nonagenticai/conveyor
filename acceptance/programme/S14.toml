@@ -1,8 +1,9 @@
 [project]
 key = "S14"
 name = "Cutover — deploy, seed, rehearse, decommission fr / RM / Planka"
+evidence_class = "behavioural"
 gate = "S14 is accepted when the native gate passes — every used id in `parity/native.tsv` resolves to an `action:`, `test:`, `replacement:` or `dropped:` disposition and the check refuses a missing or unknown row — the plan records `docs/cutover/` as absent at HEAD and the R0–R7 cutover receipts stay NOT PROVEN under the owner's 2026-11-22 residual decision."
-gate_checks = ["S14-project", "S14-baseline", "S14-charter", "S14-contract", "S14-review", "S14-waivers", "S14-pi-cadence", "S14-pi-plan", "S14-pi-objectives", "S14-lessons", "S14-wsjf", "S14-demo-credits", "S14-product", "S14-artefact-standard", "S14-rework", "S14-cutover-gate"]
+gate_checks = ["S14-project", "S14-baseline", "S14-charter", "S14-contract", "S14-review", "S14-waivers", "S14-pi-cadence", "S14-pi-plan", "S14-pi-objectives", "S14-lessons", "S14-wsjf", "S14-demo-credits", "S14-product", "S14-artefact-standard", "S14-rework", "S14-scope-coverage", "S14-cutover-gate"]
 [[check]]
 id = "S14-project"
 check = "project"
@@ -111,3 +112,147 @@ kind = "command"
 severity = "P0"
 description = "the named executable checks exercise the declared gate clause by clause: the native parity map passes and refuses a missing or unknown row; the plan records docs/cutover/ as absent at HEAD and the R0–R7 cutover receipts stay NOT PROVEN under the owner's 2026-11-22 residual decision."
 command = "python3 -I scripts/check-s14-cutover-gate.py --self-test"
+
+[[check]]
+id = "S14-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S14 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S14's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S14.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s14.py"
+
+[[scenario]]
+id = "S14.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s14.py"
+
+[[scenario]]
+id = "S14.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s14.py"
+
+# ── the scope map: S14's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a22b9c-9618-711d-8996-de418e936dc5"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-07"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-08"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:project-brief"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:evidence"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:inception-analysis"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:architecture-analysis"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:architecture-design"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:architecture-artifact"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:statement-of-architecture-work"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:delivery-contract"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:compliance-review"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:project-wbs"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:project-baseline"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:project-registers"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:change-control"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:user-stories"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:acceptance-criteria"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:definition-of-ready"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:definition-of-done"
+scenarios = ["S14.1", "S14.2", "S14.3"]
+
+[[scope]]
+kind = "output"
+id = "S14:closure-review"
+scenarios = ["S14.1", "S14.2", "S14.3"]

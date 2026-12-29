@@ -1,8 +1,9 @@
 [project]
 key = "S07"
 name = "Requirements, catalogues, revisions, quality scoring, search"
+evidence_class = "behavioural"
 gate = "the relevance eval set beats the agreed baseline — 3 revisions with a dense sequence, an idempotent seed, both GIN indexes used, relevance targets met, traceability in both directions with 0 cross-tenant rows, quality read-only, and no orphan"
-gate_checks = ["S07-project", "S07-baseline", "S07-charter", "S07-contract", "S07-review", "S07-waivers", "S07-pi-cadence", "S07-pi-plan", "S07-pi-objectives", "S07-lessons", "S07-wsjf", "S07-demo-credits", "S07-product", "S07-artefact-standard", "S07-rework", "S07-requirements-gate"]
+gate_checks = ["S07-project", "S07-baseline", "S07-charter", "S07-contract", "S07-review", "S07-waivers", "S07-pi-cadence", "S07-pi-plan", "S07-pi-objectives", "S07-lessons", "S07-wsjf", "S07-demo-credits", "S07-product", "S07-artefact-standard", "S07-rework", "S07-scope-coverage", "S07-requirements-gate"]
 [[check]]
 id = "S07-project"
 check = "project"
@@ -113,3 +114,152 @@ kind = "command"
 severity = "P0"
 description = "the named tests, actions and structural checks discharge the declared gate clause by clause: the relevance eval set beats the agreed baseline — 3 revisions with a dense sequence, an idempotent seed, both GIN indexes used, relevance targets met, traceability in both directions with 0 cross-tenant rows, quality read-only, and no orphan"
 command = "python3 -I scripts/check-s07-requirements-gate.py --self-test"
+
+[[check]]
+id = "S07-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S07 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S07's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S07.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s07.py"
+
+[[scenario]]
+id = "S07.2"
+surface = "code"
+description = "every closure output carries recorded provenance (shared commit gap recorded)"
+command = "python3 scripts/ci/tests/test_audit_s07.py"
+
+[[scenario]]
+id = "S07.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s07.py"
+
+# ── the scope map: S07's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a223ec-d951-7b4b-bbac-caf9af8dbe12"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a223ec-d3c7-7637-a1d6-0daaa925c54c"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a223ec-cd49-75d5-9ac5-40ad2b6828a6"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "01a223ec-df3b-7697-aed0-ee0dd963747f"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-07"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:project-brief"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:evidence"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:inception-analysis"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:architecture-analysis"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:architecture-design"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:architecture-artifact"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:statement-of-architecture-work"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:delivery-contract"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:compliance-review"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:project-wbs"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:project-baseline"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:project-registers"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:change-control"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:user-stories"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:acceptance-criteria"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:definition-of-ready"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:definition-of-done"
+scenarios = ["S07.1", "S07.2", "S07.3"]
+
+[[scope]]
+kind = "output"
+id = "S07:closure-review"
+scenarios = ["S07.1", "S07.2", "S07.3"]

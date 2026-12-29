@@ -1,8 +1,9 @@
 [project]
 key = "S06b"
 name = "Agent direct interface — the conveyor's own MCP surface"
+evidence_class = "behavioural"
 gate = "At the end, one real agent task creates a project, reads its progress, answers an approval and closes the project — with the decision recorded as `decided_by_kind='agent'` — and no component called `nonagenticai_mcp_server` is in the path."
-gate_checks = ["S06b-project", "S06b-baseline", "S06b-charter", "S06b-contract", "S06b-review", "S06b-waivers", "S06b-pi-cadence", "S06b-pi-plan", "S06b-pi-objectives", "S06b-wsjf", "S06b-demo-credits", "S06b-lessons", "S06b-product", "S06b-artefact-standard", "S06b-rework", "S06b-mcp-gate"]
+gate_checks = ["S06b-project", "S06b-baseline", "S06b-charter", "S06b-contract", "S06b-review", "S06b-waivers", "S06b-pi-cadence", "S06b-pi-plan", "S06b-pi-objectives", "S06b-wsjf", "S06b-demo-credits", "S06b-lessons", "S06b-product", "S06b-artefact-standard", "S06b-rework", "S06b-scope-coverage", "S06b-mcp-gate"]
 [[check]]
 id = "S06b-project"
 check = "project"
@@ -113,3 +114,167 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: one real agent task creates a project, reads its progress, answers an approval and closes the project; with the decision recorded as `decided_by_kind='agent'`; and no component called `nonagenticai_mcp_server` is in the path."
 command = "python3 -I scripts/check-s06b-mcp-gate.py --self-test"
+
+[[check]]
+id = "S06b-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S06b baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S06b's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S06b.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s06b.py"
+
+[[scenario]]
+id = "S06b.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s06b.py"
+
+[[scenario]]
+id = "S06b.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s06b.py"
+
+# ── the scope map: S06b's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a22864-478a-7a0b-a02f-0018e62e913b"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22864-401c-7280-8304-00e22e476246"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22864-37be-727a-b023-3e26aeb152e7"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "01a22864-4ea7-7acc-af32-b4e520470682"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-02"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-04"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-11"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-14"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:project-brief"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:evidence"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:inception-analysis"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:architecture-analysis"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:architecture-design"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:architecture-artifact"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:statement-of-architecture-work"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:delivery-contract"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:compliance-review"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:project-wbs"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:project-baseline"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:project-registers"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:change-control"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:user-stories"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:acceptance-criteria"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:definition-of-ready"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:definition-of-done"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]
+
+[[scope]]
+kind = "output"
+id = "S06b:closure-review"
+scenarios = ["S06b.1", "S06b.2", "S06b.3"]

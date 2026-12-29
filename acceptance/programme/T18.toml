@@ -1,8 +1,9 @@
 [project]
 key = "T18"
 name = "The real V2 UI"
+evidence_class = "behavioural"
 gate = "a signed-in tenant drives portfolio → programme → project → work package, organisation → release → binding, procedures intake → publish, tools call → ledger, improve → kata → adoption, operations incident → postmortem, and the ADM phase rail from the app; every destination's spec asserts empty, error, happy and one refusal; the V2 coverage record reports exists only from a real route and a present spec; no production screen renders a fixture"
-gate_checks = ["T18-project", "T18-baseline", "T18-contract", "T18-review", "T18-waivers", "T18-pi-cadence", "T18-pi-plan", "T18-pi-objectives", "T18-wsjf", "T18-demo-credits", "T18-lessons", "T18-product", "T18-coverage", "T18-capability", "T18-artefact-standard", "T18-rework"]
+gate_checks = ["T18-project", "T18-baseline", "T18-contract", "T18-review", "T18-waivers", "T18-pi-cadence", "T18-pi-plan", "T18-pi-objectives", "T18-wsjf", "T18-demo-credits", "T18-lessons", "T18-product", "T18-coverage", "T18-capability", "T18-artefact-standard", "T18-scope-coverage", "T18-rework"]
 [[check]]
 id = "T18-project"
 check = "project"
@@ -102,3 +103,157 @@ id = "T18-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "T18-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every T18 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): T18's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "T18.1"
+surface = "code"
+description = "the declared gate is discharged by an executable check"
+command = "python3 scripts/ci/tests/test_audit_t18.py"
+
+[[scenario]]
+id = "T18.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_t18.py"
+
+[[scenario]]
+id = "T18.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_t18.py"
+
+# ── the scope map: T18's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a22405-227c-7f20-88af-7efc946a0123"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22405-1c0b-74a3-9ccb-c6edf6b4b0e1"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "01a22405-291a-72f4-9829-d62d4702c217"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-01"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-05"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-11"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:project-brief"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:inception-analysis"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:architecture-design"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:architecture-analysis"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:architecture-artifact"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:statement-of-architecture-work"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:delivery-contract"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:compliance-review"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:project-wbs"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:project-baseline"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:project-registers"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:change-control"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:user-stories"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:acceptance-criteria"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:definition-of-ready"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:definition-of-done"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:evidence"
+scenarios = ["T18.1", "T18.2", "T18.3"]
+
+[[scope]]
+kind = "output"
+id = "T18:closure-review"
+scenarios = ["T18.1", "T18.2", "T18.3"]

@@ -1,8 +1,9 @@
 [project]
 key = "S10"
 name = "Copilot / AG-UI — one action surface, proposals, conversations"
+evidence_class = "behavioural"
 gate = "S10 is accepted when a scripted agent session passes — the tool list is the projection of the ActionSpecs the caller's scopes admit, a destructive tool call becomes an S06 approval, and the conversation is two tables plus an SSE stream, not a second action system."
-gate_checks = ["S10-project", "S10-baseline", "S10-charter", "S10-contract", "S10-review", "S10-waivers", "S10-pi-cadence", "S10-pi-plan", "S10-pi-objectives", "S10-wsjf", "S10-demo-credits", "S10-lessons", "S10-product", "S10-artefact-standard", "S10-rework", "S10-copilot-gate"]
+gate_checks = ["S10-project", "S10-baseline", "S10-charter", "S10-contract", "S10-review", "S10-waivers", "S10-pi-cadence", "S10-pi-plan", "S10-pi-objectives", "S10-wsjf", "S10-demo-credits", "S10-lessons", "S10-product", "S10-artefact-standard", "S10-rework", "S10-scope-coverage", "S10-copilot-gate"]
 [[check]]
 id = "S10-project"
 check = "project"
@@ -113,3 +114,177 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: a scripted agent session passes — the tool list is the projection of the ActionSpecs the caller's scopes admit, a destructive tool call becomes an S06 approval, and the conversation is two tables plus an SSE stream, not a second action system"
 command = "python3 -I scripts/check-s10-copilot-gate.py --self-test"
+
+[[check]]
+id = "S10-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S10 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S10's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S10.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s10.py"
+
+[[scenario]]
+id = "S10.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s10.py"
+
+[[scenario]]
+id = "S10.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s10.py"
+
+# ── the scope map: S10's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a22869-02f7-7545-93d0-2e265fd9c428"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22868-fb95-76f7-9631-d9a8bc1172d8"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22868-f510-7836-9669-eea0c270ab3e"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22868-ee6b-7057-bb44-7dfb08d60a3a"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22868-e7d9-718b-924e-63dd2dafdf2c"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "01a22869-0a4b-7b87-acdd-e320b07b02c5"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-02"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-04"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-11"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-14"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:project-brief"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:evidence"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:inception-analysis"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:architecture-analysis"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:architecture-design"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:architecture-artifact"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:statement-of-architecture-work"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:delivery-contract"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:compliance-review"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:project-wbs"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:project-baseline"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:project-registers"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:change-control"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:user-stories"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:acceptance-criteria"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:definition-of-ready"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:definition-of-done"
+scenarios = ["S10.1", "S10.2", "S10.3"]
+
+[[scope]]
+kind = "output"
+id = "S10:closure-review"
+scenarios = ["S10.1", "S10.2", "S10.3"]

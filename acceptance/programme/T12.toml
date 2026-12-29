@@ -1,6 +1,7 @@
 [project]
 key = "T12"
 name = "One organisation loop"
+evidence_class = "behavioural"
 gate = "T12 is built and measured built in the harness: the acceptance harness `apps/server/tests/organisation_loop.rs` (12 scenarios, PR #670, merge `64f3d6e`) drives request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson through the registered actions. Its acceptance — `SPEC_V2` §12: 'one tenant runs request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson, all audited, within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area' — remains open on two recorded residual items after the 2026-12-23 re-measure of the closed-carrier evidence (docs/evidence/t6/production-deploy-rollback.json, docs/evidence/t10/live/): the production rollback exercise through the deployment repository and GitOps remains GATED (docs/evidence/receipts/2094/P4-runtime-rollback.md, p42: applier); the delivered rollback receipt docs/evidence/t6/production-deploy-rollback.json exercises the disposable t6-drill workload through development_projects.rollback/ops.k8s_rollback and records the failed live-verify command and the rollback_exercise read-back, not the deployment-repository/GitOps route. No T12/BCM acceptance verdict on the live benefit delta is recorded: B-LOOP is realized under the approved benefit_profile gate 01a29796-1bad-7f9a-8ee9-d6c1f65a4e1c with baseline 10.0 h and post 34.51 h against the 15 h target, but the live row still carries the withdrawn 10.0 h baseline (sourced to docs/plans/T12/evidence.md, which does not contain it) and the delta is not claimed. The 2026-12-20 acceptance decision (issue #3132) discharged P7's live half (live receipt 2026-12-04 to 2026-12-06) and the conveyor-side `429 tool_budget_exceeded` spend gate with the ADR 0032 budget binding, and reopened T12; the 2026-12-23 re-measure (issue #3479) on the closed-carrier evidence keeps T12 active on these two residuals. This text states the delivered capability and the open acceptance; it does not claim the acceptance met."
 # Structured open-acceptance declaration (the claim-truth rule in scripts/ci/claim_truth.py):
 # non-empty -> the project claim is not PROVEN/built; these are the two measured residuals the
@@ -10,7 +11,7 @@ acceptance_open = [
   "the production rollback exercise through the deployment repository and GitOps remains GATED (docs/evidence/receipts/2094/P4-runtime-rollback.md, p42: applier); the delivered rollback receipt docs/evidence/t6/production-deploy-rollback.json exercises the disposable t6-drill workload through development_projects.rollback/ops.k8s_rollback and records the failed live-verify command and the rollback_exercise read-back, not the deployment-repository/GitOps route",
   "No T12/BCM acceptance verdict on the live benefit delta is recorded: B-LOOP is realized under the approved benefit_profile gate 01a29796-1bad-7f9a-8ee9-d6c1f65a4e1c with baseline 10.0 h and post 34.51 h against the 15 h target, but the live row still carries the withdrawn 10.0 h baseline (sourced to docs/plans/T12/evidence.md, which does not contain it) and the delta is not claimed",
 ]
-gate_checks = ["T12-project", "T12-baseline", "T12-charter", "T12-contract", "T12-review", "T12-waivers", "T12-pi-cadence", "T12-pi-plan", "T12-pi-objectives", "T12-wsjf", "T12-demo-credits", "T12-lessons", "T12-product", "T12-artefact-standard", "T12-rework", "T12-loop-gate"]
+gate_checks = ["T12-project", "T12-baseline", "T12-charter", "T12-contract", "T12-review", "T12-waivers", "T12-pi-cadence", "T12-pi-plan", "T12-pi-objectives", "T12-wsjf", "T12-demo-credits", "T12-lessons", "T12-product", "T12-artefact-standard", "T12-rework", "T12-scope-coverage", "T12-loop-gate"]
 [[check]]
 id = "T12-project"
 check = "project"
@@ -119,3 +120,152 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: the acceptance harness drives request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson through the registered actions, all audited and within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area; the two recorded residual acceptance items stay recorded, with no closed-issue carrier"
 command = "python3 -I scripts/check-t12-loop-gate.py --self-test"
+
+[[check]]
+id = "T12-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every T12 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): T12's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "T12.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_t12.py"
+
+[[scenario]]
+id = "T12.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_t12.py"
+
+[[scenario]]
+id = "T12.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_t12.py"
+
+# ── the scope map: T12's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a22d2b-04c0-73e7-9773-a12af5b178ec"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22d2a-f84a-7f29-9b82-94e270faa590"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "01a22d2b-11b6-70d3-81ed-0582ec03a182"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-07"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-08"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:project-brief"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:evidence"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:inception-analysis"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:architecture-analysis"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:architecture-design"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:architecture-artifact"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:statement-of-architecture-work"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:delivery-contract"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:compliance-review"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:project-wbs"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:project-baseline"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:project-registers"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:change-control"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:user-stories"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:acceptance-criteria"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:definition-of-ready"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:definition-of-done"
+scenarios = ["T12.1", "T12.2", "T12.3"]
+
+[[scope]]
+kind = "output"
+id = "T12:closure-review"
+scenarios = ["T12.1", "T12.2", "T12.3"]

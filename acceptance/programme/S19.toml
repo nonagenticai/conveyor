@@ -1,8 +1,9 @@
 [project]
 key = "S19"
 name = "Eval builder"
+evidence_class = "behavioural"
 gate = "S19 is accepted when its twelve-step gate is green: ten tables RLS-forced and `0026` in the ledger, the second pending sign-off refused, no run without both sign-offs, the answer key unreachable from the subject input, the held-out wall enforced by access, a failed attempt unable to occupy its `(case,rep)` slot, cost derived with no cost column, the oracle ≈100% and null ≈0% controls, the variant grammar and grade shape enforced as database invariants, no answer-key or sign-off action machine-reachable, the served surface matching the lock, and `rbuild --gate`."
-gate_checks = ["S19-project", "S19-baseline", "S19-charter", "S19-contract", "S19-review", "S19-waivers", "S19-pi-cadence", "S19-pi-plan", "S19-pi-objectives", "S19-lessons", "S19-wsjf", "S19-demo-credits", "S19-product", "S19-artefact-standard", "S19-rework", "S19-eval-gate"]
+gate_checks = ["S19-project", "S19-baseline", "S19-charter", "S19-contract", "S19-review", "S19-waivers", "S19-pi-cadence", "S19-pi-plan", "S19-pi-objectives", "S19-lessons", "S19-wsjf", "S19-demo-credits", "S19-product", "S19-artefact-standard", "S19-rework", "S19-scope-coverage", "S19-eval-gate"]
 [[check]]
 id = "S19-project"
 check = "project"
@@ -111,3 +112,167 @@ kind = "command"
 severity = "P0"
 description = "the twelve-step gate is bound clause by clause to named executable tests and actions: ten tables RLS-forced and 0026 in the ledger, the second pending sign-off refused, no run without both sign-offs, the answer key unreachable from the subject input, the held-out wall enforced by access, a failed attempt unable to occupy its `(case,rep)` slot, cost derived with no cost column, the oracle ≈100% and null ≈0% controls, the variant grammar and grade shape enforced as database invariants, no answer-key or sign-off action machine-reachable, the served surface matching the lock, and the current CI equivalent of the retired `rbuild --gate`"
 command = "python3 -I scripts/check-s19-eval-gate.py --self-test"
+
+[[check]]
+id = "S19-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S19 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S19's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S19.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s19.py"
+
+[[scenario]]
+id = "S19.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s19.py"
+
+[[scenario]]
+id = "S19.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s19.py"
+
+# ── the scope map: S19's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a22941-fd08-7421-af3e-9312f622e495"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22941-f63e-7dd8-bb48-00e61d4214f3"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22941-f022-769d-a0e2-c08a789ff922"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22941-e95f-7e39-a7e3-8e0fae6f0f2a"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "01a22942-0301-7741-8577-7f9d31e64a75"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-08"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-09"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-10"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:project-brief"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:evidence"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:inception-analysis"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:architecture-analysis"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:architecture-design"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:architecture-artifact"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:statement-of-architecture-work"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:delivery-contract"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:compliance-review"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:project-wbs"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:project-baseline"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:project-registers"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:change-control"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:user-stories"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:acceptance-criteria"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:definition-of-ready"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:definition-of-done"
+scenarios = ["S19.1", "S19.2", "S19.3"]
+
+[[scope]]
+kind = "output"
+id = "S19:closure-review"
+scenarios = ["S19.1", "S19.2", "S19.3"]

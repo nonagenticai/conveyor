@@ -1,8 +1,9 @@
 [project]
 key = "S03"
 name = "Domain and schema — aggregates, state machines, baseline domain migration"
+evidence_class = "behavioural"
 gate = "proptest on transitions and schema review — no transition leaves `list.kind` and `archived_at` contradictory, a claim never succeeds twice without release or expiry, one pending approval per (run, gate), and truncate/archive invariants hold"
-gate_checks = ["S03-project", "S03-baseline", "S03-charter", "S03-contract", "S03-review", "S03-waivers", "S03-pi-cadence", "S03-pi-plan", "S03-pi-objectives", "S03-lessons", "S03-wsjf", "S03-demo-credits", "S03-product", "S03-artefact-standard", "S03-rework", "S03-domain-gate"]
+gate_checks = ["S03-project", "S03-baseline", "S03-charter", "S03-contract", "S03-review", "S03-waivers", "S03-pi-cadence", "S03-pi-plan", "S03-pi-objectives", "S03-lessons", "S03-wsjf", "S03-demo-credits", "S03-product", "S03-artefact-standard", "S03-rework", "S03-scope-coverage", "S03-domain-gate"]
 [[check]]
 id = "S03-project"
 check = "project"
@@ -113,3 +114,152 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: proptest on transitions and schema review — no transition leaves `list.kind` and `archived_at` contradictory, a claim never succeeds twice without release or expiry, one pending approval per (run, gate), and truncate/archive invariants hold"
 command = "python3 -I scripts/check-s03-domain-gate.py --self-test"
+
+[[check]]
+id = "S03-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S03 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S03's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S03.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s03.py"
+
+[[scenario]]
+id = "S03.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s03.py"
+
+[[scenario]]
+id = "S03.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s03.py"
+
+# ── the scope map: S03's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "output"
+id = "01a20063-7a23-7454-b5b6-0fedd41baf93"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-05"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-07"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-10"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-14"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:project-brief"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:evidence"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:inception-analysis"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:architecture-analysis"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:architecture-design"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:architecture-artifact"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:statement-of-architecture-work"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:delivery-contract"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:compliance-review"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:project-wbs"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:project-baseline"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:project-registers"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:change-control"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:user-stories"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:acceptance-criteria"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:definition-of-ready"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:definition-of-done"
+scenarios = ["S03.1", "S03.2", "S03.3"]
+
+[[scope]]
+kind = "output"
+id = "S03:closure-review"
+scenarios = ["S03.1", "S03.2", "S03.3"]

@@ -1,8 +1,9 @@
 [project]
 key = "S05"
 name = "Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE"
+evidence_class = "behavioural"
 gate = "replay a board export, win a two-client race and survive the 1k-card load — zero deltas on 1,000 cards, one 200 and one 412 with the current representation, p95 ≤ 120 ms at 20 rps, the exact webhook shape, SSE within 200 ms, and no second store"
-gate_checks = ["S05-project", "S05-baseline", "S05-charter", "S05-contract", "S05-review", "S05-waivers", "S05-pi-cadence", "S05-pi-plan", "S05-pi-objectives", "S05-lessons", "S05-wsjf", "S05-demo-credits", "S05-product", "S05-artefact-standard", "S05-rework", "S05-board-gate"]
+gate_checks = ["S05-project", "S05-baseline", "S05-charter", "S05-contract", "S05-review", "S05-waivers", "S05-pi-cadence", "S05-pi-plan", "S05-pi-objectives", "S05-lessons", "S05-wsjf", "S05-demo-credits", "S05-product", "S05-artefact-standard", "S05-rework", "S05-scope-coverage", "S05-board-gate"]
 [[check]]
 id = "S05-project"
 check = "project"
@@ -111,3 +112,162 @@ kind = "command"
 severity = "P0"
 description = "the named tests and harnesses exercise the declared gate clause by clause: replay a board export, win a two-client race and survive the 1k-card load — zero deltas on 1,000 cards, one 200 and one 412 with the current representation, p95 ≤ 120 ms at 20 rps, the exact webhook shape, SSE within 200 ms, and no second store"
 command = "python3 -I scripts/check-s05-board-gate.py --self-test"
+
+[[check]]
+id = "S05-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S05 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S05's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S05.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s05.py"
+
+[[scenario]]
+id = "S05.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s05.py"
+
+[[scenario]]
+id = "S05.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s05.py"
+
+# ── the scope map: S05's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a223e8-9355-7ac7-a953-738f572afc46"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a223e8-8d1b-7dee-9f5a-14aec268319e"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a223e8-8780-7f0e-9d95-2ba1b7dd818d"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "01a223e8-99e0-73dc-8e5c-196b876e2c5e"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-01"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-05"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-11"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:project-brief"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:evidence"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:inception-analysis"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:architecture-analysis"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:architecture-design"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:architecture-artifact"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:statement-of-architecture-work"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:delivery-contract"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:compliance-review"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:project-wbs"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:project-baseline"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:project-registers"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:change-control"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:user-stories"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:acceptance-criteria"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:definition-of-ready"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:definition-of-done"
+scenarios = ["S05.1", "S05.2", "S05.3"]
+
+[[scope]]
+kind = "output"
+id = "S05:closure-review"
+scenarios = ["S05.1", "S05.2", "S05.3"]

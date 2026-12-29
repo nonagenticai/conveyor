@@ -1,8 +1,9 @@
 [project]
 key = "S06c"
 name = "MCP tasks — a long-running project asks for input"
+evidence_class = "behavioural"
 gate = "At the end, an MCP client that declares `io.modelcontextprotocol/tasks` calls `projects.execute`, receives `resultType:\"task\"`, polls `tasks/get` through a project that waits on an approval, answers it with `tasks/update`, and reads a terminal result — with no Python service in the path and no new table."
-gate_checks = ["S06c-project", "S06c-baseline", "S06c-charter", "S06c-contract", "S06c-review", "S06c-waivers", "S06c-pi-cadence", "S06c-pi-plan", "S06c-pi-objectives", "S06c-wsjf", "S06c-demo-credits", "S06c-lessons", "S06c-product", "S06c-artefact-standard", "S06c-rework", "S06c-mcp-tasks-gate"]
+gate_checks = ["S06c-project", "S06c-baseline", "S06c-charter", "S06c-contract", "S06c-review", "S06c-waivers", "S06c-pi-cadence", "S06c-pi-plan", "S06c-pi-objectives", "S06c-wsjf", "S06c-demo-credits", "S06c-lessons", "S06c-product", "S06c-artefact-standard", "S06c-rework", "S06c-scope-coverage", "S06c-mcp-tasks-gate"]
 [[check]]
 id = "S06c-project"
 check = "project"
@@ -113,3 +114,172 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: an MCP client that declares `io.modelcontextprotocol/tasks` calls `projects.execute`, receives `resultType:\"task\"`, polls `tasks/get` through a project that waits on an approval, answers it with `tasks/update`, and reads a terminal result — with no Python service in the path and no new table"
 command = "python3 -I scripts/check-s06c-mcp-tasks-gate.py --self-test"
+
+[[check]]
+id = "S06c-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S06c baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S06c's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S06c.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s06c.py"
+
+[[scenario]]
+id = "S06c.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s06c.py"
+
+[[scenario]]
+id = "S06c.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s06c.py"
+
+# ── the scope map: S06c's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a2290d-3dde-784c-8f5d-8a1ce420e58f"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a2290d-3690-7ca2-9eaf-ce18c4d260ec"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a2290d-2ec5-7e77-b9a0-4d4b8636962d"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a2290d-27ea-7425-8d45-7e69a93c7259"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "01a2290d-4578-7a89-8922-10c0a0cacdbd"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-02"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-04"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-11"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-14"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:project-brief"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:evidence"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:inception-analysis"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:architecture-analysis"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:architecture-design"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:architecture-artifact"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:statement-of-architecture-work"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:delivery-contract"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:compliance-review"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:project-wbs"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:project-baseline"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:project-registers"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:change-control"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:user-stories"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:acceptance-criteria"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:definition-of-ready"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:definition-of-done"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]
+
+[[scope]]
+kind = "output"
+id = "S06c:closure-review"
+scenarios = ["S06c.1", "S06c.2", "S06c.3"]

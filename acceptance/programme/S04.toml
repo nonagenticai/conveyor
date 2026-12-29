@@ -1,8 +1,9 @@
 [project]
 key = "S04"
 name = "Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest"
+evidence_class = "behavioural"
 gate = "20 actions identical over HTTP and MCP — one value in three projections, duplicates fail closed, schema-invalid input returns RFC 9457 with populated `errors[]` and never a 500, an idempotent replay yields one `action_invocation`, and the lock catches drift while breaking ingest is refused"
-gate_checks = ["S04-project", "S04-baseline", "S04-charter", "S04-closure-outputs", "S04-contract", "S04-review", "S04-closure-gate", "S04-waivers", "S04-pi-cadence", "S04-pi-plan", "S04-pi-objectives", "S04-lessons", "S04-wsjf", "S04-demo-credits", "S04-product", "S04-artefact-standard", "S04-rework", "S04-registry-gate"]
+gate_checks = ["S04-project", "S04-baseline", "S04-charter", "S04-closure-outputs", "S04-contract", "S04-review", "S04-closure-gate", "S04-waivers", "S04-pi-cadence", "S04-pi-plan", "S04-pi-objectives", "S04-lessons", "S04-wsjf", "S04-demo-credits", "S04-product", "S04-artefact-standard", "S04-rework", "S04-scope-coverage", "S04-registry-gate"]
 [[check]]
 id = "S04-project"
 check = "project"
@@ -122,3 +123,197 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: 20 actions identical over HTTP and MCP — one value in three projections, duplicates fail closed, schema-invalid input returns RFC 9457 with populated `errors[]` and never a 500, an idempotent replay yields one `action_invocation`, and the lock catches drift while breaking ingest is refused"
 command = "python3 -I scripts/check-s04-registry-gate.py --self-test"
+
+[[check]]
+id = "S04-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S04 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S04's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S04.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s04.py"
+
+[[scenario]]
+id = "S04.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s04.py"
+
+[[scenario]]
+id = "S04.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s04.py"
+
+# ── the scope map: S04's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "output"
+id = "01a20255-94ae-76d9-9cbf-a9fe7eef56cb"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "01a20255-a3e5-7454-9f11-2ca19de99a6a"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "01a20255-b2e2-70b9-89e9-e0ad09906d65"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "01a20255-c415-7518-a1d6-60954194e06f"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "01a20255-d447-7dbe-be52-d911f68c4f72"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "01a20255-e361-73f9-9671-f7378860f15f"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "01a20255-f291-77c1-977c-6d0f211a48d1"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "01a20256-0308-79d7-94e9-1aaccf4311a3"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "01a20256-122d-71bc-a0b0-517791be4f50"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "01a20256-20c9-7430-bdff-63db10f7704a"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "01a20256-2ff6-7697-95cc-6fa50021a1a0"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-01"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-05"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-11"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:project-brief"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:evidence"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:inception-analysis"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:architecture-analysis"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:architecture-design"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:architecture-artifact"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:statement-of-architecture-work"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:delivery-contract"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:compliance-review"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:project-wbs"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:project-baseline"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:project-registers"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:change-control"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:user-stories"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:acceptance-criteria"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:definition-of-ready"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:definition-of-done"
+scenarios = ["S04.1", "S04.2", "S04.3"]
+
+[[scope]]
+kind = "output"
+id = "S04:closure-review"
+scenarios = ["S04.1", "S04.2", "S04.3"]

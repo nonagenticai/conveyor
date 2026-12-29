@@ -100,6 +100,10 @@ bash scripts/ci/tests/t0_project_completion.sh || fail=1
 # conveyor (close plan P1.3 / B2): the five ARCH-* acceptance-manifest backfill — the manifests,
 # their offline proof harness and the scope_coverage pass on a fixture snapshot.
 bash scripts/ci/tests/arch_manifest_coverage.sh || fail=1
+# conveyor (close plan B2): the S02..S21/T12/T14/T18/T19F acceptance-manifest backfill — the
+# 25 manifests' evidence_class, plan scenario rows bound to the audit scripts, scope map and
+# the scope_coverage pass on a fixture snapshot.
+bash scripts/ci/tests/b2_manifest_backfill.sh || fail=1
 # the five ARCH-* closure packages (declared outputs + closure review + scenario-run receipts).
 bash scripts/ci/tests/arch_projects_closure_package.sh || fail=1
 # conveyor#4403: the five ARCH-* closure follow-up — the committed closure acts evidence, the

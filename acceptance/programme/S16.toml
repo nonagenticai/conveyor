@@ -1,8 +1,9 @@
 [project]
 key = "S16"
 name = "Inference ledger and prompt audit"
+evidence_class = "behavioural"
 gate = "Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token counts and the provider's prompt-cache classes, so \"what did this cost and was it cached\" is a query rather than a guess."
-gate_checks = ["S16-project", "S16-baseline", "S16-charter", "S16-contract", "S16-review", "S16-waivers", "S16-pi-cadence", "S16-pi-plan", "S16-pi-objectives", "S16-wsjf", "S16-demo-credits", "S16-lessons", "S16-product", "S16-artefact-standard", "S16-rework", "S16-ledger-gate"]
+gate_checks = ["S16-project", "S16-baseline", "S16-charter", "S16-contract", "S16-review", "S16-waivers", "S16-pi-cadence", "S16-pi-plan", "S16-pi-objectives", "S16-wsjf", "S16-demo-credits", "S16-lessons", "S16-product", "S16-artefact-standard", "S16-rework", "S16-scope-coverage", "S16-ledger-gate"]
 [[check]]
 id = "S16-project"
 check = "project"
@@ -113,3 +114,167 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: every model call the conveyor makes becomes a durable, tenant-scoped row; carrying the prompt's identity, the token counts and the provider's prompt-cache classes; so \"what did this cost and was it cached\" is a query rather than a guess"
 command = "python3 -I scripts/check-s16-ledger-gate.py --self-test"
+
+[[check]]
+id = "S16-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S16 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S16's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S16.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s16.py"
+
+[[scenario]]
+id = "S16.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s16.py"
+
+[[scenario]]
+id = "S16.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s16.py"
+
+# ── the scope map: S16's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a22919-60e1-77c8-b339-54752a84dc0d"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22919-59b5-72e9-8a6e-8fb40ee54655"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22919-51ec-7a72-8f40-e072e1845a57"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22919-4a33-7ed8-9e7f-fbc7c449148c"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "01a22919-6874-7475-a125-0459d491f6ea"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-08"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-09"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-10"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:project-brief"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:evidence"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:inception-analysis"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:architecture-analysis"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:architecture-design"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:architecture-artifact"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:statement-of-architecture-work"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:delivery-contract"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:compliance-review"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:project-wbs"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:project-baseline"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:project-registers"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:change-control"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:user-stories"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:acceptance-criteria"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:definition-of-ready"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:definition-of-done"
+scenarios = ["S16.1", "S16.2", "S16.3"]
+
+[[scope]]
+kind = "output"
+id = "S16:closure-review"
+scenarios = ["S16.1", "S16.2", "S16.3"]

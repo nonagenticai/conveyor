@@ -1,8 +1,9 @@
 [project]
 key = "T14"
 name = "Estate toolkits"
+evidence_class = "behavioural"
 gate = "each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish"
-gate_checks = ["T14-project", "T14-baseline", "T14-charter", "T14-contract", "T14-review", "T14-waivers", "T14-pi-cadence", "T14-pi-plan", "T14-pi-objectives", "T14-wsjf", "T14-demo-credits", "T14-lessons", "T14-product", "T14-artefact-standard", "T14-rework", "T14-toolkit-gate"]
+gate_checks = ["T14-project", "T14-baseline", "T14-charter", "T14-contract", "T14-review", "T14-waivers", "T14-pi-cadence", "T14-pi-plan", "T14-pi-objectives", "T14-wsjf", "T14-demo-credits", "T14-lessons", "T14-product", "T14-artefact-standard", "T14-rework", "T14-scope-coverage", "T14-toolkit-gate"]
 [[check]]
 id = "T14-project"
 check = "project"
@@ -111,3 +112,157 @@ kind = "command"
 severity = "P0"
 description = "the named tests and live receipts exercise the declared gate clause by clause: each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish"
 command = "python3 -I scripts/check-t14-toolkit-gate.py --self-test"
+
+[[check]]
+id = "T14-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every T14 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): T14's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "T14.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_t14.py"
+
+[[scenario]]
+id = "T14.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_t14.py"
+
+[[scenario]]
+id = "T14.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_t14.py"
+
+# ── the scope map: T14's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a223a0-46e3-798b-a124-878226068ed7"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a223a0-36f0-75dd-9ccb-30bb348cf1c8"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a223a0-2811-747d-a6fc-45bf5f4ae932"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "01a223a0-5762-74b2-954c-348dd6a88cd4"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-07"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-07"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:project-brief"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:evidence"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:inception-analysis"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:architecture-analysis"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:architecture-design"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:architecture-artifact"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:statement-of-architecture-work"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:delivery-contract"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:compliance-review"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:project-wbs"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:project-baseline"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:project-registers"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:change-control"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:user-stories"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:acceptance-criteria"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:definition-of-ready"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:definition-of-done"
+scenarios = ["T14.1", "T14.2", "T14.3"]
+
+[[scope]]
+kind = "output"
+id = "T14:closure-review"
+scenarios = ["T14.1", "T14.2", "T14.3"]

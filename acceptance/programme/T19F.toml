@@ -1,9 +1,9 @@
 [project]
 key = "T19F"
 name = "Decision-forum governance (follow-on)"
+evidence_class = "behavioural"
 gate = "A policy change is authored through the tenant's authoring route and published as a new immutable meeting_type version while an in-flight meeting keeps its pinned version; a board subject decision is taken in a board sitting with one approval_decision row per qualifying seat carrying via='meeting'; a cadence row names its meeting type and materialises exactly one meeting; the direct architecture.board_decide path is unchanged; and the project's closure review defers closure to the tranche-6 review."
-gate_checks = ["T19F-project", "T19F-baseline", "T19F-charter", "T19F-contract", "T19F-review", "T19F-waivers", "T19F-pi-cadence", "T19F-pi-plan", "T19F-pi-objectives", "T19F-wsjf", "T19F-demo-credits", "T19F-lessons", "T19F-product", "T19F-artefact-standard", "T19F-rework", "T19F-live-gate", "T19F-forum-gate"]
-
+gate_checks = ["T19F-project", "T19F-baseline", "T19F-charter", "T19F-contract", "T19F-review", "T19F-waivers", "T19F-pi-cadence", "T19F-pi-plan", "T19F-pi-objectives", "T19F-wsjf", "T19F-demo-credits", "T19F-lessons", "T19F-product", "T19F-artefact-standard", "T19F-rework", "T19F-live-gate", "T19F-scope-coverage", "T19F-forum-gate"]
 [[check]]
 id = "T19F-project"
 check = "project"
@@ -119,3 +119,162 @@ kind = "command"
 severity = "P0"
 description = "the declared decision-forum gate clauses map to the named executable tests and the closure review, and the manifest binds the live gate"
 command = '''python3 -I scripts/check-t19f-forum-gate.py --self-test'''
+
+[[check]]
+id = "T19F-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every T19F baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): T19F's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "T19F.1"
+surface = "code"
+description = "the declared gate is discharged by an executable check"
+command = "python3 scripts/ci/tests/test_audit_t19f.py"
+
+[[scenario]]
+id = "T19F.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_t19f.py"
+
+[[scenario]]
+id = "T19F.3"
+surface = "code"
+description = "the live status matches measured delivery"
+command = "python3 scripts/ci/tests/test_audit_t19f.py"
+
+# ── the scope map: T19F's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a22872-7126-77e4-982d-6cc2f8439e00"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22872-69af-7ea1-bfce-7f7cd881f6d3"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a22872-6318-711f-88cd-6e8ba17dbf4e"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "01a22872-790a-7458-bb0c-cdcfa4cfff33"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-02"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-04"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-06"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:project-brief"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:evidence"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:inception-analysis"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:architecture-analysis"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:architecture-design"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:architecture-artifact"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:statement-of-architecture-work"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:delivery-contract"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:compliance-review"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:project-wbs"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:project-baseline"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:project-registers"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:change-control"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:user-stories"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:acceptance-criteria"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:definition-of-ready"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:definition-of-done"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]
+
+[[scope]]
+kind = "output"
+id = "T19F:closure-review"
+scenarios = ["T19F.1", "T19F.2", "T19F.3"]

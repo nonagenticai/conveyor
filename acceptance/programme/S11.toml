@@ -1,8 +1,9 @@
 [project]
 key = "S11"
 name = "Processes, steps and SOPs — executable documentation"
+evidence_class = "behavioural"
 gate = "S11's gate is author → publish → execute a procedure run; §7 adds the gate, refusal, retry and publish-time proofs."
-gate_checks = ["S11-project", "S11-baseline", "S11-charter", "S11-contract", "S11-review", "S11-waivers", "S11-pi-cadence", "S11-pi-plan", "S11-pi-objectives", "S11-wsjf", "S11-demo-credits", "S11-lessons", "S11-product", "S11-artefact-standard", "S11-rework", "S11-procedure-gate"]
+gate_checks = ["S11-project", "S11-baseline", "S11-charter", "S11-contract", "S11-review", "S11-waivers", "S11-pi-cadence", "S11-pi-plan", "S11-pi-objectives", "S11-wsjf", "S11-demo-credits", "S11-lessons", "S11-product", "S11-artefact-standard", "S11-rework", "S11-scope-coverage", "S11-procedure-gate"]
 [[check]]
 id = "S11-project"
 check = "project"
@@ -113,3 +114,162 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: author → publish → execute a procedure run; §7 adds the gate, refusal, retry and publish-time proofs."
 command = "python3 -I scripts/check-s11-procedure-gate.py --self-test"
+
+[[check]]
+id = "S11-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S11 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S11's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S11.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s11.py"
+
+[[scenario]]
+id = "S11.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s11.py"
+
+[[scenario]]
+id = "S11.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s11.py"
+
+# ── the scope map: S11's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a2286d-e612-7ebb-ab1a-648cbe075343"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a2286d-dfe6-72c4-8c30-0805b946dc6a"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a2286d-d9b9-78db-aff6-38ee7fb75707"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a2286d-d36f-7b38-94f8-72418c102ad2"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "01a2286d-ec76-7a48-8d93-036454d9df3c"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-07"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-07"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:project-brief"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:evidence"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:inception-analysis"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:architecture-analysis"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:architecture-design"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:architecture-artifact"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:statement-of-architecture-work"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:delivery-contract"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:compliance-review"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:project-wbs"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:project-baseline"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:project-registers"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:change-control"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:user-stories"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:acceptance-criteria"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:definition-of-ready"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:definition-of-done"
+scenarios = ["S11.1", "S11.2", "S11.3"]
+
+[[scope]]
+kind = "output"
+id = "S11:closure-review"
+scenarios = ["S11.1", "S11.2", "S11.3"]

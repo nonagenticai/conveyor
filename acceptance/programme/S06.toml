@@ -1,8 +1,9 @@
 [project]
 key = "S06"
 name = "Control plane — claims, runs, approvals, andon, comms and notifications"
+evidence_class = "behavioural"
 gate = "S06's gate is the golden card-type×list path, dual-control approval and retry."
-gate_checks = ["S06-project", "S06-baseline", "S06-charter", "S06-contract", "S06-review", "S06-waivers", "S06-pi-cadence", "S06-pi-plan", "S06-pi-objectives", "S06-wsjf", "S06-demo-credits", "S06-lessons", "S06-product", "S06-artefact-standard", "S06-rework", "S06-control-gate"]
+gate_checks = ["S06-project", "S06-baseline", "S06-charter", "S06-contract", "S06-review", "S06-waivers", "S06-pi-cadence", "S06-pi-plan", "S06-pi-objectives", "S06-wsjf", "S06-demo-credits", "S06-lessons", "S06-product", "S06-artefact-standard", "S06-rework", "S06-scope-coverage", "S06-control-gate"]
 [[check]]
 id = "S06-project"
 check = "project"
@@ -111,3 +112,162 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: the golden card-type×list path, dual-control approval and retry"
 command = "python3 -I scripts/check-s06-control-gate.py --self-test"
+
+[[check]]
+id = "S06-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S06 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── B2 backfill (close plan B2): S06's behavioural scenarios and scope map ──
+#
+# Each [[scenario]] row is the project's plan scenario id bound to the repository
+# script that exercises it (scripts/ci/tests/test_audit_<key>.py). The [[scope]] rows
+# map every approved scope-baseline item (the deliverable WBS node and the benefit
+# register entries) to the declared scenarios; <KEY>-scope-coverage runs
+# verify-project.py:check_scope_coverage over them.
+
+[[scenario]]
+id = "S06.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "python3 scripts/ci/tests/test_audit_s06.py"
+
+[[scenario]]
+id = "S06.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "python3 scripts/ci/tests/test_audit_s06.py"
+
+[[scenario]]
+id = "S06.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "python3 scripts/ci/tests/test_audit_s06.py"
+
+# ── the scope map: S06's approved-baseline outputs and benefits ──
+
+[[scope]]
+kind = "benefit"
+id = "01a2282d-6a98-7abf-9182-243249642d64"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a2282d-5e61-7684-aa9b-17f4d10b4901"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a2282d-5221-7021-a0d2-c81ca5c1aa7d"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "01a2282d-77ad-7071-83f8-c5015a5f0c60"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-01"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-05"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-11"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:project-brief"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:evidence"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:inception-analysis"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:architecture-analysis"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:architecture-design"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:architecture-artifact"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:statement-of-architecture-work"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:delivery-contract"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:compliance-review"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:project-wbs"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:project-baseline"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:project-registers"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:change-control"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:user-stories"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:acceptance-criteria"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:definition-of-ready"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:definition-of-done"
+scenarios = ["S06.1", "S06.2", "S06.3"]
+
+[[scope]]
+kind = "output"
+id = "S06:closure-review"
+scenarios = ["S06.1", "S06.2", "S06.3"]
