@@ -126,7 +126,7 @@ bash scripts/ci/tests/blog_b023_acceptance_proof.sh || fail=1
 python3 -I scripts/ci/tests/test_audit_blog_b023.py || fail=1
 # the plan acceptance of the T0 work packages (the audit test's PlanAcceptanceTests); the
 # BLOG-PROGRAMME/CONTENT PlanAcceptanceTests live in test_audit_blog_programme.py, which needs
-# the design pack and is run whole-file by gate_evidence_truth.sh (PINREFRESH.1).
+# the design pack and is run whole-file by the gate-evidence truth fixture (PINREFRESH.1).
 python3 -I scripts/ci/tests/test_audit_t0.py || fail=1
 
 # conveyor#4330 (close plan B5): the evidence checkers run against the real tree through the

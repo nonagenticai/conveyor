@@ -189,6 +189,8 @@ DATA=(
   # recorded as a development_project row or covered by a dated exemption — reconciled against
   # the real corpus and the installed snapshot's delivery rows. Cheap (sub-second).
   "python3 -I scripts/check-development-project-deliveries.py --check"
+  # every script an acceptance manifest calls (directly or through a *proof*.sh) exists in the tree.
+  "python3 -I scripts/ci/check_acceptance_targets.py --check"
   # U2: the record's data architecture cannot drift from the migrations (the required half is
   # the `delivery-governance` job; this list is the one local/design-pack command list).
   "python3 scripts/check-data-architecture.py --self-test"

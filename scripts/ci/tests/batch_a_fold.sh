@@ -155,8 +155,7 @@ check_batcha2() {
     "bash scripts/ci/tests/arch_standard_diagram_types.sh" \
     "bash scripts/ci/tests/arch_waiver_calendar_fk.sh WFK.1" \
     "bash scripts/ci/tests/arch_waiver_calendar_fk.sh WFK.2" \
-    "bash scripts/ci/tests/arch_maturity_reassessment.sh MATR.1" \
-    "bash scripts/ci/tests/gate_evidence_refresh.sh all"; do
+    "bash scripts/ci/tests/arch_maturity_reassessment.sh MATR.1"; do
     if bash -c "$harness" >/dev/null 2>&1; then
       ok BATCHA.2 "$harness"
     else
@@ -271,13 +270,18 @@ triage = root / "docs/evidence/lineage/ready-list-triage-2026-12-27.md"
 if not triage.is_file() or "# Ready-list triage" not in triage.read_text(encoding="utf-8"):
     print("batch_a_fold: the #3905 ready-list triage note is missing", file=sys.stderr)
     sys.exit(1)
+import hashlib
 pins = json.loads((root / "docs/evidence/rework/M0/test-pins.json").read_text(encoding="utf-8"))
 got = pins.get("files", {}).get("scripts/ci/tests/merqi_m0_registration.sh")
-if got != "7e1083cd85340222d2f722ba7b2f5201f619681f44554fbd830a5dbdf423ea17":
-    print(f"batch_a_fold: M0 test-pin is {got!r}, expected the carrier pin 7e1083cd...", file=sys.stderr)
+actual = hashlib.sha256((root / "scripts/ci/tests/merqi_m0_registration.sh").read_bytes()).hexdigest()
+if got != actual:
+    print(f"batch_a_fold: M0 test-pin is {got!r}, but merqi_m0_registration.sh hashes to {actual!r}", file=sys.stderr)
     sys.exit(1)
 if got == "297959ba4dd5942e8efb0474a4c6c5a42b08cbe78216c960e1296b8b87bcefb2":
     print("batch_a_fold: the stale #3905 M0 pin was folded", file=sys.stderr)
+    sys.exit(1)
+if got == "7e1083cd85340222d2f722ba7b2f5201f619681f44554fbd830a5dbdf423ea17":
+    print("batch_a_fold: the stale carrier M0 pin 7e1083cd... is still recorded", file=sys.stderr)
     sys.exit(1)
 PY
 }

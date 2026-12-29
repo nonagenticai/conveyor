@@ -126,6 +126,7 @@ scripts/ci/tests/deck-th_reaudit_2742.sh
 scripts/ci/tests/declared_and_class_outputs_evidence.sh
 scripts/ci/tests/delivery_skills.sh
 scripts/ci/tests/design_pack_live.sh
+scripts/ci/tests/design_publish_acceptance_proof.sh
 scripts/ci/tests/docs_code_drift.sh
 scripts/ci/tests/docs_plan_marker.sh
 scripts/ci/tests/dt-p3_reaudit_2743.sh
@@ -171,6 +172,7 @@ scripts/ci/tests/media_envelope_unit.sh
 scripts/ci/tests/media_render_memory_live.sh
 scripts/ci/tests/media_render_memory_unit.sh
 scripts/ci/tests/media_skip_guards.sh
+scripts/ci/tests/orphan_sweep_batch.sh
 scripts/ci/tests/owner_review_policy.sh
 scripts/ci/tests/package_a_review.sh
 scripts/ci/tests/packlint_reaudit_2044.sh
@@ -200,6 +202,7 @@ scripts/ci/tests/record_freshness.sh
 scripts/ci/tests/record_pages.sh
 scripts/ci/tests/record_rollup.sh
 scripts/ci/tests/record_truth_refresh.sh
+scripts/ci/tests/records_batch.sh
 scripts/ci/tests/redis-bus-spec_reaudit_2221.sh
 scripts/ci/tests/release_receipts.sh
 scripts/ci/tests/release_workflow.sh
@@ -218,16 +221,15 @@ scripts/ci/tests/safe_epic_documents_evidence.sh
 scripts/ci/tests/screen_claims.sh
 scripts/ci/tests/seed-def-adm_reaudit_2565.sh
 scripts/ci/tests/seed-status_reaudit_1954.sh
+scripts/ci/tests/sequencing_conformance.sh
 scripts/ci/tests/service_images.sh
 scripts/ci/tests/shard_disk_reaudit_1907.sh
 scripts/ci/tests/spec-analyse-verbs_reaudit_1994.sh
+scripts/ci/tests/spec_v2_acceptance_proof.sh
+scripts/ci/tests/studio_programme_plan.py
+scripts/ci/tests/studio_programme_plan.sh
 scripts/ci/tests/studio_verification.sh
 scripts/ci/tests/study_snapshot_2026_12_26.sh
-scripts/ci/tests/studio_programme_plan.sh
-scripts/ci/tests/studio_programme_plan.py
-scripts/ci/tests/records_batch.sh
-scripts/ci/tests/orphan_sweep_batch.sh
-scripts/ci/tests/sequencing_conformance.sh
 scripts/ci/tests/t0_record_actions.sh
 scripts/ci/tests/t12-evidence_reaudit_2244.sh
 scripts/ci/tests/t14_estate_toolkit_truth.sh
@@ -237,12 +239,8 @@ scripts/ci/tests/t20_tranche_review_copy.sh
 scripts/ci/tests/tenant_self_dev_arming.sh
 scripts/ci/tests/test_apply_agent_wiring.py
 scripts/ci/tests/test_audit_coding_drill.py
-scripts/ci/tests/test_audit_design_publish.py
-scripts/ci/tests/test_audit_m0.py
 scripts/ci/tests/test_audit_m2.py
 scripts/ci/tests/test_audit_platform.py
-scripts/ci/tests/test_audit_s00.py
-scripts/ci/tests/test_audit_s01.py
 scripts/ci/tests/test_audit_s02.py
 scripts/ci/tests/test_audit_s03.py
 scripts/ci/tests/test_audit_s04.py
@@ -264,7 +262,6 @@ scripts/ci/tests/test_audit_s18.py
 scripts/ci/tests/test_audit_s19.py
 scripts/ci/tests/test_audit_s20.py
 scripts/ci/tests/test_audit_s21.py
-scripts/ci/tests/test_audit_spec_v2.py
 scripts/ci/tests/test_audit_t10.py
 scripts/ci/tests/test_audit_t11.py
 scripts/ci/tests/test_audit_t14.py
@@ -278,7 +275,6 @@ scripts/ci/tests/test_audit_t5.py
 scripts/ci/tests/test_audit_t6.py
 scripts/ci/tests/test_audit_t7.py
 scripts/ci/tests/test_audit_t8.py
-scripts/ci/tests/test_audit_website_prospects.py
 scripts/ci/tests/test_classify_paths.py
 scripts/ci/tests/test_content_plan.py
 scripts/ci/tests/test_demo_film_live_proof.py
