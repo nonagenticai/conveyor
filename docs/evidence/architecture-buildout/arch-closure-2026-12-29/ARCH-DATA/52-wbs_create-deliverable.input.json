@@ -1,0 +1,34 @@
+{
+ "acceptance": [
+  {
+   "id": "ARCHDATA.1",
+   "text": "scenario ARCHDATA.1 passes at the merge commit"
+  },
+  {
+   "id": "ARCHDATA.2",
+   "text": "scenario ARCHDATA.2 passes at the merge commit"
+  },
+  {
+   "id": "ARCHDATA.3",
+   "text": "scenario ARCHDATA.3 passes at the merge commit"
+  },
+  {
+   "id": "ARCHDATA.4",
+   "text": "scenario ARCHDATA.4 passes at the merge commit"
+  },
+  {
+   "id": "ARCHDATA.5",
+   "text": "scenario ARCHDATA.5 passes at the merge commit"
+  }
+ ],
+ "body": "The ARCH-DATA T0 delivery: the behavioural acceptance scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass through acceptance/programme/ARCH-DATA.toml, the 18 declared outputs are committed under docs/plans/ARCH-DATA/, and the work packages are accepted at the merge commit of PR #4338.",
+ "business_value": 8,
+ "change_id": "01a2c08e-1233-7900-8dc6-98b7ef2357e7",
+ "job_size": 5,
+ "kind": "deliverable",
+ "parent_id": "01a29284-5131-7813-a75e-aaac584b8498",
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "risk_reduction": 5,
+ "time_criticality": 6,
+ "title": "ARCH-DATA T0 delivery \u2014 the T0 work packages delivered and validated (PR #4338)"
+}

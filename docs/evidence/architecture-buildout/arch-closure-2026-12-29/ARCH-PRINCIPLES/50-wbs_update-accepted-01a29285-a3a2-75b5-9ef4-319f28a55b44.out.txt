@@ -1,0 +1,222 @@
+{
+ "acceptance": [
+  {
+   "criterion": "PF-1 v5 is re-authored as one fresh architecture-principles catalogue `AP-01\u2026AP-33` (20 core + 13 data principles in one new sequence; the old `AP-01\u2026AP-20`, SPEC `P1\u2026P11`, PF-1 v4 `P1\u2026P10` and `DP-1\u2026DP-13` are retired and crosswalked), published as the governed `architecture_artifact(type='principles_catalog')`, mirrored in a hash-bound snapshot with `docs/SPEC_V2.md` \u00a73 as a checked projection, a re-issue receipt superseding v4, and the legacy principle citations re-keyed across the repository with a citation lint.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3146 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (PU1.1, PU1.2, PU1.3, PU1.4, PU1.5) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  },
+  {
+   "criterion": "Absorbed issue(s) #3158 are delivered by this unit (owner decision 2026-12-20)",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3146, #3158.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3146\nGoal: PF-1 v5 is re-authored as one fresh architecture-principles catalogue `AP-01\u2026AP-33` (20 core + 13 data principles in one new sequence; the old `AP-01\u2026AP-20`, SPEC `P1\u2026P11`, PF-1 v4 `P1\u2026P10` and `DP-1\u2026DP-13` are retired and crosswalked), published as the governed `architecture_artifact(type='principles_catalog')`, mirrored in a hash-bound snapshot with `docs/SPEC_V2.md` \u00a73 as a checked projection, a re-issue receipt superseding v4, and the legacy principle citations re-keyed across the repository with a citation lint.\nUnit: P-U1 \u00b7 Wave: 1 \u00b7 Project: ARCH-PRINCIPLES \u00b7 Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=PU1.1 \u2014 bash scripts/ci/tests/arch_pf1_v5.sh PU1.1\n- @verify=PU1.2 \u2014 bash scripts/ci/tests/arch_pf1_v5.sh PU1.2\n- @verify=PU1.3 \u2014 bash scripts/ci/tests/arch_pf1_v5.sh PU1.3\n- @verify=PU1.4 \u2014 bash scripts/ci/tests/arch_pf1_v5.sh PU1.4\n- @verify=PU1.5 \u2014 bash scripts/ci/tests/arch_pf1_v5.sh PU1.5\nAbsorbed: #3158 (owner decision 2026-12-20; covered by this unit's re-key and lint scenarios).\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3117: records R-15/R-16; the R-02 `DP-1\u2026DP-13` fold and the R-12/R-14 seed rejection move to #3146/#3147 per the owner decision 2026-12-20\n- related #3158: P-U2 re-key and citation lint absorbed by this unit per the owner decision 2026-12-20; recorded for re-scope",
+ "business_value": 8,
+ "card_id": "01a29284-2cc6-7472-b4c4-5850250afeae",
+ "created_at": "2026-12-20T08:16:00.966105Z",
+ "evidence": {
+  "evidence": {
+   "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+   "pr_number": 4338,
+   "scenarios": {
+    "ARCHBIZ.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.6": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "WALK-BROWSER.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    }
+   }
+  },
+  "schema": "work_package_acceptance/v1",
+  "status": "accepted",
+  "work_package_id": "01a29285-a3a2-75b5-9ef4-319f28a55b44"
+ },
+ "id": "01a29285-a3a2-75b5-9ef4-319f28a55b44",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   },
+   {
+    "issue": "#3117",
+    "relation": "related",
+    "why": "records R-15/R-16; the R-02 `DP-1\u2026DP-13` fold and the R-12/R-14 seed rejection move to #3146/#3147 per the owner decision 2026-12-20"
+   },
+   {
+    "issue": "#3158",
+    "relation": "related",
+    "why": "P-U2 re-key and citation lint absorbed by this unit per the owner decision 2026-12-20; recorded for re-scope"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3146",
+  "issues": [
+   "#3146",
+   "#3158"
+  ],
+  "milestone": "M1",
+  "primary_issue": "#3146",
+  "project_key": "ARCH-PRINCIPLES",
+  "unit": "P-U1",
+  "verify_scenarios": [
+   "PU1.1",
+   "PU1.2",
+   "PU1.3",
+   "PU1.4",
+   "PU1.5"
+  ],
+  "wave": 1,
+  "wp_code": "P2.M1.1"
+ },
+ "parent_id": "01a29284-23ea-73f0-97d5-99ac2b445fc8",
+ "position": 1.0,
+ "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+ "risk_reduction": 5,
+ "status": "accepted",
+ "time_criticality": 6,
+ "title": "P2.M1.1 \u2014 P-U1 re-author PF-1 v5 principles catalogue (AP-01\u2026AP-33) with repo re-key (#3146, absorbs #3158)",
+ "updated_at": "2026-12-29T07:05:13.456257Z",
+ "version": 3,
+ "wsjf": 3.8
+}
+---ERR---

@@ -1,0 +1,30 @@
+{
+ "approvals": 1,
+ "card_id": null,
+ "created_at": "2026-12-29T07:15:07.938721Z",
+ "decisions": [],
+ "description": "Archive the open architecture_task card 'P1.M1.2 \u2014 harden the maturity and skills assessment surface \u2014 duplicate group, maturity plan, job linkage and owner (#3154)' (01a29283-e8e7-750b-b416-908c45f0045f) on ARCH-PRELIM: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd",
+   "kind": "baseline"
+  }
+ ],
+ "expires_at": null,
+ "gate": "cards.archive",
+ "id": "01a2c0a7-21e6-712c-8d53-8309284eef11",
+ "kind": "action",
+ "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+ "proposed_input": {
+  "id": "01a29283-e8e7-750b-b416-908c45f0045f"
+ },
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "approved",
+ "target": "card/01a29283-e8e7-750b-b416-908c45f0045f/archive",
+ "version": 2
+}
+---ERR---

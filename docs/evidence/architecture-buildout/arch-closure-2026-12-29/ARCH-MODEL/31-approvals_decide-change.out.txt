@@ -1,0 +1,26 @@
+{
+ "approvals": 1,
+ "card_id": null,
+ "created_at": "2026-12-29T06:47:53.650225Z",
+ "decisions": [],
+ "description": "Approve change 01a2c08e-31a9-7075-a799-256d3264855f",
+ "evidence": [
+  {
+   "id": "01a2bbb5-e770-776e-acc0-33ba7eff8c23",
+   "kind": "baseline"
+  }
+ ],
+ "expires_at": null,
+ "gate": "change",
+ "id": "01a2c08e-3293-7ee4-9f2c-d216a4c44f27",
+ "kind": "pm",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "approved",
+ "version": 2
+}
+---ERR---

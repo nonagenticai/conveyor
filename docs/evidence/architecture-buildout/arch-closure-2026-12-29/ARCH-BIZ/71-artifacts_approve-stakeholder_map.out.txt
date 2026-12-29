@@ -1,0 +1,39 @@
+{
+ "artifact_kind": "matrix",
+ "artifact_type_id": "01a1f2c1-13ea-7764-afc8-4f6322e0ad3e",
+ "artifact_version": 1,
+ "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": "01a2bdd2-ff8d-7d06-859c-d35fb3459b3f",
+ "document_id": null,
+ "id": "01a2c0aa-8733-7d07-953b-b78f6fe7c1dd",
+ "meta": {},
+ "model_binding": "unbacked",
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "purpose": "The stakeholders of ARCH-BIZ, their engagement and influence (project brief \u00a7Stakeholders).",
+ "reviewed_at": "2026-12-29T07:18:53.055153Z",
+ "reviewer_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "scope": "ARCH-BIZ: 7 stakeholders",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "status": "approved",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "ARCH-BIZ \u2014 Stakeholder Map",
+ "version": 2
+}
+---ERR---

@@ -1,0 +1,30 @@
+{
+ "approvals": 0,
+ "card_id": null,
+ "created_at": "2026-12-29T07:15:17.841674Z",
+ "decisions": [],
+ "description": "Archive the open architecture_task card 'P1.M1.3 \u2014 publish the RCDA procedure drafts and exercise the architecture runway backlog (#3155)' (01a29283-f345-7862-b687-136370406435) on ARCH-PRELIM: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd",
+   "kind": "baseline"
+  }
+ ],
+ "expires_at": null,
+ "gate": "cards.archive",
+ "id": "01a2c0a7-4895-7fcc-bf75-6ffb422889c1",
+ "kind": "action",
+ "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+ "proposed_input": {
+  "id": "01a29283-f345-7862-b687-136370406435"
+ },
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "pending",
+ "target": "card/01a29283-f345-7862-b687-136370406435/archive",
+ "version": 1
+}
+---ERR---

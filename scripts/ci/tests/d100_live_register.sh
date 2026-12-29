@@ -532,8 +532,8 @@ EXEC_PINS = {
     "adr_0042": ADR_0042_PIN,
     "spec_d100": SPEC_D100_PIN,
 }
-if execd.get("adr_rows") != 121 or execd.get("last_spec_key") != "spec-d100":
-    err("evidence accepted_pack_states.executed must pin adr_rows=121, last_spec_key='spec-d100'")
+if execd.get("adr_rows") != 122 or execd.get("last_spec_key") != "spec-d100":
+    err("evidence accepted_pack_states.executed must pin adr_rows=122, last_spec_key='spec-d100'")
 for key, pin in EXEC_PINS.items():
     got = execd.get(key) or {}
     for field, value in pin.items():

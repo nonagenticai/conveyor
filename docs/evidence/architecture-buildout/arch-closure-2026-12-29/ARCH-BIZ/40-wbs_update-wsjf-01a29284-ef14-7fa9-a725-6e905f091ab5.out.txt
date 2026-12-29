@@ -1,0 +1,54 @@
+{
+ "acceptance": [
+  {
+   "criterion": "Work package P5.M1.1 (#3111) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  },
+  {
+   "criterion": "Work package P5.M1.2 (#3115) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  },
+  {
+   "criterion": "Work package P5.M1.3 (#3116) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  },
+  {
+   "criterion": "Work package P5.M1.4 (#3119) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  },
+  {
+   "criterion": "Work package P5.M1.5 (#3121) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  }
+ ],
+ "body": "The Phase B Business layer is adopted in C-U9/C-U6 with roles, RACI and bound views; the profile gains plateau and transition/Implementation & Migration elements; the Table C strategy artefacts are authored; the OUT catalogue and source-grounded edge pass land; and the architecture KPI set, capability heat-map criteria and Goal/Objective/Service view are authored without invented targets. Delivers #3111, #3115, #3116, #3119 and #3121.",
+ "business_value": 6,
+ "card_id": null,
+ "created_at": "2026-12-20T08:15:14.991654Z",
+ "evidence": [],
+ "id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+ "job_size": 5,
+ "kind": "milestone",
+ "meta": {
+  "issues": [
+   "#3111",
+   "#3115",
+   "#3116",
+   "#3119",
+   "#3121"
+  ],
+  "milestone": "M1",
+  "project_key": "ARCH-BIZ"
+ },
+ "parent_id": null,
+ "position": 1.0,
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "risk_reduction": 3,
+ "status": "open",
+ "time_criticality": 4,
+ "title": "M1 \u2014 Phase B business layer and strategy artefacts authored",
+ "updated_at": "2026-12-29T06:48:22.018614Z",
+ "version": 2,
+ "wsjf": 2.6
+}
+---ERR---

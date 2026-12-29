@@ -73,9 +73,9 @@ The six live WBS work packages (`wbs.list`, 2026-12-28) name their own verify sc
 | P1.M2.1 — mandatory artefact metadata | #3152 | METAENF.1, METAENF.2 |
 | P1.M2.2 — ADM phase coverage gaps | #3157 | ADMC.1, ADMC.2, ADMC.3 |
 
-All six are `status: open` with acceptance `met: false`. The two work-package anchors on GitHub
-are #3871 (WP0 — architecture contract and scope baseline) and #3872 (WP1 — Typed ADM artefacts
-and phase gates (D63) (RQ-02)), both OPEN.
+All six were accepted on 2026-12-29. The two work-package anchors #3871 (WP0 — architecture
+contract and scope baseline) and #3872 (WP1 — Typed ADM artefacts and phase gates (D63) (RQ-02))
+were discharged; the project closed on 2026-12-29 (version 6, `measured_status: built`).
 
 ## Verify
 

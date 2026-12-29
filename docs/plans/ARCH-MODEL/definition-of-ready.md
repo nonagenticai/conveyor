@@ -39,15 +39,16 @@ evidence read from `docs/plans/architecture/a3-remediation-plan.json`, the ancho
 | Small | one work package = one PR (branch `wp/ARCH-MODEL-d0cac381-architecture-contract-and-scope-baseline`) | one PR (branch `wp/ARCH-MODEL-37224e68-requirements-catalog-types-and-trace-links-rq-04`) | one PR (branch `wp/ARCH-MODEL-14c49271-strategy-claim-evidence-and-person-approval-m8-r`) |
 | Testable | the four delivery artefacts live on the PR body; `@verify` tags bind to tagged tests at the PR head | same | same |
 
-## What is not ready
+## Closed state (2026-12-29)
 
-- The anchor issues are **OPEN** and carry no acceptance receipt of their own; the A3 status of
-  each work package is `open`.
-- No approved scope baseline exists (`baselines.list` → `items: []`); the anchor bodies state a PR
-  is admitted only when the project is in the authorised active tranche with an accepted scope
-  baseline and every `needs` prerequisite is accepted.
-- The live WBS nodes (P4.M1.1 … P4.M3.3, all `open`) are not accepted; their milestone
-  acceptance criteria read `met: false`.
+- The anchor issues #3868, #3869, #3870 were discharged; the three work packages are accepted.
+- The scope baseline `01a2bbb5-e770-776e-acc0-33ba7eff8c23` and the delivery contract
+  `01a2bdce-d5a1-78f8-9833-0d2bd545c344` are approved; the Phase-G compliance review
+  `01a2bdcf-0dff-7726-a3ec-945f831d1cb5` is recorded (level consistent).
+- The live WBS work packages P4.M1.1 … P4.M3.3 are accepted and the deliverable
+  `01a2c09d-82b3-74f6-8797-ed1927d6a7a9` is accepted. The project closed on 2026-12-29 (version 6,
+  `measured_status: built`). The programme-wide standards-audit packages remain open audit
+  packages.
 
 ## Links
 

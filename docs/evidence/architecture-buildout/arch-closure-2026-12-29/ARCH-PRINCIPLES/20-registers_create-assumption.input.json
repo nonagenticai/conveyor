@@ -1,0 +1,11 @@
+{
+ "body": "The approved frozen scope baseline 01a2bbb7-fc26-7930-a601-bf5c3e547851 of ARCH-PRINCIPLES lists the work packages and deliverable delivered by PR #4338; the T0 acceptance amends no baseline scope beyond it.",
+ "code": "ARCH-PRINCIPLES-A1",
+ "kind": "assumption",
+ "meta": {
+  "owner": "programme-manager"
+ },
+ "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+ "status": "open",
+ "title": "ARCH-PRINCIPLES delivery assumption: the approved scope baseline covers the T0 work packages and the deliverable"
+}
