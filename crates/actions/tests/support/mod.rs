@@ -7,10 +7,18 @@
 //! cannot start FAILS the test. `TEST_DATABASE_URL` (a SUPERUSER URL) short-circuits the
 //! container.
 //!
-//! Every test gets a fresh database, the estate's two roles (`conveyor_migrate` owning the
-//! schema, `conveyor_runtime` NOSUPERUSER NOBYPASSRLS), the embedded migrations, and the
-//! dev principals `dev-a`/`alice` and `dev-b`/`bob` **with active app_licence rows** —
-//! because the invocation route is licence-gated (S04 decision 9).
+//! Every test gets a fresh database CLONED (`CREATE DATABASE ... TEMPLATE`) from one shared,
+//! already-migrated template database `conveyor_test_template`, instead of re-running the
+//! embedded migrations per test: the template carries the estate's two roles
+//! (`conveyor_migrate` owning the schema, `conveyor_runtime` NOSUPERUSER NOBYPASSRLS), the
+//! per-database grants and extension (`scripts/db-roles.sql`) and every embedded migration.
+//! Under nextest each test is its own process, so template creation is serialised across
+//! processes by a session advisory lock on the shared admin database; the template is built
+//! in a uniquely named temporary database and renamed to `conveyor_test_template` only once
+//! its migrations finish, so a crashed creator never leaves a half-migrated database under the
+//! template name. Every test still gets the dev principals `dev-a`/`alice` and `dev-b`/`bob`
+//! **with active app_licence rows** — because the invocation route is licence-gated (S04
+//! decision 9).
 
 pub mod close;
 pub mod kata;
@@ -54,6 +62,13 @@ struct Server {
 
 static SERVER: OnceCell<Server> = OnceCell::const_new();
 static DB_SETUP: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// The shared, already-migrated template database every per-test database is cloned from.
+const TEMPLATE_DB: &str = "conveyor_test_template";
+/// Cross-process advisory-lock keys (classid, objid) that serialise template creation on the
+/// shared admin database; advisory locks are database-local, so this lives in Postgres, not in
+/// a process-local mutex (under nextest every test is its own process).
+const TEMPLATE_LOCK: (i32, i32) = (76011, 1);
 
 async fn server() -> &'static Server {
     SERVER
@@ -208,6 +223,66 @@ impl Pg {
         let admin = PgPool::connect(&server.base)
             .await
             .expect("connect to the shared test postgres server");
+        let mut conn = admin
+            .acquire()
+            .await
+            .expect("acquire admin connection");
+        sqlx::query("SELECT pg_advisory_lock($1::int, $2::int)")
+            .bind(TEMPLATE_LOCK.0)
+            .bind(TEMPLATE_LOCK.1)
+            .execute(&mut *conn)
+            .await
+            .expect("take the template advisory lock");
+        let template_exists: Option<i32> =
+            sqlx::query_scalar("SELECT 1 FROM pg_database WHERE datname = $1")
+                .bind(TEMPLATE_DB)
+                .fetch_optional(&mut *conn)
+                .await
+                .expect("check the template database");
+        if template_exists.is_none() {
+            // Build in a uniquely named temporary database and rename to the template name
+            // only after every migration finishes, so a crashed creator can never leave a
+            // half-migrated database under the template name.
+            let temp = format!("conveyor_tpl_{}", Uuid::now_v7().simple());
+            sqlx::query(AssertSqlSafe(format!("CREATE DATABASE \"{temp}\"")))
+                .execute(&mut *conn)
+                .await
+                .expect("create the template database");
+            let tpl_super_url = with_credentials(&server.base, "postgres", "postgres", &temp);
+            let tpl_super = PgPool::connect(&tpl_super_url)
+                .await
+                .expect("connect the template database as superuser");
+            sqlx::raw_sql(ROLES_SQL)
+                .execute(&tpl_super)
+                .await
+                .expect("scripts/db-roles.sql as superuser (template)");
+            tpl_super.close().await;
+            let tpl_owner_url =
+                with_credentials(&server.base, "conveyor_migrate", OWNER_PASSWORD, &temp);
+            let tpl_owner = PgPool::connect(&tpl_owner_url)
+                .await
+                .expect("connect the template database as conveyor_migrate");
+            conveyor_store::migrate(&tpl_owner)
+                .await
+                .unwrap_or_else(|error| {
+                    panic!("migrate the template as the schema owner ({temp}): {error:?}")
+                });
+            tpl_owner.close().await;
+            sqlx::query(AssertSqlSafe(format!(
+                "ALTER DATABASE \"{temp}\" RENAME TO \"{TEMPLATE_DB}\""
+            )))
+            .execute(&mut *conn)
+            .await
+            .expect("rename the template database");
+        }
+        sqlx::query("SELECT pg_advisory_unlock($1::int, $2::int)")
+            .bind(TEMPLATE_LOCK.0)
+            .bind(TEMPLATE_LOCK.1)
+            .execute(&mut *conn)
+            .await
+            .expect("release the template advisory lock");
+        drop(conn);
+
         let name = format!(
             "conveyor_a_{}_{}_{}",
             std::process::id(),
@@ -217,10 +292,12 @@ impl Pg {
                 .as_nanos(),
             Uuid::now_v7().simple()
         );
-        sqlx::query(AssertSqlSafe(format!("CREATE DATABASE \"{name}\"")))
-            .execute(&admin)
-            .await
-            .expect("create test database");
+        sqlx::query(AssertSqlSafe(format!(
+            "CREATE DATABASE \"{name}\" TEMPLATE \"{TEMPLATE_DB}\""
+        )))
+        .execute(&admin)
+        .await
+        .expect("create test database");
         // Arm the guard the instant the database exists — before any step below that can panic.
         let guard = DbGuard::new(&server.base, &name);
         admin.close().await;
@@ -229,18 +306,11 @@ impl Pg {
         let super_pool = PgPool::connect(&super_url)
             .await
             .expect("connect the test database as superuser");
-        sqlx::raw_sql(ROLES_SQL)
-            .execute(&super_pool)
-            .await
-            .expect("scripts/db-roles.sql as superuser");
 
         let owner_url = with_credentials(&server.base, "conveyor_migrate", OWNER_PASSWORD, &name);
         let owner = PgPool::connect(&owner_url)
             .await
             .expect("connect as conveyor_migrate");
-        conveyor_store::migrate(&owner)
-            .await
-            .unwrap_or_else(|error| panic!("migrate as the schema owner ({name}): {error:?}"));
 
         let runtime_url =
             with_credentials(&server.base, "conveyor_runtime", RUNTIME_PASSWORD, &name);
