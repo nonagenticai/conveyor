@@ -7,6 +7,15 @@
 //! * GHCHP2.1 `ghchp2_1_ci_passing_claim_refused_when_synced_check_failed`
 //! * GHCHP2.2 `ghchp2_2_merge_step_accepted_only_for_synced_merge_sha`
 //! * GHCHP3.1 `ghchp3_1_unit_state_read_from_synced_rows_without_github`
+//!
+//! conveyor#4437 (development_projects.sync_github completes within its timeout):
+//!
+//! * @verify=SYNCGH.1 `ghchp1_1_sync_records_issue_branch_pr_check_and_merge_facts`
+//! * @verify=SYNCGH.2 `ghchp1_2_repeated_sync_is_idempotent_and_retains_history`
+//! * @verify=SYNCGH.3 `sync_github_fetches_check_runs_with_bounded_concurrency_and_dedupes`
+//! * @verify=SYNCGH.4 `sync_github_declares_a_240000_ms_timeout`
+//! * @verify=SYNCGH.5 the live sync on nonagenticai/conveyor after deploy: a produced
+//!   outcome deferred to `acceptance-blocked-by #1285`; no offline test proves it
 
 use crate::support;
 
@@ -41,6 +50,12 @@ struct StubState {
     pulls: Vec<Value>,
     check_runs: BTreeMap<String, Vec<Value>>,
     calls: Vec<String>,
+    /// Check-run reads currently being served; `max_in_flight` is the high-water mark
+    /// (conveyor#4437: the per-SHA reads run concurrently, bounded to 8).
+    in_flight: usize,
+    max_in_flight: usize,
+    /// An artificial delay in the check-run handler so overlapping reads are observable.
+    check_run_delay_ms: u64,
 }
 
 struct GhStub {
@@ -71,9 +86,22 @@ async fn stub_check_runs(
     State(state): State<Arc<Mutex<StubState>>>,
     Path((_owner, _repo, sha)): Path<(String, String, String)>,
 ) -> axum::Json<Value> {
-    let mut state = state.lock().expect("stub state");
-    state.calls.push(format!("check-runs:{sha}"));
-    let runs = state.check_runs.get(&sha).cloned().unwrap_or_default();
+    let (runs, delay_ms) = {
+        let mut state = state.lock().expect("stub state");
+        state.calls.push(format!("check-runs:{sha}"));
+        state.in_flight += 1;
+        if state.in_flight > state.max_in_flight {
+            state.max_in_flight = state.in_flight;
+        }
+        (
+            state.check_runs.get(&sha).cloned().unwrap_or_default(),
+            state.check_run_delay_ms,
+        )
+    };
+    if delay_ms > 0 {
+        tokio::time::sleep(std::time::Duration::from_millis(delay_ms)).await;
+    }
+    state.lock().expect("stub state").in_flight -= 1;
     axum::Json(json!({"total_count": runs.len(), "check_runs": runs}))
 }
 
@@ -461,6 +489,8 @@ fn base_state(elsewhere: bool) -> StubState {
 
 // ── GHCHP1.1 ────────────────────────────────────────────────────────────────────────────
 
+/// @verify=SYNCGH.1 — the concurrent fetch writes the same issue, branch, PR, check-run and
+/// merge facts.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn ghchp1_1_sync_records_issue_branch_pr_check_and_merge_facts() {
     let (pg, seeded, admin, _implementer, repository_id) = setup().await;
@@ -545,6 +575,7 @@ async fn ghchp1_1_sync_records_issue_branch_pr_check_and_merge_facts() {
 
 // ── GHCHP1.2 ────────────────────────────────────────────────────────────────────────────
 
+/// @verify=SYNCGH.2 — a repeated sync stays idempotent and retains the changed fact in history.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn ghchp1_2_repeated_sync_is_idempotent_and_retains_history() {
     let (pg, seeded, admin, _implementer, repository_id) = setup().await;
@@ -893,6 +924,102 @@ async fn ghchp3_1_unit_state_read_from_synced_rows_without_github() {
     assert!(
         pulls.iter().all(|pull| pull["number"] != 4002),
         "another unit's PR must not appear: {state}"
+    );
+    stub.shutdown();
+}
+
+// ── SYNCGH.3 / SYNCGH.4 (conveyor#4437) ─────────────────────────────────────────────────
+
+/// @verify=SYNCGH.4 — the action declares a 240000 ms timeout.
+#[test]
+fn sync_github_declares_a_240000_ms_timeout() {
+    let spec = registry()
+        .get("development_projects.sync_github")
+        .expect("development_projects.sync_github is registered");
+    assert_eq!(
+        spec.timeout_ms, 240_000,
+        "the sync reads ~100 PR head SHAs and upserts ~4,450 rows; at 120 s it rolled back (conveyor#4437)"
+    );
+}
+
+/// @verify=SYNCGH.3 — per-SHA check-run reads fan out with bounded concurrency (at most 8 in
+/// flight) and dedupe by check-run id.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sync_github_fetches_check_runs_with_bounded_concurrency_and_dedupes() {
+    let (pg, seeded, admin, _implementer, repository_id) = setup().await;
+    let main_sha = hex_sha(0xaa02);
+    let mut state = StubState {
+        branches: vec![branch_fixture("main", &main_sha)],
+        check_run_delay_ms: 40,
+        ..StubState::default()
+    };
+    for i in 0..20u64 {
+        let sha = hex_sha(0x1000 + i);
+        state.pulls.push(pull_fixture(
+            5000 + i,
+            900_000 + i,
+            &format!("issue/{}-sync", 5000 + i),
+            &sha,
+            "",
+            None,
+        ));
+        // One run per SHA, plus one run id GitHub repeats on every SHA (deduped to one row).
+        state.check_runs.insert(
+            sha.clone(),
+            vec![
+                check_run_fixture(
+                    700_000 + i,
+                    "checks",
+                    &sha,
+                    "completed",
+                    Some("success"),
+                    &[5000 + i],
+                ),
+                check_run_fixture(
+                    799_999,
+                    "shared",
+                    &sha,
+                    "completed",
+                    Some("success"),
+                    &[5000 + i],
+                ),
+            ],
+        );
+    }
+    let stub = GhStub::start(state).await;
+    let output = ok_with_sources(
+        &pg,
+        seeded.tenant,
+        admin,
+        "development_projects.sync_github",
+        json!({"repository_id": repository_id}),
+        stub.sources(),
+    )
+    .await;
+
+    // 20 per-SHA runs + the shared run once; the default branch head has no check runs.
+    assert_eq!(output["check_runs"], 21, "{output}");
+    assert_eq!(count(&pg, "github_check_run_fact", repository_id).await, 21);
+
+    let (max_in_flight, calls) = {
+        let state = stub.state.lock().expect("stub state");
+        (state.max_in_flight, state.calls.clone())
+    };
+    assert!(
+        max_in_flight > 1,
+        "the per-SHA check-run reads must run concurrently; max in flight was {max_in_flight}"
+    );
+    assert!(
+        max_in_flight <= 8,
+        "the check-run fan-out is bounded to 8; max in flight was {max_in_flight}"
+    );
+    let check_calls = calls
+        .iter()
+        .filter(|call| call.starts_with("check-runs:"))
+        .count();
+    assert_eq!(
+        check_calls, 21,
+        "one check-run read per distinct SHA (20 PR heads + the default branch): {calls:?}"
     );
     stub.shutdown();
 }
