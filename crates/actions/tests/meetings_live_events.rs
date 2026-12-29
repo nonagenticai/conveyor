@@ -1088,7 +1088,7 @@ async fn a_recorded_delegate_can_answer_for_the_delegator() {
     // Alice (the chair) invites bob as her recorded delegate, and carol as an ordinary seat.
     let alice_attendance =
         meetings::invite(&f, &meeting_id, "app_user", f.seeded.user_id, "chair", None).await;
-    let from = Uuid::parse_str(meetings::id_of(&alice_attendance)).expect("attendance uuid");
+    let from = Uuid::parse_str(&meetings::id_of(&alice_attendance)).expect("attendance uuid");
     let (status, out) = meetings::call(
         &f.running,
         "meetings.invite",

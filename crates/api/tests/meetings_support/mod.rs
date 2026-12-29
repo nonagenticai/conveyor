@@ -195,17 +195,16 @@ pub async fn invite(
 /// the dev auth maps to that user — the participant acts for their own seat. A non-`app_user`
 /// participant (a job binding) keeps the admin token; the test must make the caller its holder.
 async fn token_for(f: &Fixture, participant_kind: &str, participant_id: Uuid) -> String {
-    if participant_kind == "app_user" {
-        if let Some(subject) = sqlx::query_scalar::<_, String>(
+    if participant_kind == "app_user"
+        && let Some(subject) = sqlx::query_scalar::<_, String>(
             "SELECT oidc_subject FROM app_user WHERE id = $1 AND oidc_subject IS NOT NULL",
         )
         .bind(participant_id)
         .fetch_optional(&f.pg.super_pool)
         .await
         .expect("app_user subject")
-        {
-            return subject;
-        }
+    {
+        return subject;
     }
     TOKEN.to_owned()
 }
