@@ -15,10 +15,10 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T06:11:13Z",
-  "source_sha": "6d95e7f3c97786b2181fb71a0d32cfd43419feb9",
+  "recorded_at": "2026-12-29T06:48:43Z",
+  "source_sha": "58c3504e49bac0a2c2c319685af42099c5f0515c",
   "scenario_files": {
     "acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml": "sha256:4fbcf9cfda42991739b830ce7049723d6a117e83cf3e67cbab0363d02847bb7a",
-    "scripts/ci/tests/blog_b023_acceptance_proof.sh": "sha256:c00241534dc533bdcaaf325256eb9ff9aaffa5b03dd088c6b08432fe9fb6ce3e"
+    "scripts/ci/tests/blog_b023_acceptance_proof.sh": "sha256:e044df09ab4608ad192279c608177b0ca56280d47370a01cc95a061a0d1cfd74"
   }
 }

@@ -13,7 +13,7 @@
 #
 # Offline: reads committed files only; no network, no database, no compile.
 #
-# @verify=BLOG-B-023.1 the BLOG-B-023 snapshot row is registered as a C-10 project
+# BLOG-B-023.1 — the BLOG-B-023 snapshot row is registered as a C-10 project
 #
 # Usage: bash scripts/ci/tests/blog_b023_acceptance_proof.sh [<scenario-id>]
 #   an id runs that one scenario; no argument runs all of them.

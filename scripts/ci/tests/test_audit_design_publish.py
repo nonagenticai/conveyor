@@ -405,11 +405,19 @@ class StatusTruthTests(unittest.TestCase):
         self.assertEqual(by_id["DESIGN-PUBLISH-review"]["result"], "pass")
         self.assertFalse(p1_pass, "the receipt must not claim a false green")
         self.assertFalse(p2_pass, "P2 must be open in this lane")
+        self.assertEqual(
+            receipt.get("verdict"), "red", "the receipt is red on the real open packages"
+        )
         failures = " ".join(receipt.get("failures") or [])
+        self.assertIn("DESIGN-PUBLISH-wsjf", failures)
+        self.assertIn(
+            "every value input is zero",
+            failures,
+            "the WSJF zeros are named in the receipt",
+        )
         self.assertIn("DESIGN-PUBLISH-artefact-standard", failures)
         self.assertIn("DESIGN-PUBLISH-rework", failures)
-        self.assertIn("std-safe-epic-design-publish", failures)
-        self.assertIn("seed_live_drift", failures)
+        self.assertIn("project_in_unauthorised_tranche:DESIGN-PUBLISH", failures)
 
         readback = json.loads(LIVE.read_text(encoding="utf-8"))
         row = readback.get("project", readback)

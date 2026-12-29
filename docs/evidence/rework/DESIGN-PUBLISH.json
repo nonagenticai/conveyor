@@ -1,15 +1,6 @@
 {
   "checks": [
     {
-      "check": null,
-      "description": "an active project does not gate on closure",
-      "detail": "the manifest declares an active project but gates on DESIGN-PUBLISH-closure-outputs, DESIGN-PUBLISH-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
-      "id": "manifest-status",
-      "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
       "check": "project",
       "description": "DESIGN-PUBLISH's live project row is recorded; it is closed only when the measured acceptance is green",
       "detail": "project DESIGN-PUBLISH is active",
@@ -41,15 +32,6 @@
       "stdout": ""
     },
     {
-      "check": "closure_outputs",
-      "description": "the declared closure outputs are declared and published",
-      "detail": "1 closure outputs published",
-      "id": "DESIGN-PUBLISH-closure-outputs",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
       "detail": "contract 01a28000-7164-7445-8fb6-4b981f2125eb approved by board decision 01a28000-9bc4-7204-ae37-2d66a37a99e2 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
@@ -63,15 +45,6 @@
       "description": "the Phase-G review cites a published standing delegation",
       "detail": "review 01a28001-4b59-7eee-b35b-0b2ffc2361ac (compliant) of the live contract cites the published delegation 01a2757d-b30b-7256-990c-b6bed029befa",
       "id": "DESIGN-PUBLISH-review",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_gate",
-      "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a1ff3f-cc40-7000-bce5-85f41c4c0b13 decided by a distinct approver",
-      "id": "DESIGN-PUBLISH-closure-gate",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
@@ -165,7 +138,7 @@
         "test_files": {
           "docs/design/scripts/check-outputs.cjs": "sha256:d742854ba42a7f8341db594558bfc78a10bb2444bf004a4093846c47aa604b8f",
           "scripts/check-design-publish-gate.py": "sha256:8f2a3f7b522da3ed061139c92e25e9b927db4c6e68142c376c84eaee1e1c95ef",
-          "scripts/verify-project.py": "sha256:aaadbe96b6acf1aa1a5768ba4fecffc840f08baa5a17e8355bc6c3297eca3e24"
+          "scripts/verify-project.py": "sha256:d7c131fdafe21348ef8a351a1077228cdb87d5f5865ccb4d46d6c7eb81864842"
         },
         "tests_passed": [
           "scripts/verify-project.py::check_closure_outputs",
@@ -189,11 +162,24 @@
     },
     {
       "check": null,
-      "description": "a behavioural gate carries a scope_coverage check",
-      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-      "id": "scope-coverage-missing",
-      "kind": "manifest",
-      "result": "fail",
+      "command": "bash scripts/ci/tests/design_publish_proof.sh",
+      "description": "the DESIGN-PUBLISH behavioural scenarios execute at HEAD through the offline proof harness (DESIGN-PUBLISH.1-DESIGN-PUBLISH.3)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "DESIGN-PUBLISH-scenario-proof",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok DESIGN-PUBLISH.1 the declared gate is discharged by an executable capability check \u2014 scripts/ci/tests/test_audit_design_publish.py CapabilityManifestTests passed\nok: DESIGN-PUBLISH.1\nok DESIGN-PUBLISH.2 every closure output names its real gate and commit (OPEN: recorded, not claimed) \u2014 scripts/ci/tests/test_audit_design_publish.py ProvenanceGapTests passed\nok: DESIGN-PUBLISH.2\nok DESIGN-PUBLISH.3 the live status is corrected to the measured state (OPEN: held open, gaps recorded) \u2014 scripts/ci/tests/test_audit_design_publish.py StatusTruthTests passed\nok: DESIGN-PUBLISH.3\ndesign_publish_proof: all 3 scenarios ok\n"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every DESIGN-PUBLISH baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 58c3504e49bac0a2c2c319685af42099c5f0515c for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for DESIGN-PUBLISH.1, DESIGN-PUBLISH.2, DESIGN-PUBLISH.3",
+      "id": "DESIGN-PUBLISH-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -207,15 +193,13 @@
     }
   ],
   "failures": [
-    "manifest-status (P0): the manifest declares an active project but gates on DESIGN-PUBLISH-closure-outputs, DESIGN-PUBLISH-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
     "DESIGN-PUBLISH-wsjf (P0): WBS nodes without WSJF inputs: 01a2b632-32f2-743c-8ae7-c6ea95ef6240: every value input is zero, 01a2b632-3310-7ad5-8861-38b22cb39b98: every value input is zero, 01a2b632-332e-7b47-81d3-e7c143533ab0: every value input is zero, 01a2b632-334c-7f7a-bdb1-97e2a4f76cb5: every value input is zero, 01a2b632-3366-702c-b462-c6142472382c: every value input is zero, 01a2b632-337f-74a0-a367-b03332f70184: every value input is zero, 01a2b632-3398-7b59-bccf-fecb787bd709: every value input is zero, 01a2b632-33b2-7383-8905-379b295082cd: every value input is zero, 01a2b632-33cb-7ab6-bd68-40cd56d3ef57: every value input is zero",
     "DESIGN-PUBLISH-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:DESIGN-PUBLISH",
     "DESIGN-PUBLISH-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:DESIGN-PUBLISH (P1)",
-    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'DESIGN-PUBLISH-wsjf' did not pass; the gate check 'DESIGN-PUBLISH-artefact-standard' did not pass; the gate check 'DESIGN-PUBLISH-rework' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-28T06:48:55.187727+00:00",
+  "generated_at": "2026-12-29T06:35:50.231741+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
   "name": "Publish the SPEC_V2 studio design pack, live",
