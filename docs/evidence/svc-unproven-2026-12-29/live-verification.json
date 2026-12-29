@@ -1,0 +1,133 @@
+{
+  "measured_at": "2026-12-29",
+  "schema": "svc-unproven-live-verification/v1",
+  "t11_risks": [
+    {
+      "id": "01a2275f-5b29-7119-94f2-185abe0e4135",
+      "impact": "1",
+      "probability": "low",
+      "review_at": "2026-12-31",
+      "status": "archived",
+      "title": "No project-level risk row was recorded before this rework"
+    },
+    {
+      "id": "01a2c249-f7ca-7dea-a7fc-e3440d5ca3f3",
+      "impact": "3",
+      "probability": "high",
+      "review_at": "2027-01-15",
+      "status": "open",
+      "title": "T11 rework receipt is red (4 failure(s)); 10 WBS work package(s) open"
+    },
+    {
+      "id": "01a2c259-3b74-745c-95f0-5705029140eb",
+      "impact": "4",
+      "probability": "medium",
+      "review_at": "2027-01-31",
+      "status": "open",
+      "title": "A metrics read that starts writing a roll-up row would turn derived figures into a second store"
+    },
+    {
+      "id": "01a2c259-4378-7f20-b23d-0688687ca6b3",
+      "impact": "4",
+      "probability": "low",
+      "review_at": "2027-01-31",
+      "status": "open",
+      "title": "A stale billing total could match the derived cost by accident"
+    },
+    {
+      "id": "01a2c259-4b58-7fbb-b8af-c709921e6fd5",
+      "impact": "3",
+      "probability": "medium",
+      "review_at": "2027-01-31",
+      "status": "open",
+      "title": "A tenant with few approvals can reach C1 on a very small sample"
+    }
+  ],
+  "t19_links": {
+    "artifacts": [
+      "01a2b155-e591-7739-afc0-5f45dcf01ce0",
+      "01a2bc58-0ffe-73a4-b27e-58c63d3c1f7a"
+    ],
+    "count": 9,
+    "links": [
+      {
+        "from_artifact_id": "01a22407-6fe9-7d50-b3bc-f9ac3fb55bb2",
+        "kind": "dependency",
+        "to_artifact_id": "01a2bc58-0ffe-73a4-b27e-58c63d3c1f7a"
+      },
+      {
+        "from_artifact_id": "01a22407-8b21-7cf1-81b6-9a8285ed9682",
+        "kind": "derivation",
+        "to_artifact_id": "01a2bc58-0ffe-73a4-b27e-58c63d3c1f7a"
+      },
+      {
+        "from_artifact_id": "01a23b9e-7369-70d2-90aa-fed0904d2ce3",
+        "kind": "derivation",
+        "to_artifact_id": "01a2bc58-0ffe-73a4-b27e-58c63d3c1f7a"
+      },
+      {
+        "from_artifact_id": "01a2b155-e591-7739-afc0-5f45dcf01ce0",
+        "kind": "derivation",
+        "to_artifact_id": "01a22407-faa1-7051-94c3-50918e0e0773"
+      },
+      {
+        "from_artifact_id": "01a2bc58-0ffe-73a4-b27e-58c63d3c1f7a",
+        "kind": "derivation",
+        "to_artifact_id": "01a22407-8b21-7cf1-81b6-9a8285ed9682"
+      },
+      {
+        "from_artifact_id": "01a2bc58-0ffe-73a4-b27e-58c63d3c1f7a",
+        "kind": "derivation",
+        "to_artifact_id": "01a23b9c-54b2-7684-94a7-9940f2fac566"
+      },
+      {
+        "from_artifact_id": "01a22407-faa1-7051-94c3-50918e0e0773",
+        "kind": "realization",
+        "to_artifact_id": "01a2b155-e591-7739-afc0-5f45dcf01ce0"
+      },
+      {
+        "from_artifact_id": "01a23b9c-54b2-7684-94a7-9940f2fac566",
+        "kind": "realization",
+        "to_artifact_id": "01a2bc58-0ffe-73a4-b27e-58c63d3c1f7a"
+      },
+      {
+        "from_artifact_id": "01a23b9e-7369-70d2-90aa-fed0904d2ce3",
+        "kind": "realization",
+        "to_artifact_id": "01a2b155-e591-7739-afc0-5f45dcf01ce0"
+      }
+    ],
+    "note": "the two re-issued approved artifacts carry their links live; clears std-togaf-architecture-artifact-instance-01a2b155... at the next snapshot"
+  },
+  "t19_review": {
+    "contract_id": "01a2b155-ac91-7fe8-9fa3-d12ce15fa26f",
+    "delegation_published_at": "2026-12-14T18:04:04.458937+01:00",
+    "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "delegation_status": "active",
+    "level": "consistent",
+    "note": "recorded live after the pinned snapshot; clears T19-review at the next snapshot",
+    "review_id": "01a2bc58-78bd-7afd-a203-a7e5da570327"
+  },
+  "t4_epic": {
+    "category": "epic",
+    "document_id": "01a2c201-0577-7557-9b6e-125e1a7ef7fc",
+    "headings": [
+      "Epic",
+      "Features",
+      "Enablers",
+      "WSJF"
+    ],
+    "note": "published live by the standards-docs lane after the pinned snapshot (0233ef455d); clears std-safe-epic-t4 at the next snapshot",
+    "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
+    "published_at": "2026-12-29T14:33:05.745558+01:00",
+    "title": "Epic \u2014 Kanban coach"
+  },
+  "wsjf_zero_value_nodes": {
+    "S09": 0,
+    "S17": 0,
+    "T11": 0,
+    "T19": 0,
+    "T4": 0,
+    "T5": 0,
+    "T8": 0
+  }
+}

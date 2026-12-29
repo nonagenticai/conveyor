@@ -114,6 +114,10 @@ bash scripts/ci/tests/t9_closure_batch.sh || fail=1
 # scenario commands, the scenario-run receipts and the rebuilt claims ledger); wired through
 # this roll-up because the design-pack DATA list is a design input.
 bash scripts/ci/tests/svc_closure_batch.sh || fail=1
+# conveyor#4494: the svc unproven-gap harness (the S17 benchmark gate bound to its hermetic
+# proofs and re-probed receipt, the T11 risk rows, the seven projects' WSJF inputs, the T19 links
+# and the verified T4 epic and T19 review).
+bash scripts/ci/tests/svc_unproven_gaps.sh || fail=1
 # conveyor (T0 delivery #4339): the BLOG-PROGRAMME and CONTENT acceptance-manifest backfill —
 # the manifests, their offline proof harness and the scope_coverage pass on a fixture snapshot.
 bash scripts/ci/tests/blog_content_manifest_coverage.sh || fail=1

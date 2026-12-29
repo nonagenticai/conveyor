@@ -1,0 +1,82 @@
+{
+  "created": [
+    {
+      "id": "01a2c259-3b74-745c-95f0-5705029140eb",
+      "impact": 4,
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "probability": "medium",
+      "review_at": "2027-01-31",
+      "status": "open",
+      "title": "A metrics read that starts writing a roll-up row would turn derived figures into a second store"
+    },
+    {
+      "id": "01a2c259-4378-7f20-b23d-0688687ca6b3",
+      "impact": 4,
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "probability": "low",
+      "review_at": "2027-01-31",
+      "status": "open",
+      "title": "A stale billing total could match the derived cost by accident"
+    },
+    {
+      "id": "01a2c259-4b58-7fbb-b8af-c709921e6fd5",
+      "impact": 3,
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "probability": "medium",
+      "review_at": "2027-01-31",
+      "status": "open",
+      "title": "A tenant with few approvals can reach C1 on a very small sample"
+    }
+  ],
+  "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+  "readback": [
+    {
+      "id": "01a2c259-4b58-7fbb-b8af-c709921e6fd5",
+      "impact": 3,
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "probability": "medium",
+      "review_at": "2027-01-31",
+      "status": "open",
+      "title": "A tenant with few approvals can reach C1 on a very small sample"
+    },
+    {
+      "id": "01a2c259-4378-7f20-b23d-0688687ca6b3",
+      "impact": 4,
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "probability": "low",
+      "review_at": "2027-01-31",
+      "status": "open",
+      "title": "A stale billing total could match the derived cost by accident"
+    },
+    {
+      "id": "01a2c259-3b74-745c-95f0-5705029140eb",
+      "impact": 4,
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "probability": "medium",
+      "review_at": "2027-01-31",
+      "status": "open",
+      "title": "A metrics read that starts writing a roll-up row would turn derived figures into a second store"
+    },
+    {
+      "id": "01a2c249-f7ca-7dea-a7fc-e3440d5ca3f3",
+      "impact": 3,
+      "owner_job_id": null,
+      "probability": "high",
+      "review_at": "2027-01-15",
+      "status": "open",
+      "title": "T11 rework receipt is red (4 failure(s)); 10 WBS work package(s) open"
+    },
+    {
+      "id": "01a2275f-5b29-7119-94f2-185abe0e4135",
+      "impact": 1,
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "probability": "low",
+      "review_at": "2026-12-31",
+      "status": "archived",
+      "title": "No project-level risk row was recorded before this rework"
+    }
+  ],
+  "schema": "svc-unproven-t11-risk/v1",
+  "skipped": [],
+  "source": "docs/evidence/rework/T11/transcript.jsonl acts 44-46 (the retrospective rework #526)"
+}

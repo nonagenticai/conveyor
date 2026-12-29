@@ -142,31 +142,27 @@ class DeclaredGateTests(unittest.TestCase):
         self.assertIn("check-s17-benchmark-gate.py", rows[0].get("command", ""))
         self.assertIn("--self-test", rows[0].get("command", ""))
 
-        # The mapped live-sandbox test is #[ignore]d: the gate is honestly red.
+        # The deployment-gated live sandbox test is #[ignore]d and stays out of the mapping
+        # (#4494): the gate is bound to the hermetic tests and its self-test exits 0.
         completed = subprocess.run(
             [sys.executable, "-I", str(ROOT / "scripts" / "check-s17-benchmark-gate.py"), "--self-test"],
             cwd=ROOT,
             capture_output=True,
             text=True,
         )
-        self.assertNotEqual(completed.returncode, 0)
-        self.assertIn("apps/server/tests/sandbox_live.rs", completed.stderr)
-        self.assertIn(
-            "the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes",
-            completed.stderr,
-        )
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertIn("clauses and", completed.stdout)
 
         module = load_by_path("check_s17_benchmark_gate", ROOT / "scripts" / "check-s17-benchmark-gate.py")
-        problems = module.mapping_problems()
-        self.assertTrue(
-            any(
-                "the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes" in problem
-                for problem in problems
-            ),
-            problems,
-        )
+        self.assertEqual(module.mapping_problems(), [])
         self.assertEqual(module.implementation_problems(), [])
         self.assertEqual(module.binding_problems(), [])
+        mapped = " ".join(
+            f"{path}::{name}" for entries in module.CLAUSES.values() for path, name in entries
+        )
+        self.assertNotIn("sandbox_live.rs", mapped)
+        self.assertIn("benchmark_jobs.rs::the_manifest_carries_the_isolation_contract", mapped)
+        self.assertIn("benchmark_jobs.rs::the_runner_script_keeps_swebench_order_and_markers", mapped)
 
         # Positive verify-project fixture: the manifest gate is discharged when every
         # gate_check passes; negative: losing the capability check reds the gate by name.
@@ -206,6 +202,24 @@ class DeclaredGateTests(unittest.TestCase):
             module.CLAUSES = dropped
             problems = module.mapping_problems()
             self.assertTrue(any("compare runs" in problem for problem in problems), problems)
+
+            # Re-mapping the #[ignore]d live sandbox test is refused by name.
+            remapped = dict(original)
+            remapped[first] = original[first] + (
+                (
+                    "apps/server/tests/sandbox_live.rs",
+                    "the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes",
+                ),
+            )
+            module.CLAUSES = remapped
+            problems = module.mapping_problems()
+            self.assertTrue(
+                any(
+                    "the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes" in problem
+                    for problem in problems
+                ),
+                problems,
+            )
         finally:
             module.CLAUSES = original
 
@@ -237,33 +251,34 @@ class DeclaredGateTests(unittest.TestCase):
             finally:
                 module.MANIFEST = original_manifest
 
-        # The committed fresh-evidence receipt shows the capability check passed.
+        # The committed fresh-evidence receipt records the capability check passing, bound to
+        # the hermetic mapping (no sandbox_live filter); the receipt stays red on its remaining
+        # checks (wsjf, artefact-standard, rework at the pinned snapshot).
         self.assertTrue(RECEIPT.is_file(), "the refreshed S17 receipt is missing")
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
-        # the benchmark gate refuses an ignored named test: apps/server/tests/sandbox_live.rs::
-        # the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes is #[ignore]d (it needs
-        # a live cluster), so the measured gate check is red and names that test.
-        if by_id["S17-benchmark-gate"]["result"] == "pass":
-            self.assertEqual(receipt.get("verdict"), "green", receipt.get("failures"))
-        else:
-            self.assertEqual(by_id["S17-benchmark-gate"]["result"], "fail")
-            detail = str(by_id["S17-benchmark-gate"].get("detail") or "")
-            self.assertIn(
-                "the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes", detail
+        gate_row = by_id["S17-benchmark-gate"]
+        self.assertEqual(gate_row.get("result"), "pass", gate_row.get("detail"))
+        self.assertEqual(gate_row.get("exit"), 0)
+        content = gate_row.get("content") or {}
+        self.assertEqual(content.get("exit"), 0)
+        self.assertEqual(content.get("tests_passed"), content.get("filters"))
+        self.assertTrue(content.get("filters"))
+        self.assertNotIn("sandbox_live.rs", " ".join(content.get("filters") or []))
+        failures = " ".join(receipt.get("failures") or [])
+        self.assertNotIn("S17-benchmark-gate", failures)
+        if (ROOT / "docs" / "design" / "data" / "manifest.json").is_file():
+            completed_check = subprocess.run(
+                [sys.executable, "-I", str(ROOT / "scripts" / "check-s17-benchmark-gate.py"), "--check"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
             )
-            self.assertIn("#[ignore]", detail)
-        completed_check = subprocess.run(
-            [sys.executable, "-I", str(ROOT / "scripts" / "check-s17-benchmark-gate.py"), "--check"],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-        )
-        self.assertNotEqual(completed_check.returncode, 0)
-        self.assertIn(
-            "the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes",
-            completed_check.stdout + completed_check.stderr,
-        )
+            self.assertEqual(
+                completed_check.returncode,
+                0,
+                completed_check.stdout + completed_check.stderr,
+            )
 
 
 class OutputProvenanceTests(unittest.TestCase):
@@ -372,9 +387,11 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(meta.get("reopen_decision_ref"))
             failures = " ".join(receipt.get("failures") or [])
             self.assertNotIn("S17-review", failures)
-            # the measured red at the pinned snapshot: the benchmark gate refuses the #[ignore]d
-            # live sandbox test, so the gate check fails naming S17-benchmark-gate.
-            self.assertIn("S17-benchmark-gate", failures)
+            # the benchmark gate is bound to the hermetic proofs and passes; the measured red at
+            # the pinned snapshot is the WSJF, artefact-standard and rework checks.
+            self.assertEqual(checks.get("S17-benchmark-gate", {}).get("result"), "pass")
+            self.assertNotIn("S17-benchmark-gate", failures)
+            self.assertIn("S17-wsjf", failures)
 
 
 if __name__ == "__main__":
