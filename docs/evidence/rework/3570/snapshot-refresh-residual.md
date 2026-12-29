@@ -185,7 +185,7 @@ repairs recorded in `docs/evidence/rework/4400/live-repairs/`), pinned in
 derived records were regenerated from it — claims ledger, project receipts at snapshot
 `8098254717`, the 2026-12-29 study snapshot, page §5/§7/§8, shortcut register,
 `PROGRAMME-PROGRESS.md`, the closure-open-items ledger, the conformance baseline (re-accepted:
-470 P0/P1 entries on the merged registry) and the count/date pins. The evidence pack is
+475 P0/P1 entries on the merged registry) and the count/date pins. The evidence pack is
 `docs/evidence/rework/4400/snapshot-refresh/`. The earlier resolutions today (the 07:24Z record
 on bundle `e579cd6255` and the 11:45Z bundle `000c96f2a8`) and the resolutions above stay recorded
 (bundles `ecc8e60520`, `d0281e071a0f`, `17b17c4c6d`, `4a205e3633`, `d63966eb6c`).

@@ -42,15 +42,15 @@ for the new draft profiles, so `check-registers` reports only baseline-accepted 
   README, `docs/plans/PROGRAMME-PROGRESS.md`, `docs/evidence/choice-analysis/shortcut-register.*`
   and `docs/evidence/conformance-baseline.json` follow the new snapshot.
 - The conformance baseline was re-accepted over the 11:45Z record on the merged registry
-  (`origin/main` 3b660425 merged in): 470 P0/P1 entries (59 P0 / 411 P1; the prior baseline
+  (`origin/main` 3b660425 merged in): 475 P0/P1 entries (59 P0 / 416 P1; the prior baseline
   carried 459). The growth is the live record's own state after the T0 delivery (#4423), the
   programme-remediation lane and the day's later live acts: `work_package_dor_unmet` 154,
   `project_started_before_prerequisite_done` 62, `project_in_unauthorised_tranche` 58,
   `work_package_missing` 47, `wbs_accepted_without_verified_dod` 28 P0,
   `benefit_profile_incomplete` 28, `mandatory_artefacts` 24, `tranche_exit_unmet` 16,
   `scenario_unverified` 16, `tranche_review_without_authorisation` 15,
-  `unpublished_declared_output` 15, `closure_outputs_undeclared` 5 and `unsequenced_pr` 2
-  (#4392, #4409 — the merged registry shows most earlier PRs closed). The conformance audit's
+  `unpublished_declared_output` 15, `closure_outputs_undeclared` 5 and `unsequenced_pr` 7
+  (#4462, #4465, #4472, #4474 — the merged registry shows the open PRs). The conformance audit's
   unsequenced_pr set is a function of the tracked issue registry, so merging main's registry
   refresh re-derived it from 91 to 2.
 - Pins: `scripts/ci/tests/snapshot_refresh_2026_12_29.sh` (RREFRESH2.P1–P4),
