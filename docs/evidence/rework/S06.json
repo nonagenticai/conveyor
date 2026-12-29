@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S06",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S06, project_started_before_prerequisite_done:S06",
       "id": "S06-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06 (P1), project_started_before_prerequisite_done:S06 (P1), work_package_missing:S06 (P1)",
       "id": "S06-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -162,13 +162,13 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s06-control-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-29T07:24:36.496369+00:00",
+          "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
         },
         "source_files": {},
         "test_files": {
-          "apps/server/tests/delivery_retry.rs": "sha256:1a28ad744892754a76ef869dd4cf33b9d2b26dc14eab2f383f6b541ece25ef61",
-          "apps/server/tests/run_retry.rs": "sha256:d23a297ff50f9b5708c32eac461ba9e066b8104a3e0ead83fe9d6ad690810081",
+          "apps/server/tests/delivery_retry.rs": "sha256:0314c488a8390bdf616b285afee27f5c5d04f6172af575625a0dda586e6b41f3",
+          "apps/server/tests/run_retry.rs": "sha256:2224a64725484c6db1ebe65593c42befd79cc9b1c9b97a838fe4a91fe121786d",
           "crates/actions/tests/board_satellites.rs": "sha256:a7070c0e9eb26d72c81c30abd909e72c100c496e2936ef74521d7acffc87f344",
           "crates/api/tests/approval_dual.rs": "sha256:5d6f3f540ac737882b43653c9f1799077cbaf3fd1553de1b5d3666bbd524527d",
           "crates/api/tests/channel_inbound.rs": "sha256:4fba3bc7209d7f6eab181e43ffe10eaeca9a6c61c418a65006c2bf123e197616",
@@ -220,21 +220,21 @@
   ],
   "failures": [
     "S06-wsjf (P0): WBS nodes without WSJF inputs: 01a2b635-0a76-7f6e-a69e-a134e4c0ad25: every value input is zero, 01a2b635-0a90-7a15-8625-fd413e7853da: every value input is zero, 01a2b635-0aa9-7b91-962d-f0bd0affab9a: every value input is zero, 01a2b635-0ac2-7c74-8d88-0515b9e4c600: every value input is zero, 01a2b635-0adc-7013-8577-7e9c6b038082: every value input is zero, 01a2b635-0af5-72b4-b7c4-312c68b720c6: every value input is zero, 01a2b635-0b0e-72ac-88c3-8074c46f5e83: every value input is zero, 01a2b635-0b27-7b1f-b0a3-830d82bb87e6: every value input is zero, 01a2b635-0b42-723d-8315-15fbed336936: every value input is zero",
-    "S06-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S06",
-    "S06-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06 (P1)",
+    "S06-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:S06, project_started_before_prerequisite_done:S06",
+    "S06-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S06 (P1), project_started_before_prerequisite_done:S06 (P1), work_package_missing:S06 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'S06-wsjf' did not pass; the gate check 'S06-artefact-standard' did not pass; the gate check 'S06-rework' did not pass"
   ],
   "gate": "S06's gate is the golden card-type\u00d7list path, dual-control approval and retry.",
-  "generated_at": "2026-12-28T06:50:52.604290+00:00",
+  "generated_at": "2026-12-29T08:08:40.854680+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06.toml",
   "name": "Control plane \u2014 claims, runs, approvals, andon, comms and notifications",
   "project": "S06",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-29T07:24:36.496369+00:00",
+    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
     "path": "docs/design/data"
   },
   "verdict": "red",

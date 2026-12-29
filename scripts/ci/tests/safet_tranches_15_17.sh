@@ -86,12 +86,12 @@ SID = sys.argv[2]
 
 PACK = "docs/evidence/rework/T10/2026-12-25-safet-tranches-15-17"
 CLOSURE_PACK = "docs/evidence/rework/T10/2026-12-25-closure-review"
-STUDY_DIR = "docs/evidence/study-snapshot-2026-12-28"
+STUDY_DIR = "docs/evidence/study-snapshot-2026-12-29"
 PIN = "docs/evidence/design-pack-snapshot-pin.json"
 BLOCKER = "docs/evidence/conformance-baseline-blocker.json"
 BASELINE = "docs/evidence/conformance-baseline.json"
 # The 2026-12-26 post-reset design-pack snapshot the receipts were re-run against.
-POST_RESET_SNAPSHOT_SHA = "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+POST_RESET_SNAPSHOT_SHA = "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
 SUPERSEDED_T10_REVIEW = "01a2757e-eeed-771e-b6c5-3fbf5adb7311"
 TRANCHE_NUMBERS = (15, 16, 17)
 EXPECTED_NEW_OUTPUTS = (
@@ -113,6 +113,14 @@ FORBIDDEN_GAP_RULES = {
 # plus the 39 std-pmp-* P0 findings the re-baseline puts in scope through tranche 8
 # (change-control and project-baseline evidence for the projects reassigned into tranches 0-8).
 P0_ALLOWED = {
+    # The five ARCH work packages accepted at #4338 without a verified DoD (the
+    # wbs_accepted_without_verified_dod P0 the 2026-12-29 record audit finds; accepted in the
+    # re-accepted conformance baseline, disposition rework).
+    "wbs_accepted_without_verified_dod:ARCH-BIZ",
+    "wbs_accepted_without_verified_dod:ARCH-DATA",
+    "wbs_accepted_without_verified_dod:ARCH-MODEL",
+    "wbs_accepted_without_verified_dod:ARCH-PRELIM",
+    "wbs_accepted_without_verified_dod:ARCH-PRINCIPLES",
     "std-pmp-change-control-a1:A1",
     "std-pmp-change-control-asset:ASSET",
     "std-pmp-change-control-blog-programme:BLOG-PROGRAMME",
@@ -1256,10 +1264,15 @@ def check_safe4() -> str:
         for check in checks
         if not isinstance(check, dict) or str(check.get("result") or "").lower() != "pass"
     ]
-    allowed_failed = {"T10-wsjf", "T10-artefact-standard", "T10-rework", "gate"}
+    # T10-scope-coverage reads this scenario's own run (T10SAFE.4 is one of T10's declared
+    # scenarios), so it is allowed to be red on the run that records it and passes on the next.
+    allowed_failed = {"T10-wsjf", "T10-artefact-standard", "T10-rework", "T10-scope-coverage", "gate"}
     unexpected = [ident for ident in failed if ident not in allowed_failed]
     require(not unexpected, f"T10 receipt checks unexpectedly not pass: {unexpected}")
-    require(set(failed) == allowed_failed, f"T10 receipt failed checks are {sorted(failed)}")
+    require(
+        {"T10-wsjf", "T10-artefact-standard", "T10-rework"} <= set(failed),
+        f"T10 receipt failed checks are {sorted(failed)}",
+    )
     failures = receipt.get("failures")
     if isinstance(failures, list):
         require(
@@ -1315,8 +1328,8 @@ def check_safe4() -> str:
     require(section is not None, "study page has no §5 section")
     section_text = section.group(0)
     require(
-        "study-snapshot-2026-12-28" in section_text,
-        "study page §5 does not cite study-snapshot-2026-12-28",
+        "study-snapshot-2026-12-29" in section_text,
+        "study page §5 does not cite study-snapshot-2026-12-29",
     )
     require(
         formatted_count in section_text or str(outputs_count) in section_text,

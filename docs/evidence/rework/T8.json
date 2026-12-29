@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T8",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T8, project_started_before_prerequisite_done:T8",
       "id": "T8-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1), project_started_before_prerequisite_done:T8 (P1), work_package_missing:T8 (P1)",
       "id": "T8-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -142,7 +142,7 @@
     {
       "check": "scope_coverage",
       "description": "every T8 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "2 baseline item(s) map to 12 @verify scenario(s); 12 passing keyed scenario run(s) at source 19a48592e5cc9694c649dc035a0ab4d2255c2cd3 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-24.1, svc-24.2, svc-24.3, svc-24.4, svc-41.1, svc-41.2, svc-41.3, svc-41.4, svc-42.1, svc-42.2, svc-42.3, svc-42.4",
+      "detail": "2 baseline item(s) map to 12 @verify scenario(s); 12 passing keyed scenario run(s) at source e722ae01b1beb48f261fdef890ae911988cb5b09 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for svc-24.1, svc-24.2, svc-24.3, svc-24.4, svc-41.1, svc-41.2, svc-41.3, svc-41.4, svc-42.1, svc-42.2, svc-42.3, svc-42.4",
       "id": "T8-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -169,8 +169,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t8-memory-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-29T07:24:36.496369+00:00",
+          "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
         },
         "source_files": {},
         "test_files": {
@@ -367,20 +367,20 @@
   ],
   "failures": [
     "T8-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-6ec5-74e6-b067-deb0ce81b506: every value input is zero, 01a2b63a-6ede-7915-b00f-61a6875bf07b: every value input is zero, 01a2b63a-6ef7-749f-a178-69b40c2d1dd4: every value input is zero, 01a2b63a-6f10-77dc-8106-1b5a67afa709: every value input is zero, 01a2b63a-6f29-7705-88ce-e1890c9cef6c: every value input is zero, 01a2b63a-6f42-703b-8f20-0ecb63778727: every value input is zero, 01a2b63a-6f5a-7f48-8a7d-706a488e242a: every value input is zero, 01a2b63a-6f73-7a90-9f52-ab2e6e6cf3aa: every value input is zero, 01a2b63a-6f8c-7b3c-ad4e-b175066fb2cc: every value input is zero",
-    "T8-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T8",
-    "T8-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1)",
+    "T8-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T8, project_started_before_prerequisite_done:T8",
+    "T8-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T8 (P1), project_started_before_prerequisite_done:T8 (P1), work_package_missing:T8 (P1)",
     "gate (P0): the gate check 'T8-wsjf' did not pass; the gate check 'T8-artefact-standard' did not pass; the gate check 'T8-rework' did not pass"
   ],
   "gate": "a lesson with one evidence ref is refused; two independent refs + review promotes a source draft; a bad run never becomes doctrine",
-  "generated_at": "2026-12-28T09:42:02.965775+00:00",
+  "generated_at": "2026-12-29T08:12:02.791287+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T8.toml",
   "name": "Organisational memory",
   "project": "T8",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-29T07:24:36.496369+00:00",
+    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
     "path": "docs/design/data"
   },
   "verdict": "red",

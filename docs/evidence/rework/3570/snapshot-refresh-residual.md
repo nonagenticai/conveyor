@@ -170,3 +170,22 @@ claims ledger, project receipts at snapshot `0233ef455d`, the 2026-12-28 study s
 §5/§7/§8, shortcut register, `PROGRAMME-PROGRESS.md`, the conformance baseline and the count/date
 pins. The evidence pack is `docs/evidence/rework/4325/snapshot-refresh/`. The earlier resolutions
 above stay recorded (bundles `d0281e071a0f`, `17b17c4c6d`, `4a205e3633`, `d63966eb6c`).
+
+## Resolved — 2026-12-29 snapshot refresh (issue #4400, live-record bundle 54c833bcda)
+
+Resolved by issue #4400 on 2026-12-29: the design-pack-data bundle
+`54c833bcda1990ed66fd509c574f65453d78bbae` (manifest sha256
+`00052fbee4646334a55160655ffac714d9c1085418e885967516066d52a77ea1`, generated_at
+2026-12-29T07:24:36.496369+00:00, git_sha `5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5`, migration
+332 `wbs dependency`, 2,281 published outputs, 84 projects, 329 governed assets) was built
+read-only from the live primary (`publish-data.sh --data-only` on `main@5271e6eaa0`) after the
+ADR register seed (`seed-adr-register.py --apply`: `adr-0043` approved, `adr-0044` draft,
+`spec-d79` refreshed), the five `ARCH-*-R1` risks given their `owner_job_id` (`registers.update`)
+and the five `ARCH-*` projects closed (2026-12-29T07:24Z), pinned in
+`docs/evidence/design-pack-snapshot-pin.json` (issue `#4400`) and installed from the pin. Its
+figures equal the served live record's (0 gaps). The derived records were regenerated from it —
+claims ledger, project receipts at snapshot `5271e6eaa0`, the 2026-12-29 study snapshot, page
+§5/§7/§8, shortcut register, `PROGRAMME-PROGRESS.md`, the conformance baseline (re-accepted: 451
+P0/P1 entries) and the count/date pins. The evidence pack is
+`docs/evidence/rework/4400/snapshot-refresh/`. The earlier resolutions above stay recorded
+(bundles `ecc8e60520`, `d0281e071a0f`, `17b17c4c6d`, `4a205e3633`, `d63966eb6c`).

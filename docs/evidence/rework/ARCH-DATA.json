@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "the project's live row is recorded; it is closed only when the measured acceptance is green",
-      "detail": "project ARCH-DATA is active",
+      "detail": "project ARCH-DATA is closed",
       "id": "ARCH-DATA-project",
       "kind": "snapshot",
       "result": "pass",
@@ -57,34 +57,34 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a29285-c3d5-7bb4-bd5c-80ade6d877a4: every value input is zero, 01a29285-cd84-7454-a61c-e1862ba04dd7: every value input is zero, 01a29285-d715-7adf-8335-b14811d6fd6d: every value input is zero, 01a29285-e0cc-769d-b293-afe50696f170: every value input is zero, 01a29285-ea4c-785b-9895-03addbc3d138: every value input is zero, 01a2b630-e0a6-7dd1-b079-6556f482f641: every value input is zero, 01a29284-5131-7813-a75e-aaac584b8498: every value input is zero, 01a2b630-e0c0-7909-9f9c-b355fecf3bd4: every value input is zero, 01a29284-78d2-73d6-b727-2a622a92045f: every value input is zero, 01a2b630-e0dc-784a-8166-236a0564a34c: every value input is zero, 01a2b630-e0f7-74d9-87ce-864561d8a900: every value input is zero, 01a2b630-e111-7398-a9be-92763d604aac: every value input is zero, 01a2b630-e12b-706e-8747-89e153319b97: every value input is zero, 01a2b630-e144-793c-8c47-9477d6947b5d: every value input is zero, 01a2b630-e15d-7e42-b18b-22ba7d879014: every value input is zero, 01a2b630-e177-7294-bbb7-df0520b1fb17: every value input is zero",
+      "detail": "17 WBS node(s) carry the four WSJF inputs",
       "id": "ARCH-DATA-wsjf",
-      "kind": "snapshot",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": "demo_credits",
-      "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "no accepted deliverable to demo",
-      "id": "ARCH-DATA-demo-credits",
-      "kind": "snapshot",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": "product_findings",
-      "description": "no open P0 product finding remains for the project",
-      "detail": "no open P0 package for this project",
-      "id": "ARCH-DATA-product",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
     },
     {
+      "check": "demo_credits",
+      "description": "every accepted deliverable has a demo credit carrying its evidence",
+      "detail": "1 accepted deliverable(s), each with a demo credit",
+      "id": "ARCH-DATA-demo-credits",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "product_findings",
+      "description": "no open P0 product finding remains for the project",
+      "detail": "1 open P0 package(s): wbs_accepted_without_verified_dod:ARCH-DATA",
+      "id": "ARCH-DATA-product",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "10 mandatory artefact package(s) open: project_in_unauthorised_tranche:ARCH-DATA, std-safe-epic-arch-data:ARCH-DATA, mandatory_artefacts:ARCH-DATA, project_class_outputs:ARCH-DATA, project_decision_record:ARCH-DATA, std-togaf-architecture-artifact-arch-data:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4a-5699-7fa4-8dfc-f8917ac20810:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4a-be73-7b34-a93d-b22f40e467ea:ARCH-DATA, +2 more",
+      "detail": "13 mandatory artefact package(s) open: closure_outputs_undeclared:ARCH-DATA, project_class_outputs:ARCH-DATA, project_decision_record:ARCH-DATA, std-togaf-architecture-artifact-arch-data:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4a-5699-7fa4-8dfc-f8917ac20810:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4a-be73-7b34-a93d-b22f40e467ea:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4b-27c4-7afa-960a-12ba0952b854:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4b-8eed-7063-910e-c3a939ed7148:ARCH-DATA, +5 more",
       "id": "ARCH-DATA-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -93,7 +93,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "8 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a29284-5a7d-7fad-a42b-d54f8e3a050e:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-6584-7acc-aa80-86a64a0e4789:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-6f19-7b4d-9fc4-a7f0e0ec851b:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-8255-7147-b997-09ab4fea2587:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-8ba1-7a8d-a38f-b95a82a91cb2:ARCH-DATA (P1), project_in_unauthorised_tranche:ARCH-DATA (P1), std-safe-epic-arch-data:ARCH-DATA (P1), mandatory_artefacts:ARCH-DATA (P1)",
+      "detail": "8 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-DATA (P0), std-delivery-work-package-spec-01a29284-5a7d-7fad-a42b-d54f8e3a050e:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-6584-7acc-aa80-86a64a0e4789:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-6f19-7b4d-9fc4-a7f0e0ec851b:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-8255-7147-b997-09ab4fea2587:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-8ba1-7a8d-a38f-b95a82a91cb2:ARCH-DATA (P1), closure_outputs_undeclared:ARCH-DATA (P1), work_package_dor_unmet:ARCH-DATA (P1)",
       "id": "ARCH-DATA-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -102,40 +102,48 @@
     {
       "check": "scope_coverage",
       "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "docs/evidence/rework/ARCH-DATA/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 01b1dd7993fc49a4d125b12f2fc19f737469fded",
+      "detail": "16 baseline item(s) map to 5 @verify scenario(s); 5 passing keyed scenario run(s) at source e722ae01b1beb48f261fdef890ae911988cb5b09 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5",
       "id": "ARCH-DATA-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'ARCH-DATA-wsjf' did not pass; the gate check 'ARCH-DATA-demo-credits' did not pass; the gate check 'ARCH-DATA-artefact-standard' did not pass; the gate check 'ARCH-DATA-rework' did not pass; the gate check 'ARCH-DATA-scope-coverage' did not pass",
+      "detail": "the gate check 'ARCH-DATA-product' did not pass; the gate check 'ARCH-DATA-artefact-standard' did not pass; the gate check 'ARCH-DATA-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
       "result": "fail",
       "severity": "P0"
     }
   ],
   "failures": [
-    "ARCH-DATA-wsjf (P0): WBS nodes without WSJF inputs: 01a29285-c3d5-7bb4-bd5c-80ade6d877a4: every value input is zero, 01a29285-cd84-7454-a61c-e1862ba04dd7: every value input is zero, 01a29285-d715-7adf-8335-b14811d6fd6d: every value input is zero, 01a29285-e0cc-769d-b293-afe50696f170: every value input is zero, 01a29285-ea4c-785b-9895-03addbc3d138: every value input is zero, 01a2b630-e0a6-7dd1-b079-6556f482f641: every value input is zero, 01a29284-5131-7813-a75e-aaac584b8498: every value input is zero, 01a2b630-e0c0-7909-9f9c-b355fecf3bd4: every value input is zero, 01a29284-78d2-73d6-b727-2a622a92045f: every value input is zero, 01a2b630-e0dc-784a-8166-236a0564a34c: every value input is zero, 01a2b630-e0f7-74d9-87ce-864561d8a900: every value input is zero, 01a2b630-e111-7398-a9be-92763d604aac: every value input is zero, 01a2b630-e12b-706e-8747-89e153319b97: every value input is zero, 01a2b630-e144-793c-8c47-9477d6947b5d: every value input is zero, 01a2b630-e15d-7e42-b18b-22ba7d879014: every value input is zero, 01a2b630-e177-7294-bbb7-df0520b1fb17: every value input is zero",
-    "ARCH-DATA-demo-credits (P0): no accepted deliverable to demo",
-    "ARCH-DATA-artefact-standard (P1): 10 mandatory artefact package(s) open: project_in_unauthorised_tranche:ARCH-DATA, std-safe-epic-arch-data:ARCH-DATA, mandatory_artefacts:ARCH-DATA, project_class_outputs:ARCH-DATA, project_decision_record:ARCH-DATA, std-togaf-architecture-artifact-arch-data:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4a-5699-7fa4-8dfc-f8917ac20810:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4a-be73-7b34-a93d-b22f40e467ea:ARCH-DATA, +2 more",
-    "ARCH-DATA-rework (P0): 8 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a29284-5a7d-7fad-a42b-d54f8e3a050e:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-6584-7acc-aa80-86a64a0e4789:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-6f19-7b4d-9fc4-a7f0e0ec851b:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-8255-7147-b997-09ab4fea2587:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-8ba1-7a8d-a38f-b95a82a91cb2:ARCH-DATA (P1), project_in_unauthorised_tranche:ARCH-DATA (P1), std-safe-epic-arch-data:ARCH-DATA (P1), mandatory_artefacts:ARCH-DATA (P1)",
-    "ARCH-DATA-scope-coverage (P0): docs/evidence/rework/ARCH-DATA/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 01b1dd7993fc49a4d125b12f2fc19f737469fded",
-    "gate (P0): the gate check 'ARCH-DATA-wsjf' did not pass; the gate check 'ARCH-DATA-demo-credits' did not pass; the gate check 'ARCH-DATA-artefact-standard' did not pass; the gate check 'ARCH-DATA-rework' did not pass; the gate check 'ARCH-DATA-scope-coverage' did not pass"
+    "ARCH-DATA-product (P0): 1 open P0 package(s): wbs_accepted_without_verified_dod:ARCH-DATA",
+    "ARCH-DATA-artefact-standard (P1): 13 mandatory artefact package(s) open: closure_outputs_undeclared:ARCH-DATA, project_class_outputs:ARCH-DATA, project_decision_record:ARCH-DATA, std-togaf-architecture-artifact-arch-data:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4a-5699-7fa4-8dfc-f8917ac20810:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4a-be73-7b34-a93d-b22f40e467ea:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4b-27c4-7afa-960a-12ba0952b854:ARCH-DATA, std-togaf-architecture-artifact-instance-01a2ab4b-8eed-7063-910e-c3a939ed7148:ARCH-DATA, +5 more",
+    "ARCH-DATA-rework (P0): 8 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-DATA (P0), std-delivery-work-package-spec-01a29284-5a7d-7fad-a42b-d54f8e3a050e:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-6584-7acc-aa80-86a64a0e4789:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-6f19-7b4d-9fc4-a7f0e0ec851b:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-8255-7147-b997-09ab4fea2587:ARCH-DATA (P1), std-delivery-work-package-spec-01a29284-8ba1-7a8d-a38f-b95a82a91cb2:ARCH-DATA (P1), closure_outputs_undeclared:ARCH-DATA (P1), work_package_dor_unmet:ARCH-DATA (P1)",
+    "gate (P0): the gate check 'ARCH-DATA-product' did not pass; the gate check 'ARCH-DATA-artefact-standard' did not pass; the gate check 'ARCH-DATA-rework' did not pass",
+    "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "the data architecture review and governance cover every governed table, tenant provisioning creates the tenant, first user and licence token once, and a new tenant table carries RLS ENABLE+FORCE with a tenant_isolation policy",
-  "generated_at": "2026-12-28T21:13:32.232289+00:00",
+  "generated_at": "2026-12-29T08:07:07.336999+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-DATA.toml",
   "name": "ARCH-DATA \u2014 Capability catalogue, data truth & portfolio",
   "project": "ARCH-DATA",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-28T11:13:06.262915+00:00",
-    "git_sha": "01b1dd7993fc49a4d125b12f2fc19f737469fded",
+    "generated_at": "2026-12-29T07:24:36.496369+00:00",
+    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
     "path": "docs/design/data"
   },
   "verdict": "red",

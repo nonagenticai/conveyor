@@ -361,6 +361,8 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
         return {
           row0: row("0")?.innerText || "",
           row0Tone: row("0")?.querySelector('[data-progress="tranche-state"] .badge')?.className || "",
+          row1: row("1")?.innerText || "",
+          row1Tone: row("1")?.querySelector('[data-progress="tranche-state"] .badge')?.className || "",
           row15: row("15")?.innerText || "",
           row15Tone: row("15")?.querySelector('[data-progress="tranche-state"] .badge')?.className || "",
           row16: row("16")?.innerText || "",
@@ -378,9 +380,11 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
         };
       });
     let tr = await trancheState();
-    // After the 2026-12-27 re-baseline tranches 0-13 are planned and 14-17 retired: the
-    // state badge reads planned and is neither a green done colour nor a warning colour.
-    check(/planned/.test(tr.row0) && !/\bgreen\b/.test(tr.row0Tone) && !/amber/.test(tr.row0Tone), "a planned tranche state is neither green nor a warning colour");
+    // After the 2026-12-29 tranche-0 authorisation tranche 0 is authorised (its badge reads
+    // authorised and carries the green authorised tone); tranches 1-13 stay planned and 14-17
+    // retired. A planned tranche state stays neither green nor a warning colour.
+    check(/authorised/.test(tr.row0) && /\bgreen\b/.test(tr.row0Tone), "tranche 0 is authorised after the 2026-12-29 authorisation and reads as an authorised (green) badge");
+    check(/planned/.test(tr.row1 || "") && !/\bgreen\b/.test(tr.row1Tone || "") && !/amber/.test(tr.row1Tone || ""), "a planned tranche state is neither green nor a warning colour");
     const t0Text = await content(page);
     check(
       t0Text.includes("Authorised at") &&

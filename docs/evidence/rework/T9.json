@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T9",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T9, project_started_before_prerequisite_done:T9",
       "id": "T9-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T9 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T9 (P1), project_started_before_prerequisite_done:T9 (P1), work_package_missing:T9 (P1)",
       "id": "T9-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -165,8 +165,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t9-adm-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-29T07:24:36.496369+00:00",
+          "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
         },
         "source_files": {},
         "test_files": {
@@ -229,7 +229,7 @@
     {
       "check": "scope_coverage",
       "description": "every T9 baseline requirement, declared output and deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 15 @verify scenario(s); 15 passing keyed scenario run(s) at source 9daa7f2309df421e4ab7d7b1cd0cfdfd492f5677 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T9.1, T9.2, T9.3, svc-06.1, svc-06.2, svc-06.3, svc-06.4, svc-07.1, svc-07.2, svc-07.3, svc-07.4, svc-15.1, svc-15.2, svc-15.3, svc-15.4",
+      "detail": "1 baseline item(s) map to 15 @verify scenario(s); 15 passing keyed scenario run(s) at source e722ae01b1beb48f261fdef890ae911988cb5b09 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for T9.1, T9.2, T9.3, svc-06.1, svc-06.2, svc-06.3, svc-06.4, svc-07.1, svc-07.2, svc-07.3, svc-07.4, svc-15.1, svc-15.2, svc-15.3, svc-15.4",
       "id": "T9-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -247,20 +247,20 @@
   ],
   "failures": [
     "T9-wsjf (P0): WBS nodes without WSJF inputs: 01a2b63a-8f14-7911-b980-7d3d4148f988: every value input is zero, 01a2b63a-8f2d-7b3c-bb23-ec1bdbaf7732: every value input is zero, 01a2b63a-8f46-7802-b27f-c96f837a1e8a: every value input is zero, 01a2b63a-8f5f-769b-8741-95c05ee587fb: every value input is zero, 01a2b63a-8f78-786b-b031-a5b7cc5d41ce: every value input is zero, 01a2b63a-8f91-735a-b80b-27c7cd920af6: every value input is zero, 01a2b63a-8faa-71ca-bef3-247fef882a85: every value input is zero, 01a2b63a-8fc3-73d0-8243-1698f3d3eeb6: every value input is zero, 01a2b63a-8fdc-7bdc-98a8-500a3b0e24d7: every value input is zero",
-    "T9-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T9",
-    "T9-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T9 (P1)",
+    "T9-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T9, project_started_before_prerequisite_done:T9",
+    "T9-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T9 (P1), project_started_before_prerequisite_done:T9 (P1), work_package_missing:T9 (P1)",
     "gate (P0): the gate check 'T9-wsjf' did not pass; the gate check 'T9-artefact-standard' did not pass; the gate check 'T9-rework' did not pass"
   ],
   "gate": "an architecture project passes Preliminary and A\u2013F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata",
-  "generated_at": "2026-12-28T11:24:56.994083+00:00",
+  "generated_at": "2026-12-29T08:12:06.093144+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T9.toml",
   "name": "TOGAF ADM capability",
   "project": "T9",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-29T07:24:36.496369+00:00",
+    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
     "path": "docs/design/data"
   },
   "verdict": "red",

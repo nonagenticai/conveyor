@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T13",
+      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T13, project_started_before_prerequisite_done:T13",
       "id": "T13-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T13 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T13 (P1), project_started_before_prerequisite_done:T13 (P1), work_package_missing:T13 (P1)",
       "id": "T13-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -167,8 +167,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t13-tool-platform-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-29T07:24:36.496369+00:00",
+          "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
         },
         "source_files": {
           "crates/actions/src/broker.rs": "sha256:427b47eeb75af19ddf1f6a886d77fbd5ffb1a9c393820df29f0fa8fcb6ccf757",
@@ -225,7 +225,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "2 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source a0abe2bb5ae518e5949d1616b1f5c7465346f720 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T13P1.1, T13P1.2, T13P2.1, T13P2.2, T13P3.1, T13P3.2, T13P4.1, T13P4.2",
+      "detail": "2 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source e722ae01b1beb48f261fdef890ae911988cb5b09 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for T13P1.1, T13P1.2, T13P2.1, T13P2.2, T13P3.1, T13P3.2, T13P4.1, T13P4.2",
       "id": "T13-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -347,20 +347,20 @@
   ],
   "failures": [
     "T13-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-7abf-734c-90e6-97b7a5b56368: every value input is zero, 01a2b638-7ae2-79f7-8291-78ccb0c32e83: every value input is zero, 01a2b638-7b00-7ea5-877c-46d87fa94766: every value input is zero, 01a2b638-7b1f-7219-9408-c47afefc7d27: every value input is zero, 01a2b638-7b3d-7eac-b3d9-dced2300527a: every value input is zero, 01a2b638-7b57-7c20-a01e-6ab405a5d512: every value input is zero, 01a2b638-7b73-71c3-8987-9c3d591610bd: every value input is zero, 01a2b638-7b8d-70fb-bf01-e81ac8edade9: every value input is zero, 01a2b638-7ba8-7822-8046-3d84b0069d2f: every value input is zero",
-    "T13-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T13",
-    "T13-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T13 (P1)",
+    "T13-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T13, project_started_before_prerequisite_done:T13",
+    "T13-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T13 (P1), project_started_before_prerequisite_done:T13 (P1), work_package_missing:T13 (P1)",
     "gate (P0): the gate check 'T13-wsjf' did not pass; the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass"
   ],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-28T21:06:31.298555+00:00",
+  "generated_at": "2026-12-29T08:09:45.978624+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",
   "project": "T13",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-29T07:24:36.496369+00:00",
+    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
     "path": "docs/design/data"
   },
   "verdict": "red",

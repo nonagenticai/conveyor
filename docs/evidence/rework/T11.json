@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T11, std-pmp-project-registers-t11:T11",
+      "detail": "3 mandatory artefact package(s) open: project_in_unauthorised_tranche:T11, project_started_before_prerequisite_done:T11, std-pmp-project-registers-t11:T11",
       "id": "T11-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T11 (P1)",
+      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T11 (P1), project_started_before_prerequisite_done:T11 (P1), work_package_missing:T11 (P1)",
       "id": "T11-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -162,8 +162,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t11-metrics-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-27T08:55:44.640130+00:00",
-          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+          "generated_at": "2026-12-29T07:24:36.496369+00:00",
+          "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
         },
         "source_files": {},
         "test_files": {
@@ -196,7 +196,7 @@
     {
       "check": "scope_coverage",
       "description": "every T11 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 19a48592e5cc9694c649dc035a0ab4d2255c2cd3 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-20.1, svc-20.2, svc-20.3, svc-20.4",
+      "detail": "1 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source e722ae01b1beb48f261fdef890ae911988cb5b09 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for svc-20.1, svc-20.2, svc-20.3, svc-20.4",
       "id": "T11-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -266,20 +266,20 @@
   ],
   "failures": [
     "T11-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-3097-764d-b589-8416863f5e99: every value input is zero, 01a2b638-30b3-7d4f-b7ad-125baaac08e0: every value input is zero, 01a2b638-30cf-77e7-b2c1-8fcc5173e6d3: every value input is zero, 01a2b638-30e8-7c89-a2a1-3512b4c16315: every value input is zero, 01a2b638-3101-75b7-bf55-266b4ca7dd98: every value input is zero, 01a2b638-311a-7b7c-a661-d833be6cf4e0: every value input is zero, 01a2b638-3134-7946-bd20-ee73fe5300d7: every value input is zero, 01a2b638-3150-7853-8dba-76d784498af6: every value input is zero, 01a2b638-316b-71c9-953b-4b92de49a21a: every value input is zero",
-    "T11-artefact-standard (P1): 2 mandatory artefact package(s) open: project_in_unauthorised_tranche:T11, std-pmp-project-registers-t11:T11",
-    "T11-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T11 (P1)",
+    "T11-artefact-standard (P1): 3 mandatory artefact package(s) open: project_in_unauthorised_tranche:T11, project_started_before_prerequisite_done:T11, std-pmp-project-registers-t11:T11",
+    "T11-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T11 (P1), project_started_before_prerequisite_done:T11 (P1), work_package_missing:T11 (P1)",
     "gate (P0): the gate check 'T11-wsjf' did not pass; the gate check 'T11-artefact-standard' did not pass; the gate check 'T11-rework' did not pass"
   ],
   "gate": "every metric and every metering level recomputes from rows; the reconciliation with `billing_service` is exact or opens an incident; a C0\u2013C5 level changes only when the measured evidence crosses its recorded threshold; a gate that never refused is flagged",
-  "generated_at": "2026-12-28T09:40:06.582614+00:00",
+  "generated_at": "2026-12-29T08:09:37.238474+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T11.toml",
   "name": "Metrics, metering and maturity",
   "project": "T11",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-29T07:24:36.496369+00:00",
+    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
     "path": "docs/design/data"
   },
   "verdict": "red",

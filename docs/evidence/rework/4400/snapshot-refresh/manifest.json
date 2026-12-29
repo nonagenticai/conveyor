@@ -1,0 +1,21 @@
+{
+ "bundle_commit": "54c833bcda1990ed66fd509c574f65453d78bbae",
+ "bundle_manifest_sha256": "00052fbee4646334a55160655ffac714d9c1085418e885967516066d52a77ea1",
+ "generated_at": "2026-12-29T07:24:36.496369+00:00",
+ "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+ "measured_at": "2026-12-29T07:56:43Z",
+ "migration": {
+  "description": "wbs dependency",
+  "version": 332
+ },
+ "outputs": 2281,
+ "outputs_published": 2281,
+ "schema": "snapshot-refresh-evidence/v1",
+ "source_files": {
+  "architecture.json": "c4694783b1347d17028a342bde6e97f0b48c0deee29dde0c81a7f2dcf72c2ab7",
+  "artefacts.json": "5ee75d9d59eedad7ef2c768fb281e7ae2f45dc9db137304bdcb619b593b22791",
+  "msp.json": "ce9150ef7e79d94f15e65ce9be9094c706344c6df0244e27a6af9f5fb19f36ff",
+  "programme.json": "a0e86c35f236ca8dd75c6198367b472cef4ddadcb11182bf9ebea588ff3f214d"
+ },
+ "tenant": "nonagentic"
+}

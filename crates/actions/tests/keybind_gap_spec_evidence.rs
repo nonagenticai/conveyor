@@ -456,11 +456,13 @@ fn spec_10_6_1_redis_bus_is_nudge_never_record() {
 #[test]
 fn rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired() {
     let root = repo_root();
-    // After the 2026-12-27 re-baseline tranches 0-13 remain `planned`, so each of these
-    // receipts re-run at the post-reset snapshot is honestly red: the artefact-standard and
-    // rework checks name project_in_unauthorised_tranche:<KEY> (tranche planned) and the gate
-    // aggregates them. T2's manifest also pins closed against the reopened active row.
-    const POST_RESET_SHA: &str = "0233ef455da561b144e34d4ec137709d4d5d0cf8";
+    // At the 2026-12-28 record (snapshot 5271e6eaa0) each of these receipts re-run at the
+    // snapshot is honestly red: T1, T2 and T11 sit in planned tranches and their
+    // artefact-standard and rework checks name project_in_unauthorised_tranche:<KEY>; T0's
+    // tranche 0 was authorised on 2026-12-29, so its artefact-standard names the open
+    // std-pmp-project-registers-t0:T0 package and its rework names work_package_missing:T0.
+    // The gate aggregates them. T2's manifest also pins closed against the reopened active row.
+    const POST_RESET_SHA: &str = "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5";
     for key in ["T0", "T1", "T2", "T11"] {
         let receipt = read_json(&format!("docs/evidence/rework/{key}.json"));
         assert_receipt(&receipt, key);
@@ -475,7 +477,15 @@ fn rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired() {
             .iter()
             .find(|check| check["id"].as_str() == Some(rework_id.as_str()))
             .unwrap_or_else(|| panic!("{key}: rework check present"));
-        let gap = format!("project_in_unauthorised_tranche:{key}");
+        let (artefact_gap, rework_gap) = if key == "T0" {
+            (
+                "std-pmp-project-registers-t0:T0".to_string(),
+                "work_package_missing:T0".to_string(),
+            )
+        } else {
+            let gap = format!("project_in_unauthorised_tranche:{key}");
+            (gap.clone(), gap)
+        };
         assert_eq!(
             receipt["snapshot"]["git_sha"].as_str(),
             Some(POST_RESET_SHA),
@@ -500,8 +510,8 @@ fn rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired() {
         assert!(
             artefact_standard["detail"]
                 .as_str()
-                .is_some_and(|detail| detail.contains(gap.as_str())),
-            "{key}: artefact-standard detail names {gap}"
+                .is_some_and(|detail| detail.contains(artefact_gap.as_str())),
+            "{key}: artefact-standard detail names {artefact_gap}"
         );
         assert_eq!(
             rework["result"].as_str(),
@@ -511,8 +521,8 @@ fn rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired() {
         assert!(
             rework["detail"]
                 .as_str()
-                .is_some_and(|detail| detail.contains(gap.as_str())),
-            "{key}: rework detail names {gap}"
+                .is_some_and(|detail| detail.contains(rework_gap.as_str())),
+            "{key}: rework detail names {rework_gap}"
         );
         assert!(
             root.join(format!("acceptance/programme/{key}.toml"))

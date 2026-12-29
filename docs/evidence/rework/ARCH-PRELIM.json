@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "the project's live row is recorded; it is closed only when the measured acceptance is green",
-      "detail": "project ARCH-PRELIM is active",
+      "detail": "project ARCH-PRELIM is closed",
       "id": "ARCH-PRELIM-project",
       "kind": "snapshot",
       "result": "pass",
@@ -57,34 +57,34 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "WBS nodes without WSJF inputs: 01a29285-63db-7537-923e-1a3f220f19c7: every value input is zero, 01a29285-7014-71e5-989b-67a38bea59b3: every value input is zero, 01a29285-7ba5-7230-9190-10280b0161d1: every value input is zero, 01a29285-859b-7762-948c-750832b070b1: every value input is zero, 01a29285-8f6b-718a-ba93-fc8d3fb874a7: every value input is zero, 01a29285-990e-7914-82a4-ec9b28887f7d: every value input is zero, 01a2b631-28b9-740b-b687-d12bc7e30ae5: every value input is zero, 01a29283-ca0b-77f4-bee7-ef687407ebb1: every value input is zero, 01a2b631-28d2-7cd7-88cf-a19b090b50ba: every value input is zero, 01a29284-08ce-772c-b69a-9d024a4f4f1b: every value input is zero, 01a2b631-29d1-71b8-9aae-2433a595d8ed: every value input is zero, 01a2b631-29ea-795a-8ae7-817e440a25a2: every value input is zero, 01a2b631-2a03-7844-8508-0792265f5e88: every value input is zero, 01a2b631-2a1c-7ffe-95bf-a967f9d76b0d: every value input is zero, 01a2b631-2a36-7b77-908c-5a6a616086ae: every value input is zero, 01a2b631-2a50-750d-83a3-ec522eb6b853: every value input is zero, 01a2b631-2a69-7b3d-88fa-c741f3c853b1: every value input is zero",
+      "detail": "18 WBS node(s) carry the four WSJF inputs",
       "id": "ARCH-PRELIM-wsjf",
-      "kind": "snapshot",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": "demo_credits",
-      "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "no accepted deliverable to demo",
-      "id": "ARCH-PRELIM-demo-credits",
-      "kind": "snapshot",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": "product_findings",
-      "description": "no open P0 product finding remains for the project",
-      "detail": "no open P0 package for this project",
-      "id": "ARCH-PRELIM-product",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
     },
     {
+      "check": "demo_credits",
+      "description": "every accepted deliverable has a demo credit carrying its evidence",
+      "detail": "1 accepted deliverable(s), each with a demo credit",
+      "id": "ARCH-PRELIM-demo-credits",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "product_findings",
+      "description": "no open P0 product finding remains for the project",
+      "detail": "1 open P0 package(s): wbs_accepted_without_verified_dod:ARCH-PRELIM",
+      "id": "ARCH-PRELIM-product",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "25 mandatory artefact package(s) open: project_in_unauthorised_tranche:ARCH-PRELIM, std-safe-epic-arch-prelim:ARCH-PRELIM, project_class_outputs:ARCH-PRELIM, project_decision_record:ARCH-PRELIM, std-togaf-architecture-artifact-arch-prelim:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab48-722a-78f9-9601-96cd797ca678:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab49-0051-72ed-a6dd-17a48a29f940:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab49-6a00-7f74-b287-49bf46027cc4:ARCH-PRELIM, +17 more",
+      "detail": "24 mandatory artefact package(s) open: closure_outputs_undeclared:ARCH-PRELIM, project_class_outputs:ARCH-PRELIM, project_decision_record:ARCH-PRELIM, std-togaf-architecture-artifact-arch-prelim:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab48-722a-78f9-9601-96cd797ca678:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab49-0051-72ed-a6dd-17a48a29f940:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab49-6a00-7f74-b287-49bf46027cc4:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab49-dfb9-78f1-9b20-342d237d8dfe:ARCH-PRELIM, +16 more",
       "id": "ARCH-PRELIM-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -93,7 +93,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "8 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a29283-de7e-76fe-ab99-7a32943599f1:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-e8e7-750b-b416-908c45f0045f:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-f345-7862-b687-136370406435:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-fd30-77fd-94bc-2d4234fdeab1:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29284-126f-7ec8-9805-7b237638ee20:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29284-1bab-70a2-ae83-9fd61b5957a5:ARCH-PRELIM (P1), project_in_unauthorised_tranche:ARCH-PRELIM (P1), std-safe-epic-arch-prelim:ARCH-PRELIM (P1)",
+      "detail": "9 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-PRELIM (P0), std-delivery-work-package-spec-01a29283-de7e-76fe-ab99-7a32943599f1:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-e8e7-750b-b416-908c45f0045f:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-f345-7862-b687-136370406435:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-fd30-77fd-94bc-2d4234fdeab1:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29284-126f-7ec8-9805-7b237638ee20:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29284-1bab-70a2-ae83-9fd61b5957a5:ARCH-PRELIM (P1), closure_outputs_undeclared:ARCH-PRELIM (P1), +1 more",
       "id": "ARCH-PRELIM-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -102,40 +102,48 @@
     {
       "check": "scope_coverage",
       "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "docs/evidence/rework/ARCH-PRELIM/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 01b1dd7993fc49a4d125b12f2fc19f737469fded",
+      "detail": "17 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source e722ae01b1beb48f261fdef890ae911988cb5b09 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for ARCHPRELIM.1, ARCHPRELIM.2, ARCHPRELIM.3, ARCHPRELIM.4",
       "id": "ARCH-PRELIM-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'ARCH-PRELIM-wsjf' did not pass; the gate check 'ARCH-PRELIM-demo-credits' did not pass; the gate check 'ARCH-PRELIM-artefact-standard' did not pass; the gate check 'ARCH-PRELIM-rework' did not pass; the gate check 'ARCH-PRELIM-scope-coverage' did not pass",
+      "detail": "the gate check 'ARCH-PRELIM-product' did not pass; the gate check 'ARCH-PRELIM-artefact-standard' did not pass; the gate check 'ARCH-PRELIM-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
       "result": "fail",
       "severity": "P0"
     }
   ],
   "failures": [
-    "ARCH-PRELIM-wsjf (P0): WBS nodes without WSJF inputs: 01a29285-63db-7537-923e-1a3f220f19c7: every value input is zero, 01a29285-7014-71e5-989b-67a38bea59b3: every value input is zero, 01a29285-7ba5-7230-9190-10280b0161d1: every value input is zero, 01a29285-859b-7762-948c-750832b070b1: every value input is zero, 01a29285-8f6b-718a-ba93-fc8d3fb874a7: every value input is zero, 01a29285-990e-7914-82a4-ec9b28887f7d: every value input is zero, 01a2b631-28b9-740b-b687-d12bc7e30ae5: every value input is zero, 01a29283-ca0b-77f4-bee7-ef687407ebb1: every value input is zero, 01a2b631-28d2-7cd7-88cf-a19b090b50ba: every value input is zero, 01a29284-08ce-772c-b69a-9d024a4f4f1b: every value input is zero, 01a2b631-29d1-71b8-9aae-2433a595d8ed: every value input is zero, 01a2b631-29ea-795a-8ae7-817e440a25a2: every value input is zero, 01a2b631-2a03-7844-8508-0792265f5e88: every value input is zero, 01a2b631-2a1c-7ffe-95bf-a967f9d76b0d: every value input is zero, 01a2b631-2a36-7b77-908c-5a6a616086ae: every value input is zero, 01a2b631-2a50-750d-83a3-ec522eb6b853: every value input is zero, 01a2b631-2a69-7b3d-88fa-c741f3c853b1: every value input is zero",
-    "ARCH-PRELIM-demo-credits (P0): no accepted deliverable to demo",
-    "ARCH-PRELIM-artefact-standard (P1): 25 mandatory artefact package(s) open: project_in_unauthorised_tranche:ARCH-PRELIM, std-safe-epic-arch-prelim:ARCH-PRELIM, project_class_outputs:ARCH-PRELIM, project_decision_record:ARCH-PRELIM, std-togaf-architecture-artifact-arch-prelim:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab48-722a-78f9-9601-96cd797ca678:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab49-0051-72ed-a6dd-17a48a29f940:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab49-6a00-7f74-b287-49bf46027cc4:ARCH-PRELIM, +17 more",
-    "ARCH-PRELIM-rework (P0): 8 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a29283-de7e-76fe-ab99-7a32943599f1:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-e8e7-750b-b416-908c45f0045f:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-f345-7862-b687-136370406435:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-fd30-77fd-94bc-2d4234fdeab1:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29284-126f-7ec8-9805-7b237638ee20:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29284-1bab-70a2-ae83-9fd61b5957a5:ARCH-PRELIM (P1), project_in_unauthorised_tranche:ARCH-PRELIM (P1), std-safe-epic-arch-prelim:ARCH-PRELIM (P1)",
-    "ARCH-PRELIM-scope-coverage (P0): docs/evidence/rework/ARCH-PRELIM/scenario-runs.json: stale \u2014 recorded at snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8, not the snapshot 01b1dd7993fc49a4d125b12f2fc19f737469fded",
-    "gate (P0): the gate check 'ARCH-PRELIM-wsjf' did not pass; the gate check 'ARCH-PRELIM-demo-credits' did not pass; the gate check 'ARCH-PRELIM-artefact-standard' did not pass; the gate check 'ARCH-PRELIM-rework' did not pass; the gate check 'ARCH-PRELIM-scope-coverage' did not pass"
+    "ARCH-PRELIM-product (P0): 1 open P0 package(s): wbs_accepted_without_verified_dod:ARCH-PRELIM",
+    "ARCH-PRELIM-artefact-standard (P1): 24 mandatory artefact package(s) open: closure_outputs_undeclared:ARCH-PRELIM, project_class_outputs:ARCH-PRELIM, project_decision_record:ARCH-PRELIM, std-togaf-architecture-artifact-arch-prelim:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab48-722a-78f9-9601-96cd797ca678:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab49-0051-72ed-a6dd-17a48a29f940:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab49-6a00-7f74-b287-49bf46027cc4:ARCH-PRELIM, std-togaf-architecture-artifact-instance-01a2ab49-dfb9-78f1-9b20-342d237d8dfe:ARCH-PRELIM, +16 more",
+    "ARCH-PRELIM-rework (P0): 9 unresolved P0/P1 package(s): wbs_accepted_without_verified_dod:ARCH-PRELIM (P0), std-delivery-work-package-spec-01a29283-de7e-76fe-ab99-7a32943599f1:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-e8e7-750b-b416-908c45f0045f:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-f345-7862-b687-136370406435:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29283-fd30-77fd-94bc-2d4234fdeab1:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29284-126f-7ec8-9805-7b237638ee20:ARCH-PRELIM (P1), std-delivery-work-package-spec-01a29284-1bab-70a2-ae83-9fd61b5957a5:ARCH-PRELIM (P1), closure_outputs_undeclared:ARCH-PRELIM (P1), +1 more",
+    "gate (P0): the gate check 'ARCH-PRELIM-product' did not pass; the gate check 'ARCH-PRELIM-artefact-standard' did not pass; the gate check 'ARCH-PRELIM-rework' did not pass",
+    "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "typed ADM artefacts are model-backed, the ADM phase gate requires the mandatory approved artefacts before a phase advances, a stale model-bound artefact is reported not-evidenced, and the governance baseline (charter, procedures, waiver calendar) is prepared",
-  "generated_at": "2026-12-28T21:13:41.222917+00:00",
+  "generated_at": "2026-12-29T08:07:08.394846+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-PRELIM.toml",
   "name": "ARCH-PRELIM \u2014 Preliminary foundations, governance & harness",
   "project": "ARCH-PRELIM",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-28T11:13:06.262915+00:00",
-    "git_sha": "01b1dd7993fc49a4d125b12f2fc19f737469fded",
+    "generated_at": "2026-12-29T07:24:36.496369+00:00",
+    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
     "path": "docs/design/data"
   },
   "verdict": "red",

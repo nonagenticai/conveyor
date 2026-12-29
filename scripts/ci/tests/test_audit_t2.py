@@ -187,7 +187,7 @@ class T2Acceptance(unittest.TestCase):
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
         self.assertEqual(
             (receipt.get("snapshot") or {}).get("git_sha"),
-            "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+            "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
         )
         row = next(
             check
@@ -286,7 +286,7 @@ class T2Acceptance(unittest.TestCase):
         self.assertIn("project_in_unauthorised_tranche:T2", failures)
         self.assertEqual(
             evidence.get("snapshot", {}).get("git_sha"),
-            "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+            "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
         )
         readback = json.loads(
             (ROOT / "docs" / "evidence" / "rework" / "T2-status-readback.json").read_text(
