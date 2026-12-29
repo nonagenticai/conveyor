@@ -631,7 +631,7 @@ def stub_gh(base: pathlib.Path, record: dict | None, compare: str = "identical")
         "#!/bin/sh\n"
         + ("echo 'HTTP 404' >&2; exit 1\n" if record is None else
            f'case "$*" in\n  *"/compare/"*) echo {compare} ;;\n'
-           f"  *\"/actions/runs/4100/jobs\"*) echo 'publish {SHA}' ;;\n"
+           f"  *\"/actions/runs/4100/jobs\"*) echo walk-corpus; echo 'publish {SHA}' ;;\n"
            f"  *\"/actions/runs/4100\"*) cat '{base / 'live-run.json'}' ;;\n"
            f"  *\"graphql\"*) cat '{base / 'live-corpus.json'}' ;;\n"
            f"  *\"/contents/\"*) cat '{base / 'live-record.json'}' ;;\n  *) exit 9 ;;\nesac\n"),
