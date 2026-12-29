@@ -233,16 +233,16 @@
     {
       "check": "scope_coverage",
       "description": "the approved scope baseline output maps to declared @verify scenarios, and every declared scenario has a passing keyed run in docs/evidence/rework/T10/scenario-runs.json at the snapshot git_sha",
-      "detail": "scenario run failed or did not pass for @verify id(s): T10SAFE.4; no passing scenario_keys run for @verify id(s): T10SAFE.4",
+      "detail": "1 baseline item(s) map to 15 @verify scenario(s); 15 passing keyed scenario run(s) at source a0abe2bb5ae518e5949d1616b1f5c7465346f720 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T10P1.1, T10P1.2, T10P1.3, T10P1.4, T10P1.5, T10P2.1, T10P2.2, T10P2.3, T10P2.4, T10P2.5, T10SAFE.1, T10SAFE.2, T10SAFE.3, T10SAFE.4, T10SAFE.5",
       "id": "T10-scope-coverage",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T10-wsjf' did not pass; the gate check 'T10-artefact-standard' did not pass; the gate check 'T10-rework' did not pass; the gate check 'T10-scope-coverage' did not pass",
+      "detail": "the gate check 'T10-wsjf' did not pass; the gate check 'T10-artefact-standard' did not pass; the gate check 'T10-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -253,11 +253,10 @@
     "T10-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-10b5-7599-bc35-179fe1113905: every value input is zero, 01a2b638-10d0-7a65-bfbc-b2738c867629: every value input is zero, 01a2b638-11d0-7e10-9644-54d99e6505dc: every value input is zero, 01a2b638-11e9-7d5f-a583-d322168de40b: every value input is zero, 01a2b638-1203-7140-82d4-ab60c161c5ef: every value input is zero, 01a2b638-121b-7c78-81d2-ac6aa94de3eb: every value input is zero, 01a2b638-1234-7b26-85f3-aba1224a0307: every value input is zero, 01a2b638-124d-7ba1-8a43-615b9336626e: every value input is zero, 01a2b638-1267-772d-8424-2079eaadf499: every value input is zero",
     "T10-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T10",
     "T10-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T10 (P1)",
-    "T10-scope-coverage (P0): scenario run failed or did not pass for @verify id(s): T10SAFE.4; no passing scenario_keys run for @verify id(s): T10SAFE.4",
-    "gate (P0): the gate check 'T10-wsjf' did not pass; the gate check 'T10-artefact-standard' did not pass; the gate check 'T10-rework' did not pass; the gate check 'T10-scope-coverage' did not pass"
+    "gate (P0): the gate check 'T10-wsjf' did not pass; the gate check 'T10-artefact-standard' did not pass; the gate check 'T10-rework' did not pass"
   ],
   "gate": "PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized",
-  "generated_at": "2026-12-28T18:53:48.227198+00:00",
+  "generated_at": "2026-12-29T04:03:09.112465+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T10.toml",
   "name": "SAFe cadence and MSP tranches",
