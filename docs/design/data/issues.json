@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-29T13:51:26Z"
+    "generated_at": "2026-12-29T14:07:49Z"
   },
   "issues": [
     {
@@ -14,7 +14,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4457",
       "createdAt": "2026-12-29T12:52:39Z",
-      "updatedAt": "2026-12-29T13:28:19Z",
+      "updatedAt": "2026-12-29T14:06:26Z",
       "labels": [
         {
           "name": "unit",
@@ -31,10 +31,6 @@
         {
           "name": "REMED",
           "color": "1D76DB"
-        },
-        {
-          "name": "wp:01a2c1ae-6a28-718b-be15-d2532436374f",
-          "color": "0e8a16"
         }
       ],
       "merged": false,
@@ -47,7 +43,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-29T13:05:50Z",
-          "updatedAt": "2026-12-29T13:28:21Z"
+          "updatedAt": "2026-12-29T14:01:49Z"
         }
       ],
       "readiness": {
@@ -137,21 +133,21 @@
         "dod": [
           {
             "scenario": "ODREC.7",
-            "evidence": "`bash scripts/ci/tests/owner_decisions_record.sh ODREC.7` -> exit 0, `ok: ODREC.7` at `d8e1f36a490c31b1dd0b44950217e968a0953c9f`",
+            "evidence": "`bash scripts/ci/tests/owner_decisions_record.sh ODREC.7` -> exit 0, `ok: ODREC.7` at `31b03c4d60f555d1ea7b0d8153830d96bbd0da0e`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/owner_decisions_record.sh ODREC.7",
             "verify_column": true
           },
           {
             "scenario": "ODREC.1",
-            "evidence": "`bash scripts/ci/tests/owner_decisions_record.sh ODREC.1` -> exit 0, `ok: ODREC.1` at `d8e1f36a490c31b1dd0b44950217e968a0953c9f`",
+            "evidence": "`bash scripts/ci/tests/owner_decisions_record.sh ODREC.1` -> exit 0, `ok: ODREC.1` at `31b03c4d60f555d1ea7b0d8153830d96bbd0da0e`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/owner_decisions_record.sh ODREC.1",
             "verify_column": true
           },
           {
             "scenario": "ODREC.8",
-            "evidence": "`bash scripts/ci/tests/owner_decisions_record.sh ODREC.8` -> exit 0, `ok: ODREC.8` at `d8e1f36a490c31b1dd0b44950217e968a0953c9f`",
+            "evidence": "`bash scripts/ci/tests/owner_decisions_record.sh ODREC.8` -> exit 0, `ok: ODREC.8` at `31b03c4d60f555d1ea7b0d8153830d96bbd0da0e`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/owner_decisions_record.sh ODREC.8",
             "verify_column": true
@@ -185,7 +181,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4455",
       "createdAt": "2026-12-29T12:44:23Z",
-      "updatedAt": "2026-12-29T12:46:41Z",
+      "updatedAt": "2026-12-29T13:57:23Z",
       "labels": [
         {
           "name": "unit",
@@ -791,7 +787,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4443",
       "createdAt": "2026-12-29T11:32:54Z",
-      "updatedAt": "2026-12-29T11:39:15Z",
+      "updatedAt": "2026-12-29T13:53:45Z",
       "labels": [
         {
           "name": "unit",
@@ -812,11 +808,20 @@
         {
           "number": 4445,
           "url": "https://github.com/nonagenticai/conveyor/pull/4445",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-29T11:39:13Z",
-          "updatedAt": "2026-12-29T13:11:29Z"
+          "updatedAt": "2026-12-29T13:53:35Z"
+        },
+        {
+          "number": 4474,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4474",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T13:53:42Z",
+          "updatedAt": "2026-12-29T13:53:43Z"
         }
       ],
       "readiness": {
@@ -903,7 +908,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4437",
       "createdAt": "2026-12-29T10:40:45Z",
-      "updatedAt": "2026-12-29T10:45:32Z",
+      "updatedAt": "2026-12-29T13:53:46Z",
       "labels": [
         {
           "name": "unit",
@@ -924,7 +929,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4474,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4474",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T13:53:42Z",
+          "updatedAt": "2026-12-29T13:53:43Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As the conveyor programme operator syncing the nonagenticai/conveyor repository into the tenant record, I want `development_projects.sync_github` to complete within its action timeout with the same facts written, so that a merged PR such as #4423 is present in `github_pull_request_fact` and `wbs.update` with a `work_package_acceptance/v1` receipt is not refused `acceptance_pr_not_found`.",
@@ -1513,7 +1528,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4421",
       "createdAt": "2026-12-29T08:22:40Z",
-      "updatedAt": "2026-12-29T11:17:21Z",
+      "updatedAt": "2026-12-29T13:53:45Z",
       "labels": [
         {
           "name": "unit",
@@ -1534,11 +1549,20 @@
         {
           "number": 4442,
           "url": "https://github.com/nonagenticai/conveyor/pull/4442",
-          "state": "OPEN",
+          "state": "CLOSED",
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-29T11:17:19Z",
-          "updatedAt": "2026-12-29T13:11:31Z"
+          "updatedAt": "2026-12-29T13:53:32Z"
+        },
+        {
+          "number": 4474,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4474",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T13:53:42Z",
+          "updatedAt": "2026-12-29T13:53:43Z"
         }
       ],
       "readiness": {
@@ -1654,7 +1678,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4416",
       "createdAt": "2026-12-29T07:53:12Z",
-      "updatedAt": "2026-12-29T13:32:36Z",
+      "updatedAt": "2026-12-29T13:53:46Z",
       "labels": [
         {
           "name": "unit",
@@ -1683,7 +1707,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4474,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4474",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T13:53:42Z",
+          "updatedAt": "2026-12-29T13:53:43Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As a person who works in the walk, I want the Modes, Issues and Programme pages to open within twenty seconds with their rows filled in, so that I can govern, triage and review without looking at \"Loading\u2026\".",
@@ -1866,7 +1900,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4414",
       "createdAt": "2026-12-29T07:50:46Z",
-      "updatedAt": "2026-12-29T13:14:50Z",
+      "updatedAt": "2026-12-29T13:53:44Z",
       "labels": [
         {
           "name": "unit",
@@ -1891,7 +1925,17 @@
       ],
       "merged": false,
       "mergedAt": null,
-      "prs": [],
+      "prs": [
+        {
+          "number": 4474,
+          "url": "https://github.com/nonagenticai/conveyor/pull/4474",
+          "state": "OPEN",
+          "merged": false,
+          "mergedAt": null,
+          "createdAt": "2026-12-29T13:53:42Z",
+          "updatedAt": "2026-12-29T13:53:43Z"
+        }
+      ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
         "story": "As a reader of the public design window, I want the view to be rebuilt within the memory the API has, so that opening one page does not take the API down for everyone.",
@@ -12297,7 +12341,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4261",
       "createdAt": "2026-12-27T16:44:07Z",
-      "updatedAt": "2026-12-29T13:24:12Z",
+      "updatedAt": "2026-12-29T14:01:49Z",
       "labels": [
         {
           "name": "status:claimed",
@@ -12330,7 +12374,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-29T13:14:38Z",
-          "updatedAt": "2026-12-29T13:23:30Z"
+          "updatedAt": "2026-12-29T14:01:05Z"
         }
       ]
     },
@@ -12342,7 +12386,7 @@
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4260",
       "createdAt": "2026-12-27T16:44:06Z",
-      "updatedAt": "2026-12-29T13:46:34Z",
+      "updatedAt": "2026-12-29T13:54:35Z",
       "labels": [
         {
           "name": "status:claimed",
@@ -12384,7 +12428,7 @@
           "merged": false,
           "mergedAt": null,
           "createdAt": "2026-12-29T13:46:32Z",
-          "updatedAt": "2026-12-29T13:46:33Z"
+          "updatedAt": "2026-12-29T13:57:47Z"
         }
       ]
     },
@@ -14808,13 +14852,13 @@
     },
     {
       "number": 4202,
-      "title": "PMO register review \u2014 due by 2027-01-04",
+      "title": "PMO register review \u2014 due by 2027-01-05",
       "state": "OPEN",
       "state_reason": null,
       "stateReason": null,
       "url": "https://github.com/nonagenticai/conveyor/issues/4202",
       "createdAt": "2026-12-27T11:58:26Z",
-      "updatedAt": "2026-12-28T14:43:44Z",
+      "updatedAt": "2026-12-29T13:51:20Z",
       "labels": [],
       "merged": false,
       "mergedAt": null,
@@ -180815,7 +180859,7 @@
       "stateReason": "REOPENED",
       "url": "https://github.com/nonagenticai/conveyor/issues/2410",
       "createdAt": "2026-12-12T22:25:54Z",
-      "updatedAt": "2026-12-29T13:20:45Z",
+      "updatedAt": "2026-12-29T14:01:04Z",
       "labels": [
         {
           "name": "unit",
