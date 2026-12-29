@@ -29,6 +29,7 @@ workflow=".github/workflows/ci-public.yml"
 
 # ---------------------------------------------------------------- svcimgcache.1
 if runs svcimgcache.1; then
+  before=$fail
   # The parser directive must be the first line: `COPY --parents` needs the lab parser.
   first="$(head -1 "$dockerfile")"
   case "$first" in
@@ -54,10 +55,12 @@ if runs svcimgcache.1; then
     && ok "declared-bin-placeholders" || bad "declared-bin-placeholders: declared [[bin]] paths get no placeholder"
   grep -Fq -- '> "$dir/src/bin/${BIN}.rs"' "$dockerfile" \
     && ok "auto-bin-placeholder" || bad "auto-bin-placeholder: an auto-discovered src/bin/${BIN}.rs gets no placeholder"
+  if [ "$fail" -eq "$before" ]; then echo "ok: svcimgcache.1 Dockerfile.service dependency layer precedes the real sources"; else echo "FAIL: svcimgcache.1 Dockerfile.service assertions failed" >&2; fi
 fi
 
 # ---------------------------------------------------------------- svcimgcache.2
 if runs svcimgcache.2; then
+  before=$fail
   block="$(awk '/^  publish-service-images:/{f=1;next} f&&/^  [A-Za-z0-9_-]+:$/{exit} f' "$workflow")"
   if [ -z "$block" ]; then
     bad "publish-block: could not extract publish-service-images from $workflow"
@@ -98,6 +101,7 @@ if runs svcimgcache.2; then
       bad "login-and-buildx-before-build: buildx=$buildx_line login=$login_line build=$build_line"
     fi
   fi
+  if [ "$fail" -eq "$before" ]; then echo "ok: svcimgcache.2 publish-service-images uses a per-image registry cache"; else echo "FAIL: svcimgcache.2 publish-service-images assertions failed" >&2; fi
 fi
 
 if [ "$fail" -ne 0 ]; then
