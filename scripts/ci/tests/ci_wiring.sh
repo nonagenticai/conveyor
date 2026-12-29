@@ -2108,6 +2108,25 @@ for label, old, new in (
         print(f"FAIL: walk-forkguard.1 mutation control did not refuse {label}")
         failures.append("walk-forkguard.1")
 
+
+# ── walk-live-fixtures.1: the live-corpus fixtures run on every pull request ────────────────
+def walk_live_fixture_gaps(ci: str) -> list[str]:
+    block = "\n".join(job_block(ci, "checks-fast"))
+    if re.search(r"^\s+run: bash scripts/ci/tests/walk_live\.sh$", block, re.M):
+        return []
+    return ["checks-fast does not run scripts/ci/tests/walk_live.sh"]
+
+
+ci_public_text = Path(".github/workflows/ci-public.yml").read_text(encoding="utf-8")
+report(
+    "walk-live-fixtures.1",
+    walk_live_fixture_gaps(ci_public_text),
+    "checks-fast runs the live-corpus fixtures",
+)
+if not walk_live_fixture_gaps(ci_public_text.replace("run: bash scripts/ci/tests/walk_live.sh", "run: true")):
+    print("FAIL: walk-live-fixtures.1 mutation control accepted a checks-fast without them")
+    failures.append("walk-live-fixtures.1")
+
 if failures:
     sys.exit(1)
 PY2964

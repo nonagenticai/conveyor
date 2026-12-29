@@ -1187,6 +1187,9 @@ fi
 if [ -f scripts/ci/tests/ci_wiring.sh ]; then
   check5_specs+=("CI wiring|bash scripts/ci/tests/ci_wiring.sh")
 fi
+if [ -f scripts/ci/tests/walk_live.sh ]; then
+  check5_specs+=("live walk corpus|bash scripts/ci/tests/walk_live.sh")
+fi
 if [ -f scripts/ci/tests/ci_aggregate.sh ]; then
   check5_specs+=("CI aggregate|bash scripts/ci/tests/ci_aggregate.sh")
 fi

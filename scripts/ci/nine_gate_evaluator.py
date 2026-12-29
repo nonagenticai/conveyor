@@ -26,6 +26,8 @@ The evaluator COMPOSES the existing checkers and never duplicates their rules:
                                              + the composed engine close check (programme.rs
                                              assert_project_can_close and the #4295 open-card/open-run rule)
   G7  merge-SHA CI                          verify-project.py --ci-evidence-pin with --merge-sha
+                                             + walk_live.py proof (the merge SHA is contained in a
+                                             live version with a complete green live run)
   G8  order                                 sequencing.py + issue_contract.active_tranche +
                                              check-tranche-exit.py
   G9  benefit measurement                   verify-project.py `benefit_measurement` (else
@@ -64,6 +66,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
+REPO = "nonagenticai/conveyor"
 SCHEMA = "nine-gate-evaluation/v1"
 PASS, FAIL, UNKNOWN = "PASS", "FAIL", "UNKNOWN"
 GATES = ("G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9")
@@ -860,6 +863,12 @@ def _run_pin_cli(key: str, entry: dict[str, Any], args: argparse.Namespace, merg
     return _run(argv)
 
 
+def _run_live_proof(merge_sha: str) -> dict[str, Any]:
+    """Owner rule 2026-12-28: work is not done until the live tests passed on a version with it."""
+    return _run([sys.executable, "-I", str(ROOT / "scripts" / "ci" / "walk_live.py"), "proof",
+                 "--repo", REPO, "--sha", merge_sha])
+
+
 def _claims_rows(path: Path) -> tuple[dict[str, dict[str, Any]] | None, str | None]:
     doc, problem = _load_json(path)
     if doc is None:
@@ -889,6 +898,7 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     manifest_doc, _ = _load_json(snapshot / "manifest.json")
     sha = str((manifest_doc or {}).get("git_sha") or "") if isinstance(manifest_doc, dict) else ""
     merge_sha = str(args.merge_sha or sha).strip()
+    live_proof: dict[str, Any] | None = None
 
     projects = [p for p in (programme.get("projects") or []) if isinstance(p, dict)]
     by_key = {str(p.get("key")): p for p in projects if p.get("key")}
@@ -1195,9 +1205,19 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                                         f"check {entry.get('id')}: exit {pin_result['exit']} "
                                         f"merge-sha {merge_sha}: {_tail(pin_result['stderr'] or pin_result['stdout'], 120)}"))
             if all(value == 0 for value in exits):
-                gates["G7"] = _gate(PASS, "verify-project.py --ci-evidence-pin", exit_code=0, sha=merge_sha,
-                                    detail=f"{len(pins)} ci-evidence-pin check(s) pass at merge-sha {merge_sha}",
-                                    components=components)
+                if live_proof is None:
+                    live_proof = _run_live_proof(merge_sha)
+                live_detail = _tail(live_proof["stdout"] or live_proof["stderr"])
+                components.append(_comp("walk_live.py proof", live_proof["exit"], None, live_detail))
+                if live_proof["exit"] == 0:
+                    gates["G7"] = _gate(PASS, "verify-project.py --ci-evidence-pin + walk_live.py proof",
+                                        exit_code=0, sha=merge_sha,
+                                        detail=f"{len(pins)} ci-evidence-pin check(s) pass at merge-sha "
+                                               f"{merge_sha}; {live_detail}",
+                                        components=components)
+                else:
+                    gates["G7"] = _gate(FAIL, "walk_live.py proof", exit_code=live_proof["exit"], sha=merge_sha,
+                                        detail=live_detail, components=components)
             else:
                 gates["G7"] = _gate(FAIL, "verify-project.py --ci-evidence-pin",
                                     exit_code=next(value for value in exits if value != 0), sha=merge_sha,

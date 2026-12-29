@@ -829,6 +829,7 @@ def load_evidence(path_spec: str | None) -> dict[str, Any] | None:
     return {
         "path": path_spec,
         "mode": data.get("mode"),
+        "complete": data.get("complete") is True,
         "baseline_sha": baseline_sha if isinstance(baseline_sha, str) else None,
         "target": target if isinstance(target, dict) else None,
         "rows": index,
@@ -1294,6 +1295,7 @@ def build_coverage(
         evidence_block = {
             "record": evidence.get("path"),
             "mode": evidence.get("mode"),
+            "complete": evidence.get("complete") is True,
             "baseline_sha": evidence.get("baseline_sha"),
             "target": evidence.get("target"),
             "counts": counts,
@@ -1460,6 +1462,8 @@ def evidence_gaps(coverage: dict[str, Any]) -> list[str]:
         gaps.append(
             f"executed evidence: mode {evidence.get('mode')!r} is not a job-backed media.run_gherkin run"
         )
+    if evidence.get("complete") is not True:
+        gaps.append("executed evidence: the record is incomplete: the corpus stopped before its end")
     if not evidence.get("run_ids"):
         gaps.append("executed evidence: the record carries no job-backed run ids")
     baseline = evidence.get("baseline_sha")
@@ -1551,6 +1555,7 @@ def self_test() -> int:
         return {
             "path": "walk-evidence.json",
             "mode": mode,
+            "complete": True,
             "baseline_sha": baseline_sha,
             "target": {"origin": "https://walk.example", "identity": "deployed Keycloak login"},
             "rows": {canonical_scenario_key(r["scenario"]): r for r in rows},
@@ -1607,6 +1612,10 @@ def self_test() -> int:
     ok(non_drift(strict_gaps(verified)) == [], "evidence: P6 accepts executed evidence")
     ok(unverified_gaps(verified) == [], "evidence: require-verified accepts executed evidence")
     ok(evidence_gaps(verified) == [], "evidence: complete record has no evidence gap")
+    for state in (False, None):
+        cut = {**verified, "evidence": {**verified["evidence"], "complete": state}}
+        ok(any("incomplete" in g for g in evidence_gaps(cut)),
+           f"evidence: a record with complete={state} is refused")
 
     # A spec-file proxy alone is refused by both --require-verified and P6, naming route/action.
     proxy = build_coverage(

@@ -24,9 +24,12 @@
 #   NOT in scripts/ci/design-pack.sh's DATA list, while the evaluator itself (nine_gate_evaluator.py)
 #   is wired in DATA against the real T0 snapshot (conveyor#4330, close plan B5); its @verify ids
 #   are unique and complete.
+# @verify=NINEGATE.6 G7 is PASS only when the merge SHA is contained in a live version with a complete
+#   green live run (walk_live.py proof): a newer merge, an incomplete run and an unreadable proof
+#   FAIL it with the reason, although every CI pin passes.
 #
 # Offline: builds temporary snapshots, manifests, receipts and a pin; runs the real evaluator,
-# which runs the real checkers. No network, no database, no compile. Each scenario prints one
+# which runs the real checkers; `gh` is a stub that serves the published live proof. No network, no database, no compile. Each scenario prints one
 # `ok: <id>` / `FAIL: <id>` line and exits non-zero on failure; unknown scenario exits 2.
 set -uo pipefail
 
@@ -35,7 +38,7 @@ cd "$ROOT" || exit 2
 
 scenario="${1:-}"
 case "$scenario" in
-  ""|NINEGATE.1|NINEGATE.2|NINEGATE.3|NINEGATE.4|NINEGATE.5) ;;
+  ""|NINEGATE.1|NINEGATE.2|NINEGATE.3|NINEGATE.4|NINEGATE.5|NINEGATE.6) ;;
   *) echo "nine_gate_evaluator: unknown scenario $scenario" >&2; exit 2 ;;
 esac
 
@@ -44,6 +47,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -593,7 +597,52 @@ def build(base: pathlib.Path, mode: str) -> dict:
     }
 
 
-def run_eval(fixture: dict, *, json_mode: bool = True, receipts_dir: pathlib.Path | None = None) -> subprocess.CompletedProcess:
+def live_record(**evidence) -> dict:
+    """What walk-live.yml publishes after a complete live pass on SHA."""
+    key = "apps/walk/features/x.feature::/x opens"
+    row = {"status": "verified", "grounded_scenario": key, "run_id": "job-1", "result": "passed"}
+    summary = {}
+    for kind in ("routes", "actions"):
+        summary.update({f"{kind}_total": 1, f"{kind}_verified": 1, f"{kind}_verified_or_excluded": 1})
+        summary.update({f"{kind}_{name}": 0 for name in ("absent", "ungrounded", "registered", "excluded")})
+    return {
+        "schema": 1, "baseline": {"git_sha": SHA}, "summary": summary,
+        "routes": [{"pattern": "/x", "walk": "/x", **row}], "actions": [{"name": "x.read", **row}],
+        "evidence": {
+            "mode": "job", "complete": True, "baseline_sha": SHA,
+            "target": {"deployed_sha": SHA, "deployed_sha_after": SHA, "run_id": 4100},
+            "counts": {"scenarios_total": 1, "scenarios_passed": 1, "scenarios_failed": 0,
+                       "scenarios_unavailable": 0, "scenarios_without_run": 0},
+            "run_ids": {key: "job-1"}, **evidence,
+        },
+    }
+
+
+def stub_gh(base: pathlib.Path, record: dict | None, compare: str = "identical") -> str:
+    """A PATH whose `gh` answers the reads of walk_live.py proof; without a record it fails."""
+    tools = base / "bin"
+    tools.mkdir(exist_ok=True)
+    write_json(base / "live-record.json", record)
+    write_json(base / "live-run.json", {"path": ".github/workflows/walk-live.yml", "head_branch": "main",
+                                        "event": "push", "conclusion": "success"})
+    write_json(base / "live-corpus.json", {"data": {"repository": {"object": {"entries": [
+        {"name": "x.feature", "object": {"text": "Feature: x\n  Scenario: /x opens\n    Given x\n"}}]}}}})
+    script = tools / "gh"
+    script.write_text(
+        "#!/bin/sh\n"
+        + ("echo 'HTTP 404' >&2; exit 1\n" if record is None else
+           f'case "$*" in\n  *"/compare/"*) echo {compare} ;;\n'
+           f"  *\"/actions/runs/4100/jobs\"*) echo walk-corpus; echo 'publish {SHA}' ;;\n"
+           f"  *\"/actions/runs/4100\"*) cat '{base / 'live-run.json'}' ;;\n"
+           f"  *\"graphql\"*) cat '{base / 'live-corpus.json'}' ;;\n"
+           f"  *\"/contents/\"*) cat '{base / 'live-record.json'}' ;;\n  *) exit 9 ;;\nesac\n"),
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    return f"{tools}{os.pathsep}{os.environ['PATH']}"
+
+
+def run_eval(fixture: dict, *, path: str | None = None, json_mode: bool = True, receipts_dir: pathlib.Path | None = None) -> subprocess.CompletedProcess:
     argv = [
         sys.executable,
         str(EVAL),
@@ -616,7 +665,8 @@ def run_eval(fixture: dict, *, json_mode: bool = True, receipts_dir: pathlib.Pat
     ]
     if json_mode:
         argv.append("--json")
-    return subprocess.run(argv, cwd=str(ROOT), capture_output=True, text=True, timeout=600)
+    env = {**os.environ, "PATH": path or stub_gh(fixture["base"], live_record())}
+    return subprocess.run(argv, cwd=str(ROOT), capture_output=True, text=True, timeout=600, env=env)
 
 
 def parse_doc(proc: subprocess.CompletedProcess) -> dict | None:
@@ -791,12 +841,33 @@ def scenario_5() -> None:
         fail("NINEGATE.5 scripts/ci/design-pack.sh's DATA list does not run nine_gate_evaluator.py against the real T0 snapshot")
     harness = ROOT / "scripts" / "ci" / "tests" / "nine_gate_evaluator.sh"
     text = harness.read_text(encoding="utf-8")
-    for number in range(1, 6):
+    for number in range(1, 7):
         if f"@verify=NINEGATE.{number}" not in text:
             fail(f"NINEGATE.5 the harness does not declare @verify=NINEGATE.{number}")
     if FAILURES:
         return
-    ok("NINEGATE.5", "the fixture harness is in ci_wiring.sh (checks-fast) and absent from design-pack.sh DATA, the evaluator is wired in DATA for T0, and the harness declares NINEGATE.1–5")
+    ok("NINEGATE.5", "the fixture harness is in ci_wiring.sh (checks-fast) and absent from design-pack.sh DATA, the evaluator is wired in DATA for T0, and the harness declares NINEGATE.1–6")
+
+
+def scenario_6() -> None:
+    with tempfile.TemporaryDirectory(prefix="nine-gate-6-") as tmp:
+        fixture = build(pathlib.Path(tmp), "green")
+        for label, record, compare, needle in (
+            ("a merge after the last green live version", live_record(), "diverged", "does not contain"),
+            ("an incomplete live run", live_record(complete=False), "identical", "incomplete"),
+            ("an unreadable proof", None, "identical", "could not be read"),
+        ):
+            doc = parse_doc(run_eval(fixture, path=stub_gh(fixture["base"], record, compare)))
+            if doc is None:
+                return
+            row = gate(doc, "G7")
+            if row.get("verdict") != "FAIL" or row.get("checker") != "walk_live.py proof":
+                fail(f"NINEGATE.6 {label}: G7 is {row.get('verdict')} from {row.get('checker')!r}: {row.get('detail')!r}")
+            elif "NOT PROVEN LIVE" not in str(row.get("detail")) or needle not in str(row.get("detail")):
+                fail(f"NINEGATE.6 {label}: the G7 detail does not say why: {row.get('detail')!r}")
+        if FAILURES:
+            return
+        ok("NINEGATE.6", "G7 FAILs with the reason while the merge SHA is not proven live, although every CI pin passes")
 
 
 SCENARIOS = {
@@ -805,6 +876,7 @@ SCENARIOS = {
     "NINEGATE.3": scenario_3,
     "NINEGATE.4": scenario_4,
     "NINEGATE.5": scenario_5,
+    "NINEGATE.6": scenario_6,
 }
 selected = [ONLY] if ONLY else list(SCENARIOS)
 for identifier in selected:

@@ -101,7 +101,9 @@ A green CI check is not the DoD. If an item cannot be met, do not merge: hand of
 The closure gate (`scripts/ci/issue_integrity.py`) reads
 the same evidence after merge and reopens a post-2026-11-28 `unit` whose DoD/scenario contract
 gaps remain; a `NOT_PLANNED` closure needs an explicit recorded disposition (`03-DELIVERY.md`
-§ Closure rule).
+§ Closure rule). A merged unit is still not done until its merge is proven live:
+`python3 scripts/ci/issue_integrity.py --issue N --event closed` prints `NOT DONE` with the reason
+until a complete live corpus passed on a version that contains it.
 
 ## 4. One bounded wait
 

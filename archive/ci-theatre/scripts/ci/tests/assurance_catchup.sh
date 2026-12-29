@@ -165,7 +165,7 @@ else
   bad "B2.1 the workflow lacks its schedule or dispatch inputs"
 fi
 if grep -q "actions: write" "$WF" && grep -q "contents: read" "$WF" && ! grep -q "contents: write" "$WF"; then
-  ok "B2.1 the one write permission is actions:write"
+  ok "B2.1 the catch-up writes actions only; no job writes contents"
 else
   bad "B2.1 the workflow's permissions are not actions:write + contents:read"
 fi
