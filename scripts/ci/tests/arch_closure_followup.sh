@@ -14,7 +14,7 @@
 # @verify=ARCHCLOSE.2 — the closure acts are recorded with their inputs and outputs: tranche 0 authorised, PR facts synced, registers, change, WSJF, WBS acceptance, demo credit, artefacts, cards, documents and close
 # @verify=ARCHCLOSE.3 — the five ARCH rework receipts are re-probed at the merged snapshot: the nine closure checks pass and the remaining standards-audit findings are recorded honestly
 # @verify=ARCHCLOSE.4 — the claim ledger is refreshed against the re-probed receipts, each ARCH row naming the merged snapshot and the receipt digest
-# @verify=ARCHCLOSE.5 — the five scenario-run receipts are re-recorded against the validated snapshot and record every declared scenario passing
+# @verify=ARCHCLOSE.5 — the five scenario-run receipts are re-recorded against the design-pack pin snapshot (0233ef455d) and record every declared scenario passing
 # @verify=ARCHCLOSE.6 — each ARCH closure review records the closed live state with Open items None and ARCP.1–2 pass
 # @verify=ARCHCLOSE.7 — the D100REG.2 evidence pin matches the measured executed pack row count
 #
@@ -45,6 +45,11 @@ KEYS = ["ARCH-BIZ", "ARCH-DATA", "ARCH-MODEL", "ARCH-PRELIM", "ARCH-PRINCIPLES"]
 EVID = ROOT / "docs" / "evidence" / "architecture-buildout" / "arch-closure-2026-12-29"
 MERGE_SHA = "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
 SNAPSHOT_SHA = MERGE_SHA
+# The scenario-run receipts are recorded at the design-pack pin snapshot (the bundle
+# docs/evidence/design-pack-snapshot-pin.json pins, which install-design-pack-pin.sh installs),
+# the same snapshot T13/T16/T9/P0/T0 carry; verify-project refuses a receipt recorded at any
+# other snapshot as stale. The re-probed rework receipts and claims stay at MERGE_SHA.
+SCENARIO_RUNS_SNAPSHOT_SHA = "0233ef455da561b144e34d4ec137709d4d5d0cf8"
 NODES = {"ARCH-BIZ": 18, "ARCH-DATA": 16, "ARCH-MODEL": 19, "ARCH-PRELIM": 17, "ARCH-PRINCIPLES": 14}
 WORK_PACKAGES = {"ARCH-BIZ": 7, "ARCH-DATA": 5, "ARCH-MODEL": 7, "ARCH-PRELIM": 6, "ARCH-PRINCIPLES": 3}
 ARTEFACTS = {"ARCH-BIZ": 4, "ARCH-DATA": 5, "ARCH-MODEL": 4, "ARCH-PRELIM": 0, "ARCH-PRINCIPLES": 0}
@@ -238,8 +243,8 @@ def scenario_5() -> None:
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
         if receipt.get("schema") != "scenario-runs/v1":
             fail(f"ARCHCLOSE.5 {key} receipt schema is {receipt.get('schema')!r}")
-        if (receipt.get("snapshot") or {}).get("git_sha") != SNAPSHOT_SHA:
-            fail(f"ARCHCLOSE.5 {key} scenario-run receipt snapshot is {(receipt.get('snapshot') or {}).get('git_sha')!r}, not {SNAPSHOT_SHA}")
+        if (receipt.get("snapshot") or {}).get("git_sha") != SCENARIO_RUNS_SNAPSHOT_SHA:
+            fail(f"ARCHCLOSE.5 {key} scenario-run receipt snapshot is {(receipt.get('snapshot') or {}).get('git_sha')!r}, not the pin snapshot {SCENARIO_RUNS_SNAPSHOT_SHA}")
         runs = receipt.get("runs") or []
         if not runs:
             fail(f"ARCHCLOSE.5 {key} scenario-run receipt has no runs")
