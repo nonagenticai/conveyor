@@ -16,8 +16,8 @@
   "source_files": {
     "scripts/ci/branch_model.py": "sha256:59674eb7513bd0a67eedd68047b9dd53a7ff203eaed390c7c00dac7555d981b2",
     "scripts/ci/tests/studio_programme_plan.py": "sha256:648866032107979d577628460e14e60abbad9e5f01abe55146e340f5cccc700a",
-    "scripts/ci/tests/verify_project_behavioural_checks.sh": "sha256:29cab8be0051e4b55bbe720c49e3de8f50952418b562ada3f4f4912f995e38a9",
-    "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63"
+    "scripts/ci/tests/verify_project_behavioural_checks.sh": "sha256:72c341f78ea76af088f7f3efa3d66335310efcae8df2d982df600a9a8fcba785",
+    "scripts/verify-project.py": "sha256:55fde49a77b140745696d6e091268f5cfdd0ffc18faec7ef2edda1cd3ab260ed"
   },
   "stderr": "",
   "stdout": "2026-12-29T13:08:40.1553090Z ##[group]Run bash scripts/ci/tests/branch_model.sh\n2026-12-29T13:08:40.6588380Z ok: BM.1 branch refs resolve to their level; unknown and task shapes are named\n2026-12-29T13:08:50.2182037Z ==> bash scripts/ci/tests/studio_programme_plan.sh STUDIOPLAN.1\n2026-12-29T13:08:50.3094767Z ok: STUDIOPLAN.1 fixture: accepted/ready/blocked states, needs-only edge count, retired tranches, anchor title and decisions\n2026-12-29T13:09:08.3418847Z ==> bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.4\n2026-12-29T13:09:10.2093967Z ok: W2BEH.4 verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)\n",

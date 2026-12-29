@@ -42,11 +42,11 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T10:28:56Z",
-  "source_sha": "5f34b4171ac13cad3956817db27c3e9ea60a73dc",
+  "recorded_at": "2026-12-29T16:21:18Z",
+  "source_sha": "473bf73613aabab40d3f0262a5d118534b77bbeb",
   "scenario_files": {
-    "acceptance/programme/ARCH-BIZ.toml": "sha256:c0f675d481ae679dc97ac11d7242727f4a75182951725389c155a9dbdaa9234a",
-    "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63",
+    "acceptance/programme/ARCH-BIZ.toml": "sha256:cdcccbb6afdde74500e5f211f024041b65e52e9ee4cc945f774bc22d6e5ecd92",
+    "scripts/verify-project.py": "sha256:55fde49a77b140745696d6e091268f5cfdd0ffc18faec7ef2edda1cd3ab260ed",
     "scripts/ci/tests/arch_projects_acceptance_proof.sh": "sha256:e3b82b06a0826d5f29ada54785961fb8f626ed0b496c31737e08e1a0758184b0"
   }
 }

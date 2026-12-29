@@ -13,8 +13,9 @@
 # @verify=NGG79.2 the nine-gate evaluator reads G7 PASS for the seven projects at
 #   `--merge-sha 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5` and FAIL at another merge SHA.
 # @verify=NGG79.3 the evaluator reads the per-project `benefit_measurement` receipt row (a
-#   measured transition PASS, a post value re-claiming the baseline FAIL) and keeps the
-#   `benefit_baseline` fallback (the nine_gate_evaluator.sh NINEGATE.6 fixture).
+#   measured transition PASS, a post value re-claiming the baseline without the D9
+#   maintained-benefit declaration FAIL, a fresh maintained reading with the declaration PASS)
+#   and keeps the `benefit_baseline` fallback (the nine_gate_evaluator.sh NINEGATE.6 fixture).
 # @verify=NGG79.4 the tranche-0 manifests (ARCH-*, P0, T0) declare the per-project
 #   `<KEY>-benefit-measurement` check (check = "benefit_measurement", severity P1) and P0/T0
 #   keep their benefit_baseline fallback: with a bound benefit profile and a recorded transition

@@ -327,4 +327,4 @@ scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11
 id = "T0-benefit-measurement"
 check = "benefit_measurement"
 severity = "P1"
-description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"
+description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline, or the D9 maintained-benefit rule with a fresh post reading and documented declaration), per the G9 per-project benefit_measurement checker"
