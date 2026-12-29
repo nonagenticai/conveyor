@@ -225,7 +225,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "2 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source 19a48592e5cc9694c649dc035a0ab4d2255c2cd3 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T13P1.1, T13P1.2, T13P2.1, T13P2.2, T13P3.1, T13P3.2, T13P4.1, T13P4.2",
+      "detail": "2 baseline item(s) map to 8 @verify scenario(s); 8 passing keyed scenario run(s) at source a0abe2bb5ae518e5949d1616b1f5c7465346f720 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for T13P1.1, T13P1.2, T13P2.1, T13P2.2, T13P3.1, T13P3.2, T13P4.1, T13P4.2",
       "id": "T13-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -352,7 +352,7 @@
     "gate (P0): the gate check 'T13-wsjf' did not pass; the gate check 'T13-artefact-standard' did not pass; the gate check 'T13-rework' did not pass"
   ],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-28T09:40:18.558077+00:00",
+  "generated_at": "2026-12-28T21:06:31.298555+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",

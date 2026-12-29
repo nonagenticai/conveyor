@@ -223,3 +223,97 @@ scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
 kind = "output"
 id = "ARCH-BIZ:closure-review"
 scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+# ── the approved scope baseline's WBS nodes (the frozen baseline snapshot) ──
+# scope_coverage reads every requirement, output and benefit the approved frozen baseline
+# carries: its `wbs` nodes are outputs and must map to the declared scenarios.
+
+[[scope]]
+kind = "output"
+id = "01a2b630-bd71-7b5b-bbfd-4d4195d1cd7d"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29284-ef14-7fa9-a725-6e905f091ab5"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-336b-7d6a-871e-dc2119aa6e84"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-604c-7f58-9cf3-b108d442465a"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-bd8d-76b3-80d2-fdd94bb47aa0"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-2880-72a0-a252-d6ef135d87a8"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-3c13-7663-ad8c-d8e7940a02df"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-690d-7b02-a1cf-599eed95b1bd"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-bda7-77d6-87b9-d88629ee72d9"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-451c-77cd-b3bb-10eb831f1d1d"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-bdc1-7ba8-9fcc-ecc0589fae16"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-4e4f-78a0-ba00-63b54840e628"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-bdda-7d15-8953-66ff3aa6aa46"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29286-57bf-7520-8eb0-175910c847dc"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-bdf3-7e23-bd30-e027729697f9"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-be0d-7bf7-9ba8-31b5a36fa848"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-be29-78a9-ae8b-4ffd567b05fb"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b630-be42-7be3-a7ab-a383e349e59e"
+scenarios = ["ARCHBIZ.1", "ARCHBIZ.2", "ARCHBIZ.3", "ARCHBIZ.4"]

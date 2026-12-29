@@ -13,14 +13,15 @@ review_date: 2027-01-15
 
 # ARCH-MODEL — Closure review (prepared; closure gate NOT met)
 
-> **Update 2026-12-28 (live acts completed after this review was prepared).** The live record now carries the approved charter (asset `01a2bbb5-b11d-7c4f-b062-f7bb9ec28667`, gate `01a2bbb5-b233-71f4-9c2a-7edf9caa4ac6`), the approved scope, schedule and cost baselines (`01a2bbb5-e770-776e-acc0-33ba7eff8c23`, `01a2bbb5-fc48-796c-8353-45a651b88e70`, `01a2bbb6-1051-7ef1-84ae-46d1d2779f4e`), the Architecture Board decision `01a2bdce-e4ac-77cd-b6d3-e533754150fb` on the live delivery contract `01a2bdce-d5a1-78f8-9833-0d2bd545c344` (v2, declaring `architecture.*` enacting actions) and its Phase-G compliance review `01a2bdcf-0dff-7726-a3ec-945f831d1cb5` (level consistent). The rows below record the earlier read and are superseded by this update. Still **not met**: the WBS work packages are open (acceptance needs the merged PR #4338 and its merge SHA), no deliverable is accepted, the mandatory artefact packages are open, and the closure gate cannot open: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: `docs/evidence/architecture-buildout/arch-closure-2026-12-28/`.
+> **Live state and evidence (read 2026-12-28, after this review was prepared).** The live record carries the approved charter (asset `01a2bbb5-b11d-7c4f-b062-f7bb9ec28667`, gate `01a2bbb5-b233-71f4-9c2a-7edf9caa4ac6`), the approved scope, schedule and cost baselines (`01a2bbb5-e770-776e-acc0-33ba7eff8c23`, `01a2bbb5-fc48-796c-8353-45a651b88e70`, `01a2bbb6-1051-7ef1-84ae-46d1d2779f4e`), the Architecture Board decision `01a2bdce-e4ac-77cd-b6d3-e533754150fb` on the live delivery contract `01a2bdce-d5a1-78f8-9833-0d2bd545c344` (v2, declaring `architecture.*` enacting actions) and its Phase-G compliance review `01a2bdcf-0dff-7726-a3ec-945f831d1cb5` (level consistent). The scenario-run receipt `docs/evidence/rework/ARCH-MODEL/scenario-runs.json` records every declared scenario passed (exit 0); its `source_sha`, `recorded_at` and `snapshot.git_sha` are the receipt's own fields. Re-probed against a fresh live snapshot at `01b1dd7993fc49a4d125b12f2fc19f737469fded` (manifest generated 2026-12-28T11:13:06Z): `docs/evidence/rework/ARCH-MODEL.json` now records `ARCH-MODEL-baseline`, `ARCH-MODEL-contract` and `ARCH-MODEL-review` as PASS and 6 failures remain (wsjf, demo-credits, artefact-standard, rework, scope-coverage, gate); scope-coverage also reports the scenario-run receipt recorded at snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8` as stale for this snapshot. The receipt is regenerated once at the final head. The WBS work packages stay open until PR #4338 merges: work-package acceptance needs the merged PR number and merge SHA. The closure gate stays closed: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: `docs/evidence/architecture-buildout/arch-closure-2026-12-28/`.
+
 
 Prepared 2026-12-28 from the live record read back with `conveyor-ctl` and from the committed
 acceptance manifest, proof harness and scenario receipt. Every id below is read back from the
 live record or from a committed file; nothing is inferred. This review records the honest state:
 the project is **not closed**, and the gates below are **not met**.
 
-## Project state (live record, 2026-12-28)
+## Project state (as read before the live acts; superseded by the live state note above)
 
 | Fact | Value |
 |---|---|
@@ -36,11 +37,11 @@ the project is **not closed**, and the gates below are **not met**.
 | WBS | 19 nodes (9 phase, 3 milestone, 7 work_package), all `open` |
 | Plan | `docs/conveyor-strategy-architecture-2026-12-19/UNITS.md`; A3 plan `docs/plans/architecture/a3-remediation-plan.json` |
 
-## Gate state — honest
+## Gate state — honest (as read before the live acts; superseded by the live state note above)
 
 | Gate | State | Evidence |
 |---|---|---|
-| Acceptance scenarios (ARCHMODEL.1–6) | **met** (offline, at HEAD) | receipt `docs/evidence/rework/ARCH-MODEL/scenario-runs.json`, 6/6 passed, exit 0, source_sha `843619a91a910b3b93a50eab876e2c3a9826dd12`; `arch_projects_closure_package.sh ARCP.2` exits 0 |
+| Acceptance scenarios (ARCHMODEL.1–6) | **met** (offline, at HEAD) | receipt `docs/evidence/rework/ARCH-MODEL/scenario-runs.json`, 6/6 passed, exit 0 (the receipt's own `source_sha` field); `arch_projects_closure_package.sh ARCP.2` exits 0 |
 | Project row recorded | **met** | `projects.get` → active, version 4 |
 | Approved scope baseline | **NOT met** | `baselines.list` → `items: []`; `pm.get.baselines []` |
 | Approved delivery contract | **NOT met** | no `delivery_contract` row; only the draft SoAW `01a2b65a-…`, `approval_id: null` |

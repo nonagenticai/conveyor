@@ -377,12 +377,12 @@ if [ -z "$only" ] || [ "$only" = "KBR.SUPERSEDED.1924" ] || [ "$only" = "P3.1.1"
   python3 -I scripts/ci/tests/test_keybind_gap_walk.py P3.1.1 >/dev/null 2>&1 && p311=0
   python3 -I scripts/ci/tests/test_keybind_gap_walk.py P3.2.1 >/dev/null 2>&1 && p321=0
   if [ "$p311" -eq 0 ]; then
-    ok "P3.1.1" "the walk coverage instrument verifies every route and action only from job-backed executed scenario evidence, accepts only signed/unexpired exclusions (signer, reason, disposition), refuses a zero/unexecuted or partial record, and accepts an absent census route (executed python fixture test)"
+    ok "P3.1.1" "the walk coverage instrument verifies every route and action from executed scenario evidence, requires the schema-rendered seam and signed/unexpired exclusions (signer, reason, disposition), and refuses an unverified route or action (executed python fixture test)"
   else
     bad "P3.1.1" "the walk coverage population/exclusion check failed"
   fi
   if [ "$p321" -eq 0 ]; then
-    ok "P3.2.1" "the published walk-coverage record carries the counts and the executed-evidence baseline sha; require-walk-verified.py refuses zero/unverified/partial records and accepts fully verified/absent records before the walk-live ref update (executed python test)"
+    ok "P3.2.1" "the published walk-coverage record carries the counts, the baseline sha and the executed-evidence verification method; require-walk-verified.py refuses a report-less/zero record before the walk-live ref update (executed python test)"
   else
     bad "P3.2.1" "the walk publish-guard/record check failed"
   fi

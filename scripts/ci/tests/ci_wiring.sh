@@ -2120,14 +2120,13 @@ def folded_web_gaps(text: str) -> list[str]:
 def folded_walk_gaps(text: str) -> list[str]:
     gaps = []
     jobs = set(jobs_of(text))
-    if not {"walk-gate", "publish"} <= jobs:
-        gaps.append(f"walk.yml jobs are {sorted(jobs)}, want walk-gate and publish")
+    if jobs != {"walk-gate"}:
+        gaps.append(f"walk.yml jobs are {sorted(jobs)}, want only walk-gate")
     for extra in ("classify", "census", "walk"):
         if extra in jobs:
             gaps.append(f"walk.yml still has a separate {extra} job")
     try:
         gate = "\n".join(job_block(text, "walk-gate"))
-        publish = "\n".join(job_block(text, "publish"))
     except ValueError as exc:
         return gaps + [str(exc)]
     for needle, message in (
@@ -2144,14 +2143,6 @@ def folded_walk_gaps(text: str) -> list[str]:
         ("run: bash scripts/ci/walk-gate-decision.sh", "walk-gate decision script missing"),
     ):
         if needle not in gate:
-            gaps.append(message)
-    for needle, message in (
-        ("needs: [walk-gate]", "walk publish does not depend on the folded walk-gate job"),
-        ("needs.walk-gate.outputs.walk == 'true'", "walk publish lost the walk output gate"),
-        ("needs.walk-gate.outputs.merge_proven != 'true'",
-         "walk publish lost the proven-push skip"),
-    ):
-        if needle not in publish:
             gaps.append(message)
     return gaps
 
@@ -2387,115 +2378,49 @@ if not latency_skill_gaps(ci_flow_skill, queue_ops_skill.replace("design-surface
     print("FAIL: CI-LATENCY.8 mutation control accepted queue-operations without design-surfaces")
     failures.append("CI-LATENCY.8")
 
-# ── walk-forkguard.1: walk-corpus self-hosted runner is guarded to trusted refs ─────────────
-def walk_corpus_contexts() -> dict[str, dict]:
-    base = {
-        "github.repository": "nonagenticai/conveyor",
-        "github.event.repository.private": False,
-    }
-    return {
-        "same_repo_pr": {
-            **base,
-            "github.event_name": "pull_request",
-            "github.event.pull_request.head.repo.full_name": "nonagenticai/conveyor",
-        },
-        "fork_pr": {
-            **base,
-            "github.event_name": "pull_request",
-            "github.event.pull_request.head.repo.full_name": "fork/conveyor",
-        },
-        "push_main": {
-            **base,
-            "github.event_name": "push",
-            "github.event.pull_request.head.repo.full_name": "",
-        },
-        "workflow_dispatch": {
-            **base,
-            "github.event_name": "workflow_dispatch",
-            "github.event.pull_request.head.repo.full_name": "",
-        },
-        "merge_group": {
-            **base,
-            "github.event_name": "merge_group",
-            "github.event.pull_request.head.repo.full_name": "",
-        },
-    }
+# ── walk-forkguard.1: the live corpus reaches the self-hosted pool only from main ───────────
+OPERATOR_SECRETS = ("WALK_API_TOKEN", "WALK_LOGIN_JSON", "CONVEYOR_SSH_KEY", "CONVEYOR_HOST")
 
 
-def walk_raw_expr(value: str) -> str:
-    stripped = value.strip()
-    m = re.match(r"^\$\{\{\s*(.*?)\s*\}\}$", stripped)
-    return m.group(1) if m else stripped
-
-
-def walk_corpus_fork_guard_gaps(walk_text: str) -> list[str]:
+def walk_live_guard_gaps(live: str, premerge: str) -> list[str]:
+    """A pull request, a fork or a queue entry never reaches the estate runner or the secrets."""
     gaps = []
-    try:
-        block = job_block(walk_text, "walk-corpus")
-    except ValueError as exc:
-        return [str(exc)]
-    active = "\n".join(l for l in block if not l.lstrip().startswith("#"))
-    runs_match = re.search(r"^    runs-on:\s*(.+?)\s*$", active, re.M)
-    if_match = re.search(r"^    if:\s*(.+?)\s*$", active, re.M)
-    if not runs_match:
-        return ["walk-corpus lost its runs-on expression"]
-    if not if_match:
-        gaps.append("walk-corpus has no job-level if fork guard")
-    expected = {
-        "same_repo_pr": "arc-medium",
-        "fork_pr": "ubuntu-latest",
-        "push_main": "arc-medium",
-        "workflow_dispatch": "arc-medium",
-        # merge_group carries the PR's own workflow file (ci-public.yml's rule), so it stays
-        # off the self-hosted pool and the job is skipped.
-        "merge_group": "ubuntu-latest",
-    }
-    for name, ctx in walk_corpus_contexts().items():
-        try:
-            runner = eval_expr(walk_raw_expr(runs_match.group(1)), ctx)
-        except (ValueError, TypeError) as exc:
-            gaps.append(f"walk-corpus runs-on unparseable ({exc})")
-            break
-        if runner != expected[name]:
-            gaps.append(
-                f"walk-corpus runs-on for {name} is {runner!r}, want {expected[name]!r}"
-            )
-        if if_match:
-            try:
-                job_runs = truthy(eval_expr(walk_raw_expr(if_match.group(1)), ctx))
-            except (ValueError, TypeError) as exc:
-                gaps.append(f"walk-corpus if unparseable ({exc})")
-                break
-            want_runs = name in ("same_repo_pr", "push_main", "workflow_dispatch")
-            if job_runs != want_runs:
-                gaps.append(
-                    f"walk-corpus job if for {name} is {job_runs}, want {want_runs}"
-                )
+    on = "\n".join(l for l in top_block(live, "on") if not l.lstrip().startswith("#"))
+    for event in ("pull_request", "pull_request_target", "merge_group", "workflow_run"):
+        if re.search(rf"^\s+{event}:", on, re.M):
+            gaps.append(f"walk-live.yml has a {event} trigger")
+    if not re.search(r"^\s+push:\s*\n\s+branches: \[main\]\s*$", on, re.M):
+        gaps.append("walk-live.yml does not run on a push to main only")
+    if "paths:" in on:
+        gaps.append("walk-live.yml filters pushes by path; ci's image job decides what deploys")
+    for job in jobs_of(live):
+        block = "\n".join(job_block(live, job))
+        if job == "walk-corpus":
+            if "runs-on: arc-medium" not in block:
+                gaps.append("walk-corpus left the in-cluster runner (hosted runners have no tailnet)")
+            if "github.ref == 'refs/heads/main'" not in block:
+                gaps.append("walk-corpus lost its main-only guard")
+        elif "arc-" in block or any(f"secrets.{name}" in block for name in OPERATOR_SECRETS):
+            gaps.append(f"walk-live.yml job {job} uses the estate runner or an operator secret")
+    active = "\n".join(l for l in premerge.splitlines() if not l.lstrip().startswith("#"))
+    if "arc-" in active or any(f"secrets.{name}" in active for name in OPERATOR_SECRETS):
+        gaps.append("walk.yml uses the estate runner or an operator secret")
     return gaps
 
 
-walk_fork = walk_corpus_fork_guard_gaps(walk_text)
+walk_live_text = Path(".github/workflows/walk-live.yml").read_text(encoding="utf-8")
 report(
     "walk-forkguard.1",
-    walk_fork,
-    "walk-corpus runs on the self-hosted pool only for trusted refs; fork PRs resolve to ubuntu-latest and skip the corpus before a runner is allocated",
-)
-walk_runs_old = (
-    "    runs-on: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch' "
-    "|| (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) "
-    "&& 'arc-medium' || 'ubuntu-latest' }}"
-)
-walk_if_old = (
-    "    if: ${{ !github.event.repository.private && (github.event_name == 'push' "
-    "|| github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' "
-    "&& github.event.pull_request.head.repo.full_name == github.repository)) }}"
+    walk_live_guard_gaps(walk_live_text, walk_text),
+    "the live corpus uses the self-hosted pool and the operator secrets only from main; no pull request or queue entry reaches them",
 )
 for label, old, new in (
-    ("unconditional arc-medium", walk_runs_old, "    runs-on: arc-medium"),
-    ("missing job if fork guard", walk_if_old, "    if: ${{ !github.event.repository.private }}"),
+    ("a pull_request trigger", "on:\n  push:", "on:\n  pull_request:\n  push:"),
+    ("a lost main guard", "if: ${{ github.ref == 'refs/heads/main' && needs.walk-deploy-arrived.outputs.state",
+     "if: ${{ needs.walk-deploy-arrived.outputs.state"),
 ):
-    mutant = walk_text.replace(old, new, 1)
-    if mutant == walk_text or not walk_corpus_fork_guard_gaps(mutant):
+    mutant = walk_live_text.replace(old, new, 1)
+    if mutant == walk_live_text or not walk_live_guard_gaps(mutant, walk_text):
         print(f"FAIL: walk-forkguard.1 mutation control did not refuse {label}")
         failures.append("walk-forkguard.1")
 
