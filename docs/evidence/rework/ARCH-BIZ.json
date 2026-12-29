@@ -102,7 +102,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "18 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 3aecec644bf02c050891730cc23485a16af5fe18 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for ARCHBIZ.1, ARCHBIZ.2, ARCHBIZ.3, ARCHBIZ.4",
+      "detail": "18 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 91263af72009f0a6896eb28d3e835a7ac860fd23 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for ARCHBIZ.1, ARCHBIZ.2, ARCHBIZ.3, ARCHBIZ.4",
       "id": "ARCH-BIZ-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -135,7 +135,7 @@
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "the Phase B business layer is catalogued and bound to the Phase B model, the capability catalogue is served from the database, the companion architecture artefacts bind their published models, and the ADM phase coverage carries the Phase D technology baseline, target and standards",
-  "generated_at": "2026-12-29T12:53:00.507373+00:00",
+  "generated_at": "2026-12-29T15:29:09.635854+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-BIZ.toml",
   "name": "ARCH-BIZ \u2014 Phase B business layer, strategy artefacts & live ADM gate",

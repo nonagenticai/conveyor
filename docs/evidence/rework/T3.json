@@ -229,7 +229,7 @@
     {
       "check": "scope_coverage",
       "description": "every T3 baseline requirement and deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "5 baseline item(s) map to 7 @verify scenario(s); 7 passing keyed scenario run(s) at source 3aecec644bf02c050891730cc23485a16af5fe18 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for T3.1, T3.2, T3.3, svc-08.1, svc-08.2, svc-08.3, svc-08.4",
+      "detail": "5 baseline item(s) map to 7 @verify scenario(s); 7 passing keyed scenario run(s) at source 91263af72009f0a6896eb28d3e835a7ac860fd23 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for T3.1, T3.2, T3.3, svc-08.1, svc-08.2, svc-08.3, svc-08.4",
       "id": "T3-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -252,7 +252,7 @@
     "gate (P0): the gate check 'T3-wsjf' did not pass; the gate check 'T3-artefact-standard' did not pass; the gate check 'T3-rework' did not pass"
   ],
   "gate": "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
-  "generated_at": "2026-12-29T12:59:44.726703+00:00",
+  "generated_at": "2026-12-29T15:34:55.021608+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T3.toml",
   "name": "PM job",

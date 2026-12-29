@@ -1,28 +1,143 @@
 {
   "checks": [
     {
-      "check": null,
-      "description": "the snapshot carries the project",
-      "detail": "the snapshot has no project 'REMED'",
+      "check": "project",
+      "description": "the project's live row is recorded; it is closed only when the measured acceptance is green",
+      "detail": "project REMED is active",
       "id": "REMED-project",
       "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "project_baseline",
+      "description": "the scope baseline is approved; the close gate reads the approved row",
+      "detail": "baseline 01a2c1c9-bc5f-766f-b633-a971e49975aa approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1cf1e-09dd-7580-99cc-de395f3e86cc, snapshot frozen",
+      "id": "REMED-baseline",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "contract",
+      "description": "a live board-approved delivery contract exists",
+      "detail": "no live board-approved delivery contract",
+      "id": "REMED-contract",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "review",
+      "description": "the Phase-G review cites a published standing delegation",
+      "detail": "no Phase-G compliance review for the project's live contract",
+      "id": "REMED-review",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "waivers",
+      "description": "no active waiver is expired or owned by its reviewer",
+      "detail": "0 active waiver(s), all dated and distinct from the reviewer",
+      "id": "REMED-waivers",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "pi_cadence",
+      "description": "the project's PI has a cadence row and a backlog-refinement row",
+      "detail": "PI cadence 01a1ff21-33f0-7e5a-bafc-b09b6fc73c13 and refinement 01a1ff21-547f-73e8-b256-4bee7fdc9c70 for tranche-0",
+      "id": "REMED-pi-cadence",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "wsjf",
+      "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2c19f-226b-7703-8513-429b546970ab: every value input is zero, 01a2c19f-2286-71ff-8061-9579238a0d40: every value input is zero, 01a2c19f-22a2-7ef9-b4dc-7890e8547994: every value input is zero, 01a2c19f-22bc-770f-bbf4-7a438b600570: every value input is zero, 01a2c19f-22d8-77d4-9479-add734fe1866: every value input is zero, 01a2c19f-22f0-7df9-8cd0-7c517e4e1d26: every value input is zero, 01a2c19f-2309-79eb-ae6b-c36ff43394c8: every value input is zero, 01a2c19f-2322-7260-927a-d3706d98ffd2: every value input is zero, 01a2c19f-233b-7165-8495-8b65926c5519: every value input is zero",
+      "id": "REMED-wsjf",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "demo_credits",
+      "description": "every accepted deliverable has a demo credit carrying its evidence",
+      "detail": "no accepted deliverable to demo",
+      "id": "REMED-demo-credits",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "product_findings",
+      "description": "no open P0 product finding remains for the project",
+      "detail": "no open P0 package for this project",
+      "id": "REMED-product",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "artefact_standard",
+      "description": "every mandatory standard artefact this project owns is evidenced",
+      "detail": "4 mandatory artefact package(s) open: std-safe-epic-remed:REMED, mandatory_artefacts:REMED, project_class_outputs:REMED, project_decision_record:REMED",
+      "id": "REMED-artefact-standard",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P1"
+    },
+    {
+      "check": "rework_resolution",
+      "description": "no unresolved P0/P1 rework package remains for the project",
+      "detail": "14 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1ad-d31e-7fcd-8143-8f1fda94cc90:REMED (P1), std-delivery-work-package-spec-01a2c1ad-f23a-76ef-8b6b-2a2b1ba3deb4:REMED (P1), std-delivery-work-package-spec-01a2c1ae-0718-70f7-814e-6b6a3f920a23:REMED (P1), std-delivery-work-package-spec-01a2c1ae-1ac5-760d-a684-a9729095b3d2:REMED (P1), std-delivery-work-package-spec-01a2c1ae-2fbf-799d-9971-5ca0cfcdf1e4:REMED (P1), std-delivery-work-package-spec-01a2c1ae-43ee-74d7-b329-449e580ba03f:REMED (P1), std-delivery-work-package-spec-01a2c1ae-5bb4-72a9-8d28-03effca75dd1:REMED (P1), std-delivery-work-package-spec-01a2c1ae-7844-7478-b724-4e7d4ac2c367:REMED (P1), +6 more",
+      "id": "REMED-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every REMED baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "baseline output 01a2c19f-226b-7703-8513-429b546970ab: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-c055-7c0e-a41c-80f0ff1d4279: REMED \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-dd6e-7ef0-9ecd-db549e428f0b: REMED \u2014 Branch and merge hierarchy (ADR 0044) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-e7a9-71bd-b099-33120073ff14: REMED \u2014 Programme remediation: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-fcfc-75f3-9493-79a83888800c: REMED \u2014 Work-package PR lineage (ADR 0043) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c19f-2286-71ff-8061-9579238a0d40: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-c924-74f2-809d-befd71ef2605: REMED \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-1111-7466-99d7-6a6ff0ede08b: REMED \u2014 Programme board and truth surface maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c19f-22a2-7ef9-b4dc-7890e8547994: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-252f-7c22-b759-d17937c80271: REMED \u2014 Readable work-package and task titles maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c19f-22bc-770f-bbf4-7a438b600570: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-3a05-731a-8613-241bff34a22d: REMED \u2014 Merge-queue ruleset HEADGREEN maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c19f-22d8-77d4-9479-add734fe1866: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-50e1-7c0c-a269-c6c1265eecea: REMED \u2014 Studio programme plan maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c19f-22f0-7df9-8cd0-7c517e4e1d26: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-6a28-718b-be15-d2532436374f: REMED \u2014 Owner decisions and A4 re-baseline record maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c19f-2309-79eb-ae6b-c36ff43394c8: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-8427-727d-895b-99ca809d7371: REMED \u2014 Claude Code setup maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c19f-2322-7260-927a-d3706d98ffd2: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-9984-7adc-ae20-61fceedbe044: REMED \u2014 Seed, ledger and issue registry maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c19f-233b-7165-8495-8b65926c5519: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-b04a-7cc8-acf9-fbf0dac42f57: REMED \u2014 Wave-2 acceptance truth maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-c41e-7ce2-83d4-7abdb1cf431c: REMED \u2014 Re-audit of claimed and closed units maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+      "id": "REMED-scope-coverage",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "the gate check 'REMED-contract' did not pass; the gate check 'REMED-review' did not pass; the gate check 'REMED-wsjf' did not pass; the gate check 'REMED-demo-credits' did not pass; the gate check 'REMED-artefact-standard' did not pass; the gate check 'REMED-rework' did not pass; the gate check 'REMED-scope-coverage' did not pass",
+      "id": "gate",
+      "kind": "manifest",
       "result": "fail",
       "severity": "P0"
     }
   ],
   "failures": [
-    "REMED-project (P0): the snapshot has no project 'REMED'"
+    "REMED-contract (P0): no live board-approved delivery contract",
+    "REMED-review (P0): no Phase-G compliance review for the project's live contract",
+    "REMED-wsjf (P0): WBS nodes without WSJF inputs: 01a2c19f-226b-7703-8513-429b546970ab: every value input is zero, 01a2c19f-2286-71ff-8061-9579238a0d40: every value input is zero, 01a2c19f-22a2-7ef9-b4dc-7890e8547994: every value input is zero, 01a2c19f-22bc-770f-bbf4-7a438b600570: every value input is zero, 01a2c19f-22d8-77d4-9479-add734fe1866: every value input is zero, 01a2c19f-22f0-7df9-8cd0-7c517e4e1d26: every value input is zero, 01a2c19f-2309-79eb-ae6b-c36ff43394c8: every value input is zero, 01a2c19f-2322-7260-927a-d3706d98ffd2: every value input is zero, 01a2c19f-233b-7165-8495-8b65926c5519: every value input is zero",
+    "REMED-demo-credits (P0): no accepted deliverable to demo",
+    "REMED-artefact-standard (P1): 4 mandatory artefact package(s) open: std-safe-epic-remed:REMED, mandatory_artefacts:REMED, project_class_outputs:REMED, project_decision_record:REMED",
+    "REMED-rework (P0): 14 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1ad-d31e-7fcd-8143-8f1fda94cc90:REMED (P1), std-delivery-work-package-spec-01a2c1ad-f23a-76ef-8b6b-2a2b1ba3deb4:REMED (P1), std-delivery-work-package-spec-01a2c1ae-0718-70f7-814e-6b6a3f920a23:REMED (P1), std-delivery-work-package-spec-01a2c1ae-1ac5-760d-a684-a9729095b3d2:REMED (P1), std-delivery-work-package-spec-01a2c1ae-2fbf-799d-9971-5ca0cfcdf1e4:REMED (P1), std-delivery-work-package-spec-01a2c1ae-43ee-74d7-b329-449e580ba03f:REMED (P1), std-delivery-work-package-spec-01a2c1ae-5bb4-72a9-8d28-03effca75dd1:REMED (P1), std-delivery-work-package-spec-01a2c1ae-7844-7478-b724-4e7d4ac2c367:REMED (P1), +6 more",
+    "REMED-scope-coverage (P0): baseline output 01a2c19f-226b-7703-8513-429b546970ab: Phase preliminary maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-c055-7c0e-a41c-80f0ff1d4279: REMED \u2014 Architecture and contract (ADM g, hld) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-dd6e-7ef0-9ecd-db549e428f0b: REMED \u2014 Branch and merge hierarchy (ADR 0044) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-e7a9-71bd-b099-33120073ff14: REMED \u2014 Programme remediation: declared outputs and accepted evidence maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-fcfc-75f3-9493-79a83888800c: REMED \u2014 Work-package PR lineage (ADR 0043) maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c19f-2286-71ff-8061-9579238a0d40: Phase a maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ad-c924-74f2-809d-befd71ef2605: REMED \u2014 Delivery and closure maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-1111-7466-99d7-6a6ff0ede08b: REMED \u2014 Programme board and truth surface maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c19f-22a2-7ef9-b4dc-7890e8547994: Phase b maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-252f-7c22-b759-d17937c80271: REMED \u2014 Readable work-package and task titles maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c19f-22bc-770f-bbf4-7a438b600570: Phase c maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-3a05-731a-8613-241bff34a22d: REMED \u2014 Merge-queue ruleset HEADGREEN maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c19f-22d8-77d4-9479-add734fe1866: Phase d maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-50e1-7c0c-a269-c6c1265eecea: REMED \u2014 Studio programme plan maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c19f-22f0-7df9-8cd0-7c517e4e1d26: Phase e maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-6a28-718b-be15-d2532436374f: REMED \u2014 Owner decisions and A4 re-baseline record maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c19f-2309-79eb-ae6b-c36ff43394c8: Phase f maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-8427-727d-895b-99ca809d7371: REMED \u2014 Claude Code setup maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c19f-2322-7260-927a-d3706d98ffd2: Phase g maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-9984-7adc-ae20-61fceedbe044: REMED \u2014 Seed, ledger and issue registry maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c19f-233b-7165-8495-8b65926c5519: Phase h maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-b04a-7cc8-acf9-fbf0dac42f57: REMED \u2014 Wave-2 acceptance truth maps to no @verify scenario (no matching [[scope]] row with scenarios); baseline output 01a2c1ae-c41e-7ce2-83d4-7abdb1cf431c: REMED \u2014 Re-audit of claimed and closed units maps to no @verify scenario (no matching [[scope]] row with scenarios)",
+    "gate (P0): the gate check 'REMED-contract' did not pass; the gate check 'REMED-review' did not pass; the gate check 'REMED-wsjf' did not pass; the gate check 'REMED-demo-credits' did not pass; the gate check 'REMED-artefact-standard' did not pass; the gate check 'REMED-rework' did not pass; the gate check 'REMED-scope-coverage' did not pass"
   ],
-  "gate": null,
-  "generated_at": "2026-12-28T18:52:43.549567+00:00",
+  "gate": "the programme-remediation work packages are delivered and proved by their offline harnesses: the branch and merge hierarchy, the work-package PR lineage, the programme board and truth surface, readable work-package titles, the merge-queue ruleset, the studio programme plan, the owner decisions record, the Claude Code setup, the seed and issue registry, wave-2 acceptance truth and the re-audit of claimed and closed units",
+  "generated_at": "2026-12-29T15:30:13.648658+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/REMED.toml",
-  "name": null,
+  "name": "Programme remediation",
   "project": "REMED",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-27T08:55:44.640130+00:00",
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "generated_at": "2026-12-29T11:45:22.347708+00:00",
+    "git_sha": "8098254717528539a201b79e0de1bae95d448602",
     "path": "docs/design/data"
   },
   "verdict": "red",

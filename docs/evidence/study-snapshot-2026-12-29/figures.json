@@ -218,11 +218,11 @@
     },
     "tenant": "nonagentic"
   },
-  "measured_at": "2026-12-29T12:52:08Z",
+  "measured_at": "2026-12-29T15:49:04Z",
   "schema": "study-snapshot/v1",
   "source_files": {
     "architecture.json": "34f6b8b35ae9a0f45dae754856f0349ba28a809b09fab2f052e5ea5083a7ba02",
-    "artefacts.json": "772644d002b8a454bba397d8309d062b6462f56c6ef12e241cf6ff503f2b50b9",
+    "artefacts.json": "b6c2b978c56795982ef257056e868fe912dea5c10976733dfd60d350032d06f0",
     "msp.json": "f5de0a711fb20fd3a9875c7e66292321ff7677dbd1fff01461e6329f5f6bb47c",
     "programme.json": "f0a07bf5dde99271d2730b553ff5e978ddef4b5d7b0145d2ac6ac5b8e0c0cdd6"
   },

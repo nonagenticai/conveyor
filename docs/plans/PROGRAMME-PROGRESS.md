@@ -35,7 +35,7 @@ from an older baseline.
 | Benefits | **39 registered benefit profiles** — `B1`, `B2`, `B3`, `B4`, `B5`, `B6`, `B7`, `B8`, `B9`, `B10`, `B11`, `B12`, `B-ARCH-BIZ`, `B-ARCH-DATA`, `B-ARCH-MODEL`, `B-ARCH-PRELIM`, `B-ARCH-PRINCIPLES`, `B-BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING`, `B-BLOG-PROGRAMME`, `B-CODING-DRILL`, `B-CONTENT`, `B-LOOP`, `B-M0`, `B-M1`, `B-M2`, `B-M5B`, `B-M5C`, `B-M5T`, `B-M5V`, `B-PLATFORM`, `B-REMED`, `B-S00`, `B-S01`, `B-S02`, `B-S03`, `B-SPEC-V2`, `B-T11`, `B-WEBSITE-PROSPECTS`, `B8-LIVE-GEMBA` (4 active · 30 draft · 5 realized) · **61 measurements** (49 baseline · 3 interim · 9 post) · **13 transitions** · **39 realisation rows** (31 baselined · 8 realised) | `msp.json`, `programme_health` |
 | Typed dependencies | **203** project dependency rows · **203 typed dependencies** (`needs` edges) · **0** untyped edges · 0 cycles | `msp.json` |
 | Closure debt | **3 open items from carried latest closure reviews** (57 latest reviews; 94 superseded reviews / 139 historical items not counted) | `outputs.js`, `docs/evidence/closure-open-items.json` |
-| Claims ledger | **4,015 rows**: 991 PROVEN · 3,016 UNPROVEN · 7 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
+| Claims ledger | **4,018 rows**: 991 PROVEN · 3,020 UNPROVEN · 6 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
 | Project status (snapshot) | active 75 · closed 5 · paused 2 · draft 2 · archived 1 | `programme.json` |
 | Work record | 644 runs · 2,029 approvals · 1,917 approval decisions · 811 cards · 786 comments | `work.json` |
 | Governed assets | 353 (123 ADR-kind rows) | `artefacts.json` |
@@ -43,7 +43,7 @@ from an older baseline.
 
 The seed `seed/programme.json` carries 86 project rows; the 2026-12-29 live snapshot publishes all 84 shared rows plus 1 snapshot-only row(s) (85 rows in all), and the live work record records 758 register items, 224 project baselines, 1092 WBS nodes, 67 cadences and 88 lessons.
 
-**In short:** 85 live snapshot projects (86 seed rows plus 1 snapshot-only), 18 tranches, 2,279 published outputs, 3,290 standards artefacts (2,519 evidenced / 343 partial / 428 absent), 39 benefit profiles with 61 measurements and 13 transitions, 203 dependency rows (203 typed `needs` edges), 3 latest-review closure open items (128 closure reviews), and a 4,015-row claims ledger. Evidence-based completion: 0 of 162 work packages proven, 10 verified scenario runs, 1 green receipt(s) at the snapshot sha.
+**In short:** 85 live snapshot projects (86 seed rows plus 1 snapshot-only), 18 tranches, 2,279 published outputs, 3,290 standards artefacts (2,519 evidenced / 343 partial / 428 absent), 39 benefit profiles with 61 measurements and 13 transitions, 203 dependency rows (203 typed `needs` edges), 3 latest-review closure open items (128 closure reviews), and a 4,018-row claims ledger. Evidence-based completion: 0 of 162 work packages proven, 10 verified scenario runs, 1 green receipt(s) at the snapshot sha.
 
 ### Evidence-based completion
 
@@ -465,32 +465,32 @@ All **85 live snapshot projects** from `programme.json`, with status, phase/tran
 
 **Absent classes (428):** Delivery `work-package-spec` 136; SAFe `epic` 37; TOGAF `waiver` 28; MSP `benefit-transition` 26; TOGAF `architecture-analysis` 25; TOGAF `architecture-design` 25; TOGAF `delivery-contract` 21; PMP `change-control` 20; PMP `closure-review` 20; PMP `inception-analysis` 17; PMP `project-brief` 17; PMP `project-registers` 16; TOGAF `statement-of-intent` 16; PMP `project-baseline` 7; TOGAF `benefits-diagram` 4; TOGAF `candidate-solutions` 4; TOGAF `project-context-diagram` 4; TOGAF `request-for-architecture-work` 4; Delivery `tranche-summary` 1.
 
-**ADR register: 123 governed-asset rows of kind `adr`** in `docs/design/data/artefacts.json`; statuses: 110 approved, 7 archived, 5 draft, 1 superseded.
+**ADR register: 123 governed-asset rows of kind `adr`** in `docs/design/data/artefacts.json`; statuses: 110 approved, 7 archived, 4 draft, 2 superseded.
 
-**Architecture record (`docs/design/data/architecture.json`).** 991 artefacts (458 catalog, 399 diagram, 126 matrix, 8 principles_catalog); 767 links (417 derivation, 170 realization, 150 dependency, 30 reuse); 411 contracts (175 delivery_contract, 129 statement_of_architecture_work, 101 statement_of_intent, 6 request_for_architecture); 182 compliance reviews; 82 phase-progress rows; 9 maturity rows; 42 skills rows; 64 standard rows; 2 board entries; 2 profile(s). The action census (`docs/design/data/actions.json`) holds **1545 actions across 223 families**; the largest families are research 119, architecture 45, erp 39, blog 38, github 37, media 31, compliance 29, campaign 27, projects 24, storyboards 24, studio 24, benefits 23.
+**Architecture record (`docs/design/data/architecture.json`).** 991 artefacts (458 catalog, 399 diagram, 126 matrix, 8 principles_catalog); 767 links (417 derivation, 170 realization, 150 dependency, 30 reuse); 411 contracts (175 delivery_contract, 129 statement_of_architecture_work, 101 statement_of_intent, 6 request_for_architecture); 182 compliance reviews; 82 phase-progress rows; 9 maturity rows; 42 skills rows; 64 standard rows; 2 board entries; 2 profile(s). The action census (`docs/design/data/actions.json`) holds **1548 actions across 224 families**; the largest families are research 119, architecture 45, erp 39, blog 38, github 37, media 31, compliance 29, campaign 27, projects 24, storyboards 24, studio 24, benefits 23.
 
 Architecture and plateau documents: [`current-state.md`](architecture/current-state.md) (as-is), [`future-state.md`](architecture/future-state.md) (target and gap closure), [`capability-model.md`](architecture/capability-model.md), [`plateau-plan.md`](architecture/plateau-plan.md), [`service-catalogue.md`](architecture/service-catalogue.md), [`resource-gap-analysis.md`](architecture/resource-gap-analysis.md), [`programme-architecture.md`](architecture/programme-architecture.md) and [`state-by-tranche.md`](architecture/state-by-tranche.md).
 
 ## 7. Evidence, claims and provenance
 
-**Claims verdict table (`docs/evidence/claims.json`, 4,015 rows).**
+**Claims verdict table (`docs/evidence/claims.json`, 4,018 rows).**
 
 | Verdict | Rows | Share |
 |---|---|---|
-| PROVEN | 991 | 24.68% |
-| UNPROVEN | 3,016 | 75.12% |
-| HONEST-EMPTY | 7 | 0.17% |
+| PROVEN | 991 | 24.66% |
+| UNPROVEN | 3,020 | 75.16% |
+| HONEST-EMPTY | 6 | 0.15% |
 | MISSING | 1 | 0.02% |
 | FALSE | 0 | 0.00% |
-| **Total** | **4,015** | 100.00% |
+| **Total** | **4,018** | 100.00% |
 
 | Kind | Rows | PROVEN | UNPROVEN | HONEST-EMPTY | MISSING | FALSE |
 |---|---|---|---|---|---|---|
-| action | 1,541 | 954 | 584 | 2 | 1 | 0 |
+| action | 1,544 | 954 | 587 | 2 | 1 | 0 |
 | instrument | 3 | 3 | 0 | 0 | 0 | 0 |
 | output | 2,279 | 0 | 2,279 | 0 | 0 | 0 |
 | output-category | 72 | 0 | 72 | 0 | 0 | 0 |
-| project | 86 | 0 | 81 | 5 | 0 | 0 |
+| project | 86 | 0 | 82 | 4 | 0 | 0 |
 | screen | 34 | 34 | 0 | 0 | 0 | 0 |
 
 **Closure debt (latest review wins).** `docs/evidence/closure-open-items.json` carries 128 closure reviews / 142 historical ledger items. Selecting the latest published closure review per project (2026-12-29) leaves **57 latest reviews and 3 open items** in carried rows; 94 superseded reviews (139 items) are history and are not counted.

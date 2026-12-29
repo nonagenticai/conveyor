@@ -142,7 +142,7 @@
     {
       "check": "scope_coverage",
       "description": "every T7 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "6 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 3aecec644bf02c050891730cc23485a16af5fe18 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for svc-30.1, svc-30.2, svc-30.3, svc-30.4",
+      "detail": "6 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 91263af72009f0a6896eb28d3e835a7ac860fd23 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for svc-30.1, svc-30.2, svc-30.3, svc-30.4",
       "id": "T7-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -275,7 +275,7 @@
     "gate (P0): the gate check 'T7-wsjf' did not pass; the gate check 'T7-artefact-standard' did not pass; the gate check 'T7-rework' did not pass"
   ],
   "gate": "An injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable.",
-  "generated_at": "2026-12-29T13:00:00.813421+00:00",
+  "generated_at": "2026-12-29T15:35:08.268186+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T7.toml",
   "name": "Operations",

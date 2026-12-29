@@ -177,7 +177,7 @@
         "test_files": {
           "apps/server/tests/organisation_loop.rs": "sha256:5b6bc5751b331684e657db4ca1514f153d773cd024ce75f5b57619501d4b1cb6",
           "crates/actions/tests/benefits_accountability.rs": "sha256:c238ab5596fd340f701fadf825085ed64a72dee9ef775e168eb77e650dac499a",
-          "crates/actions/tests/development_project.rs": "sha256:3734a15310e89782dfaff8f812e98aa45cd0cc1cc0772ead205ebf65dc6cd3d5",
+          "crates/actions/tests/development_project.rs": "sha256:55bd67dc0762d04d8e4113f820f0444a12a492fef8cc641f080745b3c553ec57",
           "crates/actions/tests/messages.rs": "sha256:ad831dfe586ad3085777051a2f238326755e1261080bc2d9bcb1013157e156bf",
           "crates/actions/tests/positions.rs": "sha256:e40dfaa7a0cc5eb9da059aa9c8ab83db85329080707de76943e5b4dc4935df71",
           "crates/actions/tests/raci.rs": "sha256:ebf7b722dc19e681ef79c856b8814e0dc4542527f01d1caaff0abe63cd0703bc",
@@ -223,7 +223,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline deliverable maps to a declared @verify scenario and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "10 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 3aecec644bf02c050891730cc23485a16af5fe18 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for T20BASE.1, T20BASE.2, T20BASE.3",
+      "detail": "10 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 91263af72009f0a6896eb28d3e835a7ac860fd23 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for T20BASE.1, T20BASE.2, T20BASE.3",
       "id": "T20-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -241,7 +241,7 @@
   ],
   "failures": [],
   "gate": "a programme and a project each render their chart from the one position graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is `409 accountable_exists`; one seat as both `R` and `A` is `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card",
-  "generated_at": "2026-12-29T12:59:39.621359+00:00",
+  "generated_at": "2026-12-29T15:34:48.213123+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T20.toml",
   "name": "Org charts, the chain of command and RACI",

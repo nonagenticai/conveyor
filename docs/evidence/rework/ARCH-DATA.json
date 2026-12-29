@@ -102,7 +102,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "16 baseline item(s) map to 5 @verify scenario(s); 5 passing keyed scenario run(s) at source 3aecec644bf02c050891730cc23485a16af5fe18 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5",
+      "detail": "16 baseline item(s) map to 5 @verify scenario(s); 5 passing keyed scenario run(s) at source 91263af72009f0a6896eb28d3e835a7ac860fd23 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5",
       "id": "ARCH-DATA-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -135,7 +135,7 @@
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "the data architecture review and governance cover every governed table, tenant provisioning creates the tenant, first user and licence token once, and a new tenant table carries RLS ENABLE+FORCE with a tenant_isolation policy",
-  "generated_at": "2026-12-29T12:53:01.122083+00:00",
+  "generated_at": "2026-12-29T15:29:09.827739+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-DATA.toml",
   "name": "ARCH-DATA \u2014 Capability catalogue, data truth & portfolio",

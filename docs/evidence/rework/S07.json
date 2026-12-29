@@ -178,7 +178,7 @@
           "crates/api/tests/search_eval.rs": "sha256:80a085c976981750b29e3101d20fc74172d27d7b7d4161061744f016f50bc117",
           "crates/api/tests/search_index.rs": "sha256:d72b54d4024a172f6ae599cf10aa9cba28428e7fc96eccf33361cba5978c4d0c",
           "crates/store/tests/s07_governance.rs": "sha256:b3557ec64afa4ebdcfd3430933af6cbcda0dae86aef7cde5f091841dee99accf",
-          "crates/store/tests/s07_seed.rs": "sha256:5c064b3df8905ba49193730326891ef7bc197e7fac768179e95c8d1f66c56168",
+          "crates/store/tests/s07_seed.rs": "sha256:f6c1685d57950905cb4c39d010a92d77473e13386c7aa3ef8f1f5e241d7a74c1",
           "crates/store/tests/s07_store.rs": "sha256:a74c76262a023fa7f7b2c5e366c2f6ebe8f760e156dd65132d64b88f8f3bf38a"
         },
         "tests_passed": []
@@ -221,7 +221,7 @@
     "gate (P0): the gate check 'S07-wsjf' did not pass; the gate check 'S07-artefact-standard' did not pass; the gate check 'S07-rework' did not pass; the gate check 'S07-requirements-gate' did not pass"
   ],
   "gate": "the relevance eval set beats the agreed baseline \u2014 3 revisions with a dense sequence, an idempotent seed, both GIN indexes used, relevance targets met, traceability in both directions with 0 cross-tenant rows, quality read-only, and no orphan",
-  "generated_at": "2026-12-29T12:54:41.978825+00:00",
+  "generated_at": "2026-12-29T15:30:52.273872+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S07.toml",
   "name": "Requirements, catalogues, revisions, quality scoring, search",

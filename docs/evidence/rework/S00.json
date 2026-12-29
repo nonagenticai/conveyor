@@ -170,12 +170,12 @@
       "stdout": ""
     },
     {
-      "check": null,
-      "description": "a behavioural gate carries a scope_coverage check",
-      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-      "id": "scope-coverage-missing",
-      "kind": "manifest",
-      "result": "fail",
+      "check": "scope_coverage",
+      "description": "every S00 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 91263af72009f0a6896eb28d3e835a7ac860fd23 for data snapshot 8098254717528539a201b79e0de1bae95d448602 for S00.1, S00.2, S00.3",
+      "id": "S00-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -193,11 +193,10 @@
     "S00-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-s00:S00",
     "S00-rework (P0): 5 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c1a9-aac2-7a73-b8d2-20cf5e73476b:S00 (P1), std-delivery-work-package-spec-01a2c1a9-c9bd-7a1e-832b-5c1ef6adb4c2:S00 (P1), std-delivery-work-package-spec-01a2c1a9-df73-7929-a83f-e61ca32b9fdc:S00 (P1), std-safe-epic-s00:S00 (P1), work_package_dor_unmet:S00 (P1)",
     "S00-parity-gate (P0): exit 1: check-s00-parity-gate: S00 is 'active', not closed through its one gate",
-    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'S00-wsjf' did not pass; the gate check 'S00-artefact-standard' did not pass; the gate check 'S00-rework' did not pass; the gate check 'S00-parity-gate' did not pass"
   ],
   "gate": "The A\u2013D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate.",
-  "generated_at": "2026-12-29T12:54:14.450683+00:00",
+  "generated_at": "2026-12-29T15:30:16.402401+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S00.toml",
   "name": "Usage inventory \u2192 parity/parity.yaml",
