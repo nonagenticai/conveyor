@@ -4993,7 +4993,7 @@
    "owner_decisions_pending": 0,
    "path": "docs/plans/architecture/a3-remediation-plan.json",
    "projects": 86,
-   "sha256": "6245c177ae6df0454628aeb5c18eba6a6059cbe1a7a17c2f1e94ea364b7feb6a",
+   "sha256": "3ea9beadd551abe883d7e83aa609e4f809d9d85cbcdb342faa2a7dbc76e01d2b",
    "tranches": 14,
    "typed_project_needs_edges": 203,
    "typed_wbs_needs_edges": 3155,

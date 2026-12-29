@@ -184,6 +184,18 @@ if wants PB.3; then
     expect_field "$tmp/t1b.json" \
       "any(i['id'] == '$WPS_MERGED' and i['acceptance']['source'] == 'wbs_node.scenarios' and i['acceptance']['scenarios_evidenced'] == 1 and i['acceptance']['scenarios_total'] == 1 for i in p['boards'][0]['items'])" \
       "PB.3 acceptance counts come from the WBS scenario list and PR evidence" || pb3=0
+    run_cli "$tmp/scenarios.json" --record "$FIX/record_scenarios.json" \
+      --prs "$FIX/prs_scenarios.json" --repo nonagenticai/conveyor --project T1 --json
+    if [ "$RC" -eq 0 ]; then
+      expect_field "$tmp/scenarios.json" \
+        "any(i['id'] == 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' and i['scenarios']['total'] == 2 and i['scenarios']['evidenced'] == 2 and i['scenarios']['ids'] == ['S1', 'S2'] and i['fields']['Scenarios'] == '2/2' and i['fields']['Acceptance'].startswith('2/2 scenarios') and i['acceptance']['scenarios_evidenced'] == 2 and i['acceptance']['scenarios_total'] == 2 and i['acceptance']['scenario_ids'] == ['S1', 'S2'] for i in p['boards'][0]['items'])" \
+        "PB.3 a declared node scenario list fixes the total and the evidence count (node S1,S2; PR S1,S2,S3 -> 2/2)" || pb3=0
+      expect_field "$tmp/scenarios.json" \
+        "any(i['id'] == 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' and i['scenarios']['total'] == 3 and i['scenarios']['evidenced'] == 3 and i['scenarios']['ids'] == ['U1', 'U2', 'U3'] and i['fields']['Scenarios'] == '3/3' and i['fields']['Acceptance'] == '3/3 scenarios' and i['acceptance']['scenarios_evidenced'] == 3 and i['acceptance']['scenarios_total'] == 3 for i in p['boards'][0]['items'])" \
+        "PB.3 a node with no declared scenarios still counts the PR's own 3/3" || pb3=0
+    else
+      bad "PB.3 scenario-count projection failed (rc=$RC): $(head -c 400 "$tmp/scenarios.json.err")"; pb3=0
+    fi
   else
     bad "PB.3 projection failed (rc=$RC)"; pb3=0
   fi

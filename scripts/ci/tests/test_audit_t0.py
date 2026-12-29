@@ -421,7 +421,7 @@ T0_WORK_PACKAGES = {
     },
     "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d": {
         "output": "T0:project-brief",
-        "anchor": 4210,
+        "anchor": 4045,
     },
     "a0d47bc5-79da-55a7-a946-82b2b3162c85": {
         "output": "T0:evidence",
@@ -435,9 +435,10 @@ T0_WORK_PACKAGES = {
 T0_SCENARIOS = tuple(
     f"svc-{group}.{index}" for group in ("10", "11", "12") for index in range(1, 5)
 )
-# The 13 meta/audit ids the plan still records on each T0 node but the manifest drops
-# (re-authoring decision P2.1, conveyor#4299; acceptance/programme/T0.toml). The node's scenario
-# list is pinned to declared + dropped: no other id may appear or disappear silently.
+# The 13 meta/audit ids the manifest drops (re-authoring decision P2.1, conveyor#4299;
+# acceptance/programme/T0.toml) and the plan's T0 work-package nodes no longer record. The
+# node's scenario list is pinned to the 12 declared behavioural ids: no dropped meta id may
+# reappear and no other id may appear or disappear silently.
 T0_DROPPED_META = (
     "T0.1",
     "T0.2",
@@ -490,12 +491,17 @@ class PlanAcceptanceTests(unittest.TestCase):
             passed.update(str(item) for item in run.get("scenario_keys") or [])
         self.assertEqual(passed, set(declared))
         self.assertFalse(set(declared) & set(T0_DROPPED_META), "a dropped id is declared again")
-        expected_node_scenarios = set(declared) | set(T0_DROPPED_META)
+        expected_node_scenarios = set(declared)
         for wp_id, wp in T0_WORK_PACKAGES.items():
             node = nodes[wp_id]
             self.assertEqual(node.get("status"), "accepted", wp_id)
             self.assertEqual(node.get("outputs"), [wp["output"]], wp_id)
-            self.assertEqual(set(node.get("scenarios") or []), expected_node_scenarios, wp_id)
+            node_scenarios = set(node.get("scenarios") or [])
+            self.assertEqual(node_scenarios, expected_node_scenarios, wp_id)
+            self.assertFalse(
+                node_scenarios & set(T0_DROPPED_META),
+                f"a dropped meta id is on the node: {sorted(node_scenarios & set(T0_DROPPED_META))}",
+            )
             acceptance = node.get("acceptance")
             self.assertIsInstance(acceptance, list, wp_id)
             self.assertEqual(len(acceptance), 1, wp_id)
