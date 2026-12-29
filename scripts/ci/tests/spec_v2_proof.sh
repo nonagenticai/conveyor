@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # SPEC-V2 (#4044) — the SPEC-V2 acceptance scenarios SPEC-V2.1-SPEC-V2.3
 #
-# @verify=SPEC-V2.1 — the declared gate is discharged by an executable capability check
-# @verify=SPEC-V2.2 — every closure output names its real gate and commit
-# @verify=SPEC-V2.3 — the live status is corrected to the measured state
+# SPEC-V2.1 — the declared gate is discharged by an executable capability check
+# SPEC-V2.2 — every closure output names its real gate and commit
+# SPEC-V2.3 — the live status is corrected to the measured state
 #
 # Offline: asserts the audit test file carries each scenario's @verify tag and runs the
 # named audit test class; requires exit 0. The Rust proofs named by the gate itself run in
