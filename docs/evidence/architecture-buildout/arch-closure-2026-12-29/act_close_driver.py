@@ -19,8 +19,9 @@ ALL_SCENARIOS = [
     for line in Path("/tmp/arch-live/pr4338-verify-ids.txt").read_text().splitlines()
     if line.strip()
 ]
-SSH_KEY = os.path.expanduser("~/.ssh/strato-vps")
-HOST = "admin@100.81.177.99"
+# The operator host and key are supplied by the environment, never committed.
+SSH_KEY = os.path.expanduser(os.environ.get("CONVEYOR_SSH_KEY", "~/.ssh/id_ed25519"))
+HOST = os.environ.get("CONVEYOR_SSH_HOST", "")
 APPROVER = "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
 DELEG_PM = "01a2757d-d272-74c5-ba5e-0c063c799f5b"
 PROGRAMME = "01a1d039-0d24-7d16-ae52-4841e96ccfac"
